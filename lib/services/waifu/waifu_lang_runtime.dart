@@ -36,10 +36,8 @@ abstract class WaifuLangProc {
 
 typedef WaifuLangFetch = Future<WaifuLangBytes> Function(String url);
 typedef WaifuLangWhich = Future<String?> Function(String command);
-typedef WaifuLangStart =
-    Future<WaifuLangProc> Function(String command, List<String> args);
+typedef WaifuLangStart = Future<WaifuLangProc> Function(String command, List<String> args);
 
-/// Opt-in language doors. Yolo does not auto-enable. Sit down does not fetch.
 class WaifuLangRuntime {
   WaifuLangRuntime({
     required this.directory,
@@ -75,19 +73,9 @@ class WaifuLangRuntime {
     List<String> extensions = const [],
   }) {
     catalog.removeWhere((d) => d.id == id);
-    catalog.add(
-      WaifuLangDoor(
-        id: id,
-        name: id,
-        pathCommand: command,
-        args: args,
-        extensions: extensions,
-      ),
-    );
+    catalog.add(WaifuLangDoor(id: id, name: id, pathCommand: command, args: args, extensions: extensions));
   }
 
-  /// Starts the language server for [id]. Returns why it could not, or
-  /// null once it is running. Network and process errors still throw.
   Future<String?> enable(String id) async {
     if (enabled.contains(id)) return null;
     final d = door(id);
@@ -152,14 +140,11 @@ Future<WaifuLangBytes> _defaultFetch(String url) async {
 
 Future<String?> _defaultWhich(String command) async {
   try {
-    final result = await Process.run(Platform.isWindows ? 'where' : 'which', [
-      command,
-    ]);
+    final result = await Process.run(Platform.isWindows ? 'where' : 'which', [command]);
     if (result.exitCode != 0) return null;
     final line = result.stdout.toString().trim().split('\n').first.trim();
     return line.isEmpty ? null : line;
   } on ProcessException {
-    // No `which` / `where` on this machine: treat the command as missing.
     return null;
   }
 }

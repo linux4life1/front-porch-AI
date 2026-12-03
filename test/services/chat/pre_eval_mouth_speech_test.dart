@@ -21,15 +21,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp
-              .createTempSync('fpai_pre_eval_mouth_')
-              .path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_pre_eval_mouth_').path;
+    }
+    return null;
+  });
 }
 
 const _kOneShotJson =
@@ -82,16 +81,10 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ThinkOnlyMouthLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.realismSettings.setOneShotMode(OneShotMode.on);
     await storage.realismSettings.setPassageOfTimeDefault(false);
@@ -100,11 +93,7 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -113,67 +102,44 @@ void main() {
   }
 
   test('closed think-only lifts; unclosed think is salvaged not lifted', () {
-    expect(
-      resolveMouthSpeech(_kThinkOnlyMouth),
-      'She looks down the porch steps.',
-    );
-    const cutOff =
-        '<think>\nWondering how to phrase this, but the connection drops here...';
+    expect(resolveMouthSpeech(_kThinkOnlyMouth), 'She looks down the porch steps.');
+    const cutOff = '<think>\nWondering how to phrase this, but the connection drops here...';
     final salvaged = resolveMouthSpeech(cutOff);
     expect(salvaged.trim(), endsWith('</think>'));
     expect(salvaged, contains('connection drops here'));
-    expect(
-      ChatMessage(
-        text: salvaged,
-        sender: 'Jennifer',
-        isUser: false,
-      ).displayText,
-      isEmpty,
-    );
+    expect(ChatMessage(text: salvaged, sender: 'Jennifer', isUser: false).displayText, isEmpty);
   });
 
-  test(
-    'successful one-shot pre-eval is followed by visible mouth speech',
-    () async {
-      await chat.setActiveCharacter(
-        CharacterCard(
-          name: 'Flora',
-          description: 'Exists only inside the pre-eval mouth pin.',
-          firstMessage: 'The porch light is on.',
-          frontPorchExtensions: FrontPorchExtensions(
-            realismEnabled: true,
-            needsSimEnabled: false,
-            chaosModeEnabled: false,
-          ),
-        )..dbId = 'char-pre-eval-mouth',
-      );
+  test('successful one-shot pre-eval is followed by visible mouth speech', () async {
+    await chat.setActiveCharacter(
+      CharacterCard(
+        name: 'Flora',
+        description: 'Exists only inside the pre-eval mouth pin.',
+        firstMessage: 'The porch light is on.',
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: true,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+        ),
+      )..dbId = 'char-pre-eval-mouth',
+    );
 
-      await chat.sendMessage('Hey.');
-      await drainTurn();
+    await chat.sendMessage('Hey.');
+    await drainTurn();
 
-      expect(
-        llm.oneShotStarts,
-        greaterThan(0),
-        reason: 'one-shot must actually fire before the mouth',
-      );
-      expect(
-        llm.mouthStarts,
-        greaterThan(0),
-        reason: 'PRE-GEN attach without generateStream is a skipped mouth',
-      );
+    expect(llm.oneShotStarts, greaterThan(0), reason: 'one-shot must actually fire before the mouth');
+    expect(llm.mouthStarts, greaterThan(0), reason: 'PRE-GEN attach without generateStream is a skipped mouth');
 
-      final reply = chat.messages.last;
-      expect(reply.isUser, isFalse);
-      expect(reply.sender, 'Flora');
-      expect(
-        reply.activeMetadata?['bond_delta'],
-        -1,
-        reason:
-            'chips from the successful pre-eval must still be on the bubble',
-      );
-      expect(reply.displayText.trim(), isNotEmpty);
-      expect(reply.displayText, contains('porch steps'));
-      expect(reply.text, isNot(kEmptySpeechAfterPregenNotice));
-    },
-  );
+    final reply = chat.messages.last;
+    expect(reply.isUser, isFalse);
+    expect(reply.sender, 'Flora');
+    expect(
+      reply.activeMetadata?['bond_delta'],
+      -1,
+      reason: 'chips from the successful pre-eval must still be on the bubble',
+    );
+    expect(reply.displayText.trim(), isNotEmpty);
+    expect(reply.displayText, contains('porch steps'));
+    expect(reply.text, isNot(kEmptySpeechAfterPregenNotice));
+  });
 }

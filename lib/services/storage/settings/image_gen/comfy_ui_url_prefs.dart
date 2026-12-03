@@ -20,16 +20,12 @@ import '../settings_base.dart';
 
 const String kDefaultComfyUiUrl = 'http://127.0.0.1:8188';
 
-/// The ComfyUI server address, and whether the person gave it or it was
-/// found on its own.
 mixin ComfyUiUrlPrefs on SettingsBase {
   String _comfyUiUrl = kDefaultComfyUiUrl;
   bool _comfyUiUrlExplicit = false;
 
   String get comfyUiUrl => _comfyUiUrl;
 
-  /// True once the person has given an address. Then a ComfyUI found
-  /// elsewhere is only offered, never switched to.
   bool get comfyUiUrlExplicit => _comfyUiUrlExplicit;
 
   void loadComfyUiUrlPrefs() {
@@ -37,9 +33,6 @@ mixin ComfyUiUrlPrefs on SettingsBase {
     _comfyUiUrlExplicit = prefs?.getBool(k('comfy_ui_url_explicit')) ?? false;
   }
 
-  /// An address the person gave (typed on the desk, or saved from the phone):
-  /// it always wins over one found on its own. An empty one turns finding the
-  /// address on again.
   Future<void> setComfyUiUrl(String value) async {
     final cleared = value.trim().isEmpty;
     _comfyUiUrl = cleared ? kDefaultComfyUiUrl : value;
@@ -49,8 +42,6 @@ mixin ComfyUiUrlPrefs on SettingsBase {
     notify();
   }
 
-  /// Saves an address that was found, not given. It stays not-given, so a
-  /// later find can replace it too.
   Future<void> adoptFoundComfyUiUrl(String url) async {
     _comfyUiUrl = url;
     _comfyUiUrlExplicit = false;

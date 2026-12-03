@@ -12,8 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/image/image.dart';
 
-const _klein =
-    'test/fixtures/comfy_templates/image_flux2_klein_text_to_image.json';
+const _klein = 'test/fixtures/comfy_templates/image_flux2_klein_text_to_image.json';
 
 ComfyModelSlot _slot(String token) => ComfyModelSlot(
   token: token,
@@ -24,74 +23,46 @@ ComfyModelSlot _slot(String token) => ComfyModelSlot(
 );
 
 void main() {
-  test(
-    'saved, template, legacy and uploaded graphs are kept, bundled are not',
-    () {
-      for (final id in [
-        'comfy:userdata:evening_shift',
-        'comfy:default:image_z_image_turbo',
-        'comfy:image_qwen_image',
-        kComfyUploadedWorkflowId,
-      ]) {
-        expect(deskKeepsWorkflow(id), isTrue, reason: id);
-      }
-      for (final id in ['sd', 'z_image_turbo', 'flux', 'qwen_image_21']) {
-        expect(deskKeepsWorkflow(id), isFalse, reason: id);
-      }
-    },
-  );
+  test('saved, template, legacy and uploaded graphs are kept, bundled are not', () {
+    for (final id in [
+      'comfy:userdata:evening_shift',
+      'comfy:default:image_z_image_turbo',
+      'comfy:image_qwen_image',
+      kComfyUploadedWorkflowId,
+    ]) {
+      expect(deskKeepsWorkflow(id), isTrue, reason: id);
+    }
+    for (final id in ['sd', 'z_image_turbo', 'flux', 'qwen_image_21']) {
+      expect(deskKeepsWorkflow(id), isFalse, reason: id);
+    }
+  });
 
   group('the slot a picked file goes into', () {
     test('a GGUF goes to a diffusion slot, another file to the checkpoint', () {
       final both = [_slot('%MODEL_DIFFUSION%'), _slot(kComfyCheckpointToken)];
-      expect(
-        deskPrimaryToken(workflowId: 'comfy:x', file: 'a.gguf', slots: both),
-        '%MODEL_DIFFUSION%',
-      );
-      expect(
-        deskPrimaryToken(
-          workflowId: 'comfy:x',
-          file: 'a.safetensors',
-          slots: both,
-        ),
-        kComfyCheckpointToken,
-      );
+      expect(deskPrimaryToken(workflowId: 'comfy:x', file: 'a.gguf', slots: both), '%MODEL_DIFFUSION%');
+      expect(deskPrimaryToken(workflowId: 'comfy:x', file: 'a.safetensors', slots: both), kComfyCheckpointToken);
     });
 
     test('a graph with one kind of slot uses that slot', () {
       expect(
-        deskPrimaryToken(
-          workflowId: 'comfy:x',
-          file: 'a.safetensors',
-          slots: [_slot(kComfyCheckpointToken)],
-        ),
+        deskPrimaryToken(workflowId: 'comfy:x', file: 'a.safetensors', slots: [_slot(kComfyCheckpointToken)]),
         kComfyCheckpointToken,
       );
       expect(
-        deskPrimaryToken(
-          workflowId: 'comfy:x',
-          file: 'a.safetensors',
-          slots: [_slot('%MODEL_DIFFUSION%')],
-        ),
+        deskPrimaryToken(workflowId: 'comfy:x', file: 'a.safetensors', slots: [_slot('%MODEL_DIFFUSION%')]),
         '%MODEL_DIFFUSION%',
       );
     });
 
     test('a graph not read yet falls back to the bundled rule', () {
-      expect(
-        deskPrimaryToken(workflowId: 'sd', file: 'a.safetensors'),
-        kComfyCheckpointToken,
-      );
-      expect(
-        deskPrimaryToken(workflowId: 'z_image_turbo', file: 'a.safetensors'),
-        '%MODEL_DIFFUSION%',
-      );
+      expect(deskPrimaryToken(workflowId: 'sd', file: 'a.safetensors'), kComfyCheckpointToken);
+      expect(deskPrimaryToken(workflowId: 'z_image_turbo', file: 'a.safetensors'), '%MODEL_DIFFUSION%');
     });
   });
 
   group('the verdict carries the graph\'s slots', () {
-    final template =
-        jsonDecode(File(_klein).readAsStringSync()) as Map<String, dynamic>;
+    final template = jsonDecode(File(_klein).readAsStringSync()) as Map<String, dynamic>;
     final info = <String, dynamic>{
       for (final node in convertComfyUiToApi(template).values.whereType<Map>())
         node['class_type'].toString(): <String, dynamic>{},
@@ -130,10 +101,7 @@ void main() {
     });
 
     test('an uploaded graph names its files inside itself', () {
-      final verdict = judge(
-        workflowId: kComfyUploadedWorkflowId,
-        uploaded: jsonEncode(convertComfyUiToApi(template)),
-      );
+      final verdict = judge(workflowId: kComfyUploadedWorkflowId, uploaded: jsonEncode(convertComfyUiToApi(template)));
       expect(verdict.slots, isEmpty);
     });
   });

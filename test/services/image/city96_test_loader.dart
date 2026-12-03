@@ -1,8 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/// The parts of City96's stock `ComfyUI-GGUF/loader.py` the patch edits. Tests
-/// write this into a temp folder; no test reads or writes a real install.
 const String kStockCity96Loader = '''
 def gguf_sd_loader(path, handle_prefix="model.diffusion_model.", is_text_model=False):
         compat = "sd.cpp" if arch_str is None else arch_str

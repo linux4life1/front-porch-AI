@@ -6,8 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 import '../golden/support/fakes.dart';
 
-// The verification phase streams like the eval does but has no Stop button,
-// whose private ChatService read a fake cannot answer.
 class StreamingChat extends FakeChatService {
   StreamingChat() : super(verificationPass: 1, verificationMaxPasses: 2);
   String stream = '';
@@ -18,9 +16,7 @@ class StreamingChat extends FakeChatService {
 }
 
 void main() {
-  testWidgets('Minimize stays put when the live eval stream arrives', (
-    tester,
-  ) async {
+  testWidgets('Minimize stays put when the live eval stream arrives', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final chat = StreamingChat();
@@ -29,13 +25,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: Stack(
-            children: [
-              RealismProcessingOverlay(
-                chatService: chat,
-                isGreeting: false,
-                onMinimize: () {},
-              ),
-            ],
+            children: [RealismProcessingOverlay(chatService: chat, isGreeting: false, onMinimize: () {})],
           ),
         ),
       ),

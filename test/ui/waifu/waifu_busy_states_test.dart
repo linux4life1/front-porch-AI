@@ -13,8 +13,6 @@ import 'package:front_porch_ai/ui/waifu/waifu.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Slow or failing work shows that it is happening, and says so when it
-/// fails, instead of a dead tap.
 class _HeldStore extends WaifuStore {
   _HeldStore() : super(Directory.systemTemp.path);
 
@@ -28,21 +26,16 @@ class _HeldStore extends WaifuStore {
   }
 }
 
-/// Lets real file I/O in the manager finish, a frame at a time.
 Future<void> _until(WidgetTester tester, bool Function() done) async {
   for (var i = 0; i < 100 && !done(); i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     await tester.pump();
   }
   expect(done(), isTrue);
 }
 
 void main() {
-  testWidgets('resume shows the card opening and reports a failed load', (
-    tester,
-  ) async {
+  testWidgets('resume shows the card opening and reports a failed load', (tester) async {
     final store = _HeldStore();
     await tester.pumpWidget(
       MaterialApp(
@@ -84,19 +77,12 @@ void main() {
     expect(find.textContaining('Could not open toy'), findsOneWidget);
   });
 
-  testWidgets('a language download shows progress, then why it failed', (
-    tester,
-  ) async {
+  testWidgets('a language download shows progress, then why it failed', (tester) async {
     final bytes = Completer<WaifuLangBytes>();
     final langs = WaifuLangRuntime(
       directory: Directory.systemTemp.path,
       catalog: const [
-        WaifuLangDoor(
-          id: 'toy',
-          name: 'Toy',
-          url: 'https://example.invalid/toy.bin',
-          sha256: 'not-the-real-digest',
-        ),
+        WaifuLangDoor(id: 'toy', name: 'Toy', url: 'https://example.invalid/toy.bin', sha256: 'not-the-real-digest'),
       ],
       fetch: (_) => bytes.future,
     );
@@ -114,13 +100,9 @@ void main() {
     expect(langs.enabled, isEmpty);
   });
 
-  testWidgets('the OpenCode download shows progress, then its failure', (
-    tester,
-  ) async {
+  testWidgets('the OpenCode download shows progress, then its failure', (tester) async {
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
-    final root = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('waifu_oc_busy_'),
-    ))!;
+    final root = (await tester.runAsync(() => Directory.systemTemp.createTemp('waifu_oc_busy_')))!;
     addTearDown(() => root.deleteSync(recursive: true));
     final download = Completer<List<int>>();
     final mgr = OpenCodeManager(
@@ -138,11 +120,7 @@ void main() {
       await mgr.refreshInstalled();
     });
     await tester.pump();
-    // Tapped on the real clock: the manager's file I/O cannot finish on
-    // the test's fake one.
-    await tester.runAsync(
-      () => tester.tap(find.byKey(const Key('waifu-opencode-upgrade'))),
-    );
+    await tester.runAsync(() => tester.tap(find.byKey(const Key('waifu-opencode-upgrade'))));
     await _until(tester, () => mgr.isDownloading);
     expect(find.byKey(const Key('waifu-opencode-downloading')), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);

@@ -13,23 +13,11 @@ import 'package:front_porch_ai/ui/widgets/slider_with_input.dart';
 import 'package:front_porch_ai/ui/widgets/story_begins_row.dart';
 import 'package:front_porch_ai/ui/widgets/synced_text_field.dart';
 
-const kGreetingSeedTimes = [
-  'dawn',
-  'morning',
-  'late_morning',
-  'afternoon',
-  'evening',
-  'night',
-];
+const kGreetingSeedTimes = ['dawn', 'morning', 'late_morning', 'afternoon', 'evening', 'night'];
 const kGreetingSeedIntensities = ['mild', 'moderate', 'strong'];
 
-/// Time of day, day number and story start date of an alt opening.
 class GreetingSeedTimeSection extends StatelessWidget {
-  const GreetingSeedTimeSection({
-    super.key,
-    required this.seed,
-    required this.onChanged,
-  });
+  const GreetingSeedTimeSection({super.key, required this.seed, required this.onChanged});
 
   final GreetingRealismSeed seed;
   final ValueChanged<GreetingRealismSeed?> onChanged;
@@ -40,12 +28,7 @@ class GreetingSeedTimeSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        seedHeader(
-          context,
-          Icons.schedule,
-          'Time & Day',
-          AppColors.timeDayAccentOf(context),
-        ),
+        seedHeader(context, Icons.schedule, 'Time & Day', AppColors.timeDayAccentOf(context)),
         const SizedBox(height: 12),
         seedCard(
           context,
@@ -76,9 +59,7 @@ class GreetingSeedTimeSection extends StatelessWidget {
                         SyncedTextField(
                           value: s.dayCount?.toString() ?? '',
                           keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                           onChanged: (v) {
                             final n = int.tryParse(v.trim());
                             if (v.trim().isEmpty || n == 0) {
@@ -88,9 +69,7 @@ class GreetingSeedTimeSection extends StatelessWidget {
                             }
                           },
                           style: TextStyle(
-                            color:
-                                context.creatorPalette?.ink ??
-                                AppColors.textPrimary(context),
+                            color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
                             fontSize: 14,
                           ),
                           decoration: seedDeco(context, 'inherit (day 1)'),
@@ -103,11 +82,9 @@ class GreetingSeedTimeSection extends StatelessWidget {
               const SizedBox(height: 12),
               StoryBeginsRow(
                 storyStartDate: s.storyStartDate,
-                onStoryStartDateChanged: (v) =>
-                    onChanged(s.copyWith(storyStartDate: v)),
+                onStoryStartDateChanged: (v) => onChanged(s.copyWith(storyStartDate: v)),
                 storyStartTime: s.storyStartTime,
-                onStoryStartTimeChanged: (v) =>
-                    onChanged(s.copyWith(storyStartTime: v)),
+                onStoryStartTimeChanged: (v) => onChanged(s.copyWith(storyStartTime: v)),
               ),
             ],
           ),
@@ -117,13 +94,8 @@ class GreetingSeedTimeSection extends StatelessWidget {
   }
 }
 
-/// Bond and trust sliders of an alt opening; a cleared slider inherits.
 class GreetingSeedRelationshipSection extends StatelessWidget {
-  const GreetingSeedRelationshipSection({
-    super.key,
-    required this.seed,
-    required this.onChanged,
-  });
+  const GreetingSeedRelationshipSection({super.key, required this.seed, required this.onChanged});
 
   final GreetingRealismSeed seed;
   final ValueChanged<GreetingRealismSeed?> onChanged;
@@ -134,12 +106,7 @@ class GreetingSeedRelationshipSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        seedHeader(
-          context,
-          Icons.favorite,
-          'Relationship',
-          AppColors.relationshipAccentOf(context),
-        ),
+        seedHeader(context, Icons.favorite, 'Relationship', AppColors.relationshipAccentOf(context)),
         const SizedBox(height: 12),
         seedCard(
           context,
@@ -154,8 +121,7 @@ class GreetingSeedRelationshipSection extends StatelessWidget {
                 isInteger: true,
                 divisions: 600,
                 context: context,
-                onChanged: (v) =>
-                    onChanged(s.copyWith(shortTermBond: v.round())),
+                onChanged: (v) => onChanged(s.copyWith(shortTermBond: v.round())),
                 onCleared: () => onChanged(s.copyWith(shortTermBond: null)),
               ),
               SliderWithInput(
@@ -167,8 +133,7 @@ class GreetingSeedRelationshipSection extends StatelessWidget {
                 isInteger: true,
                 divisions: 600,
                 context: context,
-                onChanged: (v) =>
-                    onChanged(s.copyWith(longTermBond: v.round())),
+                onChanged: (v) => onChanged(s.copyWith(longTermBond: v.round())),
                 onCleared: () => onChanged(s.copyWith(longTermBond: null)),
               ),
               SliderWithInput(
@@ -191,13 +156,8 @@ class GreetingSeedRelationshipSection extends StatelessWidget {
   }
 }
 
-/// Starting emotion, its intensity and the starting task of an alt opening.
 class GreetingSeedEmotionSection extends StatelessWidget {
-  const GreetingSeedEmotionSection({
-    super.key,
-    required this.seed,
-    required this.onChanged,
-  });
+  const GreetingSeedEmotionSection({super.key, required this.seed, required this.onChanged});
 
   final GreetingRealismSeed seed;
   final ValueChanged<GreetingRealismSeed?> onChanged;
@@ -208,12 +168,7 @@ class GreetingSeedEmotionSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        seedHeader(
-          context,
-          Icons.mood,
-          'Starting Emotion',
-          AppColors.emotionAccentOf(context),
-        ),
+        seedHeader(context, Icons.mood, 'Starting Emotion', AppColors.emotionAccentOf(context)),
         const SizedBox(height: 12),
         seedCard(
           context,
@@ -232,23 +187,12 @@ class GreetingSeedEmotionSection extends StatelessWidget {
                         context,
                         SyncedTextField(
                           value: s.characterEmotion ?? '',
-                          onChanged: (v) => onChanged(
-                            s.copyWith(
-                              characterEmotion: v.trim().isEmpty
-                                  ? null
-                                  : v.trim(),
-                            ),
-                          ),
+                          onChanged: (v) => onChanged(s.copyWith(characterEmotion: v.trim().isEmpty ? null : v.trim())),
                           style: TextStyle(
-                            color:
-                                context.creatorPalette?.ink ??
-                                AppColors.textPrimary(context),
+                            color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
                             fontSize: 14,
                           ),
-                          decoration: seedDeco(
-                            context,
-                            'e.g. furious, warm, guarded',
-                          ),
+                          decoration: seedDeco(context, 'e.g. furious, warm, guarded'),
                         ),
                       ),
                     ),
@@ -261,8 +205,7 @@ class GreetingSeedEmotionSection extends StatelessWidget {
                       value: s.emotionIntensity,
                       items: kGreetingSeedIntensities,
                       hint: 'inherit (mild)',
-                      onChanged: (v) =>
-                          onChanged(s.copyWith(emotionIntensity: v)),
+                      onChanged: (v) => onChanged(s.copyWith(emotionIntensity: v)),
                     ),
                   ),
                 ],
@@ -275,21 +218,12 @@ class GreetingSeedEmotionSection extends StatelessWidget {
                   context,
                   SyncedTextField(
                     value: s.currentTask ?? '',
-                    onChanged: (v) => onChanged(
-                      s.copyWith(
-                        currentTask: v.trim().isEmpty ? null : v.trim(),
-                      ),
-                    ),
+                    onChanged: (v) => onChanged(s.copyWith(currentTask: v.trim().isEmpty ? null : v.trim())),
                     style: TextStyle(
-                      color:
-                          context.creatorPalette?.ink ??
-                          AppColors.textPrimary(context),
+                      color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
                       fontSize: 14,
                     ),
-                    decoration: seedDeco(
-                      context,
-                      'Optional in-voice objective',
-                    ),
+                    decoration: seedDeco(context, 'Optional in-voice objective'),
                   ),
                 ),
               ),
@@ -354,13 +288,8 @@ final _needs =
       ),
     ];
 
-/// Needs baselines of an alt opening; pace stays on the card.
 class GreetingSeedNeedsSection extends StatelessWidget {
-  const GreetingSeedNeedsSection({
-    super.key,
-    required this.seed,
-    required this.onChanged,
-  });
+  const GreetingSeedNeedsSection({super.key, required this.seed, required this.onChanged});
 
   final GreetingRealismSeed seed;
   final ValueChanged<GreetingRealismSeed?> onChanged;
@@ -371,13 +300,7 @@ class GreetingSeedNeedsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        seedHeader(
-          context,
-          Icons.battery_std,
-          'Needs Simulation',
-          AppColors.verifiedAccentOf(context),
-        ),
-        // Lines up with the header text (18 icon + 8 gap).
+        seedHeader(context, Icons.battery_std, 'Needs Simulation', AppColors.verifiedAccentOf(context)),
         const NeedsClockOffNote(padding: EdgeInsets.only(left: 26, top: 4)),
         const SizedBox(height: 12),
         seedCard(
@@ -391,9 +314,7 @@ class GreetingSeedNeedsSection extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   height: 1.35,
-                  color:
-                      context.creatorPalette?.prose ??
-                      AppColors.textSecondary(context),
+                  color: context.creatorPalette?.prose ?? AppColors.textSecondary(context),
                 ),
               ),
               const SizedBox(height: 8),

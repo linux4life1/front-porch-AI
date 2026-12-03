@@ -16,20 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// NO MEMORY EVER CROSSES CHATS — INCLUDING THE RECAP.
-//
-// JournalReview.apply() checked the session ONCE, before its awaits, then
-// wrote the recap and the pass cursor. The card writes it makes in between
-// are session-addressed and safe, but setRecap/setCursor are ChatService's
-// LIVE scalars and onSaveChat stamps them onto whichever chat is open when
-// the writes finish. Applying a review with several cards to vector (one
-// embedder round trip per card) and then switching chats therefore wrote
-// chat A's "Where we are" into chat B's session row, and A's cursor target
-// with it — another chat's story injected into every prompt.
-//
-// Red-proved: removing the post-await session re-check in apply() makes the
-// first test fail with B's recap set to 'Chat A: we made up on the porch.'.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/database/database.dart';
@@ -83,39 +69,22 @@ void main() {
       JournalOwnerProposals(
         ownerId: 'mira',
         ownerName: 'Mira',
-        ops: [
-          JournalProposedOp(
-            action: JournalOpAction.add,
-            text: 'We sat out past midnight.',
-          ),
-        ],
+        ops: [JournalProposedOp(action: JournalOpAction.add, text: 'We sat out past midnight.')],
       ),
     ],
     recap: 'Chat A: we made up on the porch.',
   );
 
   test('a chat switch mid-apply leaves the other chat\'s recap alone', () async {
-    // The switch happens while the accepted card is being vectored — exactly
-    // the multi-second window the embedder opens.
     final review = build(duringEmbed: () => session = 's2');
     review.park(batch());
     await review.apply();
 
-    expect(
-      recaps,
-      isEmpty,
-      reason: 'chat A\'s recap must never be written into chat B',
-    );
-    expect(
-      cursors,
-      isEmpty,
-      reason: 'and A\'s pass cursor must not become B\'s',
-    );
+    expect(recaps, isEmpty, reason: 'chat A\'s recap must never be written into chat B');
+    expect(cursors, isEmpty, reason: 'and A\'s pass cursor must not become B\'s');
     expect(saves, 0);
     expect(review.pending, isNull);
-    // The card itself is session-addressed, so it still landed in chat A.
-    expect((await store.cardsFor('s1', 'mira')).single.content,
-        'We sat out past midnight.');
+    expect((await store.cardsFor('s1', 'mira')).single.content, 'We sat out past midnight.');
     expect(await store.cardsFor('s2', 'mira'), isEmpty);
   });
 

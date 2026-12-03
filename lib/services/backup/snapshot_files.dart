@@ -27,31 +27,16 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/services/backup/backup_manifest.dart';
 import 'package:front_porch_ai/services/backup/full_backup_writer.dart';
 
-/// One user file an automatic snapshot holds.
 class SnapshotFile {
   const SnapshotFile(this.path, this.sha256, this.size);
 
-  /// `/`-separated, below the storage root.
   final String path;
   final String sha256;
   final int size;
 }
 
-/// The user's files (portraits, pictures, worlds, voices, stories) that
-/// travel with each automatic snapshot, the same set a full backup carries.
-///
-/// Snapshots run every 30 minutes, so each file is stored once, named by
-/// its SHA-256, in `KoboldManager/backups/file_store/`, and every snapshot
-/// keeps a list (`<snapshot>.userfiles.json`) of the files it holds. A
-/// snapshot only copies what changed since the last one. A stored file is
-/// removed once no snapshot (and no waiting restore) lists it.
-///
-/// Like the settings sidecar, KoboldCpp presets are stored with their keys
-/// blanked, since the storage folder is often cloud-synced; a restore keeps
-/// this machine's own preset keys.
 class SnapshotFiles {
-  SnapshotFiles(this.root, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  SnapshotFiles(this.root, {DateTime Function()? now}) : _now = now ?? DateTime.now;
 
   final String root;
   final DateTime Function() _now;
@@ -59,24 +44,16 @@ class SnapshotFiles {
   static const int format = 1;
   static const String listSuffix = '.userfiles.json';
 
-  /// A stored file this new is never removed, so one a snapshot is still
-  /// writing (its list not yet saved) survives a cleanup running beside it.
   static const Duration cleanupGrace = Duration(hours: 1);
 
   String get backupsDir => p.join(root, 'KoboldManager', 'backups');
   String get storeDir => p.join(backupsDir, 'file_store');
   String get _indexPath => p.join(storeDir, 'index.json');
 
-  /// The list of files that travels with the snapshot at [snapshotDb].
-  static String listPathFor(String snapshotDb) =>
-      '${p.withoutExtension(snapshotDb)}$listSuffix';
+  static String listPathFor(String snapshotDb) => '${p.withoutExtension(snapshotDb)}$listSuffix';
 
-  /// Where the stored copy of a file with [sha] lives.
   String blobPath(String sha) => p.join(storeDir, sha.substring(0, 2), sha);
 
-  /// Stores the user's files for the snapshot at [snapshotDb] and writes
-  /// its list (none when there are no files). Returns how many it holds.
-  /// Runs off the UI isolate.
   Future<int> capture(String snapshotDb) {
     final root = this.root;
     final list = listPathFor(snapshotDb);
@@ -122,31 +99,18 @@ class SnapshotFiles {
       files.add({'path': rel, 'sha256': sha, 'size': size});
     }
     _writeAtomic(_indexPath, jsonEncode(nextIndex));
-    // No list when there is nothing to put back: the row then reads as
-    // the library (and settings) alone, which is what it holds.
     if (files.isNotEmpty) {
-      _writeAtomic(
-        listPath,
-        jsonEncode({'format': format, 'created': stamp, 'files': files}),
-      );
+      _writeAtomic(listPath, jsonEncode({'format': format, 'created': stamp, 'files': files}));
     }
     return files.length;
   }
 
-  /// Copies [file] into the store and returns its hash and stored size.
-  /// The copy is hashed, not the original, so what is stored always
-  /// matches its name even when the file changes while it is copied.
   (String, int) _store(File file, String rel) {
-    final tmp = File(
-      p.join(storeDir, 'incoming-${_now().microsecondsSinceEpoch}.tmp'),
-    );
+    final tmp = File(p.join(storeDir, 'incoming-${_now().microsecondsSinceEpoch}.tmp'));
     try {
       file.copySync(tmp.path);
       if (rel.toLowerCase().endsWith('.kcpps')) {
-        final scrubbed = FullBackupWriter.presetTextWithoutKeys(
-          tmp.readAsStringSync(),
-          rel,
-        );
+        final scrubbed = FullBackupWriter.presetTextWithoutKeys(tmp.readAsStringSync(), rel);
         if (scrubbed != null) tmp.writeAsStringSync(scrubbed, flush: true);
       }
       final sha = hashOf(tmp);
@@ -157,7 +121,6 @@ class SnapshotFiles {
       } else {
         blob.parent.createSync(recursive: true);
         tmp.renameSync(blob.path);
-        // Marks it new for [cleanupGrace]; a copy can keep the source's time.
         blob.setLastModifiedSync(_now());
       }
       return (sha, size);
@@ -173,7 +136,6 @@ class SnapshotFiles {
       final doc = jsonDecode(f.readAsStringSync());
       return doc is Map<String, Object?> ? doc : const {};
     } catch (e) {
-      // Only a speed-up: every file is hashed again.
       debugPrint('[Backup] file store index unreadable, rebuilding: $e');
       return const {};
     }
@@ -185,7 +147,6 @@ class SnapshotFiles {
     tmp.renameSync(path);
   }
 
-  /// SHA-256 of [file], read in chunks.
   static String hashOf(File file) {
     final out = _DigestSink();
     final input = sha256.startChunkedConversion(out);
@@ -203,8 +164,6 @@ class SnapshotFiles {
     return out.value.toString();
   }
 
-  /// Every file below [root] that a backup carries, `/`-separated and
-  /// sorted. The same rule as a full backup ([includeInFullBackup]).
   static List<String> userFiles(String root) {
     final dir = Directory(root);
     final out = <String>[];
@@ -218,13 +177,7 @@ class SnapshotFiles {
     return out;
   }
 
-  /// Copies each [wanted] file out of the store at [storeDir] into
-  /// [stageDir] and checks the copy against its hash, skipping the ones
-  /// whose live file already is that file. Runs in one isolate for the
-  /// whole restore. On a missing or damaged stored file, `error` says which
-  /// and nothing should be moved.
-  static ({List<({String from, String target})> files, String? error})
-  stageSync(
+  static ({List<({String from, String target})> files, String? error}) stageSync(
     List<({String rel, String sha, int size, String target})> wanted,
     String storeDir,
     String stageDir,
@@ -233,9 +186,7 @@ class SnapshotFiles {
     Directory(stageDir).createSync(recursive: true);
     for (final w in wanted) {
       final live = File(w.target);
-      if (live.existsSync() &&
-          live.lengthSync() == w.size &&
-          hashOf(live) == w.sha) {
+      if (live.existsSync() && live.lengthSync() == w.size && hashOf(live) == w.sha) {
         continue;
       }
       final blob = File(p.join(storeDir, w.sha.substring(0, 2), w.sha));
@@ -252,8 +203,6 @@ class SnapshotFiles {
     return (files: out, error: null);
   }
 
-  /// The files the list at [listPath] holds. Throws [FormatException]
-  /// when it cannot be read.
   static Future<List<SnapshotFile>> readList(String listPath) async {
     final Object? doc;
     try {
@@ -273,21 +222,11 @@ class SnapshotFiles {
     }
     return [
       for (final f in doc['files'] as List)
-        if (f is Map &&
-            f['path'] is String &&
-            f['sha256'] is String &&
-            '${f['sha256']}'.length == 64)
-          SnapshotFile(
-            f['path'] as String,
-            f['sha256'] as String,
-            f['size'] is int ? f['size'] as int : 0,
-          ),
+        if (f is Map && f['path'] is String && f['sha256'] is String && '${f['sha256']}'.length == 64)
+          SnapshotFile(f['path'] as String, f['sha256'] as String, f['size'] is int ? f['size'] as int : 0),
     ];
   }
 
-  /// Removes stored files that no snapshot lists. [alsoKeep] are further
-  /// lists to honour (a restore waiting for the next launch). Nothing is
-  /// removed when any list cannot be read.
   Future<void> cleanUp({List<String> alsoKeep = const []}) async {
     final store = Directory(storeDir);
     if (!await store.exists()) return;

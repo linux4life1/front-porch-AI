@@ -21,21 +21,15 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Review-first mode (docs/design/journal-memory.md §4.3, phase 4): the
-/// pending [JournalReviewBatch] rendered for approval. Every proposal ships
-/// checked; unchecking drops just that one. Apply commits the accepted set
-/// through the same applier normal mode uses; Discard writes nothing (the
-/// reviewed window is considered handled either way).
 class JournalReviewDialog extends StatefulWidget {
   final JournalReview review;
 
   const JournalReviewDialog({super.key, required this.review});
 
-  static Future<void> show(BuildContext context, JournalReview review) =>
-      showDialog(
-        context: context,
-        builder: (_) => JournalReviewDialog(review: review),
-      );
+  static Future<void> show(BuildContext context, JournalReview review) => showDialog(
+    context: context,
+    builder: (_) => JournalReviewDialog(review: review),
+  );
 
   @override
   State<JournalReviewDialog> createState() => _JournalReviewDialogState();
@@ -49,7 +43,6 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
     final accent = AppColors.journalAccentOf(context);
     final batch = widget.review.pending;
     if (batch == null) {
-      // Settled elsewhere (other window / session switch) — nothing to show.
       return const SizedBox.shrink();
     }
 
@@ -71,18 +64,11 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
                 Expanded(
                   child: Text(
                     'Proposed journal updates',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                   ),
                 ),
                 IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  icon: Icon(Icons.close, color: AppColors.iconSecondary(context)),
                   onPressed: _busy ? null : () => Navigator.of(context).pop(),
                 ),
               ],
@@ -91,10 +77,7 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
               padding: const EdgeInsets.only(left: 30, bottom: 10),
               child: Text(
                 'Uncheck anything you don\'t want kept, then apply.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
               ),
             ),
             Flexible(
@@ -158,12 +141,7 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
               children: [
                 TextButton(
                   onPressed: _busy ? null : () => _settle(apply: false),
-                  child: Text(
-                    'Discard all',
-                    style: TextStyle(
-                      color: AppColors.negativeAccentOf(context),
-                    ),
-                  ),
+                  child: Text('Discard all', style: TextStyle(color: AppColors.negativeAccentOf(context))),
                 ),
                 const Spacer(),
                 FilledButton.icon(
@@ -204,9 +182,7 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerOf(context),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppColors.borderOf(context).withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,11 +201,7 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        icon,
-                        size: 13,
-                        color: AppColors.iconSecondary(context),
-                      ),
+                      Icon(icon, size: 13, color: AppColors.iconSecondary(context)),
                       const SizedBox(width: 5),
                       Text(
                         title,
@@ -247,9 +219,7 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.35,
-                      color: checked
-                          ? AppColors.textPrimary(context)
-                          : AppColors.textTertiary(context),
+                      color: checked ? AppColors.textPrimary(context) : AppColors.textTertiary(context),
                     ),
                   ),
                 ],

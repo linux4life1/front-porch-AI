@@ -21,38 +21,22 @@ import 'dart:math';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/embedding_service.dart';
 
-/// One lore entry and how well it matched a search.
 typedef LoreHit = ({StoryLoreEntry entry, double score});
 
-/// Finds the lore that matters for the beat being written.
-///
-/// Uses the in-process embedding model when it is set up; without it the
-/// search degrades to word overlap, so lore still reaches the writer on a
-/// machine that never downloaded the embedding model. Vectors are cached in
-/// memory by text — they are cheap to recompute and would bloat the project
-/// blob, which is rewritten after every beat.
 class StoryLoreIndex {
   StoryLoreIndex(this._embeddings);
 
   final EmbeddingService? _embeddings;
   final Map<String, List<double>> _vectors = {};
 
-  /// Long uploads are cut into entries of about this many characters.
   static const chunkChars = 900;
 
   bool get semantic => _embeddings?.isAvailable ?? false;
 
   static String _text(StoryLoreEntry e) => '${e.topic}. ${e.detail}';
 
-  /// Lore the story has established by scene ([act], [scene]).
-  static Iterable<StoryLoreEntry> knownAt(
-    StoryProject project,
-    int act,
-    int scene,
-  ) => project.lore.where(
-    (e) =>
-        e.validFromAct < act + 1 ||
-        (e.validFromAct == act + 1 && e.validFromScene <= scene + 1),
+  static Iterable<StoryLoreEntry> knownAt(StoryProject project, int act, int scene) => project.lore.where(
+    (e) => e.validFromAct < act + 1 || (e.validFromAct == act + 1 && e.validFromScene <= scene + 1),
   );
 
   Future<List<double>?> _embed(String text) async {
@@ -74,13 +58,9 @@ class StoryLoreIndex {
     return na == 0 || nb == 0 ? 0 : dot / (sqrt(na) * sqrt(nb));
   }
 
-  static Set<String> _terms(String text) => text
-      .toLowerCase()
-      .split(RegExp(r'[^a-z0-9]+'))
-      .where((w) => w.length > 3)
-      .toSet();
+  static Set<String> _terms(String text) =>
+      text.toLowerCase().split(RegExp(r'[^a-z0-9]+')).where((w) => w.length > 3).toSet();
 
-  /// Share of the query's words that appear in the entry (0–1).
   static double overlap(String query, String entry) {
     final q = _terms(query);
     if (q.isEmpty) return 0;
@@ -88,13 +68,6 @@ class StoryLoreIndex {
     return q.where(e.contains).length / q.length;
   }
 
-  /// The [limit] best entries from [candidates] for [query], best first.
-  ///
-  /// [preferTags] are `related_to` tags ranked nearest first (the scene's
-  /// place, then its parents). Entries carrying one come first, nearest
-  /// place first, skipping the floor — they are about where the scene is —
-  /// but take at most half the slots, so the search still finds what the
-  /// beat is about.
   Future<List<LoreHit>> search(
     String query,
     Iterable<StoryLoreEntry> candidates, {
@@ -134,13 +107,10 @@ class StoryLoreIndex {
               }))
               .take((limit + 1) ~/ 2)
               .toList();
-    final rest = hits
-        .where((h) => h.score >= floor && !placed.contains(h))
-        .take(limit - placed.length);
+    final rest = hits.where((h) => h.score >= floor && !placed.contains(h)).take(limit - placed.length);
     return [...placed, ...rest];
   }
 
-  /// Cut an uploaded document into lore entries on paragraph boundaries.
   static List<StoryLoreEntry> chunkDocument(String name, String text) {
     final title = name.replaceAll(RegExp(r'\.[A-Za-z0-9]+$'), '').trim();
     final paragraphs = text
@@ -159,9 +129,7 @@ class StoryLoreIndex {
       if (current.length + paragraph.length > chunkChars) flush();
       if (paragraph.length > chunkChars) {
         for (var i = 0; i < paragraph.length; i += chunkChars) {
-          chunks.add(
-            paragraph.substring(i, min(i + chunkChars, paragraph.length)),
-          );
+          chunks.add(paragraph.substring(i, min(i + chunkChars, paragraph.length)));
         }
         continue;
       }

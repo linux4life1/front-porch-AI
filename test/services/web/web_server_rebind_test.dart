@@ -28,17 +28,16 @@ import 'package:front_porch_ai/services/web/web_server_host.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_webrebind_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall methodCall,
+  ) async {
+    if (methodCall.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_webrebind_').path;
+    }
+    return null;
+  });
 }
 
-/// A KoboldService that reports how many listeners are currently attached, so
-/// the leak is measured rather than inferred.
 class _CountingKobold extends KoboldService {
   _CountingKobold(super.storage);
 
@@ -57,9 +56,6 @@ class _CountingKobold extends KoboldService {
   }
 }
 
-/// GET the server's public health endpoint, which hits the database through
-/// AuthService.isSetupRequired(). Returns the status code (500 when the host is
-/// still holding a closed database).
 Future<int> _healthStatus(int port) async {
   final client = HttpClient();
   try {
@@ -76,15 +72,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
-    // The test binding otherwise stubs every HttpClient to a canned 400, which
-    // would make the loopback health check meaningless.
     HttpOverrides.global = null;
     SharedPreferences.setMockInitialValues(const {});
     _setupPathProviderMock();
   });
 
-  test('a swapped database rebinds the running server instead of 500ing',
-      () async {
+  test('a swapped database rebinds the running server instead of 500ing', () async {
     final oldDb = AppDatabase.forTesting();
     final storage = StorageService();
     final host = WebServerHost(storage);
@@ -101,12 +94,9 @@ void main() {
     final port = host.port;
     expect(await _healthStatus(port), 200);
 
-    // Exactly what reopenAndRebindDatabase does: close the old instance, then
-    // hand the host the new one.
     await oldDb.close();
     host.setDatabase(newDb);
 
-    // The bounce is detached (the rebind callers are synchronous), so poll.
     var status = 0;
     for (var i = 0; i < 60 && status != 200; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -120,7 +110,8 @@ void main() {
     expect(
       status,
       200,
-      reason: 'after a backup restore the web server must serve from the new '
+      reason:
+          'after a backup restore the web server must serve from the new '
           'database — the old one is closed, so a stale handle 500s forever',
     );
     expect(host.isRunning, isTrue);
@@ -133,12 +124,7 @@ void main() {
     final storage = StorageService();
     await storage.initialized;
     final kobold = _CountingKobold(storage);
-    final chat = ChatService(
-      kobold,
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    final chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))..setDatabase(db);
 
     final host = WebServerHost(storage)
       ..setDatabase(db)
@@ -159,13 +145,15 @@ void main() {
       expect(
         kobold.attached,
         baseline,
-        reason: 'attempt $attempt left a generation-status listener attached; '
+        reason:
+            'attempt $attempt left a generation-status listener attached; '
             'they are unremovable once start() overwrites the field',
       );
       expect(
         host.tunnels,
         isNull,
-        reason: 'attempt $attempt left an undisposed TunnelManager, which is '
+        reason:
+            'attempt $attempt left an undisposed TunnelManager, which is '
             'the same teardown block the StreamHub and 1s ticker sit in',
       );
     }

@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Model Settings dialog interaction net — required by the provability rule
-// BEFORE model_settings_dialog.dart is split. No suite anywhere interacted
-// with this dialog. Pins a landmark per future part (local panel, remote
-// panel, picker) by rendering both backend modes.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -57,9 +52,7 @@ void main() {
 
     final storage = _ModeStorage(backendType);
     final llm = FakeLLMProvider(
-      activeBackend: backendType == 'openRouter'
-          ? BackendType.openRouter
-          : BackendType.kobold,
+      activeBackend: backendType == 'openRouter' ? BackendType.openRouter : BackendType.kobold,
     );
     final mm = _ModelsManager();
     final hw = _Hardware();
@@ -92,11 +85,7 @@ void main() {
     await pumpDialog(tester, 'local');
     expect(find.text('KoboldCpp'), findsOneWidget);
     expect(find.text('OpenRouter'), findsOneWidget);
-    expect(
-      find.textContaining('Model'),
-      findsWidgets,
-      reason: 'local panel landmark missing',
-    );
+    expect(find.textContaining('Model'), findsWidgets, reason: 'local panel landmark missing');
   });
 
   testWidgets('remote backend mode renders the remote panel', (tester) async {
@@ -104,10 +93,6 @@ void main() {
     expect(find.text('OpenRouter'), findsOneWidget);
     expect(find.text('Nano-GPT'), findsOneWidget);
     expect(find.text('LM Studio'), findsOneWidget);
-    expect(
-      find.textContaining('API'),
-      findsWidgets,
-      reason: 'remote panel landmark missing',
-    );
+    expect(find.textContaining('API'), findsWidgets, reason: 'remote panel landmark missing');
   });
 }

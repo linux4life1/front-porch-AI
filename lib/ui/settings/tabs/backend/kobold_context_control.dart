@@ -9,9 +9,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'kobold_card_note.dart';
 
-/// The Local model card's one setting in auto mode, the context: the sizes
-/// offered with the verdict on the one picked, and for a size too big for
-/// this computer the largest that works well or "keep anyway".
 class KoboldContextControl extends StatelessWidget {
   const KoboldContextControl({
     super.key,
@@ -24,16 +21,12 @@ class KoboldContextControl extends StatelessWidget {
 
   final KoboldStatusFacts facts;
 
-  /// The context in use.
   final int contextSize;
 
-  /// A size too big for this computer, waiting for "keep anyway".
   final int? pending;
 
-  /// A size was tapped.
   final ValueChanged<int> onPick;
 
-  /// Put this size in use.
   final Future<void> Function(int tokens) onApply;
 
   @override
@@ -42,27 +35,18 @@ class KoboldContextControl extends StatelessWidget {
     final verdict = facts.verdicts[picked];
     final words = verdict == null
         ? null
-        : koboldContextWords(
-            verdict,
-            largestGood: facts.largestGood,
-            isCurrent: picked == contextSize,
-          );
+        : koboldContextWords(verdict, largestGood: facts.largestGood, isCurrent: picked == contextSize);
     final kind = verdict?.outcome;
     final tint = switch (kind) {
       KoboldContextOutcome.tooBig => AppColors.alertRedOf(context),
       KoboldContextOutcome.tooSmall => AppColors.porchHoneyOf(context),
       _ => AppColors.journalAccentOf(context),
     };
-    final ok =
-        kind != KoboldContextOutcome.tooBig &&
-        kind != KoboldContextOutcome.tooSmall;
+    final ok = kind != KoboldContextOutcome.tooBig && kind != KoboldContextOutcome.tooSmall;
     final best = facts.largestGood;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: AppColors.insetPanelOf(context),
-        borderRadius: BorderRadius.circular(10),
-      ),
+      decoration: BoxDecoration(color: AppColors.insetPanelOf(context), borderRadius: BorderRadius.circular(10)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

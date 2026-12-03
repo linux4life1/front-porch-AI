@@ -31,9 +31,6 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/scene/scene_backdrop.dart';
 import 'package:front_porch_ai/services/avatar_gallery.dart';
 
-/// Chat surface (background + bubbles). Theme chrome is Stack siblings under
-/// the list (IgnorePointer backgrounds). It does not wrap or remount the
-/// transcript: the list keeps the page-owned key.
 class ChatSurface extends StatelessWidget {
   const ChatSurface({
     super.key,
@@ -52,24 +49,17 @@ class ChatSurface extends StatelessWidget {
     required this.onRequestImagePermission,
   }) : _transcriptListKey = transcriptListKey;
 
-  /// Owned by the page so a Stack sibling toggle or a stream rebuild cannot
-  /// dispose the scroll position.
   final GlobalKey _transcriptListKey;
   final CharacterCard? character;
   final bool isGroup;
 
-  /// The message box, for suggested-action pills.
   final TextEditingController controller;
   final FocusNode focusNode;
   final ScrollController scrollController;
   final TranscriptWindow window;
 
-  /// Custom-background existence memo — see the io-lint gate. Owned by the
-  /// page: a deleted bg file shows stale until remount, same visual outcome
-  /// as before (background simply doesn't render).
   final Map<String, bool> bgExistsCache;
-  final (File?, Color?) Function(ChatService chat, ChatMessage msg)
-  resolveSpeaker;
+  final (File?, Color?) Function(ChatService chat, ChatMessage msg) resolveSpeaker;
   final GlobalKey Function(ChatMessage msg) bubbleKeyFor;
   final ChatMessage? jumpFlash;
   final bool? externalImagesAllowed;
@@ -115,37 +105,23 @@ class ChatSurface extends StatelessWidget {
     final bgPath = bgAssets[bgKey];
     final bgPathExists = bgPath != null;
 
-    // Check for matching custom background
     Map<String, String>? customEntry;
     if (!bgPathExists) {
       try {
-        customEntry = storageService.uiSettings.customBackgrounds.firstWhere(
-          (e) => e['id'] == bgKey,
-        );
-      } catch (_) {}
+        customEntry = storageService.uiSettings.customBackgrounds.firstWhere((e) => e['id'] == bgKey);
+      } catch (_) { /* no-op */ }
     }
-    // Memoized: this builder reruns on every
-    // streaming token batch; a per-rebuild
-    // existsSync is the io-lint bug class.
     final hasCustomBg =
         customEntry != null &&
         bgExistsCache.putIfAbsent(
           customEntry['filePath']!,
-          () => File(
-            customEntry!['filePath']!,
-          ).existsSync(), // io-ok: memoized, once per path
+          () => File(customEntry!['filePath']!).existsSync(), // io-ok: memoized, once per path
         );
 
     return Stack(
       children: [
-        // Backdrop layers sit behind their own repaint boundary: the
-        // transcript repaints per streamed token, the backdrop does not.
         Positioned.fill(
           child: RepaintBoundary(
-            // The Setting place's picture stands in for the chosen
-            // background while the chat has one; a scene move rebuilds
-            // this stack, a streamed token does not (the selector
-            // compares the backdrop by place and picture).
             child: Selector<ChatService, SceneBackdrop?>(
               selector: (_, chat) => chat.sceneBackdrop,
               builder: (context, backdrop, _) => Stack(
@@ -154,50 +130,33 @@ class ChatSurface extends StatelessWidget {
                   if (backdrop != null)
                     SceneBackdropLayer(
                       backdrop: backdrop,
-                      // Read when a move starts, not per notify: the
-                      // weather walk is not free.
-                      conditionOf: () =>
-                          chatService.currentSegmentWeather?.condition.name,
+                      conditionOf: () => chatService.currentSegmentWeather?.condition.name,
                     )
                   else if (bgPath != null)
                     Positioned.fill(
-                      child: IgnorePointer(
-                        child: Image.asset(bgPath, fit: BoxFit.cover),
-                      ),
+                      child: IgnorePointer(child: Image.asset(bgPath, fit: BoxFit.cover)),
                     ),
-                  // Expression background sprite
                   Consumer<ChatService>(
                     builder: (context, chat, _) {
-                      final storage = Provider.of<StorageService>(
-                        context,
-                        listen: false,
-                      );
-                      final displayMode =
-                          storage.expressionSettings.expressionDisplayMode;
-                      final isEnabled =
-                          storage.expressionSettings.expressionEnabled;
-                      if (!isEnabled ||
-                          displayMode == 'sidebar' ||
-                          chat.isEvaluatingRealism) {
+                      final storage = Provider.of<StorageService>(context, listen: false);
+                      final displayMode = storage.expressionSettings.expressionDisplayMode;
+                      final isEnabled = storage.expressionSettings.expressionEnabled;
+                      if (!isEnabled || displayMode == 'sidebar' || chat.isEvaluatingRealism) {
                         return const SizedBox.shrink();
                       }
                       final char = character;
-                      if (char == null ||
-                          expressionsFrom(char.avatarImages).isEmpty) {
+                      if (char == null || expressionsFrom(char.avatarImages).isEmpty) {
                         return const SizedBox.shrink();
                       }
                       final avatar = chat.resolveExpressionAvatar(
                         char,
-                        rerollIfSame:
-                            storage.expressionSettings.expressionRerollSame,
+                        rerollIfSame: storage.expressionSettings.expressionRerollSame,
                       );
                       if (avatar == null) {
                         return const SizedBox.shrink();
                       }
                       final avatarDir = storage.characterAvatarDir(char.name);
-                      final avatarFile = File(
-                        '${avatarDir.path}/${avatar.filename}',
-                      );
+                      final avatarFile = File('${avatarDir.path}/${avatar.filename}');
                       return Positioned.fill(
                         child: IgnorePointer(
                           child: AnimatedSwitcher(
@@ -209,14 +168,9 @@ class ChatSurface extends StatelessWidget {
                                 Image.file(
                                   avatarFile,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) =>
-                                      const SizedBox.shrink(),
+                                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
                                 ),
-                                Container(
-                                  decoration: BoxDecoration(
-                                    color: InkColors.dim(0.85),
-                                  ),
-                                ),
+                                Container(decoration: BoxDecoration(color: InkColors.dim(0.85))),
                               ],
                             ),
                           ),
@@ -226,9 +180,7 @@ class ChatSurface extends StatelessWidget {
                   ),
                   if (backdrop == null && bgPath != null)
                     Positioned.fill(
-                      child: IgnorePointer(
-                        child: Container(color: InkColors.dim(0.45)),
-                      ),
+                      child: IgnorePointer(child: Container(color: InkColors.dim(0.45))),
                     ),
                   if (backdrop == null && !bgPathExists && hasCustomBg) ...[
                     Positioned.fill(
@@ -244,76 +196,54 @@ class ChatSurface extends StatelessWidget {
                       ),
                     ),
                     Positioned.fill(
-                      child: IgnorePointer(
-                        child: Container(color: InkColors.dim(0.45)),
-                      ),
+                      child: IgnorePointer(child: Container(color: InkColors.dim(0.45))),
                     ),
                   ],
-                  // The Ambient Stage and its sound, mounted only while
-                  // there is a scene (docs/design/ambient-stage.md).
                   const AmbientStageMount(),
                 ],
               ),
             ),
           ),
         ),
-        // The page skips streamed-text ticks; the transcript takes them.
         Consumer<ChatService>(
-          builder: (context, chatService, _) =>
-              // A half-typed message the user leaves behind survives the
-              // close: this watches the box and re-seeds it on reopen.
-              ComposerDraftKeeper(
+          builder: (context, chatService, _) => ComposerDraftKeeper(
+            sessionId: chatService.currentSessionId,
+            draftOwner: chatService.composerDraftOwnerId,
+            fresh: !chatService.messages.any((m) => m.isUser),
+            controller: controller,
+            child: ComposerDraftScope(
+              controller: controller,
+              focusNode: focusNode,
+              onSend: (text) => chatService.sendMessage(text),
+              child: ChatMessageList(
+                key: _transcriptListKey,
+                moodLook: MoodLook.of(Provider.of<StorageService>(context)),
                 sessionId: chatService.currentSessionId,
-                draftOwner: chatService.composerDraftOwnerId,
-                // The web twin's rule: while the chat holds no user
-                // message, drafts ride the owner mailbox.
-                fresh: !chatService.messages.any((m) => m.isUser),
-                controller: controller,
-                child:
-                    // Suggested-action pills fill the message box instead of sending.
-                    ComposerDraftScope(
-                      controller: controller,
-                      focusNode: focusNode,
-                      onSend: (text) => chatService.sendMessage(text),
-                      child: ChatMessageList(
-                        key: _transcriptListKey,
-                        moodLook: MoodLook.of(
-                          Provider.of<StorageService>(context),
-                        ),
-                        sessionId: chatService.currentSessionId,
-                        messages: chatService.messages,
-                        controller: scrollController,
-                        window: window,
-                        onNeedOlderHistory: chatService.hasOlderHistory
-                            ? () => chatService.loadOlderHistory()
-                            : null,
-                        replyStreaming: chatService.isGenerating,
-                        followStreamingReplies:
-                            storageService.uiSettings.followStreamingReplies,
-                        resolveSpeaker: (msg) =>
-                            resolveSpeaker(chatService, msg),
-                        characterFor: (msg) => isGroup && !msg.isUser
-                            ? resolveGroupSpeakerForMessage(
-                                chatService.groupCharacters,
-                                msg,
-                              )
-                            : character,
-                        chatService: chatService,
-                        bubbleKeyOf: bubbleKeyFor,
-                        jumpFlash: jumpFlash,
-                        generatingImage: chatService.isGeneratingChatImage,
-                        externalImagesAllowed: externalImagesAllowed,
-                        onRequestImagePermission: onRequestImagePermission,
-                      ),
-                    ),
+                messages: chatService.messages,
+                controller: scrollController,
+                window: window,
+                onNeedOlderHistory: chatService.hasOlderHistory ? () => chatService.loadOlderHistory() : null,
+                replyStreaming: chatService.isGenerating,
+                followStreamingReplies: storageService.uiSettings.followStreamingReplies,
+                resolveSpeaker: (msg) => resolveSpeaker(chatService, msg),
+                characterFor: (msg) => isGroup && !msg.isUser
+                    ? resolveGroupSpeakerForMessage(chatService.groupCharacters, msg)
+                    : character,
+                chatService: chatService,
+                bubbleKeyOf: bubbleKeyFor,
+                jumpFlash: jumpFlash,
+                generatingImage: chatService.isGeneratingChatImage,
+                externalImagesAllowed: externalImagesAllowed,
+                onRequestImagePermission: onRequestImagePermission,
               ),
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-/// Page-level overlays, laid over the whole chat Scaffold as Stack children.
 List<Widget> buildChatPageOverlays(
   BuildContext context, {
   required ChatService chatService,
@@ -327,20 +257,14 @@ List<Widget> buildChatPageOverlays(
       Positioned.fill(
         child: ColoredBox(
           color: AppColors.backgroundOf(context),
-          child: Center(
-            child: CircularProgressIndicator(
-              color: AppColors.porchAmberOf(context),
-            ),
-          ),
+          child: Center(child: CircularProgressIndicator(color: AppColors.porchAmberOf(context))),
         ),
       ),
-    // Voice call overlay
     if (callActive && character != null && !isGroup)
       Positioned.fill(
         child: CallOverlay(character: character, onEndCall: onEndCall),
       ),
     ChatEvaluationProgress(chatService: chatService),
-    // ONNX model download progress overlay
     Positioned.fill(
       child: Consumer<ExpressionClassifierService>(
         builder: (context, classifier, _) {

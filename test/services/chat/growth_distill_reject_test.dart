@@ -28,12 +28,7 @@ void main() {
       onApplied: () async {},
       onNotify: () {},
     );
-    await db.insertSession(
-      SessionsCompanion.insert(
-        id: 's1',
-        evolvedPersonality: const Value('Wry, guarded, loyal.'),
-      ),
-    );
+    await db.insertSession(SessionsCompanion.insert(id: 's1', evolvedPersonality: const Value('Wry, guarded, loyal.')));
     await store.refresh('s1', charIds: ['mira'], activeCharId: 'mira');
   });
 
@@ -41,24 +36,13 @@ void main() {
 
   test('rejecting every distill add keeps the legacy blob', () async {
     expect(store.legacyBlobFor('s1', 'mira'), isNotNull);
-    final op = GrowthProposedOp(
-      action: GrowthOpAction.add,
-      text: 'She started leaving the porch light on.',
-    )..accepted = false;
+    final op = GrowthProposedOp(action: GrowthOpAction.add, text: 'She started leaving the porch light on.')
+      ..accepted = false;
     await review.applyOwnerProposals(
       's1',
-      GrowthOwnerProposals(
-        ownerId: 'mira',
-        ownerName: 'Mira',
-        ops: [op],
-        distilled: true,
-      ),
+      GrowthOwnerProposals(ownerId: 'mira', ownerName: 'Mira', ops: [op], distilled: true),
     );
-    expect(
-      store.legacyBlobFor('s1', 'mira'),
-      isNotNull,
-      reason: 'no starter ring landed — keep injecting the blob',
-    );
+    expect(store.legacyBlobFor('s1', 'mira'), isNotNull, reason: 'no starter ring landed — keep injecting the blob');
     expect(await store.ringsFor('s1', 'mira'), isEmpty);
   });
 
@@ -68,12 +52,7 @@ void main() {
       GrowthOwnerProposals(
         ownerId: 'mira',
         ownerName: 'Mira',
-        ops: [
-          GrowthProposedOp(
-            action: GrowthOpAction.add,
-            text: 'She started leaving the porch light on.',
-          ),
-        ],
+        ops: [GrowthProposedOp(action: GrowthOpAction.add, text: 'She started leaving the porch light on.')],
         distilled: true,
       ),
     );

@@ -22,25 +22,14 @@ import 'package:front_porch_ai/ui/chat_components/ambient/scene_backdrop_layer.d
 import 'package:front_porch_ai/utils/world_cover.dart';
 import 'package:image/image.dart' as img;
 
-String _cover(int shade) => encodeWorldCoverDataUrl(
-  img.encodePng(
-    img.Image(width: 4, height: 4)..clear(img.ColorRgb8(shade, shade, shade)),
-  ),
-)!;
+String _cover(int shade) =>
+    encodeWorldCoverDataUrl(img.encodePng(img.Image(width: 4, height: 4)..clear(img.ColorRgb8(shade, shade, shade))))!;
 
-SceneBackdrop _at(String place, String cover) =>
-    SceneBackdrop(placeId: place, placeName: place, cover: cover);
+SceneBackdrop _at(String place, String cover) => SceneBackdrop(placeId: place, placeName: place, cover: cover);
 
-Widget _app(
-  SceneBackdrop backdrop, {
-  bool reduceMotion = false,
-  String? condition,
-}) => MaterialApp(
+Widget _app(SceneBackdrop backdrop, {bool reduceMotion = false, String? condition}) => MaterialApp(
   home: MediaQuery(
-    data: MediaQueryData(
-      size: const Size(800, 600),
-      disableAnimations: reduceMotion,
-    ),
+    data: MediaQueryData(size: const Size(800, 600), disableAnimations: reduceMotion),
     child: Scaffold(
       body: Stack(
         children: [
@@ -52,16 +41,9 @@ Widget _app(
   ),
 );
 
-SceneBackdropGame _game(WidgetTester tester) => tester
-    .widget<GameWidget<SceneBackdropGame>>(
-      find.byType(GameWidget<SceneBackdropGame>),
-    )
-    .game!;
+SceneBackdropGame _game(WidgetTester tester) =>
+    tester.widget<GameWidget<SceneBackdropGame>>(find.byType(GameWidget<SceneBackdropGame>)).game!;
 
-/// Pumps the widget and lets the picture decode (real async work, so
-/// under runAsync) and the game mount and take it. Every call here shows a
-/// new picture, so it waits until the game holds one it did not before: a
-/// fixed wait for the decode ran out on a loaded CI runner.
 Future<SceneBackdropGame> _show(
   WidgetTester tester,
   SceneBackdrop backdrop, {
@@ -71,9 +53,7 @@ Future<SceneBackdropGame> _show(
   final shown = find.byType(GameWidget<SceneBackdropGame>);
   final before = shown.evaluate().isEmpty ? null : _game(tester).debugCurrent;
   await tester.runAsync(() async {
-    await tester.pumpWidget(
-      _app(backdrop, reduceMotion: reduceMotion, condition: condition),
-    );
+    await tester.pumpWidget(_app(backdrop, reduceMotion: reduceMotion, condition: condition));
     final clock = Stopwatch()..start();
     while (identical(_game(tester).debugCurrent, before)) {
       if (clock.elapsed > const Duration(seconds: 30)) {
@@ -92,42 +72,34 @@ void main() {
   final teaRooms = _cover(60);
   final square = _cover(180);
 
-  testWidgets('the first picture shows at once on a game that does not tick', (
-    tester,
-  ) async {
+  testWidgets('the first picture shows at once on a game that does not tick', (tester) async {
     final game = await _show(tester, _at('tea', teaRooms));
     expect(game.debugCurrent, isNotNull);
     expect(game.debugPrevious, isNull);
     expect(game.moving, isFalse);
     expect(game.paused, isTrue, reason: 'a still picture costs no frames');
     expect(find.byType(IgnorePointer), findsWidgets);
-    expect(
-      tester.binding.focusManager.primaryFocus?.debugLabel ?? '',
-      isNot(contains('GameWidget')),
-    );
+    expect(tester.binding.focusManager.primaryFocus?.debugLabel ?? '', isNot(contains('GameWidget')));
     expect(find.text('tea'), findsNothing, reason: 'no card on the first');
   });
 
-  testWidgets(
-    'a move runs the weather\'s move, keeps the old picture, names the place',
-    (tester) async {
-      var game = await _show(tester, _at('tea', teaRooms));
-      final first = game.debugCurrent;
-      game = await _show(tester, _at('square', square), condition: 'rain');
-      expect(game.moving, isTrue);
-      expect(game.kind, SceneMoveKind.travel);
-      expect(game.paused, isFalse, reason: 'ticks while the move runs');
-      expect(identical(game.debugPrevious, first), isTrue);
-      expect(game.debugCurrent, isNot(same(first)));
-      expect(find.text('square'), findsOneWidget, reason: 'the title card');
-      await tester.pump(const Duration(milliseconds: 1700));
-      await tester.pump(const Duration(milliseconds: 20));
-      expect(game.moving, isFalse);
-      expect(game.debugPrevious, isNull, reason: 'the old picture is let go');
-      expect(game.paused, isTrue, reason: 'still again');
-      expect(find.text('square'), findsNothing);
-    },
-  );
+  testWidgets('a move runs the weather\'s move, keeps the old picture, names the place', (tester) async {
+    var game = await _show(tester, _at('tea', teaRooms));
+    final first = game.debugCurrent;
+    game = await _show(tester, _at('square', square), condition: 'rain');
+    expect(game.moving, isTrue);
+    expect(game.kind, SceneMoveKind.travel);
+    expect(game.paused, isFalse, reason: 'ticks while the move runs');
+    expect(identical(game.debugPrevious, first), isTrue);
+    expect(game.debugCurrent, isNot(same(first)));
+    expect(find.text('square'), findsOneWidget, reason: 'the title card');
+    await tester.pump(const Duration(milliseconds: 1700));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(game.moving, isFalse);
+    expect(game.debugPrevious, isNull, reason: 'the old picture is let go');
+    expect(game.paused, isTrue, reason: 'still again');
+    expect(find.text('square'), findsNothing);
+  });
 
   testWidgets('fog rolls and a storm cuts', (tester) async {
     await _show(tester, _at('tea', teaRooms));
@@ -152,16 +124,9 @@ void main() {
     expect(game.moving, isFalse);
   });
 
-  testWidgets('reduce motion swaps the picture at once and still names it', (
-    tester,
-  ) async {
+  testWidgets('reduce motion swaps the picture at once and still names it', (tester) async {
     await _show(tester, _at('tea', teaRooms), reduceMotion: true);
-    final game = await _show(
-      tester,
-      _at('square', square),
-      reduceMotion: true,
-      condition: 'storm',
-    );
+    final game = await _show(tester, _at('square', square), reduceMotion: true, condition: 'storm');
     expect(game.moving, isFalse);
     expect(game.debugPrevious, isNull);
     expect(game.paused, isTrue);

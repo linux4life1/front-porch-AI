@@ -20,10 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The in-call realism window: their current emotion plus the bond/trust
-/// movement of the last scored exchange (read straight off the last
-/// reply's chip metadata — the same numbers the bubbles show after the
-/// call). Renders nothing with the engine off or before the first eval.
 class CallRealismStrip extends StatelessWidget {
   const CallRealismStrip({super.key, required this.chat});
 
@@ -55,9 +51,7 @@ class CallRealismStrip extends StatelessWidget {
           context,
           Icons.favorite,
           bond > 0 ? '+$bond' : '$bond',
-          bond > 0
-              ? AppColors.bondHighOf(context)
-              : AppColors.bondNegOf(context),
+          bond > 0 ? AppColors.bondHighOf(context) : AppColors.bondNegOf(context),
         ),
       );
     }
@@ -67,9 +61,7 @@ class CallRealismStrip extends StatelessWidget {
           context,
           Icons.handshake,
           trust > 0 ? '+$trust' : '$trust',
-          trust > 0
-              ? AppColors.trustHighOf(context)
-              : AppColors.bondNegOf(context),
+          trust > 0 ? AppColors.trustHighOf(context) : AppColors.bondNegOf(context),
         ),
       );
     }
@@ -77,12 +69,7 @@ class CallRealismStrip extends StatelessWidget {
     return Wrap(spacing: 8, runSpacing: 4, children: chips);
   }
 
-  Widget _stripChip(
-    BuildContext context,
-    IconData icon,
-    String label,
-    Color color,
-  ) {
+  Widget _stripChip(BuildContext context, IconData icon, String label, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -97,11 +84,7 @@ class CallRealismStrip extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600),
           ),
         ],
       ),

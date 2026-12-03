@@ -30,13 +30,6 @@ const _sherpaCApiLib = {
   'windows': 'sherpa-onnx-c-api.dll',
 };
 
-/// Directory holding the sherpa-onnx C API library, or null if it is not
-/// next to the executable. `FP_SHERPA_LIB` overrides for tests/dev.
-///
-/// Do not pass this to `sherpa.initBindings` on macOS — use
-/// [initSherpaBindings] in every isolate instead. Shared by the in-process
-/// Whisper STT and Kokoro/Piper TTS engines
-/// (docs/design/sidecar-retirement.md phases 3–4).
 String? sherpaNativeLibDir() {
   final env = Platform.environment['FP_SHERPA_LIB'];
   if (env != null && env.isNotEmpty) return env;
@@ -53,28 +46,11 @@ String? sherpaNativeLibDir() {
   return null;
 }
 
-/// Directory to pass to `sherpa.initBindings`, or null for process()/default.
-///
-/// macOS sherpa_onnx 1.13.6+ treats a non-null path as a Dart CLI package
-/// root and opens
-/// `$path/sherpa_onnx_macos/sherpa-onnx.xcframework/macos-arm64_x86_64/libsherpa-onnx-c-api.dylib`.
-/// CocoaPods flattens the dylib to `Contents/Frameworks/`, so passing that
-/// folder is the Stable v1.3.2 "Failed to load dynamic library" miss.
-/// Always null on macOS. Linux/Windows still pass the folder that contains
-/// the `.so` / `.dll`.
 String? sherpaInitBindingsDir(String operatingSystem, String? foundDir) {
   if (operatingSystem == 'macos') return null;
   return foundDir;
 }
 
-/// Load the native sherpa-onnx C API in **this** isolate.
-///
-/// Each isolate has its own FFI binding state, so Kokoro/Piper/Whisper
-/// workers must call this themselves. On macOS, preloads the flattened
-/// CocoaPods dylib (needed for `flutter run` debug, which copies the
-/// library into Frameworks but does not link it) then calls
-/// [sherpa.initBindings] with no path so 1.13.6 uses
-/// `DynamicLibrary.process()`.
 void initSherpaBindings() {
   final found = sherpaNativeLibDir();
   if (Platform.isWindows) {

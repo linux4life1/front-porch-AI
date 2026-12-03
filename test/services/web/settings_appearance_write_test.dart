@@ -15,8 +15,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import '../../golden/support/creator_test_support.dart';
 import '../../golden/support/fakes.dart';
 
-/// The writer's backend branches read the remote lane; the shared fake
-/// leaves it out, so give this test a real (unconfigured) service.
 class _FakeLlm extends FakeLLMProvider {
   final OpenRouterService remote = OpenRouterService();
 
@@ -43,8 +41,6 @@ void main() {
     await applyAppearanceWrite(storage, {'uiFont': 'atkinson'});
     expect(a.font, UiFont.atkinson);
 
-    // The stored key for the standard corners is 'default', not the enum's
-    // name — a round trip that sent 'standard' must not be mistaken for it.
     await applyAppearanceWrite(storage, {'corners': 'round'});
     expect(a.corners, UiCorners.round);
     await applyAppearanceWrite(storage, {'corners': 'standard'});
@@ -65,11 +61,7 @@ void main() {
 
     await applyAppearanceWrite(storage, {'accent': '#2E7D32'});
     await applyAppearanceWrite(storage, {'accent': 'rgb(1,2,3)'});
-    expect(
-      a.accentOverride,
-      const Color(0xFF2E7D32),
-      reason: 'a malformed accent is ignored, never stored or cleared',
-    );
+    expect(a.accentOverride, const Color(0xFF2E7D32), reason: 'a malformed accent is ignored, never stored or cleared');
   });
 
   test('the reset clears accent, font and corners, never the theme', () async {
@@ -120,8 +112,6 @@ void main() {
   });
 
   test('a reset in the same body wins over the picks', () async {
-    // The page posts the whole form; a reset button pressed after a pick
-    // sends both. The reset is what the user saw last, so it wins.
     final storage = await _storage();
     await applyAppearanceWrite(storage, {
       'accent': '#2e7d32',
@@ -142,15 +132,9 @@ void main() {
   });
 
   test('a POST reaches the storage setters through SettingsWriter', () async {
-    // The only route from /api/settings to the appearance branches: a dropped
-    // or misspelled call site would compile and stay green.
     final storage = await _storage();
     final llm = _FakeLlm();
-    final writer = SettingsWriter(
-      storage,
-      llm,
-      SettingsReasoning(storage, llm),
-    );
+    final writer = SettingsWriter(storage, llm, SettingsReasoning(storage, llm));
 
     await writer.update({'themeId': 'harbor', 'uiFont': 'atkinson'});
     expect(storage.appearance.theme, AppThemeId.harbor);

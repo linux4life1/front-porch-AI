@@ -14,9 +14,7 @@ import 'package:front_porch_ai/services/world_from_wiki/world_from_wiki.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_state.dart';
 
 extension WorldFromWikiReviewActions on WorldFromWikiState {
-  /// What the entry loop did to [name], or null for a hand-written one.
-  WorldEntryNote? noteFor(String name) =>
-      engine?.entryNotes[name.trim().toLowerCase()];
+  WorldEntryNote? noteFor(String name) => engine?.entryNotes[name.trim().toLowerCase()];
 
   bool isPinned(String name) => pinned.contains(name.trim().toLowerCase());
 
@@ -26,7 +24,6 @@ extension WorldFromWikiReviewActions on WorldFromWikiState {
     notify();
   }
 
-  /// The tree the step shows; a flat write is a root with no places.
   WorldWriteTree get reviewTree =>
       tree ??
       WorldWriteTree(
@@ -51,7 +48,6 @@ extension WorldFromWikiReviewActions on WorldFromWikiState {
     notify();
   }
 
-  /// A hand edit of one entry's text or keys; mechanics stay.
   void editEntry(String name, {String? content, List<String>? keys}) {
     final key = name.trim().toLowerCase();
     LorebookEntry? old;
@@ -62,14 +58,12 @@ extension WorldFromWikiReviewActions on WorldFromWikiState {
     final next = LorebookEntry.fromJson(old.toJson());
     if (content != null) next.content = content.trim();
     if (keys != null) {
-      next.keys = [for (final k in keys) k.trim()]
-        ..removeWhere((k) => k.isEmpty);
+      next.keys = [for (final k in keys) k.trim()]..removeWhere((k) => k.isEmpty);
     }
     _setTree(worldTreeReplace(reviewTree, {key: next}));
     notify();
   }
 
-  /// One entry rewritten with [note] as the finding, reviewed, replaced.
   Future<void> rewriteEntry(String name, String note) async {
     final key = name.trim().toLowerCase();
     final target = [
@@ -89,9 +83,6 @@ extension WorldFromWikiReviewActions on WorldFromWikiState {
     });
   }
 
-  /// The direction note, sorted against the shelf and acted on: rewrites
-  /// (never a pinned entry), adds, drops. [wholeWorld] rewrites every
-  /// unpinned entry with the note instead of sorting.
   Future<void> sendBackAround(String note, {required bool wholeWorld}) async {
     final text = note.trim();
     if (text.isEmpty) return;
@@ -153,12 +144,7 @@ extension WorldFromWikiReviewActions on WorldFromWikiState {
     });
   }
 
-  /// A card the author added by hand under [place].
-  Future<void> addCard({
-    required String place,
-    required String name,
-    String page = '',
-  }) async {
+  Future<void> addCard({required String place, required String name, String page = ''}) async {
     if (name.trim().isEmpty) return;
     await _run('Writing ${name.trim()}…', () async {
       final made = await engine!.writeOneCard(
@@ -170,8 +156,7 @@ extension WorldFromWikiReviewActions on WorldFromWikiState {
         extraLore: extraLore,
       );
       if (made == null) {
-        error =
-            'The wiki has no page called "${name.trim()}", so nothing was written. Give the page\'s title.';
+        error = 'The wiki has no page called "${name.trim()}", so nothing was written. Give the page\'s title.';
         return;
       }
       _setTree(worldTreeAdd(reviewTree, place, made));
@@ -214,12 +199,9 @@ extension WorldFromWikiReviewActions on WorldFromWikiState {
   }
 }
 
-/// "Rewrote 3 entries, added Kurosaki Clinic, dropped 1" for the status
-/// line once a send-back lands.
 String worldDirectionSummary(WorldDirection d, int rewritten) {
   final parts = <String>[
-    if (rewritten > 0)
-      'rewrote $rewritten ${rewritten == 1 ? 'entry' : 'entries'}',
+    if (rewritten > 0) 'rewrote $rewritten ${rewritten == 1 ? 'entry' : 'entries'}',
     if (d.add.isNotEmpty) 'added ${d.add.map((a) => a.name).join(', ')}',
     if (d.drop.isNotEmpty) 'dropped ${d.drop.length}',
   ];

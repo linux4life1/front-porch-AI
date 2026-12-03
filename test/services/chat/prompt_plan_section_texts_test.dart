@@ -19,8 +19,7 @@ void main() {
       ..add(id: 'persona', text: 'The user is Sam.', label: 'Persona')
       ..add(id: 'unlabeled', text: 'invisible glue')
       ..add(id: 'empty', text: '', label: 'Scenario')
-      ..add(id: 'history', text: 'Sam: hi\nJennifer: hey\n',
-          label: 'Chat History');
+      ..add(id: 'history', text: 'Sam: hi\nJennifer: hey\n', label: 'Chat History');
 
     final budget = plan.budgetEstimates();
     final texts = plan.sectionTexts();
@@ -28,11 +27,11 @@ void main() {
     expect(
       texts.keys.toList(),
       budget.keys.toList(),
-      reason: 'every counted budget row must have its text (and only those) '
+      reason:
+          'every counted budget row must have its text (and only those) '
           'or the viewer shows counts with no content behind them',
     );
-    expect(texts.containsKey('Scenario'), isFalse,
-        reason: 'empty sections are skipped in both maps');
+    expect(texts.containsKey('Scenario'), isFalse, reason: 'empty sections are skipped in both maps');
     expect(texts['System Prompt'], 'You are Jennifer.');
   });
 
@@ -42,10 +41,6 @@ void main() {
       ..add(id: 'lore2', text: 'The swing.', label: 'Lorebook');
 
     expect(plan.sectionTexts()['Lorebook'], 'The porch. The swing.');
-    // And the count covers the combined text, matching the estimator.
-    expect(
-      plan.budgetEstimates()['Lorebook'],
-      ('The porch. The swing.'.length / 4).ceil(),
-    );
+    expect(plan.budgetEstimates()['Lorebook'], ('The porch. The swing.'.length / 4).ceil());
   });
 }

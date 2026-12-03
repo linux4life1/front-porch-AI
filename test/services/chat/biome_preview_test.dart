@@ -14,8 +14,7 @@ void main() {
     final p = previewBiome(Biome.desert, seeds: 10, daysPerSeason: 30);
     expect(p.errors, isEmpty);
     for (final s in p.seasons) {
-      expect(s.conditionShare['clear'] ?? 0, greaterThan(0.5),
-          reason: '${s.season} should be mostly clear');
+      expect(s.conditionShare['clear'] ?? 0, greaterThan(0.5), reason: '${s.season} should be mostly clear');
       expect(s.conditionShare.containsKey('snow'), isFalse);
     }
     expect(p.sampleWeek, hasLength(7));
@@ -27,7 +26,6 @@ void main() {
       displayName: 'x',
       description: '',
       weights: {
-        // snow weighted in a season whose temps never reach cold
         'winter': [40, 20, 0, 0, 0, 0, 40],
         'spring': [60, 40, 0, 0, 0, 0, 0],
         'summer': [60, 40, 0, 0, 0, 0, 0],
@@ -63,13 +61,7 @@ void main() {
   test('preview is deterministic for the same candidate', () {
     final a = previewBiome(Biome.highland, seeds: 6, daysPerSeason: 20);
     final b = previewBiome(Biome.highland, seeds: 6, daysPerSeason: 20);
-    expect(
-      a.seasons.first.conditionShare,
-      b.seasons.first.conditionShare,
-    );
-    expect(
-      [for (final d in a.sampleWeek) d.toString()],
-      [for (final d in b.sampleWeek) d.toString()],
-    );
+    expect(a.seasons.first.conditionShare, b.seasons.first.conditionShare);
+    expect([for (final d in a.sampleWeek) d.toString()], [for (final d in b.sampleWeek) d.toString()]);
   });
 }

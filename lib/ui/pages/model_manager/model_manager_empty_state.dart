@@ -20,14 +20,8 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Centered cloud icon + title + subtitle shown when a Model Manager list
-/// (local models or search results) has nothing to show.
 class ModelManagerEmptyState extends StatelessWidget {
-  const ModelManagerEmptyState({
-    super.key,
-    required this.title,
-    required this.subtitle,
-  });
+  const ModelManagerEmptyState({super.key, required this.title, required this.subtitle});
 
   final String title;
   final String subtitle;
@@ -40,10 +34,7 @@ class ModelManagerEmptyState extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: InkColors.washOf(context, 0.03, 0.03),
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: InkColors.washOf(context, 0.03, 0.03), shape: BoxShape.circle),
             child: Icon(
               Icons.cloud_download_rounded,
               size: 48,
@@ -53,20 +44,10 @@ class ModelManagerEmptyState extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             title,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 16, fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 12,
-            ),
-          ),
+          Text(subtitle, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
         ],
       ),
     );

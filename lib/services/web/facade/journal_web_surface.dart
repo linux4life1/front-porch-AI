@@ -22,43 +22,22 @@ import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-/// Web Journal diary surface (audit P2.12) — Growth's twin for memory cards.
-/// Plant / edit / pin / retire + review-first park/apply/discard, all via the
-/// same [JournalStore] / [JournalReview] the desktop dialog uses so behaviour
-/// cannot diverge. Kept as its own class so [ChatToolsFacade] stays under the
-/// 1,000-line ratchet.
 class JournalWebSurface {
-  JournalWebSurface({
-    required this.chat,
-    required this.storage,
-    required this.notify,
-    required this.resolveOwner,
-  });
+  JournalWebSurface({required this.chat, required this.storage, required this.notify, required this.resolveOwner});
 
   final ChatService chat;
   final StorageService storage;
   final void Function() notify;
   final ChatParticipant? Function(String? participantId) resolveOwner;
 
-  /// Cards + pass/review state for the focused diary owner.
   Future<Map<String, dynamic>> list(String? participantId) async {
     final owner = resolveOwner(participantId);
     final sessionId = chat.currentSessionId;
     if (owner == null || sessionId == null) {
-      return {
-        'name': '',
-        'ownerId': '',
-        'cards': const [],
-        'passRunning': false,
-        'reviewPending': 0,
-      };
+      return {'name': '', 'ownerId': '', 'cards': const [], 'passRunning': false, 'reviewPending': 0};
     }
-    final cards = JournalReadingOrder.cards(
-      await chat.journalStore.cardsFor(sessionId, owner.id),
-    );
-    final pending = chat.journalReview.hasPendingFor(sessionId)
-        ? chat.journalReview.pending!.totalProposals
-        : 0;
+    final cards = JournalReadingOrder.cards(await chat.journalStore.cardsFor(sessionId, owner.id));
+    final pending = chat.journalReview.hasPendingFor(sessionId) ? chat.journalReview.pending!.totalProposals : 0;
     return {
       'name': owner.name,
       'ownerId': owner.id,
@@ -81,12 +60,7 @@ class JournalWebSurface {
     };
   }
 
-  /// One diary mutation — same store surface the desktop journal dialog uses.
-  Future<Map<String, dynamic>> action(
-    String? participantId,
-    String action,
-    Map<String, dynamic> body,
-  ) async {
+  Future<Map<String, dynamic>> action(String? participantId, String action, Map<String, dynamic> body) async {
     if (!storage.memorySettings.journalEnabled) {
       return list(participantId);
     }
@@ -142,7 +116,6 @@ class JournalWebSurface {
     return list(participantId);
   }
 
-  /// Parked review-first batch (default OFF), flat for the web modal.
   Map<String, dynamic> reviewBatch() {
     final batch = chat.journalReview.pending;
     if (batch == null || batch.sessionId != chat.currentSessionId) {
@@ -171,8 +144,6 @@ class JournalWebSurface {
     };
   }
 
-  /// Settle parked batch: [rejected] keys are `"o:i"`; optional recapAccepted
-  /// drops the proposed recap. Apply uses the same applier as autonomous mode.
   Future<Map<String, dynamic>> settleReview({
     required bool apply,
     List<String> rejected = const [],
@@ -200,13 +171,7 @@ class JournalWebSurface {
     return reviewBatch();
   }
 
-  /// Same owner-scope Growth uses via [ChatService.growthRingsForOwner]:
-  /// a card from another chat or diary is a no-op, not a cross-owner write.
-  Future<JournalMemoryData?> _ownedCard(
-    String cardId,
-    String sessionId,
-    String ownerId,
-  ) async {
+  Future<JournalMemoryData?> _ownedCard(String cardId, String sessionId, String ownerId) async {
     final card = await chat.journalStore.findCardById(cardId);
     if (card == null) return null;
     if (card.sessionId != sessionId || card.characterId != ownerId) {

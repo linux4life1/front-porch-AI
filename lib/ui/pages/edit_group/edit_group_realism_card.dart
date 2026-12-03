@@ -30,18 +30,8 @@ import 'package:front_porch_ai/ui/widgets/realism_form_section/realism_form_sect
 import 'package:front_porch_ai/ui/widgets/relationship_scale.dart';
 import 'package:front_porch_ai/ui/widgets/story_begins_row.dart';
 
-/// Details 7: Realism Engine. What the cast shares for new chats: Time of
-/// Day and Day Number, where the story begins, Chaos Mode, Realism
-/// Verification and the starting feelings between members. Each member's own
-/// Realism, relationship, emotion, Needs, Afterglow and Pockets are in their
-/// card.
 class EditGroupRealismCard extends StatelessWidget {
-  const EditGroupRealismCard({
-    super.key,
-    required this.draft,
-    required this.members,
-    required this.onChanged,
-  });
+  const EditGroupRealismCard({super.key, required this.draft, required this.members, required this.onChanged});
 
   final EditGroupDraft draft;
   final List<CharacterCard> members;
@@ -138,11 +128,7 @@ class EditGroupRealismCard extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'Starting feelings between members',
-            style: TextStyle(
-              color: AppColors.formAccentOf(context),
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
+            style: TextStyle(color: AppColors.formAccentOf(context), fontWeight: FontWeight.w600, fontSize: 13),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -168,10 +154,7 @@ class EditGroupRealismCard extends StatelessWidget {
         children: [
           Text(
             '${from.name} toward ${to.name} · ${relationshipTierName(score)}',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 11,
-            ),
+            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
           ),
           Slider(
             key: Key('group-feeling-${_id(from)}-${_id(to)}'),
@@ -190,8 +173,6 @@ class EditGroupRealismCard extends StatelessWidget {
   }
 }
 
-/// Details 8: Your chats together, the 1:1 stats card over this group's
-/// chats. Nothing for a group never chatted in.
 class EditGroupStatsCard extends StatelessWidget {
   const EditGroupStatsCard({super.key, required this.groupId});
 

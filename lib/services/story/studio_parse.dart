@@ -24,25 +24,14 @@ import 'package:front_porch_ai/services/story/story_world_brief.dart';
 import 'package:front_porch_ai/services/story/story_world_context.dart';
 import 'package:front_porch_ai/services/story/story_xml.dart';
 
-/// Turns Studio bible and structure replies into project state. Pure: no
-/// model calls, no saving — the pipeline calls these and then persists.
 abstract final class StudioParse {
-  static const _roles = [
-    'Protagonist',
-    'Antagonist',
-    'Love Interest',
-    'Mentor',
-    'Supporting',
-  ];
+  static const _roles = ['Protagonist', 'Antagonist', 'Love Interest', 'Mentor', 'Supporting'];
 
-  /// "Protagonist — a toll clerk…" → ('Protagonist', 'a toll clerk…').
   static ({String role, String rest}) splitRole(String raw) {
     final text = raw.trim();
     for (final role in _roles) {
       if (text.toLowerCase().startsWith(role.toLowerCase())) {
-        final rest = text
-            .substring(role.length)
-            .replaceFirst(RegExp(r'^[\s—–\-:|.,]+'), '');
+        final rest = text.substring(role.length).replaceFirst(RegExp(r'^[\s—–\-:|.,]+'), '');
         return (role: role, rest: rest.trim());
       }
     }
@@ -55,20 +44,11 @@ abstract final class StudioParse {
   static bool _placeholder(String name) =>
       name.isEmpty ||
       name.length > 60 ||
-      RegExp(
-        r'^(name|full name|character name|only if)',
-        caseSensitive: false,
-      ).hasMatch(name);
+      RegExp(r'^(name|full name|character name|only if)', caseSensitive: false).hasMatch(name);
 
-  static List<String> _threadIds(String block, String parent) => StoryXml.list(
-    block,
-    parent,
-    'thread',
-  ).map((t) => t.split(' ').first).toList();
+  static List<String> _threadIds(String block, String parent) =>
+      StoryXml.list(block, parent, 'thread').map((t) => t.split(' ').first).toList();
 
-  // ── Foundation ─────────────────────────────────────────────────────────
-
-  /// The code-level gate for the foundation reply.
   static String? checkFoundation(String text) {
     if (StoryXml.tag(text, 'status_quo').isEmpty) {
       return 'The answer is missing <status_quo>.';
@@ -91,7 +71,6 @@ abstract final class StudioParse {
     );
     p.statusQuo = StoryXml.tag(text, 'status_quo');
 
-    // Voices and portraits the user already chose survive a rebuilt bible.
     final kept = {for (final c in p.cast) c.name.toLowerCase(): c};
     final cast = <StoryCastMember>[
       for (final snap in p.characterCardSnapshots)
@@ -116,17 +95,10 @@ abstract final class StudioParse {
       final name = StoryXml.tag(brief, 'name');
       if (_placeholder(name)) continue;
       final role = splitRole(StoryXml.tag(brief, 'role'));
-      final description = [
-        StoryXml.tag(brief, 'description'),
-        role.rest,
-      ].where((s) => s.isNotEmpty).join(' ');
+      final description = [StoryXml.tag(brief, 'description'), role.rest].where((s) => s.isNotEmpty).join(' ');
       var member = find(name);
       if (member == null) {
-        member = StoryCastMember(
-          name: name,
-          role: role.role,
-          description: description,
-        );
+        member = StoryCastMember(name: name, role: role.role, description: description);
         cast.add(member);
       } else if (member.description.isEmpty) {
         member.description = description;
@@ -158,25 +130,14 @@ abstract final class StudioParse {
       );
     }
 
-    // Uploads and the world's book stay; the model's lore is appended.
     p.lore = mergeParsedLore(p.lore, [
-      for (final entry in StoryXml.all(
-        StoryXml.all(text, 'world_lore', limit: 1).firstOrNull ?? '',
-        'entry',
-      ))
-        StoryLoreEntry(
-          topic: StoryXml.tag(entry, 'topic'),
-          detail: StoryXml.tag(entry, 'detail'),
-        ),
+      for (final entry in StoryXml.all(StoryXml.all(text, 'world_lore', limit: 1).firstOrNull ?? '', 'entry'))
+        StoryLoreEntry(topic: StoryXml.tag(entry, 'topic'), detail: StoryXml.tag(entry, 'detail')),
     ]);
   }
 
-  // ── Interview ──────────────────────────────────────────────────────────
-
   static String? checkInterview(String text) =>
-      StoryXml.tag(text, 'interview').length < 200
-      ? 'The <interview> is missing or far too short.'
-      : null;
+      StoryXml.tag(text, 'interview').length < 200 ? 'The <interview> is missing or far too short.' : null;
 
   static void applyInterview(StoryCastMember member, String text) {
     member.interview = StoryXml.tag(text, 'interview');
@@ -188,8 +149,6 @@ abstract final class StudioParse {
     if (yearning.isNotEmpty) member.desire = yearning;
   }
 
-  // ── Arc ────────────────────────────────────────────────────────────────
-
   static String? checkArc(String text) {
     if (StoryXml.tag(text, 'inciting_incident').isEmpty) {
       return 'The answer is missing <inciting_incident>.';
@@ -200,14 +159,8 @@ abstract final class StudioParse {
     return null;
   }
 
-  /// The bible stopped after World & Cast (a failed call, a Stop): the
-  /// foundation is there but the arc never landed, so the story has no
-  /// inciting incident, themes or threads.
   static bool arcMissing(StoryProject p) =>
-      p.cast.isNotEmpty &&
-      p.statusQuo.trim().isNotEmpty &&
-      p.incitingIncident.trim().isEmpty &&
-      p.threads.isEmpty;
+      p.cast.isNotEmpty && p.statusQuo.trim().isNotEmpty && p.incitingIncident.trim().isEmpty && p.threads.isEmpty;
 
   static void applyArc(StoryProject p, String text) {
     final argument = StoryXml.tag(text, 'core_thematic_argument');
@@ -221,8 +174,7 @@ abstract final class StudioParse {
     p.twists = StoryXml.tag(text, 'major_surprises_and_twists');
 
     final threads = <StoryThread>[];
-    final block =
-        StoryXml.all(text, 'narrative_threads', limit: 1).firstOrNull ?? text;
+    final block = StoryXml.all(text, 'narrative_threads', limit: 1).firstOrNull ?? text;
     for (final t in StoryXml.all(block, 'thread')) {
       final name = StoryXml.tag(t, 'name');
       if (name.isEmpty) continue;
@@ -238,9 +190,7 @@ abstract final class StudioParse {
     if (threads.isNotEmpty) p.threads = threads;
 
     for (final arc in StoryXml.all(text, 'arc')) {
-      final member = p.castByName(
-        StoryXml.firstTag(arc, const ['name', 'char_id']),
-      );
+      final member = p.castByName(StoryXml.firstTag(arc, const ['name', 'char_id']));
       if (member == null) continue;
       final lie = StoryXml.tag(arc, 'lie_believed');
       if (lie.isNotEmpty) member.flaw = lie;
@@ -254,8 +204,6 @@ abstract final class StudioParse {
       set('arc', 'arc_description');
     }
   }
-
-  // ── Acts and sequences ─────────────────────────────────────────────────
 
   static String? checkActs(String text) {
     final n = StoryXml.all(text, 'act').length;
@@ -282,10 +230,7 @@ abstract final class StudioParse {
           focusThreadIds: _threadIds(a, 'threads'),
           knots: [
             for (final k in StoryXml.all(a, 'knot'))
-              StoryKnot(
-                description: StoryXml.tag(k, 'description'),
-                interaction: StoryXml.tag(k, 'interaction'),
-              ),
+              StoryKnot(description: StoryXml.tag(k, 'description'), interaction: StoryXml.tag(k, 'interaction')),
           ],
         ),
       );
@@ -301,16 +246,10 @@ abstract final class StudioParse {
       return 'There must be exactly $want <sequence> blocks; the answer has '
           '${blocks.length}.';
     }
-    final empty = blocks.indexWhere(
-      (s) => StoryXml.tag(s, 'dramatic_question').isEmpty,
-    );
-    return empty == -1
-        ? null
-        : 'Sequence ${empty + 1} is missing its <dramatic_question>.';
+    final empty = blocks.indexWhere((s) => StoryXml.tag(s, 'dramatic_question').isEmpty);
+    return empty == -1 ? null : 'Sequence ${empty + 1} is missing its <dramatic_question>.';
   }
 
-  /// The act of each sequence comes from its slot, not from the model: the
-  /// 2 / 4 / 2 split is structural and not open to drift.
   static void applySequences(StoryProject p, String text) {
     final blocks = StoryXml.all(text, 'sequence');
     p.sequences = [
@@ -334,26 +273,16 @@ abstract final class StudioParse {
     ];
   }
 
-  // ── Scenes ─────────────────────────────────────────────────────────────
-
   static String? checkScenes(String text, {required int min}) {
     final blocks = StoryXml.all(text, 'scene');
     if (blocks.length < min) {
       return 'There must be at least $min <scene> blocks; the answer has '
           '${blocks.length}.';
     }
-    final bad = blocks.indexWhere(
-      (s) =>
-          StoryXml.tag(s, 'title').isEmpty ||
-          StoryXml.tag(s, 'description').isEmpty,
-    );
-    return bad == -1
-        ? null
-        : 'Scene ${bad + 1} needs both a <title> and a <description>.';
+    final bad = blocks.indexWhere((s) => StoryXml.tag(s, 'title').isEmpty || StoryXml.tag(s, 'description').isEmpty);
+    return bad == -1 ? null : 'Scene ${bad + 1} needs both a <title> and a <description>.';
   }
 
-  /// Scenes for one sequence, capped at [max]. Also adds any genuinely new
-  /// characters the planner introduced.
   static List<StoryScene> scenes(
     StoryProject p,
     String text, {
@@ -361,10 +290,7 @@ abstract final class StudioParse {
     required int max,
     StoryWorldBrief? world,
   }) {
-    for (final c in StoryXml.all(
-      StoryXml.all(text, 'new_characters', limit: 1).firstOrNull ?? '',
-      'character',
-    )) {
+    for (final c in StoryXml.all(StoryXml.all(text, 'new_characters', limit: 1).firstOrNull ?? '', 'character')) {
       final name = StoryXml.tag(c, 'name');
       if (_placeholder(name) || p.castByName(name) != null) continue;
       p.cast.add(
@@ -381,9 +307,7 @@ abstract final class StudioParse {
     final block = StoryXml.all(text, 'scenes', limit: 1).firstOrNull ?? text;
     for (final s in StoryXml.all(block, 'scene').take(max)) {
       final tension = (StoryXml.intTag(s, 'valence_score') ?? 1).clamp(-2, 2);
-      final lens = StoryLenses.normalizeId(
-        StoryXml.firstTag(s, const ['narrative_lens', 'mode_id']),
-      );
+      final lens = StoryLenses.normalizeId(StoryXml.firstTag(s, const ['narrative_lens', 'mode_id']));
       final type = StoryXml.tag(s, 'scene_type').toUpperCase();
       final shift = StoryXml.all(s, 'value_shift', limit: 1).firstOrNull ?? '';
       final scene = StoryScene(

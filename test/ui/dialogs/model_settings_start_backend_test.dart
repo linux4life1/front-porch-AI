@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Starting the engine from the Model Settings dialog. The dialog has no
-// graphics-backend control, so it must not record a graphics choice: one
-// never made means "pick from the hardware" at every launch, and recording
-// four offs here used to turn that into a deliberate CPU-only.
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -51,16 +46,11 @@ class _Engine extends ChangeNotifier implements BackendManager {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Records how the dialog asked for the engine to be started.
 class _Kobold extends FakeKoboldService {
   final List<String?> launches = [];
 
   @override
-  Future<KoboldLaunchResult> launch(
-    String executablePath, {
-    String? pickedModel,
-    int port = 5001,
-  }) async {
+  Future<KoboldLaunchResult> launch(String executablePath, {String? pickedModel, int port = 5001}) async {
     launches.add(pickedModel);
     return const KoboldLaunchResult.started();
   }
@@ -69,8 +59,6 @@ class _Kobold extends FakeKoboldService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  /// Opens the dialog on the local backend with one real model file picked.
-  /// [presetText], when given, is written to a preset that is made active.
   Future<({FakeStorageService storage, _Kobold kobold, File model})> open(
     WidgetTester tester, {
     String? presetText,
@@ -79,7 +67,6 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(900, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    // A real file with the GGUF magic: the dialog checks it before starting.
     late Directory temp;
     late File model;
     File? preset;
@@ -96,16 +83,12 @@ void main() {
 
     final storage = FakeStorageService();
     storage.backendSettings.setBackendType('local');
-    // The model in use, so the list starts on it: an unused list starts on
-    // nothing ("Choose a model"), never on the first file.
     storage.backendSettings.setLastUsedModelPath(model.path);
     if (preset != null) {
       storage.backendSettings.setActiveKcppsPath(preset!.path);
     }
     if (presetFileGone) {
-      storage.backendSettings.setActiveKcppsPath(
-        p.join(temp.path, 'deleted.kcpps'),
-      );
+      storage.backendSettings.setActiveKcppsPath(p.join(temp.path, 'deleted.kcpps'));
     }
     final llm = FakeLLMProvider(activeBackend: BackendType.kobold);
     final models = _Models([model]);
@@ -132,10 +115,7 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => const ModelSettingsDialog(),
-                ),
+                onPressed: () => showDialog<void>(context: context, builder: (_) => const ModelSettingsDialog()),
                 child: const Text('open'),
               ),
             ),
@@ -149,8 +129,6 @@ void main() {
     return (storage: storage, kobold: kobold, model: model);
   }
 
-  /// Presses the start button. The model check reads the real file and the
-  /// dialog then waits a second for the port, so the tap runs in real time.
   Future<void> pressStart(WidgetTester tester, String label) async {
     final start = find.text(label);
     await tester.ensureVisible(start);
@@ -177,11 +155,7 @@ void main() {
     await pressStart(tester, 'Start Backend');
 
     expect(it.kobold.launches, [it.model.path]);
-    expect(
-      automatic(),
-      isTrue,
-      reason: 'the dialog must not turn "never chosen" into CPU-only',
-    );
+    expect(automatic(), isTrue, reason: 'the dialog must not turn "never chosen" into CPU-only');
   });
 
   testWidgets('a preset that cannot be read: the dialog says so in plain '

@@ -53,20 +53,13 @@ const _cards = [
   ),
 ];
 
-WorldScoutResult _scouted({List<WorldProposedPlace> places = const []}) =>
-    WorldScoutResult(
-      catalog: const WikiStudioCatalog(
-        backend: WikiBackend.mediawiki,
-        titles: ['a', 'b', 'c'],
-      ),
-      proposed: _cards,
-      places: places,
-    );
+WorldScoutResult _scouted({List<WorldProposedPlace> places = const []}) => WorldScoutResult(
+  catalog: const WikiStudioCatalog(backend: WikiBackend.mediawiki, titles: ['a', 'b', 'c']),
+  proposed: _cards,
+  places: places,
+);
 
-Future<WorldFromWikiState> _mount(
-  WidgetTester tester, {
-  List<WorldProposedPlace> places = const [],
-}) async {
+Future<WorldFromWikiState> _mount(WidgetTester tester, {List<WorldProposedPlace> places = const []}) async {
   await tester.binding.setSurfaceSize(const Size(1300, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final state = WorldFromWikiState();
@@ -85,10 +78,7 @@ Future<WorldFromWikiState> _mount(
   return state;
 }
 
-Finder _tile(String title) => find.ancestor(
-  of: find.text(title),
-  matching: find.byType(CheckboxListTile),
-);
+Finder _tile(String title) => find.ancestor(of: find.text(title), matching: find.byType(CheckboxListTile));
 
 void main() {
   testWidgets('the scout\'s shelf lands with every card signed; an untick '
@@ -101,25 +91,16 @@ void main() {
     expect(find.text("Baker's Street"), findsOneWidget);
     expect(find.textContaining('river-faith'), findsWidgets);
     expect(
-      find.descendant(
-        of: find.byKey(const Key('world-shelf-count-signed')),
-        matching: find.text('4'),
-      ),
+      find.descendant(of: find.byKey(const Key('world-shelf-count-signed')), matching: find.text('4')),
       findsOneWidget,
     );
 
     await tester.tap(_tile("Baker's Street"));
     await tester.pump();
     expect(state.signed, {0, 2, 3});
+    expect(state.signedCards.map((c) => c.name), isNot(contains("Baker's Street")));
     expect(
-      state.signedCards.map((c) => c.name),
-      isNot(contains("Baker's Street")),
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('world-shelf-count-signed')),
-        matching: find.text('3'),
-      ),
+      find.descendant(of: find.byKey(const Key('world-shelf-count-signed')), matching: find.text('3')),
       findsOneWidget,
     );
   });
@@ -130,19 +111,12 @@ void main() {
     state.signed.remove(1);
     await tester.tap(find.byKey(const Key('world-shelf-only-backbone')));
     await tester.pump();
-    expect(state.signed, {
-      0,
-      1,
-      2,
-    }, reason: 'the person is the short write\'s cut');
+    expect(state.signed, {0, 1, 2}, reason: 'the person is the short write\'s cut');
   });
 
   testWidgets('a kind filter shows that kind only, and Sign all here flips '
       'one place', (tester) async {
-    final state = await _mount(
-      tester,
-      places: const [WorldProposedPlace(name: 'Alnhama Republic')],
-    );
+    final state = await _mount(tester, places: const [WorldProposedPlace(name: 'Alnhama Republic')]);
     await tester.tap(find.byKey(const Key('world-shelf-filter-People')));
     await tester.pump();
     expect(find.text('Mira the Scout'), findsOneWidget);
@@ -151,20 +125,13 @@ void main() {
     await tester.pump();
     expect(find.text("Baker's Street"), findsOneWidget);
 
-    // The root group has its own button, so look inside the place's.
     final placeKey = state.places.single.key;
     final button = find.byKey(Key('world-shelf-sign-all-$placeKey'));
-    expect(
-      find.descendant(of: button, matching: find.text('Unsign all here')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: button, matching: find.text('Unsign all here')), findsOneWidget);
     await tester.tap(button);
     await tester.pump();
     expect(state.signed, {0, 1});
-    expect(
-      find.descendant(of: button, matching: find.text('Sign all here')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: button, matching: find.text('Sign all here')), findsOneWidget);
     await tester.tap(button);
     await tester.pump();
     expect(state.signed, {0, 1, 2, 3});

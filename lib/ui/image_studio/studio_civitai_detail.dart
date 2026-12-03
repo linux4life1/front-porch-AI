@@ -10,7 +10,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'studio_civitai_card.dart';
 
-/// One LoRA's page: the full picture, CivitAI's write-up, and Download.
 class StudioCivitaiDetail extends StatefulWidget {
   const StudioCivitaiDetail({
     super.key,
@@ -62,9 +61,7 @@ class _StudioCivitaiDetailState extends State<StudioCivitaiDetail> {
 
   @override
   Widget build(BuildContext context) {
-    final images = _row.imageUrls.isEmpty
-        ? [if (_row.previewUrl != null) _row.previewUrl!]
-        : _row.imageUrls;
+    final images = _row.imageUrls.isEmpty ? [if (_row.previewUrl != null) _row.previewUrl!] : _row.imageUrls;
     final hero = images.isEmpty ? null : images.first;
     return Scaffold(
       backgroundColor: AppColors.surfaceOf(context),
@@ -77,12 +74,7 @@ class _StudioCivitaiDetailState extends State<StudioCivitaiDetail> {
           icon: const Icon(Icons.arrow_back),
         ),
         title: Text(_row.name),
-        actions: [
-          TextButton(
-            onPressed: widget.onDownload,
-            child: Text(widget.installed ? 'Installed' : 'Download'),
-          ),
-        ],
+        actions: [TextButton(onPressed: widget.onDownload, child: Text(widget.installed ? 'Installed' : 'Download'))],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -92,44 +84,25 @@ class _StudioCivitaiDetailState extends State<StudioCivitaiDetail> {
               hero,
               fit: BoxFit.contain,
               width: double.infinity,
-              errorBuilder: (context, error, stack) =>
-                  const SizedBox(height: 160),
+              errorBuilder: (context, error, stack) => const SizedBox(height: 160),
             ),
           const SizedBox(height: 12),
-          Text(
-            studioDownloadCount(_row.downloads),
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          Text(studioDownloadCount(_row.downloads), style: TextStyle(color: AppColors.textSecondary(context))),
           if (_row.filename != null)
-            Text(
-              _row.filename!,
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
-            ),
+            Text(_row.filename!, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           const SizedBox(height: 12),
           Text(
             _row.description.isEmpty
-                ? (_loading
-                      ? 'Loading the CivitAI description…'
-                      : 'CivitAI did not send a description.')
+                ? (_loading ? 'Loading the CivitAI description…' : 'CivitAI did not send a description.')
                 : _row.description,
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              height: 1.4,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), height: 1.4),
           ),
           if (images.length > 1) ...[
             const SizedBox(height: 16),
             for (final url in images.skip(1))
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Image.network(
-                  url,
-                  fit: BoxFit.contain,
-                  width: double.infinity,
-                ),
+                child: Image.network(url, fit: BoxFit.contain, width: double.infinity),
               ),
           ],
         ],

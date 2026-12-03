@@ -33,19 +33,14 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('fpai_oneshot_eval_lane');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          channel,
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? dir.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+    );
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     await storage.initialized;
-    // The chat model is always a Custom URL here, so no test starts or
-    // downloads KoboldCpp.
     await storage.backendSettings.setBackendType('openRouter');
     await storage.backendSettings.setRemoteModelName('chat-model');
     await storage.realismSettings.setOneShotMode(OneShotMode.auto);
@@ -56,15 +51,9 @@ void main() {
       storage,
       BackendManager(storage),
     );
-    chat =
-        ChatService(
-            kobold,
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setLLMProvider(provider);
+    chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setLLMProvider(provider);
   });
 
   tearDown(() async {
@@ -74,12 +63,7 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  /// Chat at [chatUrl]; the helper lane on with tool calls proven for it.
-  Future<void> withHelper(
-    String chatUrl, {
-    required String type,
-    String url = '',
-  }) async {
+  Future<void> withHelper(String chatUrl, {required String type, String url = ''}) async {
     await storage.backendSettings.setRemoteApiUrl(chatUrl);
     await storage.setWorkerBackendType(type);
     await storage.setWorkerRemoteApiUrl(url);
@@ -93,38 +77,24 @@ void main() {
     chat.debugMarkEvalToolsSupported();
   }
 
-  test(
-    'a cloud chat model with a local KoboldCpp helper stays multi-call',
-    () async {
-      await withHelper('https://openrouter.ai/api/v1', type: 'kobold');
-      expect(
-        chat.debugOneShotActive,
-        isFalse,
-        reason:
-            'the evals run on the local helper: Auto must keep the safer '
-            'multi-call path there, whatever the chat model is',
-      );
-    },
-  );
+  test('a cloud chat model with a local KoboldCpp helper stays multi-call', () async {
+    await withHelper('https://openrouter.ai/api/v1', type: 'kobold');
+    expect(
+      chat.debugOneShotActive,
+      isFalse,
+      reason:
+          'the evals run on the local helper: Auto must keep the safer '
+          'multi-call path there, whatever the chat model is',
+    );
+  });
 
-  test(
-    'a cloud chat model with a helper at a LAN address stays multi-call',
-    () async {
-      await withHelper(
-        'https://openrouter.ai/api/v1',
-        type: 'openRouter',
-        url: 'http://192.168.1.20:1234/v1',
-      );
-      expect(chat.debugOneShotActive, isFalse);
-    },
-  );
+  test('a cloud chat model with a helper at a LAN address stays multi-call', () async {
+    await withHelper('https://openrouter.ai/api/v1', type: 'openRouter', url: 'http://192.168.1.20:1234/v1');
+    expect(chat.debugOneShotActive, isFalse);
+  });
 
   test('a local chat model with a cloud helper fuses', () async {
-    await withHelper(
-      'http://127.0.0.1:5001/v1',
-      type: 'openRouter',
-      url: 'https://openrouter.ai/api/v1',
-    );
+    await withHelper('http://127.0.0.1:5001/v1', type: 'openRouter', url: 'https://openrouter.ai/api/v1');
     expect(
       chat.debugOneShotActive,
       isTrue,

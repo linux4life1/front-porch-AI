@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/// Display names for spell check dictionary tags.
-///
-/// The native side reports raw tags — `en_US`, `de_DE`, `pt_BR` — because that
-/// is what the dictionaries are called on disk. Showing those in a Settings
-/// menu is user-hostile, so they are mapped here. Anything unrecognised falls
-/// back to the tag itself rather than being hidden: a user who installed an
-/// unusual dictionary should still be able to select it.
 library;
 
 const Map<String, String> _languageNames = {
@@ -84,7 +77,6 @@ const Map<String, String> _regionNames = {
   'ZA': 'South Africa',
 };
 
-/// `en_US` -> "English (United States)", `de` -> "German", `xx_YY` -> "xx_YY".
 String spellCheckLanguageLabel(String tag) {
   final normalized = tag.replaceAll('-', '_');
   final parts = normalized.split('_');
@@ -95,15 +87,8 @@ String spellCheckLanguageLabel(String tag) {
   return region == null ? '$language (${parts[1]})' : '$language ($region)';
 }
 
-/// Sorts tags by their display label so the picker reads alphabetically to a
-/// human ("Dutch, English, French"), not by raw code ("de, en, fr" — which
-/// happens to agree here but does not for, say, Basque/eu vs Estonian/et).
 List<String> sortedByLabel(Iterable<String> tags) {
   final list = tags.toSet().toList();
-  list.sort(
-    (a, b) => spellCheckLanguageLabel(
-      a,
-    ).toLowerCase().compareTo(spellCheckLanguageLabel(b).toLowerCase()),
-  );
+  list.sort((a, b) => spellCheckLanguageLabel(a).toLowerCase().compareTo(spellCheckLanguageLabel(b).toLowerCase()));
   return list;
 }

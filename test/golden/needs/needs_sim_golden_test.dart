@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Golden snapshots for the deterministic Needs simulation mechanics that drive
-// character behavior: step thresholds, urgency phrasing, per-turn decay, and
-// delta clamping. Locks the tuning so any accidental change to the curves is
-// caught. Reuses createTestSim from the existing needs_simulation_test.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 
@@ -30,9 +25,7 @@ import '../../services/chat/needs_simulation_test.dart' show createTestSim;
 void main() {
   test('need step thresholds across the full 0..100 range', () {
     final sim = createTestSim();
-    final table = <String, int>{
-      for (var v = 0; v <= 100; v += 5) '$v': sim.getNeedStep('hunger', v),
-    };
+    final table = <String, int>{for (var v = 0; v <= 100; v += 5) '$v': sim.getNeedStep('hunger', v)};
     expectGoldenJson(table, group: 'needs', name: 'need_steps');
   });
 
@@ -51,16 +44,13 @@ void main() {
 
   test('applyNeedsDeltas clamps to 0..100', () {
     final sim = createTestSim();
-    sim.initializeFreshWithDefaults({
-      for (final k in NeedsSimulation.needKeys) k: 50,
-    });
+    sim.initializeFreshWithDefaults({for (final k in NeedsSimulation.needKeys) k: 50});
     sim.applyNeedsDeltas({
       'hunger': 999, // clamps to 100
       'energy': -999, // clamps to 0
       'social': 10,
       'fun': -10,
     });
-    expectGoldenJson(Map<String, int>.from(sim.vector),
-        group: 'needs', name: 'delta_clamp');
+    expectGoldenJson(Map<String, int>.from(sim.vector), group: 'needs', name: 'delta_clamp');
   });
 }

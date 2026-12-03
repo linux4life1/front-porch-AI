@@ -24,24 +24,15 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// Imports an uploaded character card (V2 PNG, JSON or .byaf) through the
-/// desktop import path, with the web's name-collision policy.
 class CharacterImporter {
-  CharacterImporter(
-    this._repo,
-    this._storage,
-    this._db, {
-    UserPersonaService? personas,
-  }) : _personas = personas;
+  CharacterImporter(this._repo, this._storage, this._db, {UserPersonaService? personas}) : _personas = personas;
 
   final CharacterRepository _repo;
   final StorageService _storage;
   final AppDatabase _db;
 
-  /// Who an imported chat's user lines can be stamped as.
   final UserPersonaService? _personas;
 
-  /// See [CharacterFacade.importBytes].
   Future<Map<String, dynamic>?> importBytes(
     List<int> bytes,
     String filename, {
@@ -50,36 +41,20 @@ class CharacterImporter {
     String? persona,
   }) async {
     final repo = _repo;
-    final ext = p.extension(filename).isNotEmpty
-        ? p.extension(filename)
-        : '.png';
-    final tmp = File(
-      p.join(
-        Directory.systemTemp.path,
-        'fpa_import_${DateTime.now().microsecondsSinceEpoch}$ext',
-      ),
-    );
+    final ext = p.extension(filename).isNotEmpty ? p.extension(filename) : '.png';
+    final tmp = File(p.join(Directory.systemTemp.path, 'fpa_import_${DateTime.now().microsecondsSinceEpoch}$ext'));
     try {
       await tmp.writeAsBytes(bytes, flush: true);
 
       if (filename.toLowerCase().endsWith('.byaf')) {
-        return await _importByafFile(
-          tmp,
-          filename,
-          collision: collision,
-          replaceId: replaceId,
-          persona: persona,
-        );
+        return await _importByafFile(tmp, filename, collision: collision, replaceId: replaceId, persona: persona);
       }
 
-      // Peek identity for collision policy (same rules as desktop single-import).
       CharacterCard? peeked;
       try {
         final isJson = tmp.path.toLowerCase().endsWith('.json');
         final v2 = V2CardService();
-        peeked = isJson
-            ? await v2.readCardFromJsonFile(tmp.path)
-            : await v2.readCard(tmp.path);
+        peeked = isJson ? await v2.readCardFromJsonFile(tmp.path) : await v2.readCard(tmp.path);
       } catch (_) {
         peeked = null;
       }
@@ -110,14 +85,10 @@ class CharacterImporter {
               }
             }
             target ??= existing.first;
-            final card = await repo.importCharacter(
-              tmp,
-              forceReplaceTarget: target,
-            );
+            final card = await repo.importCharacter(tmp, forceReplaceTarget: target);
             if (card == null) return null;
             return {'id': card.dbId, 'name': card.name, 'replaced': true};
           }
-          // keepBoth: fall through to plain import (insert)
         }
       }
 
@@ -129,13 +100,10 @@ class CharacterImporter {
     } finally {
       try {
         if (tmp.existsSync()) await tmp.delete();
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
     }
   }
 
-  /// Parse a `.byaf` upload with [ByafService], persist as a V2 PNG, then
-  /// attach extra archive images as gallery looks. Matches desktop defaults:
-  /// gallery on, chat history on, Backyard sampler settings on.
   Future<Map<String, dynamic>?> _importByafFile(
     File tmp,
     String filename, {
@@ -149,9 +117,7 @@ class CharacterImporter {
     try {
       preview = await byaf.parseByaf(tmp.path);
       final peeked = byaf.toCharacterCard(preview);
-      final name = peeked.name.isNotEmpty
-          ? peeked.name
-          : p.basenameWithoutExtension(filename);
+      final name = peeked.name.isNotEmpty ? peeked.name : p.basenameWithoutExtension(filename);
       final stableId = peeked.frontPorchExtensions?.stableId;
       final stableMatch = repo.findByStableId(stableId);
       CharacterCard? forceReplace;
@@ -185,9 +151,6 @@ class CharacterImporter {
         }
       }
 
-      // An imported chat is a new chat: a client that can ask (`ask`) is
-      // told to, with the persona the chat names most; an older one gets
-      // the default.
       final personas = _personas;
       UserPersona? speaker;
       if (personas != null && preview.messages.isNotEmpty) {
@@ -203,25 +166,12 @@ class CharacterImporter {
             ),
           };
         }
-        speaker = personas.personas.firstWhere(
-          (p) => p.id == persona,
-          orElse: () => personas.defaultPersona,
-        );
+        speaker = personas.personas.firstWhere((p) => p.id == persona, orElse: () => personas.defaultPersona);
       }
 
-      final pngPath = await byaf.saveCharacterPng(
-        peeked,
-        charactersDirPath: _storage.charactersDir.path,
-      );
-      await V2CardService().saveCardAsPng(
-        peeked,
-        pngPath,
-        preview.extractedImagePath,
-      );
-      final imported = await repo.importCharacter(
-        File(pngPath),
-        forceReplaceTarget: forceReplace,
-      );
+      final pngPath = await byaf.saveCharacterPng(peeked, charactersDirPath: _storage.charactersDir.path);
+      await V2CardService().saveCardAsPng(peeked, pngPath, preview.extractedImagePath);
+      final imported = await repo.importCharacter(File(pngPath), forceReplaceTarget: forceReplace);
       if (imported == null) {
         deleteByafTempImages(preview.galleryImagePaths);
         return null;

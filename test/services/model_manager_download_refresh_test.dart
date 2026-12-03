@@ -18,17 +18,8 @@ import 'package:front_porch_ai/services/download_manager.dart';
 import 'package:front_porch_ai/services/model_manager.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// flutter_test stubs HttpClient to 400. An un-overridden HttpOverrides
-/// restores the real client so this suite downloads a real fixture file.
 class _RealHttpOverrides extends HttpOverrides {}
 
-/// A finished in-app download must rescan the models folder so Settings →
-/// Model Selection sees the new GGUF without leaving the page.
-///
-/// Serves a real on-disk fixture over loopback HTTP (not a stub client,
-/// not canned 400/200). Red-proved: restoring `_onDownloadChanged` to
-/// `notifyListeners()` only leaves [ModelManager.models] empty after the
-/// file lands (the bug in #265).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final savedOverrides = HttpOverrides.current;
@@ -88,8 +79,7 @@ void main() {
 
       final deadline = DateTime.now().add(const Duration(seconds: 8));
       while (DateTime.now().isBefore(deadline)) {
-        if (task.state == DownloadTaskState.completed &&
-            models.models.any((e) => p.basename(e.path) == filename)) {
+        if (task.state == DownloadTaskState.completed && models.models.any((e) => p.basename(e.path) == filename)) {
           break;
         }
         await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -110,22 +100,14 @@ void main() {
   });
 
   test('progress ticks do not notify ModelManager listeners', () async {
-    // The whole Model Manager page and Settings listen to ModelManager; a
-    // rebuild per tick pinned the UI thread on Windows during a download.
-    // Its own pair, and only notifies raised inside a download tick count:
-    // ModelManager's model-folder scan also notifies when it lands, which can
-    // be mid-test on a busy runner.
     final ticking = _TickFlaggingDownloads(targetDir: storage.modelsDir.path);
     final watched = ModelManager(storage, ticking);
     addTearDown(() {
       watched.dispose();
       ticking.dispose();
     });
-    final task = DownloadTask(
-      url: 'https://example.com/tick.gguf',
-      filename: 'tick.gguf',
-      targetDir: root.path,
-    )..start();
+    final task = DownloadTask(url: 'https://example.com/tick.gguf', filename: 'tick.gguf', targetDir: root.path)
+      ..start();
     var downloadTicks = 0;
     var tickNotifies = 0;
     ticking.addListener(() => downloadTicks++);
@@ -135,9 +117,7 @@ void main() {
 
     Stream<List<int>> slowBody() async* {
       for (var i = 0; i < 3; i++) {
-        await Future<void>.delayed(
-          DownloadManager.progressNotifyInterval * 1.5,
-        );
+        await Future<void>.delayed(DownloadManager.progressNotifyInterval * 1.5);
         yield List<int>.filled(1024, 7);
       }
     }
@@ -155,8 +135,6 @@ void main() {
   });
 }
 
-/// Marks while it notifies, so a test can tell a ModelManager notify caused
-/// by a progress tick from one caused by anything else.
 class _TickFlaggingDownloads extends DownloadManager {
   _TickFlaggingDownloads({required super.targetDir});
 

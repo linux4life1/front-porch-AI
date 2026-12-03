@@ -31,17 +31,8 @@ import 'package:front_porch_ai/ui/waifu/waifu_session_scope.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_wizard_page.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Third home pane. Touched folders become porch cards. New opens the
-/// folder → character wizard.
 class WaifuHomeView extends StatefulWidget {
-  const WaifuHomeView({
-    super.key,
-    this.onSitDown,
-    this.lastSession,
-    this.onResume,
-    this.store,
-    this.projects,
-  });
+  const WaifuHomeView({super.key, this.onSitDown, this.lastSession, this.onResume, this.store, this.projects});
 
   final VoidCallback? onSitDown;
   final WaifuSession? lastSession;
@@ -62,14 +53,7 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
     if (widget.projects != null) return widget.projects!;
     if (widget.lastSession != null) {
       final s = widget.lastSession!;
-      return [
-        WaifuProject(
-          folderRoot: s.folderRoot,
-          title: s.title,
-          coworker: s.coworker,
-          touchedMs: 1,
-        ),
-      ];
+      return [WaifuProject(folderRoot: s.folderRoot, title: s.title, coworker: s.coworker, touchedMs: 1)];
     }
     return _stored;
   }
@@ -103,14 +87,9 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
     }
   }
 
-  WaifuStore? _storeOf() =>
-      waifuStoreForContext(context, injected: widget.store);
+  WaifuStore? _storeOf() => waifuStoreForContext(context, injected: widget.store);
 
-  void _startNew({
-    String? folder,
-    CharacterCard? coworker,
-    bool skipProject = false,
-  }) {
+  void _startNew({String? folder, CharacterCard? coworker, bool skipProject = false}) {
     if (widget.onSitDown != null && folder == null) {
       widget.onSitDown!();
       return;
@@ -121,9 +100,7 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
       final llm = Provider.of<LLMProvider>(context, listen: false);
       local = llm.isLocal;
       label = local ? 'local Kobold' : 'remote';
-    } on ProviderNotFoundException {
-      // No LLM provider in this tree: the wizard shows no backend label.
-    }
+    } on ProviderNotFoundException { /* no-op */ }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => WaifuWizardPage(
@@ -151,25 +128,19 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
     try {
       session =
           await store?.loadSession(project.folderRoot) ??
-          WaifuSession(
-            folderRoot: project.folderRoot,
-            coworker: project.coworker,
-            title: project.title,
-          );
+          WaifuSession(folderRoot: project.folderRoot, coworker: project.coworker, title: project.title);
     } catch (e) {
       debugPrint('[Waifu] Resume failed for ${project.folderRoot}: $e');
       if (!mounted) return;
       setState(() => _opening = null);
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text('Could not open ${project.folderName}: $e')),
-      );
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(SnackBar(content: Text('Could not open ${project.folderName}: $e')));
       return;
     }
     if (!mounted) return;
     setState(() => _opening = null);
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => WaifuPage(session: session)),
-    );
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WaifuPage(session: session)));
     _load();
   }
 
@@ -180,11 +151,7 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
     );
     if (!mounted || choice == null) return;
     if (choice == WaifuNewSessionChoice.sameCharacter) {
-      _startNew(
-        folder: project.folderRoot,
-        coworker: project.coworker,
-        skipProject: true,
-      );
+      _startNew(folder: project.folderRoot, coworker: project.coworker, skipProject: true);
       return;
     }
     _startNew(folder: project.folderRoot, skipProject: true);
@@ -213,18 +180,9 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: amber.withValues(alpha: 0.55),
-                        blurRadius: 16,
-                      ),
-                    ],
+                    boxShadow: [BoxShadow(color: amber.withValues(alpha: 0.55), blurRadius: 16)],
                   ),
-                  child: Icon(
-                    Icons.auto_awesome,
-                    color: AppColors.onAccentOf(context),
-                    size: 28,
-                  ),
+                  child: Icon(Icons.auto_awesome, color: AppColors.onAccentOf(context), size: 28),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -233,17 +191,14 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
                     children: [
                       ShaderMask(
                         blendMode: BlendMode.srcIn,
-                        shaderCallback: (bounds) => LinearGradient(
-                          colors: [amber, honey, terra],
-                        ).createShader(bounds),
+                        shaderCallback: (bounds) => LinearGradient(colors: [amber, honey, terra]).createShader(bounds),
                         child: Text(
                           kWaifuCoderName,
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(
-                                color: AppColors.onAccentOf(context),
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.6,
-                              ),
+                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            color: AppColors.onAccentOf(context),
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.6,
+                          ),
                         ),
                       ),
                       Text(

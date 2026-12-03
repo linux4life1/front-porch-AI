@@ -1,19 +1,12 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Group speaker costume helpers (docs/design/group-speaker-card-swap.md).
-// Proven red: implement the roster as "join every persona" and the names-only
-// test fails.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
 void main() {
   test('roster is names only', () {
-    final line = buildGroupRosterLine(
-      memberNames: const ['Zinna', 'Senjumaru'],
-      userName: 'Alex',
-    );
+    final line = buildGroupRosterLine(memberNames: const ['Zinna', 'Senjumaru'], userName: 'Alex');
     expect(line, contains('Also present:'));
     expect(line, contains('Zinna'));
     expect(line, contains('Senjumaru'));
@@ -23,34 +16,20 @@ void main() {
   });
 
   test('roster is stable across speakers', () {
-    final zinnaTurn = buildGroupRosterLine(
-      memberNames: const ['Zinna', 'Senjumaru'],
-      userName: 'Alex',
-    );
-    final senjuTurn = buildGroupRosterLine(
-      memberNames: const ['Zinna', 'Senjumaru'],
-      userName: 'Alex',
-    );
+    final zinnaTurn = buildGroupRosterLine(memberNames: const ['Zinna', 'Senjumaru'], userName: 'Alex');
+    final senjuTurn = buildGroupRosterLine(memberNames: const ['Zinna', 'Senjumaru'], userName: 'Alex');
     expect(zinnaTurn, senjuTurn);
   });
 
   test('observer roster omits the user', () {
-    final line = buildGroupRosterLine(
-      memberNames: const ['Zinna', 'Senjumaru'],
-      userName: 'Alex',
-      observerMode: true,
-    );
+    final line = buildGroupRosterLine(memberNames: const ['Zinna', 'Senjumaru'], userName: 'Alex', observerMode: true);
     expect(line, contains('Zinna'));
     expect(line, contains('Senjumaru'));
     expect(line, isNot(contains('Alex')));
   });
 
   test('slap names the speaker and bans the rest', () {
-    final note = buildSpeakerTurnNote(
-      speakerName: 'Senjumaru',
-      otherMemberNames: const ['Zinna'],
-      userName: 'Alex',
-    );
+    final note = buildSpeakerTurnNote(speakerName: 'Senjumaru', otherMemberNames: const ['Zinna'], userName: 'Alex');
     expect(note, contains('You are Senjumaru'));
     expect(note, isNot(contains('You are not')));
     expect(note, contains('Reply ONLY as Senjumaru'));

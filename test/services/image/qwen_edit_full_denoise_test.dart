@@ -20,63 +20,57 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/image/image.dart';
 
 void main() {
-  test(
-    'Qwen 2.1 edit keeps its sampler denoise when the pack asks for 0.7',
-    () {
-      final request = resolveComfyEditRequest(
-        workflowId: 'comfy:userdata:qwen_edit',
-        uploadedWorkflowJson: '',
-        modelChoices: const {},
-        liveTemplate: {
-          'image': {
-            'class_type': 'LoadImage',
-            'inputs': {'image': 'reference.png'},
-          },
-          'encode': {
-            'class_type': 'TextEncodeQwenImage21',
-            'inputs': {
-              'prompt': 'Change the expression',
-              'images.image_1': ['image', 0],
-            },
-          },
-          'latent': {
-            'class_type': 'ComfySwitchNode',
-            'inputs': {
-              'on_false': ['encode', 2],
-              'on_true': ['empty', 0],
-              'switch': false,
-            },
-          },
-          'empty': {
-            'class_type': 'EmptyLatentImage',
-            'inputs': <String, Object>{},
-          },
-          'sampler': {
-            'class_type': 'KSampler',
-            'inputs': {
-              'latent_image': ['latent', 0],
-              'denoise': 1.0,
-            },
+  test('Qwen 2.1 edit keeps its sampler denoise when the pack asks for 0.7', () {
+    final request = resolveComfyEditRequest(
+      workflowId: 'comfy:userdata:qwen_edit',
+      uploadedWorkflowJson: '',
+      modelChoices: const {},
+      liveTemplate: {
+        'image': {
+          'class_type': 'LoadImage',
+          'inputs': {'image': 'reference.png'},
+        },
+        'encode': {
+          'class_type': 'TextEncodeQwenImage21',
+          'inputs': {
+            'prompt': 'Change the expression',
+            'images.image_1': ['image', 0],
           },
         },
-        prompt: 'Make her smile',
-        negative: '',
-        seed: 42,
-        steps: 25,
-        cfg: 1,
-        denoise: 0.7,
-        shift: 1,
-      );
+        'latent': {
+          'class_type': 'ComfySwitchNode',
+          'inputs': {
+            'on_false': ['encode', 2],
+            'on_true': ['empty', 0],
+            'switch': false,
+          },
+        },
+        'empty': {'class_type': 'EmptyLatentImage', 'inputs': <String, Object>{}},
+        'sampler': {
+          'class_type': 'KSampler',
+          'inputs': {
+            'latent_image': ['latent', 0],
+            'denoise': 1.0,
+          },
+        },
+      },
+      prompt: 'Make her smile',
+      negative: '',
+      seed: 42,
+      steps: 25,
+      cfg: 1,
+      denoise: 0.7,
+      shift: 1,
+    );
 
-      expect(request, isNotNull);
-      final graph = substituteComfyWorkflow(request!.template, {
-        ...request.values,
-        ComfyEditTokens.image: 'uploaded.png',
-      });
-      expect((graph['sampler'] as Map)['inputs']['denoise'], 1.0);
-      expect((graph['image'] as Map)['inputs']['image'], 'uploaded.png');
-    },
-  );
+    expect(request, isNotNull);
+    final graph = substituteComfyWorkflow(request!.template, {
+      ...request.values,
+      ComfyEditTokens.image: 'uploaded.png',
+    });
+    expect((graph['sampler'] as Map)['inputs']['denoise'], 1.0);
+    expect((graph['image'] as Map)['inputs']['image'], 'uploaded.png');
+  });
 
   test('ordinary img2img sampler still follows the pack strength', () {
     final adapted = adaptComfyApiWorkflow({
@@ -88,18 +82,12 @@ void main() {
         },
       },
     });
-    expect(
-      (adapted.template['sampler'] as Map)['inputs']['denoise'],
-      ComfyEditTokens.denoise,
-    );
+    expect((adapted.template['sampler'] as Map)['inputs']['denoise'], ComfyEditTokens.denoise);
   });
 
   test('selected VAE latent branch keeps denoise tunable', () {
     final adapted = adaptComfyApiWorkflow({
-      'qwen': {
-        'class_type': 'TextEncodeQwenImage21',
-        'inputs': <String, Object>{},
-      },
+      'qwen': {'class_type': 'TextEncodeQwenImage21', 'inputs': <String, Object>{}},
       'source': {'class_type': 'VAEEncode', 'inputs': <String, Object>{}},
       'latent': {
         'class_type': 'ComfySwitchNode',
@@ -117,9 +105,6 @@ void main() {
         },
       },
     });
-    expect(
-      (adapted.template['sampler'] as Map)['inputs']['denoise'],
-      ComfyEditTokens.denoise,
-    );
+    expect((adapted.template['sampler'] as Map)['inputs']['denoise'], ComfyEditTokens.denoise);
   });
 }

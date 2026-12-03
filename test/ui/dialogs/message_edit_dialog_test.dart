@@ -8,8 +8,7 @@ import 'package:front_porch_ai/ui/dialogs/message_edit_dialog.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 void main() {
-  testWidgets('opens fullscreen editor and splits think from body',
-      (tester) async {
+  testWidgets('opens fullscreen editor and splits think from body', (tester) async {
     String? saved;
     await tester.pumpWidget(
       MaterialApp(
@@ -19,8 +18,7 @@ void main() {
               onPressed: () async {
                 saved = await showMessageEditDialog(
                   context: context,
-                  initialText:
-                      '<think>Careful analysis.</think>\n"Hello," she said.',
+                  initialText: '<think>Careful analysis.</think>\n"Hello," she said.',
                 );
               },
               child: const Text('Open'),
@@ -36,7 +34,6 @@ void main() {
     expect(find.text('Edit Message'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
-    // Body is shown without raw tags; thinking section is expanded.
     expect(find.textContaining('<think>'), findsNothing);
     expect(find.textContaining('"Hello," she said.'), findsWidgets);
     expect(find.textContaining('Careful analysis.'), findsWidgets);
@@ -73,7 +70,6 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
 
-    // Clear thinking field (first AppTextField is thinking when expanded).
     final fields = find.byType(AppTextField);
     expect(fields, findsNWidgets(2));
     await tester.enterText(fields.at(0), '');

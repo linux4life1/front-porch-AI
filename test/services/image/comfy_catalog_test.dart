@@ -18,11 +18,7 @@ void main() {
           ['sdxl.safetensors', 'pony.safetensors'],
           ['z_image_turbo_bf16.safetensors', 'sdxl.safetensors'],
         ),
-        [
-          'sdxl.safetensors',
-          'pony.safetensors',
-          'z_image_turbo_bf16.safetensors',
-        ],
+        ['sdxl.safetensors', 'pony.safetensors', 'z_image_turbo_bf16.safetensors'],
       );
     });
 
@@ -53,30 +49,16 @@ void main() {
           },
         },
       };
-      final ckpts = ComfyUiService.optionsFromObjectInfo(
-        info,
-        'CheckpointLoaderSimple',
-        'ckpt_name',
-      );
-      final unets = ComfyUiService.optionsFromObjectInfo(
-        info,
-        'UNETLoader',
-        'unet_name',
-      );
+      final ckpts = ComfyUiService.optionsFromObjectInfo(info, 'CheckpointLoaderSimple', 'ckpt_name');
+      final unets = ComfyUiService.optionsFromObjectInfo(info, 'UNETLoader', 'unet_name');
       expect(
         mergeComfyCreateModels(ckpts, unets),
-        containsAll([
-          'sdxl.safetensors',
-          'z_image_turbo_bf16.safetensors',
-          'flux1-dev.safetensors',
-        ]),
+        containsAll(['sdxl.safetensors', 'z_image_turbo_bf16.safetensors', 'flux1-dev.safetensors']),
       );
     });
 
     test('ZIT-only install is not an empty catalog', () {
-      final cat = ComfyFileCatalog(
-        diffusionModels: ['z_image_turbo_bf16.safetensors'],
-      );
+      final cat = ComfyFileCatalog(diffusionModels: ['z_image_turbo_bf16.safetensors']);
       expect(cat.checkpoints, isEmpty);
       expect(cat.createDiscovery, ['z_image_turbo_bf16.safetensors']);
     });
@@ -84,14 +66,8 @@ void main() {
 
   group('comfySlotEmptyMessage', () {
     test('names the drawer so wrong-family is distinct from empty', () {
-      expect(
-        comfySlotEmptyMessage(kComfyDiffusionSlot),
-        contains('diffusion_models'),
-      );
-      expect(
-        comfySlotEmptyMessage(kSdCreatePreset.modelSlots.first),
-        contains('checkpoints'),
-      );
+      expect(comfySlotEmptyMessage(kComfyDiffusionSlot), contains('diffusion_models'));
+      expect(comfySlotEmptyMessage(kSdCreatePreset.modelSlots.first), contains('checkpoints'));
     });
   });
 }

@@ -1,28 +1,18 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The draft settings the editor manages besides the draft model: tokens
-// guessed each step (`draftamount`) and the model's own draft heads
-// (`usemtp`), read, written back and said in plain words; and whether a
-// model file has draft heads at all (real headers).
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/utils/gguf_parser.dart';
 
-KcppsOk _read(Map<String, Object?> map) =>
-    readKcpps(jsonEncode(map)) as KcppsOk;
+KcppsOk _read(Map<String, Object?> map) => readKcpps(jsonEncode(map)) as KcppsOk;
 
 void main() {
   test('tokens guessed each step and the draft heads are read and written '
       'back', () {
-    final read = _read({
-      'draftmodel': '/m/small.gguf',
-      'draftamount': 6,
-      'usemtp': true,
-    });
+    final read = _read({'draftmodel': '/m/small.gguf', 'draftamount': 6, 'usemtp': true});
     expect(read.config.draftAmount, 6);
     expect(read.config.useMtp, isTrue);
     expect(read.unmanagedKeys, isEmpty);
@@ -49,10 +39,7 @@ void main() {
     final map = d.toMap();
     expect(map['draftamount'], 3);
     expect(map['usemtp'], isTrue);
-    expect(
-      d.copyWith(clearDraftAmount: true).toMap().containsKey('draftamount'),
-      isFalse,
-    );
+    expect(d.copyWith(clearDraftAmount: true).toMap().containsKey('draftamount'), isFalse);
     final back = KcppsDraft.fromConfig('Fast', _read(map).config);
     expect(back.draftAmount, 3);
     expect(back.useMtp, isTrue);
@@ -67,29 +54,17 @@ void main() {
         'mmproj': '/m/vision.gguf',
       }).config,
     );
-    expect(
-      words,
-      contains("The model's own draft heads guess ahead to write faster."),
-    );
+    expect(words, contains("The model's own draft heads guess ahead to write faster."));
     expect(words, contains('It guesses 2 tokens at a time'));
-    expect(
-      words,
-      contains('Guessing ahead and a vision file should not be used together.'),
-    );
-    final plain = kcppsPlainWords(
-      _read({'model_param': '/m/Big-24B-Q4_K_M.gguf'}).config,
-    );
+    expect(words, contains('Guessing ahead and a vision file should not be used together.'));
+    final plain = kcppsPlainWords(_read({'model_param': '/m/Big-24B-Q4_K_M.gguf'}).config);
     expect(plain, isNot(contains('guess')));
   });
 
   test('a model file says whether it has draft heads', () async {
     const dir = 'test/fixtures/gguf_headers';
-    final mtp = await GGUFParser.getModelArchitectureInfo(
-      '$dir/Qwen3.6-35B-A3B-MTP.gguf',
-    );
-    final plain = await GGUFParser.getModelArchitectureInfo(
-      '$dir/Qwen3.6-35B-A3B.gguf',
-    );
+    final mtp = await GGUFParser.getModelArchitectureInfo('$dir/Qwen3.6-35B-A3B-MTP.gguf');
+    final plain = await GGUFParser.getModelArchitectureInfo('$dir/Qwen3.6-35B-A3B.gguf');
     expect(mtp!.draftHeads, 1);
     expect(plain!.draftHeads, 0);
   });

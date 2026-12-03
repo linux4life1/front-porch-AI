@@ -7,9 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_desk_frame.dart';
 
 void main() {
-  testWidgets('wide desk shows the picture under Expression pack', (
-    tester,
-  ) async {
+  testWidgets('wide desk shows the picture under Expression pack', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1040, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -21,18 +19,8 @@ void main() {
             child: StudioDeskFrame(
               well: 'Start from a picture',
               packNote: 'Pack note',
-              stove: Column(
-                children: [
-                  Text('STOVETOP'),
-                  SizedBox(height: 1800),
-                  Text('STOVEBOTTOM'),
-                ],
-              ),
-              output: SizedBox(
-                key: Key('picture'),
-                height: 900,
-                child: Text('OUTPUTMARK'),
-              ),
+              stove: Column(children: [Text('STOVETOP'), SizedBox(height: 1800), Text('STOVEBOTTOM')]),
+              output: SizedBox(key: Key('picture'), height: 900, child: Text('OUTPUTMARK')),
             ),
           ),
         ),
@@ -66,11 +54,7 @@ void main() {
                 well: 'Start from a picture',
                 packNote: 'Pack note',
                 stove: SizedBox(height: 400, child: Text('STOVEMARK')),
-                output: SizedBox(
-                  key: Key('picture'),
-                  height: 80,
-                  child: Text('OUTPUTMARK'),
-                ),
+                output: SizedBox(key: Key('picture'), height: 80, child: Text('OUTPUTMARK')),
               ),
             ),
           ),

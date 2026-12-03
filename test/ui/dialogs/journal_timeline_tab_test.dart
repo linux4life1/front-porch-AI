@@ -51,8 +51,6 @@ void main() {
   late _TimelineChat chat;
   late ChatParticipant owner;
 
-  // A Chance Time strike at message #3 sits between the Day 1 card (#1) and
-  // the Day 3 card (#5) and carries no story day of its own.
   final messages = [
     for (var i = 0; i < 5; i++)
       i == 2
@@ -67,7 +65,6 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    // sameIsolate: the widget awaits the DB inside the fake-async test zone.
     db = AppDatabase.forTesting(sameIsolate: true);
     store = JournalStore(getDb: () => db);
     owner = ChatParticipant(
@@ -85,23 +82,18 @@ void main() {
     await db.close();
   });
 
-  Future<void> seed(String content, {required int day, required int pos}) =>
-      store.addCard(
-        sessionId: 's1',
-        characterId: owner.id,
-        content: content,
-        category: 'moment',
-        emotionIntensity: 'strong',
-        sourcePositions: [pos],
-        storyDay: day,
-        maxCards: 200,
-      );
+  Future<void> seed(String content, {required int day, required int pos}) => store.addCard(
+    sessionId: 's1',
+    characterId: owner.id,
+    content: content,
+    category: 'moment',
+    emotionIntensity: 'strong',
+    sourcePositions: [pos],
+    storyDay: day,
+    maxCards: 200,
+  );
 
-  testWidgets('desktop Our Story counts the days down from the latest', (
-    tester,
-  ) async {
-    // Real-async escape: drift parks on real timers the fake-async zone
-    // never fires; runAsync runs the real event loop instead.
+  testWidgets('desktop Our Story counts the days down from the latest', (tester) async {
     await tester.runAsync(() async {
       await seed('First porch evening.', day: 1, pos: 0);
       await seed('The night of the storm.', day: 3, pos: 4);
@@ -119,29 +111,22 @@ void main() {
 
       double top(String text) => tester.getTopLeft(find.text(text)).dy;
       expect(top('Day 3'), lessThan(top('Day 1')));
-      expect(
-        top('The night of the storm.'),
-        lessThan(top('First porch evening.')),
-      );
-      // The Day 1 strike stays under Day 1, below its header, not Day 3's.
+      expect(top('The night of the storm.'), lessThan(top('First porch evening.')));
       expect(top('A stranger knocks.'), greaterThan(top('Day 1')));
     });
   });
 
-  test(
-    'the web timeline is newest first and keeps each entry on its day',
-    () async {
-      await seed('First porch evening.', day: 1, pos: 0);
-      await seed('The night of the storm.', day: 3, pos: 4);
+  test('the web timeline is newest first and keeps each entry on its day', () async {
+    await seed('First porch evening.', day: 1, pos: 0);
+    await seed('The night of the storm.', day: 3, pos: 4);
 
-      final facade = ChatToolsFacade(chat, StorageService(), null);
-      final body = await facade.timeline(null);
-      final entries = (body['entries'] as List).cast<Map<String, dynamic>>();
-      expect(entries.map((e) => (e['text'], e['day'])), [
-        ('The night of the storm.', 3),
-        ('A stranger knocks.', 1),
-        ('First porch evening.', 1),
-      ]);
-    },
-  );
+    final facade = ChatToolsFacade(chat, StorageService(), null);
+    final body = await facade.timeline(null);
+    final entries = (body['entries'] as List).cast<Map<String, dynamic>>();
+    expect(entries.map((e) => (e['text'], e['day'])), [
+      ('The night of the storm.', 3),
+      ('A stranger knocks.', 1),
+      ('First porch evening.', 1),
+    ]);
+  });
 }

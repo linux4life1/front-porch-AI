@@ -29,11 +29,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-// `.porch` / `.porchpack` files (issue #348): export from the multi-select
-// bar, import from the Import menu.
-
-/// One character saves as a `.porch`; two or more as one `.porchpack`.
-/// Groups are not part of this yet.
 Future<void> exportHomeSelectionPorch(
   BuildContext context,
   Set<String> selectedIds, {
@@ -67,11 +62,7 @@ Future<void> exportHomeSelectionPorch(
     (progress) => exporter.exportCards(cards, onProgress: progress),
   );
   if (out == null || !context.mounted) return;
-  final ext = out.fileName.endsWith('.$kPorchPackExtension')
-      ? kPorchPackExtension
-      : kPorchExtension;
-  // A save window that fails explains itself (GuardedPicker) and returns
-  // null like a cancel.
+  final ext = out.fileName.endsWith('.$kPorchPackExtension') ? kPorchPackExtension : kPorchExtension;
   final saved = await GuardedPicker.saveFile(
     context,
     category: PickerPrefs.catExport,
@@ -95,8 +86,6 @@ Future<void> exportHomeSelectionPorch(
   );
 }
 
-/// The Import menu's `.porch` entry: the picker shows only `.porch` and
-/// `.porchpack`, and the importer refuses anything else by name.
 Future<void> importHomePorchFiles(BuildContext context) async {
   final picked = await GuardedPicker.pickFiles(
     context,
@@ -107,23 +96,13 @@ Future<void> importHomePorchFiles(BuildContext context) async {
     allowMultiple: true,
   );
   if (picked == null || picked.files.isEmpty || !context.mounted) return;
-  await _importPorch(context, [
-    for (final f in picked.files) (name: f.name, read: f.readAsBytes),
-  ]);
+  await _importPorch(context, [for (final f in picked.files) (name: f.name, read: f.readAsBytes)]);
 }
 
-/// Dropped `.porch` / `.porchpack` files: the same importer and summary
-/// as the Import menu.
 Future<void> importHomePorchPaths(BuildContext context, List<String> paths) =>
-    _importPorch(context, [
-      for (final p in paths)
-        (name: path.basename(p), read: () => File(p).readAsBytes()),
-    ]);
+    _importPorch(context, [for (final p in paths) (name: path.basename(p), read: () => File(p).readAsBytes())]);
 
-Future<void> _importPorch(
-  BuildContext context,
-  List<({String name, Future<Uint8List> Function() read})> files,
-) async {
+Future<void> _importPorch(BuildContext context, List<({String name, Future<Uint8List> Function() read})> files) async {
   final importer = PorchImporter(
     repo: Provider.of<CharacterRepository>(context, listen: false),
     chat: Provider.of<ChatService>(context, listen: false),
@@ -133,9 +112,8 @@ Future<void> _importPorch(
     'Importing characters',
     'The import didn’t finish. Try again; if it keeps failing, import '
         'fewer files at a time.',
-    (progress) async => importer.importFiles([
-      for (final f in files) (name: f.name, bytes: await f.read()),
-    ], onProgress: progress),
+    (progress) async =>
+        importer.importFiles([for (final f in files) (name: f.name, bytes: await f.read())], onProgress: progress),
   );
   if (report == null || !context.mounted) return;
   await _porchMessage(
@@ -145,8 +123,6 @@ Future<void> _importPorch(
   );
 }
 
-/// Runs [work] under a progress dialog. A refusal or failure closes it and
-/// says what happened in plain words; returns null then.
 Future<T?> _withPorchProgress<T>(
   BuildContext context,
   String title,
@@ -174,10 +150,7 @@ Future<T?> _withPorchProgress<T>(
           ),
         ),
         const SizedBox(height: 12),
-        ValueListenableBuilder<String>(
-          valueListenable: status,
-          builder: (_, s, _) => WarmDialogText(s),
-        ),
+        ValueListenableBuilder<String>(valueListenable: status, builder: (_, s, _) => WarmDialogText(s)),
       ],
     ),
   );
@@ -186,9 +159,7 @@ Future<T?> _withPorchProgress<T>(
   try {
     result = await work((done, total, name) {
       fraction.value = total == 0 ? null : done / total;
-      status.value = name.isEmpty
-          ? 'Finishing…'
-          : '$name (${done + 1} of $total)';
+      status.value = name.isEmpty ? 'Finishing…' : '$name (${done + 1} of $total)';
     });
   } on PorchRefused catch (e) {
     failure = e.message;

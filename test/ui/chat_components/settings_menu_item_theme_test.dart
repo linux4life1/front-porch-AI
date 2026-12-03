@@ -21,10 +21,7 @@ void main() {
           body: Builder(
             builder: (ctx) {
               captured = ctx;
-              return const SettingsMenuItem(
-                icon: Icons.edit_outlined,
-                label: 'Edit Character',
-              );
+              return const SettingsMenuItem(icon: Icons.edit_outlined, label: 'Edit Character');
             },
           ),
         ),
@@ -39,7 +36,6 @@ void main() {
     final text = t.widget<Text>(find.text('Edit Character'));
     expect(icon.color, AppColors.iconSecondary(ctx));
     expect(text.style?.color, AppColors.textPrimary(ctx));
-    // The regression: pure white was invisible on lightSurface paper.
     expect(icon.color, isNot(Colors.white70));
     expect(text.style?.color, isNot(Colors.white));
   });

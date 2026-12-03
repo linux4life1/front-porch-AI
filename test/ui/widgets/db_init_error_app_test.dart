@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The startup error screen has two variants with genuinely different advice:
-// a settings-file parse failure must NOT tell the user to free disk space or
-// close other copies (the pre-fix misdiagnosis that sent a field report down
-// the wrong path), and vice versa.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,22 +24,15 @@ import 'package:front_porch_ai/ui/widgets/db_init_error_app.dart';
 
 void main() {
   testWidgets('default variant blames the database', (tester) async {
-    await tester.pumpWidget(
-      const DbInitErrorApp(details: 'SqliteException: database is locked'),
-    );
+    await tester.pumpWidget(const DbInitErrorApp(details: 'SqliteException: database is locked'));
 
-    expect(
-      find.text("Front Porch AI couldn't open its database"),
-      findsOneWidget,
-    );
+    expect(find.text("Front Porch AI couldn't open its database"), findsOneWidget);
     expect(find.textContaining('full disk'), findsOneWidget);
     expect(find.textContaining('shared_preferences.json'), findsNothing);
     expect(find.text('SqliteException: database is locked'), findsOneWidget);
   });
 
-  testWidgets('settings-corruption variant blames the settings file', (
-    tester,
-  ) async {
+  testWidgets('settings-corruption variant blames the settings file', (tester) async {
     await tester.pumpWidget(
       const DbInitErrorApp(
         details: 'FormatException: Unexpected character (at character 1)',
@@ -52,21 +40,14 @@ void main() {
       ),
     );
 
-    expect(
-      find.text("Front Porch AI couldn't read its settings"),
-      findsOneWidget,
-    );
+    expect(find.text("Front Porch AI couldn't read its settings"), findsOneWidget);
     expect(find.textContaining('shared_preferences.json'), findsOneWidget);
     expect(find.textContaining('characters and chats'), findsOneWidget);
     expect(find.textContaining('full disk'), findsNothing);
   });
 
-  testWidgets('scaffold paints the warm AppColors.background const', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const DbInitErrorApp(details: 'SqliteException: database is locked'),
-    );
+  testWidgets('scaffold paints the warm AppColors.background const', (tester) async {
+    await tester.pumpWidget(const DbInitErrorApp(details: 'SqliteException: database is locked'));
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
     expect(scaffold.backgroundColor, AppColors.background);

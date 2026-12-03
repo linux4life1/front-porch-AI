@@ -33,7 +33,6 @@ Future<void> _settle() async {
   }
 }
 
-/// One run of the app over the preferences every run shares.
 class _Run {
   _Run._(this.store, this.probe, this.tester, this.asked);
 
@@ -79,25 +78,19 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('ToolVerdictSettings', () {
-    test(
-      'keeps a verdict under the beta-aware key and reads it back',
-      () async {
-        final first = await _Run.open();
-        first.store.remember(_model, true);
-        first.store.remember('Remote API|https://x/v1|some/model|', false);
+    test('keeps a verdict under the beta-aware key and reads it back', () async {
+      final first = await _Run.open();
+      first.store.remember(_model, true);
+      first.store.remember('Remote API|https://x/v1|some/model|', false);
 
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString(first.store.k('tool_verdicts')), isNotNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(first.store.k('tool_verdicts')), isNotNull);
 
-        final again = await _Run.open();
-        expect(again.store.verdictFor(_model), isTrue);
-        expect(
-          again.store.verdictFor('Remote API|https://x/v1|some/model|'),
-          isFalse,
-        );
-        expect(again.store.verdictFor('never seen'), isNull);
-      },
-    );
+      final again = await _Run.open();
+      expect(again.store.verdictFor(_model), isTrue);
+      expect(again.store.verdictFor('Remote API|https://x/v1|some/model|'), isFalse);
+      expect(again.store.verdictFor('never seen'), isNull);
+    });
 
     test('a damaged value is ignored, and the good entries are kept', () async {
       final prefs = await SharedPreferences.getInstance();
@@ -120,21 +113,12 @@ void main() {
       first.probe.markXmlOnly('KoboldCPP|||disproved.gguf#2');
 
       final again = await _Run.open();
-      expect(
-        again.probe.supportFor('KoboldCPP|||proved.gguf#1'),
-        ToolCallSupport.supported,
-      );
-      expect(
-        again.probe.supportFor('KoboldCPP|||disproved.gguf#2'),
-        ToolCallSupport.unsupported,
-      );
+      expect(again.probe.supportFor('KoboldCPP|||proved.gguf#1'), ToolCallSupport.supported);
+      expect(again.probe.supportFor('KoboldCPP|||disproved.gguf#2'), ToolCallSupport.unsupported);
     });
 
     test('the ping, in both of its answers', () async {
-      for (final (reply, expected) in [
-        (_calls, ToolCallSupport.supported),
-        (_prose, ToolCallSupport.unsupported),
-      ]) {
+      for (final (reply, expected) in [(_calls, ToolCallSupport.supported), (_prose, ToolCallSupport.unsupported)]) {
         SharedPreferences.setMockInitialValues({});
         final first = await _Run.open(reply: () => reply);
         first.tester.onBackendMaybeChanged();
@@ -145,25 +129,18 @@ void main() {
       }
     });
 
-    test(
-      'the provider-metadata verdict, which is not asked for again',
-      () async {
-        final first = await _Run.open(metadata: () async => false);
-        first.tester.onBackendMaybeChanged();
-        await _settle();
-        expect(first.asked, ['metadata'], reason: 'metadata answered: no ping');
+    test('the provider-metadata verdict, which is not asked for again', () async {
+      final first = await _Run.open(metadata: () async => false);
+      first.tester.onBackendMaybeChanged();
+      await _settle();
+      expect(first.asked, ['metadata'], reason: 'metadata answered: no ping');
 
-        final again = await _Run.open(metadata: () async => true);
-        again.tester.onBackendMaybeChanged();
-        await _settle();
-        expect(again.probe.supportFor(_model), ToolCallSupport.unsupported);
-        expect(
-          again.asked,
-          isEmpty,
-          reason: 'known: not even metadata is asked',
-        );
-      },
-    );
+      final again = await _Run.open(metadata: () async => true);
+      again.tester.onBackendMaybeChanged();
+      await _settle();
+      expect(again.probe.supportFor(_model), ToolCallSupport.unsupported);
+      expect(again.asked, isEmpty, reason: 'known: not even metadata is asked');
+    });
   });
 
   group('a restart', () {
@@ -175,7 +152,6 @@ void main() {
       expect(first.tester.current, ToolCallSupport.supported);
 
       final again = await _Run.open(reply: () => _prose);
-      // Known before anything is asked: this is also what the phone is given.
       expect(again.tester.current, ToolCallSupport.supported);
       again.tester.onBackendMaybeChanged();
       await _settle();
@@ -189,7 +165,6 @@ void main() {
       first.tester.onBackendMaybeChanged();
       await _settle();
 
-      // A tap on the pill asks again and overwrites the kept answer.
       final second = await _Run.open(reply: () => _prose);
       await second.tester.test(force: true);
       expect(second.asked, ['ping']);
@@ -202,25 +177,22 @@ void main() {
       expect(third.asked, isEmpty, reason: 'the overwrite is what is known');
     });
 
-    test(
-      'forgets a model whose retest settled nothing, so it is asked again',
-      () async {
-        final first = await _Run.open();
-        first.tester.onBackendMaybeChanged();
-        await _settle();
+    test('forgets a model whose retest settled nothing, so it is asked again', () async {
+      final first = await _Run.open();
+      first.tester.onBackendMaybeChanged();
+      await _settle();
 
-        final second = await _Run.open(reply: () => _nothing);
-        await second.tester.test(force: true);
-        expect(second.tester.current, ToolCallSupport.untested);
+      final second = await _Run.open(reply: () => _nothing);
+      await second.tester.test(force: true);
+      expect(second.tester.current, ToolCallSupport.untested);
 
-        final third = await _Run.open();
-        expect(third.tester.current, ToolCallSupport.untested);
-        third.tester.onBackendMaybeChanged();
-        await _settle();
-        expect(third.asked, ['ping']);
-        expect(third.tester.current, ToolCallSupport.supported);
-      },
-    );
+      final third = await _Run.open();
+      expect(third.tester.current, ToolCallSupport.untested);
+      third.tester.onBackendMaybeChanged();
+      await _settle();
+      expect(third.asked, ['ping']);
+      expect(third.tester.current, ToolCallSupport.supported);
+    });
   });
 
   group('an answer that settled nothing is never kept', () {
@@ -242,10 +214,7 @@ void main() {
     });
 
     test('a metadata miss', () async {
-      final first = await _Run.open(
-        metadata: () async => null,
-        reply: () => _nothing,
-      );
+      final first = await _Run.open(metadata: () async => null, reply: () => _nothing);
       first.tester.onBackendMaybeChanged();
       await _settle();
       expect(first.store.verdictFor(_model), isNull);

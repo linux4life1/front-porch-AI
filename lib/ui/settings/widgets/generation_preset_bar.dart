@@ -27,9 +27,6 @@ import 'package:front_porch_ai/ui/widgets/gen_presets/gen_presets.dart';
 
 import 'section_header.dart';
 
-/// Settings → Generation's preset bar: load a saved preset, see whether the
-/// values still match it, save, link it to the chat model, or go back to
-/// the model's recommended values (issue 686).
 class GenerationPresetBar extends StatefulWidget {
   const GenerationPresetBar({super.key});
 
@@ -43,7 +40,6 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
   StorageService get _storage => context.read<StorageService>();
   GenPresetActions get _actions => GenPresetActions(_storage);
 
-  /// One write at a time: a second tap before the first lands is dropped.
   Future<void> _run(Future<void> Function() write) async {
     if (_busy) return;
     _busy = true;
@@ -51,9 +47,7 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
       await write();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save the preset: $error')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save the preset: $error')));
       }
     } finally {
       _busy = false;
@@ -61,10 +55,7 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
   }
 
   Future<void> _saveAsNew() => _run(() async {
-    final name = await askGenPresetName(
-      context,
-      taken: _storage.genPresets.presets.keys,
-    );
+    final name = await askGenPresetName(context, taken: _storage.genPresets.presets.keys);
     if (name != null) await _actions.saveAs(name);
   });
 
@@ -88,10 +79,7 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
         action: SnackBarAction(
           label: 'Undo',
           onPressed: () => _run(() async {
-            await before.applyTo(
-              _storage.generationSettings,
-              _storage.backendSettings,
-            );
+            await before.applyTo(_storage.generationSettings, _storage.backendSettings);
             await _storage.genPresets.setSlot(beforeSlot);
           }),
         ),
@@ -127,15 +115,11 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const SectionHeader('Generation preset'),
-              GenPresetBadge(
-                key: const ValueKey('gen-preset-badge'),
-                switch (state) {
-                  GenPresetState.notSaved => 'Not saved',
-                  GenPresetState.saved => slot!,
-                  GenPresetState.edited => '$slot (edited)',
-                },
-                strong: state != GenPresetState.notSaved,
-              ),
+              GenPresetBadge(key: const ValueKey('gen-preset-badge'), switch (state) {
+                GenPresetState.notSaved => 'Not saved',
+                GenPresetState.saved => slot!,
+                GenPresetState.edited => '$slot (edited)',
+              }, strong: state != GenPresetState.notSaved),
               if (linked != null) GenPresetBadge('Linked to ${model.label}'),
             ],
           ),
@@ -145,9 +129,7 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
               Expanded(child: _picker(context, presets, slot)),
               const SizedBox(width: 8),
               IconButton(
-                tooltip: slot == null
-                    ? 'Load a preset to delete it'
-                    : 'Delete “$slot”',
+                tooltip: slot == null ? 'Load a preset to delete it' : 'Delete “$slot”',
                 icon: const Icon(Icons.delete_outline),
                 color: AppColors.negativeAccentOf(context),
                 onPressed: slot == null ? null : () => _delete(slot),
@@ -177,12 +159,7 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
           _RecommendedLine(
             follower: handles.follower,
             live: actions.live,
-            onUse: (values) => _run(
-              () => values.applyTo(
-                storage.generationSettings,
-                storage.backendSettings,
-              ),
-            ),
+            onUse: (values) => _run(() => values.applyTo(storage.generationSettings, storage.backendSettings)),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -190,18 +167,9 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
             runSpacing: 8,
             children: [
               if (state == GenPresetState.edited)
-                FilledButton(
-                  onPressed: () => _run(() => actions.saveAs(slot!)),
-                  child: Text('Save to “$slot”'),
-                ),
-              OutlinedButton(
-                onPressed: _saveAsNew,
-                child: const Text('Save as new…'),
-              ),
-              TextButton(
-                onPressed: _resetAll,
-                child: const Text('Reset all to defaults'),
-              ),
+                FilledButton(onPressed: () => _run(() => actions.saveAs(slot!)), child: Text('Save to “$slot”')),
+              OutlinedButton(onPressed: _saveAsNew, child: const Text('Save as new…')),
+              TextButton(onPressed: _resetAll, child: const Text('Reset all to defaults')),
             ],
           ),
         ],
@@ -209,29 +177,18 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
     );
   }
 
-  Widget _picker(
-    BuildContext context,
-    GenPresetSettings presets,
-    String? slot,
-  ) {
+  Widget _picker(BuildContext context, GenPresetSettings presets, String? slot) {
     final names = presets.presets.keys.toList();
     return DropdownButtonFormField<String>(
-      // Re-seeded when the slot changes elsewhere (a model switch, the web).
       key: ValueKey('gen-preset-picker-$slot'),
       initialValue: slot,
       isExpanded: true,
-      hint: Text(
-        names.isEmpty ? 'No saved presets yet' : 'Load a preset...',
-        style: const TextStyle(fontSize: 13),
-      ),
+      hint: Text(names.isEmpty ? 'No saved presets yet' : 'Load a preset...', style: const TextStyle(fontSize: 13)),
       decoration: InputDecoration(
         filled: true,
         fillColor: AppColors.cardOf(context),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
       items: [
         for (final name in names)
@@ -247,14 +204,8 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
   }
 }
 
-/// "Recommended for the model: its source" with a button to use those values,
-/// while the live ones differ from them.
 class _RecommendedLine extends StatelessWidget {
-  const _RecommendedLine({
-    required this.follower,
-    required this.live,
-    required this.onUse,
-  });
+  const _RecommendedLine({required this.follower, required this.live, required this.onUse});
 
   final GenPresetFollower follower;
   final SamplerValues live;
@@ -276,17 +227,10 @@ class _RecommendedLine extends StatelessWidget {
                 child: Text(
                   'Recommended for ${model.label}: ${rec.sourceWords}'
                   '${matches ? ', in use' : ''}.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary(context),
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
                 ),
               ),
-              if (!matches)
-                TextButton(
-                  onPressed: () => onUse(rec.values),
-                  child: const Text('Use recommended'),
-                ),
+              if (!matches) TextButton(onPressed: () => onUse(rec.values), child: const Text('Use recommended')),
             ],
           ),
         );

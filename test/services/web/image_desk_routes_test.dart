@@ -24,42 +24,28 @@ void main() {
   }
 
   group('choosing a model', () {
-    test(
-      'follows the file to its graph and fills the empty encoder and VAE',
-      () async {
-        await boot();
-        await h.settings.setComfyCreateWorkflowId('sd');
+    test('follows the file to its graph and fills the empty encoder and VAE', () async {
+      await boot();
+      await h.settings.setComfyCreateWorkflowId('sd');
 
-        final (status, config) = await h
-            .call('POST', '/api/image/studio/pick', {
-              'kind': 'model',
-              'mode': 'create',
-              'file': 'z_image_turbo_bf16.safetensors',
-            });
+      final (status, config) = await h.call('POST', '/api/image/studio/pick', {
+        'kind': 'model',
+        'mode': 'create',
+        'file': 'z_image_turbo_bf16.safetensors',
+      });
 
-        expect(status, 200);
-        expect(config['comfyCreateWorkflowId'], 'z_image_turbo');
-        expect(
-          h.choices()['z_image_turbo/%MODEL_DIFFUSION%'],
-          'z_image_turbo_bf16.safetensors',
-        );
-        expect(
-          h.choices()['z_image_turbo/%MODEL_CLIP%'],
-          'qwen_3_4b.safetensors',
-        );
-        expect(h.choices()['z_image_turbo/%MODEL_VAE%'], 'ae.safetensors');
-      },
-    );
+      expect(status, 200);
+      expect(config['comfyCreateWorkflowId'], 'z_image_turbo');
+      expect(h.choices()['z_image_turbo/%MODEL_DIFFUSION%'], 'z_image_turbo_bf16.safetensors');
+      expect(h.choices()['z_image_turbo/%MODEL_CLIP%'], 'qwen_3_4b.safetensors');
+      expect(h.choices()['z_image_turbo/%MODEL_VAE%'], 'ae.safetensors');
+    });
 
     test('never replaces an encoder the person already picked', () async {
       await boot();
       final s = h.settings;
       await s.setComfyCreateWorkflowId('z_image_turbo');
-      await s.setComfyCreateModelChoice(
-        'z_image_turbo',
-        '%MODEL_CLIP%',
-        'my_own_encoder.safetensors',
-      );
+      await s.setComfyCreateModelChoice('z_image_turbo', '%MODEL_CLIP%', 'my_own_encoder.safetensors');
 
       final (status, _) = await h.call('POST', '/api/image/studio/pick', {
         'kind': 'model',
@@ -68,10 +54,7 @@ void main() {
       });
 
       expect(status, 200);
-      expect(
-        h.choices()['z_image_turbo/%MODEL_CLIP%'],
-        'my_own_encoder.safetensors',
-      );
+      expect(h.choices()['z_image_turbo/%MODEL_CLIP%'], 'my_own_encoder.safetensors');
       expect(h.choices()['z_image_turbo/%MODEL_VAE%'], 'ae.safetensors');
     });
 
@@ -89,10 +72,7 @@ void main() {
 
       expect(status, 200);
       expect(config['comfyCreateWorkflowId'], saved);
-      expect(
-        h.choices()['$saved/%MODEL_DIFFUSION%'],
-        'z_image_turbo_bf16.safetensors',
-      );
+      expect(h.choices()['$saved/%MODEL_DIFFUSION%'], 'z_image_turbo_bf16.safetensors');
     });
 
     test('Edit is its own graph and its own choices', () async {
@@ -109,29 +89,23 @@ void main() {
 
       expect(status, 200);
       expect(config['comfyEditWorkflowId'], 'qwen_image_edit');
-      expect(
-        h.choices(edit: true)['qwen_image_edit/%MODEL_DIFFUSION%'],
-        'qwen_image_edit_2509_fp8.safetensors',
-      );
+      expect(h.choices(edit: true)['qwen_image_edit/%MODEL_DIFFUSION%'], 'qwen_image_edit_2509_fp8.safetensors');
       expect(config['comfyCreateWorkflowId'], 'z_image_turbo');
       expect(h.choices(), isEmpty);
     });
 
-    test(
-      'a name with a control character is refused, nothing stored',
-      () async {
-        await boot();
-        final (status, body) = await h.call('POST', '/api/image/studio/pick', {
-          'kind': 'model',
-          'mode': 'create',
-          'file': 'a\nb.safetensors',
-        });
+    test('a name with a control character is refused, nothing stored', () async {
+      await boot();
+      final (status, body) = await h.call('POST', '/api/image/studio/pick', {
+        'kind': 'model',
+        'mode': 'create',
+        'file': 'a\nb.safetensors',
+      });
 
-        expect(status, 400);
-        expect(body['code'], 'bad_request');
-        expect(h.choices(), isEmpty);
-      },
-    );
+      expect(status, 400);
+      expect(body['code'], 'bad_request');
+      expect(h.choices(), isEmpty);
+    });
   });
 
   group('choosing a graph', () {
@@ -139,11 +113,7 @@ void main() {
       await boot();
       final s = h.settings;
       await s.setComfyCreateWorkflowId('sd');
-      await s.setComfyCreateModelChoice(
-        'z_image_turbo',
-        '%MODEL_DIFFUSION%',
-        'z_image_turbo_bf16.safetensors',
-      );
+      await s.setComfyCreateModelChoice('z_image_turbo', '%MODEL_DIFFUSION%', 'z_image_turbo_bf16.safetensors');
 
       final (status, config) = await h.call('POST', '/api/image/studio/pick', {
         'kind': 'graph',
@@ -153,10 +123,7 @@ void main() {
 
       expect(status, 200);
       expect(config['comfyCreateWorkflowId'], 'z_image_turbo');
-      expect(
-        h.choices()['z_image_turbo/%MODEL_CLIP%'],
-        'qwen_3_4b.safetensors',
-      );
+      expect(h.choices()['z_image_turbo/%MODEL_CLIP%'], 'qwen_3_4b.safetensors');
     });
 
     test('a name that is on no list is refused', () async {
@@ -217,10 +184,7 @@ void main() {
 
   test('anything but a model, a graph or a slot is refused', () async {
     await boot();
-    final (status, body) = await h.call('POST', '/api/image/studio/pick', {
-      'kind': 'backend',
-      'file': 'x',
-    });
+    final (status, body) = await h.call('POST', '/api/image/studio/pick', {'kind': 'backend', 'file': 'x'});
 
     expect(status, 400);
     expect(body['code'], 'bad_request');

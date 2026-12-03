@@ -20,17 +20,12 @@ import 'dart:typed_data';
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// Thrown when a `.fpchat` full-restore would land on the wrong 1:1 card
-/// and the client has not yet chosen Full restore vs Dialogue only.
 class ChatPackageMismatch implements Exception {
   ChatPackageMismatch(this.packageName, this.activeName);
   final String packageName;
   final String activeName;
 }
 
-/// Thin relay of desktop [ChatService] package I/O for the PWA.
-///
-/// Bytes in / bytes out — the browser never decodes `.fpchat` or JSONL.
 class ChatPackageFacade {
   ChatPackageFacade(this._chat);
   final ChatService _chat;
@@ -39,12 +34,7 @@ class ChatPackageFacade {
 
   String? exportJsonl() => _chat.exportToSillyTavern();
 
-  /// [mismatch] is `full` or `dialogue` after the 409 prompt. Omitted on
-  /// the first try — a 1:1 card clash then throws [ChatPackageMismatch].
-  Future<({bool fullRestore, String? warning})> importBytes(
-    List<int> bytes, {
-    String? mismatch,
-  }) {
+  Future<({bool fullRestore, String? warning})> importBytes(List<int> bytes, {String? mismatch}) {
     final raw = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
     return _chat.importChatPackage(
       raw,

@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// The import and export doors: [ChatImporter] and [ChatPackager], and what
-/// they take from the shell. Old names reach them through `transfer_api.dart`.
 library;
 
 export 'chat_importer.dart';

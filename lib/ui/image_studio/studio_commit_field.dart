@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 import 'studio_widgets.dart';
 
-/// A field that writes its text when the user submits it or leaves it.
 class StudioCommitField extends StatefulWidget {
   const StudioCommitField({
     super.key,
@@ -26,9 +25,7 @@ class StudioCommitField extends StatefulWidget {
 }
 
 class _StudioCommitFieldState extends State<StudioCommitField> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.value,
-  );
+  late final TextEditingController _controller = TextEditingController(text: widget.value);
   late final FocusNode _focus = FocusNode()..addListener(_onFocus);
   String _committed = '';
   bool _pending = false;
@@ -80,12 +77,8 @@ class _StudioCommitFieldState extends State<StudioCommitField> {
       decoration: InputDecoration(
         labelText: widget.label,
         hintText: widget.hint,
-        helperText: _pending
-            ? 'Draft kept. Apply after generation finishes.'
-            : null,
-        suffixIcon: _pending
-            ? TextButton(onPressed: _commit, child: const Text('Apply'))
-            : null,
+        helperText: _pending ? 'Draft kept. Apply after generation finishes.' : null,
+        suffixIcon: _pending ? TextButton(onPressed: _commit, child: const Text('Apply')) : null,
       ),
       onSubmitted: (_) => _commit(),
     );

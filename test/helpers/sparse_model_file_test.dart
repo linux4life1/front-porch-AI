@@ -32,38 +32,20 @@ void main() {
     expect(flag.stdout.toString().toLowerCase(), contains('sparse'));
   });
 
-  test(
-    'the Qwen fixture reports its real size and does not fill the disk',
-    () async {
-      final dir = await Directory.systemTemp.createTemp('fpai sparse qwen');
-      addTearDown(() => dir.delete(recursive: true));
-      final side =
-          jsonDecode(
-                File(
-                  'test/fixtures/gguf_headers/Qwen3.6-35B-A3B-Q4_K_XL.json',
-                ).readAsStringSync(),
-              )
-              as Map;
-      final before = Platform.isWindows ? await _freeBytes() : 0;
-      final model = await writeGgufModel(
-        dir,
-        'Qwen3.6-35B-A3B-Q4_K_XL',
-        'a-Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf',
-      );
-      expect(await File(model).length(), side['fixture_file_bytes']);
-      if (!Platform.isWindows) return;
-      final used = before - await _freeBytes();
-      // A real 22 GB allocation would move free space by far more than 1 GB.
-      expect(used, lessThan(1024 * 1024 * 1024));
-    },
-  );
+  test('the Qwen fixture reports its real size and does not fill the disk', () async {
+    final dir = await Directory.systemTemp.createTemp('fpai sparse qwen');
+    addTearDown(() => dir.delete(recursive: true));
+    final side = jsonDecode(File('test/fixtures/gguf_headers/Qwen3.6-35B-A3B-Q4_K_XL.json').readAsStringSync()) as Map;
+    final before = Platform.isWindows ? await _freeBytes() : 0;
+    final model = await writeGgufModel(dir, 'Qwen3.6-35B-A3B-Q4_K_XL', 'a-Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf');
+    expect(await File(model).length(), side['fixture_file_bytes']);
+    if (!Platform.isWindows) return;
+    final used = before - await _freeBytes();
+    expect(used, lessThan(1024 * 1024 * 1024));
+  });
 }
 
 Future<int> _freeBytes() async {
-  final result = await Process.run('powershell', [
-    '-NoProfile',
-    '-Command',
-    '(Get-PSDrive -Name C).Free',
-  ]);
+  final result = await Process.run('powershell', ['-NoProfile', '-Command', '(Get-PSDrive -Name C).Free']);
   return int.parse((result.stdout as String).trim());
 }

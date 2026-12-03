@@ -23,10 +23,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// In-memory story shelf. A real drift database wall-hangs under
-/// testWidgets (see story_reader_page_interaction_test.dart), so this keeps
-/// the projects in a list. [holdNextSave] parks the next save until the test
-/// releases it, standing in for a slow disk.
 class _ShelfRepository extends ChangeNotifier implements StoryRepository {
   @override
   final List<StoryProject> projects = [];
@@ -61,21 +57,14 @@ class _ShelfRepository extends ChangeNotifier implements StoryRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// The rail and Engine step list local model files and presets; point both
-/// folders somewhere empty so the labels read "no model picked".
 class _NoModelsStorage extends FakeStorageService {
-  final Directory _empty = Directory(
-    p.join(Directory.systemTemp.path, 'fpai_story_setup_no_models'),
-  );
+  final Directory _empty = Directory(p.join(Directory.systemTemp.path, 'fpai_story_setup_no_models'));
   @override
   Directory get modelsDir => _empty;
   @override
   Directory get binDir => _empty;
 }
 
-/// The dashboard Create opens. Nothing here is a model: the dashboard only
-/// has to stand up (its auto bible run lands in noSuchMethod and is caught
-/// by the dashboard); what is pinned is the setup page's own taps.
 class _IdlePipeline extends ChangeNotifier implements StoryPipelineService {
   @override
   bool get isRunning => false;
@@ -117,17 +106,14 @@ Future<void> _openNewStory(WidgetTester tester) async {
         ChangeNotifierProvider<LLMProvider>.value(value: llm),
         ChangeNotifierProvider<StoryPipelineService>.value(value: pipeline),
         ChangeNotifierProvider<TtsService>.value(value: tts),
-        ChangeNotifierProvider<AudiobookGeneratorService>.value(
-          value: audiobook,
-        ),
+        ChangeNotifierProvider<AudiobookGeneratorService>.value(value: audiobook),
       ],
       child: MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const StorySetupPage()),
-              ),
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StorySetupPage())),
               child: const Text('open'),
             ),
           ),
@@ -159,9 +145,7 @@ void main() {
     expect(find.text('New story'), findsNothing);
   });
 
-  testWidgets('a typed idea asks on back and counts as unsaved', (
-    tester,
-  ) async {
+  testWidgets('a typed idea asks on back and counts as unsaved', (tester) async {
     await _openNewStory(tester);
     await tester.enterText(find.byType(TextField).last, 'A porch light.');
     await tester.pump();

@@ -16,35 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE STATE BLOCK IS NOT A REALISM FEATURE — it is the delivery vehicle for
-// eleven fragments, only some of which are.
-//
-// Found by an audit on 2026-08-08, and it is the biggest instance yet of the
-// class this project keeps hitting: correct code that a guard means nobody ever
-// reaches. `chat_service_generation_plan.dart` wrapped the whole block in
-// `if (_realismActiveThisMode)`. The composer had ALREADY been taught to gate
-// each fragment individually — its own comment says a blanket early return
-// "silently deleted all eleven fragments, including the four that are not
-// realism features" — but that blanket gate had simply MOVED to the caller,
-// where the per-fragment gating never got to run.
-//
-// So with the Realism Engine off, all of this was built and discarded:
-//   * Pockets & Wardrobe   — Porch Life says "works alone"
-//   * Likes & Dislikes     — its fragment is commented "DELIBERATELY NOT
-//                            REALISM-GATED", inside the gate
-//   * Ambitions            — chipped "needs Objectives"
-//   * Promises             — chipped "needs the Journal"
-//   * the absence note     — LIFTED out of TimeInjection specifically to escape
-//                            a gate, and landed inside another one
-//   * time + weather       — so the standalone story clock, which exists to run
-//                            with the engine off, spent an LLM call every turn
-//                            to advance a clock whose reading could not reach
-//                            the model
-//
-// These tests drive the REAL composer with the real gate wiring, because the
-// bug was never in a fragment — every fragment's own unit tests were green
-// throughout. It was in whether the composer ran at all.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -116,8 +87,6 @@ void main() {
         )..loadNsfwScalars(
           nsfwCooldownEnabled: true,
           arousalLevel: 0,
-          // 2026-10-06: the refractory counts story minutes now; 2 of 4 turns
-          // with the opening turn spoken is 30 of 60 min, the same body line.
           refractory: const Refractory(minutes: 30, total: 60, opened: true),
         );
 
@@ -138,11 +107,7 @@ void main() {
           'vector': {'hunger': 5},
         });
 
-    const day = DailyWeather(
-      condition: WeatherCondition.rain,
-      temp: TempBand.cool,
-      season: 'spring',
-    );
+    const day = DailyWeather(condition: WeatherCondition.rain, temp: TempBand.cool, season: 'spring');
 
     return RealismStateInjection(
       relationshipInjection: RelationshipInjection(
@@ -171,12 +136,8 @@ void main() {
         ),
       ),
       weatherInjection: WeatherInjection(
-        getWeather: () => const SegmentWeather(
-          day: day,
-          segment: DaySegment.evening,
-          condition: WeatherCondition.rain,
-          tempC: 9,
-        ),
+        getWeather: () =>
+            const SegmentWeather(day: day, segment: DaySegment.evening, condition: WeatherCondition.rain, tempC: 9),
         getPreviousSegment: () => null,
         getUpcoming: () => null,
       ),
@@ -187,8 +148,6 @@ void main() {
           fireEval: (_) async => null,
           getMaxCards: () => 30,
         ),
-        // A real id: buildAmbitionInjection returns '' without one, and a
-        // silently absent fragment would make the ordering checks vacuous.
         getSessionId: () => 's-order',
         getActiveCharacter: () => card,
         getIsGroupNonObserverMode: () => false,
@@ -211,10 +170,8 @@ void main() {
         getGroupCharacters: () => const [],
         getCharacterIdFromCard: (c) => c.name,
         getCurrentDay: () => 0,
-        getPockets: (_) => Pockets(
-          worn: [const PocketItem('flour-dusted apron')],
-          carrying: [const PocketItem('shop keys')],
-        ),
+        getPockets: (_) =>
+            Pockets(worn: [const PocketItem('flour-dusted apron')], carrying: [const PocketItem('shop keys')]),
       ),
       promiseDebtInjection: PromiseDebtInjection(
         promiseDebtService: PromiseDebtService(
@@ -232,10 +189,7 @@ void main() {
         getCharacterIdFromCard: (c) => c.name,
         getUserName: () => 'You',
       ),
-      behavioralInjection: BehavioralInjection(
-        relationshipService: rel,
-        getRealismEnabled: () => engineOn,
-      ),
+      behavioralInjection: BehavioralInjection(relationshipService: rel, getRealismEnabled: () => engineOn),
       nsfwInjection: NsfwInjection(
         nsfwService: nsfw,
         getRealismEnabled: () => engineOn,
@@ -259,8 +213,7 @@ void main() {
       getRealismEnabled: () => engineOn,
       getClockRunningOverride: () => clockRunning,
       getAbsenceNote: () => '(Out of story: about two days has passed.)',
-      getStandingMood: () =>
-          '[Before this conversation started, they slept badly.]',
+      getStandingMood: () => '[Before this conversation started, they slept badly.]',
       getIsGroupNonObserverMode: () => false,
       getCurrentSpeakerIdForRealism: () => '',
       getGroupCharacters: () => const [],
@@ -297,14 +250,10 @@ void main() {
     });
 
     test('Ambitions still reach the model', () {
-      // Chipped "needs Objectives" in Porch Life, never the engine.
       expect(txt, contains('open her own bakery'));
     });
 
     test('the real-absence note still reaches the model', () {
-      // It was LIFTED out of TimeInjection in 2026-08-07 precisely so it would
-      // stop inheriting a gate it had nothing to do with. It landed inside a
-      // second one, so the lift changed nothing a user could observe.
       expect(txt, contains('Out of story:'));
     });
 
@@ -324,34 +273,15 @@ void main() {
   });
 
   test('the story clock reaches the model with the engine off', () {
-    // The standalone clock is opt-in and costs one LLM call per turn. Its whole
-    // purpose is to keep time moving without the engine — but the READING lives
-    // in this block, so while the block was engine-gated the feature could
-    // advance a clock nobody could ever see. A per-turn bill for nothing.
-    expect(
-      block(engineOn: false, clockRunning: true),
-      contains('day 1 of the story'),
-    );
+    expect(block(engineOn: false, clockRunning: true), contains('day 1 of the story'));
   });
 
   test('with no clock running, the time line stays out', () {
-    // The corollary, and it must not regress: the time fragment answers to
-    // whether a clock is RUNNING, never to passage-of-time alone, or an
-    // engine-off user gets the same frozen timestamp every single turn.
-    expect(
-      block(engineOn: false, clockRunning: false),
-      isNot(contains('day 1 of the story')),
-    );
+    expect(block(engineOn: false, clockRunning: false), isNot(contains('day 1 of the story')));
   });
 
   group('the engine fragments are unaffected', () {
     test('with the engine off they stay out', () {
-      // The half of this fix that could have gone wrong silently. Un-gating the
-      // block must NOT start leaking bond, trust, emotion, position or fixation
-      // into chats whose sidebar says nothing is being tracked. They answer to
-      // _characterStateEnabled, which production feeds from
-      // _realismActiveThisMode — also false in group Director mode and during
-      // AFK auto-responses, neither of which has ever seen these lines.
       final txt = block(engineOn: false);
 
       expect(txt, isNot(contains('leaning against the counter')));
@@ -366,16 +296,13 @@ void main() {
       expect(txt, isNot(contains('Mood: Wistful')));
     });
 
-    test(
-      'with the engine on they come back, alongside the independent ones',
-      () {
-        final txt = block(engineOn: true);
+    test('with the engine on they come back, alongside the independent ones', () {
+      final txt = block(engineOn: true);
 
-        expect(txt, contains('leaning against the counter'));
-        expect(txt, contains('Mood: Wistful'));
-        expect(txt, contains('flour-dusted apron'));
-        expect(txt, contains('thunderstorms'));
-      },
-    );
+      expect(txt, contains('leaning against the counter'));
+      expect(txt, contains('Mood: Wistful'));
+      expect(txt, contains('flour-dusted apron'));
+      expect(txt, contains('thunderstorms'));
+    });
   });
 }

@@ -29,9 +29,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider<StorageService>.value(
         value: storage,
-        child: const MaterialApp(
-          home: Scaffold(body: ChatBehaviorSection()),
-        ),
+        child: const MaterialApp(home: Scaffold(body: ChatBehaviorSection())),
       ),
     );
 

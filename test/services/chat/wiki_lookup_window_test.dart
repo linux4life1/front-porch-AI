@@ -34,23 +34,14 @@ void main() {
 
   test('a missing earlier line is omitted', () {
     expect(
-      formatWikiLookupWindow([
-        _line('Mara', reply),
-        _line('Sam', latest, isUser: true),
-      ]),
+      formatWikiLookupWindow([_line('Mara', reply), _line('Sam', latest, isUser: true)]),
       'Mara: $reply\nSam: $latest',
     );
-    expect(
-      formatWikiLookupWindow([_line('Sam', latest, isUser: true)]),
-      'Sam: $latest',
-    );
+    expect(formatWikiLookupWindow([_line('Sam', latest, isUser: true)]), 'Sam: $latest');
   });
 
   test('two user lines with no character between keep only the latest', () {
-    final window = formatWikiLookupWindow([
-      _line('Sam', older, isUser: true),
-      _line('Sam', latest, isUser: true),
-    ]);
+    final window = formatWikiLookupWindow([_line('Sam', older, isUser: true), _line('Sam', latest, isUser: true)]);
     expect(window, 'Sam: $latest');
     expect(window, isNot(contains(older)));
   });
@@ -68,10 +59,7 @@ void main() {
   test('recipe cards stay on the character prompt', () {
     const transcript = 'TRANSCRIPT of the whole chat';
     const card = 'CARD persona';
-    final mouth = const GenerationParams(
-      prompt: transcript,
-      systemPrompt: card,
-    );
+    final mouth = const GenerationParams(prompt: transcript, systemPrompt: card);
     final jobs = catalogDoorbellJobs(
       mouth: mouth,
       catalog: CatalogBuildResult(

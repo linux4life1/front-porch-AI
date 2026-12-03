@@ -24,7 +24,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// What went wrong with a file window. Picks the dialog's words.
 enum PickerFailureKind {
   open(
     title: "The file window didn't open",
@@ -65,12 +64,7 @@ enum PickerFailureKind {
     icon: Icons.folder_off_outlined,
   );
 
-  const PickerFailureKind({
-    required this.title,
-    required this.body,
-    required this.retryLabel,
-    required this.icon,
-  });
+  const PickerFailureKind({required this.title, required this.body, required this.retryLabel, required this.icon});
 
   final String title;
   final String body;
@@ -78,9 +72,6 @@ enum PickerFailureKind {
   final IconData icon;
 }
 
-/// The plain-words dialog for a file window that failed. [tip] is a second
-/// way to get the same thing done (dragging files onto the library).
-/// Returns true when the user asks to try again.
 Future<bool> showPickerFailure(
   BuildContext context, {
   required PickerFailureKind kind,
@@ -101,34 +92,20 @@ Future<bool> showPickerFailure(
         const SizedBox(height: 12),
         SelectableText(
           'Details for a bug report: $error',
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
         ),
       ],
     ),
-    // Pop from inside the dialog so the right route closes.
     actions: [
+      Builder(builder: (ctx) => warmDialogCancel(ctx, label: 'Close', value: false)),
       Builder(
-        builder: (ctx) => warmDialogCancel(ctx, label: 'Close', value: false),
-      ),
-      Builder(
-        builder: (ctx) => warmDialogConfirm(
-          ctx,
-          label: kind.retryLabel,
-          onPressed: () => Navigator.of(ctx).pop(true),
-        ),
+        builder: (ctx) => warmDialogConfirm(ctx, label: kind.retryLabel, onPressed: () => Navigator.of(ctx).pop(true)),
       ),
     ],
   );
   return again == true;
 }
 
-/// [PickerPrefs] for screens: the same windows and remembered folders, but
-/// a failure is logged, explained with [showPickerFailure] and returned as
-/// null, the same as a cancel. Buttons start pickers without awaiting them,
-/// so an error thrown from here would vanish and the click would do nothing.
 class GuardedPicker {
   GuardedPicker._();
 
@@ -165,11 +142,8 @@ class GuardedPicker {
     context,
     PickerFailureKind.folder,
     tip,
-    () => PickerPrefs.getDirectoryPath(
-      category: category,
-      dialogTitle: dialogTitle,
-      lockParentWindow: lockParentWindow,
-    ),
+    () =>
+        PickerPrefs.getDirectoryPath(category: category, dialogTitle: dialogTitle, lockParentWindow: lockParentWindow),
   );
 
   static Future<String?> saveFile(
@@ -234,12 +208,7 @@ class GuardedPicker {
       } catch (e, st) {
         debugPrint('[picker] ${kind.name} failed: $e\n$st');
         if (!context.mounted) return null;
-        final again = await showPickerFailure(
-          context,
-          kind: kind,
-          error: e,
-          tip: tip,
-        );
+        final again = await showPickerFailure(context, kind: kind, error: e, tip: tip);
         if (!again || !context.mounted) return null;
       }
     }

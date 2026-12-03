@@ -20,35 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for the 5 remaining AI Character Creator wizard screens
-// not covered by creator_steps_golden_test.dart (ModeSelect, QuickConfig,
-// Realism, Review).
-//
-// Screens covered:
-//   SetupStep            — openRouter backend. LLMProvider is read at build
-//                          time (line 32 of setup_step.dart); the kobold
-//                          branch is skipped when
-//                          activeBackend == BackendType.openRouter. A real
-//                          StorageService awaits flutter_secure_storage on
-//                          init (wiki key migrate) and that channel never
-//                          answers under the golden binding — 10-minute hang.
-//                          FakeStorageService + FakeLLMProvider only.
-//   GuidedConfigStep     — seeded CreatorState (guided mode). The sub-widget
-//                          GuidedOutputSettings embeds PersonaSelectorDropdown
-//                          which calls Provider.of<UserPersonaService> at
-//                          build time → FakeUserPersonaService required.
-//                          All LLMProvider/StorageService reads in this step
-//                          are inside async callbacks, not build().
-//   GuidedOutputSettings — seeded state; same PersonaSelectorDropdown →
-//                          FakeUserPersonaService.
-//   AutomatedConfigStep  — seeded state; PersonaSelectorDropdown at line 220 →
-//                          FakeUserPersonaService. LLMProvider/StorageService
-//                          reads are in the name-randomize callback only.
-//   GeneratingStep       — seeded state with status + progress; no providers;
-//                          AnimationController.repeat() → settle: false.
-//
-// Light + dark for each (10 PNGs total).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -74,8 +45,7 @@ CreatorState _seedState() {
   final state = CreatorState();
   state.creatorMode = CreatorMode.guided;
   state.nameController.text = 'Aria Vale';
-  state.conceptController.text =
-      'A lighthouse keeper who collects shipwreck tales.';
+  state.conceptController.text = 'A lighthouse keeper who collects shipwreck tales.';
   state.realismStepEnabled = true;
   state.realismNeedsSim = true;
   state.generationStatus = 'Writing personality...';
@@ -106,9 +76,7 @@ CreatorState _seedState() {
 void main() {
   setupPathProviderMock();
 
-  testWidgets('SetupStep — openRouter backend (remote model section)', (
-    tester,
-  ) async {
+  testWidgets('SetupStep — openRouter backend (remote model section)', (tester) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
     final llm = FakeLLMProvider(activeBackend: BackendType.openRouter);
@@ -132,7 +100,6 @@ void main() {
       group: 'creator_steps_remaining',
       name: 'setup',
       surface: const Size(900, 760),
-      // Cursor / ink tickers + no real StorageService init. Bounded pump.
       settle: false,
     );
   });
@@ -156,14 +123,11 @@ void main() {
       group: 'creator_steps_remaining',
       name: 'guided_config',
       surface: const Size(800, 1140),
-      // StyledTextControllers inside sub-fields create cursor tickers.
       settle: false,
     );
   });
 
-  testWidgets('GuidedOutputSettings — seeded state, empty persona list', (
-    tester,
-  ) async {
+  testWidgets('GuidedOutputSettings — seeded state, empty persona list', (tester) async {
     final personas = FakeUserPersonaService();
     addTearDown(personas.dispose);
     final state = _seedState();
@@ -176,9 +140,7 @@ void main() {
         child: SizedBox(
           width: 760,
           height: 700,
-          child: SingleChildScrollView(
-            child: GuidedOutputSettings(state: state),
-          ),
+          child: SingleChildScrollView(child: GuidedOutputSettings(state: state)),
         ),
       ),
       group: 'creator_steps_remaining',
@@ -187,9 +149,7 @@ void main() {
     );
   });
 
-  testWidgets('AutomatedConfigStep — seeded state, empty persona list', (
-    tester,
-  ) async {
+  testWidgets('AutomatedConfigStep — seeded state, empty persona list', (tester) async {
     final personas = FakeUserPersonaService();
     addTearDown(personas.dispose);
     final state = _seedState();
@@ -202,15 +162,12 @@ void main() {
         child: SizedBox(
           width: 760,
           height: 1100,
-          child: SingleChildScrollView(
-            child: AutomatedConfigStep(state: state),
-          ),
+          child: SingleChildScrollView(child: AutomatedConfigStep(state: state)),
         ),
       ),
       group: 'creator_steps_remaining',
       name: 'automated_config',
       surface: const Size(800, 1140),
-      // TextEditingControllers create cursor tickers.
       settle: false,
     );
   });
@@ -221,15 +178,10 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: SizedBox(
-        width: 700,
-        height: 480,
-        child: GeneratingStep(state: state),
-      ),
+      child: SizedBox(width: 700, height: 480, child: GeneratingStep(state: state)),
       group: 'creator_steps_remaining',
       name: 'generating',
       surface: const Size(740, 520),
-      // AnimationController.repeat() never settles.
       settle: false,
     );
   });

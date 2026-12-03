@@ -14,23 +14,16 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/services.dart' show BackendType;
-import 'package:front_porch_ai/ui/pages/pages.dart'
-    show modelListApiUrl, parseWebServerPort;
+import 'package:front_porch_ai/ui/pages/pages.dart' show modelListApiUrl, parseWebServerPort;
 
 void main() {
   group('modelListApiUrl', () {
     test('oMLX fetches from its own fixed local server, never the remote', () {
-      expect(
-        modelListApiUrl(BackendType.omlx, 'https://openrouter.ai/api/v1'),
-        'http://localhost:8000/v1',
-      );
+      expect(modelListApiUrl(BackendType.omlx, 'https://openrouter.ai/api/v1'), 'http://localhost:8000/v1');
     });
 
     test('remote and managed backends keep using the configured URL', () {
-      expect(
-        modelListApiUrl(BackendType.openRouter, 'https://openrouter.ai/api/v1'),
-        'https://openrouter.ai/api/v1',
-      );
+      expect(modelListApiUrl(BackendType.openRouter, 'https://openrouter.ai/api/v1'), 'https://openrouter.ai/api/v1');
       expect(modelListApiUrl(BackendType.kobold, ''), '');
     });
   });

@@ -2,26 +2,22 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SpellCheckResults, SuggestionSpan;
 
-import 'package:front_porch_ai/services/services.dart'
-    show DesktopSpellCheckService;
+import 'package:front_porch_ai/services/services.dart' show DesktopSpellCheckService;
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/app_text_field.dart';
 import 'package:front_porch_ai/ui/widgets/styled_text_tokenizer.dart';
 
 export 'styled_text_tokenizer.dart';
 
-class StyledTextController extends TextEditingController
-    implements SpellCheckResultsProvider {
+class StyledTextController extends TextEditingController implements SpellCheckResultsProvider {
   static final _spellService = DesktopSpellCheckService();
 
   final StyledTextPreset preset;
 
-  StyledTextController({super.text, StyledTextPreset? preset})
-    : preset = preset ?? StyledTextPreset.prose {
+  StyledTextController({super.text, StyledTextPreset? preset}) : preset = preset ?? StyledTextPreset.prose {
     addListener(_onTextChanged);
   }
 
-  // ── Spell check cache ──
   String? _lastCheckedText;
   final List<TextRange> _misspelledRanges = [];
   final Map<int, List<String>> _suggestions = {};
@@ -29,11 +25,6 @@ class StyledTextController extends TextEditingController
   bool _spellCheckInFlight = false;
   bool _ignoreTextChange = false;
 
-  /// dispose() cancels the debounce timer, but an ALREADY-IN-FLIGHT async
-  /// spell check resumes after its await and used to notifyListeners() on
-  /// the dead controller — "used after being disposed", surfaced by the
-  /// message-actions E2E typing into the edit dialog and saving before the
-  /// fetch returned. Every async resume point checks this flag.
   bool _disposed = false;
 
   void applySpellResults(String checkedText, List<SuggestionSpan> spans) {
@@ -64,8 +55,6 @@ class StyledTextController extends TextEditingController
     );
   }
 
-  // ── Spell check orchestration ──
-
   void _onTextChanged() {
     if (_ignoreTextChange) return;
     _spellDebounce?.cancel();
@@ -73,13 +62,7 @@ class StyledTextController extends TextEditingController
   }
 
   void _trySpellCheck() {
-    // Skip entirely when the user turned spell check off, rather than making a
-    // channel round trip only to throw the answer away. This controller fires
-    // on a 300ms debounce after every keystroke pause in the chat composer and
-    // both character editors, so the wasted work is not hypothetical.
-    if (!_spellCheckInFlight &&
-        !_disposed &&
-        DesktopSpellCheckService.isEnabled) {
+    if (!_spellCheckInFlight && !_disposed && DesktopSpellCheckService.isEnabled) {
       _runSpellCheck();
     }
   }
@@ -95,14 +78,7 @@ class StyledTextController extends TextEditingController
         notifyListeners();
         return;
       }
-      // The locale is a formality — the service ignores it and uses the
-      // configured spell check language instead. Passing the OS locale here
-      // (as this used to, meaningfully) is what made a German desktop check
-      // English role-play against a German dictionary.
-      final results = await _spellService.fetchSpellCheckSuggestions(
-        const Locale('en', 'US'),
-        text,
-      );
+      final results = await _spellService.fetchSpellCheckSuggestions(const Locale('en', 'US'), text);
       if (_disposed) return; // resumed after dispose — never touch state
       if (text != this.text) return;
       if (results != null && results.isNotEmpty) {
@@ -121,25 +97,15 @@ class StyledTextController extends TextEditingController
       _spellCheckInFlight = false;
       if (!_disposed && text != this.text) {
         _spellDebounce?.cancel();
-        _spellDebounce = Timer(
-          const Duration(milliseconds: 300),
-          _trySpellCheck,
-        );
+        _spellDebounce = Timer(const Duration(milliseconds: 300), _trySpellCheck);
       }
     }
   }
 
-  // ── Styled text span building ──
-
   @override
-  TextSpan buildTextSpan({
-    required BuildContext context,
-    TextStyle? style,
-    required bool withComposing,
-  }) {
+  TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) {
     final text = this.text;
-    final useSpellCheck =
-        _lastCheckedText == text && _misspelledRanges.isNotEmpty;
+    final useSpellCheck = _lastCheckedText == text && _misspelledRanges.isNotEmpty;
 
     final segments = <({String text, TextStyle? style, int offset})>[];
     int lastEnd = 0;
@@ -154,8 +120,6 @@ class StyledTextController extends TextEditingController
           addSegment(text.substring(lastEnd, match.start), style, lastEnd);
         }
         TextStyle? segStyle;
-        // A preset may colour tokens itself (the creator's studio palette);
-        // every other preset keeps the built-in colours below.
         final tokenStyler = preset.tokenStyler;
         if (tokenStyler != null) {
           segStyle = tokenStyler(context, match.type, style);
@@ -167,13 +131,9 @@ class StyledTextController extends TextEditingController
                 fontWeight: FontWeight.w500,
               );
             case StyledTokenType.action:
-              segStyle = (style ?? const TextStyle()).copyWith(
-                color: ChatColors.narrationInkOf(context),
-              );
+              segStyle = (style ?? const TextStyle()).copyWith(color: ChatColors.narrationInkOf(context));
             case StyledTokenType.macro:
-              segStyle = (style ?? const TextStyle()).copyWith(
-                color: ChatColors.macroInkOf(context),
-              );
+              segStyle = (style ?? const TextStyle()).copyWith(color: ChatColors.macroInkOf(context));
           }
         }
         addSegment(match.matchText, segStyle, match.start);
@@ -184,11 +144,7 @@ class StyledTextController extends TextEditingController
         if (m.start > lastEnd) {
           addSegment(text.substring(lastEnd, m.start), style, lastEnd);
         }
-        addSegment(
-          m.group(0)!,
-          preset.styler(context, m.group(0)!, style),
-          m.start,
-        );
+        addSegment(m.group(0)!, preset.styler(context, m.group(0)!, style), m.start);
         lastEnd = m.end;
       }
     }
@@ -200,9 +156,7 @@ class StyledTextController extends TextEditingController
 
     if (!useSpellCheck) {
       return TextSpan(
-        children: segments
-            .map((s) => TextSpan(text: s.text, style: s.style))
-            .toList(),
+        children: segments.map((s) => TextSpan(text: s.text, style: s.style)).toList(),
         style: style,
       );
     }
@@ -236,12 +190,7 @@ class StyledTextController extends TextEditingController
       for (final isect in intersecting) {
         final localStart = (isect.start - seg.offset).clamp(0, seg.text.length);
         if (localStart > splitAt) {
-          children.add(
-            TextSpan(
-              text: seg.text.substring(splitAt, localStart),
-              style: seg.style,
-            ),
-          );
+          children.add(TextSpan(text: seg.text.substring(splitAt, localStart), style: seg.style));
         }
         final localEnd = (isect.end - seg.offset).clamp(0, seg.text.length);
         children.add(
@@ -253,9 +202,7 @@ class StyledTextController extends TextEditingController
         splitAt = localEnd;
       }
       if (splitAt < seg.text.length) {
-        children.add(
-          TextSpan(text: seg.text.substring(splitAt), style: seg.style),
-        );
+        children.add(TextSpan(text: seg.text.substring(splitAt), style: seg.style));
       }
     }
 
@@ -269,33 +216,16 @@ class StyledTextController extends TextEditingController
     super.dispose();
   }
 
-  /// Tokenizes [text] with priority: [{{}}] > [""] > [**].
-  ///
-  /// Uses char-by-char scanning for [""] and [**] so that their delimiters
-  /// are ignored when they fall inside already-matched higher-priority spans.
-  /// This ensures macros always retain teal coloring even when nested
-  /// inside quotes or asterisks, and vice versa.
-  Iterable<({int start, int end, String matchText, StyledTokenType type})>
-  _tokenizeWithPriority(String text) {
-    // Phase 1: Macro (highest priority) — regex is safe, no delimiter overlap.
+  Iterable<({int start, int end, String matchText, StyledTokenType type})> _tokenizeWithPriority(String text) {
     final macroMatches = RegExp(r'{{[^}]*}}').allMatches(text).toList();
-    final macroRanges = <({int start, int end})>[
-      for (final mm in macroMatches) (start: mm.start, end: mm.end),
-    ];
+    final macroRanges = <({int start, int end})>[for (final mm in macroMatches) (start: mm.start, end: mm.end)];
 
-    // Phase 2: Dialogue (medium priority) — char-by-char scan,
-    // skipping " delimiters that land inside macro spans.
     final dialogueRanges = scanDialogue(text, macroRanges);
 
-    // Phase 3: Action (lowest priority) — char-by-char scan,
-    // skipping * delimiters that land inside macro or dialogue spans.
-    final combinedSkip = <({int start, int end})>[
-      ...macroRanges,
-      ...dialogueRanges,
-    ]..sort((a, b) => a.start.compareTo(b.start));
+    final combinedSkip = <({int start, int end})>[...macroRanges, ...dialogueRanges]
+      ..sort((a, b) => a.start.compareTo(b.start));
     final actionRanges = scanDelimited(text, '*', '*', combinedSkip);
 
-    // Split dialogue ranges around macro ranges inside them.
     final dialogueSplits = <({int start, int end})>[];
     for (final dr in dialogueRanges) {
       int segStart = dr.start;
@@ -312,11 +242,8 @@ class StyledTextController extends TextEditingController
       }
     }
 
-    // Split action ranges around macro and dialogue splits inside them.
-    final actionSplitRanges = <({int start, int end})>[
-      ...macroRanges,
-      ...dialogueSplits,
-    ]..sort((a, b) => a.start.compareTo(b.start));
+    final actionSplitRanges = <({int start, int end})>[...macroRanges, ...dialogueSplits]
+      ..sort((a, b) => a.start.compareTo(b.start));
 
     final actionSplits = <({int start, int end})>[];
     for (final ar in actionRanges) {
@@ -336,26 +263,11 @@ class StyledTextController extends TextEditingController
 
     return <({int start, int end, String matchText, StyledTokenType type})>[
       for (final mm in macroMatches)
-        (
-          start: mm.start,
-          end: mm.end,
-          matchText: mm.group(0)!,
-          type: StyledTokenType.macro,
-        ),
+        (start: mm.start, end: mm.end, matchText: mm.group(0)!, type: StyledTokenType.macro),
       for (final d in dialogueSplits)
-        (
-          start: d.start,
-          end: d.end,
-          matchText: text.substring(d.start, d.end),
-          type: StyledTokenType.dialogue,
-        ),
+        (start: d.start, end: d.end, matchText: text.substring(d.start, d.end), type: StyledTokenType.dialogue),
       for (final a in actionSplits)
-        (
-          start: a.start,
-          end: a.end,
-          matchText: text.substring(a.start, a.end),
-          type: StyledTokenType.action,
-        ),
+        (start: a.start, end: a.end, matchText: text.substring(a.start, a.end), type: StyledTokenType.action),
     ]..sort((a, b) => a.start.compareTo(b.start));
   }
 }

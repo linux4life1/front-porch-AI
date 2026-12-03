@@ -33,13 +33,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The one unified Avatar Gallery — gallery avatars + expression images in a
-/// single warm-porch dialog, sharing one ★ canonical-avatar star. Replaces the
-/// old glassmorphic `character_avatars_dialog.dart`.
-///
-/// [character] MUST be the origin LIBRARY card (the caller resolves group members
-/// first). [mode] is caller-passed: [WardrobeMode.inChat] enables per-chat
-/// selection and needs [chatService].
 Future<void> showAvatarGallery({
   required BuildContext context,
   required CharacterCard character,
@@ -94,14 +87,11 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
     final err = _c.lastError;
     if (err != null) {
       _c.lastError = null;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Something went wrong: $err')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Something went wrong: $err')));
     }
     setState(() {});
   }
 
-  // ── Add flows (pickers live here; the controller does the persistence) ──────
   Future<void> _addLook() async {
     final bytes = await pickImageBytes(context);
     if (bytes != null) await _c.addLook(bytes);
@@ -141,9 +131,7 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
       if (skipped > 0) '$skipped skipped (30 cap)',
       if (unrecognized > 0) '$unrecognized unrecognized',
     ];
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(parts.join(' · '))));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(parts.join(' · '))));
   }
 
   Future<String?> _pickEmotion({Uint8List? preview}) {
@@ -176,27 +164,16 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
     final ok = await showWarmDialog<bool>(
       context,
       title: 'Delete this image?',
-      content: const WarmDialogText(
-        'This removes it from the gallery. It won\'t touch the portrait.',
-      ),
+      content: const WarmDialogText('This removes it from the gallery. It won\'t touch the portrait.'),
       actions: [
         warmDialogCancel(context),
-        warmDialogConfirm(
-          context,
-          label: 'Delete',
-          destructive: true,
-          onPressed: () => Navigator.pop(context, true),
-        ),
+        warmDialogConfirm(context, label: 'Delete', destructive: true, onPressed: () => Navigator.pop(context, true)),
       ],
     );
     if (ok == true) await _c.remove(img);
   }
 
   Future<void> _confirmDeletePortrait() async {
-    // The SAME selection rule the action uses (portrait_promotion.dart), so
-    // the preview can never show a different image than the one promoted —
-    // the Discord report's confusion was exactly not knowing WHICH image
-    // would move into the portrait slot.
     final candidate = promotionCandidate(_c.looks, _c.favoriteId);
     if (candidate == null) return; // affordance is hidden with no looks
     final starred = candidate.id == _c.favoriteId;
@@ -214,11 +191,7 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
               height: 56,
               cacheWidth: kPortraitAvatarDecodeWidth,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Icon(
-                Icons.image_outlined,
-                size: 40,
-                color: AppColors.iconSecondary(context),
-              ),
+              errorBuilder: (_, _, _) => Icon(Icons.image_outlined, size: 40, color: AppColors.iconSecondary(context)),
             ),
           ),
           const SizedBox(width: 12),
@@ -234,11 +207,7 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
       ),
       actions: [
         warmDialogCancel(context),
-        warmDialogConfirm(
-          context,
-          label: 'Swap portrait',
-          onPressed: () => Navigator.pop(context, true),
-        ),
+        warmDialogConfirm(context, label: 'Swap portrait', onPressed: () => Navigator.pop(context, true)),
       ],
     );
     if (ok == true) await _c.deletePortrait();
@@ -270,9 +239,7 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
                       onDeletePortrait: _confirmDeletePortrait,
                     ),
                     const SizedBox(height: 22),
-                    Divider(
-                      color: AppColors.borderOf(context).withValues(alpha: 0.4),
-                    ),
+                    Divider(color: AppColors.borderOf(context).withValues(alpha: 0.4)),
                     const SizedBox(height: 14),
                     AvatarGalleryExpressionsSection(
                       controller: _c,
@@ -301,38 +268,23 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.borderOf(context).withValues(alpha: 0.4),
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.4))),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.photo_library_outlined,
-            color: AppColors.formAccentOf(context),
-          ),
+          Icon(Icons.photo_library_outlined, color: AppColors.formAccentOf(context)),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'Avatar Gallery — ${_c.libraryCard.name}',
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary(context)),
             ),
           ),
           if (_c.saving)
             const Padding(
               padding: EdgeInsets.only(right: 8),
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2.4),
-              ),
+              child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4)),
             ),
           IconButton(
             tooltip: 'Close',
@@ -348,11 +300,7 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: AppColors.borderOf(context).withValues(alpha: 0.4),
-          ),
-        ),
+        border: Border(top: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.4))),
       ),
       child: Row(
         children: [
@@ -361,10 +309,7 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
               '${_c.looks.length} gallery · ${_c.expressions.length} expressions'
               '${_c.expressions.isEmpty ? '' : ' · emotion labels save on Done'}',
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
             ),
           ),
           const SizedBox(width: 12),

@@ -16,20 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The group pockets cache (hostile review 2026-08-11, perf): the getter used
-// to run Pockets.fromJson on EVERY read, and the sidebar reads it from build
-// per streamed token per member card — JSON parsing as per-frame work.
-// What this pins is not speed but the cache's CONTRACT: repeated reads hand
-// back the same live object (that is the entire saving), the setter replaces
-// it, and serialization still reflects what was set.
-//
-// Guard proven to fail before passing: with the getter's cache assignment
-// removed, the identical-instance test goes red.
-
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show GroupMemberRealism, PocketItem, Pockets;
+import 'package:front_porch_ai/services/chat/chat.dart' show GroupMemberRealism, PocketItem, Pockets;
 
 void main() {
   test('repeated reads return the SAME live object — parse once, not per '
@@ -60,7 +49,6 @@ void main() {
     expect(m.pockets!.worn.single.name, 'coat');
     expect(m.pockets!.carrying, isEmpty);
 
-    // The stored JSON (what a save writes) matches the last set.
     final roundTrip = GroupMemberRealism.fromJson(m.toJson());
     expect(roundTrip.pockets!.worn.single.name, 'coat');
   });

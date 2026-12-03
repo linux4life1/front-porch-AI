@@ -17,11 +17,7 @@ void main() {
     await store.saveLast(
       WaifuSession(
         folderRoot: '${dir.path}/project',
-        coworker: CharacterCard(
-          name: 'Iris',
-          systemPrompt: 'Keep the author voice.',
-          mesExample: 'Iris: Hmph.',
-        ),
+        coworker: CharacterCard(name: 'Iris', systemPrompt: 'Keep the author voice.', mesExample: 'Iris: Hmph.'),
         pathMode: WaifuPathMode.wholeDisk,
       ),
     );

@@ -16,14 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// COPYING CHATS ONTO A CARD WITH NONE ADDS ONLY THOSE CHATS. Opening a card
-// that has no chats saves a greeting chat on the spot (chat_service_chat_
-// entry.dart), and AI Enhance opens its fresh "(Enhanced)" copy to restore
-// into it, so every copy also got an empty "New Conversation" beside the
-// copied chats. `.porch` import restores the same way.
-//
-// Red-proved: without removing that greeting chat, the copy has two chats.
-
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -53,10 +45,11 @@ class _InertLlm extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        return Directory.systemTemp.createTempSync('fpai_enone_').path;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    return Directory.systemTemp.createTempSync('fpai_enone_').path;
+  });
 
   late AppDatabase db;
   late StorageService storage;
@@ -65,23 +58,14 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = _InertLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = _InertLlm();
     await storage.initialized;
   });
 
@@ -98,9 +82,7 @@ void main() {
     await V2CardService().saveCardAsPng(base, base.imagePath!, null);
     await repo.addCharacter(base);
     const sid = '1700000000777';
-    await db.insertSession(
-      SessionsCompanion.insert(id: sid, characterId: Value(base.dbId)),
-    );
+    await db.insertSession(SessionsCompanion.insert(id: sid, characterId: Value(base.dbId)));
     for (final (i, line) in ['Hello there.', 'ONLY-CHAT'].indexed) {
       await db.insertMessage(
         MessagesCompanion.insert(
@@ -114,10 +96,7 @@ void main() {
       );
     }
 
-    final enhanced = await repo.duplicateCharacter(
-      base,
-      newNameOverride: 'Mara (Enhanced)',
-    );
+    final enhanced = await repo.duplicateCharacter(base, newNameOverride: 'Mara (Enhanced)');
     expect(await chat.copyChatsForEnhance(from: base, to: enhanced!), 1);
 
     final chats = await chat.getSessionsForId(enhanced.stableGroupId);

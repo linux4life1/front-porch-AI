@@ -11,50 +11,13 @@ const List<String> kEarthSeasonIds = ['winter', 'spring', 'summer', 'autumn'];
 const int kMinSeasons = 2;
 const int kMaxSeasons = 8;
 
-/// Leap-year cumulative days before each month (Jan=0 … Dec=335).
-/// Storage uses a leap year so Feb 29 has its own ordinal (60).
-const List<int> kDoyBeforeMonth = [
-  0,
-  31,
-  60,
-  91,
-  121,
-  152,
-  182,
-  213,
-  244,
-  274,
-  305,
-  335,
-];
+const List<int> kDoyBeforeMonth = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
 
-/// Leap-year length. Gap math and wrap use this; a non-leap story date
-/// projects Feb 29 onto Mar 1 via [DateTime].
 const int kLeapYearLength = 366;
 
-const List<String> kMonthShort = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+const List<String> kMonthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/// Northern-hemisphere month mapping as start days: Dec/Mar/Jun/Sep 1.
-/// Ordinals are leap-year so Mar 1 is 61, not 60 (that slot is Feb 29).
-const Map<String, int> kEarthSeasonStarts = {
-  'winter': 336,
-  'spring': 61,
-  'summer': 153,
-  'autumn': 245,
-};
+const Map<String, int> kEarthSeasonStarts = {'winter': 336, 'spring': 61, 'summer': 153, 'autumn': 245};
 
 int daysInMonth365(int month) {
   if (month < 1 || month > 12) return 0;
@@ -62,14 +25,12 @@ int daysInMonth365(int month) {
   return kDoyBeforeMonth[month] - kDoyBeforeMonth[month - 1];
 }
 
-/// Gregorian day-of-year (1–365 or 1–366). Feb 29 is 60 in a leap year.
 int dayOfYear365(DateTime date) {
   final day = DateTime.utc(date.year, date.month, date.day);
   return day.difference(DateTime.utc(date.year, 1, 1)).inDays + 1;
 }
 
-int doyFromMonthDay(int month, int day) =>
-    kDoyBeforeMonth[month - 1] + day.clamp(1, daysInMonth365(month));
+int doyFromMonthDay(int month, int day) => kDoyBeforeMonth[month - 1] + day.clamp(1, daysInMonth365(month));
 
 (int month, int day) monthDayFromDoy(int doy) {
   final d = doy.clamp(1, kLeapYearLength);
@@ -91,8 +52,6 @@ DateTime dateFromDoy365(int doy, {int year = 2024}) {
   return DateTime(year, m, d);
 }
 
-/// Custom starts stored as leap-year ordinals, applied to [date]'s year.
-/// Feb 29 on a non-leap year becomes Mar 1 (Dart overflow).
 String seasonOnDate(DateTime date, Map<String, int> starts) {
   final mapped = <String, int>{};
   for (final e in starts.entries) {
@@ -102,10 +61,8 @@ String seasonOnDate(DateTime date, Map<String, int> starts) {
   return seasonFromStarts(dayOfYear365(date), mapped);
 }
 
-/// Last season whose start is on or before [doy], wrapping New Year.
 String seasonFromStarts(int doy, Map<String, int> starts) {
-  final entries = starts.entries.toList()
-    ..sort((a, b) => a.value.compareTo(b.value));
+  final entries = starts.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
   if (entries.isEmpty) return 'spring';
   var current = entries.last.key;
   for (final e in entries) {
@@ -114,15 +71,12 @@ String seasonFromStarts(int doy, Map<String, int> starts) {
   return current;
 }
 
-/// Midpoint date inside [season] so the editor preview is not stuck on
-/// July 15 after the author moved summer.
 DateTime previewDateForSeason(String season, Map<String, int> starts) {
   final map = starts.isEmpty ? kEarthSeasonStarts : starts;
   if (!map.containsKey(season) || map.length < 2) {
     return dateFromDoy365(kEarthSeasonStarts[season] ?? 152);
   }
-  final ordered = map.entries.toList()
-    ..sort((a, b) => a.value.compareTo(b.value));
+  final ordered = map.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
   final i = ordered.indexWhere((e) => e.key == season);
   if (i < 0) return dateFromDoy365(kEarthSeasonStarts[season] ?? 152);
   final start = ordered[i].value;
@@ -145,7 +99,6 @@ Map<String, int> parseSeasonStarts(Map<String, dynamic> json) {
   return out;
 }
 
-/// Empty = Earth (valid). Otherwise 2–8 seasons, unique days 1..366.
 List<String> validateSeasonStarts(Map<String, int> starts) {
   if (starts.isEmpty) return const [];
   final errors = <String>[];
@@ -183,19 +136,13 @@ bool seasonStartsEqualEarth(Map<String, int> starts) {
   return true;
 }
 
-/// Calendar order when starts are set; else Earth four, else weight keys.
-List<String> seasonIdsOf({
-  required Iterable<String> weightKeys,
-  required Map<String, int> starts,
-}) {
+List<String> seasonIdsOf({required Iterable<String> weightKeys, required Map<String, int> starts}) {
   if (starts.isNotEmpty) {
-    final ids = starts.keys.toList()
-      ..sort((a, b) => starts[a]!.compareTo(starts[b]!));
+    final ids = starts.keys.toList()..sort((a, b) => starts[a]!.compareTo(starts[b]!));
     return ids;
   }
   final keys = weightKeys.toList();
-  if (keys.length == kEarthSeasonIds.length &&
-      kEarthSeasonIds.every(keys.contains)) {
+  if (keys.length == kEarthSeasonIds.length && kEarthSeasonIds.every(keys.contains)) {
     return List<String>.from(kEarthSeasonIds);
   }
   if (keys.length >= kMinSeasons) return keys;
@@ -211,7 +158,6 @@ String allocSeasonId(Iterable<String> taken) {
   return 's${taken.length + 1}';
 }
 
-/// Midpoint of the longest gap on the year circle, not colliding.
 int startInLongestGap(Map<String, int> starts) {
   if (starts.isEmpty) return 1;
   final days = starts.values.toList()..sort();

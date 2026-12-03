@@ -36,9 +36,7 @@ void main() {
     return picked;
   }
 
-  testWidgets('the top level has a scope menu: Everywhere or Top level only', (
-    tester,
-  ) async {
+  testWidgets('the top level has a scope menu: Everywhere or Top level only', (tester) async {
     final picked = await pumpBar(tester);
     expect(find.byTooltip('Search scope'), findsOneWidget);
 
@@ -46,7 +44,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Everywhere'), findsOneWidget);
     expect(find.text('Top level only'), findsOneWidget);
-    // Folder-only wording does not apply at the top level.
     expect(find.text('Folder & Subfolders'), findsNothing);
 
     await tester.tap(find.text('Top level only'));
@@ -54,9 +51,7 @@ void main() {
     expect(picked, [SearchScope.currentFolder]);
   });
 
-  testWidgets('the top-level button wears the scope; the hint stays put', (
-    tester,
-  ) async {
+  testWidgets('the top-level button wears the scope; the hint stays put', (tester) async {
     await pumpBar(tester);
     expect(find.text('Search by name or tag...'), findsOneWidget);
     expect(find.byIcon(Icons.search), findsOneWidget);
@@ -66,14 +61,8 @@ void main() {
     expect(find.byIcon(Icons.folder_open), findsOneWidget);
   });
 
-  testWidgets('inside a folder the three choices stay as they were', (
-    tester,
-  ) async {
-    final picked = await pumpBar(
-      tester,
-      folderId: 'f1',
-      scope: SearchScope.currentFolder,
-    );
+  testWidgets('inside a folder the three choices stay as they were', (tester) async {
+    final picked = await pumpBar(tester, folderId: 'f1', scope: SearchScope.currentFolder);
     expect(find.text('Search this folder...'), findsOneWidget);
     await tester.tap(find.byTooltip('Search scope'));
     await tester.pumpAndSettle();

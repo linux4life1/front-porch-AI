@@ -20,7 +20,6 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
 import '../../helpers/reprocess_needs_harness.dart';
 
-/// Notes the prompt of every request the prompt writer makes.
 class _WriterLlm extends RecordingLlm {
   final List<String> asked = [];
 
@@ -43,8 +42,7 @@ void main() {
     h = ReprocessHarness();
     await h.boot();
     addTearDown(h.dispose);
-    final card = needsCard('Mara')
-      ..description = 'Mara has silver hair and wears a green wool coat.';
+    final card = needsCard('Mara')..description = 'Mara has silver hair and wears a green wool coat.';
     await h.oneToOneWithStampedReply(card);
     llm = _WriterLlm();
     h.chat.testLlmServiceOverride = llm;
@@ -57,9 +55,7 @@ void main() {
         storage: h.storage,
         db: h.db,
         auth: AuthService(h.db),
-        chatFacade: withChat
-            ? ChatFacade(h.chat, h.repo, null, null, null)
-            : null,
+        chatFacade: withChat ? ChatFacade(h.chat, h.repo, null, null, null) : null,
       ),
       image: ImageFacade(image, h.storage),
     );
@@ -74,10 +70,7 @@ void main() {
         body: jsonEncode(body),
       ),
     );
-    return (
-      res.statusCode,
-      jsonDecode(await res.readAsString()) as Map<String, dynamic>,
-    );
+    return (res.statusCode, jsonDecode(await res.readAsString()) as Map<String, dynamic>);
   }
 
   test('for the character on screen asks about that character', () async {
@@ -105,10 +98,7 @@ void main() {
   test('freeform hands what was typed to the writer', () async {
     await boot();
 
-    final (status, _) = await write({
-      'subject': 'free',
-      'instruction': 'a lighthouse in a storm, oil painting',
-    });
+    final (status, _) = await write({'subject': 'free', 'instruction': 'a lighthouse in a storm, oil painting'});
 
     expect(status, 200);
     expect(llm.asked.single, contains('a lighthouse in a storm'));
@@ -145,10 +135,7 @@ void main() {
   test('an instruction that is too long is refused', () async {
     await boot();
 
-    final (status, body) = await write({
-      'subject': 'free',
-      'instruction': 'x' * (ImageDeskRoutes.maxInstruction + 1),
-    });
+    final (status, body) = await write({'subject': 'free', 'instruction': 'x' * (ImageDeskRoutes.maxInstruction + 1)});
 
     expect(status, 413);
     expect(body['code'], 'too_large');

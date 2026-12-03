@@ -15,10 +15,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('a persona seed lands on Quick mode over a saved draft', () async {
-    SharedPreferences.setMockInitialValues({
-      'chargen_name': 'Old Draft',
-      'chargen_concept': 'Something half-written',
-    });
+    SharedPreferences.setMockInitialValues({'chargen_name': 'Old Draft', 'chargen_concept': 'Something half-written'});
     final state = CreatorState();
     addTearDown(state.disposeControllers);
     await state.loadSavedState();
@@ -38,11 +35,7 @@ void main() {
     expect(state.nameController.text, 'Jo');
     expect(state.conceptController.text, seed.aiConcept);
     expect(state.quickScenarioController.text, isEmpty);
-    expect(
-      state.selectedPersonaId,
-      isEmpty,
-      reason: 'the character must not be told it is meeting itself',
-    );
+    expect(state.selectedPersonaId, isEmpty, reason: 'the character must not be told it is meeting itself');
     expect(state.realismBirthday, '1988-03-02');
     expect(state.portraitSourcePath, '/pics/jo.png');
 
@@ -60,9 +53,7 @@ void main() {
     final state = CreatorState();
     addTearDown(state.disposeControllers);
     await state.loadSavedState();
-    state.applyPersonaSeed(
-      const PersonaCharacterSeed(name: 'Jo', description: 'Keeps bees.'),
-    );
+    state.applyPersonaSeed(const PersonaCharacterSeed(name: 'Jo', description: 'Keeps bees.'));
 
     expect(state.ageController.text, isEmpty, reason: 'no draft leaks in');
     expect(state.sexController.text, isEmpty);

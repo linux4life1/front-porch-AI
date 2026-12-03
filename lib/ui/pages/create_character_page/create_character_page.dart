@@ -16,7 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for the manual creator's draft, saver, chrome and step widgets.
 export 'create_character_draft.dart';
 export 'create_character_saver.dart';
 export 'creator_dialogue_step.dart';

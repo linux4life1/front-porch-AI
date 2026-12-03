@@ -20,15 +20,12 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:front_porch_ai/services/chat/llm_eval_engine.dart'
-    show kScalarEvalRepeatPenalty;
+import 'package:front_porch_ai/services/chat/llm_eval_engine.dart' show kScalarEvalRepeatPenalty;
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// LLM reclass for [ExpressionService]: maps an unknown emotion word to one
-/// standard label through the shared tools-vs-text eval transport.
 class ExpressionReclassifier {
   ExpressionReclassifier({
     required this.getIsEvaluatingRealism,
@@ -46,22 +43,9 @@ class ExpressionReclassifier {
   final ToolTransportProbe? probe;
   final String Function()? getBackendIdentity;
 
-  /// Fire-and-forget: ask the LLM to map an unknown emotion word to a standard label.
-  /// Uses JSON output so thinking models can reason first then return the label.
-  ///
-  /// [onLabel] receives a valid standard label (inside the guarded call, so a
-  /// throw from it is logged like any other reclassify error).
-  ///
-  /// True when the model was asked, whatever came back; false for the two
-  /// cheap skips that make no call, which a caller may retry.
-  Future<bool> reclassify(
-    String unknownEmotion, {
-    required void Function(String label) onLabel,
-  }) async {
+  Future<bool> reclassify(String unknownEmotion, {required void Function(String label) onLabel}) async {
     if (getIsEvaluatingRealism()) {
-      debugPrint(
-        '[Expression] reclassify: skipped — realism engine is evaluating',
-      );
+      debugPrint('[Expression] reclassify: skipped — realism engine is evaluating');
       return false;
     }
     final llmService = getLlmServiceForReclass();
@@ -78,13 +62,9 @@ class ExpressionReclassifier {
                     'Example: {"label": "surprise"}\n'
                     'Response:'}';
 
-      // Determine if thinking model is in use (same logic as realism engine)
       final isThinkingModel = getIsThinkingModelForReclass();
 
-      Future<String?> fireText(
-        String prompt, {
-        void Function(String)? onChunk,
-      }) async {
+      Future<String?> fireText(String prompt, {void Function(String)? onChunk}) async {
         final params = GenerationParams(
           prompt: prompt,
           maxLength: isThinkingModel ? 2048 : 32,
@@ -92,10 +72,6 @@ class ExpressionReclassifier {
           topP: 0.5,
           repeatPenalty: kScalarEvalRepeatPenalty,
           reasoningEnabled: false,
-          // Same as every other eval: without this the reasoning-disable
-          // block is never sent to remote ":thinking" models and they reason
-          // through a one-word classification (this was the one eval that
-          // forgot the flag).
           reasoningMaxTokens: 0,
           mandatoryReasoningHeadroom: true,
           stopSequences: isThinkingModel ? [] : ['}\n', '}'],
@@ -115,8 +91,7 @@ class ExpressionReclassifier {
                   debugLabel: kExpressionTool,
                   tools: kExpressionEvalTools,
                   buildPrompt: buildPrompt,
-                  callToText: (resp) =>
-                      realismToolCallToJson(kExpressionTool, resp.calls),
+                  callToText: (resp) => realismToolCallToJson(kExpressionTool, resp.calls),
                   fireToolEval: fireToolEval!,
                   toolChoice: kExpressionTool,
                   fireTextEval: fireText,
@@ -125,18 +100,13 @@ class ExpressionReclassifier {
           '';
       debugPrint('[Expression] reclassify raw response: "$response"');
 
-      // Extract JSON from response (handles thinking model output with <think> blocks)
       if (response.contains('```')) {
-        final match = RegExp(
-          r'```(?:json)?\s*\n?(.*?)\n?```',
-          dotAll: true,
-        ).firstMatch(response);
+        final match = RegExp(r'```(?:json)?\s*\n?(.*?)\n?```', dotAll: true).firstMatch(response);
         if (match != null) {
           response = match.group(1)!.trim();
         }
       }
 
-      // Find JSON object in response
       String jsonStr = response;
       if (!response.startsWith('{')) {
         final objMatch = RegExp(r'\{.*\}', dotAll: true).firstMatch(response);
@@ -153,16 +123,11 @@ class ExpressionReclassifier {
         debugPrint('[Expression] reclassify JSON parse failed: $e');
       }
 
-      if (extractedLabel != null &&
-          EmotionLabels.all.contains(extractedLabel)) {
-        debugPrint(
-          '[Expression] reclassify: mapped "$unknownEmotion" -> "$extractedLabel"',
-        );
+      if (extractedLabel != null && EmotionLabels.all.contains(extractedLabel)) {
+        debugPrint('[Expression] reclassify: mapped "$unknownEmotion" -> "$extractedLabel"');
         onLabel(extractedLabel);
       } else {
-        debugPrint(
-          '[Expression] reclassify: label "$extractedLabel" not valid, using neutral',
-        );
+        debugPrint('[Expression] reclassify: label "$extractedLabel" not valid, using neutral');
       }
     } catch (e) {
       debugPrint('[Expression] reclassify error: $e');

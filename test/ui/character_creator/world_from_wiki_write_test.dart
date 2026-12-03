@@ -14,9 +14,7 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_progress_log.dart';
 
 void main() {
-  testWidgets('Stop is on the write step and aborts the engine', (
-    tester,
-  ) async {
+  testWidgets('Stop is on the write step and aborts the engine', (tester) async {
     final state = WorldFromWikiState();
     addTearDown(state.disposeControllers);
     state.writing = true;
@@ -53,10 +51,7 @@ void main() {
     log.note('Found 464 pages. Picking the ones that matter…');
     expect(log.elapsedLabel, '0:42');
     expect(log.current, 'Found 464 pages. Picking the ones that matter…');
-    expect(log.earlier.single, (
-      at: '0:00',
-      text: 'Rummaging through the wiki…',
-    ));
+    expect(log.earlier.single, (at: '0:00', text: 'Rummaging through the wiki…'));
     for (var i = 0; i < 20; i++) {
       now = now.add(const Duration(minutes: 1));
       log.note('line $i');
@@ -97,43 +92,25 @@ void main() {
     );
 
     expect(
-      tester
-          .widget<Text>(find.byKey(const Key('world-from-wiki-progress')))
-          .data,
+      tester.widget<Text>(find.byKey(const Key('world-from-wiki-progress'))).data,
       'Reading 6 fresh entries against the story…',
     );
-    expect(
-      tester
-          .widget<Text>(find.byKey(const Key('world-from-wiki-elapsed')))
-          .data,
-      '1:12',
-    );
-    // No history under the spinner (the maintainer's ask); the step's own
-    // timer shows once a line has been waited on a while.
+    expect(tester.widget<Text>(find.byKey(const Key('world-from-wiki-elapsed'))).data, '1:12');
     expect(find.textContaining('Writing cards 1–6 of 38…'), findsNothing);
     expect(find.byKey(const Key('world-from-wiki-step-elapsed')), findsNothing);
     now = now.add(const Duration(seconds: 20));
-    // The step is mounted bare here (no listener), so build it again.
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: WorldFromWikiWriteStep(state: state)),
       ),
     );
-    expect(
-      tester
-          .widget<Text>(find.byKey(const Key('world-from-wiki-step-elapsed')))
-          .data,
-      '0:20 on this step',
-    );
+    expect(tester.widget<Text>(find.byKey(const Key('world-from-wiki-step-elapsed'))).data, '0:20 on this step');
   });
 }
 
 class _SilentLlm extends LLMService {
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async => null;
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async => null;
 
   @override
   Stream<String> generateStream(GenerationParams params) async* {}

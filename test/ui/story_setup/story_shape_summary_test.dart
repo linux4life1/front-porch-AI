@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// New story → "Your story so far" Shape line. The length label already names
-// the form ("Novel · 80k"), so the line must not say "novel" a second time.
-// Web twin: web_ui/src/pages/story/setup/SetupRail.test.ts.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -43,9 +39,6 @@ void main() {
       ..selectedGenres.add('Fantasy')
       ..selectedMoods.add('Dark')
       ..writingStyle = 'Gothic';
-    expect(
-      storyShapeSummary(draft),
-      'Novella · 30k · audio drama · first person · fantasy · dark · gothic',
-    );
+    expect(storyShapeSummary(draft), 'Novella · 30k · audio drama · first person · fantasy · dark · gothic');
   });
 }

@@ -24,38 +24,23 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/download_status_colors.dart';
 import 'package:front_porch_ai/ui/widgets/hf_quant_row.dart';
 
-/// Glassmorphic card displaying a HuggingFace model with expandable quant options.
-///
-/// Collapsed state shows model name, author, and stats.
-/// Expanded state shows all available GGUF files with VRAM indicators.
 class HFModelCard extends StatefulWidget {
-  /// The HuggingFace model to display.
   final HFModel model;
 
-  /// Available VRAM in MB for fit calculations.
   final int availableVramMb;
 
-  /// Context size to use for VRAM estimation.
   final int contextSize;
 
-  /// Callback when user taps the download button for a specific file.
   final ValueChanged<HFModelFile> onDownload;
 
-  /// Map of currently downloading files (filename -> task).
   final Map<String, DownloadTask> downloadingFiles;
 
-  /// Set of already downloaded filenames.
   final Set<String> downloadedFiles;
 
-  /// Queues a whole quant (every part of a split one). Without it a tap
-  /// falls back to [onDownload] with the quant's first file.
   final ValueChanged<HfQuant>? onDownloadQuant;
 
-  /// Opens the repo's model card; no button without it.
   final ValueChanged<String>? onShowModelCard;
 
-  /// Fires on download progress ticks; only rows with a file in flight
-  /// listen, so a tick redraws one row rather than the card.
   final Listenable? progressTicks;
 
   const HFModelCard({
@@ -75,8 +60,7 @@ class HFModelCard extends StatefulWidget {
   State<HFModelCard> createState() => _HFModelCardState();
 }
 
-class _HFModelCardState extends State<HFModelCard>
-    with SingleTickerProviderStateMixin {
+class _HFModelCardState extends State<HFModelCard> with SingleTickerProviderStateMixin {
   bool _isExpanded = false;
   bool _isHovered = false;
   late AnimationController _expandController;
@@ -85,25 +69,15 @@ class _HFModelCardState extends State<HFModelCard>
   @override
   void initState() {
     super.initState();
-    _expandController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _expandAnimation = CurvedAnimation(
-      parent: _expandController,
-      curve: Curves.easeInOut,
-    );
+    _expandController = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
+    _expandAnimation = CurvedAnimation(parent: _expandController, curve: Curves.easeInOut);
     _expandController.addStatusListener(_onExpandStatus);
   }
 
-  // Drops the quant rows once the collapse animation finishes.
   void _onExpandStatus(AnimationStatus status) {
     if (status.isDismissed && mounted) setState(() {});
   }
 
-  /// A collapsed card builds no quant rows. SizeTransition lays its child out
-  /// at full size even at zero height, so a page of collapsed results was
-  /// mounting and laying out every file's row on each scroll and resize.
   bool get _showsQuantRows => _isExpanded || !_expandController.isDismissed;
 
   @override
@@ -137,19 +111,14 @@ class _HFModelCardState extends State<HFModelCard>
               color: AppColors.isLight(context)
                   ? AppColors.cardOf(context)
                   : (_isHovered
-                        ? AppColors.porchAmberOf(
-                            context,
-                          ).withValues(alpha: 0.12)
-                        : AppColors.porchAmberOf(
-                            context,
-                          ).withValues(alpha: 0.06)),
+                        ? AppColors.porchAmberOf(context).withValues(alpha: 0.12)
+                        : AppColors.porchAmberOf(context).withValues(alpha: 0.06)),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.borderOf(context), width: 1),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Header (always visible)
                 InkWell(
                   onTap: _toggleExpanded,
                   borderRadius: BorderRadius.circular(12),
@@ -157,25 +126,17 @@ class _HFModelCardState extends State<HFModelCard>
                     padding: const EdgeInsets.all(16),
                     child: Row(
                       children: [
-                        // Model icon
                         Container(
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: AppColors.porchAmberOf(
-                              context,
-                            ).withValues(alpha: 0.2),
+                            color: AppColors.porchAmberOf(context).withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(
-                            Icons.science_rounded,
-                            color: DownloadStatusColors.verifying,
-                            size: 22,
-                          ),
+                          child: const Icon(Icons.science_rounded, color: DownloadStatusColors.verifying, size: 22),
                         ),
                         const SizedBox(width: 12),
 
-                        // Model info
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -196,40 +157,26 @@ class _HFModelCardState extends State<HFModelCard>
                                   Flexible(
                                     child: Text(
                                       widget.model.author,
-                                      style: TextStyle(
-                                        color: AppColors.textTertiary(context),
-                                        fontSize: 12,
-                                      ),
+                                      style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  if (widget.model.isRoleplay) ...[
-                                    const SizedBox(width: 8),
-                                    _roleplayBadge(),
-                                  ],
+                                  if (widget.model.isRoleplay) ...[const SizedBox(width: 8), _roleplayBadge()],
                                 ],
                               ),
                             ],
                           ),
                         ),
 
-                        // Stats
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            _statChip(
-                              Icons.download_rounded,
-                              widget.model.downloadsDisplay,
-                            ),
+                            _statChip(Icons.download_rounded, widget.model.downloadsDisplay),
                             const SizedBox(width: 8),
-                            _statChip(
-                              Icons.favorite_rounded,
-                              widget.model.likesDisplay,
-                            ),
+                            _statChip(Icons.favorite_rounded, widget.model.likesDisplay),
                             const SizedBox(width: 12),
 
-                            // Expand arrow
                             AnimatedRotation(
                               turns: _isExpanded ? 0.5 : 0,
                               duration: const Duration(milliseconds: 300),
@@ -246,10 +193,8 @@ class _HFModelCardState extends State<HFModelCard>
                   ),
                 ),
 
-                // Expanded quant options
                 SizeTransition(
                   sizeFactor: _expandAnimation,
-                  // Old axisAlignment: -1 (vertical) per the SDK migration formula.
                   alignment: Alignment.topLeft,
                   child: _showsQuantRows
                       ? Container(
@@ -260,10 +205,7 @@ class _HFModelCardState extends State<HFModelCard>
                               bottomRight: Radius.circular(12),
                             ),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
@@ -272,13 +214,8 @@ class _HFModelCardState extends State<HFModelCard>
                                 Align(
                                   alignment: Alignment.centerRight,
                                   child: TextButton.icon(
-                                    onPressed: () => widget.onShowModelCard!(
-                                      widget.model.id,
-                                    ),
-                                    icon: const Icon(
-                                      Icons.description_outlined,
-                                      size: 16,
-                                    ),
+                                    onPressed: () => widget.onShowModelCard!(widget.model.id),
+                                    icon: const Icon(Icons.description_outlined, size: 16),
                                     label: const Text('Model card'),
                                   ),
                                 ),
@@ -307,11 +244,7 @@ class _HFModelCardState extends State<HFModelCard>
       ),
       child: Text(
         'Roleplay',
-        style: TextStyle(
-          color: gold,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-        ),
+        style: TextStyle(color: gold, fontSize: 10, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -324,11 +257,7 @@ class _HFModelCardState extends State<HFModelCard>
         const SizedBox(width: 4),
         Text(
           label,
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w500),
         ),
       ],
     );
@@ -339,8 +268,7 @@ class _HFModelCardState extends State<HFModelCard>
       'Gated repo — accept its licence on huggingface.co, then add a '
           'HuggingFace token in Settings → Backend',
     HfFilesProblem.notFound => 'This repo is gone or was renamed',
-    HfFilesProblem.network =>
-      'Could not load the file list — check your connection',
+    HfFilesProblem.network => 'Could not load the file list — check your connection',
     null => 'No GGUF files available',
   };
 
@@ -359,7 +287,6 @@ class _HFModelCardState extends State<HFModelCard>
       );
     }
 
-    // Smallest first; split parts are one row, projectors listed apart.
     final quants = HfQuant.group(files);
     final models = [
       for (final q in quants)
@@ -369,11 +296,7 @@ class _HFModelCardState extends State<HFModelCard>
       for (final q in quants)
         if (q.isProjector) q,
     ];
-    final best = HfQuant.bestFit(
-      models,
-      vramMb: widget.availableVramMb,
-      contextSize: widget.contextSize,
-    );
+    final best = HfQuant.bestFit(models, vramMb: widget.availableVramMb, contextSize: widget.contextSize);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -386,10 +309,7 @@ class _HFModelCardState extends State<HFModelCard>
             child: Text(
               'Vision add-on — lets the model see images; '
               'paired with what you download from this repo',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 11,
-              ),
+              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11),
             ),
           ),
           for (final q in projectors) _quantRow(q, bestFit: false),
@@ -399,9 +319,7 @@ class _HFModelCardState extends State<HFModelCard>
   }
 
   Widget _quantRow(HfQuant q, {required bool bestFit}) {
-    final tasks = [
-      for (final name in q.localFilenames) ?widget.downloadingFiles[name],
-    ];
+    final tasks = [for (final name in q.localFilenames) ?widget.downloadingFiles[name]];
     final String? title = q.isSplit
         ? '${q.title} · ${q.parts.length} parts'
         : (q.primary.filename.contains('/') ? q.primary.basename : null);
@@ -418,9 +336,7 @@ class _HFModelCardState extends State<HFModelCard>
       downloadTask: tasks.firstOrNull,
       isDownloaded: q.localFilenames.every(widget.downloadedFiles.contains),
       progressTicks: widget.progressTicks,
-      onDownload: (_) => widget.onDownloadQuant != null
-          ? widget.onDownloadQuant!(q)
-          : widget.onDownload(q.primary),
+      onDownload: (_) => widget.onDownloadQuant != null ? widget.onDownloadQuant!(q) : widget.onDownload(q.primary),
     );
   }
 }

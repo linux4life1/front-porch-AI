@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Mood on the character on the desktop: the portrait ring paints only when
-// there is something to paint, the needs grid throbs a need in trouble
-// (hygiene inverted for a character who enjoys it low) only at a level
-// that asks for it, the sidebar frame reads the chat's own Realism state
-// and nothing with Realism off, and the latest bubble wears its stamped
-// mood at the full level only.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
@@ -64,10 +57,7 @@ FakeChatService _chat({
     emotionIntensity: intensity,
     activeCharacter: CharacterCard(
       name: 'Carmen',
-      frontPorchExtensions: FrontPorchExtensions(
-        needsSimEnabled: true,
-        enjoysLowHygiene: enjoysLowHygiene,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(needsSimEnabled: true, enjoysLowHygiene: enjoysLowHygiene),
     ),
   );
   chat.needsSimulation.restoreFromSnapshot({'vector': needs});
@@ -76,9 +66,7 @@ FakeChatService _chat({
 
 void main() {
   group('MoodRing', () {
-    testWidgets('a quiet spec is the bare child; a mood paints a ring', (
-      tester,
-    ) async {
+    testWidgets('a quiet spec is the bare child; a mood paints a ring', (tester) async {
       const child = SizedBox(key: ValueKey('face'), width: 64, height: 64);
       await _pump(
         tester,
@@ -99,15 +87,10 @@ void main() {
         ),
       );
       expect(find.byKey(const ValueKey('mood-ring')), findsOneWidget);
-      // A bond alone, or a need alone, paints too.
       await _pump(
         tester,
         MoodRing(
-          spec: const MoodRingSpec(
-            mood: MoodAtmosphere.none,
-            bond: -30,
-            trust: 0,
-          ),
+          spec: const MoodRingSpec(mood: MoodAtmosphere.none, bond: -30, trust: 0),
           animate: false,
           child: child,
         ),
@@ -119,35 +102,19 @@ void main() {
   group('NeedsGrid', () {
     const needs = {'energy': 12, 'hygiene': 92, 'hunger': 70};
 
-    testWidgets(
-      'throbs a low need and hammers a critical one only when asked',
-      (tester) async {
-        await _pump(tester, const NeedsGrid(needs: needs));
-        expect(find.byKey(const ValueKey('need-low')), findsNothing);
-        expect(find.byKey(const ValueKey('need-critical')), findsNothing);
+    testWidgets('throbs a low need and hammers a critical one only when asked', (tester) async {
+      await _pump(tester, const NeedsGrid(needs: needs));
+      expect(find.byKey(const ValueKey('need-low')), findsNothing);
+      expect(find.byKey(const ValueKey('need-critical')), findsNothing);
 
-        await _pump(
-          tester,
-          const NeedsGrid(needs: needs, pulseInTrouble: true),
-        );
-        expect(find.byKey(const ValueKey('need-low')), findsOneWidget);
-        expect(find.byKey(const ValueKey('need-critical')), findsNothing);
-        expect(find.text('!'), findsOneWidget);
-      },
-    );
+      await _pump(tester, const NeedsGrid(needs: needs, pulseInTrouble: true));
+      expect(find.byKey(const ValueKey('need-low')), findsOneWidget);
+      expect(find.byKey(const ValueKey('need-critical')), findsNothing);
+      expect(find.text('!'), findsOneWidget);
+    });
 
-    testWidgets('hygiene inverts for a character who enjoys it low', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        const NeedsGrid(
-          needs: needs,
-          pulseInTrouble: true,
-          enjoysLowHygiene: true,
-        ),
-      );
-      // Energy at 12 throbs; hygiene at 92 hammers, marked as inverted.
+    testWidgets('hygiene inverts for a character who enjoys it low', (tester) async {
+      await _pump(tester, const NeedsGrid(needs: needs, pulseInTrouble: true, enjoysLowHygiene: true));
       expect(find.byKey(const ValueKey('need-low')), findsOneWidget);
       expect(find.byKey(const ValueKey('need-critical')), findsOneWidget);
       expect(find.text('↕'), findsOneWidget);
@@ -156,9 +123,7 @@ void main() {
   });
 
   group('MoodPortraitFrame.specFor', () {
-    testWidgets('reads the chat\'s own mood, bond, trust and needs', (
-      tester,
-    ) async {
+    testWidgets('reads the chat\'s own mood, bond, trust and needs', (tester) async {
       late BuildContext ctx;
       await _pump(
         tester,
@@ -171,109 +136,52 @@ void main() {
       );
       final chat = _chat(needs: const {'energy': 12, 'hygiene': 80});
       addTearDown(chat.dispose);
-      final spec = MoodPortraitFrame.specFor(
-        ctx,
-        chat,
-        chat.activeCharacter!,
-        isGroup: false,
-        look: _portrait,
-      )!;
+      final spec = MoodPortraitFrame.specFor(ctx, chat, chat.activeCharacter!, isGroup: false, look: _portrait)!;
       expect(spec.mood.tone, MoodTone.lifted);
       expect(spec.mood.strength, closeTo(0.85, 1e-9));
       expect(spec.needHue, isNotNull);
 
-      // Nothing with the level off, or with Realism off for the chat.
-      expect(
-        MoodPortraitFrame.specFor(
-          ctx,
-          chat,
-          chat.activeCharacter!,
-          isGroup: false,
-          look: MoodLook.off,
-        ),
-        isNull,
-      );
+      expect(MoodPortraitFrame.specFor(ctx, chat, chat.activeCharacter!, isGroup: false, look: MoodLook.off), isNull);
       final off = _chat(realism: false);
       addTearDown(off.dispose);
-      expect(
-        MoodPortraitFrame.specFor(
-          ctx,
-          off,
-          off.activeCharacter!,
-          isGroup: false,
-          look: _portrait,
-        ),
-        isNull,
-      );
+      expect(MoodPortraitFrame.specFor(ctx, off, off.activeCharacter!, isGroup: false, look: _portrait), isNull);
 
-      // A quiet mood with needs fine: the spec is there and quiet.
       final calm = _chat(emotion: 'neutral');
       addTearDown(calm.dispose);
-      final quiet = MoodPortraitFrame.specFor(
-        ctx,
-        calm,
-        calm.activeCharacter!,
-        isGroup: false,
-        look: _portrait,
-      )!;
+      final quiet = MoodPortraitFrame.specFor(ctx, calm, calm.activeCharacter!, isGroup: false, look: _portrait)!;
       expect(quiet.mood.isOn, isFalse);
       expect(quiet.needHue, isNull);
     });
   });
 
   group('moodBubbleFrame', () {
-    ChatMessage reply(String label) => ChatMessage(
-      text: 'She smiles.',
-      sender: 'Carmen',
-      isUser: false,
-      metadata: {'emotion_label': label},
-    );
+    ChatMessage reply(String label) =>
+        ChatMessage(text: 'She smiles.', sender: 'Carmen', isUser: false, metadata: {'emotion_label': label});
 
-    test(
-      'the latest reply wears its stamp at the live loudness, stale stamps mild',
-      () {
-        final chat = _chat();
-        addTearDown(chat.dispose);
-        final live = moodBubbleFrame(
-          message: reply('joy'),
-          character: chat.activeCharacter,
-          chat: chat,
-          look: _all,
-        )!;
-        final stale = moodBubbleFrame(
-          message: reply('sadness'),
-          character: chat.activeCharacter,
-          chat: chat,
-          look: _all,
-        )!;
-        expect(live.border.top.width, greaterThan(stale.border.top.width));
-        expect(
-          live.shadow.single.blurRadius,
-          greaterThan(stale.shadow.single.blurRadius),
-        );
-      },
-    );
+    test('the latest reply wears its stamp at the live loudness, stale stamps mild', () {
+      final chat = _chat();
+      addTearDown(chat.dispose);
+      final live = moodBubbleFrame(message: reply('joy'), character: chat.activeCharacter, chat: chat, look: _all)!;
+      final stale = moodBubbleFrame(
+        message: reply('sadness'),
+        character: chat.activeCharacter,
+        chat: chat,
+        look: _all,
+      )!;
+      expect(live.border.top.width, greaterThan(stale.border.top.width));
+      expect(live.shadow.single.blurRadius, greaterThan(stale.shadow.single.blurRadius));
+    });
 
     test('nothing at the portrait level, for the user, or without a stamp', () {
       final chat = _chat();
       addTearDown(chat.dispose);
       expect(
-        moodBubbleFrame(
-          message: reply('joy'),
-          character: chat.activeCharacter,
-          chat: chat,
-          look: _portrait,
-        ),
+        moodBubbleFrame(message: reply('joy'), character: chat.activeCharacter, chat: chat, look: _portrait),
         isNull,
       );
       expect(
         moodBubbleFrame(
-          message: ChatMessage(
-            text: 'Hi',
-            sender: 'You',
-            isUser: true,
-            metadata: {'emotion_label': 'joy'},
-          ),
+          message: ChatMessage(text: 'Hi', sender: 'You', isUser: true, metadata: {'emotion_label': 'joy'}),
           character: chat.activeCharacter,
           chat: chat,
           look: _all,

@@ -20,15 +20,6 @@
 @TestOn('linux')
 library;
 
-// Pixels for the redesigned Settings tabs (PRs 716-719). The structural
-// guards — settings_parity_manifest_test, one_ui_parity_test — check which
-// controls exist and on which tab; they stayed green over a control whose
-// painted element had been hidden by its own CSS. These goldens pin how the
-// three redesigned tabs actually render, so the next redesign cannot drift
-// silently. Baselines regenerate on the Linux CI image (Update Goldens
-// workflow); the phone surface is the same widget at phone width, the One
-// UI rule checked in pixels.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -45,13 +36,6 @@ import '../support/golden_app.dart';
 
 const _group = 'settings_tabs';
 
-/// The house helper pumps its own MaterialApp brightness and knows nothing
-/// about AppearanceSettings, whose mode defaults to dark. [ThemeCardGrid]
-/// faithfully follows the model, so without this the light goldens painted
-/// every theme card — including the selected one — in its dark palette:
-/// a cream page advertising a dark gallery. The production app can never
-/// diverge (its root derives the MaterialApp theme from this same model);
-/// the test tree must not fake a state the app cannot hold.
 class _SyncBrightnessToModel extends StatefulWidget {
   const _SyncBrightnessToModel({required this.child});
 
@@ -77,9 +61,6 @@ class _SyncBrightnessToModelState extends State<_SyncBrightnessToModel> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// The dialog-audited house fake plus the members only the Settings tabs
-/// read (the appearance model, the generation-preset store, and the static
-/// spell-check language the house fake otherwise routes to noSuchMethod).
 class _SettingsStorage extends FakeStorageService {
   _SettingsStorage() {
     appearance.initializeBase(null, notifyListeners);
@@ -96,15 +77,11 @@ class _SettingsStorage extends FakeStorageService {
 }
 
 void main() {
-  testWidgets('General, Appearance and Generation render on wide and phone', (
-    tester,
-  ) async {
+  testWidgets('General, Appearance and Generation render on wide and phone', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = _SettingsStorage();
     addTearDown(storage.dispose);
-    final systemPrompt = TextEditingController(
-      text: 'You are a helpful assistant.',
-    );
+    final systemPrompt = TextEditingController(text: 'You are a helpful assistant.');
     final banned = TextEditingController(text: '');
     addTearDown(systemPrompt.dispose);
     addTearDown(banned.dispose);
@@ -123,12 +100,8 @@ void main() {
           childBuilder: () => MultiProvider(
             providers: [
               ChangeNotifierProvider<StorageService>.value(value: storage),
-              ChangeNotifierProvider<LLMProvider>(
-                create: (_) => FakeLLMProvider(),
-              ),
-              ChangeNotifierProvider<ChatService>(
-                create: (_) => FakeChatService(),
-              ),
+              ChangeNotifierProvider<LLMProvider>(create: (_) => FakeLLMProvider()),
+              ChangeNotifierProvider<ChatService>(create: (_) => FakeChatService()),
             ],
             child: _SyncBrightnessToModel(child: tab.value()),
           ),

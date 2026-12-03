@@ -23,26 +23,19 @@ void main() {
   });
   tearDown(() => h.dispose());
 
-  test(
-    'Realism off: the reply keeps its chip, but it cannot be reprocessed',
-    () async {
-      final i = await h.oneToOneWithStampedReply(needsCard('Mara'));
-      expect(h.chat.reprocessNeedsTargetFor(i), isNotNull);
+  test('Realism off: the reply keeps its chip, but it cannot be reprocessed', () async {
+    final i = await h.oneToOneWithStampedReply(needsCard('Mara'));
+    expect(h.chat.reprocessNeedsTargetFor(i), isNotNull);
 
-      await h.chat.setRealismEnabled(false);
-      expect(h.chat.needsSimEnabled, isTrue, reason: 'the chat switch stays');
-      expect(h.chat.reprocessNeedsTargetFor(i), isNull);
-      expect(await h.chat.manualReprocessNeeds(i, 'she had eaten'), isFalse);
-      expect(h.llm.reprocessPrompts, isEmpty, reason: 'no judge ran');
+    await h.chat.setRealismEnabled(false);
+    expect(h.chat.needsSimEnabled, isTrue, reason: 'the chat switch stays');
+    expect(h.chat.reprocessNeedsTargetFor(i), isNull);
+    expect(await h.chat.manualReprocessNeeds(i, 'she had eaten'), isFalse);
+    expect(h.llm.reprocessPrompts, isEmpty, reason: 'no judge ran');
 
-      await h.chat.setRealismEnabled(true);
-      expect(
-        h.chat.reprocessNeedsTargetFor(i),
-        isNotNull,
-        reason: 'the engine back on, the chip offers it again',
-      );
-    },
-  );
+    await h.chat.setRealismEnabled(true);
+    expect(h.chat.reprocessNeedsTargetFor(i), isNotNull, reason: 'the engine back on, the chip offers it again');
+  });
 
   test('the global Needs switch off: no reprocess, and no revert of an '
       'earlier one until it is back on', () async {

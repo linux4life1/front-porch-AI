@@ -39,10 +39,7 @@ String _page(String next) => jsonEncode({
 void main() {
   late List<Uri> asked;
 
-  Future<({int status, String body})> search(
-    Uri uri,
-    Map<String, String> headers,
-  ) async {
+  Future<({int status, String body})> search(Uri uri, Map<String, String> headers) async {
     asked.add(uri);
     return (status: 200, body: _page('c${asked.length + 1}'));
   }
@@ -50,9 +47,7 @@ void main() {
   setUp(() {
     asked = [];
     SharedPreferences.setMockInitialValues({});
-    FlutterSecureStorage.setMockInitialValues({
-      'civitai_credential_local': 'saved-key',
-    });
+    FlutterSecureStorage.setMockInitialValues({'civitai_credential_local': 'saved-key'});
   });
 
   Future<void> flush(WidgetTester tester) async {

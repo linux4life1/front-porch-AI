@@ -21,10 +21,8 @@ import 'package:front_porch_ai/ui/pages/story_reader/book_page.dart';
 import 'package:front_porch_ai/ui/pages/story_reader/book_page_content.dart';
 import 'package:front_porch_ai/ui/theme/book_page_colors.dart';
 
-// The page follows the theme's BookPageColors.
 const _gutterShadow = Color(0x26000000); // theme-keep: binding shadow
 
-/// The back cover shown after the last flip page.
 class BookEndCover extends StatelessWidget {
   const BookEndCover({super.key});
 
@@ -32,26 +30,18 @@ class BookEndCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final book = BookPageColors.of(context);
     return Container(
-      decoration: BoxDecoration(
-        color: book.cover,
-        borderRadius: BorderRadius.circular(4),
-      ),
+      decoration: BoxDecoration(color: book.cover, borderRadius: BorderRadius.circular(4)),
       child: Center(
         child: Text(
           '⸻ ✦ ⸻\nClosed',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 24,
-            color: book.inkFaint,
-          ),
+          style: TextStyle(fontFamily: 'Georgia', fontSize: 24, color: book.inkFaint),
         ),
       ),
     );
   }
 }
 
-/// Two pages side by side; a missing page renders as blank paper.
 class BookSpreadView extends StatelessWidget {
   final BookPage? leftPage;
   final BookPage? rightPage;
@@ -63,34 +53,24 @@ class BookSpreadView extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: BookPageContainer(page: leftPage, isLeftSpread: true)),
-        Expanded(
-          child: BookPageContainer(page: rightPage, isRightSpread: true),
-        ),
+        Expanded(child: BookPageContainer(page: rightPage, isRightSpread: true)),
       ],
     );
   }
 }
 
-/// One sheet of paper (with binding-shadow and page-edge effects) holding a
-/// page's content, or blank paper when [page] is null.
 class BookPageContainer extends StatelessWidget {
   final BookPage? page;
   final bool isLeftSpread;
   final bool isRightSpread;
 
-  const BookPageContainer({
-    super.key,
-    required this.page,
-    this.isLeftSpread = false,
-    this.isRightSpread = false,
-  });
+  const BookPageContainer({super.key, required this.page, this.isLeftSpread = false, this.isRightSpread = false});
 
   @override
   Widget build(BuildContext context) {
     final page = this.page;
     final book = BookPageColors.of(context);
     if (page == null) {
-      // Empty blank page at end of a right-hand spread
       return Container(
         decoration: BoxDecoration(
           color: book.paperInner,
@@ -104,7 +84,6 @@ class BookPageContainer extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        // Paper texture effect
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
@@ -127,7 +106,6 @@ class BookPageContainer extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            // Center binding shadow
             if (isLeftSpread)
               Positioned(
                 right: 0,
@@ -161,7 +139,6 @@ class BookPageContainer extends StatelessWidget {
                 ),
               ),
 
-            // Subtle page edge effect (left side "binding") for single page
             if (!isLeftSpread && !isRightSpread)
               Positioned(
                 left: 0,
@@ -179,11 +156,8 @@ class BookPageContainer extends StatelessWidget {
                 ),
               ),
 
-            // Content
             Container(
-              alignment: page.type == BookPageType.prose
-                  ? Alignment.topLeft
-                  : Alignment.center,
+              alignment: page.type == BookPageType.prose ? Alignment.topLeft : Alignment.center,
               padding: EdgeInsets.fromLTRB(
                 isRightSpread ? 40 : 32, // More padding near binding
                 48,

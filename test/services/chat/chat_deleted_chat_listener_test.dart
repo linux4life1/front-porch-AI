@@ -23,12 +23,8 @@ void main() {
     final h = await KoboldChatHarness.start();
     final db = AppDatabase.forTesting();
     final storage = h.base.storage;
-    final chat = ChatService(
-      _Broken(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    final chat = ChatService(_Broken(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db);
     addTearDown(() => disposeChatThenCloseDb(chat, db));
     await db.insertSession(SessionsCompanion.insert(id: 'old-chat'));
 

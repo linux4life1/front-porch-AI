@@ -22,26 +22,17 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp
-              .createTempSync('fpai_hostile_carmen_')
-              .path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_hostile_carmen_').path;
+    }
+    return null;
+  });
 }
 
-const _needs = {
-  'hunger': 80,
-  'bladder': 80,
-  'energy': 80,
-  'social': 80,
-  'fun': 80,
-  'hygiene': 80,
-  'comfort': 80,
-};
+const _needs = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
 
 const _startIso = '2026-06-28';
 const _day1Nine = '2026-06-28T09:00:00.000Z';
@@ -55,12 +46,7 @@ final _day4 = DateTime.utc(2026, 7, 1, 0, 10);
 final _day3Floor = DateTime.utc(2026, 6, 30, 23, 40);
 final _day1Start = DateTime.utc(2026, 6, 28, 9, 0);
 
-const _frozenSnap = {
-  'storyClock': _day1Nine,
-  'storyStartDate': _startIso,
-  'timeOfDay': 'morning',
-  'dayCount': 1,
-};
+const _frozenSnap = {'storyClock': _day1Nine, 'storyStartDate': _startIso, 'timeOfDay': 'morning', 'dayCount': 1};
 
 class _ScriptedLlm extends LLMService {
   int nextMinutes = 30;
@@ -113,11 +99,7 @@ void main() {
   late _ScriptedLlm llm;
 
   Future<void> drain() async {
-    for (
-      var i = 0;
-      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -137,16 +119,10 @@ void main() {
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo!)
+      ..testLlmServiceOverride = llm;
     await storage!.initialized;
     final carmen = CharacterCard(
       name: 'Carmen',
@@ -224,8 +200,7 @@ void main() {
     },
   ];
 
-  ChatMessage tipBot() =>
-      chat!.messages.lastWhere((m) => !m.isUser && m.sender != 'System');
+  ChatMessage tipBot() => chat!.messages.lastWhere((m) => !m.isUser && m.sender != 'System');
 
   Future<void> expectNothingPersistedAs0900(String sid) async {
     final row = await db!.getSessionById(sid);
@@ -315,20 +290,14 @@ void main() {
     expect(chat!.timeService.clock, isNot(_day1Start));
   });
 
-  test(
-    'v1.4 fork at pos 2 is Day 3 16:00 (tip-live; no stored after)',
-    () async {
-      await boot();
-      await plant(rows: v14Rows(), clock: _day3Iso, day: 3);
-      // Pos 2 has a frozen Day-1 snap and no stored after/chip. Ladder:
-      // skip frozen snap, then tip-live = the session clock (Day 3 16:00).
-      // Neighbour AFTER would be 09:30 only if a later pair donated it.
-      await chat!.forkFromMessage(2);
-      await drain();
-      expect(chat!.timeService.clock, _day3);
-      expect(chat!.timeService.clock, isNot(DateTime.utc(2026, 6, 28, 9, 30)));
-    },
-  );
+  test('v1.4 fork at pos 2 is Day 3 16:00 (tip-live; no stored after)', () async {
+    await boot();
+    await plant(rows: v14Rows(), clock: _day3Iso, day: 3);
+    await chat!.forkFromMessage(2);
+    await drain();
+    expect(chat!.timeService.clock, _day3);
+    expect(chat!.timeService.clock, isNot(DateTime.utc(2026, 6, 28, 9, 30)));
+  });
 
   test('HIGH-1 first regen ticks the eval once, never twice', () async {
     await boot();
@@ -338,8 +307,6 @@ void main() {
     llm.nextMinutes = 30;
     await chat!.regenerateLastMessage();
     await drain();
-    // Regen rewinds to the tip before, then post-gen applies minutes
-    // once. A double tick would be +60.
     expect(chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 30));
     expect(chat!.timeService.clock, isNot(DateTime.utc(2026, 6, 30, 17, 0)));
     expect(chat!.timeService.clock, isNot(_day1Start));
@@ -387,33 +354,19 @@ void main() {
   });
 
   test('later neighbour donates BEFORE; earlier donates AFTER', () {
-    final later = _bot('later.', {
-      'story_clock_before': _day1Nine,
-      'story_clock_after': _day1NineThirty,
-    });
+    final later = _bot('later.', {'story_clock_before': _day1Nine, 'story_clock_after': _day1NineThirty});
     final earlierEmpty = _bot('greeting.', {});
-    backfillSlotClocks(
-      [earlierEmpty, later],
-      liveClock: _day3,
-      startDate: DateTime.utc(2026, 6, 28),
-    );
+    backfillSlotClocks([earlierEmpty, later], liveClock: _day3, startDate: DateTime.utc(2026, 6, 28));
     expect(
       slotClockAfter(earlierEmpty.activeMetadata),
       _day1Start,
       reason: 'later neighbour contributes its BEFORE (09:00), not AFTER 09:30',
     );
 
-    final earlier = _bot('earlier.', {
-      'story_clock_before': _day1Nine,
-      'story_clock_after': _day1NineThirty,
-    });
+    final earlier = _bot('earlier.', {'story_clock_before': _day1Nine, 'story_clock_after': _day1NineThirty});
     final history = _bot('history.', {});
     final tip = _bot('tip.', {});
-    backfillSlotClocks(
-      [earlier, history, tip],
-      liveClock: _day3,
-      startDate: DateTime.utc(2026, 6, 28),
-    );
+    backfillSlotClocks([earlier, history, tip], liveClock: _day3, startDate: DateTime.utc(2026, 6, 28));
     expect(
       slotClockAfter(history.activeMetadata),
       DateTime.utc(2026, 6, 28, 9, 30),
@@ -438,10 +391,6 @@ void main() {
     expect(chat!.timeService.clock, isNot(DateTime.utc(2026, 6, 28, 9, 30)));
   });
 
-  // Fork-at-greeting (not greeting-as-tip). The planted chat is
-  // greeting-only so the greeting is the tip at open; forkFromMessage(0)
-  // is the Day-1-of-start writer (message_clock :287/:345), which must
-  // use the chat's stored startDate, never today.
   test('fork at greeting is Day 1 of the stored start, never today', () async {
     await boot();
     await plant(

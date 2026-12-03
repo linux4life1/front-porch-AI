@@ -15,7 +15,6 @@ import 'kcpps_number_field.dart';
 
 String _gb(int mb) => '${(mb / 1024).toStringAsFixed(1)} GB';
 
-/// Smart cache: the suggestion, why, and the number of slots.
 class KcppsSmartCacheSection extends StatelessWidget {
   const KcppsSmartCacheSection({super.key, required this.c});
 
@@ -24,20 +23,15 @@ class KcppsSmartCacheSection extends StatelessWidget {
   String _why(({int slots, SmartCacheLimit limit}) s) {
     final free = c.machine?.systemMb;
     final load = c.view?.load;
-    final need = load == null || c.machine == null
-        ? null
-        : koboldModelSystemMb(load, c.machine!);
+    final need = load == null || c.machine == null ? null : koboldModelSystemMb(load, c.machine!);
     final room = free == null || need == null
         ? ''
         : 'This computer has ${_gb(free)} of memory free, and the model '
               'already needs ${_gb(need)} of it';
     return switch (s.limit) {
       SmartCacheLimit.noRoom =>
-        room.isEmpty
-            ? 'This computer has no memory to spare for them.'
-            : '$room, so slots would slow it down.',
-      SmartCacheLimit.memory =>
-        room.isEmpty ? 'That is what fits.' : '$room: that is what fits.',
+        room.isEmpty ? 'This computer has no memory to spare for them.' : '$room, so slots would slow it down.',
+      SmartCacheLimit.memory => room.isEmpty ? 'That is what fits.' : '$room: that is what fits.',
       SmartCacheLimit.promptKinds =>
         c.recurrent
             ? "KoboldCpp's own number for this model: one of them also "
@@ -80,13 +74,8 @@ class KcppsSmartCacheSection extends StatelessWidget {
               if (s != null) ...[
                 const TextSpan(text: 'Suggested: '),
                 TextSpan(
-                  text: s.slots == 0
-                      ? 'no slots.'
-                      : '${s.slots} ${s.slots == 1 ? 'slot' : 'slots'}.',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slateInkOf(context),
-                  ),
+                  text: s.slots == 0 ? 'no slots.' : '${s.slots} ${s.slots == 1 ? 'slot' : 'slots'}.',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.slateInkOf(context)),
                 ),
                 TextSpan(text: ' ${_why(s)} '),
               ],
@@ -107,9 +96,7 @@ class KcppsSmartCacheSection extends StatelessWidget {
           semanticLabel: 'Smart cache slots',
           check: (text) {
             final n = int.tryParse(text);
-            return n == null || n > kKoboldSmartCacheMaxSlots
-                ? 'From 0 to $kKoboldSmartCacheMaxSlots slots.'
-                : null;
+            return n == null || n > kKoboldSmartCacheMaxSlots ? 'From 0 to $kKoboldSmartCacheMaxSlots slots.' : null;
           },
           onValid: (text) => c.edit((d) => d.copyWith(slots: int.parse(text))),
           builder: (context, box, problem) => Wrap(
@@ -122,13 +109,7 @@ class KcppsSmartCacheSection extends StatelessWidget {
               if (problem ?? hint case final note?)
                 Text(
                   note,
-                  style: keText(
-                    context,
-                    size: 12,
-                    color: problem != null
-                        ? AppColors.alertRedOf(context)
-                        : faint,
-                  ),
+                  style: keText(context, size: 12, color: problem != null ? AppColors.alertRedOf(context) : faint),
                 ),
             ],
           ),
@@ -138,7 +119,6 @@ class KcppsSmartCacheSection extends StatelessWidget {
   }
 }
 
-/// Extras: the vision file, a draft model, and what is kept as written.
 class KcppsExtrasSection extends StatelessWidget {
   const KcppsExtrasSection({super.key, required this.c});
 
@@ -154,31 +134,13 @@ class KcppsExtrasSection extends StatelessWidget {
     return result?.files.single.path;
   }
 
-  Widget _row(
-    BuildContext context,
-    String label,
-    String path,
-    ValueChanged<String> set,
-  ) => Row(
+  Widget _row(BuildContext context, String label, String path, ValueChanged<String> set) => Row(
     children: [
       Expanded(
-        child: Text(
-          label,
-          style: keText(
-            context,
-            size: 13,
-            color: AppColors.slateMutedOf(context),
-          ),
-        ),
+        child: Text(label, style: keText(context, size: 13, color: AppColors.slateMutedOf(context))),
       ),
       if (path.isNotEmpty) ...[
-        KeButton(
-          'Remove',
-          height: 36,
-          padding: 12,
-          fontSize: 13,
-          onPressed: () => set(''),
-        ),
+        KeButton('Remove', height: 36, padding: 12, fontSize: 13, onPressed: () => set('')),
         const SizedBox(width: 6),
       ],
       ConstrainedBox(
@@ -197,7 +159,6 @@ class KcppsExtrasSection extends StatelessWidget {
     ],
   );
 
-  /// Tokens guessed each step. Empty leaves it to KoboldCpp (4).
   Widget _draftAmount(BuildContext context) => KeNumberField(
     value: c.draft.draftAmount,
     keyName: 'kcpps-draft-amount',
@@ -205,18 +166,11 @@ class KcppsExtrasSection extends StatelessWidget {
     semanticLabel: 'Tokens guessed each step',
     check: (text) {
       final n = int.tryParse(text.trim());
-      return text.trim().isEmpty || (n != null && n >= 1 && n <= 16)
-          ? null
-          : 'A whole number from 1 to 16.';
+      return text.trim().isEmpty || (n != null && n >= 1 && n <= 16) ? null : 'A whole number from 1 to 16.';
     },
     onValid: (text) {
       final empty = text.trim().isEmpty;
-      c.edit(
-        (d) => d.copyWith(
-          draftAmount: int.tryParse(text.trim()),
-          clearDraftAmount: empty,
-        ),
-      );
+      c.edit((d) => d.copyWith(draftAmount: int.tryParse(text.trim()), clearDraftAmount: empty));
     },
     builder: (context, box, problem) => Wrap(
       spacing: 10,
@@ -230,9 +184,7 @@ class KcppsExtrasSection extends StatelessWidget {
           style: keText(
             context,
             size: 12,
-            color: problem != null
-                ? AppColors.alertRedOf(context)
-                : AppColors.slateFaintOf(context),
+            color: problem != null ? AppColors.alertRedOf(context) : AppColors.slateFaintOf(context),
           ),
         ),
       ],
@@ -246,27 +198,14 @@ class KcppsExtrasSection extends StatelessWidget {
       title: 'Extras',
       gap: 10,
       children: [
-        _row(
-          context,
-          'Vision file',
-          c.draft.mmprojPath,
-          (v) => c.edit((d) => d.copyWith(mmprojPath: v)),
-        ),
+        _row(context, 'Vision file', c.draft.mmprojPath, (v) => c.edit((d) => d.copyWith(mmprojPath: v))),
         if (c.draft.mmprojPath.isNotEmpty)
           KeCheck(
             value: c.draft.mmprojOnCpu,
-            label:
-                'Keep the vision file in system memory (more room on the card)',
+            label: 'Keep the vision file in system memory (more room on the card)',
             onChanged: (v) => c.edit((d) => d.copyWith(mmprojOnCpu: v)),
           ),
-        _row(
-          context,
-          'Draft model (guesses ahead to write faster)',
-          c.draft.draftModelPath,
-          c.setDraftModel,
-        ),
-        // Offered for a model whose file has draft heads, or a preset that
-        // already turned them on.
+        _row(context, 'Draft model (guesses ahead to write faster)', c.draft.draftModelPath, c.setDraftModel),
         if ((c.info?.draftHeads ?? 0) > 0 || c.draft.useMtp)
           KeCheck(
             value: c.draft.useMtp,
@@ -275,25 +214,19 @@ class KcppsExtrasSection extends StatelessWidget {
                 'faster)',
             onChanged: (v) => c.edit((d) => d.copyWith(useMtp: v)),
           ),
-        if (c.draft.draftModelPath.isNotEmpty || c.draft.useMtp)
-          _draftAmount(context),
+        if (c.draft.draftModelPath.isNotEmpty || c.draft.useMtp) _draftAmount(context),
         if (kept.isNotEmpty)
           Text(
             'Kept as written: ${kept.length} '
             '${kept.length == 1 ? 'setting' : 'settings'} this app does not '
             'manage (${kept.take(4).join(', ')}${kept.length > 4 ? ', …' : ''}).',
-            style: keText(
-              context,
-              size: 12,
-              color: AppColors.slateFaintOf(context),
-            ),
+            style: keText(context, size: 12, color: AppColors.slateFaintOf(context)),
           ),
       ],
     );
   }
 }
 
-/// The preset in a few plain sentences.
 class KcppsPlainWords extends StatelessWidget {
   const KcppsPlainWords({super.key, required this.text});
 
@@ -303,10 +236,7 @@ class KcppsPlainWords extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-    decoration: BoxDecoration(
-      color: AppColors.sunkenSurfaceOf(context),
-      borderRadius: BorderRadius.circular(12),
-    ),
+    decoration: BoxDecoration(color: AppColors.sunkenSurfaceOf(context), borderRadius: BorderRadius.circular(12)),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -321,11 +251,7 @@ class KcppsPlainWords extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          text,
-          key: const ValueKey('kcpps-plain-words'),
-          style: keText(context, size: 14, height: 1.5),
-        ),
+        Text(text, key: const ValueKey('kcpps-plain-words'), style: keText(context, size: 14, height: 1.5)),
       ],
     ),
   );

@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The character editor's pieces. The page itself is
-// lib/ui/pages/edit_character_page.dart.
-
 export 'edit_character_details_tab.dart';
 export 'edit_character_dialogue_tab.dart';
 export 'edit_character_draft.dart';

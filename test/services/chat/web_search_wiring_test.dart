@@ -21,9 +21,6 @@ void main() {
     expect(s.searchApiKey, isEmpty);
   });
 
-  // The doorbell used to be the only lookup, so this file pinned that no
-  // /search command existed. Named lookups are commands now. The words
-  // after -- are the query. The model does not invent one.
   test('/search and /wiki are advertised named-lookup commands', () {
     final names = ChatCommandHandler.commands.map((c) => c.command);
     expect(names, contains('search'));

@@ -8,15 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// Direct writes of story_clock_before / story_clock_after: index
-// assignment, putIfAbsent or remove, by literal or by a constant bound to
-// the key earlier in the same file. Allowed only inside writeSlotClockPair,
-// persistStoryClockBefore and clock_shift.dart (calendar re-anchor). A
-// mutation on a local declared, on one line, from Map.from / Map.of / a map
-// literal in the same function is a read-only copy, not a persist; an alias
-// of metadata / activeMetadata / a message field still counts. Reads,
-// comments and strings that are not writes are ignored.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/source_ratchet.dart';
@@ -26,9 +17,7 @@ const _writerFns = {'writeSlotClockPair', 'persistStoryClockBefore'};
 const _mutators = {'remove', 'putIfAbsent'};
 
 final _binding = RegExp(r'\b(?:final|var|late|const)\b');
-final _mapCopy = RegExp(
-  r'\s*(?:\{|Map\s*(?:<[^;\n]*?>)?\s*\.\s*(?:from|of)\b)',
-);
+final _mapCopy = RegExp(r'\s*(?:\{|Map\s*(?:<[^;\n]*?>)?\s*\.\s*(?:from|of)\b)');
 final _space = RegExp(r'\s');
 final _ident = RegExp(r'[\w$]');
 
@@ -45,14 +34,10 @@ class _Hit {
   String toString() => '$file:$line $enclosing $op $key';
 }
 
-bool _allowed(_Hit h) =>
-    h.file.endsWith('clock_shift.dart') ||
-    h.enclosing.split('>').any(_writerFns.contains);
+bool _allowed(_Hit h) => h.file.endsWith('clock_shift.dart') || h.enclosing.split('>').any(_writerFns.contains);
 
-List<_Hit> _offenders(List<_Hit> writes) =>
-    writes.where((h) => !_allowed(h)).toList();
+List<_Hit> _offenders(List<_Hit> writes) => writes.where((h) => !_allowed(h)).toList();
 
-/// Direct key writes in [src], read-only copies left out.
 List<_Hit> _scanKeyWrites(DartSource src) {
   final code = src.code;
   int back(int j) {
@@ -79,7 +64,6 @@ List<_Hit> _scanKeyWrites(DartSource src) {
 
   int skipBang(int j) => j >= 0 && code[j] == '!' ? back(j - 1) : j;
 
-  // `recv.name(` / `recv!?.name(`: the receiver of the call at [paren].
   String? callReceiver(int paren) {
     var j = back(paren - 1);
     final name = identEndingAt(j);
@@ -95,15 +79,13 @@ List<_Hit> _scanKeyWrites(DartSource src) {
     return identEndingAt(skipBang(j));
   }
 
-  // `recv[` / `recv![` / `recv?[`: the receiver indexed at [bracket].
   String? indexReceiver(int bracket) {
     var j = skipBang(back(bracket - 1));
     if (j >= 0 && code[j] == '?') j = back(j - 1);
     return identEndingAt(j);
   }
 
-  DartFunction? innermost(int offset) =>
-      src.enclosingFunctions(offset).lastOrNull;
+  DartFunction? innermost(int offset) => src.enclosingFunctions(offset).lastOrNull;
 
   final copies = <DartFunction, Map<String, int>>{};
   for (final m in _binding.allMatches(code)) {
@@ -125,7 +107,6 @@ List<_Hit> _scanKeyWrites(DartSource src) {
   }
 
   final writes = <_Hit>[];
-  // Records a write of [key] at [start, end); false when it is a read.
   bool classify(String key, int start, int end) {
     final before = back(start - 1);
     String? op, receiver;
@@ -138,9 +119,7 @@ List<_Hit> _scanKeyWrites(DartSource src) {
       var k = forward(end);
       if (k < code.length && code[k] == ']') {
         k = forward(k + 1);
-        if (k < code.length &&
-            code[k] == '=' &&
-            (k + 1 >= code.length || code[k + 1] != '=')) {
+        if (k < code.length && code[k] == '=' && (k + 1 >= code.length || code[k + 1] != '=')) {
           (op, receiver) = ('assign', indexReceiver(before));
         }
       }
@@ -148,31 +127,17 @@ List<_Hit> _scanKeyWrites(DartSource src) {
     if (op == null) return false;
     if (!isCopy(receiver, start)) {
       final names = [for (final f in src.enclosingFunctions(start)) f.name];
-      writes.add(
-        _Hit(
-          src.path,
-          src.lineOf(start) + 1,
-          names.isEmpty ? '<top>' : names.join('>'),
-          key,
-          op,
-        ),
-      );
+      writes.add(_Hit(src.path, src.lineOf(start) + 1, names.isEmpty ? '<top>' : names.join('>'), key, op));
     }
     return true;
   }
 
-  // A name bound to a key covers its later uses, up to a rebinding.
-  // Known limit: a key nested in an interpolation
-  // (`final s = 'x ${'story_clock_before'}';`) binds `s` as a key
-  // constant. That can only cause a false red, so it fails safe.
   final constants = <String, List<({String key, int at})>>{};
   for (final lit in src.strings) {
     if (!_keys.contains(lit.body)) continue;
     if (classify(lit.body, lit.start, lit.end)) continue;
     final eq = back(lit.start - 1);
-    final name = eq >= 0 && code[eq] == '='
-        ? identEndingAt(back(eq - 1))
-        : null;
+    final name = eq >= 0 && code[eq] == '=' ? identEndingAt(back(eq - 1)) : null;
     if (name != null) {
       constants.putIfAbsent(name, () => []).add((key: lit.body, at: lit.start));
     }
@@ -188,8 +153,6 @@ List<_Hit> _scanKeyWrites(DartSource src) {
   return writes;
 }
 
-/// After `final` / `var` / `late` / `const` at [from]: the declaration's
-/// `=` on the same line, at bracket depth 0, or null.
 int? _bindingEquals(String code, int from) {
   var angle = 0, paren = 0;
   for (var j = from; j < code.length; j++) {
@@ -201,21 +164,16 @@ int? _bindingEquals(String code, int from) {
     if (c == '>') angle--;
     if (c == '(') paren++;
     if (c == ')') paren--;
-    if (angle == 0 &&
-        paren == 0 &&
-        c == '=' &&
-        (j + 1 >= code.length || code[j + 1] != '=')) {
+    if (angle == 0 && paren == 0 && c == '=' && (j + 1 >= code.length || code[j + 1] != '=')) {
       return j;
     }
   }
   return null;
 }
 
-String? _lastIdent(String head) =>
-    RegExp(r'[A-Za-z_$][\w$]*').allMatches(head).lastOrNull?[0];
+String? _lastIdent(String head) => RegExp(r'[A-Za-z_$][\w$]*').allMatches(head).lastOrNull?[0];
 
-List<_Hit> _scanInline(String src, String file) =>
-    _scanKeyWrites(DartSource(file, src));
+List<_Hit> _scanInline(String src, String file) => _scanKeyWrites(DartSource(file, src));
 
 void main() {
   const random = 'lib/services/chat/random.dart';
@@ -293,8 +251,7 @@ void shiftClockFields() {
     final extras = <String>[
       for (final path in dartFiles('lib'))
         if (!path.endsWith('.g.dart'))
-          for (final h in _offenders(_scanKeyWrites(DartSource.read(path))))
-            '$h',
+          for (final h in _offenders(_scanKeyWrites(DartSource.read(path)))) '$h',
     ];
     expect(
       extras,

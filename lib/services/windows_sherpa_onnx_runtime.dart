@@ -7,7 +7,6 @@ import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:path/path.dart' as p;
 
-// sherpa_onnx 1.13.8 requests this API before constructing native engines.
 const _requiredOrtApi = 28;
 const _loadLibrarySearchDllLoadDir = 0x100;
 const _loadLibrarySearchDefaultDirs = 0x1000;
@@ -20,18 +19,15 @@ final class _OrtApiBase extends Struct {
   external Pointer<NativeFunction<_GetVersionNative>> getVersionString;
 }
 
-/// Reject incompatible process runtimes before Sherpa can dereference GetApi.
-/// A previously loaded DLL takes precedence over the bundled copy on Windows.
 void ensureWindowsSherpaOnnxRuntime(String? sherpaDirectory) {
   if (!Platform.isWindows) {
     return;
   }
   final kernel = DynamicLibrary.open('kernel32.dll');
   final moduleHandle = kernel
-      .lookupFunction<
-        Pointer<Void> Function(Pointer<Utf16>),
-        Pointer<Void> Function(Pointer<Utf16>)
-      >('GetModuleHandleW');
+      .lookupFunction<Pointer<Void> Function(Pointer<Utf16>), Pointer<Void> Function(Pointer<Utf16>)>(
+        'GetModuleHandleW',
+      );
   final loadLibrary = kernel
       .lookupFunction<
         Pointer<Void> Function(Pointer<Utf16>, Pointer<Void>, Uint32),
@@ -53,9 +49,7 @@ void ensureWindowsSherpaOnnxRuntime(String? sherpaDirectory) {
   try {
     void validate(Pointer<Void> handle) {
       final length = moduleFilename(handle, filename, 32768);
-      final actual = length == 0
-          ? 'loaded onnxruntime.dll'
-          : filename.toDartString(length: length);
+      final actual = length == 0 ? 'loaded onnxruntime.dll' : filename.toDartString(length: length);
       final address = getProcAddress(handle, symbol);
       if (address == nullptr) {
         throw StateError(
@@ -73,15 +67,11 @@ void ensureWindowsSherpaOnnxRuntime(String? sherpaDirectory) {
           '$_requiredOrtApi, but $actual has no usable API base.',
         );
       }
-      final api = base.ref.getApi.asFunction<Pointer<Void> Function(int)>()(
-        _requiredOrtApi,
-      );
+      final api = base.ref.getApi.asFunction<Pointer<Void> Function(int)>()(_requiredOrtApi);
       if (api == nullptr) {
         final version = base.ref.getVersionString == nullptr
             ? 'unknown'
-            : base.ref.getVersionString
-                  .asFunction<Pointer<Utf8> Function()>()()
-                  .toDartString();
+            : base.ref.getVersionString.asFunction<Pointer<Utf8> Function()>()().toDartString();
         throw StateError(
           'Windows Sherpa requires ONNX Runtime API '
           '$_requiredOrtApi, but $actual (version $version) is incompatible. '
@@ -112,12 +102,7 @@ void ensureWindowsSherpaOnnxRuntime(String? sherpaDirectory) {
     final path = runtime.path.toNativeUtf16();
     Pointer<Void> selected;
     try {
-      // Search this DLL's directory and Windows default directories only.
-      selected = loadLibrary(
-        path,
-        nullptr,
-        _loadLibrarySearchDllLoadDir | _loadLibrarySearchDefaultDirs,
-      );
+      selected = loadLibrary(path, nullptr, _loadLibrarySearchDllLoadDir | _loadLibrarySearchDefaultDirs);
     } finally {
       calloc.free(path);
     }
@@ -127,19 +112,14 @@ void ensureWindowsSherpaOnnxRuntime(String? sherpaDirectory) {
         'Install the matching ONNX Runtime and its required dependencies.',
       );
     }
-    // Another isolate may have loaded the basename while we were preloading.
-    // Validate the process-selected module as well as the absolute-path handle.
     loaded = moduleHandle(basename);
     if (loaded == nullptr) {
-      throw StateError(
-        'Windows Sherpa could not locate loaded onnxruntime.dll.',
-      );
+      throw StateError('Windows Sherpa could not locate loaded onnxruntime.dll.');
     }
     validate(loaded);
     if (selected != loaded) {
       validate(selected);
     }
-    // Keep the module loaded for Sherpa and other in-process ONNX consumers.
   } finally {
     calloc.free(filename);
     calloc.free(symbol);

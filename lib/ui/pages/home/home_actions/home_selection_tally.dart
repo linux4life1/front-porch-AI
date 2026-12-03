@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/home/library_selection.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// The selection counted the way the grid counts it: picks that still
-/// exist, and how many of them the current search or folder hides.
 SelectionTally tallyHomeSelection(
   BuildContext context,
   LibrarySelection selection, {

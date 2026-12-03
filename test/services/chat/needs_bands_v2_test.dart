@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Needs v2 bands: nothing above 55; mild 41-55, moderate 26-40, strong
-// 11-25, crisis 1-10, empty 0. Every need injects from mild, three per
-// turn, worst first. The wording stays pronoun-free and five lines deep.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
@@ -38,9 +34,7 @@ NeedsSimulation _sim({bool enjoysLow = false}) => NeedsSimulation(
   getNeedsSimEnabled: () => true,
 );
 
-Map<String, int> _all(int v) => {
-  for (final k in NeedsSimulation.needKeys) k: v,
-};
+Map<String, int> _all(int v) => {for (final k in NeedsSimulation.needKeys) k: v};
 
 void main() {
   test('the bands are 0 / 10 / 25 / 40 / 55 and the colours follow them', () {
@@ -74,13 +68,7 @@ void main() {
 
   test('three speak per turn, worst first', () {
     final sim = _sim();
-    final picked = sim.getLowNeedsForInjection({
-      ..._all(90),
-      'hunger': 50,
-      'bladder': 20,
-      'energy': 35,
-      'fun': 45,
-    });
+    final picked = sim.getLowNeedsForInjection({..._all(90), 'hunger': 50, 'bladder': 20, 'energy': 35, 'fun': 45});
     expect(picked.map((e) => e.key), ['bladder', 'energy', 'fun']);
   });
 
@@ -94,22 +82,12 @@ void main() {
       }
       expect(
         lines[4],
-        contains(
-          RegExp(
-            r'nothing pressing|nothing more|not bothered|nothing that changes|easily ignored',
-          ),
-        ),
+        contains(RegExp(r'nothing pressing|nothing more|not bothered|nothing that changes|easily ignored')),
       );
     }
     expect(NeedsSimulation.hygieneSteppedTextWhenEnjoysLow, hasLength(5));
-    expect(
-      NeedsSimulation.needSteppedText['bladder']![3],
-      contains('a bathroom'),
-    );
-    expect(
-      NeedsSimulation.needSteppedText['bladder']![1],
-      contains('a bathroom'),
-    );
+    expect(NeedsSimulation.needSteppedText['bladder']![3], contains('a bathroom'));
+    expect(NeedsSimulation.needSteppedText['bladder']![1], contains('a bathroom'));
   });
 
   test('enjoys-low hygiene walks the same bands from the other end', () {
@@ -124,11 +102,7 @@ void main() {
   test('the carried fraction rides the snapshot', () {
     final sim = _sim();
     sim.initializeFresh();
-    sim.applyTimeWear(
-      points: const {'hunger': 2},
-      carry: const {'hunger': 0.4},
-      offScreen: false,
-    );
+    sim.applyTimeWear(points: const {'hunger': 2}, carry: const {'hunger': 0.4}, offScreen: false);
     expect(sim.vector['hunger'], 73);
     expect(sim.wearCarry['hunger'], 0.4);
     sim.restoreFromSnapshot({

@@ -22,14 +22,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Fetches [apiUrl]'s model list behind a loading spinner and lets the user
-/// pick one; returns the chosen id, or null when cancelled or nothing could
-/// be listed (the reason goes to a snackbar). [currentModel] is marked.
-///
-/// Uses the override-form fetch so the live service config is never mutated
-/// by a mere list browse (the old configure()-then-fetch pattern silently
-/// re-routed active chat traffic AND carried the previous backend's model
-/// name into the new provider).
 Future<String?> pickRemoteModel(
   BuildContext context, {
   required String apiUrl,
@@ -38,7 +30,6 @@ Future<String?> pickRemoteModel(
 }) async {
   final openRouter = Provider.of<OpenRouterService>(context, listen: false);
 
-  // Show loading dialog
   if (!context.mounted) return null;
   showDialog(
     context: context,
@@ -48,16 +39,11 @@ Future<String?> pickRemoteModel(
 
   List<RemoteModelInfo> models;
   try {
-    models = await openRouter.fetchAvailableModels(
-      apiUrl: apiUrl,
-      apiKey: apiKey,
-    );
+    models = await openRouter.fetchAvailableModels(apiUrl: apiUrl, apiKey: apiKey);
   } catch (e) {
     if (context.mounted) {
       Navigator.pop(context); // dismiss loading
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to fetch models: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to fetch models: $e')));
     }
     return null;
   }
@@ -66,36 +52,26 @@ Future<String?> pickRemoteModel(
   Navigator.pop(context); // dismiss loading
 
   if (models.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('No models available. Check your API URL and key.'),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('No models available. Check your API URL and key.')));
     return null;
   }
 
-  // Show the model picker dialog
   return showDialog<String>(
     context: context,
-    builder: (_) =>
-        RemoteModelPickerDialog(models: models, currentModel: currentModel),
+    builder: (_) => RemoteModelPickerDialog(models: models, currentModel: currentModel),
   );
 }
 
-/// The searchable remote-model list. Pops with the chosen model id.
 class RemoteModelPickerDialog extends StatefulWidget {
-  const RemoteModelPickerDialog({
-    super.key,
-    required this.models,
-    required this.currentModel,
-  });
+  const RemoteModelPickerDialog({super.key, required this.models, required this.currentModel});
 
   final List<RemoteModelInfo> models;
   final String currentModel;
 
   @override
-  State<RemoteModelPickerDialog> createState() =>
-      _RemoteModelPickerDialogState();
+  State<RemoteModelPickerDialog> createState() => _RemoteModelPickerDialogState();
 }
 
 class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
@@ -105,11 +81,7 @@ class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
   Widget build(BuildContext context) {
     final filtered = searchQuery.isEmpty
         ? widget.models
-        : widget.models
-              .where(
-                (m) => m.id.toLowerCase().contains(searchQuery.toLowerCase()),
-              )
-              .toList();
+        : widget.models.where((m) => m.id.toLowerCase().contains(searchQuery.toLowerCase())).toList();
 
     return AlertDialog(
       backgroundColor: AppColors.cardOf(context),
@@ -119,37 +91,20 @@ class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
         children: [
           Text(
             'Select Model',
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 16, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           TextField(
             autofocus: true,
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 13,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13),
             decoration: InputDecoration(
               hintText: 'Search models...',
               hintStyle: TextStyle(color: AppColors.textTertiary(context)),
-              prefixIcon: Icon(
-                Icons.search,
-                color: AppColors.iconSecondary(context),
-                size: 18,
-              ),
+              prefixIcon: Icon(Icons.search, color: AppColors.iconSecondary(context), size: 18),
               filled: true,
               fillColor: AppColors.surfaceContainerOf(context),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               isDense: true,
             ),
             onChanged: (val) => setState(() => searchQuery = val),
@@ -161,10 +116,7 @@ class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
         height: 400,
         child: filtered.isEmpty
             ? Center(
-                child: Text(
-                  'No models match "$searchQuery"',
-                  style: TextStyle(color: AppColors.textTertiary(context)),
-                ),
+                child: Text('No models match "$searchQuery"', style: TextStyle(color: AppColors.textTertiary(context))),
               )
             : ListView.builder(
                 itemCount: filtered.length,
@@ -173,23 +125,14 @@ class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
                   final isSelected = model.id == widget.currentModel;
                   return ListTile(
                     dense: true,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     title: Text(
                       model.id,
                       style: TextStyle(
-                        color: isSelected
-                            ? AppColors.formAccentOf(context)
-                            : AppColors.textPrimary(context),
+                        color: isSelected ? AppColors.formAccentOf(context) : AppColors.textPrimary(context),
                         fontSize: 13,
-                        fontWeight: isSelected
-                            ? FontWeight.bold
-                            : FontWeight.normal,
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -198,10 +141,7 @@ class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
                         if (model.isFree)
                           Container(
                             margin: const EdgeInsets.only(right: 6),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                             decoration: BoxDecoration(
                               // theme-keep: pricing legend hue (FREE badge), not chrome
                               color: Colors.green.withValues(alpha: 0.2),
@@ -219,21 +159,14 @@ class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
                         Flexible(
                           child: Text(
                             model.pricingLabel,
-                            style: TextStyle(
-                              color: AppColors.textTertiary(context),
-                              fontSize: 11,
-                            ),
+                            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
                     trailing: isSelected
-                        ? Icon(
-                            Icons.check_circle,
-                            color: AppColors.formAccentOf(context),
-                            size: 18,
-                          )
+                        ? Icon(Icons.check_circle, color: AppColors.formAccentOf(context), size: 18)
                         : null,
                     onTap: () => Navigator.pop(ctx, model.id),
                   );
@@ -243,10 +176,7 @@ class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
       ],
     );

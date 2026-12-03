@@ -25,12 +25,8 @@ import 'package:front_porch_ai/ui/dialogs/tts_settings_dialog.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/settings/tabs/voice_media_tab/voice_media_tab.dart';
 
-export 'package:front_porch_ai/ui/settings/tabs/voice_media_tab/voice_media_tab.dart'
-    show CallSystemPromptField;
+export 'package:front_porch_ai/ui/settings/tabs/voice_media_tab/voice_media_tab.dart' show CallSystemPromptField;
 
-/// Settings → Voice & Media. Shared drag state for the Voice Buffer slider
-/// (dragCallBuffer) and the remote model list are owned by the settings page
-/// and passed in. AppColors only for colors/surfaces/text/icons.
 class VoiceMediaTab extends StatelessWidget {
   const VoiceMediaTab({
     super.key,
@@ -41,13 +37,11 @@ class VoiceMediaTab extends StatelessWidget {
 
   final double? dragCallBuffer;
   final void Function(double?) onDragCallBufferChanged;
-  final List<RemoteModelInfo>
-  availableModels; // typed for shared state from shell (smallest fix for loose/edge)
+  final List<RemoteModelInfo> availableModels; // typed for shared state from shell (smallest fix for loose/edge)
 
   @override
   Widget build(BuildContext context) {
     final storageService = Provider.of<StorageService>(context);
-    // Subscribed so the tab rebuilds when the model manager notifies.
     Provider.of<ModelManager>(context);
     final llmProvider = Provider.of<LLMProvider>(context);
 
@@ -65,15 +59,12 @@ class VoiceMediaTab extends StatelessWidget {
             onDragCallBufferChanged: onDragCallBufferChanged,
           ),
 
-          // Self-hiding: renders nothing (header included) until the offline
-          // vision helper is installed — the feature is offered only in chat.
           const PhotoUnderstandingCard(),
 
           const VoiceMediaExpressionSection(),
 
           const SizedBox(height: 24),
           const ImageGenEnableSection(),
-          // Appears only while old-engine model files still sit on disk.
           const LegacyCleanupCard(),
         ],
       ),
@@ -81,8 +72,6 @@ class VoiceMediaTab extends StatelessWidget {
   }
 }
 
-/// Text-to-Speech section: engine name, enabled + active-voice subtitle, and
-/// the Configure button that opens [TtsSettingsDialog].
 class _TtsSection extends StatelessWidget {
   const _TtsSection(this.storageService);
 
@@ -110,17 +99,10 @@ class _TtsSection extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.cardOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
           child: Row(
             children: [
-              Icon(
-                Icons.volume_up,
-                color: AppColors.porchAmberOf(context),
-                size: 20,
-              ),
+              Icon(Icons.volume_up, color: AppColors.porchAmberOf(context), size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -133,49 +115,29 @@ class _TtsSection extends StatelessWidget {
                     Text(
                       storageService.ttsSettings.ttsEnabled
                           ? () {
-                              final voiceKey =
-                                  storageService.ttsSettings.ttsVoiceModel;
+                              final voiceKey = storageService.ttsSettings.ttsVoiceModel;
                               if (voiceKey.isEmpty) {
                                 return 'Enabled — Voice: Not set';
                               }
-                              final ttsService = Provider.of<TtsService>(
-                                context,
-                                listen: false,
-                              );
-                              final match = ttsService.activeVoices.where(
-                                (v) => v.id == voiceKey,
-                              );
-                              final displayName = match.isNotEmpty
-                                  ? match.first.name
-                                  : voiceKey;
+                              final ttsService = Provider.of<TtsService>(context, listen: false);
+                              final match = ttsService.activeVoices.where((v) => v.id == voiceKey);
+                              final displayName = match.isNotEmpty ? match.first.name : voiceKey;
                               return 'Enabled — Voice: $displayName';
                             }()
                           : 'Disabled',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                     ),
                   ],
                 ),
               ),
               ElevatedButton.icon(
-                onPressed: () => showDialog(
-                  context: context,
-                  builder: (_) => TtsSettingsDialog(),
-                ),
+                onPressed: () => showDialog(context: context, builder: (_) => TtsSettingsDialog()),
                 icon: const Icon(Icons.settings, size: 16),
                 label: const Text('Configure'),
                 style: ElevatedButton.styleFrom(
-                  // Warm-porch: was AppColors.userBubble (cool-blue chrome
-                  // misuse of a chat-bubble constant); onAccentOf keeps
-                  // the ink readable on the amber fill.
                   backgroundColor: AppColors.formAccentOf(context),
                   foregroundColor: AppColors.onAccentOf(context),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
               ),
             ],

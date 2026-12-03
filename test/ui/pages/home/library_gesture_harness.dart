@@ -18,12 +18,10 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/home/library_selection.dart';
 import 'package:front_porch_ai/utils/utils.dart';
-import 'package:front_porch_ai/ui/widgets/widgets.dart'
-    show CharacterCardGrid, FolderDialogAction, SearchScope;
+import 'package:front_porch_ai/ui/widgets/widgets.dart' show CharacterCardGrid, FolderDialogAction, SearchScope;
 
 import '../../../golden/support/fakes.dart';
 
-/// One moveMany request, as FolderService received it.
 typedef MoveCall = ({String? folderId, Set<String> files, Set<String> groups});
 
 class SpyFolderService extends FolderService {
@@ -42,11 +40,7 @@ class SpyFolderService extends FolderService {
       files: {for (final p in characterPaths) p.split('/').last},
       groups: groupIds.toSet(),
     ));
-    return super.moveMany(
-      folderId: folderId,
-      characterPaths: characterPaths,
-      groupIds: groupIds,
-    );
+    return super.moveMany(folderId: folderId, characterPaths: characterPaths, groupIds: groupIds);
   }
 }
 
@@ -59,8 +53,6 @@ class GestureGroups extends FakeGroupChatRepository {
   Future<List<File>> getMemberAvatarFiles(String groupId) async => const [];
 }
 
-/// A library with characters [names] (image `/library/<name>.png`) and the
-/// group chats [groups], all in the database.
 class GestureLibrary {
   GestureLibrary._(this.db, this.folders, this.cards, this.groups);
 
@@ -71,22 +63,13 @@ class GestureLibrary {
   final selection = LibrarySelection();
   final opened = <String>[];
 
-  /// What each drop returned: how many moved, or null for "nothing dropped".
   final drops = <int?>[];
 
-  static Future<GestureLibrary> create(
-    List<String> names, {
-    List<GroupChat> groups = const [],
-  }) async {
+  static Future<GestureLibrary> create(List<String> names, {List<GroupChat> groups = const []}) async {
     final db = AppDatabase.forTesting(sameIsolate: true);
-    final cards = [
-      for (final n in names)
-        CharacterCard(name: n, imagePath: '/library/$n.png'),
-    ];
+    final cards = [for (final n in names) CharacterCard(name: n, imagePath: '/library/$n.png')];
     for (final c in cards) {
-      await db.insertCharacterReturningId(
-        CharactersCompanion(name: Value(c.name), imagePath: Value(c.imagePath)),
-      );
+      await db.insertCharacterReturningId(CharactersCompanion(name: Value(c.name), imagePath: Value(c.imagePath)));
     }
     for (final g in groups) {
       await db.insertGroup(GroupsCompanion.insert(id: g.id, name: g.name));
@@ -104,11 +87,7 @@ class GestureLibrary {
 
   CharacterCard card(String name) => cards.firstWhere((c) => c.name == name);
 
-  Future<void> pump(
-    WidgetTester tester, {
-    String? folderId,
-    Size size = const Size(1400, 900),
-  }) async {
+  Future<void> pump(WidgetTester tester, {String? folderId, Size size = const Size(1400, 900)}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -149,16 +128,14 @@ class GestureLibrary {
                 modeToggle: const SizedBox.shrink(),
                 onTapCharacter: (c) async => opened.add(c.name),
                 onTapGroup: (g) async => opened.add(g.name),
-                onToggleSelect: (c) =>
-                    sel.toggle(c.stableGroupId, group: false),
+                onToggleSelect: (c) => sel.toggle(c.stableGroupId, group: false),
                 onToggleSelectGroup: (g) => sel.toggle(g.id, group: true),
                 onToggleSelectMode: sel.toggleSelectMode,
                 onToggleOrganizeMode: sel.toggleOrganizeMode,
                 onContextMenuAction: (_, _) {},
                 onImport: (_) {},
                 onAcceptFolderDrop: (item, f) => drop(item, f.id),
-                onFolderDialogAction:
-                    (FolderDialogAction _, {folder, parentId}) {},
+                onFolderDialogAction: (FolderDialogAction _, {folder, parentId}) {},
                 onFolderTap: (_) {},
                 onFolderNavigateBack: () {},
                 onFolderJump: (_) {},
@@ -186,6 +163,4 @@ class GestureLibrary {
   }
 }
 
-/// The centre of the grid card showing [name].
-Offset centerOf(WidgetTester tester, String name) =>
-    tester.getCenter(find.text(name).first);
+Offset centerOf(WidgetTester tester, String name) => tester.getCenter(find.text(name).first);

@@ -21,11 +21,9 @@ import 'package:front_porch_ai/ui/dialogs/image_gen_settings_dialog.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_desk.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_desk_knobs.dart';
 
-/// A reachable Automatic1111: two checkpoints, two LoRAs. Nothing is dialled.
 class _ReachableA1111 extends ImageGenService {
   _ReachableA1111(super.storage, {this.up = true});
 
-  /// Whether the server answers.
   final bool up;
   final List<String> asked = [];
 
@@ -36,10 +34,7 @@ class _ReachableA1111 extends ImageGenService {
   }
 
   @override
-  Future<List<String>> fetchA1111Models(String baseUrl) async => const [
-    'portrait.safetensors',
-    'scene.safetensors',
-  ];
+  Future<List<String>> fetchA1111Models(String baseUrl) async => const ['portrait.safetensors', 'scene.safetensors'];
 
   @override
   Future<List<LoraOption>> fetchA1111Loras(String baseUrl) async => const [
@@ -48,14 +43,10 @@ class _ReachableA1111 extends ImageGenService {
   ];
 
   @override
-  Future<List<String>> fetchA1111Samplers(String baseUrl) async => const [
-    'Euler a',
-  ];
+  Future<List<String>> fetchA1111Samplers(String baseUrl) async => const ['Euler a'];
 
   @override
-  Future<List<String>> fetchA1111Schedulers(String baseUrl) async => const [
-    'Automatic',
-  ];
+  Future<List<String>> fetchA1111Schedulers(String baseUrl) async => const ['Automatic'];
 }
 
 void main() {
@@ -67,11 +58,7 @@ void main() {
     storage = StorageService.sandbox(dir.path);
   });
 
-  Future<void> pump(
-    WidgetTester tester,
-    Widget body, {
-    ImageGenService? service,
-  }) async {
+  Future<void> pump(WidgetTester tester, Widget body, {ImageGenService? service}) async {
     await tester.binding.setSurfaceSize(const Size(1200, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -79,9 +66,7 @@ void main() {
         home: MultiProvider(
           providers: [
             ChangeNotifierProvider<StorageService>.value(value: storage),
-            ChangeNotifierProvider<ImageGenService>.value(
-              value: service ?? ImageGenService(storage),
-            ),
+            ChangeNotifierProvider<ImageGenService>.value(value: service ?? ImageGenService(storage)),
           ],
           child: Scaffold(body: SingleChildScrollView(child: body)),
         ),
@@ -125,21 +110,11 @@ void main() {
       await tester.tap(find.text('Check'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Reachable · 0 diffusion files · 2 LoRAs'),
-        findsOneWidget,
-      );
-      expect(
-        service.asked,
-        contains(
-          startsWith('connect ${storage.imageGenSettings.localImageGenUrl}'),
-        ),
-      );
+      expect(find.text('Reachable · 0 diffusion files · 2 LoRAs'), findsOneWidget);
+      expect(service.asked, contains(startsWith('connect ${storage.imageGenSettings.localImageGenUrl}')));
     });
 
-    testWidgets('lists its LoRAs and a picked one is saved in the slot', (
-      tester,
-    ) async {
+    testWidgets('lists its LoRAs and a picked one is saved in the slot', (tester) async {
       await pump(tester, const StudioDesk(), service: _ReachableA1111(storage));
       await tester.tap(find.text('Check'));
       await tester.pumpAndSettle();
@@ -152,20 +127,11 @@ void main() {
       await tester.tap(find.text('lora1.safetensors').first);
       await tester.pumpAndSettle();
 
-      expect(
-        storage.imageGenSettings.imageGenLoraSlots.first.file,
-        'lora1.safetensors',
-      );
+      expect(storage.imageGenSettings.imageGenLoraSlots.first.file, 'lora1.safetensors');
     });
 
-    testWidgets('a server that does not answer is shown as not running', (
-      tester,
-    ) async {
-      await pump(
-        tester,
-        const StudioDesk(),
-        service: _ReachableA1111(storage, up: false),
-      );
+    testWidgets('a server that does not answer is shown as not running', (tester) async {
+      await pump(tester, const StudioDesk(), service: _ReachableA1111(storage, up: false));
       await tester.tap(find.text('Check'));
       await tester.pumpAndSettle();
       expect(find.text('Not running'), findsOneWidget);
@@ -174,13 +140,10 @@ void main() {
   });
 
   group('ComfyUI', () {
-    testWidgets('shows its address, and the address can be changed', (
-      tester,
-    ) async {
+    testWidgets('shows its address, and the address can be changed', (tester) async {
       await storage.imageGenSettings.setImageGenBackend('comfyui');
       await pump(tester, const StudioDesk());
 
-      // The address is a visible field now, not a tap that opens a dialog.
       final address = find.widgetWithText(TextField, 'ComfyUI address');
       expect(find.text(storage.imageGenSettings.comfyUiUrl), findsOneWidget);
       await tester.enterText(address, 'http://10.0.0.5:8188');
@@ -207,31 +170,21 @@ void main() {
   });
 
   group('a remote host', () {
-    testWidgets('with no key says there is none and nothing is free', (
-      tester,
-    ) async {
+    testWidgets('with no key says there is none and nothing is free', (tester) async {
       await storage.imageGenSettings.setImageGenBackend('remote');
       await pump(tester, const StudioDesk());
 
-      expect(
-        find.text('Paste your OpenRouter key to use it here'),
-        findsOneWidget,
-      );
+      expect(find.text('Paste your OpenRouter key to use it here'), findsOneWidget);
       expect(find.textContaining('Reachable'), findsNothing);
     });
 
     testWidgets('with a key names the account it bills', (tester) async {
-      await storage.backendSettings.setRemoteApiUrl(
-        'https://nano-gpt.com/api/v1',
-      );
+      await storage.backendSettings.setRemoteApiUrl('https://nano-gpt.com/api/v1');
       await storage.backendSettings.setRemoteApiKey('nk-test');
       await storage.imageGenSettings.setImageGenBackend('remote');
       await pump(tester, const StudioDesk());
 
-      expect(
-        find.text('Bills your Nano-GPT account per image.'),
-        findsOneWidget,
-      );
+      expect(find.text('Bills your Nano-GPT account per image.'), findsOneWidget);
       expect(find.textContaining('Paste your Nano-GPT key'), findsNothing);
     });
   });
@@ -242,16 +195,11 @@ void main() {
       await pump(tester, const ImageGenSettingsDialog());
 
       expect(find.byType(StudioDesk), findsOneWidget);
-      expect(
-        tester.widget<StudioDesk>(find.byType(StudioDesk)).showGenerate,
-        isFalse,
-      );
+      expect(tester.widget<StudioDesk>(find.byType(StudioDesk)).showGenerate, isFalse);
       expect(find.text('Generate'), findsNothing);
     });
 
-    testWidgets('has one Style and one Prompt format, and they save', (
-      tester,
-    ) async {
+    testWidgets('has one Style and one Prompt format, and they save', (tester) async {
       final s = storage.imageGenSettings;
       final host = kImageStudioRemoteHosts.first.url;
       await s.setImageGenBackend('remote');
@@ -299,9 +247,7 @@ void main() {
       expect(find.text(hint), findsNothing);
     });
 
-    testWidgets('are not in Edit mode, which says where they are', (
-      tester,
-    ) async {
+    testWidgets('are not in Edit mode, which says where they are', (tester) async {
       await knobs(tester, edit: true);
       expect(find.text('Style'), findsNothing);
       expect(find.text(hint), findsOneWidget);

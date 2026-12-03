@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Soft group members (Approach A′): tier is preserved on the roster,
-// feelings count full members only, and promote is the only clear path.
-// Proven red: restore the toCharacterCard lite strip, or count soft in
-// shouldTrackInterCharacterAmong, and these fail.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -30,22 +25,10 @@ void main() {
     });
 
     test('feelings ≤4 gate ignores soft count', () {
-      final fourFullPlusSoft = [
-        _card('A'),
-        _card('B'),
-        _card('C'),
-        _card('D'),
-        _card('Guest', lite: true),
-      ];
+      final fourFullPlusSoft = [_card('A'), _card('B'), _card('C'), _card('D'), _card('Guest', lite: true)];
       expect(shouldTrackInterCharacterAmong(fourFullPlusSoft), isTrue);
-      expect(
-        shouldTrackInterCharacterAmong([...fourFullPlusSoft, _card('E')]),
-        isFalse,
-      );
-      expect(
-        shouldTrackInterCharacterAmong([_card('A'), _card('G', lite: true)]),
-        isFalse,
-      );
+      expect(shouldTrackInterCharacterAmong([...fourFullPlusSoft, _card('E')]), isFalse);
+      expect(shouldTrackInterCharacterAmong([_card('A'), _card('G', lite: true)]), isFalse);
     });
 
     test('cloneFrontPorchTier can set and clear lite', () {
@@ -70,10 +53,7 @@ void main() {
 
     test('presentSceneNames unions members and guests', () {
       expect(
-        presentSceneNames(
-          members: [_card('Aria'), _card('Mara', lite: true)],
-          guests: [_card('Pax', lite: true)],
-        ),
+        presentSceneNames(members: [_card('Aria'), _card('Mara', lite: true)], guests: [_card('Pax', lite: true)]),
         {'aria', 'mara', 'pax'},
       );
     });

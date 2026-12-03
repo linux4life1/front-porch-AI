@@ -16,15 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The 1:1 twin of the cast chip's Next pill. A 1:1 with Scene Guests has
-// two possible answers to every line, and until now the only way to pick
-// was typing `@name` — the pill must make that promise by tap. The hold
-// routes the next send through the SAME parity-safe guest path an address
-// takes: an explicit @someone-else wins and spends it (one next speaker,
-// the group's hand-pick rule); an explicit host address lets it wait
-// unspent (host wins absolutely); a guest who leaves takes their promise
-// with them.
-
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -39,13 +30,14 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 Future<void> _drain() async {
@@ -63,8 +55,7 @@ void main() {
   late FakeBackendServer backend;
   late CharacterRepository repo;
 
-  CharacterCard card(String name) =>
-      repo.characters.firstWhere((c) => c.name == name);
+  CharacterCard card(String name) => repo.characters.firstWhere((c) => c.name == name);
   CharacterCard riley() => chat.cast.firstWhere((p) => p.name == 'Riley').card;
 
   setUp(() async {
@@ -76,29 +67,16 @@ void main() {
       'pockets_enabled': false,
       'journal_enabled': false,
     });
-    backend = await FakeBackendServer.start(
-      replyPieces: const ['The lamp flickers.'],
-    );
+    backend = await FakeBackendServer.start(replyPieces: const ['The lamp flickers.']);
     db = AppDatabase.forTesting();
     final storage = StorageService();
     repo = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     await storage.initialized;
-    await repo.addCharacter(
-      CharacterCard(name: 'Flora', firstMessage: 'Evening.', imagePath: 'f.png'),
-    );
+    await repo.addCharacter(CharacterCard(name: 'Flora', firstMessage: 'Evening.', imagePath: 'f.png'));
     await repo.addCharacter(
       CharacterCard(
         name: 'Riley',
@@ -143,8 +121,7 @@ void main() {
     expect(chat.messages.last.sender, 'Flora', reason: 'host is the default');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test('queueing the host releases the hold — they answer by default',
-      () async {
+  test('queueing the host releases the hold — they answer by default', () async {
     chat.queueSpeaker(riley());
     expect(chat.queuedSpeaker?.name, 'Riley');
 
@@ -156,8 +133,7 @@ void main() {
     expect(chat.messages.last.sender, 'Flora');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test('cancel clears the hold; the line goes to the host as if never queued',
-      () async {
+  test('cancel clears the hold; the line goes to the host as if never queued', () async {
     chat.queueSpeaker(riley());
     chat.clearQueuedSpeaker();
     expect(chat.queuedSpeaker, isNull);
@@ -167,8 +143,7 @@ void main() {
     expect(chat.messages.last.sender, 'Flora');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test('an explicit @someone-else wins the line and spends the hold',
-      () async {
+  test('an explicit @someone-else wins the line and spends the hold', () async {
     chat.queueSpeaker(riley());
     expect(chat.queuedSpeaker?.name, 'Riley');
 
@@ -178,7 +153,8 @@ void main() {
     expect(
       chat.queuedSpeaker,
       isNull,
-      reason: 'one next speaker: the beaten hold does not queue a surprise '
+      reason:
+          'one next speaker: the beaten hold does not queue a surprise '
           'guest onto the line after',
     );
 
@@ -193,11 +169,7 @@ void main() {
     await chat.sendMessage('@Flora, first word is yours.');
     await _drain();
     expect(chat.messages.last.sender, 'Flora', reason: 'host wins absolutely');
-    expect(
-      chat.queuedSpeaker?.name,
-      'Riley',
-      reason: 'the address took THIS line; the pill promised the next one',
-    );
+    expect(chat.queuedSpeaker?.name, 'Riley', reason: 'the address took THIS line; the pill promised the next one');
 
     await chat.sendMessage('Now you, Riley-adjacent evening talk.');
     await _drain();
@@ -211,11 +183,7 @@ void main() {
     await chat.sendMessage('/exit Riley');
     await _drain();
 
-    expect(
-      chat.cast.where((p) => p.name == 'Riley'),
-      isEmpty,
-      reason: 'the exit happened',
-    );
+    expect(chat.cast.where((p) => p.name == 'Riley'), isEmpty, reason: 'the exit happened');
     expect(chat.queuedSpeaker, isNull, reason: 'the promise left with them');
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

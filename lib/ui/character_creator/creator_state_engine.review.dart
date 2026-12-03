@@ -23,20 +23,12 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_profile.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 
-/// The Review step's two rewrites (#530): the example dialogue and the
-/// lorebook, each steered by its own line of direction. Each runs on its
-/// own service and lands only if it is still the live run; Stop keeps the
-/// text the card had. An entry edited by hand survives a lorebook rewrite
-/// (the engine's `isHandEdited`), and keeps its Review checkbox.
 class CreatorReviewRewriter {
   final CreatorState state;
 
   CreatorReviewRewriter(this.state);
 
-  /// New example dialogue into the Example Dialogue box when it is done.
-  Future<void> regenerateExampleDialogue({
-    required LLMProvider llmProvider,
-  }) async {
+  Future<void> regenerateExampleDialogue({required LLMProvider llmProvider}) async {
     const kind = ReviewRewrite.dialogue;
     final r = state.review;
     final gen = _start(llmProvider, kind);
@@ -65,8 +57,6 @@ class CreatorReviewRewriter {
     state.notify();
   }
 
-  /// A new lorebook in place of the generated entries; entries edited by
-  /// hand stay where they are, checked or not as they were.
   Future<void> rewriteLorebook({required LLMProvider llmProvider}) async {
     const kind = ReviewRewrite.lorebook;
     final r = state.review;
@@ -96,26 +86,19 @@ class CreatorReviewRewriter {
       final flags = state.lorebookEntryEnabled;
       final old = before?.entries ?? const <LorebookEntry>[];
       state.lorebookEntryEnabled = {
-        for (var i = 0; i < book.entries.length; i++)
-          i: _flagOf(book.entries[i], old, flags),
+        for (var i = 0; i < book.entries.length; i++) i: _flagOf(book.entries[i], old, flags),
       };
       card.lorebook = book;
     }
     state.notify();
   }
 
-  /// Stop [kind]'s rewrite; its card keeps what it had.
   void stop(ReviewRewrite kind) {
     state.review.stop(kind);
     state.notify();
   }
 
-  /// A kept entry keeps its checkbox; a new one starts checked.
-  bool _flagOf(
-    LorebookEntry entry,
-    List<LorebookEntry> old,
-    Map<int, bool> flags,
-  ) {
+  bool _flagOf(LorebookEntry entry, List<LorebookEntry> old, Map<int, bool> flags) {
     final i = old.indexWhere((e) => identical(e, entry));
     return i < 0 ? true : (flags[i] ?? true);
   }
@@ -141,8 +124,6 @@ class CreatorReviewRewriter {
     return gen;
   }
 
-  /// The card as the wizard holds it now; the lorebook is the card's own
-  /// (its entries carry the fingerprints that say which were hand-edited).
   CharacterCard _cardNow() {
     final base = state.generatedCard!;
     return CharacterCard(
@@ -152,9 +133,7 @@ class CreatorReviewRewriter {
       scenario: state.scenarioController.text,
       firstMessage: state.firstMessageController.text,
       mesExample: state.exampleDialogueController.text,
-      alternateGreetings: [
-        for (final c in state.altGreetingControllers) c.text,
-      ],
+      alternateGreetings: [for (final c in state.altGreetingControllers) c.text],
       lorebook: base.lorebook,
       rawExtensions: base.rawExtensions,
     );

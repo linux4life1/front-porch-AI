@@ -4,8 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 
-/// Backend selector pill (lifted from original _backendChip, made public per plan).
-/// Uses AppColors exclusively.
 class BackendChip extends StatelessWidget {
   final String label;
   final IconData icon;
@@ -22,13 +20,9 @@ class BackendChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isSelected
-        ? CreatorPalette.of(context).raise
-        : CreatorPalette.of(context).card;
+    final bg = isSelected ? CreatorPalette.of(context).raise : CreatorPalette.of(context).card;
     final fg = CreatorPalette.of(context).ink;
-    final border = isSelected
-        ? CreatorPalette.of(context).amber
-        : CreatorPalette.of(context).line;
+    final border = isSelected ? CreatorPalette.of(context).amber : CreatorPalette.of(context).line;
 
     return InkWell(
       onTap: onTap,
@@ -48,11 +42,7 @@ class BackendChip extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                color: fg,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-              ),
+              style: TextStyle(fontSize: 11, color: fg, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal),
             ),
           ],
         ),

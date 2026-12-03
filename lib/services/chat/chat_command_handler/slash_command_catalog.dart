@@ -16,30 +16,18 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// One entry in the slash-command reference, used by the input "type /" helper
-/// panel (and any cheat-sheet). [example] is what tapping the row inserts.
 class SlashCommandInfo {
   const SlashCommandInfo(this.command, this.example, this.description);
 
-  /// The bare command token (no slash), e.g. `create`.
   final String command;
 
-  /// A usage example shown to the user, e.g. `/create <name>: <concept>`.
   final String example;
 
-  /// One-line description of what it does.
   final String description;
 }
 
-/// The user-facing slash-command reference (single source of truth for the
-/// "type /" helper panel). Order = display order. Aliases (/turn, /detect,
-/// /expression-clear) are intentionally omitted to keep the list scannable.
 const List<SlashCommandInfo> kSlashCommands = [
-  SlashCommandInfo(
-    'create',
-    '/create <name>: <concept>',
-    'Create a new guest NPC and bring them into the scene',
-  ),
+  SlashCommandInfo('create', '/create <name>: <concept>', 'Create a new guest NPC and bring them into the scene'),
   SlashCommandInfo(
     'join',
     '/join [--full|--lite] [name]',
@@ -50,16 +38,8 @@ const List<SlashCommandInfo> kSlashCommands = [
     '/promote [name]',
     'Named: that guest becomes a full member. Bare: a 1:1 becomes a group; guests stay Guest until you Promote them',
   ),
-  SlashCommandInfo(
-    'speak',
-    '/speak [name]',
-    'Anyone on the porch (host, guest, or group member) takes a turn now',
-  ),
-  SlashCommandInfo(
-    'exit',
-    '/exit [name]',
-    'A guest leaves (narrated); in a group, removes that full member by name',
-  ),
+  SlashCommandInfo('speak', '/speak [name]', 'Anyone on the porch (host, guest, or group member) takes a turn now'),
+  SlashCommandInfo('exit', '/exit [name]', 'A guest leaves (narrated); in a group, removes that full member by name'),
   SlashCommandInfo(
     'director',
     '/director [off]',
@@ -85,16 +65,8 @@ const List<SlashCommandInfo> kSlashCommands = [
     '/turnorder [random | <name>, …]',
     'Set how a group takes turns: round-robin, random, or an explicit order',
   ),
-  SlashCommandInfo(
-    'scan',
-    '/scan',
-    'Scan the scene for a new recurring character to add',
-  ),
-  SlashCommandInfo(
-    'expression',
-    '/expression [emotion]',
-    "Set the character's expression (omit to clear it)",
-  ),
+  SlashCommandInfo('scan', '/scan', 'Scan the scene for a new recurring character to add'),
+  SlashCommandInfo('expression', '/expression [emotion]', "Set the character's expression (omit to clear it)"),
   SlashCommandInfo(
     'afk',
     '/afk [off] [--messages N] [--time 5m]',

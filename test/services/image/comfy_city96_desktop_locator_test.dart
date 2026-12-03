@@ -27,18 +27,12 @@ void main() {
     final root = await Directory.systemTemp.createTemp('fpai-comfy-desktop-');
     addTearDown(() => root.delete(recursive: true));
     final main = File(p.join(root.path, 'ComfyUI', 'main.py'));
-    final loader = File(
-      p.join(root.path, 'ComfyUI', 'custom_nodes', 'ComfyUI-GGUF', 'loader.py'),
-    );
+    final loader = File(p.join(root.path, 'ComfyUI', 'custom_nodes', 'ComfyUI-GGUF', 'loader.py'));
     await main.create(recursive: true);
     await loader.create(recursive: true);
     final exe = File(p.join(root.path, 'standalone-env', 'python.exe'));
     await exe.create(recursive: true);
-    final process = ComfyProcessSnapshot(
-      command: r'python ComfyUI\main.py --port 8188',
-      executable: exe.path,
-      pid: 42,
-    );
+    final process = ComfyProcessSnapshot(command: r'python ComfyUI\main.py --port 8188', executable: exe.path, pid: 42);
 
     final found = await city96TargetForUrl(
       'http://127.0.0.1:8188',
@@ -55,63 +49,33 @@ void main() {
     addTearDown(() => root.delete(recursive: true));
     for (final parent in [root.path, p.join(root.path, 'standalone-env')]) {
       await File(p.join(parent, 'ComfyUI', 'main.py')).create(recursive: true);
-      await File(
-        p.join(parent, 'ComfyUI', 'custom_nodes', 'ComfyUI-GGUF', 'loader.py'),
-      ).create(recursive: true);
+      await File(p.join(parent, 'ComfyUI', 'custom_nodes', 'ComfyUI-GGUF', 'loader.py')).create(recursive: true);
     }
     final exe = File(p.join(root.path, 'standalone-env', 'python.exe'));
     await exe.create(recursive: true);
     final found = await city96TargetForUrl(
       'http://127.0.0.1:8188',
-      processes: [
-        ComfyProcessSnapshot(
-          command: r'python ComfyUI\main.py --port 8188',
-          executable: exe.path,
-          pid: 42,
-        ),
-      ],
+      processes: [ComfyProcessSnapshot(command: r'python ComfyUI\main.py --port 8188', executable: exe.path, pid: 42)],
       probe: const _ListeningProbe(),
     );
 
     expect(found.loader, isNull);
   }, skip: !Platform.isWindows);
 
-  test(
-    'does not infer an install from an unrelated Python executable',
-    () async {
-      final root = await Directory.systemTemp.createTemp(
-        'fpai-comfy-unrelated-',
-      );
-      addTearDown(() => root.delete(recursive: true));
-      await File(
-        p.join(root.path, 'ComfyUI', 'main.py'),
-      ).create(recursive: true);
-      await File(
-        p.join(
-          root.path,
-          'ComfyUI',
-          'custom_nodes',
-          'ComfyUI-GGUF',
-          'loader.py',
-        ),
-      ).create(recursive: true);
-      final exe = File(p.join(root.path, 'unrelated', 'python.exe'));
-      await exe.create(recursive: true);
+  test('does not infer an install from an unrelated Python executable', () async {
+    final root = await Directory.systemTemp.createTemp('fpai-comfy-unrelated-');
+    addTearDown(() => root.delete(recursive: true));
+    await File(p.join(root.path, 'ComfyUI', 'main.py')).create(recursive: true);
+    await File(p.join(root.path, 'ComfyUI', 'custom_nodes', 'ComfyUI-GGUF', 'loader.py')).create(recursive: true);
+    final exe = File(p.join(root.path, 'unrelated', 'python.exe'));
+    await exe.create(recursive: true);
 
-      final found = await city96TargetForUrl(
-        'http://127.0.0.1:8188',
-        processes: [
-          ComfyProcessSnapshot(
-            command: r'python ComfyUI\main.py --port 8188',
-            executable: exe.path,
-            pid: 42,
-          ),
-        ],
-        probe: const _ListeningProbe(),
-      );
+    final found = await city96TargetForUrl(
+      'http://127.0.0.1:8188',
+      processes: [ComfyProcessSnapshot(command: r'python ComfyUI\main.py --port 8188', executable: exe.path, pid: 42)],
+      probe: const _ListeningProbe(),
+    );
 
-      expect(found.loader, isNull);
-    },
-    skip: !Platform.isWindows,
-  );
+    expect(found.loader, isNull);
+  }, skip: !Platform.isWindows);
 }

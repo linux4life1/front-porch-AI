@@ -25,13 +25,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/eval_json_merge.dart';
 import 'package:front_porch_ai/services/chat/realism_verification/realism_director_rules.dart';
 
-/// Plain leaf for optional Realism Verification (Director/Verifier). Ingests latent; rules+reprocess. Cbs; stateless (CLAUDE.md). 495 LOC (wc+re-read post trims+fmt+braces+deletions). void_=15. aug passive. Per rules.
 class RealismVerification {
-  final Future<String?> Function(
-    String prompt, {
-    void Function(String)? onChunk,
-  })
-  fireLLMEval;
+  final Future<String?> Function(String prompt, {void Function(String)? onChunk}) fireLLMEval;
   final String Function(String) stripThinkBlocks;
   final int? Function(String text, String key) extractJsonInt;
   final bool? Function(String text, String key) extractJsonBool;
@@ -45,13 +40,10 @@ class RealismVerification {
   final int Function() getVerificationMaxReprocesses;
   final int Function() getVerificationStrictness;
 
-  // Pre-turn / latent cbs (exact context from engine).
-  final Map<String, dynamic> Function({Map<String, int>? preTurn})?
-  captureRealismState;
+  final Map<String, dynamic> Function({Map<String, int>? preTurn})? captureRealismState;
   final Map<String, int> Function()? getPreTurnNeedsVector;
   final String Function()? getCurrentSpeakerIdForRealism;
 
-  // Overlay phase + cancel (god wired).
   final void Function(bool verifying, {int pass, int max})? onVerificationPhase;
   final bool Function()? isCancelling;
 
@@ -105,9 +97,6 @@ class RealismVerification {
     final strict = strictnessOverride ?? getVerificationStrictness();
     final maxP = maxPassesOverride ?? getVerificationMaxReprocesses();
 
-    // Rich latent bundle for proper (not shallow) judgement:
-    // prompt + injections + pre scalars/vector + scene + char (name/personality/scenario/frontPorch) +
-    // group context + kind + raw + strict/max.
     final bundle = <String, dynamic>{
       'eval_kind': evalKind,
       'raw': rawOutput,
@@ -127,9 +116,7 @@ class RealismVerification {
       'speaker_id': getCurrentSpeakerIdForRealism?.call() ?? '',
     };
 
-    debugPrint(
-      '[Realism:Verifier] start kind=$evalKind enabled=$enabled strict=$strict max=$maxP',
-    );
+    debugPrint('[Realism:Verifier] start kind=$evalKind enabled=$enabled strict=$strict max=$maxP');
     onVerificationPhase?.call(true, pass: 0, max: maxP);
 
     final rule = _rules.applyRuleChecks(rawOutput, bundle, strict);
@@ -172,37 +159,20 @@ class RealismVerification {
       }
       if (reOut == null || reOut.trim().isEmpty) break;
 
-      // Overlay, then rule-check the MERGE. A rewrite that omits
-      // relationship_delta used to pass as 0 and replace the original.
       final merged = mergeEvalJson(currentRaw, reOut);
       final reRule = _rules.applyRuleChecks(merged, bundle, strict);
       currentRaw = reRule.correctedRaw ?? merged;
       reason = reRule.reason.isNotEmpty ? reRule.reason : 'reprocessed';
       if (reRule.passed) {
         onVerificationPhase?.call(false);
-        return VerificationResult.corrected(
-          raw: currentRaw,
-          passes: passesUsed,
-          reason: reason,
-        );
+        return VerificationResult.corrected(raw: currentRaw, passes: passesUsed, reason: reason);
       }
     }
 
     onVerificationPhase?.call(false);
-    return VerificationResult.corrected(
-      raw: currentRaw,
-      passes: passesUsed,
-      reason: reason,
-    );
+    return VerificationResult.corrected(raw: currentRaw, passes: passesUsed, reason: reason);
   }
 
-  /// Batch version for "one director pass after all 5 (or 4) mains".
-  /// Does local rule checks for every item (zero LLM cost).
-  /// If any fail rules or strictness, builds ONE combined critique prompt with all
-  /// the failing raws + their full latent bundles, fires the LLM once, and returns
-  /// per-kind corrected (or accepted) results.
-  /// This directly implements the user's suggestion and cuts verifier roundtrips
-  /// from up to 5 to at most 1 when the feature is active on remote APIs.
   Future<Map<String, VerificationResult>> verifyBatch(
     List<
       ({
@@ -225,10 +195,7 @@ class RealismVerification {
 
     final enabled = getRealismVerificationEnabled();
     if (!enabled) {
-      return {
-        for (final i in items)
-          i.evalKind: VerificationResult.accepted(raw: i.rawOutput, passes: 0),
-      };
+      return {for (final i in items) i.evalKind: VerificationResult.accepted(raw: i.rawOutput, passes: 0)};
     }
 
     final results = <String, VerificationResult>{};
@@ -244,14 +211,9 @@ class RealismVerification {
         'prompt': it.promptText ?? '',
         'injections': it.injections ?? const <String, String>{},
         'char_name': (it.activeChar ?? getActiveCharacter())?.name ?? '',
-        'char_personality':
-            (it.activeChar ?? getActiveCharacter())?.personality ?? '',
-        'char_scenario':
-            (it.activeChar ?? getActiveCharacter())?.scenario ?? '',
-        'char_frontPorch':
-            (it.activeChar ?? getActiveCharacter())?.frontPorchExtensions
-                ?.toJson() ??
-            {},
+        'char_personality': (it.activeChar ?? getActiveCharacter())?.personality ?? '',
+        'char_scenario': (it.activeChar ?? getActiveCharacter())?.scenario ?? '',
+        'char_frontPorch': (it.activeChar ?? getActiveCharacter())?.frontPorchExtensions?.toJson() ?? {},
         'group': {'name': (it.activeGroup ?? getActiveGroup())?.name ?? ''},
         'recent': (it.recentMessages ?? getMessages()).length,
         'strictness': it.strictnessOverride ?? getVerificationStrictness(),
@@ -259,16 +221,9 @@ class RealismVerification {
         'user': getUserName(),
       };
 
-      final rule = _rules.applyRuleChecks(
-        it.rawOutput,
-        bundle,
-        it.strictnessOverride ?? getVerificationStrictness(),
-      );
+      final rule = _rules.applyRuleChecks(it.rawOutput, bundle, it.strictnessOverride ?? getVerificationStrictness());
       if (rule.passed) {
-        results[it.evalKind] = VerificationResult.accepted(
-          raw: it.rawOutput,
-          passes: 0,
-        );
+        results[it.evalKind] = VerificationResult.accepted(raw: it.rawOutput, passes: 0);
       } else {
         needing.add(idx);
         results[it.evalKind] = VerificationResult.corrected(
@@ -281,13 +236,8 @@ class RealismVerification {
 
     if (needing.isEmpty) return results;
 
-    onVerificationPhase?.call(
-      true,
-      pass: 1,
-      max: getVerificationMaxReprocesses(),
-    );
+    onVerificationPhase?.call(true, pass: 1, max: getVerificationMaxReprocesses());
 
-    // One combined critique for all that needed it.
     final critiquePrompt = _rules.buildBatchCritiquePrompt(
       items: needing.map((i) => items[i]).toList(),
       initialCorrections: results,
@@ -308,11 +258,8 @@ class RealismVerification {
       return results;
     }
 
-    // The model is instructed to return a flat JSON with keys = evalKind and values = the corrected raw for that kind.
     try {
-      final noFence = reOut
-          .replaceAll(RegExp(r'```(?:json)?\s*|\s*```', dotAll: true), ' ')
-          .trim();
+      final noFence = reOut.replaceAll(RegExp(r'```(?:json)?\s*|\s*```', dotAll: true), ' ').trim();
       final si = noFence.indexOf('{');
       final ei = noFence.lastIndexOf('}');
       if (si >= 0 && ei > si) {
@@ -336,9 +283,7 @@ class RealismVerification {
           }
         }
       }
-    } catch (_) {
-      // fallback: keep the initial rule corrections
-    }
+    } catch (_) { /* no-op */ }
 
     onVerificationPhase?.call(false);
     return results;
@@ -351,38 +296,13 @@ class VerificationResult {
   final String? correctedRaw;
   final String reason;
 
-  VerificationResult({
-    required this.status,
-    required this.passes,
-    this.correctedRaw,
-    this.reason = '',
-  });
+  VerificationResult({required this.status, required this.passes, this.correctedRaw, this.reason = ''});
 
-  factory VerificationResult.accepted({
-    required String raw,
-    required int passes,
-    String reason = '',
-  }) => VerificationResult(
-    status: 'accepted',
-    passes: passes,
-    correctedRaw: raw,
-    reason: reason,
-  );
+  factory VerificationResult.accepted({required String raw, required int passes, String reason = ''}) =>
+      VerificationResult(status: 'accepted', passes: passes, correctedRaw: raw, reason: reason);
 
-  factory VerificationResult.corrected({
-    required String raw,
-    required int passes,
-    String reason = '',
-  }) => VerificationResult(
-    status: 'corrected',
-    passes: passes,
-    correctedRaw: raw,
-    reason: reason,
-  );
+  factory VerificationResult.corrected({required String raw, required int passes, String reason = ''}) =>
+      VerificationResult(status: 'corrected', passes: passes, correctedRaw: raw, reason: reason);
 
-  Map<String, dynamic> toMetadata() => {
-    'status': status,
-    'passes': passes,
-    if (reason.isNotEmpty) 'reason': reason,
-  };
+  Map<String, dynamic> toMetadata() => {'status': status, 'passes': passes, if (reason.isNotEmpty) 'reason': reason};
 }

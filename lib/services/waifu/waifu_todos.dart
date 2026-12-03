@@ -21,8 +21,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:front_porch_ai/services/image/civitai_download.dart'
-    show writeFileAtomically;
+import 'package:front_porch_ai/services/image/civitai_download.dart' show writeFileAtomically;
 import 'package:front_porch_ai/services/waifu/waifu_brand.dart';
 import 'package:path/path.dart' as p;
 
@@ -52,7 +51,6 @@ class WaifuTodo {
   String status;
 }
 
-/// Display kind only. [WaifuTodos.write] still stores the raw status string.
 String waifuTodoMark(String raw) {
   switch (raw.trim().toLowerCase().replaceAll('-', '_')) {
     case 'completed':
@@ -68,8 +66,6 @@ String waifuTodoMark(String raw) {
   }
 }
 
-/// What a screen reader says for a [waifuTodoMark], instead of the raw
-/// OpenCode status.
 String waifuTodoSpoken(String mark) => switch (mark) {
   'completed' => 'Done',
   'in_progress' => 'In progress',
@@ -96,9 +92,7 @@ class WaifuTodos {
         WaifuTodo(
           id: id,
           content: content,
-          status:
-              waifuTodoCanonicalStatus(e['status']?.toString() ?? '') ??
-              'pending',
+          status: waifuTodoCanonicalStatus(e['status']?.toString() ?? '') ?? 'pending',
         ),
       );
     }
@@ -106,23 +100,16 @@ class WaifuTodos {
   }
 
   List<Map<String, String>> toJson() => [
-    for (final t in items)
-      {'id': t.id, 'content': t.content, 'status': t.status},
+    for (final t in items) {'id': t.id, 'content': t.content, 'status': t.status},
   ];
 }
 
-File waifuTodosFile(String folderRoot) =>
-    File(p.join(folderRoot, kWaifuDotDir, 'todos.json'));
+File waifuTodosFile(String folderRoot) => File(p.join(folderRoot, kWaifuDotDir, 'todos.json'));
 
-/// Sit-down folder copy. Claude keeps session state in a hidden project
-/// folder; this is that file for the task list.
 Future<void> waifuSaveTodos(String folderRoot, WaifuTodos todos) async {
   final file = waifuTodosFile(folderRoot);
   await file.parent.create(recursive: true);
-  await writeFileAtomically(
-    file,
-    const JsonEncoder.withIndent('  ').convert(todos.toJson()),
-  );
+  await writeFileAtomically(file, const JsonEncoder.withIndent('  ').convert(todos.toJson()));
 }
 
 Future<void> waifuLoadTodos(String folderRoot, WaifuTodos todos) async {
@@ -134,7 +121,6 @@ Future<void> waifuLoadTodos(String folderRoot, WaifuTodos todos) async {
   } on FormatException catch (e) {
     debugPrint('[waifu] unreadable ${file.path}, todos start empty: $e');
   } on FileSystemException catch (e) {
-    // The task list is a side file: losing it must not block the session.
     debugPrint('[waifu] unreadable ${file.path}, todos start empty: $e');
   }
 }

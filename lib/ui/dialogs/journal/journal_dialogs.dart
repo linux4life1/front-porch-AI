@@ -20,20 +20,15 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// One receipt line: the 0-based message position and its display text.
 typedef JournalReceiptEntry = ({int pos, String line});
 
-/// Asks before retiring the memory whose text is [content]. True = retire.
 Future<bool?> showRetireMemoryDialog(BuildContext context, String content) {
   return showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.cardOf(ctx),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      title: Text(
-        'Retire this memory?',
-        style: TextStyle(fontSize: 15, color: AppColors.textPrimary(ctx)),
-      ),
+      title: Text('Retire this memory?', style: TextStyle(fontSize: 15, color: AppColors.textPrimary(ctx))),
       content: Text(
         '"$content"\n\nThe conversation itself is untouched — only '
         'the journal entry is removed.',
@@ -42,15 +37,10 @@ Future<bool?> showRetireMemoryDialog(BuildContext context, String content) {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(
-            'Keep',
-            style: TextStyle(color: AppColors.textSecondary(ctx)),
-          ),
+          child: Text('Keep', style: TextStyle(color: AppColors.textSecondary(ctx))),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.negativeAccentOf(ctx),
-          ),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.negativeAccentOf(ctx)),
           onPressed: () => Navigator.of(ctx).pop(true),
           child: const Text('Retire'),
         ),
@@ -59,8 +49,6 @@ Future<bool?> showRetireMemoryDialog(BuildContext context, String content) {
   );
 }
 
-/// Lists the chat lines a memory was written from. When [canJump], tapping
-/// a line pops with its position; otherwise the lines are inert.
 Future<int?> showJournalReceiptsDialog(
   BuildContext context, {
   required List<JournalReceiptEntry> entries,
@@ -71,19 +59,13 @@ Future<int?> showJournalReceiptsDialog(
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.cardOf(ctx),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      title: Text(
-        'Where this memory came from',
-        style: TextStyle(fontSize: 15, color: AppColors.textPrimary(ctx)),
-      ),
+      title: Text('Where this memory came from', style: TextStyle(fontSize: 15, color: AppColors.textPrimary(ctx))),
       content: SizedBox(
         width: 420,
         child: entries.isEmpty
             ? Text(
                 'The cited messages are no longer in this chat.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textTertiary(ctx),
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textTertiary(ctx)),
               )
             : SingleChildScrollView(
                 child: Column(
@@ -104,23 +86,14 @@ Future<int?> showJournalReceiptsDialog(
                     for (final entry in entries)
                       InkWell(
                         borderRadius: BorderRadius.circular(6),
-                        onTap: !canJump
-                            ? null
-                            : () => Navigator.of(ctx).pop(entry.pos),
+                        onTap: !canJump ? null : () => Navigator.of(ctx).pop(entry.pos),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 4,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                           child: Text(
                             entry.line,
                             maxLines: 4,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              height: 1.4,
-                              color: AppColors.textSecondary(ctx),
-                            ),
+                            style: TextStyle(fontSize: 12, height: 1.4, color: AppColors.textSecondary(ctx)),
                           ),
                         ),
                       ),
@@ -131,10 +104,7 @@ Future<int?> showJournalReceiptsDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
-          child: Text(
-            'Close',
-            style: TextStyle(color: AppColors.textSecondary(ctx)),
-          ),
+          child: Text('Close', style: TextStyle(color: AppColors.textSecondary(ctx))),
         ),
       ],
     ),

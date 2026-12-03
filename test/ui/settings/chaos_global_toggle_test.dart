@@ -16,20 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Chaos Mode's global default (maintainer, 2026-08-08: "Chaos mode should have
-// a global toggle in Porch life with no hard dep, then you can get rid of that
-// annoying ChAoS mOde Is SeT pEr ChAt message at the bottom").
-//
-// Chaos was the last feature Porch Life had to APOLOGISE for: a paragraph at
-// the foot of the tab explaining that one switch lived somewhere else. It had
-// no global setting at all — the only way to start a chat with Chaos on was to
-// author it onto the card or flip it per chat, every chat, forever.
-//
-// It depends on nothing, and that is a finding rather than an assumption: the
-// 2026-08-07 audit (docs/design/feature-independence.md) established that Chaos
-// runs fully with the Realism Engine off and had only ever been FILED beside
-// it. So the row carries the "works alone" chip and no gate.
-//
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -41,8 +27,6 @@ import 'package:front_porch_ai/ui/settings/tabs/porch_life_tab.dart';
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// Real [RealismSettings] behind the storage fake, so the switch under test
-/// drives production code. Same shim as after_dark_group_test.
 class _ChaosStorage extends FakeStorageService {
   _ChaosStorage() {
     _realism.initializeBase(null, notifyListeners);
@@ -82,9 +66,7 @@ void main() {
     return storage;
   }
 
-  testWidgets('Chaos Mode is a row on the tab and it works alone', (
-    tester,
-  ) async {
+  testWidgets('Chaos Mode is a row on the tab and it works alone', (tester) async {
     final storage = await pump(tester);
     final scrollable = find.byType(Scrollable).first;
 
@@ -98,8 +80,6 @@ void main() {
           'this there was none anywhere in Settings',
     );
 
-    // The switch immediately after the label, found through the row's own
-    // subtree so a neighbouring row cannot answer for it.
     final sw = find.descendant(
       of: find.ancestor(of: row, matching: find.byType(Row)).last,
       matching: find.byType(Switch),
@@ -127,13 +107,10 @@ void main() {
     expect(storage.realismSettings.chaosModeDefault, isTrue);
   });
 
-  testWidgets('the tab no longer apologises for Chaos living elsewhere', (
-    tester,
-  ) async {
+  testWidgets('the tab no longer apologises for Chaos living elsewhere', (tester) async {
     await pump(tester);
     final scrollable = find.byType(Scrollable).first;
 
-    // Scroll to the end so the closing card is definitely built.
     await tester.drag(scrollable, const Offset(0, -4000));
     await tester.pump(const Duration(milliseconds: 300));
 

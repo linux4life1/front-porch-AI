@@ -52,53 +52,29 @@ Future<_Seen> _open(WidgetTester tester, {bool web = false}) async {
   return seen;
 }
 
-Future<void> _chord(
-  WidgetTester tester,
-  LogicalKeyboardKey modifier,
-  LogicalKeyboardKey enter,
-) async {
+Future<void> _chord(WidgetTester tester, LogicalKeyboardKey modifier, LogicalKeyboardKey enter) async {
   await tester.sendKeyDownEvent(modifier);
   await _press(tester, enter);
   await tester.sendKeyUpEvent(modifier);
   await tester.pumpAndSettle();
 }
 
-// The test key simulator has no Windows code for Numpad Enter; the Linux
-// encoding delivers the same logical key, which is all the dialog reads.
-Future<bool> _press(WidgetTester tester, LogicalKeyboardKey key) =>
-    tester.sendKeyEvent(
-      key,
-      platform:
-          defaultTargetPlatform == TargetPlatform.windows &&
-              key == LogicalKeyboardKey.numpadEnter
-          ? 'linux'
-          : null,
-    );
+Future<bool> _press(WidgetTester tester, LogicalKeyboardKey key) => tester.sendKeyEvent(
+  key,
+  platform: defaultTargetPlatform == TargetPlatform.windows && key == LogicalKeyboardKey.numpadEnter ? 'linux' : null,
+);
 
 LogicalKeyboardKey get _platformModifier =>
-    defaultTargetPlatform == TargetPlatform.macOS
-    ? LogicalKeyboardKey.metaLeft
-    : LogicalKeyboardKey.controlLeft;
+    defaultTargetPlatform == TargetPlatform.macOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
 
 LogicalKeyboardKey get _otherModifier =>
-    defaultTargetPlatform == TargetPlatform.macOS
-    ? LogicalKeyboardKey.controlLeft
-    : LogicalKeyboardKey.metaLeft;
+    defaultTargetPlatform == TargetPlatform.macOS ? LogicalKeyboardKey.controlLeft : LogicalKeyboardKey.metaLeft;
 
-final _platforms = TargetPlatformVariant(const {
-  TargetPlatform.linux,
-  TargetPlatform.windows,
-  TargetPlatform.macOS,
-});
+final _platforms = TargetPlatformVariant(const {TargetPlatform.linux, TargetPlatform.windows, TargetPlatform.macOS});
 
 void main() {
-  for (final enter in [
-    LogicalKeyboardKey.enter,
-    LogicalKeyboardKey.numpadEnter,
-  ]) {
-    testWidgets('the chord with ${enter.keyLabel} regenerates with the note', (
-      tester,
-    ) async {
+  for (final enter in [LogicalKeyboardKey.enter, LogicalKeyboardKey.numpadEnter]) {
+    testWidgets('the chord with ${enter.keyLabel} regenerates with the note', (tester) async {
       final seen = await _open(tester);
       await tester.enterText(find.byKey(_field), 'less lecture');
       await _chord(tester, _platformModifier, enter);
@@ -107,24 +83,18 @@ void main() {
       expect(find.byKey(_field), findsNothing);
     }, variant: _platforms);
 
-    testWidgets('plain ${enter.keyLabel} is left to the note field', (
-      tester,
-    ) async {
+    testWidgets('plain ${enter.keyLabel} is left to the note field', (tester) async {
       final seen = await _open(tester);
       await tester.enterText(find.byKey(_field), 'first line');
       final handled = await _press(tester, enter);
       await tester.pumpAndSettle();
-      // Unhandled means the key reaches the platform text input, which is
-      // what puts the new line into a multi-line field.
       expect(handled, isFalse);
       expect(seen.regens, 0);
       expect(find.byKey(_field), findsOneWidget);
     }, variant: _platforms);
   }
 
-  testWidgets('the other platform\'s modifier does not regenerate', (
-    tester,
-  ) async {
+  testWidgets('the other platform\'s modifier does not regenerate', (tester) async {
     final seen = await _open(tester);
     await tester.enterText(find.byKey(_field), 'note');
     await _chord(tester, _otherModifier, LogicalKeyboardKey.enter);
@@ -135,10 +105,7 @@ void main() {
   testWidgets('the chord carries the lookup words too', (tester) async {
     final seen = await _open(tester, web: true);
     await tester.enterText(find.byKey(_field), 'wrong year');
-    await tester.enterText(
-      find.byKey(const Key('regen-lookup-query')),
-      'Treaty of Ghent',
-    );
+    await tester.enterText(find.byKey(const Key('regen-lookup-query')), 'Treaty of Ghent');
     await _chord(tester, _platformModifier, LogicalKeyboardKey.enter);
     expect(seen.lookups, 1);
     expect(seen.critique, 'wrong year');
@@ -147,12 +114,7 @@ void main() {
 
   testWidgets('the dialog shows the chord for this platform', (tester) async {
     await _open(tester);
-    final chord = tester.widget<Text>(
-      find.byKey(const Key('regen-critique-chord')),
-    );
-    expect(
-      chord.data,
-      defaultTargetPlatform == TargetPlatform.macOS ? '⌘↵' : 'Ctrl+Enter',
-    );
+    final chord = tester.widget<Text>(find.byKey(const Key('regen-critique-chord')));
+    expect(chord.data, defaultTargetPlatform == TargetPlatform.macOS ? '⌘↵' : 'Ctrl+Enter');
   }, variant: _platforms);
 }

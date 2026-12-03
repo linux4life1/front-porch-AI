@@ -16,16 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Ask-dialog types. OpenCode owns permissions; Dart does not decide.
 enum WaifuAskDecision { allowOnce, allowAlways, deny }
 
 class WaifuAskRequest {
-  const WaifuAskRequest({
-    required this.toolName,
-    required this.summary,
-    this.why = '',
-    this.doomLoop = false,
-  });
+  const WaifuAskRequest({required this.toolName, required this.summary, this.why = '', this.doomLoop = false});
 
   final String toolName;
   final String summary;
@@ -35,17 +29,12 @@ class WaifuAskRequest {
 
 typedef WaifuAskFn = Future<WaifuAskDecision> Function(WaifuAskRequest request);
 
-/// "Mira wants to run a command": the ask told as her request, with the
-/// full command or path shown under it, never trimmed.
 String waifuAskHeadline(String name, WaifuAskRequest request) {
   final tool = request.toolName.trim();
   if (request.doomLoop) return '$name keeps reaching for $tool';
   return switch (tool.toLowerCase()) {
     'bash' => '$name wants to run a command',
-    'edit' ||
-    'write' ||
-    'patch' ||
-    'multiedit' => '$name wants to change files',
+    'edit' || 'write' || 'patch' || 'multiedit' => '$name wants to change files',
     'read' => '$name wants to read a file',
     'external_directory' => '$name wants to work outside the project folder',
     'webfetch' || 'websearch' => '$name wants to look something up online',

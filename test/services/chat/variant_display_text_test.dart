@@ -19,10 +19,7 @@ void main() {
     });
 
     test('keeps think-strip behaviour after comment removal', () {
-      expect(
-        variantDisplayText('<think>plan</think>\nHello   there'),
-        'Hello there',
-      );
+      expect(variantDisplayText('<think>plan</think>\nHello   there'), 'Hello there');
     });
   });
 
@@ -36,15 +33,10 @@ void main() {
 
   group('buildVariantOptions preview', () {
     test('rows carry cleaned text and token counts', () {
-      final rows = buildVariantOptions([
-        '<!-- skip me -->\nHello there friend',
-      ], 0);
+      final rows = buildVariantOptions(['<!-- skip me -->\nHello there friend'], 0);
       expect(rows.single.text, 'Hello there friend');
       expect(rows.single.snippet, 'Hello there friend');
-      expect(
-        rows.single.tokenCount,
-        variantApproxTokens(rows.single.charCount),
-      );
+      expect(rows.single.tokenCount, variantApproxTokens(rows.single.charCount));
       expect(rows.single.toJson()['text'], 'Hello there friend');
     });
   });

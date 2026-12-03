@@ -3,30 +3,20 @@
 
 import 'dart:convert';
 
-/// A ComfyUI rejection the stove can show. [message] is the detail, capped.
 class ImageSubmitError {
   final String url;
   final String? nodeId;
   final String? nodeClass;
   final String message;
 
-  const ImageSubmitError({
-    required this.url,
-    required this.message,
-    this.nodeId,
-    this.nodeClass,
-  });
+  const ImageSubmitError({required this.url, required this.message, this.nodeId, this.nodeClass});
 
-  /// Banner text. The node is included when Comfy named one.
   String get banner {
-    final where = nodeId == null
-        ? ''
-        : ' node $nodeId${nodeClass == null ? '' : ' ($nodeClass)'}';
+    final where = nodeId == null ? '' : ' node $nodeId${nodeClass == null ? '' : ' ($nodeClass)'}';
     return 'ComfyUI at $url rejected$where. $message';
   }
 }
 
-/// Caps [raw] at 240 characters without splitting a surrogate pair.
 String capDetail(String raw) {
   final trimmed = raw.trim();
   if (trimmed.length <= 240) return trimmed;
@@ -53,7 +43,6 @@ String _nodeReason(Object? node) {
   return first['message']?.toString() ?? '';
 }
 
-/// `POST /prompt` failure body. Prefers the named node's own error.
 ImageSubmitError? parseComfySubmitFailure(String url, String body) {
   Object? decoded;
   try {
@@ -100,14 +89,10 @@ ImageSubmitError? parseComfySubmitFailure(String url, String body) {
     url: url,
     nodeId: nodeId,
     nodeClass: nodeClass,
-    message: capDetail(
-      message.isEmpty ? 'Prompt outputs failed validation' : message,
-    ),
+    message: capDetail(message.isEmpty ? 'Prompt outputs failed validation' : message),
   );
 }
 
-/// History `status.messages` entries shaped
-/// `["execution_error", {node_id, node_type, exception_message}]`.
 ImageSubmitError? parseComfyHistoryError(String url, Object? statusMessages) {
   if (statusMessages is! List) return null;
   for (final item in statusMessages) {
@@ -129,8 +114,6 @@ ImageSubmitError? parseComfyHistoryError(String url, Object? statusMessages) {
   return null;
 }
 
-/// Sentence for a history entry whose `status_str` is `error`.
-/// Empty when [status] is not that failure.
 String comfyHistoryFailureMessage(String url, Object? status) {
   if (status is! Map || status['status_str'] != 'error') return '';
   final parsed = parseComfyHistoryError(url, status['messages']);

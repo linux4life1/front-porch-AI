@@ -32,19 +32,6 @@ import 'package:front_porch_ai/services/backup/settings_snapshot.dart';
 import 'package:front_porch_ai/services/backup/snapshot_files.dart';
 import 'package:front_porch_ai/services/prefs_recovery.dart';
 
-/// Puts a staged restore back at launch, before the database is open.
-///
-/// Every apply starts with a safety copy of what it is about to replace,
-/// taken now rather than when the restore was staged, so nothing done in
-/// between is lost. The copy is an ordinary snapshot in the Backups list
-/// (database plus settings), and every file the restore overwrites is moved
-/// into a `<snapshot>.files` folder beside it. If the safety copy cannot be
-/// made, nothing is restored.
-///
-/// A full restore is all or nothing: the whole archive is unpacked into a
-/// staging folder and checked first, then moved into place; a failure while
-/// moving puts back what was already moved. A restored database keeps this
-/// machine's web login and signs every device out.
 class RestoreApplier {
   RestoreApplier({
     required this.root,
@@ -62,35 +49,22 @@ class RestoreApplier {
   final int? currentSchema;
   final DateTime Function() _now;
 
-  /// Marks a safety copy's file name. Safety copies are kept apart from
-  /// the automatic snapshots' retention (see BackupService.pruneBackups),
-  /// so the undo for a restore is not pruned a few hours later.
   static const String safetySuffix = '_before_restore';
 
-  static bool isSafetyCopy(String path) =>
-      p.basenameWithoutExtension(path).endsWith(safetySuffix);
+  static bool isSafetyCopy(String path) => p.basenameWithoutExtension(path).endsWith(safetySuffix);
 
-  /// Where snapshots live; the safety copy goes there too.
   String get backupsDir => p.join(root, 'KoboldManager', 'backups');
 
-  /// The safety snapshot this apply took, once it has.
   String? safetyDb;
 
   String get _safetyFiles => '${p.withoutExtension(safetyDb!)}.files';
 
-  /// Takes the safety copy. Throws when it cannot be made.
   Future<void> takeSafetyCopy() async {
     await Directory(backupsDir).create(recursive: true);
-    final stamp = _now()
-        .toIso8601String()
-        .replaceAll(':', '-')
-        .replaceAll('.', '-');
+    final stamp = _now().toIso8601String().replaceAll(':', '-').replaceAll('.', '-');
     final target = p.join(backupsDir, 'front_porch_$stamp$safetySuffix.db');
     final live = File(dbFile);
     if (await live.exists()) {
-      // The database is not open yet, so a plain copy is consistent, as
-      // long as a journal an earlier crash left beside it comes too: the
-      // copy is opened once so SQLite folds it in.
       final tmp = File('$target.tmp');
       await live.copy(tmp.path);
       var journals = false;
@@ -105,19 +79,13 @@ class RestoreApplier {
       await tmp.rename(target);
     }
     safetyDb = target;
-    final settings = SettingsSnapshot.capture(
-      prefs,
-      isNightly: nightly,
-      includeSecrets: false,
-      root: root,
-    );
+    final settings = SettingsSnapshot.capture(prefs, isNightly: nightly, includeSecrets: false, root: root);
     final sidecar = File('${p.withoutExtension(target)}.settings.json');
     final tmp = File('${sidecar.path}.tmp');
     await tmp.writeAsString(settings.encode(), flush: true);
     await tmp.rename(sidecar.path);
   }
 
-  /// Puts back the database at [source], keeping this machine's login.
   Future<void> applyDatabase(File source) async {
     final tmp = File('$dbFile.restore.tmp');
     await tmp.parent.create(recursive: true);
@@ -141,20 +109,12 @@ class RestoreApplier {
     }
   }
 
-  /// Puts back [snapshot]'s settings and refreshes the good copy, so a
-  /// torn settings file after this heals to the restored settings.
   Future<void> applySettings(SettingsSnapshot snapshot) async {
     await snapshot.restoreInto(prefs, isNightly: nightly, newRoot: root);
     await PrefsRecovery.snapshotGood();
   }
 
-  /// Applies a full backup. [targetFor] maps an archive path below
-  /// `files/` to where it lands, or null to skip it.
-  Future<void> applyFull(
-    File archive,
-    Directory staging,
-    String? Function(String rel) targetFor,
-  ) async {
+  Future<void> applyFull(File archive, Directory staging, String? Function(String rel) targetFor) async {
     if (await staging.exists()) await staging.delete(recursive: true);
     final input = InputFileStream(archive.path);
     final placed = <({String target, String? saved})>[];
@@ -165,21 +125,13 @@ class RestoreApplier {
       if (manifestEntry == null || dbEntry == null) {
         throw const FormatException('not a Front Porch backup');
       }
-      final manifest = BackupManifest.decode(
-        utf8.decode(manifestEntry.readBytes()!),
-      );
+      final manifest = BackupManifest.decode(utf8.decode(manifestEntry.readBytes()!));
       final schema = currentSchema;
-      final refusal = schema == null
-          ? null
-          : manifest.refusal(currentSchema: schema);
+      final refusal = schema == null ? null : manifest.refusal(currentSchema: schema);
       if (refusal != null) throw FormatException(refusal);
       final settingsEntry = zip.findFile(BackupManifest.settingsEntry);
-      final settings = settingsEntry == null
-          ? null
-          : SettingsSnapshot.decode(utf8.decode(settingsEntry.readBytes()!));
+      final settings = settingsEntry == null ? null : SettingsSnapshot.decode(utf8.decode(settingsEntry.readBytes()!));
 
-      // Unpack everything first. Until the moves below, the live tree is
-      // untouched.
       final stagedDb = File(p.join(staging.path, 'database.db'));
       await _extract(dbEntry, stagedDb.path);
       if (!await looksLikeSqlite(stagedDb)) {
@@ -188,8 +140,7 @@ class RestoreApplier {
       final moves = <({String from, String to, String rel})>[];
       final seen = <String>{};
       for (final entry in zip.files) {
-        if (!entry.isFile ||
-            !entry.name.startsWith(BackupManifest.filesPrefix)) {
+        if (!entry.isFile || !entry.name.startsWith(BackupManifest.filesPrefix)) {
           continue;
         }
         final rel = entry.name.substring(BackupManifest.filesPrefix.length);
@@ -201,11 +152,7 @@ class RestoreApplier {
         final from = p.join(staging.path, 'files', '${moves.length}');
         await _extract(entry, from);
         if (!manifest.hasSecrets) await _keepPresetKeys(from, target);
-        moves.add((
-          from: from,
-          to: target,
-          rel: p.relative(target, from: root),
-        ));
+        moves.add((from: from, to: target, rel: p.relative(target, from: root)));
       }
       await BackupDbScrub.keepMachineLogin(stagedDb.path, dbFile);
       await _place(moves, placed, stagedDb);
@@ -216,10 +163,6 @@ class RestoreApplier {
     }
   }
 
-  /// Puts back the user's [files] an automatic snapshot holds, from
-  /// [store], and [database] with them when given. All or nothing, like
-  /// [applyFull]: every file is copied out of the store and checked against
-  /// its hash before anything in the live tree moves.
   Future<void> applySnapshotFiles(
     List<SnapshotFile> files,
     SnapshotFiles store,
@@ -249,22 +192,14 @@ class RestoreApplier {
         }
         wanted.add((rel: f.path, sha: f.sha256, size: f.size, target: target));
       }
-      // One isolate for the whole batch: thousands of portraits must not
-      // mean thousands of isolates before the window shows.
       final stageDir = p.join(staging.path, 'files');
       final storeDir = store.storeDir;
-      final staged = await Isolate.run(
-        () => SnapshotFiles.stageSync(wanted, storeDir, stageDir),
-      );
+      final staged = await Isolate.run(() => SnapshotFiles.stageSync(wanted, storeDir, stageDir));
       if (staged.error != null) throw FormatException(staged.error!);
       final moves = <({String from, String to, String rel})>[];
       for (final s in staged.files) {
         await _keepPresetKeys(s.from, s.target);
-        moves.add((
-          from: s.from,
-          to: s.target,
-          rel: p.relative(s.target, from: root),
-        ));
+        moves.add((from: s.from, to: s.target, rel: p.relative(s.target, from: root)));
       }
       if (stagedDb != null) {
         await BackupDbScrub.keepMachineLogin(stagedDb.path, dbFile);
@@ -275,9 +210,6 @@ class RestoreApplier {
     }
   }
 
-  /// Moves every staged file into place, saving what each replaces beside
-  /// the safety copy, then swaps in [stagedDb] when given. A failure puts
-  /// back what was already moved.
   Future<void> _place(
     List<({String from, String to, String rel})> moves,
     List<({String target, String? saved})> placed,
@@ -302,8 +234,6 @@ class RestoreApplier {
     }
   }
 
-  /// A backup made without keys carries KoboldCpp presets with their keys
-  /// blanked; the preset being replaced keeps its own.
   static Future<void> _keepPresetKeys(String staged, String target) async {
     if (!target.toLowerCase().endsWith('.kcpps')) return;
     final current = File(target);

@@ -20,13 +20,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_clk_fu_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_clk_fu_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -40,11 +41,7 @@ void main() {
     ChatService? chat;
 
     Future<void> drain() async {
-      for (
-        var i = 0;
-        i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-        i++
-      ) {
+      for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
         await Future<void>.delayed(Duration.zero);
       }
       for (var i = 0; i < 40; i++) {
@@ -62,15 +59,9 @@ void main() {
       await db!.ensureSchemaIsRepaired();
       storage = StorageService();
       repo = CharacterRepository(db!, storage!);
-      chat =
-          ChatService(
-              KoboldService(storage!),
-              UserPersonaService(db!),
-              storage!,
-              WorldRepository(storage!, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo!);
+      chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+        ..setDatabase(db!)
+        ..setCharacterRepository(repo!);
       await storage!.initialized;
       await repo!.loadCharacters();
     }

@@ -16,8 +16,7 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart' show FolderDialogAction;
 
 import '../../../golden/support/fakes.dart';
 
-const _refresh =
-    'Refresh character list (pick up external changes, e.g. Character Card Forge)';
+const _refresh = 'Refresh character list (pick up external changes, e.g. Character Card Forge)';
 
 Future<void> _pump(WidgetTester tester, double width) async {
   tester.view.physicalSize = Size(width, 200);
@@ -39,10 +38,7 @@ Future<void> _pump(WidgetTester tester, double width) async {
             activeFolderId: null,
             selectedCount: 128,
             hiddenSelectedCount: 37,
-            selectionActions: LibrarySelectionActions(
-              selectAll: () {},
-              selectNone: () {},
-            ),
+            selectionActions: LibrarySelectionActions(selectAll: () {}, selectNone: () {}),
             sortMode: 'name',
             gridScale: 240,
             modeToggle: const SizedBox.shrink(),
@@ -67,9 +63,7 @@ Future<void> _pump(WidgetTester tester, double width) async {
 
 void main() {
   for (final width in [1400.0, 1000.0, 800.0, 651.0, 520.0, 440.0, 360.0]) {
-    testWidgets('picking at $width px: no overflow, the header stays whole', (
-      tester,
-    ) async {
+    testWidgets('picking at $width px: no overflow, the header stays whole', (tester) async {
       await _pump(tester, width);
       expect(tester.takeException(), isNull);
       expect(find.widgetWithText(TextButton, 'Select all'), findsOneWidget);
@@ -78,9 +72,7 @@ void main() {
     });
   }
 
-  testWidgets('a wide window keeps sort, card size and every action', (
-    tester,
-  ) async {
+  testWidgets('a wide window keeps sort, card size and every action', (tester) async {
     await _pump(tester, 1400);
     expect(find.byType(DropdownButton<String>), findsOneWidget);
     expect(find.byType(Slider), findsOneWidget);
@@ -89,9 +81,7 @@ void main() {
     expect(find.byTooltip('New Folder'), findsOneWidget);
   });
 
-  testWidgets('a narrower one folds the actions into the overflow menu', (
-    tester,
-  ) async {
+  testWidgets('a narrower one folds the actions into the overflow menu', (tester) async {
     await _pump(tester, 651);
     expect(find.byTooltip('More library actions'), findsOneWidget);
     expect(find.byTooltip(_refresh), findsNothing);

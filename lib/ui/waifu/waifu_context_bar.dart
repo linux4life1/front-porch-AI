@@ -21,39 +21,25 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-String waifuContextBarLabel({
-  required int used,
-  required int budget,
-  required bool fromApi,
-}) {
+String waifuContextBarLabel({required int used, required int budget, required bool fromApi}) {
   if (used == 0 && !fromApi) return '— / $budget';
   return '$used / $budget';
 }
 
-/// Used tokens vs context window. Fill ≥ 75% is the compact line.
 class WaifuContextBar extends StatelessWidget {
   const WaifuContextBar({super.key, required this.session, this.onCompact});
 
   final WaifuSession session;
 
-  /// When fill ≥ 75%, tap folds old turns. Null = display only.
   final VoidCallback? onCompact;
 
   @override
   Widget build(BuildContext context) {
-    final budget = session.contextBudget < 1
-        ? kWaifuDefaultContextTokens
-        : session.contextBudget;
+    final budget = session.contextBudget < 1 ? kWaifuDefaultContextTokens : session.contextBudget;
     final estimated = session.tokensUsed;
-    final used = waifuFillUsed(
-      tokensUsed: session.tokensUsed,
-      fromApi: session.tokensFromApi,
-      estimated: estimated,
-    );
+    final used = waifuFillUsed(tokensUsed: session.tokensUsed, fromApi: session.tokensFromApi, estimated: estimated);
     final unmetered = session.tokensUsed == 0 && !session.tokensFromApi;
-    final fill = unmetered || budget <= 0
-        ? 0.0
-        : (used / budget).clamp(0.0, 1.0);
+    final fill = unmetered || budget <= 0 ? 0.0 : (used / budget).clamp(0.0, 1.0);
     final hot = !unmetered && fill >= kWaifuCompactAt;
     final amber = AppColors.porchAmberOf(context);
     final danger = AppColors.negativeAccentOf(context);
@@ -68,19 +54,11 @@ class WaifuContextBar extends StatelessWidget {
             children: [
               Text(
                 'Context',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textSecondary(context)),
               ),
               const Spacer(),
               Text(
-                waifuContextBarLabel(
-                  used: used,
-                  budget: budget,
-                  fromApi: session.tokensFromApi,
-                ),
+                waifuContextBarLabel(used: used, budget: budget, fromApi: session.tokensFromApi),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -106,11 +84,7 @@ class WaifuContextBar extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Fold old turns',
-      child: InkWell(
-        key: const Key('waifu-context-bar-compact'),
-        onTap: onCompact,
-        child: body,
-      ),
+      child: InkWell(key: const Key('waifu-context-bar-compact'), onTap: onCompact, child: body),
     );
   }
 }

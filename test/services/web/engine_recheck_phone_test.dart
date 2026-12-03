@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The phone's Models page after the KoboldCpp engine file was removed. The
-// status the host sends is its last look, so the page went on saying the
-// engine was installed. POST /api/backend/engine/check (additive) looks
-// again first, as the desktop Backend tab does when it opens.
-//
-// The real facade and routes, on the real LLM provider, KoboldCpp service
-// and engine manager (told it is on Linux), with a real engine file.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -29,8 +21,7 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
 import '../../golden/support/fakes_services.dart';
 
 class _LinuxManager extends BackendManager {
-  _LinuxManager(super.storage)
-    : super(onLinux: true, onMac: false, readArch: () async => 'x86_64');
+  _LinuxManager(super.storage) : super(onLinux: true, onMac: false, readArch: () async => 'x86_64');
   @override
   Future<void> checkForUpdates() async {}
 }
@@ -44,12 +35,9 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     root = Directory.systemTemp.createTempSync('fpai engine recheck phone');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     await storage.initialized;
@@ -66,18 +54,11 @@ void main() {
   test('a removed engine reads as not installed once the page asks the host '
       'to look again', () async {
     await storage.binDir.create(recursive: true);
-    final engine = File(
-      p.join(storage.binDir.path, 'koboldcpp-linux-x64-nocuda'),
-    );
+    final engine = File(p.join(storage.binDir.path, 'koboldcpp-linux-x64-nocuda'));
     await engine.writeAsBytes(List.filled(2048, 1));
     final engines = _LinuxManager(storage);
     final kobold = KoboldService(storage);
-    final provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      engines,
-    );
+    final provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, engines);
     addTearDown(() {
       provider.dispose();
       kobold.dispose();
@@ -91,9 +72,7 @@ void main() {
       backend: BackendFacade(provider, storage, FakeModelManager()),
     );
     Future<Map<String, dynamic>> call(String method, String path) async {
-      final res = await router.call(
-        shelf.Request(method, Uri.parse('http://localhost$path')),
-      );
+      final res = await router.call(shelf.Request(method, Uri.parse('http://localhost$path')));
       expect(res.statusCode, 200, reason: '$method $path');
       return jsonDecode(await res.readAsString()) as Map<String, dynamic>;
     }

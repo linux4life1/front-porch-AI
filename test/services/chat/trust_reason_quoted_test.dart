@@ -23,13 +23,14 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 Future<void> _drain() async {
@@ -40,7 +41,6 @@ Future<void> _drain() async {
 
 const _on = '{"realism_engine":{"realism_enabled":true}}';
 
-// The shape the judge actually writes, following the prompt's own example.
 const _judge =
     r'{"relationship_delta": 3, "bond_reason": "I like \"porch nights\" with '
     r'them.", "trust_delta": 2, "trust_reason": "\"They kept their word,\" I '
@@ -60,29 +60,15 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true});
     db = AppDatabase.forTesting();
-    backend = await FakeBackendServer.start(
-      replyPieces: ['She leans on the porch rail ', 'and smiles.'],
-    );
+    backend = await FakeBackendServer.start(replyPieces: ['She leans on the porch rail ', 'and smiles.']);
     storage = StorageService();
     repo = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     await storage.initialized;
   });
 
@@ -98,11 +84,8 @@ void main() {
     expect(meta['trust_reason'], _trust, reason: why);
     expect(meta['bond_reason'], _bond, reason: why);
     final facade = ChatFacade(chat, repo, null, null, null);
-    final msgs = (facade.state()['messages'] as List)
-        .cast<Map<String, dynamic>>();
-    final chips = Map<String, dynamic>.from(
-      (msgs.last['chips'] as Map?) ?? const {},
-    );
+    final msgs = (facade.state()['messages'] as List).cast<Map<String, dynamic>>();
+    final chips = Map<String, dynamic>.from((msgs.last['chips'] as Map?) ?? const {});
     expect(chips['trustReason'], _trust, reason: '$why (phone)');
   }
 
@@ -133,9 +116,7 @@ void main() {
 
   test('group: a speaker keeps a quoted trust reason whole', () async {
     await storage.realismSettings.setOneShotMode(OneShotMode.off);
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'grp-quoted', name: 'The Cast'),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-quoted', name: 'The Cast'));
     for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
         GroupMembersCompanion.insert(

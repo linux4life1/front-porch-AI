@@ -27,12 +27,6 @@ import 'package:front_porch_ai/services/chat_service.dart';
 import 'package:front_porch_ai/utils/member_baseline_seed.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Where a group member starts in new chats of their group: the bonds and
-/// mood their seed in the group's definition holds (`perChar` in
-/// `defaultMemberRealismState`, and the member's `baselineRealismState`
-/// entry). The same seed the new-group wizard and Edit group's Realism tab
-/// write. Never the member card's own extensions, and never a chat that
-/// already exists: each chat keeps the state it has.
 class GroupMemberStart {
   const GroupMemberStart({
     required this.shortTerm,
@@ -48,21 +42,15 @@ class GroupMemberStart {
   final String emotion;
   final String emotionIntensity;
 
-  GroupMemberStart copyWith({
-    int? shortTerm,
-    int? longTerm,
-    int? trust,
-    String? emotion,
-    String? emotionIntensity,
-  }) => GroupMemberStart(
-    shortTerm: shortTerm ?? this.shortTerm,
-    longTerm: longTerm ?? this.longTerm,
-    trust: trust ?? this.trust,
-    emotion: emotion ?? this.emotion,
-    emotionIntensity: emotionIntensity ?? this.emotionIntensity,
-  );
+  GroupMemberStart copyWith({int? shortTerm, int? longTerm, int? trust, String? emotion, String? emotionIntensity}) =>
+      GroupMemberStart(
+        shortTerm: shortTerm ?? this.shortTerm,
+        longTerm: longTerm ?? this.longTerm,
+        trust: trust ?? this.trust,
+        emotion: emotion ?? this.emotion,
+        emotionIntensity: emotionIntensity ?? this.emotionIntensity,
+      );
 
-  /// The web editor's field names (the 1:1 card's).
   Map<String, dynamic> toJson() => {
     'shortTermBond': shortTerm,
     'longTermBond': longTerm,
@@ -71,7 +59,6 @@ class GroupMemberStart {
     'emotionIntensity': emotionIntensity,
   };
 
-  /// [json] over [base]: a field missing or of the wrong type keeps [base]'s.
   static GroupMemberStart fromJson(Object? json, GroupMemberStart base) {
     if (json is! Map) return base;
     int? n(String k) => json[k] is num ? (json[k] as num).toInt() : null;
@@ -81,9 +68,7 @@ class GroupMemberStart {
       longTerm: (n('longTermBond') ?? base.longTerm).clamp(-300, 300),
       trust: (n('trustLevel') ?? base.trust).clamp(-100, 100),
       emotion: s('characterEmotion') ?? base.emotion,
-      emotionIntensity: emotionIntensityFromSeed(
-        s('emotionIntensity') ?? base.emotionIntensity,
-      ),
+      emotionIntensity: emotionIntensityFromSeed(s('emotionIntensity') ?? base.emotionIntensity),
     );
   }
 
@@ -97,19 +82,10 @@ class GroupMemberStart {
       other.emotionIntensity == emotionIntensity;
 
   @override
-  int get hashCode =>
-      Object.hash(shortTerm, longTerm, trust, emotion, emotionIntensity);
+  int get hashCode => Object.hash(shortTerm, longTerm, trust, emotion, emotionIntensity);
 }
 
-/// The entry member [mid] has in a member-keyed group [store]: their own,
-/// or one a group made before the id-keying fix filed under one of
-/// [legacyIds] (the member's origin or name key), as Edit group's Realism
-/// tab finds it.
-Map<String, dynamic>? _ownEntry(
-  Map<String, dynamic> store,
-  String mid,
-  Iterable<String> legacyIds,
-) {
+Map<String, dynamic>? _ownEntry(Map<String, dynamic> store, String mid, Iterable<String> legacyIds) {
   for (final key in [mid, ...legacyIds]) {
     final v = store[key];
     if (v is Map) return Map<String, dynamic>.from(v);
@@ -117,20 +93,11 @@ Map<String, dynamic>? _ownEntry(
   return null;
 }
 
-/// Whether [seed] holds the bonds a new chat starts a member from (the
-/// wizard, Edit group and this editor always write them). An entry without
-/// them (a Group Settings preference, an older editor's card-named keys,
-/// an imported card's mood and bars) still makes the group's new chats run
-/// Realism, as every other reader of the blob has it; its member starts
-/// from their card, with what the entry does hold kept over it.
 bool _hasBonds(Map<String, dynamic> seed) =>
     seed.containsKey(GroupRealismKeys.affection) ||
     seed.containsKey(GroupRealismKeys.longTermScore) ||
     seed.containsKey(GroupRealismKeys.trust);
 
-/// Member [mid]'s entry as a start seed: their own when it has bonds, else
-/// one from their card's extensions [card] with anything their entry does
-/// hold kept over it, and whether it was built fresh.
 ({Map<String, dynamic> seed, bool fresh}) _startSeedOf(
   Map<String, dynamic> perChar,
   String mid,
@@ -142,15 +109,6 @@ bool _hasBonds(Map<String, dynamic> seed) =>
   return (seed: {...groupMemberStartingSeed(card), ...?own}, fresh: true);
 }
 
-/// Member [mid]'s start in a group whose definition holds
-/// [defaultMemberJson]. A member with no seed of their own (under [mid] or
-/// a [legacyIds] key) reads from their card's extensions [card], as Edit
-/// group's Realism tab shows them. Null when the definition has no member
-/// entries at all: the group's new chats start without Realism (the rule
-/// New Chat, Edit group and Group Settings read), so there is no start.
-/// Callers pass the PERSISTED definition (the group's row, or the template
-/// Edit group holds), never an open chat's copy, which can carry Group
-/// Settings edits not saved yet.
 GroupMemberStart? groupMemberStartIn(
   String defaultMemberJson,
   String mid, {
@@ -167,9 +125,6 @@ GroupMemberStart? groupMemberStartIn(
   return groupMemberStartOfSeed(_startSeedOf(seeds, mid, legacyIds, card).seed);
 }
 
-/// The start a member's [seed] (their `perChar` entry) holds. Long-Term
-/// Bond saved into `trust` by the old editors reads back where it belongs
-/// (see [bondSlidersFromMemberSeed]).
 GroupMemberStart groupMemberStartOfSeed(Map<String, dynamic> seed) {
   final bonds = bondSlidersFromMemberSeed(seed);
   final emotion = seed[GroupRealismKeys.emotion];
@@ -177,23 +132,11 @@ GroupMemberStart groupMemberStartOfSeed(Map<String, dynamic> seed) {
     shortTerm: bonds.shortTerm,
     longTerm: bonds.longTerm,
     trust: bonds.trust,
-    emotion: emotion is String && emotion.trim().isNotEmpty
-        ? emotion
-        : 'neutral',
-    emotionIntensity: emotionIntensityFromSeed(
-      seed[GroupRealismKeys.emotionIntensity],
-    ),
+    emotion: emotion is String && emotion.trim().isNotEmpty ? emotion : 'neutral',
+    emotionIntensity: emotionIntensityFromSeed(seed[GroupRealismKeys.emotionIntensity]),
   );
 }
 
-/// The two group realism blobs with member [mid]'s start set to [start].
-/// Every other key of their seed, and every other member, is kept. A seed
-/// filed under one of [legacyIds] moves onto [mid] (and other members'
-/// feelings toward it follow), so nothing it holds is dropped later. A
-/// member with no seed gets one from their [card], without its Needs bars
-/// while the group's new chats run without Needs: a seed with bars reads as
-/// Needs on. A definition with no member entries comes back as it is: an
-/// entry there would switch Realism on for the group's new chats.
 ({String defaultMemberJson, String baselineJson}) withGroupMemberStart({
   required String defaultMemberJson,
   required String baselineJson,
@@ -202,16 +145,11 @@ GroupMemberStart groupMemberStartOfSeed(Map<String, dynamic> seed) {
   FrontPorchExtensions? card,
   Iterable<String> legacyIds = const [],
 }) {
-  final unchanged = (
-    defaultMemberJson: defaultMemberJson,
-    baselineJson: baselineJson,
-  );
+  final unchanged = (defaultMemberJson: defaultMemberJson, baselineJson: baselineJson);
   final Map<String, dynamic> definition;
   try {
     if (parseGroupRealismSeeds(defaultMemberJson).isEmpty) return unchanged;
-    definition = Map<String, dynamic>.from(
-      jsonDecode(defaultMemberJson) as Map,
-    );
+    definition = Map<String, dynamic>.from(jsonDecode(defaultMemberJson) as Map);
   } catch (_) {
     return unchanged;
   }
@@ -236,10 +174,7 @@ GroupMemberStart groupMemberStartOfSeed(Map<String, dynamic> seed) {
       }
       perChar[entry.key] = {
         ...Map<String, dynamic>.from(other as Map),
-        'relationships': {
-          for (final r in rels.entries)
-            legacy.contains('${r.key}') ? mid : '${r.key}': r.value,
-        },
+        'relationships': {for (final r in rels.entries) legacy.contains('${r.key}') ? mid : '${r.key}': r.value},
       };
     }
   }
@@ -256,9 +191,7 @@ GroupMemberStart groupMemberStartOfSeed(Map<String, dynamic> seed) {
   Map<String, dynamic> baseline;
   try {
     final decoded = baselineJson.isEmpty ? null : jsonDecode(baselineJson);
-    baseline = decoded is Map
-        ? Map<String, dynamic>.from(decoded)
-        : <String, dynamic>{};
+    baseline = decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{};
   } catch (_) {
     baseline = <String, dynamic>{};
   }
@@ -277,20 +210,10 @@ GroupMemberStart groupMemberStartOfSeed(Map<String, dynamic> seed) {
     GroupRealismKeys.emotion: start.emotion,
     GroupRealismKeys.emotionIntensity: start.emotionIntensity,
   };
-  return (
-    defaultMemberJson: jsonEncode(definition),
-    baselineJson: jsonEncode(baseline),
-  );
+  return (defaultMemberJson: jsonEncode(definition), baselineJson: jsonEncode(baseline));
 }
 
-/// The keys a group made before the id-keying fix may have filed member
-/// [mid]'s entries under: the library character they were copied from, as
-/// their row records it.
-Future<List<String>> groupMemberLegacyKeys(
-  AppDatabase db,
-  String groupId,
-  String mid,
-) async {
+Future<List<String>> groupMemberLegacyKeys(AppDatabase db, String groupId, String mid) async {
   for (final row in await db.getGroupMembers(groupId)) {
     if (row.id != mid) continue;
     final origin = GroupMember.fromRow(row).originStableId;
@@ -299,18 +222,6 @@ Future<List<String>> groupMemberLegacyKeys(
   return const [];
 }
 
-/// Saves member [mid]'s [start] into group [groupId]'s definition, onto the
-/// blobs stored now: only the member's own entries change (an editor
-/// holding an older copy, or an open chat holding Group Settings edits not
-/// saved yet, writes nothing else). When the row is written, the open
-/// chat's copy of the group, when it is that group, gets the same start, so
-/// its next New Chat starts there and its own later save keeps it. A seed
-/// under the member's origin key (from their row) or one of [legacyIds]
-/// moves onto [mid].
-///
-/// A row with no member entries (its new chats run without Realism) is
-/// never written, and neither is the open copy then. Returns the blobs
-/// written to the row, or null when nothing was written.
 Future<({String defaultMemberJson, String baselineJson})?> saveGroupMemberStart(
   AppDatabase db, {
   required String groupId,
@@ -324,14 +235,7 @@ Future<({String defaultMemberJson, String baselineJson})?> saveGroupMemberStart(
   if (row == null) throw StateError('no group $groupId');
   final keys = {...legacyIds, ...await groupMemberLegacyKeys(db, groupId, mid)};
   ({String defaultMemberJson, String baselineJson}) onto(String d, String b) =>
-      withGroupMemberStart(
-        defaultMemberJson: d,
-        baselineJson: b,
-        mid: mid,
-        start: start,
-        card: card,
-        legacyIds: keys,
-      );
+      withGroupMemberStart(defaultMemberJson: d, baselineJson: b, mid: mid, start: start, card: card, legacyIds: keys);
   final next = onto(row.defaultMemberRealismState, row.baselineRealismState);
   if (next.defaultMemberJson == row.defaultMemberRealismState) return null;
   await db.updateGroup(
@@ -344,10 +248,7 @@ Future<({String defaultMemberJson, String baselineJson})?> saveGroupMemberStart(
   );
   final candidate = chat?.activeGroup;
   if (candidate != null && candidate.id == groupId) {
-    final live = onto(
-      candidate.defaultMemberRealismState,
-      candidate.baselineRealismState,
-    );
+    final live = onto(candidate.defaultMemberRealismState, candidate.baselineRealismState);
     candidate
       ..defaultMemberRealismState = live.defaultMemberJson
       ..baselineRealismState = live.baselineJson;

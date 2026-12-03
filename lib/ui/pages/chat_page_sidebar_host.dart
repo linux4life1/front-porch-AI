@@ -29,12 +29,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Single AppBar for every chat. Driven by the unified [ChatService.cast]:
-/// a cast of one renders the classic single-character header (avatar + name);
-/// a cast of two or more renders stacked avatars (with emotion
-/// rings when group realism is active) + a "N characters" subtitle. This is
-/// the same header whether the extra speakers are full group members or Scene
-/// Guests, so a 1:1 that gains a guest visually becomes a multi-speaker chat.
 class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
   const ChatPageAppBar({
     super.key,
@@ -49,7 +43,6 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool sidebarOpen;
   final VoidCallback onToggleSidebar;
 
-  /// What the inner [AppBar] asks for (no toolbarHeight, no bottom).
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
@@ -63,13 +56,10 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
     if (!isMulti) {
       final card = cast.isNotEmpty ? cast.first.card : null;
       final cover = card == null ? null : coverFor(chatService, card);
-      // No portrait, or only the flat placeholder: the person icon.
       avatars = RealPortrait(
         file: cover,
-        portrait: (_, file) => CircleAvatar(
-          backgroundImage: portraitAvatarImage(file),
-          onBackgroundImageError: (_, _) {},
-        ),
+        portrait: (_, file) =>
+            CircleAvatar(backgroundImage: portraitAvatarImage(file), onBackgroundImageError: (_, _) {}),
         noPortrait: (_) => CircleAvatar(
           backgroundColor: AppColors.surfaceContainerOf(context),
           child: Icon(Icons.person, color: AppColors.iconSecondary(context)),
@@ -88,18 +78,10 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
                 child: Builder(
                   builder: (_) {
                     final card = cast[i].card;
-                    // Each member's ring answers to their own Realism switch.
                     final realismOn =
-                        chatService.isGroupMode &&
-                        chatService.realismEnabledFor(
-                          chatService.characterIdFor(card),
-                        );
-                    final emo = realismOn
-                        ? chatService.getEmotionForGroupCharacter(card)
-                        : null;
-                    final fix = realismOn
-                        ? chatService.getFixationForGroupCharacter(card)
-                        : null;
+                        chatService.isGroupMode && chatService.realismEnabledFor(chatService.characterIdFor(card));
+                    final emo = realismOn ? chatService.getEmotionForGroupCharacter(card) : null;
+                    final fix = realismOn ? chatService.getFixationForGroupCharacter(card) : null;
                     final tooltip = emo == null
                         ? card.name
                         : (fix != null && fix.isNotEmpty
@@ -110,18 +92,11 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
                       child: Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: realismOn
-                              ? Border.all(
-                                  color: EmotionLabels.ringColor(emo),
-                                  width: 2.0,
-                                )
-                              : null,
+                          border: realismOn ? Border.all(color: EmotionLabels.ringColor(emo), width: 2.0) : null,
                         ),
                         child: Builder(
                           builder: (_) {
                             final color = groupCharacterColor(i);
-                            // No portrait, or only the flat placeholder: the
-                            // member's initial.
                             return RealPortrait(
                               file: coverFor(chatService, card),
                               portrait: (_, file) => CircleAvatar(
@@ -134,10 +109,7 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
                                 backgroundColor: color,
                                 child: Text(
                                   card.name.isNotEmpty ? card.name[0] : '?',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                                 ),
                               ),
                             );
@@ -154,8 +126,6 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
     }
 
     final title = group?.name ?? (cast.isNotEmpty ? cast.first.name : '');
-    // A cast of one shows the name alone: a 30-character cut of the card
-    // description told the reader nothing, and the card is a tap away.
     final String? subtitle = !isMulti
         ? null
         : group != null
@@ -165,10 +135,7 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       backgroundColor: AppColors.surfaceOf(context),
       elevation: 0,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => Navigator.of(context).pop(),
-      ),
+      leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).pop()),
       title: Row(
         children: [
           avatars,
@@ -178,30 +145,17 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
               ),
               if (subtitle != null)
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textTertiary(context),
-                  ),
-                ),
+                Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
             ],
           ),
         ],
       ),
       actions: [
         IconButton(
-          icon: Icon(
-            sidebarOpen ? Icons.last_page : Icons.first_page,
-            color: AppColors.iconSecondary(context),
-          ),
+          icon: Icon(sidebarOpen ? Icons.last_page : Icons.first_page, color: AppColors.iconSecondary(context)),
           tooltip: 'Toggle Sidebar',
           onPressed: onToggleSidebar,
         ),

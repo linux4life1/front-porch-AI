@@ -30,7 +30,6 @@ import 'package:front_porch_ai/services/chat/session_state.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 
-/// Everything the controls door reads from outside itself.
 class ControlsDeps {
   ControlsDeps({
     required this.session,
@@ -49,47 +48,28 @@ class ControlsDeps {
     required this.life,
   });
 
-  /// The open chat: messages, session id, active character, group, and
-  /// the stable id a card's rows are keyed by
-  /// ([ChatSessionState.characterIdFor]).
   final ChatSessionState session;
   final StorageService storage;
 
-  /// The persona Chance Time names as `{{user}}`.
   final UserPersonaService personas;
 
-  /// Read through a thunk: the database is re-pointed after a swap.
   final AppDatabase Function() db;
   final CharacterRepository? Function() characters;
 
-  /// The Realism Engine the switches turn on and off. A thunk: the graph
-  /// reads the switches in turn.
   final RealismGraph Function() graph;
 
-  /// The greeting eval and the retroactive scan a Realism start runs.
   final CastDoor Function() cast;
 
-  /// The eval model's locality, for One-Shot Auto.
   final LlmLanes lanes;
 
-  /// Notifies as a turn's state changes (the chat service itself): a
-  /// Porch Life change or a start scan waits on it for a turn to settle.
   final Listenable turn;
 
-  /// The turn engine: a reply, its post-gen settle, an import or narration
-  /// holds a Realism start ([TurnEngine.isTurnBusy]).
   final TurnEngine Function() engine;
 
-  /// The send spine: the call-model swap ending a call releases, the
-  /// upcoming group speaker and the name a Chance Time event is said of.
   final SendSpine Function() send;
   final Future<void> Function() saveChat;
 
-  /// The service's own notify, synchronous: a switch paints before its
-  /// save, and the composer reads the user-turn hold's release at once.
   final void Function() notify;
 
-  /// Whether the service was disposed: a Porch Life change after it is
-  /// ignored.
   final ChatLifetime life;
 }

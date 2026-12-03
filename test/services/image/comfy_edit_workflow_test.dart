@@ -14,23 +14,14 @@ import 'package:front_porch_ai/services/image/comfy_edit_presets.dart';
 
 void main() {
   group('substituteComfyWorkflow', () {
-    test('an exact-match token becomes the TYPED value (int/double), not a string',
-        () {
+    test('an exact-match token becomes the TYPED value (int/double), not a string', () {
       final tpl = {
         'k': {
           'class_type': 'KSampler',
-          'inputs': {
-            'seed': '%SEED%',
-            'cfg': '%CFG%',
-            'text': '%PROMPT%',
-          },
+          'inputs': {'seed': '%SEED%', 'cfg': '%CFG%', 'text': '%PROMPT%'},
         },
       };
-      final out = substituteComfyWorkflow(tpl, {
-        '%SEED%': 42,
-        '%CFG%': 3.5,
-        '%PROMPT%': 'a red coat',
-      });
+      final out = substituteComfyWorkflow(tpl, {'%SEED%': 42, '%CFG%': 3.5, '%PROMPT%': 'a red coat'});
       final inputs = (out['k'] as Map)['inputs'] as Map;
       expect(inputs['seed'], 42);
       expect(inputs['seed'], isA<int>());
@@ -90,17 +81,19 @@ void main() {
     });
 
     test('unresolvedComfyTokens catches a leftover placeholder', () {
-      final partial = substituteComfyWorkflow({
-        'a': {
-          'inputs': {'image': '%IMAGE%', 'seed': '%SEED%'},
+      final partial = substituteComfyWorkflow(
+        {
+          'a': {
+            'inputs': {'image': '%IMAGE%', 'seed': '%SEED%'},
+          },
         },
-      }, {'%IMAGE%': 'x.png'}); // %SEED% left unfilled
+        {'%IMAGE%': 'x.png'},
+      ); // %SEED% left unfilled
       expect(unresolvedComfyTokens(partial), contains('%SEED%'));
     });
   });
 
-  group('bundled presets — structural integrity (render is community-verified)',
-      () {
+  group('bundled presets — structural integrity (render is community-verified)', () {
     test('there are presets and ids/labels are unique', () {
       expect(kComfyEditPresets, isNotEmpty);
       final ids = kComfyEditPresets.map((p) => p.id).toSet();
@@ -129,15 +122,10 @@ void main() {
 
         test('has the required-node list and a SaveImage output', () {
           expect(preset.requiredNodes, isNotEmpty);
-          final classTypes = (preset.template.values)
-              .map((n) => (n as Map)['class_type'])
-              .toSet();
+          final classTypes = (preset.template.values).map((n) => (n as Map)['class_type']).toSet();
           expect(classTypes, contains('SaveImage'));
-          // Every node used in the graph is declared in requiredNodes (so the
-          // probe can never miss a node the graph actually needs).
           for (final ct in classTypes) {
-            expect(preset.requiredNodes, contains(ct),
-                reason: '$ct used in graph but not in requiredNodes');
+            expect(preset.requiredNodes, contains(ct), reason: '$ct used in graph but not in requiredNodes');
           }
         });
 
@@ -197,11 +185,7 @@ void main() {
       expect(r!.template, same(kQwenImageEditPreset.template));
       expect(r.values[ComfyEditTokens.prompt], 'a red coat');
       expect(r.values['%MODEL_DIFFUSION%'], 'unet.safetensors');
-      // With every slot picked, a full substitute leaves nothing unresolved.
-      final filled = substituteComfyWorkflow(r.template, {
-        ...r.values,
-        ComfyEditTokens.image: 'ref.png',
-      });
+      final filled = substituteComfyWorkflow(r.template, {...r.values, ComfyEditTokens.image: 'ref.png'});
       expect(unresolvedComfyTokens(filled), isEmpty);
     });
 
@@ -210,15 +194,17 @@ void main() {
         workflowId: 'qwen_image_edit',
         uploadedWorkflowJson: '',
         modelChoices: const {}, // nothing picked
-        prompt: 'x', negative: '', seed: 1, steps: 20,
-        cfg: 3.5, denoise: 1.0, shift: 3.0,
+        prompt: 'x',
+        negative: '',
+        seed: 1,
+        steps: 20,
+        cfg: 3.5,
+        denoise: 1.0,
+        shift: 3.0,
       );
       expect(r, isNotNull);
       expect(r!.values.containsKey('%MODEL_DIFFUSION%'), isFalse);
-      final filled = substituteComfyWorkflow(r.template, {
-        ...r.values,
-        ComfyEditTokens.image: 'ref.png',
-      });
+      final filled = substituteComfyWorkflow(r.template, {...r.values, ComfyEditTokens.image: 'ref.png'});
       expect(unresolvedComfyTokens(filled), contains('%MODEL_DIFFUSION%'));
     });
 
@@ -227,8 +213,13 @@ void main() {
         workflowId: 'no_such_preset',
         uploadedWorkflowJson: '',
         modelChoices: const {},
-        prompt: 'x', negative: '', seed: 1, steps: 20,
-        cfg: 3.5, denoise: 1.0, shift: 3.0,
+        prompt: 'x',
+        negative: '',
+        seed: 1,
+        steps: 20,
+        cfg: 3.5,
+        denoise: 1.0,
+        shift: 3.0,
       );
       expect(r, isNull);
     });
@@ -238,25 +229,44 @@ void main() {
         workflowId: kComfyUploadedWorkflowId,
         uploadedWorkflowJson: '{"a":{"class_type":"X","inputs":{"t":"%PROMPT%"}}}',
         modelChoices: const {},
-        prompt: 'hi', negative: '', seed: 1, steps: 20,
-        cfg: 3.5, denoise: 1.0, shift: 3.0,
+        prompt: 'hi',
+        negative: '',
+        seed: 1,
+        steps: 20,
+        cfg: 3.5,
+        denoise: 1.0,
+        shift: 3.0,
       );
       expect(ok, isNotNull);
       expect((ok!.template['a'] as Map)['class_type'], 'X');
 
       expect(
         resolveComfyEditRequest(
-          workflowId: kComfyUploadedWorkflowId, uploadedWorkflowJson: '',
-          modelChoices: const {}, prompt: 'x', negative: '', seed: 1,
-          steps: 20, cfg: 3.5, denoise: 1.0, shift: 3.0,
+          workflowId: kComfyUploadedWorkflowId,
+          uploadedWorkflowJson: '',
+          modelChoices: const {},
+          prompt: 'x',
+          negative: '',
+          seed: 1,
+          steps: 20,
+          cfg: 3.5,
+          denoise: 1.0,
+          shift: 3.0,
         ),
         isNull,
       );
       expect(
         resolveComfyEditRequest(
-          workflowId: kComfyUploadedWorkflowId, uploadedWorkflowJson: 'not json',
-          modelChoices: const {}, prompt: 'x', negative: '', seed: 1,
-          steps: 20, cfg: 3.5, denoise: 1.0, shift: 3.0,
+          workflowId: kComfyUploadedWorkflowId,
+          uploadedWorkflowJson: 'not json',
+          modelChoices: const {},
+          prompt: 'x',
+          negative: '',
+          seed: 1,
+          steps: 20,
+          cfg: 3.5,
+          denoise: 1.0,
+          shift: 3.0,
         ),
         isNull,
       );

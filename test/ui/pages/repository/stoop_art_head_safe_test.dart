@@ -71,29 +71,18 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-// The outermost Image: on the card page that is the original, whose
-// stand-in (the thumb) only exists inside its builders.
-Image _art(WidgetTester tester) =>
-    tester.widget<Image>(find.byType(Image).first);
+Image _art(WidgetTester tester) => tester.widget<Image>(find.byType(Image).first);
 
-StoopAssetImage _source(WidgetTester tester) =>
-    _art(tester).image as StoopAssetImage;
+StoopAssetImage _source(WidgetTester tester) => _art(tester).image as StoopAssetImage;
 
 double _artBoxRatio(WidgetTester tester) => tester
-    .widget<AspectRatio>(
-      find.ancestor(
-        of: find.byType(Image).first,
-        matching: find.byType(AspectRatio),
-      ),
-    )
+    .widget<AspectRatio>(find.ancestor(of: find.byType(Image).first, matching: find.byType(AspectRatio)))
     .aspectRatio;
 
 void main() {
   tearDown(() => imageCache.clear());
 
-  testWidgets('character tile: square box, art anchored to the top', (
-    tester,
-  ) async {
+  testWidgets('character tile: square box, art anchored to the top', (tester) async {
     await _pump(
       tester,
       SizedBox(
@@ -121,36 +110,21 @@ void main() {
     expect(_art(tester).alignment, Alignment.center);
   });
 
-  testWidgets('detail art is width-fitted and never forced square', (
-    tester,
-  ) async {
+  testWidgets('detail art is width-fitted and never forced square', (tester) async {
     await _pump(
       tester,
       SizedBox(
         width: 900,
-        child: StoopDetailTop(
-          detail: _detail(),
-          downloadCount: 0,
-          onClose: () {},
-        ),
+        child: StoopDetailTop(detail: _detail(), downloadCount: 0, onClose: () {}),
       ),
     );
     expect(_art(tester).fit, BoxFit.fitWidth);
+    expect(_source(tester).thumb, isFalse, reason: 'the card page shows the original');
     expect(
-      _source(tester).thumb,
-      isFalse,
-      reason: 'the card page shows the original',
-    );
-    expect(
-      find.ancestor(
-        of: find.byType(Image).first,
-        matching: find.byType(AspectRatio),
-      ),
+      find.ancestor(of: find.byType(Image).first, matching: find.byType(AspectRatio)),
       findsNothing,
       reason: 'the hub shows the whole card image at its own height',
     );
-    // The fetch fails here, so the placeholder shows: it must hold a
-    // portrait box (280 wide → taller than 280), not collapse or go square.
     final art = tester.getSize(find.byType(ClipRRect).first);
     expect(art.width, 280);
     expect(art.height, greaterThan(280));

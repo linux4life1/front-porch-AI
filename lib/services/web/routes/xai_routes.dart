@@ -23,18 +23,10 @@ import 'package:front_porch_ai/services/web/auth/auth_service.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/xai/xai.dart';
 
-/// Phone relay for the unofficial SuperGrok sign-in. The desktop runs the
-/// device-code poll; the phone shows the code and opens the approval link
-/// itself. Signing in or out swaps the account generation bills to, so both
-/// need the same password step-up as saving an API key. Tokens never leave
-/// the desktop — status carries only the phase, email, and code.
 class XaiRoutes {
-  XaiRoutes(
-    Router router, {
-    required AuthService auth,
-    required SuperGrokAuth superGrok,
-  }) : _auth = auth,
-       _superGrok = superGrok {
+  XaiRoutes(Router router, {required AuthService auth, required SuperGrokAuth superGrok})
+    : _auth = auth,
+      _superGrok = superGrok {
     router.get('/api/backend/xai', status);
     router.post('/api/backend/xai/sign-in', signIn);
     router.post('/api/backend/xai/cancel', cancel);
@@ -45,14 +37,11 @@ class XaiRoutes {
   final AuthService _auth;
   final SuperGrokAuth _superGrok;
 
-  shelf.Response status(shelf.Request request) =>
-      JsonResponse.ok(_superGrok.toJson());
+  shelf.Response status(shelf.Request request) => JsonResponse.ok(_superGrok.toJson());
 
-  Future<shelf.Response> signIn(shelf.Request request) =>
-      _steppedUp(request, () => _superGrok.startSignIn());
+  Future<shelf.Response> signIn(shelf.Request request) => _steppedUp(request, () => _superGrok.startSignIn());
 
-  Future<shelf.Response> signOut(shelf.Request request) =>
-      _steppedUp(request, _superGrok.signOut);
+  Future<shelf.Response> signOut(shelf.Request request) => _steppedUp(request, _superGrok.signOut);
 
   shelf.Response cancel(shelf.Request request) {
     _superGrok.cancelSignIn();
@@ -64,21 +53,14 @@ class XaiRoutes {
     return status(request);
   }
 
-  Future<shelf.Response> _steppedUp(
-    shelf.Request request,
-    Future<void> Function() action,
-  ) async {
+  Future<shelf.Response> _steppedUp(shelf.Request request, Future<void> Function() action) async {
     Map<String, dynamic> body;
     try {
       body = await RequestBody.readJsonMap(request);
     } catch (_) {
       return JsonResponse.badRequest('Invalid JSON body');
     }
-    final denied = await denyUnlessSteppedUp(
-      auth: _auth,
-      body: body,
-      request: request,
-    );
+    final denied = await denyUnlessSteppedUp(auth: _auth, body: body, request: request);
     if (denied != null) return denied;
     await action();
     return status(request);

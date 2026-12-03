@@ -7,11 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/plan_injection.dart';
 
-PlanInjection make(
-  CharacterCard? card, {
-  String? held,
-  bool plannerOn = false,
-}) => PlanInjection(
+PlanInjection make(CharacterCard? card, {String? held, bool plannerOn = false}) => PlanInjection(
   getTodayLine: () => held,
   getPlannerEnabled: () => plannerOn,
   getActiveCharacter: () => card,
@@ -23,28 +19,16 @@ PlanInjection make(
 
 CharacterCard who(String name) => CharacterCard(
   name: name,
-  frontPorchExtensions: FrontPorchExtensions(
-    planLines: const ['Finish the lighthouse log before the tide turns.'],
-  ),
+  frontPorchExtensions: FrontPorchExtensions(planLines: const ['Finish the lighthouse log before the tide turns.']),
 );
 
 void main() {
   test('buildPlanInjection is empty when the flag is off', () {
-    expect(
-      make(
-        who('Ada'),
-        held: 'Finish the log.',
-        plannerOn: false,
-      ).buildPlanInjection(),
-      isEmpty,
-    );
+    expect(make(who('Ada'), held: 'Finish the log.', plannerOn: false).buildPlanInjection(), isEmpty);
   });
 
   test('buildPlanInjection is empty with no card even when the flag is on', () {
-    expect(
-      make(null, held: 'Finish the log.', plannerOn: true).buildPlanInjection(),
-      isEmpty,
-    );
+    expect(make(null, held: 'Finish the log.', plannerOn: true).buildPlanInjection(), isEmpty);
   });
 
   test('flag on and no held line is empty', () {
@@ -52,11 +36,7 @@ void main() {
   });
 
   test('flag on and a held line injects the sentence without a tag', () {
-    final text = make(
-      who('Ada'),
-      held: 'Finish the log.',
-      plannerOn: true,
-    ).buildPlanInjection();
+    final text = make(who('Ada'), held: 'Finish the log.', plannerOn: true).buildPlanInjection();
     expect(text, contains('Finish the log.'));
     expect(text, isNot(contains('[today:')));
   });
@@ -64,10 +44,7 @@ void main() {
   test('At work suppresses the today plan so the two cannot fight', () {
     final clerk = CharacterCard(
       name: 'Ada',
-      frontPorchExtensions: FrontPorchExtensions(
-        occupation: 'clerk',
-        hours: '9am–5pm',
-      ),
+      frontPorchExtensions: FrontPorchExtensions(occupation: 'clerk', hours: '9am–5pm'),
     );
     final text = PlanInjection(
       getTodayLine: () => 'Finish the log.',

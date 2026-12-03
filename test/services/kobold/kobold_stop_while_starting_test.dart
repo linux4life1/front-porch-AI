@@ -1,18 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Stop pressed while a start is still being prepared (the start slot is
-// claimed, no process exists yet: the free-memory read, the model file
-// check, the first-run graphics card check) calls that start off before
-// KoboldCpp is spawned. Until then Stop did nothing, the engine spawned
-// anyway, and a second Stop was needed.
-//
-// The real KoboldService runs: startKobold -> _spawn -> Process.start, and
-// the real stopKobold is the Stop button. Only a wait inside the preparation
-// is held open, through the production seams, so Stop lands inside it. The
-// "engine" is a shell script that sleeps, so a spawn is visible and
-// harmless. POSIX only.
-
 import 'dart:async';
 import 'dart:io';
 
@@ -20,20 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:path/path.dart' as p;
 
-import '../kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
-const _stopPressed =
-    'KoboldCpp was not started: it was stopped while it was getting ready.';
+const _stopPressed = 'KoboldCpp was not started: it was stopped while it was getting ready.';
 
-/// Process ids whose command line mentions [engine]: the script, run by its
-/// interpreter, which is why this is not anchored to the start of the line.
 Future<List<String>> _spawned(String engine) async {
   final out = await Process.run('pgrep', ['-f', RegExp.escape(engine)]);
-  return (out.stdout as String)
-      .split('\n')
-      .where((pid) => pid.trim().isNotEmpty)
-      .toList();
+  return (out.stdout as String).split('\n').where((pid) => pid.trim().isNotEmpty).toList();
 }
 
 Future<void> _until(bool Function() done) async {
@@ -57,11 +38,7 @@ void main() {
     kobold = KoboldService(storage);
     dir = Directory.systemTemp.createTempSync('fpai_stop_starting_');
     engine = p.join(dir.path, 'koboldcpp');
-    // Sleeps a second at a time, so a stop that lands while the script is
-    // starting cannot leave a long sleeper behind.
-    File(engine).writeAsStringSync(
-      "#!/bin/sh\ntrap 'exit 0' TERM\nwhile :; do sleep 1; done\n",
-    );
+    File(engine).writeAsStringSync("#!/bin/sh\ntrap 'exit 0' TERM\nwhile :; do sleep 1; done\n");
     await Process.run('chmod', ['755', engine]);
     model = p.join(dir.path, 'model.gguf');
     File(model).writeAsBytesSync([...'GGUF'.codeUnits, 3, 0, 0, 0]);
@@ -77,9 +54,7 @@ void main() {
     expect(left, isEmpty, reason: 'no engine is left running after the test');
   });
 
-  final skipOnWindows = Platform.isWindows
-      ? 'the engine here is a shell script'
-      : false;
+  final skipOnWindows = Platform.isWindows ? 'the engine here is a shell script' : false;
 
   test('Stop pressed while the free memory is being read: nothing is spawned, '
       'and the start says it was stopped', () async {
@@ -160,8 +135,6 @@ void main() {
 
   test('a start that replaces a running engine is not called off by its own '
       'stop of that engine', () async {
-    // Running, but with no process of its own to stop: the stop the start
-    // makes returns at once, like a Stop press that finds nothing.
     kobold.debugMarkProcessRunning();
 
     final result = await kobold.startKobold(engine, model, port: 5997);

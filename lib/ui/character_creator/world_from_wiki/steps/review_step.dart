@@ -16,7 +16,6 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_state.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// How many of a group's cards show before "Show the other N".
 const int kWorldShelfCardsShown = 8;
 
 class WorldFromWikiReviewStep extends StatefulWidget {
@@ -25,8 +24,7 @@ class WorldFromWikiReviewStep extends StatefulWidget {
   final WorldFromWikiState state;
 
   @override
-  State<WorldFromWikiReviewStep> createState() =>
-      _WorldFromWikiReviewStepState();
+  State<WorldFromWikiReviewStep> createState() => _WorldFromWikiReviewStepState();
 }
 
 class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
@@ -51,10 +49,7 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
                   _heading(context, wide),
                   const SizedBox(height: 16),
                   if (state.proposed.isEmpty)
-                    Text(
-                      'No cards. Go back and Scout again.',
-                      style: TextStyle(color: StudioColors.mutedOf(context)),
-                    )
+                    Text('No cards. Go back and Scout again.', style: TextStyle(color: StudioColors.mutedOf(context)))
                   else ...[
                     _reviewBanner(context),
                     const SizedBox(height: 14),
@@ -77,21 +72,13 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
       children: [
         Text(
           'The shelf',
-          style: TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.bold,
-            color: StudioColors.inkOf(context),
-          ),
+          style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: StudioColors.inkOf(context)),
         ),
         const SizedBox(height: 6),
         Text(
           "Every card they proposed is signed. Untick what you don't want "
           'written; the Review step at the end is where the rest gets fixed.',
-          style: TextStyle(
-            color: StudioColors.proseOf(context),
-            fontSize: 15,
-            height: 1.45,
-          ),
+          style: TextStyle(color: StudioColors.proseOf(context), fontSize: 15, height: 1.45),
         ),
       ],
     );
@@ -120,12 +107,7 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
     );
   }
 
-  Widget _count(
-    BuildContext context,
-    String n,
-    String label, {
-    bool accent = false,
-  }) => Container(
+  Widget _count(BuildContext context, String n, String label, {bool accent = false}) => Container(
     key: Key('world-shelf-count-$label'),
     constraints: const BoxConstraints(minWidth: 86),
     padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
@@ -141,15 +123,10 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: accent
-                ? StudioColors.amberOf(context)
-                : StudioColors.inkOf(context),
+            color: accent ? StudioColors.amberOf(context) : StudioColors.inkOf(context),
           ),
         ),
-        Text(
-          label,
-          style: TextStyle(fontSize: 11, color: StudioColors.mutedOf(context)),
-        ),
+        Text(label, style: TextStyle(fontSize: 11, color: StudioColors.mutedOf(context))),
       ],
     ),
   );
@@ -164,11 +141,7 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          state.shelfRevised ? Icons.refresh : Icons.check,
-          size: 18,
-          color: StudioColors.amberOf(context),
-        ),
+        Icon(state.shelfRevised ? Icons.refresh : Icons.check, size: 18, color: StudioColors.amberOf(context)),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -203,13 +176,8 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
       TextButton(
         key: const Key('world-shelf-only-backbone'),
         onPressed: state.keepBackbone,
-        style: TextButton.styleFrom(
-          foregroundColor: StudioColors.amberOf(context),
-        ),
-        child: const Text(
-          'Only the backbone',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+        style: TextButton.styleFrom(foregroundColor: StudioColors.amberOf(context)),
+        child: const Text('Only the backbone', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       Text(
         'era, places, factions, events: a shorter write',
@@ -218,8 +186,6 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
     ],
   );
 
-  /// Root first, then each place in build order; a flat shelf is one
-  /// group with no header.
   List<Widget> _groups(BuildContext context, bool wide) {
     if (state.places.isEmpty) {
       return [
@@ -237,31 +203,13 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
     final out = <Widget>[];
     final root = byPlace[''] ?? const <int>[];
     if (root.isNotEmpty) {
-      out.add(
-        _group(
-          context,
-          placeKey: '',
-          title: 'The world',
-          place: null,
-          indices: root,
-          wide: wide,
-        ),
-      );
+      out.add(_group(context, placeKey: '', title: 'The world', place: null, indices: root, wide: wide));
     }
     for (final p in state.places) {
       final indices = byPlace[p.key] ?? const <int>[];
       if (indices.isEmpty) continue;
       if (out.isNotEmpty) out.add(const SizedBox(height: 22));
-      out.add(
-        _group(
-          context,
-          placeKey: p.key,
-          title: p.name,
-          place: p,
-          indices: indices,
-          wide: wide,
-        ),
-      );
+      out.add(_group(context, placeKey: p.key, title: p.name, place: p, indices: indices, wide: wide));
     }
     return out;
   }
@@ -286,9 +234,7 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
         Container(
           padding: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: StudioColors.lineOf(context)),
-            ),
+            border: Border(bottom: BorderSide(color: StudioColors.lineOf(context))),
           ),
           child: Wrap(
             spacing: 8,
@@ -297,28 +243,16 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
             children: [
               Text(
                 title,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: StudioColors.inkOf(context),
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
               ),
-              if (place != null && place.parentName.isNotEmpty)
-                WorldChip('inside ${place.parentName}'),
+              if (place != null && place.parentName.isNotEmpty) WorldChip('inside ${place.parentName}'),
               WorldChip('${indices.length} cards · $signedHere signed'),
-              if (place != null && place.climateHint.isNotEmpty)
-                WorldChip('Weather hint: ${place.climateHint}'),
+              if (place != null && place.climateHint.isNotEmpty) WorldChip('Weather hint: ${place.climateHint}'),
               if (place != null && state.climateEnabled)
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'Own weather',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: StudioColors.mutedOf(context),
-                      ),
-                    ),
+                    Text('Own weather', style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context))),
                     Switch(
                       value: state.placeClimate.contains(place.key),
                       onChanged: (v) => state.togglePlaceClimate(place.key, v),
@@ -329,17 +263,12 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
                 key: Key('world-shelf-sign-all-$placeKey'),
                 onPressed: () => state.signAllIn(placeKey, on: !allSigned),
                 style: TextButton.styleFrom(
-                  foregroundColor: allSigned
-                      ? StudioColors.mutedOf(context)
-                      : StudioColors.amberOf(context),
+                  foregroundColor: allSigned ? StudioColors.mutedOf(context) : StudioColors.amberOf(context),
                   visualDensity: VisualDensity.compact,
                 ),
                 child: Text(
                   allSigned ? 'Unsign all here' : 'Sign all here',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -347,24 +276,16 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
         ),
         const SizedBox(height: 10),
         if (visible.isEmpty)
-          Text(
-            'Nothing of that kind here.',
-            style: TextStyle(color: StudioColors.mutedOf(context)),
-          )
+          Text('Nothing of that kind here.', style: TextStyle(color: StudioColors.mutedOf(context)))
         else
           LayoutBuilder(
             builder: (context, box) {
               final cols = wide ? 2 : 1;
-              final w = cols == 1
-                  ? box.maxWidth
-                  : (box.maxWidth - 8 * (cols - 1)) / cols;
+              final w = cols == 1 ? box.maxWidth : (box.maxWidth - 8 * (cols - 1)) / cols;
               return Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: [
-                  for (final i in visible)
-                    SizedBox(width: w, child: _cardTile(context, i)),
-                ],
+                children: [for (final i in visible) SizedBox(width: w, child: _cardTile(context, i))],
               );
             },
           ),
@@ -375,14 +296,8 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
               onPressed: () => setState(() {
                 if (!_expanded.remove(placeKey)) _expanded.add(placeKey);
               }),
-              style: TextButton.styleFrom(
-                foregroundColor: StudioColors.mutedOf(context),
-              ),
-              child: Text(
-                open
-                    ? 'Show fewer'
-                    : 'Show the other $hidden card${hidden == 1 ? '' : 's'} in $title',
-              ),
+              style: TextButton.styleFrom(foregroundColor: StudioColors.mutedOf(context)),
+              child: Text(open ? 'Show fewer' : 'Show the other $hidden card${hidden == 1 ? '' : 's'} in $title'),
             ),
           ),
       ],
@@ -394,27 +309,17 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
     final on = state.signed.contains(i);
     final amber = StudioColors.amberOf(context);
     final kind = state.kindOf(card);
-    final role =
-        card.role == WorldCraftRole.era ||
-            card.role == WorldCraftRole.hub ||
-            card.role == WorldCraftRole.crown
+    final role = card.role == WorldCraftRole.era || card.role == WorldCraftRole.hub || card.role == WorldCraftRole.crown
         ? ' · ${card.role.name}'
         : '';
     final group = card.group.isEmpty ? '' : ' · ${card.group}';
-    // Creative only: a card the index does not know, proposed from the
-    // premise. It starts unsigned; the word says why.
     final invented = card.invented ? ' · invented' : '';
     final sources = card.sourceTitles.join(', ');
-    // A Material of its own: a list tile paints its ink on the nearest
-    // Material, which a decorated box would hide.
     return Material(
       color: StudioColors.cardOf(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: on ? amber : StudioColors.lineOf(context),
-          width: on ? 1.5 : 1,
-        ),
+        side: BorderSide(color: on ? amber : StudioColors.lineOf(context), width: on ? 1.5 : 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: CheckboxListTile(
@@ -424,8 +329,6 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
         contentPadding: const EdgeInsets.fromLTRB(8, 2, 12, 2),
         controlAffinity: ListTileControlAffinity.leading,
         title: Text(card.name),
-        // The kind (place, faction, person…) says what the card is; the
-        // role word (era, hub, crown) rides along when it means something.
         subtitle: Text(
           '$kind$role$group$invented${sources.isEmpty ? '' : '\n$sources'}',
           maxLines: sources.isEmpty ? 1 : 2,

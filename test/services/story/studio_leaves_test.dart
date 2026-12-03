@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The pure Studio leaves: tag parsing, review verdicts, pacing, prose
-// quality, surgical edits, the continuity ledger and structural re-keying.
-// Each pin was first run against a deliberately broken helper to see it go
-// red (a tolerant parser that passes on garbage is decoration).
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/story.dart';
@@ -49,10 +44,7 @@ StoryProject _project() {
     StoryScene(id: 'b', number: 2, title: 'Roof', sequence: 1),
     StoryScene(id: 'c', number: 3, title: 'Fire', sequence: 2),
   ];
-  p.beats['0-1'] = [
-    StoryBeat(number: 1, description: 'one'),
-    StoryBeat(number: 2, description: 'two'),
-  ];
+  p.beats['0-1'] = [StoryBeat(number: 1, description: 'one'), StoryBeat(number: 2, description: 'two')];
   p.prose['0-1-0'] = BeatProse(final_: 'roof one');
   p.prose['0-1-1'] = BeatProse(final_: 'roof two');
   p.beats['0-2'] = [StoryBeat(number: 1, description: 'fire')];
@@ -73,10 +65,7 @@ void main() {
           '</response>\n```';
       final text = StoryXml.clean(raw);
       expect(StoryXml.tag(text, 'title'), 'Night on the roof');
-      expect(StoryXml.list(text, 'characters_present', 'character'), [
-        'Mara & co',
-        'Teodor',
-      ]);
+      expect(StoryXml.list(text, 'characters_present', 'character'), ['Mara & co', 'Teodor']);
       expect(StoryXml.tag(text, 'missing'), '');
     });
 
@@ -130,10 +119,7 @@ void main() {
         expect(mid, closeTo(target, target * 0.25), reason: '$target');
         expect(pacing.summary, contains('8 sequences'));
       }
-      expect(
-        StoryPacing.forTarget(80000).scenesFor(4).max,
-        StoryPacing.forTarget(80000).scenesFor(1).max + 1,
-      );
+      expect(StoryPacing.forTarget(80000).scenesFor(4).max, StoryPacing.forTarget(80000).scenesFor(1).max + 1);
     });
   });
 
@@ -144,10 +130,7 @@ void main() {
           'Smoke rolled low across the broken wagons, and nobody moved to '
           'stop it. "You first," Joss said quietly. The weight of it sat '
           'between them like a third person at the table.';
-      final q = StoryQuality.analyze(
-        prose,
-        bannedPhrases: ['the weight of it', 'jaw tightened'],
-      );
+      final q = StoryQuality.analyze(prose, bannedPhrases: ['the weight of it', 'jaw tightened']);
       expect(q.wordCount, greaterThan(30));
       expect(q.dialogueRatio, greaterThan(0.1));
       expect(q.bannedMatches, ['the weight of it']);
@@ -157,14 +140,8 @@ void main() {
     });
 
     test('overused phrases ignore names and keep the longest form', () {
-      final text = List.filled(
-        4,
-        'Mara took a breath she did not know she was holding. ',
-      ).join();
-      final phrases = StoryQuality.overusedPhrases(
-        text,
-        exclude: ['Mara Vell'],
-      );
+      final text = List.filled(4, 'Mara took a breath she did not know she was holding. ').join();
+      final phrases = StoryQuality.overusedPhrases(text, exclude: ['Mara Vell']);
       expect(phrases, isNotEmpty);
       expect(phrases.any((p) => p.contains('mara')), isFalse);
       expect(phrases.first.split(' ').length, 4);
@@ -188,58 +165,32 @@ void main() {
       expect(report.text, startsWith('Joss came off the wagon step'));
       expect(StoryEdits.changeRatio(prose, report.text), lessThan(0.6));
 
-      // Typographic quotes in the prose, straight ones from the model.
       const curly = 'He said “stay” and left.';
       expect(StoryEdits.locate(curly, 'said "stay"'), isNotNull);
-      expect(
-        StoryEdits.changeRatio(prose, 'Entirely different words here.'),
-        greaterThan(0.6),
-      );
+      expect(StoryEdits.changeRatio(prose, 'Entirely different words here.'), greaterThan(0.6));
     });
   });
 
   group('StoryContinuity', () {
     test('facts are known after their scene and retired by a newer one', () {
       final p = _project();
+      StoryContinuity.record(p, ContinuityFact(category: 'object', key: "Joss's wagon", value: 'intact', sceneId: 'a'));
       StoryContinuity.record(
         p,
-        ContinuityFact(
-          category: 'object',
-          key: "Joss's wagon",
-          value: 'intact',
-          sceneId: 'a',
-        ),
-      );
-      StoryContinuity.record(
-        p,
-        ContinuityFact(
-          category: 'Object',
-          key: "joss's wagon",
-          value: 'burned to the axles',
-          sceneId: 'c',
-        ),
+        ContinuityFact(category: 'Object', key: "joss's wagon", value: 'burned to the axles', sceneId: 'c'),
       );
       expect(p.continuity.length, 2);
       expect(p.continuity.first.isRetired, isTrue);
       expect(StoryContinuity.knownAt(p, 0, 1).map((f) => f.value), ['intact']);
       expect(StoryContinuity.knownAt(p, 0, 2).map((f) => f.value), ['intact']);
-      // Scene after the fire: only the new fact.
       p.scenes[0]!.add(StoryScene(id: 'd', number: 4, sequence: 2));
-      expect(StoryContinuity.knownAt(p, 0, 3).map((f) => f.value), [
-        'burned to the axles',
-      ]);
+      expect(StoryContinuity.knownAt(p, 0, 3).map((f) => f.value), ['burned to the axles']);
       expect(StoryContinuity.forPrompt(p, 0, 3), contains('[Object]'));
     });
 
     test('relationship shifts keep history and forgetScene undoes them', () {
       final p = _project();
-      StoryContinuity.shift(
-        p,
-        from: 'Mara',
-        to: 'Teodor',
-        feeling: 'Curious',
-        trust: 4,
-      );
+      StoryContinuity.shift(p, from: 'Mara', to: 'Teodor', feeling: 'Curious', trust: 4);
       StoryContinuity.shift(
         p,
         from: 'mara vell',
@@ -260,18 +211,8 @@ void main() {
   group('StoryStructure', () {
     test('insert, remove and move re-key beats and prose', () {
       final p = _project();
-      StoryStructure.insertScene(
-        p,
-        0,
-        1,
-        StoryScene(number: 0, title: 'New', sequence: 1),
-      );
-      expect(p.scenes[0]!.map((s) => s.title), [
-        'Ledger',
-        'New',
-        'Roof',
-        'Fire',
-      ]);
+      StoryStructure.insertScene(p, 0, 1, StoryScene(number: 0, title: 'New', sequence: 1));
+      expect(p.scenes[0]!.map((s) => s.title), ['Ledger', 'New', 'Roof', 'Fire']);
       expect(p.prose['0-2-1']!.final_, 'roof two');
       expect(p.prose['0-3-0']!.final_, 'fire one');
       expect(p.beats['0-1'], isNull);
@@ -290,13 +231,7 @@ void main() {
 
     test('beat insert and remove shift prose keys', () {
       final p = _project();
-      StoryStructure.insertBeat(
-        p,
-        0,
-        1,
-        0,
-        StoryBeat(number: 0, description: 'zero'),
-      );
+      StoryStructure.insertBeat(p, 0, 1, 0, StoryBeat(number: 0, description: 'zero'));
       expect(p.beats['0-1']!.map((b) => b.number), [1, 2, 3]);
       expect(p.prose['0-1-0'], isNull);
       expect(p.prose['0-1-1']!.final_, 'roof one');
@@ -331,7 +266,6 @@ void main() {
       final valid = StoryQuickXml.parse('validator', '<valid>false</valid>')!;
       expect(valid['valid'], isFalse);
 
-      // A model that still answers in JSON is read the old way.
       final json = StoryQuickXml.parse('scenes', '{"scenes":[{"number":2}]}')!;
       expect((json['scenes'] as List).single['number'], 2);
       expect(StoryQuickXml.parse('scenes', 'nothing here'), isNull);
@@ -362,28 +296,15 @@ void main() {
         ..storyFormat = StoryFormat.audioDrama
         ..directorPlan = DirectorPlan(
           directive: 'd',
-          actions: [
-            DirectorAction(
-              type: DirectorActionType.editProse,
-              sceneId: 'b',
-              summary: 's',
-              locked: true,
-            ),
-          ],
+          actions: [DirectorAction(type: DirectorActionType.editProse, sceneId: 'b', summary: 's', locked: true)],
         );
       final back = StoryProject.fromJsonString(p.toJsonString());
       expect(back.reviewLane.lane, StoryModelLane.main);
       expect(back.storyFormat, StoryFormat.audioDrama);
-      expect(
-        back.directorPlan!.actions.single.type,
-        DirectorActionType.editProse,
-      );
+      expect(back.directorPlan!.actions.single.type, DirectorActionType.editProse);
       expect(back.directorPlan!.actions.single.locked, isTrue);
       expect(back.sequences.length, 8);
-      expect(
-        DirectorActionType.fromWire('modify scene'),
-        DirectorActionType.modifyScene,
-      );
+      expect(DirectorActionType.fromWire('modify scene'), DirectorActionType.modifyScene);
       expect(DirectorActionType.editProse.wire, 'EDIT_PROSE');
     });
   });

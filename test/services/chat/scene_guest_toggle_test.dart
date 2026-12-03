@@ -16,21 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// "Notice new characters" — the switch for Scene Guest cast detection
-// (maintainer, 2026-08-08: "we also need a toggle for disabling detection of
-// scene guests. Some users find it annoying").
-//
-// Every few turns the app reads the narration, spots a newly-introduced named
-// side character, and offers to bring them in. There was no way to stop it.
-// What there WAS: `ChatService.sceneDetectionEnabled`, an in-memory bool,
-// default true, that no code ever wrote and no surface ever exposed —
-// scaffolding for a setting nobody built. It is deleted here rather than wired
-// up beside the real one, because two switches for one behaviour is how the two
-// end up disagreeing.
-//
-// Default TRUE: this is what the app has always done, and the switch exists to
-// turn it off, not to make people opt back in to something they already have.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,16 +51,12 @@ void main() {
 
     expect(s.sceneGuestDetectionEnabled, isFalse);
 
-    // And a fresh settings object reads the stored value rather than the
-    // default — the whole point of persisting it.
     final reloaded = await settings();
     expect(reloaded.sceneGuestDetectionEnabled, isFalse);
   });
 
   test('a stored false survives, a missing key means on', () async {
-    SharedPreferences.setMockInitialValues({
-      'scene_guest_detection_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'scene_guest_detection_enabled': false});
     expect((await settings()).sceneGuestDetectionEnabled, isFalse);
 
     SharedPreferences.setMockInitialValues({});

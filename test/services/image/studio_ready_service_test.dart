@@ -30,18 +30,13 @@ const _kleinFile =
     'test/fixtures/comfy_templates/'
     'image_flux2_klein_text_to_image.json';
 
-/// The nodes the Klein template uses, with the widgets a live `/object_info`
-/// lists for the ones whose values a conversion has no other way to place.
 Map<String, dynamic> _kleinObjectInfo() {
   List<Object> spec(String kind) => [kind, <String, Object>{}];
   Map<String, dynamic> node(Map<String, Object> required) => {
     'input': {'required': required},
   };
-  final template =
-      jsonDecode(File(_kleinFile).readAsStringSync()) as Map<String, dynamic>;
-  final classes = convertComfyUiToApi(
-    template,
-  ).values.whereType<Map>().map((n) => n['class_type'].toString()).toSet();
+  final template = jsonDecode(File(_kleinFile).readAsStringSync()) as Map<String, dynamic>;
+  final classes = convertComfyUiToApi(template).values.whereType<Map>().map((n) => n['class_type'].toString()).toSet();
   return {
     for (final c in classes) c: <String, dynamic>{},
     'RandomNoise': node({'noise_seed': spec('INT')}),
@@ -50,11 +45,7 @@ Map<String, dynamic> _kleinObjectInfo() {
         ['euler', 'dpmpp_2m'],
       ],
     }),
-    'Flux2Scheduler': node({
-      'steps': spec('INT'),
-      'width': spec('INT'),
-      'height': spec('INT'),
-    }),
+    'Flux2Scheduler': node({'steps': spec('INT'), 'width': spec('INT'), 'height': spec('INT')}),
     'CFGGuider': node({
       'model': spec('MODEL'),
       'positive': spec('CONDITIONING'),
@@ -65,8 +56,6 @@ Map<String, dynamic> _kleinObjectInfo() {
   };
 }
 
-/// A real loopback ComfyUI. Serves [objectInfo] and one template, and keeps
-/// the graph a generate posts to `/prompt`.
 Future<HttpServer> _comfy({
   required Map<String, dynamic> objectInfo,
   required void Function(Map<String, dynamic>) onPrompt,
@@ -119,17 +108,11 @@ void main() {
     storage = StorageService.sandbox(dir.path);
   });
 
-  Future<HttpServer> serveKlein(
-    void Function(Map<String, dynamic>) onPrompt,
-  ) async {
+  Future<HttpServer> serveKlein(void Function(Map<String, dynamic>) onPrompt) async {
     final server = await _comfy(
       objectInfo: _kleinObjectInfo(),
       onPrompt: onPrompt,
-      templates: {
-        '/templates/image_flux2_klein_text_to_image.json': File(
-          _kleinFile,
-        ).readAsStringSync(),
-      },
+      templates: {'/templates/image_flux2_klein_text_to_image.json': File(_kleinFile).readAsStringSync()},
     );
     addTearDown(server.close);
     final settings = storage.imageGenSettings;
@@ -142,47 +125,40 @@ void main() {
     return server;
   }
 
-  test(
-    'a template workflow with its files picked is Ready, and a generate posts '
-    'the graph Ready judged',
-    () async {
-      Map<String, dynamic>? posted;
-      await serveKlein((g) => posted = g);
-      final settings = storage.imageGenSettings;
+  test('a template workflow with its files picked is Ready, and a generate posts '
+      'the graph Ready judged', () async {
+    Map<String, dynamic>? posted;
+    await serveKlein((g) => posted = g);
+    final settings = storage.imageGenSettings;
 
-      final report = await checkStudioReady(settings: settings, edit: false);
-      expect(report.readiness.kind, StudioReady.ready);
-      expect(report.ready, isTrue);
-      expect(report.workflowId, _kleinId);
+    final report = await checkStudioReady(settings: settings, edit: false);
+    expect(report.readiness.kind, StudioReady.ready);
+    expect(report.ready, isTrue);
+    expect(report.workflowId, _kleinId);
 
-      final image = ImageGenService(storage);
-      await image.generateImage(prompt: 'a porch at dusk');
-      expect(posted, isNotNull, reason: image.statusMessage);
+    final image = ImageGenService(storage);
+    await image.generateImage(prompt: 'a porch at dusk');
+    expect(posted, isNotNull, reason: image.statusMessage);
 
-      // The widget values only a live node list can place are on both graphs.
-      final judged = report.readiness.graph!;
-      for (final id in judged.keys) {
-        final a = judged[id] as Map;
-        final b = posted![id] as Map;
-        expect(b['class_type'], a['class_type'], reason: id);
-        if (a['class_type'] == 'RandomNoise') {
-          expect((a['inputs'] as Map).containsKey('noise_seed'), isTrue);
-          expect((b['inputs'] as Map).containsKey('noise_seed'), isTrue);
-        }
-        if (a['class_type'] == 'Flux2Scheduler') {
-          expect((a['inputs'] as Map)['steps'], isA<int>());
-          expect((b['inputs'] as Map)['steps'], (a['inputs'] as Map)['steps']);
-        }
+    final judged = report.readiness.graph!;
+    for (final id in judged.keys) {
+      final a = judged[id] as Map;
+      final b = posted![id] as Map;
+      expect(b['class_type'], a['class_type'], reason: id);
+      if (a['class_type'] == 'RandomNoise') {
+        expect((a['inputs'] as Map).containsKey('noise_seed'), isTrue);
+        expect((b['inputs'] as Map).containsKey('noise_seed'), isTrue);
       }
-    },
-  );
+      if (a['class_type'] == 'Flux2Scheduler') {
+        expect((a['inputs'] as Map)['steps'], isA<int>());
+        expect((b['inputs'] as Map)['steps'], (a['inputs'] as Map)['steps']);
+      }
+    }
+  });
 
   test('a saved or template graph is judged on its own template', () async {
     await serveKlein((_) {});
-    final report = await checkStudioReady(
-      settings: storage.imageGenSettings,
-      edit: false,
-    );
+    final report = await checkStudioReady(settings: storage.imageGenSettings, edit: false);
     expect(report.readiness.kind, StudioReady.ready);
   });
 
@@ -197,19 +173,13 @@ void main() {
   test('a ComfyUI that cannot be read is unreachable', () async {
     final server = await serveKlein((_) {});
     await server.close(force: true);
-    final report = await checkStudioReady(
-      settings: storage.imageGenSettings,
-      edit: false,
-    );
+    final report = await checkStudioReady(settings: storage.imageGenSettings, edit: false);
     expect(report.readiness.kind, StudioReady.unreachable);
   });
 
   group('an Edit template workflow', () {
     const editId = 'comfy:default:edit-parity';
 
-    /// A saved-style UI graph. ImageScaleToTotalPixels is a node no bundled
-    /// widget table knows, so its value only lands when the live node list is
-    /// used to convert.
     final template = jsonEncode({
       'nodes': [
         {
@@ -310,10 +280,7 @@ void main() {
       addTearDown(server.close);
       await setUpEdit(server);
 
-      final report = await checkStudioReady(
-        settings: storage.imageGenSettings,
-        edit: true,
-      );
+      final report = await checkStudioReady(settings: storage.imageGenSettings, edit: true);
       expect(report.readiness.kind, StudioReady.ready);
 
       final image = ImageGenService(storage);
@@ -325,9 +292,7 @@ void main() {
       expect(posted, isNotNull, reason: image.statusMessage);
 
       Map inputsOf(Map<String, dynamic> graph) =>
-          graph.values.whereType<Map>().firstWhere(
-                (n) => n['class_type'] == 'ImageScaleToTotalPixels',
-              )['inputs']
+          graph.values.whereType<Map>().firstWhere((n) => n['class_type'] == 'ImageScaleToTotalPixels')['inputs']
               as Map;
       expect(inputsOf(report.readiness.graph!)['megapixels'], 1.5);
       expect(inputsOf(posted!)['megapixels'], 1.5);
@@ -376,39 +341,27 @@ void main() {
         '%MODEL_CLIP%': 'Qwen3-VL-8B-Instruct-Q4_K_M.gguf',
         '%MODEL_VAE%': 'qwen_image_2.1_vae_bf16.safetensors',
       }.entries) {
-        await settings.setComfyCreateModelChoice(
-          'qwen_image_21',
-          e.key,
-          e.value,
-        );
+        await settings.setComfyCreateModelChoice('qwen_image_21', e.key, e.value);
       }
     }
 
     setUp(() {
       located = 0;
-      loader = File(p.join(dir.path, 'loader.py'))
-        ..writeAsStringSync(kStockCity96Loader);
+      loader = File(p.join(dir.path, 'loader.py'))..writeAsStringSync(kStockCity96Loader);
     });
 
-    test(
-      'the 2.1 GGUF pair on a stock loader says that model needs the update, '
-      'and nothing is written',
-      () async {
-        await serveQwen21();
-        final report = await checkStudioReady(
-          settings: storage.imageGenSettings,
-          edit: false,
-          gate: gate(),
-        );
-        expect(report.readiness.kind, StudioReady.needsLoaderUpdate);
-        expect(report.readiness.canUpdateLoader, isTrue);
-        expect(report.ready, isFalse);
-        expect(report.readiness.message, startsWith(kCity96NeedsUpdate));
-        expect(located, 1);
-        expect(loader.readAsStringSync(), kStockCity96Loader);
-        expect(File('${loader.path}.bak').existsSync(), isFalse);
-      },
-    );
+    test('the 2.1 GGUF pair on a stock loader says that model needs the update, '
+        'and nothing is written', () async {
+      await serveQwen21();
+      final report = await checkStudioReady(settings: storage.imageGenSettings, edit: false, gate: gate());
+      expect(report.readiness.kind, StudioReady.needsLoaderUpdate);
+      expect(report.readiness.canUpdateLoader, isTrue);
+      expect(report.ready, isFalse);
+      expect(report.readiness.message, startsWith(kCity96NeedsUpdate));
+      expect(located, 1);
+      expect(loader.readAsStringSync(), kStockCity96Loader);
+      expect(File('${loader.path}.bak').existsSync(), isFalse);
+    });
 
     test('an updated loader is Ready', () async {
       await serveQwen21();
@@ -425,68 +378,50 @@ void main() {
         },
       };
       await updated.ensure(comfyUrl: 'http://127.0.0.1:8188', graph: graph);
-      // Another run of the app, and a ComfyUI that started after the update.
       final report = await checkStudioReady(
         settings: storage.imageGenSettings,
         edit: false,
         gate: City96Gate(
           locate: (_) async => loader,
           pidFor: (_) async => 100,
-          probe: FakeProbe(
-            starts: {100: DateTime.now().add(const Duration(minutes: 1))},
-          ),
+          probe: FakeProbe(starts: {100: DateTime.now().add(const Duration(minutes: 1))}),
         ),
       );
       expect(report.readiness.kind, StudioReady.ready);
     });
 
-    test(
-      'after the update it asks for a restart until ComfyUI has restarted',
-      () async {
-        await serveQwen21();
-        var pid = 100;
-        final now = DateTime.now();
-        final one = City96Gate(
-          locate: (_) async => loader,
-          ask: (_) async => true,
-          pidFor: (_) async => pid,
-          // The first ComfyUI started long ago; the second, after the update.
-          probe: FakeProbe(
-            starts: {
-              100: now.subtract(const Duration(hours: 1)),
-              200: now.add(const Duration(minutes: 1)),
-            },
-          ),
-        );
-        await one.ensure(
-          comfyUrl: 'http://127.0.0.1:8188',
-          graph: {
-            '1': {
-              'class_type': 'UnetLoaderGGUF',
-              'inputs': {'unet_name': 'qwen-image-2.1-Q2_K.gguf'},
-            },
+    test('after the update it asks for a restart until ComfyUI has restarted', () async {
+      await serveQwen21();
+      var pid = 100;
+      final now = DateTime.now();
+      final one = City96Gate(
+        locate: (_) async => loader,
+        ask: (_) async => true,
+        pidFor: (_) async => pid,
+        probe: FakeProbe(
+          starts: {100: now.subtract(const Duration(hours: 1)), 200: now.add(const Duration(minutes: 1))},
+        ),
+      );
+      await one.ensure(
+        comfyUrl: 'http://127.0.0.1:8188',
+        graph: {
+          '1': {
+            'class_type': 'UnetLoaderGGUF',
+            'inputs': {'unet_name': 'qwen-image-2.1-Q2_K.gguf'},
           },
-        );
+        },
+      );
 
-        final waiting = await checkStudioReady(
-          settings: storage.imageGenSettings,
-          edit: false,
-          gate: one,
-        );
-        expect(waiting.readiness.kind, StudioReady.needsComfyRestart);
-        expect(waiting.ready, isFalse);
-        expect(waiting.readiness.message, contains('Restart ComfyUI'));
-        expect(waiting.readiness.canUpdateLoader, isFalse);
+      final waiting = await checkStudioReady(settings: storage.imageGenSettings, edit: false, gate: one);
+      expect(waiting.readiness.kind, StudioReady.needsComfyRestart);
+      expect(waiting.ready, isFalse);
+      expect(waiting.readiness.message, contains('Restart ComfyUI'));
+      expect(waiting.readiness.canUpdateLoader, isFalse);
 
-        pid = 200;
-        final restarted = await checkStudioReady(
-          settings: storage.imageGenSettings,
-          edit: false,
-          gate: one,
-        );
-        expect(restarted.readiness.kind, StudioReady.ready);
-      },
-    );
+      pid = 200;
+      final restarted = await checkStudioReady(settings: storage.imageGenSettings, edit: false, gate: one);
+      expect(restarted.readiness.kind, StudioReady.ready);
+    });
 
     test('a model that is not the pair never looks for a loader', () async {
       final server = await _comfy(
@@ -519,17 +454,9 @@ void main() {
         '%MODEL_CLIP%': 'qwen_3_4b.safetensors',
         '%MODEL_VAE%': 'ae.safetensors',
       }.entries) {
-        await settings.setComfyCreateModelChoice(
-          'z_image_turbo',
-          e.key,
-          e.value,
-        );
+        await settings.setComfyCreateModelChoice('z_image_turbo', e.key, e.value);
       }
-      final report = await checkStudioReady(
-        settings: settings,
-        edit: false,
-        gate: gate(),
-      );
+      final report = await checkStudioReady(settings: settings, edit: false, gate: gate());
       expect(report.readiness.kind, StudioReady.ready);
       expect(located, 0);
     });

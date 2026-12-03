@@ -20,29 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for the 10 remaining feasible leaf widgets in
-// lib/ui/widgets/ not covered by leaf_widgets_golden_test.dart.
-//
-// Widgets covered (10 × 2 = 20 PNGs):
-//   AppTextField              — label + hint text, no autofocus
-//   CharacterNameInput        — seeded name 'Aria Vale' + randomize button
-//   AgeGenderRow              — seeded age '25' + gender 'Female'
-//   PersonaSelectorDropdown   — empty persona list via FakeUserPersonaService
-//   ModelSelector             — empty model list (emptyMessage shown)
-//   GreetingToneSelector      — 2 tones selected, 3 greetings, NSFW disabled
-//   AvatarArtStyleSelector    — 'Anime' selected
-//   FirstMessageLengthDropdown— 'Medium (2-4 paragraphs)' selected
-//   AlternateGreetingsSlider  — value=3 with accent colour
-//   DescriptionDetailChipRow  — 'Standard' selected
-//
-// Not feasible:
-//   KcppsSelector   — StatefulWidget with FilePicker platform channel calls
-//                     in initState/didUpdateWidget; not safely pumpable without
-//                     a real platform channel stub.
-//
-// settle: false for the three TextField-bearing widgets so that any internal
-// cursor tickers don't block pumpAndSettle.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -72,23 +49,17 @@ void main() {
       child: SizedBox(
         width: 360,
         child: AppTextField(
-          decoration: const InputDecoration(
-            labelText: 'Character Name',
-            hintText: 'e.g. Aria Blackwood…',
-          ),
+          decoration: const InputDecoration(labelText: 'Character Name', hintText: 'e.g. Aria Blackwood…'),
         ),
       ),
       group: 'leaf_widgets_remaining',
       name: 'app_text_field',
       surface: const Size(420, 100),
-      // TextField cursor ticker fires when focused; guard against pumpAndSettle
-      // hanging if Flutter focuses the field automatically on pump.
       settle: false,
     );
   });
 
-  testWidgets('CharacterNameInput — seeded name + randomize button',
-      (tester) async {
+  testWidgets('CharacterNameInput — seeded name + randomize button', (tester) async {
     final controller = TextEditingController(text: 'Aria Vale');
     addTearDown(controller.dispose);
 
@@ -96,10 +67,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 400,
-        child: CharacterNameInput(
-          controller: controller,
-          onRandomize: () {},
-        ),
+        child: CharacterNameInput(controller: controller, onRandomize: () {}),
       ),
       group: 'leaf_widgets_remaining',
       name: 'character_name_input',
@@ -120,11 +88,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 460,
-        child: AgeGenderRow(
-          ageController: ageCtrl,
-          genderController: genderCtrl,
-          onChanged: () {},
-        ),
+        child: AgeGenderRow(ageController: ageCtrl, genderController: genderCtrl, onChanged: () {}),
       ),
       group: 'leaf_widgets_remaining',
       name: 'age_gender_row',
@@ -143,10 +107,7 @@ void main() {
         value: personas,
         child: SizedBox(
           width: 360,
-          child: PersonaSelectorDropdown(
-            selectedPersonaId: '',
-            onChanged: (_) {},
-          ),
+          child: PersonaSelectorDropdown(selectedPersonaId: '', onChanged: (_) {}),
         ),
       ),
       group: 'leaf_widgets_remaining',
@@ -160,11 +121,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 400,
-        child: ModelSelector(
-          models: const [],
-          selectedModelPath: null,
-          onChanged: (_) {},
-        ),
+        child: ModelSelector(models: const [], selectedModelPath: null, onChanged: (_) {}),
       ),
       group: 'leaf_widgets_remaining',
       name: 'model_selector',
@@ -172,8 +129,7 @@ void main() {
     );
   });
 
-  testWidgets('GreetingToneSelector — 2 tones, 3 greetings, NSFW off',
-      (tester) async {
+  testWidgets('GreetingToneSelector — 2 tones, 3 greetings, NSFW off', (tester) async {
     await expectThemedGoldens(
       tester,
       child: SizedBox(
@@ -197,11 +153,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 500,
-        child: AvatarArtStyleSelector(
-          selectedStyle: 'Anime',
-          accentColor: Colors.deepPurpleAccent,
-          onChanged: (_) {},
-        ),
+        child: AvatarArtStyleSelector(selectedStyle: 'Anime', accentColor: Colors.deepPurpleAccent, onChanged: (_) {}),
       ),
       group: 'leaf_widgets_remaining',
       name: 'avatar_art_style_selector',
@@ -214,10 +166,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 380,
-        child: FirstMessageLengthDropdown(
-          value: 'Medium (2-4 paragraphs)',
-          onChanged: (_) {},
-        ),
+        child: FirstMessageLengthDropdown(value: 'Medium (2-4 paragraphs)', onChanged: (_) {}),
       ),
       group: 'leaf_widgets_remaining',
       name: 'first_message_length_dropdown',
@@ -230,11 +179,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 420,
-        child: AlternateGreetingsSlider(
-          value: 3,
-          accentColor: Colors.deepPurpleAccent,
-          onChanged: (_) {},
-        ),
+        child: AlternateGreetingsSlider(value: 3, accentColor: Colors.deepPurpleAccent, onChanged: (_) {}),
       ),
       group: 'leaf_widgets_remaining',
       name: 'alternate_greetings_slider',
@@ -247,10 +192,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 460,
-        child: DescriptionDetailChipRow(
-          selectedDetail: 'Standard',
-          onChanged: (_) {},
-        ),
+        child: DescriptionDetailChipRow(selectedDetail: 'Standard', onChanged: (_) {}),
       ),
       group: 'leaf_widgets_remaining',
       name: 'description_detail_chip_row',

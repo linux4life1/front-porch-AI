@@ -25,26 +25,16 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/journal_injection.dart';
 
-import 'prompt_injection_test.dart'
-    show createTestRelSvc, createTestRelationship;
+import 'prompt_injection_test.dart' show createTestRelSvc, createTestRelationship;
 
-/// Every rung of the bond ladder, by the RelationshipTiers scale.
 const _ladderScores = [
   -300, -250, -200, -160, -120, -80, -50, -30, -15, -5, //
   0, 5, 15, 30, 50, 80, 120, 160, 200, 250, 300,
 ];
 
-String _relFor({
-  required int longTermScore,
-  required int trustLevel,
-  int affectionScore = 0,
-}) {
+String _relFor({required int longTermScore, required int trustLevel, int affectionScore = 0}) {
   final svc = createTestRelSvc();
-  svc.loadScalars(
-    affectionScore: affectionScore,
-    longTermScore: longTermScore,
-    trustLevel: trustLevel,
-  );
+  svc.loadScalars(affectionScore: affectionScore, longTermScore: longTermScore, trustLevel: trustLevel);
   return createTestRelationship(
     relSvc: svc,
     activeChar: CharacterCard(name: 'Alice'),
@@ -56,23 +46,15 @@ void main() {
     test('neutral tiers: disposition survives, the absence claim is gone', () {
       final rel = _relFor(longTermScore: 0, trustLevel: 0);
 
-      // The load-bearing half — the anti-guardedness disposition (spec §3).
       expect(rel, contains('merits of the moment'));
       expect(rel, contains('neither the best nor the worst'));
 
-      // The falsifiable half — every way this used to claim the relationship
-      // holds nothing.
       expect(rel, isNot(contains('no particular trust')));
       expect(rel, isNot(contains('there is no ')));
       expect(rel, isNot(contains('still developing')));
     });
 
     test('the bond ladder makes no trust claim at any rung', () {
-      // Two ladders, two independent scalars. While the bond line said "fully
-      // trusts" and "fundamentally distrusts them", a long love that survived
-      // a betrayal put "fully trusts" two sentences above the trust
-      // fragment's "deeply distrustful" — a flat self-contradiction inside one
-      // block, with no Journal needed to produce it.
       for (final score in _ladderScores) {
         final rel = _relFor(
           longTermScore: score,
@@ -100,8 +82,6 @@ void main() {
 
       expect(trust, contains('benefit of the doubt'));
       expect(trust, contains('never the baseline temperament')); // tail intact
-      // "is beginning to trust" is a claim about WHERE the relationship has
-      // got to, which a diary of earned closeness contradicts outright.
       expect(trust, isNot(contains('beginning to trust')));
     });
   });
@@ -122,44 +102,30 @@ void main() {
     });
 
     test('still folded in when the bond line says nothing strong', () {
-      expect(_relFor(longTermScore: 0, trustLevel: 0),
-          contains('merits of the moment'));
-      // The mild-soreness rung is a position, not silence — no fold there.
-      expect(_relFor(longTermScore: -20, trustLevel: 0),
-          isNot(contains('merits of the moment')));
+      expect(_relFor(longTermScore: 0, trustLevel: 0), contains('merits of the moment'));
+      expect(_relFor(longTermScore: -20, trustLevel: 0), isNot(contains('merits of the moment')));
     });
   });
 
   group('PARITY: 1:1 and group render the same relationship text', () {
-    String groupRel({
-      required int longTier,
-      required int shortTier,
-      required int trust,
-    }) => createTestRelationship(
+    String groupRel({required int longTier, required int shortTier, required int trust}) => createTestRelationship(
       groupRealism: {
-        'Alice': {
-          'longTermTier': longTier,
-          'relationshipTier': shortTier,
-          'trust': trust,
-        },
+        'Alice': {'longTermTier': longTier, 'relationshipTier': shortTier, 'trust': trust},
       },
       isGroupNonObs: true,
       speakerId: 'Alice',
-      groupChars: [CharacterCard(name: 'Alice'), CharacterCard(name: 'Bea')],
+      groupChars: [
+        CharacterCard(name: 'Alice'),
+        CharacterCard(name: 'Bea'),
+      ],
     ).buildRelationshipInjection();
 
     test('neutral: the fold rides both paths', () {
-      expect(
-        groupRel(longTier: 0, shortTier: 0, trust: 0),
-        _relFor(longTermScore: 0, trustLevel: 0),
-      );
+      expect(groupRel(longTier: 0, shortTier: 0, trust: 0), _relFor(longTermScore: 0, trustLevel: 0));
     });
 
     test('strong bond + neutral trust: the fold is suppressed on both', () {
-      expect(
-        groupRel(longTier: 8, shortTier: 0, trust: 0),
-        _relFor(longTermScore: 250, trustLevel: 0),
-      );
+      expect(groupRel(longTier: 8, shortTier: 0, trust: 0), _relFor(longTermScore: 250, trustLevel: 0));
     });
   });
 
@@ -175,7 +141,8 @@ void main() {
       await store.addCard(
         sessionId: 's1',
         characterId: 'alice',
-        content: 'He stayed all night when I was sick. I trust him with my '
+        content:
+            'He stayed all night when I was sick. I trust him with my '
             'life.',
         category: 'about_us',
         emotionLabel: 'grateful',
@@ -188,29 +155,17 @@ void main() {
         getCurrentStoryDay: () => 1,
         getStoryStartDate: () => DateTime.utc(2026, 6, 30),
       );
-      return (await injection.buildJournalBlock(
-        characterId: 'alice',
-        characterName: 'Alice',
-        userName: 'Ben',
-      )).text;
+      return (await injection.buildJournalBlock(characterId: 'alice', characterName: 'Alice', userName: 'Ben')).text;
     }
 
     test('names the state notes, not just the recap and the transcript', () {
-      // The one collision users actually hit is journal-vs-character-state,
-      // and the old clause stopped at "the story recap or the lines above",
-      // leaving it with no resolver anywhere in the prompt.
-      expect(
-        block(),
-        completion(contains('where Alice stands with Ben')),
-      );
+      expect(block(), completion(contains('where Alice stands with Ben')));
     });
 
     test('keeps ONE ruling, stated once, in kind terms', () async {
       final text = await block();
       expect(text, contains('the feelings here are the truer guide'));
       expect('truer guide'.allMatches(text).length, 1);
-      // Kind, not block: role frames may not assume a block exists (the
-      // character-state block is absent with the Realism Engine off).
       expect(text, isNot(contains('How Alice is right now')));
       expect(text, contains('the story recap'));
     });

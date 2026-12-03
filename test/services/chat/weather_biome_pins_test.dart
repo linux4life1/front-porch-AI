@@ -19,7 +19,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/weather_biomes.dart';
 import 'package:front_porch_ai/services/chat/weather_engine.dart';
 
-/// id → {season label → expected 8-day sequence}.
 const Map<String, Map<String, List<String>>> kBiomePins = {
   'temperate': {
     'winter': [
@@ -185,9 +184,7 @@ void main() {
         test('$id / ${season.key}', () {
           final biome = Biome.builtInById(id);
           expect(biome, isNotNull, reason: 'built-in "$id" must exist');
-          final date = season.key == 'winter'
-              ? DateTime(2026, 1, 15)
-              : DateTime(2026, 7, 15);
+          final date = season.key == 'winter' ? DateTime(2026, 1, 15) : DateTime(2026, 7, 15);
           final got = [
             for (int day = 1; day <= 8; day++)
               WeatherEngine.weatherFor(
@@ -203,9 +200,6 @@ void main() {
     }
 
     test('temperate pin matches the null-biome pin (identity)', () {
-      // The temperate map above must equal the engine's null-biome output —
-      // the same identity the weather_engine_test golden asserts, tied here
-      // so the two pin files can never drift apart unnoticed.
       final got = [
         for (int day = 1; day <= 8; day++)
           WeatherEngine.weatherFor(

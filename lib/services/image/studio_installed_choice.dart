@@ -5,7 +5,6 @@ import 'package:front_porch_ai/services/storage/settings/image_gen_settings.dart
 
 import 'studio_desk_logic.dart';
 
-/// A finished CivitAI file is selected only when this workflow can load it.
 bool deskAcceptsInstalledFile({
   required String backend,
   required String workflowId,
@@ -31,23 +30,13 @@ bool deskAcceptsInstalledFile({
   return checkpoint || diffusion;
 }
 
-/// What the desk should do with a file that just finished downloading.
-///
-/// This is the desktop install rule: Comfy selects only a file the live
-/// loader list can run on this workflow. Automatic1111 selects a model
-/// by name. A LoRA is selected only when that list contains it.
 class InstalledDeskChoice {
   final bool accept;
   final String kind;
   final String token;
   final int slot;
 
-  const InstalledDeskChoice({
-    required this.accept,
-    this.kind = '',
-    this.token = '',
-    this.slot = -1,
-  });
+  const InstalledDeskChoice({required this.accept, this.kind = '', this.token = '', this.slot = -1});
 
   Map<String, Object?> toJson(String workflowId) => {
     'accept': accept,
@@ -104,8 +93,6 @@ InstalledDeskChoice installedDeskChoice({
   return const InstalledDeskChoice(accept: true, kind: 'slot');
 }
 
-/// Writes an accepted download onto the desk. A LoRA fills an empty slot.
-/// It does not replace the model.
 Future<void> applyInstalledDeskChoice({
   required ImageGenSettings settings,
   required InstalledDeskChoice choice,

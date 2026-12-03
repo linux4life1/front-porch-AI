@@ -26,8 +26,6 @@ import 'package:front_porch_ai/services/openai_tool_payload.dart';
 import 'package:front_porch_ai/services/reasoning_stream_wrapper.dart';
 import 'package:front_porch_ai/services/tool_choice_style_probe.dart';
 
-/// Incremental OpenAI `delta.tool_calls` + reasoning/content. Pure: tests
-/// feed maps, production feeds SSE.
 class OpenAiToolStreamParser {
   OpenAiToolStreamParser({required bool wrap, bool salvage = false})
     : _ingest = ReasoningIngest(wrap: wrap, salvage: salvage);
@@ -42,7 +40,6 @@ class OpenAiToolStreamParser {
   int? totalTokens;
   String? finishReason;
 
-  /// Returns text the UI should append (think-wrapped), or empty.
   String onDelta(Map<dynamic, dynamic> delta) {
     final out = StringBuffer();
     final rawReason = delta['reasoning_content'] ?? delta['reasoning'];
@@ -61,9 +58,7 @@ class OpenAiToolStreamParser {
     if (tcs is List) {
       for (final tc in tcs) {
         if (tc is! Map) continue;
-        final idx = tc['index'] is int
-            ? tc['index'] as int
-            : int.tryParse('${tc['index']}') ?? 0;
+        final idx = tc['index'] is int ? tc['index'] as int : int.tryParse('${tc['index']}') ?? 0;
         final slot = _calls.putIfAbsent(idx, _Acc.new);
         if (tc['id'] is String && (tc['id'] as String).isNotEmpty) {
           slot.id = tc['id'] as String;
@@ -83,12 +78,10 @@ class OpenAiToolStreamParser {
   void onUsage(dynamic usage) {
     if (usage is! Map) return;
     promptTokens = (usage['prompt_tokens'] as num?)?.toInt() ?? promptTokens;
-    completionTokens =
-        (usage['completion_tokens'] as num?)?.toInt() ?? completionTokens;
+    completionTokens = (usage['completion_tokens'] as num?)?.toInt() ?? completionTokens;
     totalTokens = (usage['total_tokens'] as num?)?.toInt() ?? totalTokens;
   }
 
-  /// Close an open think block. Idempotent. Yield this through [onChunk].
   String closeThink() {
     if (_closed) return '';
     _closed = true;
@@ -107,7 +100,7 @@ class OpenAiToolStreamParser {
         try {
           final decoded = jsonDecode(raw);
           if (decoded is Map) args = Map<String, dynamic>.from(decoded);
-        } catch (_) {}
+        } catch (_) { /* no-op */ }
       }
       calls.add(LlmToolCall(name: slot.name, arguments: args, id: slot.id));
     }
@@ -129,8 +122,6 @@ class _Acc {
   final args = StringBuffer();
 }
 
-/// Consume an OpenAI SSE byte stream into [LlmToolResponse], forwarding
-/// think-wrapped chunks to [onChunk] as they arrive.
 Future<LlmToolResponse?> consumeOpenAiToolSse(
   Stream<List<int>> bytes, {
   required bool wrap,
@@ -152,17 +143,13 @@ Future<LlmToolResponse?> consumeOpenAiToolSse(
         return parser.toResponse();
       }
       if (!line.startsWith('data:')) continue;
-      final data = line.startsWith('data: ')
-          ? line.substring(6)
-          : line.substring(5);
+      final data = line.startsWith('data: ') ? line.substring(6) : line.substring(5);
       _ingestDataLine(parser, data, onChunk);
     }
   }
   final remaining = buffer.trim();
   if (remaining.isNotEmpty && remaining.startsWith('data:')) {
-    final data = remaining.startsWith('data: ')
-        ? remaining.substring(6)
-        : remaining.substring(5);
+    final data = remaining.startsWith('data: ') ? remaining.substring(6) : remaining.substring(5);
     if (data != '[DONE]') _ingestDataLine(parser, data, onChunk);
   }
   final tail = parser.closeThink();
@@ -170,11 +157,7 @@ Future<LlmToolResponse?> consumeOpenAiToolSse(
   return parser.toResponse();
 }
 
-void _ingestDataLine(
-  OpenAiToolStreamParser parser,
-  String data,
-  void Function(String chunk)? onChunk,
-) {
+void _ingestDataLine(OpenAiToolStreamParser parser, String data, void Function(String chunk)? onChunk) {
   try {
     final json = jsonDecode(data);
     if (json is! Map) return;
@@ -196,11 +179,9 @@ void _ingestDataLine(
     if (delta is! Map) return;
     final out = parser.onDelta(delta);
     if (out.isNotEmpty) onChunk?.call(out);
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
 }
 
-/// Streaming twin of [attachToolsWithStyleRetry]: same named → required →
-/// auto step on a `tool_choice` 400. Overlay evals use this door.
 Future<LlmToolResponse?> streamOpenAiChatToolsWithStyleRetry({
   required String identity,
   required List<Map<String, dynamic>> tools,
@@ -221,14 +202,7 @@ Future<LlmToolResponse?> streamOpenAiChatToolsWithStyleRetry({
 
   Future<http.StreamedResponse> once(ToolChoiceStyle s) {
     final payload = Map<String, dynamic>.from(basePayload);
-    attachTools(
-      payload,
-      tools: tools,
-      toolChoice: toolChoice,
-      stream: true,
-      includeUsage: includeUsage,
-      style: s,
-    );
+    attachTools(payload, tools: tools, toolChoice: toolChoice, stream: true, includeUsage: includeUsage, style: s);
     final request = http.Request('POST', uri);
     request.headers.addAll(headers);
     request.body = jsonEncode(payload);
@@ -237,17 +211,10 @@ Future<LlmToolResponse?> streamOpenAiChatToolsWithStyleRetry({
 
   Future<LlmToolResponse?> finish(http.StreamedResponse response) async {
     if (response.statusCode == 429 || response.statusCode >= 500) {
-      throw LlmToolTransportException(
-        'tool call HTTP ${response.statusCode} (server busy/unavailable)',
-      );
+      throw LlmToolTransportException('tool call HTTP ${response.statusCode} (server busy/unavailable)');
     }
     if (response.statusCode == 200) {
-      return consumeOpenAiToolSse(
-        response.stream,
-        wrap: wrapReasoning,
-        salvage: salvage,
-        onChunk: onChunk,
-      );
+      return consumeOpenAiToolSse(response.stream, wrap: wrapReasoning, salvage: salvage, onChunk: onChunk);
     }
     final buffered = await http.Response.fromStream(response);
     onHttpError?.call(buffered.statusCode, buffered.body);
@@ -260,9 +227,7 @@ Future<LlmToolResponse?> streamOpenAiChatToolsWithStyleRetry({
 
   var response = await once(style);
   if (toolChoice == null || toolChoice.isEmpty) return finish(response);
-  if (response.statusCode == 200 ||
-      response.statusCode == 429 ||
-      response.statusCode >= 500) {
+  if (response.statusCode == 200 || response.statusCode == 429 || response.statusCode >= 500) {
     return finish(response);
   }
   final first = await http.Response.fromStream(response);
@@ -291,7 +256,6 @@ Future<LlmToolResponse?> streamOpenAiChatToolsWithStyleRetry({
     style = ToolChoiceStyle.required;
   }
   if (style == ToolChoiceStyle.required) {
-    // One-shot for this request. Do not persist auto.
     return finish(await once(ToolChoiceStyle.auto));
   }
   return null;

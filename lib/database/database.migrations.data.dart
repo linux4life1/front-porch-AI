@@ -6,25 +6,7 @@
 
 part of 'database.dart';
 
-/// One-shot data migrations invoked from the ladder (v3 UUID rewrite, v40 Living Worlds).
 extension _AppDatabaseDataMigrations on AppDatabase {
-  /// Living Worlds schema + name→UUID backfill (phase 0) and biome span
-  /// table (phase 1).
-  ///
-  /// **Re-run policy:** schema pieces (ALTER + CREATE IF NOT EXISTS) are
-  /// tolerant of a second pass. The destructive **data mutations are gated on
-  /// `columnsAddedNow`** — i.e. they fire only on the pass that actually
-  /// introduced the v40 columns. The ladder's `if (from < 40)` is NOT enough
-  /// on its own: drift rewrites user_version even when an OLDER binary opens a
-  /// newer DB (rollback / dual-run — see the same note on the v37 step), so
-  /// this whole method can legally re-enter with `from = 39` against a
-  /// database that was migrated months ago. Without the gate: (1)
-  /// `inject_description = 0` clobbers every world's user toggle, silently
-  /// dropping place descriptions out of the prompt; (2) `groups.world_ids` is
-  /// rewritten in place and drops refs that no longer resolve (original name
-  /// lists live only in the pre-migration backup — not preserved in the live
-  /// DB for re-run inspection); (3) the chat_worlds seed resurrects world
-  /// links the user had since removed.
   Future<void> _migrateLivingWorldsV40() async {
     try {
       await _createPreRepairBackup();
@@ -32,9 +14,6 @@ extension _AppDatabaseDataMigrations on AppDatabase {
       debugPrint('[DB] v40: pre-migration backup skipped: $e');
     }
 
-    // worlds columns (re-runnable). A successful ALTER is the ONLY honest
-    // signal that this pass is the real 39→40 upgrade: once the column exists,
-    // its value is the user's, not the migration's, and must not be rewritten.
     var columnsAddedNow = false;
     for (final def in [
       'cover_image TEXT',
@@ -50,9 +29,7 @@ extension _AppDatabaseDataMigrations on AppDatabase {
         await customStatement('ALTER TABLE worlds ADD COLUMN $def');
         debugPrint('[DB] v40: added worlds.$col');
         if (col == 'inject_description') columnsAddedNow = true;
-      } catch (_) {
-        // already present (re-run / dual-version)
-      }
+      } catch (_) { /* no-op */ }
     }
 
     await customStatement('''
@@ -64,9 +41,7 @@ extension _AppDatabaseDataMigrations on AppDatabase {
         created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER))
       )
     ''');
-    await customStatement(
-      'CREATE INDEX IF NOT EXISTS idx_chat_worlds_chat ON chat_worlds(chat_id)',
-    );
+    await customStatement('CREATE INDEX IF NOT EXISTS idx_chat_worlds_chat ON chat_worlds(chat_id)');
 
     await customStatement('''
       CREATE TABLE IF NOT EXISTS chat_biome_spans (
@@ -82,20 +57,14 @@ extension _AppDatabaseDataMigrations on AppDatabase {
       'ON chat_biome_spans(chat_id)',
     );
 
-    // Migrated library worlds: descriptions were labels → don't inject.
-    // Unconditional UPDATE, so it may ONLY run on the pass that created the
-    // column — on a re-entry these are the user's own toggles.
     if (columnsAddedNow) {
       try {
-        await customStatement(
-          'UPDATE worlds SET inject_description = 0, format_version = 1',
-        );
+        await customStatement('UPDATE worlds SET inject_description = 0, format_version = 1');
       } catch (e) {
         debugPrint('[DB] v40: inject_description defaulting failed: $e');
       }
     }
 
-    // Backfill linked_character_id from linked_character_name.
     try {
       final worlds = await customSelect(
         'SELECT id, linked_character_name FROM worlds '
@@ -113,20 +82,12 @@ extension _AppDatabaseDataMigrations on AppDatabase {
         if (chars.isEmpty) continue;
         final cId = chars.first.data['id'] as String?;
         if (cId == null) continue;
-        await customStatement(
-          'UPDATE worlds SET linked_character_id = ? WHERE id = ?',
-          [cId, wId],
-        );
+        await customStatement('UPDATE worlds SET linked_character_id = ? WHERE id = ?', [cId, wId]);
       }
     } catch (e) {
       debugPrint('[DB] v40: linked_character_id backfill failed: $e');
     }
 
-    // Name→UUID for groups.world_ids + seed chat_worlds for existing sessions.
-    // Rewrites groups.world_ids in place — pre-migration name lists survive
-    // only in the forced backup file, not as a re-runnable live snapshot. On a
-    // re-entry the refs are already UUIDs, so a second pass can only drop the
-    // ones that stopped resolving and re-seed chat links the user removed.
     if (!columnsAddedNow) {
       debugPrint(
         '[DB] v40: worlds columns already present — skipping the one-shot '
@@ -135,9 +96,7 @@ extension _AppDatabaseDataMigrations on AppDatabase {
       return;
     }
     try {
-      final worldRows = await customSelect(
-        'SELECT id, name FROM worlds WHERE deleted_at IS NULL',
-      ).get();
+      final worldRows = await customSelect('SELECT id, name FROM worlds WHERE deleted_at IS NULL').get();
       final nameToId = <String, String>{};
       final validIds = <String>{};
       for (final r in worldRows) {
@@ -148,9 +107,7 @@ extension _AppDatabaseDataMigrations on AppDatabase {
         if (name != null) nameToId[name] = id;
       }
 
-      final groups = await customSelect(
-        'SELECT id, world_ids FROM groups WHERE deleted_at IS NULL',
-      ).get();
+      final groups = await customSelect('SELECT id, world_ids FROM groups WHERE deleted_at IS NULL').get();
       var unresolvedTotal = 0;
       var groupsRewritten = 0;
       var chatLinks = 0;
@@ -184,22 +141,14 @@ extension _AppDatabaseDataMigrations on AppDatabase {
         }
         unresolvedTotal += unresolved.length;
         if (unresolved.isNotEmpty) {
-          debugPrint(
-            '[DB] v40: group $gId dropped unresolved world refs: $unresolved',
-          );
+          debugPrint('[DB] v40: group $gId dropped unresolved world refs: $unresolved');
         }
         final encoded = jsonEncode(ids);
         if (encoded != raw) {
-          await customStatement(
-            'UPDATE groups SET world_ids = ? WHERE id = ?',
-            [encoded, gId],
-          );
+          await customStatement('UPDATE groups SET world_ids = ? WHERE id = ?', [encoded, gId]);
           groupsRewritten++;
         }
 
-        // Sessions for this group → chat_worlds. Skip when the pair already
-        // exists (PK is only link id, so INSERT OR IGNORE alone would
-        // duplicate on a second pass).
         final sessions = await customSelect(
           'SELECT id FROM sessions WHERE group_id = ? AND deleted_at IS NULL',
           variables: [Variable(gId)],
@@ -223,13 +172,7 @@ extension _AppDatabaseDataMigrations on AppDatabase {
                 'INSERT INTO chat_worlds '
                 '(id, chat_id, world_id, sort_order, created_at) '
                 'VALUES (?, ?, ?, ?, ?)',
-                [
-                  _uuid.v4(),
-                  sid,
-                  wid,
-                  order++,
-                  DateTime.now().millisecondsSinceEpoch ~/ 1000,
-                ],
+                [_uuid.v4(), sid, wid, order++, DateTime.now().millisecondsSinceEpoch ~/ 1000],
               );
               chatLinks++;
             } catch (e) {
@@ -248,22 +191,16 @@ extension _AppDatabaseDataMigrations on AppDatabase {
     }
   }
 
-  /// Migrate all int-keyed tables to UUID text PKs.
-  /// Creates new tables, copies data with generated UUIDs, drops old, renames.
   Future<void> _migrateToUuids() async {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
-    // ── Folders ──────────────────────────────────────────────────
     await customStatement(
       'CREATE TABLE folders_new ('
       'id TEXT NOT NULL, name TEXT NOT NULL, parent_id TEXT, '
       'updated_at INTEGER NOT NULL DEFAULT $now, '
       'deleted_at INTEGER, PRIMARY KEY (id))',
     );
-    // Build oldId→uuid map
-    final oldFolders = await customSelect(
-      'SELECT id, name, parent_id FROM folders',
-    ).get();
+    final oldFolders = await customSelect('SELECT id, name, parent_id FROM folders').get();
     final folderIdMap = <int, String>{}; // old int → new uuid
     for (final row in oldFolders) {
       final oldId = row.read<int>('id');
@@ -276,18 +213,12 @@ extension _AppDatabaseDataMigrations on AppDatabase {
       final newParent = oldParent != null ? folderIdMap[oldParent] : null;
       await customInsert(
         'INSERT INTO folders_new (id, name, parent_id, updated_at) VALUES (?, ?, ?, ?)',
-        variables: [
-          Variable(newId),
-          Variable(row.read<String>('name')),
-          Variable(newParent),
-          Variable(now),
-        ],
+        variables: [Variable(newId), Variable(row.read<String>('name')), Variable(newParent), Variable(now)],
       );
     }
     await customStatement('DROP TABLE folders');
     await customStatement('ALTER TABLE folders_new RENAME TO folders');
 
-    // ── Characters ───────────────────────────────────────────────
     await customStatement(
       'CREATE TABLE characters_new ('
       'id TEXT NOT NULL, name TEXT NOT NULL, '
@@ -345,7 +276,6 @@ extension _AppDatabaseDataMigrations on AppDatabase {
     await customStatement('DROP TABLE characters');
     await customStatement('ALTER TABLE characters_new RENAME TO characters');
 
-    // ── Sessions (already text PK, just remap characterId int→text, add deletedAt) ──
     await customStatement(
       'CREATE TABLE sessions_new ('
       'id TEXT NOT NULL, character_id TEXT, group_id TEXT, '
@@ -383,7 +313,6 @@ extension _AppDatabaseDataMigrations on AppDatabase {
     await customStatement('DROP TABLE sessions');
     await customStatement('ALTER TABLE sessions_new RENAME TO sessions');
 
-    // ── Messages (int PK → text UUID, add updatedAt/deletedAt) ──
     await customStatement(
       'CREATE TABLE messages_new ('
       'id TEXT NOT NULL, session_id TEXT NOT NULL, '
@@ -418,19 +347,12 @@ extension _AppDatabaseDataMigrations on AppDatabase {
     await customStatement('DROP TABLE messages');
     await customStatement('ALTER TABLE messages_new RENAME TO messages');
 
-    // ── Groups (already text PK, just add updatedAt/deletedAt) ──
-    await customStatement(
-      'ALTER TABLE groups ADD COLUMN updated_at INTEGER NOT NULL DEFAULT $now',
-    );
+    await customStatement('ALTER TABLE groups ADD COLUMN updated_at INTEGER NOT NULL DEFAULT $now');
     await customStatement('ALTER TABLE groups ADD COLUMN deleted_at INTEGER');
 
-    // ── Personas (already text PK, just add updatedAt/deletedAt) ──
-    await customStatement(
-      'ALTER TABLE personas ADD COLUMN updated_at INTEGER NOT NULL DEFAULT $now',
-    );
+    await customStatement('ALTER TABLE personas ADD COLUMN updated_at INTEGER NOT NULL DEFAULT $now');
     await customStatement('ALTER TABLE personas ADD COLUMN deleted_at INTEGER');
 
-    // ── Worlds (int PK → text UUID, add updatedAt/deletedAt) ──
     await customStatement(
       'CREATE TABLE worlds_new ('
       'id TEXT NOT NULL, name TEXT NOT NULL UNIQUE, '

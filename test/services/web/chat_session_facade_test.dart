@@ -23,13 +23,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_sess_facade_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_sess_facade_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -46,8 +47,7 @@ void main() {
     final storage = StorageService();
     final personas = UserPersonaService(db);
     final worlds = WorldRepository(storage, db);
-    chat = ChatService(KoboldService(storage), personas, storage, worlds)
-      ..setDatabase(db);
+    chat = ChatService(KoboldService(storage), personas, storage, worlds)..setDatabase(db);
     facade = ChatSessionFacade(chat, CharacterRepository(db, storage), () {});
     await Future<void>.delayed(const Duration(milliseconds: 50));
   });
@@ -56,11 +56,7 @@ void main() {
 
   test('list(groupId) returns that group without activating a chat', () async {
     await db.insertSession(
-      SessionsCompanion.insert(
-        id: 'gs1',
-        groupId: const Value('grp-1'),
-        name: const Value('Porch night'),
-      ),
+      SessionsCompanion.insert(id: 'gs1', groupId: const Value('grp-1'), name: const Value('Porch night')),
     );
 
     final listed = await facade.list(groupId: 'grp-1');
@@ -70,25 +66,14 @@ void main() {
     expect(chat.currentSessionId, isNull);
   });
 
-  test(
-    'delete with startReplacement false does not mint a new session',
-    () async {
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 'gs1',
-          groupId: const Value('grp-1'),
-          name: const Value('Porch night'),
-        ),
-      );
+  test('delete with startReplacement false does not mint a new session', () async {
+    await db.insertSession(
+      SessionsCompanion.insert(id: 'gs1', groupId: const Value('grp-1'), name: const Value('Porch night')),
+    );
 
-      final id = await facade.apply(
-        action: 'delete',
-        sessionId: 'gs1',
-        startReplacement: false,
-      );
-      expect(id, isNull);
-      expect(await db.getSessionById('gs1'), isNull);
-      expect(chat.currentSessionId, isNull);
-    },
-  );
+    final id = await facade.apply(action: 'delete', sessionId: 'gs1', startReplacement: false);
+    expect(id, isNull);
+    expect(await db.getSessionById('gs1'), isNull);
+    expect(chat.currentSessionId, isNull);
+  });
 }

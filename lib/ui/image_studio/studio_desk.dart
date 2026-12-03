@@ -11,11 +11,6 @@ import 'package:front_porch_ai/services/storage/settings/image_gen_settings.dart
 import 'studio_desk/studio_desk.dart';
 import 'studio_widgets.dart';
 
-/// The studio desk. Reads and writes [StorageService] image settings.
-///
-/// Build only reads. Readiness is judged from state ([checkStudioReady]) when
-/// a setting that it depends on changes, and the desk writes a setting only
-/// when the person acts.
 class StudioDesk extends StatefulWidget {
   const StudioDesk({
     super.key,
@@ -27,21 +22,16 @@ class StudioDesk extends StatefulWidget {
     this.editMode,
   });
 
-  /// When set, Create/Edit is fixed by the page. Null shows the desk toggle.
   final bool? editMode;
 
-  /// The studio's real generate action. Disabled until the desk is Ready.
   final VoidCallback? onGenerate;
 
-  /// The Studio page has its own Generate button. The desk hides this one there.
   final bool showGenerate;
 
-  /// A backend refusal from the last generate, shown on the stove.
   final String errorText;
 
   final bool generating;
 
-  /// Fired when readiness flips. The Edit tab uses this to block Apply.
   final ValueChanged<bool>? onReadyChanged;
 
   @override
@@ -84,13 +74,8 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
     this,
     catalog: _catalog,
     readiness: _readiness,
-    openSheet: (builder) =>
-        showDialog<void>(context: context, builder: builder),
-    openFullscreen: (builder) => showDialog<void>(
-      context: context,
-      useRootNavigator: true,
-      builder: builder,
-    ),
+    openSheet: (builder) => showDialog<void>(context: context, builder: builder),
+    openFullscreen: (builder) => showDialog<void>(context: context, useRootNavigator: true, builder: builder),
   );
   late final StudioDeskRemote _remote = StudioDeskRemote(
     this,
@@ -112,9 +97,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
       _storage = storage..addListener(_onStorage);
     }
     final settings = storage.imageGenSettings;
-    _actions.adult =
-        settings.prefs?.getBool(settings.k('image_studio_adult')) ??
-        _actions.adult;
+    _actions.adult = settings.prefs?.getBool(settings.k('image_studio_adult')) ?? _actions.adult;
     _catalog.refresh(settings);
     _checkReady();
     if (!_lookedForComfy && settings.imageGenBackend == 'comfyui') {
@@ -148,15 +131,11 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
     return gen.fetchA1111Models(url);
   }
 
-  Future<List<String>> _listedDrawThingsModels(
-    ImageGenService gen,
-    String url,
-  ) {
+  Future<List<String>> _listedDrawThingsModels(ImageGenService gen, String url) {
     return gen.fetchDrawThingsModels(url);
   }
 
-  Future<void> _checkReady({bool force = false}) =>
-      _readiness.check(force: force);
+  Future<void> _checkReady({bool force = false}) => _readiness.check(force: force);
 
   @override
   Widget build(BuildContext context) {
@@ -167,12 +146,8 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
     final report = _readiness.report;
     final ready = report?.readiness;
     if (backend == 'remote') return _remoteStove(storage, report);
-    final workflowId = editing
-        ? settings.comfyEditWorkflowId
-        : settings.comfyCreateWorkflowId;
-    final choices = editing
-        ? settings.comfyEditModelChoices
-        : settings.comfyCreateModelChoices;
+    final workflowId = editing ? settings.comfyEditWorkflowId : settings.comfyCreateWorkflowId;
+    final choices = editing ? settings.comfyEditModelChoices : settings.comfyCreateModelChoices;
     final primary = studioPrimaryFor(settings, edit: editing);
     final family = ImageModelFamily.detectFromName(primary);
     final loraChecks = _catalog.loraChecks(settings);
@@ -181,33 +156,20 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
     final width = int.tryParse(parts.first) ?? 1024;
     final height = parts.length > 1 ? int.tryParse(parts[1]) ?? 1024 : 1024;
     final uploadedGraph = workflowId == kComfyUploadedWorkflowId;
-    final uploaded = editing
-        ? settings.comfyEditUploadedWorkflow
-        : settings.comfyCreateUploadedWorkflow;
+    final uploaded = editing ? settings.comfyEditUploadedWorkflow : settings.comfyCreateUploadedWorkflow;
     final why = studioWorkflowWhy(
       workflowId: workflowId,
       primaryFile: primary,
       uploaded: uploadedGraph,
-      uploadedTitle: editing
-          ? settings.comfyEditUploadedTitle
-          : settings.comfyCreateUploadedTitle,
-      uploadedNodes: uploadedGraph && uploaded.trim().isNotEmpty
-          ? workflowNodeCount(uploaded)
-          : 0,
+      uploadedTitle: editing ? settings.comfyEditUploadedTitle : settings.comfyCreateUploadedTitle,
+      uploadedNodes: uploadedGraph && uploaded.trim().isNotEmpty ? workflowNodeCount(uploaded) : 0,
     );
     final support = backend == 'drawthings' || uploadedGraph
         ? (checkpointOnly: false, rows: const <StudioSupportRow>[])
-        : studioSupport(
-            edit: editing,
-            workflowId: workflowId,
-            choices: choices,
-            slots: ready?.slots ?? const [],
-          );
+        : studioSupport(edit: editing, workflowId: workflowId, choices: choices, slots: ready?.slots ?? const []);
     final stepCount = editing ? settings.editSteps : settings.imageGenSteps;
     final cfg = editing ? settings.editCfgScale : settings.imageGenCfgScale;
-    final dtSampler = editing
-        ? settings.editSampler
-        : settings.drawThingsSampler;
+    final dtSampler = editing ? settings.editSampler : settings.drawThingsSampler;
     return StudioSettingsGate(
       busy: context.watch<ImageGenService?>()?.isGenerating ?? false,
       child: StudioStove(
@@ -235,9 +197,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
             ? _catalog.models.length
             : _catalog.unet.length + _catalog.gguf.length,
         loraCount: _catalog.loras.length,
-        familyLabel: primary.isEmpty
-            ? 'No model chosen'
-            : (family == ModelFamily.unknown ? 'Model' : family.label),
+        familyLabel: primary.isEmpty ? 'No model chosen' : (family == ModelFamily.unknown ? 'Model' : family.label),
         primaryFile: primary,
         why: why,
         onGraphs: () => _actions.openGraphs(settings),
@@ -250,13 +210,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
           for (final row in loraChecks)
             StudioStoveLora(
               row.file,
-              studioLoraBadge(
-                ImageModelFamily.compatibility(
-                  row.family,
-                  family,
-                  metadataBacked: row.metadataBacked,
-                ),
-              ),
+              studioLoraBadge(ImageModelFamily.compatibility(row.family, family, metadataBacked: row.metadataBacked)),
             ),
         ],
         loraBlocked: ready?.kind == StudioReady.loraMismatch,
@@ -264,16 +218,12 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
         onGetLora: () => _actions.openCivitai(settings, lora: true),
         onAnyway: () async {
           if (configurationLocked) return;
-          await settings.prefs?.setString(
-            settings.k('image_studio_lora_override_family'),
-            family.name,
-          );
+          await settings.prefs?.setString(settings.k('image_studio_lora_override_family'), family.name);
           settings.notify();
         },
         width: width,
         height: height,
-        onSize: (nextWidth, nextHeight) =>
-            _write(() => settings.setImageGenSize('${nextWidth}x$nextHeight')),
+        onSize: (nextWidth, nextHeight) => _write(() => settings.setImageGenSize('${nextWidth}x$nextHeight')),
         steps: stepCount,
         cfg: cfg,
         sampler: settings.imageGenSampler,
@@ -301,8 +251,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
           }
         },
         onSampler: (value) => _write(() => settings.setImageGenSampler(value)),
-        onScheduler: (value) =>
-            _write(() => settings.setImageGenScheduler(value)),
+        onScheduler: (value) => _write(() => settings.setImageGenScheduler(value)),
         drawThings: backend == 'drawthings',
         drawThingsSampler: dtSampler,
         onDrawThingsSampler: (value) {
@@ -317,8 +266,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
           canWrite: () => !configurationLocked,
           settings: settings,
           edit: editing,
-          comfyShiftGraph:
-              (ready?.tokens.contains(ComfyEditTokens.shift) ?? false)
+          comfyShiftGraph: (ready?.tokens.contains(ComfyEditTokens.shift) ?? false)
               ? _actions.workflowId(settings)
               : null,
           comfyOwnShift: ready?.ownShift ?? kEditRecommendedShift,
@@ -349,9 +297,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
                 (ready?.kind == StudioReady.needsLoaderUpdate ||
                     City96Gate.instance.hasExistingSupport(settings.comfyUiUrl))
             ? TextButton(
-                onPressed: widget.generating
-                    ? null
-                    : () => _actions.useExistingLoaderSupport(settings),
+                onPressed: widget.generating ? null : () => _actions.useExistingLoaderSupport(settings),
                 child: Text(
                   City96Gate.instance.hasExistingSupport(settings.comfyUiUrl)
                       ? 'Recheck GGUF support'
@@ -359,9 +305,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
                 ),
               )
             : null,
-        onUpdateLoader:
-            ready?.kind == StudioReady.needsLoaderUpdate &&
-                ready!.canUpdateLoader
+        onUpdateLoader: ready?.kind == StudioReady.needsLoaderUpdate && ready!.canUpdateLoader
             ? () => _actions.updateLoader(settings)
             : null,
       ),
@@ -383,11 +327,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
         onSize: (value) => _remote.pickSize(settings, value),
         onAspect: (value) => _remote.pickAspect(settings, value),
         onResolution: (value) => _remote.pickResolution(settings, value),
-        promptKnobs: StudioDeskKnobs(
-          canWrite: () => !configurationLocked,
-          settings: settings,
-          edit: editing,
-        ),
+        promptKnobs: StudioDeskKnobs(canWrite: () => !configurationLocked, settings: settings, edit: editing),
         readyLine: ready == null
             ? 'Checking…'
             : studioNotReadyLine(
@@ -414,10 +354,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
   void _retryCatalog() {
     _comfy.look();
     _catalog.forgetListing();
-    _catalog.refresh(
-      context.read<StorageService>().imageGenSettings,
-      force: true,
-    );
+    _catalog.refresh(context.read<StorageService>().imageGenSettings, force: true);
     _checkReady(force: true);
   }
 

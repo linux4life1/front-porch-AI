@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The Stoop card panel's Birthday section — same contract as
-// hub.frontporchai.app views-browse.js identitySections: a calendar
-// YYYY-MM-DD on the realism block, age against UTC today (the hub has no
-// story clock), omitted when absent/invalid. Current Stoop cards have no
-// field, so the section must cost nothing on those.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,29 +28,19 @@ void main() {
     home: Scaffold(body: SingleChildScrollView(child: child)),
   );
 
-  // Fixed "today" so age is not a moving target across midnight UTC.
   final asOf = DateTime.utc(2026, 8, 31);
 
   group('stoopBirthdayText', () {
     test('formats month day, year — age against the given day', () {
-      expect(
-        stoopBirthdayText('1998-03-15', asOf: asOf),
-        'March 15, 1998 — age 28',
-      );
+      expect(stoopBirthdayText('1998-03-15', asOf: asOf), 'March 15, 1998 — age 28');
     });
 
     test('age has not ticked yet if the date is still ahead this year', () {
-      expect(
-        stoopBirthdayText('1998-12-01', asOf: asOf),
-        'December 1, 1998 — age 27',
-      );
+      expect(stoopBirthdayText('1998-12-01', asOf: asOf), 'December 1, 1998 — age 27');
     });
 
     test('today is already that age', () {
-      expect(
-        stoopBirthdayText('2000-08-31', asOf: asOf),
-        'August 31, 2000 — age 26',
-      );
+      expect(stoopBirthdayText('2000-08-31', asOf: asOf), 'August 31, 2000 — age 26');
     });
 
     test('Feb 29 is never a birthday', () {
@@ -81,13 +65,7 @@ void main() {
   group('stoopBirthdaySection', () {
     testWidgets('opens on a valid birthday so the date is visible', (t) async {
       await t.pumpWidget(
-        host(
-          Builder(
-            builder: (c) => stoopBirthdaySection(c, const {
-              'birthday': '1998-03-15',
-            }, asOf: asOf),
-          ),
-        ),
+        host(Builder(builder: (c) => stoopBirthdaySection(c, const {'birthday': '1998-03-15'}, asOf: asOf))),
       );
       expect(find.text('Birthday'), findsOneWidget);
       expect(find.text('March 15, 1998 — age 28'), findsOneWidget);
@@ -97,10 +75,7 @@ void main() {
       await t.pumpWidget(
         host(
           Builder(
-            builder: (c) => stoopBirthdaySection(c, const {
-              'enabled': false,
-              'birthday': '1998-03-15',
-            }, asOf: asOf),
+            builder: (c) => stoopBirthdaySection(c, const {'enabled': false, 'birthday': '1998-03-15'}, asOf: asOf),
           ),
         ),
       );
@@ -118,11 +93,7 @@ void main() {
           'birthday': ['1998-03-15'],
         },
       ]) {
-        await t.pumpWidget(
-          host(
-            Builder(builder: (c) => stoopBirthdaySection(c, re, asOf: asOf)),
-          ),
-        );
+        await t.pumpWidget(host(Builder(builder: (c) => stoopBirthdaySection(c, re, asOf: asOf))));
         expect(t.takeException(), isNull);
         expect(find.text('Birthday'), findsNothing);
       }
@@ -164,19 +135,12 @@ void main() {
       expect(bday, lessThan(ambitions));
     });
 
-    testWidgets('today\'s Stoop cards — no birthday field — look unchanged', (
-      t,
-    ) async {
+    testWidgets('today\'s Stoop cards — no birthday field — look unchanged', (t) async {
       await t.pumpWidget(
         host(
           Builder(
             builder: (c) => Column(
-              children: stoopStandardSections(
-                c,
-                card(ambitions: ['open a bakery']),
-                'Misty',
-                asOf: asOf,
-              ),
+              children: stoopStandardSections(c, card(ambitions: ['open a bakery']), 'Misty', asOf: asOf),
             ),
           ),
         ),

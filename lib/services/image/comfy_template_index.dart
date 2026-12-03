@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Parse Comfy's /templates/index.json. Studio only lists Create / Edit
-// templates — no ControlNet, inpaint, or paid API graphs.
-
 class ComfyTemplateEntry {
   final String name;
   final String title;
@@ -36,11 +33,7 @@ class ComfyTemplateEntry {
 
   String get pickerId => 'comfy:$source:$name';
 
-  bool get isCreate =>
-      _has(_kCreateTags) &&
-      !_has(_kEditTags) &&
-      !_has(_kBlockedTags) &&
-      openSource;
+  bool get isCreate => _has(_kCreateTags) && !_has(_kEditTags) && !_has(_kBlockedTags) && openSource;
 
   bool get isEdit => _has(_kEditTags) && !_has(_kBlockedTags) && openSource;
 
@@ -63,18 +56,8 @@ const kComfyCreateTags = {'text to image', 'text-to-image', 't2i'};
 const kComfyEditTags = {'image edit', 'image-edit', 'instruct'};
 const _kCreateTags = kComfyCreateTags;
 const _kEditTags = kComfyEditTags;
-const _kBlockedTags = {
-  'controlnet',
-  'inpaint',
-  'outpaint',
-  'canny',
-  'depth',
-  'redux',
-  'fill',
-  'api',
-};
+const _kBlockedTags = {'controlnet', 'inpaint', 'outpaint', 'canny', 'depth', 'redux', 'fill', 'api'};
 
-/// Comfy serves a list of category objects, each with a `templates` array.
 List<ComfyTemplateEntry> parseComfyTemplateIndex(Object? raw) {
   final out = <ComfyTemplateEntry>[];
   if (raw is! List) return out;
@@ -94,9 +77,7 @@ List<ComfyTemplateEntry> parseComfyTemplateIndex(Object? raw) {
       out.add(
         ComfyTemplateEntry(
           name: name,
-          title: t['title']?.toString().trim().isNotEmpty == true
-              ? t['title'].toString()
-              : name,
+          title: t['title']?.toString().trim().isNotEmpty == true ? t['title'].toString() : name,
           tags: tags,
           openSource: t['openSource'] != false,
         ),
@@ -106,8 +87,6 @@ List<ComfyTemplateEntry> parseComfyTemplateIndex(Object? raw) {
   return out;
 }
 
-List<ComfyTemplateEntry> comfyCreateTemplates(List<ComfyTemplateEntry> all) =>
-    all.where((e) => e.isCreate).toList();
+List<ComfyTemplateEntry> comfyCreateTemplates(List<ComfyTemplateEntry> all) => all.where((e) => e.isCreate).toList();
 
-List<ComfyTemplateEntry> comfyEditTemplates(List<ComfyTemplateEntry> all) =>
-    all.where((e) => e.isEdit).toList();
+List<ComfyTemplateEntry> comfyEditTemplates(List<ComfyTemplateEntry> all) => all.where((e) => e.isEdit).toList();

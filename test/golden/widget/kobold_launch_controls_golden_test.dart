@@ -5,16 +5,6 @@
 @TestOn('linux')
 library;
 
-// Pixel goldens for the KoboldCpp launch controls:
-//   graphics_memory_controls — GpuLayersField in its three states
-//                              (Automatic; Automatic with the one-time note
-//                              for someone who had a layer count; set by
-//                              the user) and the five-level cache picker.
-//   model_settings_local     — ModelSettingsDialog with the local backend,
-//                              where those controls live.
-//
-// Light + dark for each (4 PNGs).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

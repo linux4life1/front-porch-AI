@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The import preview must not read the portrait's temp extract. On Windows a
-// file an image provider still holds cannot be deleted, so a preview drawn
-// from the extract left it behind on Cancel (porch_byaf_import_dialog_test,
-// Windows E2E). Deleting the extracts before the dialog paints proves the
-// portrait comes from memory.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -33,7 +27,6 @@ import 'package:front_porch_ai/services/byaf_import_ops.dart';
 import 'package:front_porch_ai/services/byaf_service.dart';
 import 'package:front_porch_ai/ui/dialogs/byaf_import_dialog.dart';
 
-// A 1×1 PNG.
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
 );
@@ -70,9 +63,7 @@ Future<String> _writeByaf(Directory dir) async {
 }
 
 void main() {
-  testWidgets('the preview portrait survives its temp extract being deleted', (
-    tester,
-  ) async {
+  testWidgets('the preview portrait survives its temp extract being deleted', (tester) async {
     final preview = (await tester.runAsync(() async {
       final dir = await Directory.systemTemp.createTemp('byaf_portrait_');
       addTearDown(() => dir.delete(recursive: true));
@@ -82,20 +73,14 @@ void main() {
     expect(preview.portraitBytes, equals(_png));
 
     deleteByafTempImages(preview.galleryImagePaths);
-    expect(
-      preview.galleryImagePaths.where((p) => File(p).existsSync()),
-      isEmpty,
-    );
+    expect(preview.galleryImagePaths.where((p) => File(p).existsSync()), isEmpty);
 
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: ByafImportDialog(preview: preview)),
       ),
     );
-    // Let any image provider finish (or fail) its load for real.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pump();
 
     expect(find.text('Aria'), findsOneWidget);

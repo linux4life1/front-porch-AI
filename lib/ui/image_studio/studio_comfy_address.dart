@@ -6,11 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/image/comfy_url_probe.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The ComfyUI address on the stove: a field that saves when it is submitted
-/// or left (never per keystroke), a Test button, and a line that says whether
-/// ComfyUI answers there. A typed address always wins; clearing it lets Front
-/// Porch find ComfyUI again. When ComfyUI answers somewhere else, [offer]
-/// says where and "Use this" switches to it.
 class StudioComfyAddress extends StatefulWidget {
   const StudioComfyAddress({
     super.key,
@@ -21,19 +16,14 @@ class StudioComfyAddress extends StatefulWidget {
     this.answers = comfyAnswersAt,
   });
 
-  /// The saved address.
   final String url;
 
-  /// The person gave it (else it was found or is the default).
   final bool explicit;
 
-  /// Saves a checked address, or '' to find ComfyUI again.
   final Future<void> Function(String url) onSave;
 
-  /// Where ComfyUI answers, when that is not [url].
   final String? offer;
 
-  /// Whether ComfyUI answers at an address; for tests.
   final Future<bool> Function(String url) answers;
 
   @override
@@ -41,9 +31,7 @@ class StudioComfyAddress extends StatefulWidget {
 }
 
 class _StudioComfyAddressState extends State<StudioComfyAddress> {
-  late final TextEditingController _text = TextEditingController(
-    text: widget.url,
-  );
+  late final TextEditingController _text = TextEditingController(text: widget.url);
   final FocusNode _focus = FocusNode();
   String? _error;
   String _status = '';
@@ -73,7 +61,6 @@ class _StudioComfyAddressState extends State<StudioComfyAddress> {
 
   Future<void> _commit() async {
     final typed = _text.text.trim();
-    // Submitting also leaves the field: one save and one test, not two.
     if (typed == _committed) return;
     _committed = typed;
     if (typed.isEmpty) {
@@ -106,9 +93,7 @@ class _StudioComfyAddressState extends State<StudioComfyAddress> {
     if (!mounted) return;
     setState(() {
       _testing = false;
-      _status = up
-          ? 'ComfyUI answers at $address.'
-          : 'Nothing answers at $address. Saved anyway.';
+      _status = up ? 'ComfyUI answers at $address.' : 'Nothing answers at $address. Saved anyway.';
     });
   }
 
@@ -128,9 +113,7 @@ class _StudioComfyAddressState extends State<StudioComfyAddress> {
                 decoration: InputDecoration(
                   labelText: 'ComfyUI address',
                   hintText: '127.0.0.1:8188',
-                  helperText: widget.explicit
-                      ? null
-                      : 'Found automatically. Type one to keep it.',
+                  helperText: widget.explicit ? null : 'Found automatically. Type one to keep it.',
                   errorText: _error,
                   isDense: true,
                 ),
@@ -143,10 +126,7 @@ class _StudioComfyAddressState extends State<StudioComfyAddress> {
                   : () {
                       final address = normalizeComfyAddress(_text.text);
                       if (address == null) {
-                        setState(
-                          () => _error =
-                              'Use a host and port, like 127.0.0.1:8188.',
-                        );
+                        setState(() => _error = 'Use a host and port, like 127.0.0.1:8188.');
                         return;
                       }
                       _test(address);
@@ -155,16 +135,12 @@ class _StudioComfyAddressState extends State<StudioComfyAddress> {
             ),
           ],
         ),
-        if (_status.isNotEmpty)
-          Text(_status, style: TextStyle(color: secondary, fontSize: 12)),
+        if (_status.isNotEmpty) Text(_status, style: TextStyle(color: secondary, fontSize: 12)),
         if (offer != null)
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'ComfyUI answers at $offer',
-                  style: TextStyle(color: secondary, fontSize: 12),
-                ),
+                child: Text('ComfyUI answers at $offer', style: TextStyle(color: secondary, fontSize: 12)),
               ),
               TextButton(
                 onPressed: () {

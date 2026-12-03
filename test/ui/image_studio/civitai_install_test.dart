@@ -44,23 +44,14 @@ void main() {
 
   CivitaiVersion version() {
     final raw =
-        jsonDecode(
-              File(
-                'test/fixtures/civitai/version_$fixtureId.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+        jsonDecode(File('test/fixtures/civitai/version_$fixtureId.json').readAsStringSync()) as Map<String, dynamic>;
     final f = (raw['files'] as List).first as Map<String, dynamic>;
     f['sizeKB'] = payload.length / 1024;
     (f['hashes'] as Map)['SHA256'] = sha256.convert(payload).toString();
     return parseCivitaiVersion(jsonEncode(raw))!;
   }
 
-  Future<CivitaiVersionLookup> fetch({
-    required int versionId,
-    required bool adult,
-    String? authorization,
-  }) async {
+  Future<CivitaiVersionLookup> fetch({required int versionId, required bool adult, String? authorization}) async {
     lookups++;
     adultSeen = adult;
     if (lookup != CivitaiLookupKind.ok) return CivitaiVersionLookup(lookup);
@@ -127,9 +118,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       kStudioModelRootsKey: encodeModelRoots({'comfyui': root.path}),
     });
-    FlutterSecureStorage.setMockInitialValues({
-      'civitai_credential_local': 'k',
-    });
+    FlutterSecureStorage.setMockInitialValues({'civitai_credential_local': 'k'});
     host = await CivitaiFileHost.start();
     host.serve('/file', payload);
     lookup = CivitaiLookupKind.ok;
@@ -158,33 +147,24 @@ void main() {
   });
 
   test('the file name comes from CivitAI when the row has none', () async {
-    final bare = CivitaiModelRow(
+    final bare = CivitaiModelRow(id: 1, name: 'x', type: 'LORA', adult: false, versionId: 133005);
+    expect(await press(of: bare), isA<CivitaiInstalled>());
+    expect(loraFile().existsSync(), isTrue);
+  });
+
+  test('a stale row naming a file CivitAI does not list saves nothing', () async {
+    final stale = CivitaiModelRow(
       id: 1,
       name: 'x',
       type: 'LORA',
       adult: false,
       versionId: 133005,
+      filename: 'renamed.safetensors',
     );
-    expect(await press(of: bare), isA<CivitaiInstalled>());
-    expect(loraFile().existsSync(), isTrue);
+    expect(failure(await press(of: stale)), contains('does not list'));
+    expect(host.requests, isEmpty);
+    expect(root.listSync(), isEmpty);
   });
-
-  test(
-    'a stale row naming a file CivitAI does not list saves nothing',
-    () async {
-      final stale = CivitaiModelRow(
-        id: 1,
-        name: 'x',
-        type: 'LORA',
-        adult: false,
-        versionId: 133005,
-        filename: 'renamed.safetensors',
-      );
-      expect(failure(await press(of: stale)), contains('does not list'));
-      expect(host.requests, isEmpty);
-      expect(root.listSync(), isEmpty);
-    },
-  );
 
   test('a row with no version is refused without asking CivitAI', () async {
     final none = CivitaiModelRow(id: 1, name: 'x', type: 'LORA', adult: false);
@@ -203,21 +183,15 @@ void main() {
       expect(host.requests, isEmpty);
     });
 
-    test(
-      'the same size as CivitAI lists is installed without downloading',
-      () async {
-        loraFile()
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(List<int>.filled(payload.length, 4));
-        final result = await press();
-        expect(result, isA<CivitaiInstalled>());
-        expect(host.requests, isEmpty);
-        expect(
-          loraFile().readAsBytesSync(),
-          List<int>.filled(payload.length, 4),
-        );
-      },
-    );
+    test('the same size as CivitAI lists is installed without downloading', () async {
+      loraFile()
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(List<int>.filled(payload.length, 4));
+      final result = await press();
+      expect(result, isA<CivitaiInstalled>());
+      expect(host.requests, isEmpty);
+      expect(loraFile().readAsBytesSync(), List<int>.filled(payload.length, 4));
+    });
   });
 
   group('each failure has its own words', () {
@@ -226,33 +200,26 @@ void main() {
       return failure(await press());
     }
 
-    test(
-      'the messages are different, and none blames the wrong thing',
-      () async {
-        final messages = <String, String>{
-          'locked': await failing(() => host.status('/file', 403)),
-          'missing': await failing(() => host.status('/file', 404)),
-          'key': await failing(() => host.status('/file', 401)),
-          'server': await failing(() => host.status('/file', 500)),
-          'short': await failing(
-            () => host.serveChunked('/file', payload.sublist(0, 3)),
-          ),
-          'checksum': await failing(
-            () => host.serve('/file', List<int>.filled(payload.length, 0)),
-          ),
-          'stall': await failing(() => host.serveThenHold('/file', const [1])),
-        };
-        expect(messages['locked'], contains('will not send'));
-        expect(messages['missing'], contains('no longer has'));
-        expect(messages['key'], contains('refused the API key'));
-        expect(messages['server'], contains('HTTP 500'));
-        expect(messages['short'], contains('before the whole file'));
-        expect(messages['checksum'], contains('checksum'));
-        expect(messages['stall'], contains('stalled'));
-        expect(messages.values.toSet().length, messages.length);
-        expect(loraFile().existsSync(), isFalse);
-      },
-    );
+    test('the messages are different, and none blames the wrong thing', () async {
+      final messages = <String, String>{
+        'locked': await failing(() => host.status('/file', 403)),
+        'missing': await failing(() => host.status('/file', 404)),
+        'key': await failing(() => host.status('/file', 401)),
+        'server': await failing(() => host.status('/file', 500)),
+        'short': await failing(() => host.serveChunked('/file', payload.sublist(0, 3))),
+        'checksum': await failing(() => host.serve('/file', List<int>.filled(payload.length, 0))),
+        'stall': await failing(() => host.serveThenHold('/file', const [1])),
+      };
+      expect(messages['locked'], contains('will not send'));
+      expect(messages['missing'], contains('no longer has'));
+      expect(messages['key'], contains('refused the API key'));
+      expect(messages['server'], contains('HTTP 500'));
+      expect(messages['short'], contains('before the whole file'));
+      expect(messages['checksum'], contains('checksum'));
+      expect(messages['stall'], contains('stalled'));
+      expect(messages.values.toSet().length, messages.length);
+      expect(loraFile().existsSync(), isFalse);
+    });
 
     test('a lookup that fails says which way', () async {
       lookup = CivitaiLookupKind.needsCredential;
@@ -273,48 +240,37 @@ void main() {
   });
 
   group('stopping', () {
-    test(
-      'a cancel during the download stops it and leaves nothing behind',
-      () async {
-        final release = Completer<void>();
-        host.serveThenHold(
-          '/file',
-          payload.sublist(0, 8),
-          hold: release.future,
-          rest: payload.sublist(8),
-        );
-        final cancel = CivitaiCancel();
-        final got = Completer<void>();
-        final run = installCivitaiRow(
-          row: row,
-          backend: 'comfyui',
-          lora: true,
-          adult: false,
-          adultAllowed: true,
-          versionFetch: fetch,
-          saveCall: save,
-          cancel: cancel,
-          onProgress: (n, _) {
-            if (n > 0 && !got.isCompleted) got.complete();
-          },
-        );
-        await got.future.timeout(const Duration(seconds: 10));
-        cancel.cancel();
-        expect(await run, isA<CivitaiInstallStopped>());
-        release.complete();
-        expect(loraFile().existsSync(), isFalse);
-        expect(File(civitaiPartPath(loraFile().path)).existsSync(), isFalse);
-      },
-    );
+    test('a cancel during the download stops it and leaves nothing behind', () async {
+      final release = Completer<void>();
+      host.serveThenHold('/file', payload.sublist(0, 8), hold: release.future, rest: payload.sublist(8));
+      final cancel = CivitaiCancel();
+      final got = Completer<void>();
+      final run = installCivitaiRow(
+        row: row,
+        backend: 'comfyui',
+        lora: true,
+        adult: false,
+        adultAllowed: true,
+        versionFetch: fetch,
+        saveCall: save,
+        cancel: cancel,
+        onProgress: (n, _) {
+          if (n > 0 && !got.isCompleted) got.complete();
+        },
+      );
+      await got.future.timeout(const Duration(seconds: 10));
+      cancel.cancel();
+      expect(await run, isA<CivitaiInstallStopped>());
+      release.complete();
+      expect(loraFile().existsSync(), isFalse);
+      expect(File(civitaiPartPath(loraFile().path)).existsSync(), isFalse);
+    });
 
-    test(
-      'a cancel before the file is asked for never reaches the host',
-      () async {
-        final cancel = CivitaiCancel()..cancel();
-        expect(await press(cancel: cancel), isA<CivitaiInstallStopped>());
-        expect(host.requests, isEmpty);
-      },
-    );
+    test('a cancel before the file is asked for never reaches the host', () async {
+      final cancel = CivitaiCancel()..cancel();
+      expect(await press(cancel: cancel), isA<CivitaiInstallStopped>());
+      expect(host.requests, isEmpty);
+    });
   });
 
   group('a model rated adult follows the app setting', () {
@@ -327,27 +283,19 @@ void main() {
       filename: 'animeoutlineV4_16.safetensors',
     );
 
-    test(
-      'with adult off, a nsfw=false nsfwLevel=23 model is refused and never fetched',
-      () async {
-        fixtureId = 28907;
-        final message = failure(await press(of: adultRow, adultAllowed: false));
-        expect(message, contains('rated adult'));
-        expect(host.requests, isEmpty);
-        expect(root.listSync(), isEmpty);
-      },
-    );
+    test('with adult off, a nsfw=false nsfwLevel=23 model is refused and never fetched', () async {
+      fixtureId = 28907;
+      final message = failure(await press(of: adultRow, adultAllowed: false));
+      expect(message, contains('rated adult'));
+      expect(host.requests, isEmpty);
+      expect(root.listSync(), isEmpty);
+    });
 
     test('with adult on it installs', () async {
       fixtureId = 28907;
       final result = await press(of: adultRow);
       expect(result, isA<CivitaiInstalled>());
-      expect(
-        File(
-          p.join(root.path, 'loras', 'animeoutlineV4_16.safetensors'),
-        ).existsSync(),
-        isTrue,
-      );
+      expect(File(p.join(root.path, 'loras', 'animeoutlineV4_16.safetensors')).existsSync(), isTrue);
     });
   });
 
@@ -365,25 +313,20 @@ void main() {
     });
   });
 
-  test(
-    'a saved models folder that is gone is reported, and the desk offers to pick it',
-    () async {
-      root.deleteSync(recursive: true);
-      addTearDown(() => root.createSync());
-      final result = await press();
-      expect(result, isA<CivitaiInstallFailed>());
-      final failed = result as CivitaiInstallFailed;
-      expect(failed.message, kStudioSavedFolderGone);
-      expect(failed.needFolder, isTrue);
-      expect(lookups, 0);
-      expect(host.requests, isEmpty);
-    },
-  );
+  test('a saved models folder that is gone is reported, and the desk offers to pick it', () async {
+    root.deleteSync(recursive: true);
+    addTearDown(() => root.createSync());
+    final result = await press();
+    expect(result, isA<CivitaiInstallFailed>());
+    final failed = result as CivitaiInstallFailed;
+    expect(failed.message, kStudioSavedFolderGone);
+    expect(failed.needFolder, isTrue);
+    expect(lookups, 0);
+    expect(host.requests, isEmpty);
+  });
 
   test('a ComfyUI on another computer is not written to', () async {
-    SharedPreferences.setMockInitialValues({
-      'comfy_ui_url': 'http://192.0.2.44:8188',
-    });
+    SharedPreferences.setMockInitialValues({'comfy_ui_url': 'http://192.0.2.44:8188'});
     expect(failure(await press()), contains('another computer'));
     expect(lookups, 0);
   });

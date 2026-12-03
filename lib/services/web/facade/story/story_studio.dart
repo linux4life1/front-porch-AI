@@ -19,15 +19,10 @@
 import 'dart:io';
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/image/image.dart'
-    show ImageSource, ImageSourceKind, withImageSource;
+import 'package:front_porch_ai/services/image/image.dart' show ImageSource, ImageSourceKind, withImageSource;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 
-/// Studio additions to the web adapter: the Director, continuity-fix undo,
-/// lore uploads and search, the run log, and the read-only helpers the Engine
-/// step and the writer's chips need (quality, lenses, pacing, lane labels).
-/// The PWA computes nothing of this itself.
 class StoryStudio {
   StoryStudio(
     this._repo, {
@@ -44,10 +39,8 @@ class StoryStudio {
 
   final StoryRepository _repo;
 
-  /// The pipeline the app uses now (re-pointed on a backend switch).
   final StoryPipelineService Function() _pipelineOf;
 
-  /// Loads the library once, then finds a project by id.
   final Future<StoryProject?> Function(String id) _project;
   final ImageGenService? _imageGen;
   final StorageService? _storage;
@@ -76,7 +69,6 @@ class StoryStudio {
     return true;
   }
 
-  /// False when there is no snapshot to go back to.
   Future<bool> directorUndo(String id) async {
     final p = await _project(id);
     if (p == null) return false;
@@ -90,16 +82,12 @@ class StoryStudio {
     return true;
   }
 
-  /// Add an uploaded text file to the story's lore; returns entries added.
   Future<int?> addLore(String id, String name, String text) async {
     final p = await _project(id);
     if (p == null) return null;
     return _pipeline.addLoreDocument(p, name, text);
   }
 
-  /// Refresh from world: copy the world's book again, keeping story-grown
-  /// lore (docs/design/stories-in-worlds.md §3.1). Null for an unknown
-  /// story; `ok: false` when the story has no world or the world is gone.
   Future<Map<String, dynamic>?> refreshWorld(String id) async {
     final p = await _project(id);
     if (p == null) return null;
@@ -110,12 +98,7 @@ class StoryStudio {
     return {'ok': true, 'copied': p.lore.where(isWorldLore).length};
   }
 
-  Future<List<Map<String, dynamic>>?> searchLore(
-    String id,
-    String query, {
-    int? act,
-    int? scene,
-  }) async {
+  Future<List<Map<String, dynamic>>?> searchLore(String id, String query, {int? act, int? scene}) async {
     final p = await _project(id);
     if (p == null) return null;
     final hits = await _pipeline.searchLore(p, query, act: act, index: scene);
@@ -130,8 +113,6 @@ class StoryStudio {
     ];
   }
 
-  /// Paint a portrait for [name] with the image engine and keep it on the
-  /// cast member. Throws a plain-language error when nothing can paint.
   Future<bool> generatePortrait(String id, String name) async {
     final p = await _project(id);
     final member = p?.castByName(name);
@@ -145,10 +126,7 @@ class StoryStudio {
     }
     final bytes = await withImageSource(
       ImageSource(ImageSourceKind.story, p.title),
-      () => igs.generateImage(
-        prompt: StoryPipelineStudioBible.portraitPrompt(p, member),
-        isPortrait: true,
-      ),
+      () => igs.generateImage(prompt: StoryPipelineStudioBible.portraitPrompt(p, member), isPortrait: true),
     );
     final path = await igs.saveAvatarToDisk(bytes, characterName: member.name);
     if (path == null) throw StateError('The image could not be saved.');
@@ -157,7 +135,6 @@ class StoryStudio {
     return true;
   }
 
-  /// The portrait file a cast member's `portrait` path points at, if any.
   Future<File?> portraitFile(String id, String name) async {
     final p = await _project(id);
     final path = p?.castByName(name)?.portrait;
@@ -173,22 +150,14 @@ class StoryStudio {
 
   Future<void> clearRunLog(String id) => _pipeline.store.clearLog(id);
 
-  /// Quality chips for a passage, same numbers the desktop writer shows.
   Map<String, dynamic> quality(String text, List<String> banned) =>
       StoryQuality.analyze(text, bannedPhrases: banned).toJson();
 
-  /// Built-in narrative lenses with their glyphs.
   List<Map<String, String>> lenses() => [
     for (final l in StoryLenses.builtIn)
-      {
-        'id': l.id,
-        'name': l.name,
-        'context': l.context,
-        'glyph': StoryLenses.glyph(l.id),
-      },
+      {'id': l.id, 'name': l.name, 'context': l.context, 'glyph': StoryLenses.glyph(l.id)},
   ];
 
-  /// The scene/beat budget a target length produces.
   Map<String, dynamic> pacing(int targetWords) {
     final p = StoryPacing.forTarget(targetWords);
     return {
@@ -201,7 +170,6 @@ class StoryStudio {
     };
   }
 
-  /// What the model picker offers (chat, worker, hosts, local files).
   Map<String, dynamic> lanes() {
     final storage = _storage;
     final llm = _llm;
@@ -217,7 +185,6 @@ class StoryStudio {
     return storyLaneOptionsFor(storage, llm);
   }
 
-  /// "OpenRouter · anthropic/claude-opus-5.5" for a lane choice.
   String laneLabel(Map<String, dynamic> json) {
     final storage = _storage;
     final llm = _llm;
@@ -226,24 +193,18 @@ class StoryStudio {
     return storyLaneLabel(storage, llm, choice);
   }
 
-  /// The models a remote host offers, with the key saved for that host.
   Future<List<Map<String, String>>> hostModels(String type, String url) async {
     final storage = _storage;
     final llm = _llm;
     if (storage == null || llm == null) return const [];
     final resolved = storyLaneResolvedUrl(type, url);
     final key = storage.remoteApiKeyFor(resolved);
-    final list = await llm.openRouterService.fetchAvailableModels(
-      apiUrl: resolved,
-      apiKey: key,
-    );
+    final list = await llm.openRouterService.fetchAvailableModels(apiUrl: resolved, apiKey: key);
     return [
       for (final m in list) {'id': m.id, 'name': m.name},
     ];
   }
 
-  /// Rename without touching anything else — a full-project write from
-  /// the shelf could overwrite a run in progress.
   Future<bool> rename(String id, String title) async {
     final p = await _project(id);
     if (p == null || title.trim().isEmpty) return false;
@@ -252,7 +213,6 @@ class StoryStudio {
     return true;
   }
 
-  /// Save a key for a host the story picker is about to use.
   Future<void> saveHostKey(String type, String url, String key) async {
     final storage = _storage;
     if (storage == null || key.trim().isEmpty) return;

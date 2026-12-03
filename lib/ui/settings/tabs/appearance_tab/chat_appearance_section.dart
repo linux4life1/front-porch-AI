@@ -26,8 +26,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'chat_capsule_preview.dart';
 import 'chat_color_matrix.dart';
 
-/// Settings → Appearance → Chat Appearance: Reading Size, Chat Font,
-/// live micro-chat preview, and paired message color controls.
 class ChatAppearanceSection extends StatelessWidget {
   const ChatAppearanceSection({super.key});
 
@@ -47,7 +45,6 @@ class ChatAppearanceSection extends StatelessWidget {
         const SectionHeader('Chat Appearance'),
         const SizedBox(height: 12),
 
-        // ── Typography & Scale Card ──────────────────────────────────────
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
@@ -77,27 +74,18 @@ class ChatAppearanceSection extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           'Scales chat bubbles and transcript text',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary(context),
-                          ),
+                          style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceContainerOf(context),
                       borderRadius: corners.circular(6),
-                      border: Border.all(
-                        color: AppColors.borderOf(context),
-                        width: 0.8,
-                      ),
+                      border: Border.all(color: AppColors.borderOf(context), width: 0.8),
                     ),
                     child: Text(
                       '$percent%',
@@ -121,10 +109,7 @@ class ChatAppearanceSection extends StatelessWidget {
                 onChanged: (val) => ui.setTextScale(val),
               ),
               const SizedBox(height: 8),
-              Divider(
-                height: 1,
-                color: AppColors.borderOf(context).withValues(alpha: 0.5),
-              ),
+              Divider(height: 1, color: AppColors.borderOf(context).withValues(alpha: 0.5)),
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
@@ -146,19 +131,14 @@ class ChatAppearanceSection extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 220),
                       child: DropdownButton<String>(
                         key: const ValueKey('appearance-chat-font'),
-                        value:
-                            kChatFontChoices.any(
-                              (f) => f.$2 == ui.globalChatFontFamily,
-                            )
+                        value: kChatFontChoices.any((f) => f.$2 == ui.globalChatFontFamily)
                             ? ui.globalChatFontFamily
                             : '',
                         isExpanded: true,
                         focusColor: Colors.transparent,
                         dropdownColor: AppColors.cardOf(context),
                         style: TextStyle(
-                          fontFamily: Theme.of(
-                            context,
-                          ).textTheme.bodyMedium?.fontFamily,
+                          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
                           color: AppColors.textPrimary(context),
                           fontSize: 13,
                         ),
@@ -171,9 +151,7 @@ class ChatAppearanceSection extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: font.$2.isEmpty
-                                    ? Theme.of(
-                                        context,
-                                      ).textTheme.bodyMedium?.fontFamily
+                                    ? Theme.of(context).textTheme.bodyMedium?.fontFamily
                                     : font.$2,
                                 color: AppColors.textPrimary(context),
                                 fontSize: 13,
@@ -181,18 +159,14 @@ class ChatAppearanceSection extends StatelessWidget {
                             ),
                           );
                         }).toList(),
-                        onChanged: (value) =>
-                            ui.setGlobalChatFontFamily(value ?? ''),
+                        onChanged: (value) => ui.setGlobalChatFontFamily(value ?? ''),
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 10),
-              Divider(
-                height: 1,
-                color: AppColors.borderOf(context).withValues(alpha: 0.5),
-              ),
+              Divider(height: 1, color: AppColors.borderOf(context).withValues(alpha: 0.5)),
               const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -212,27 +186,18 @@ class ChatAppearanceSection extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           'How solid the chat bubbles are; the text stays crisp.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary(context),
-                          ),
+                          style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceContainerOf(context),
                       borderRadius: corners.circular(6),
-                      border: Border.all(
-                        color: AppColors.borderOf(context),
-                        width: 0.8,
-                      ),
+                      border: Border.all(color: AppColors.borderOf(context), width: 0.8),
                     ),
                     child: Text(
                       '$opacityPercent%',
@@ -261,28 +226,17 @@ class ChatAppearanceSection extends StatelessWidget {
 
         const SizedBox(height: 16),
 
-        // ── Live WYSIWYG Capsule Preview ─────────────────────────────────
         ChatCapsulePreview(
-          onTapAiBubble: () => showColorPicker(
-            context,
-            ui.globalAiBubbleColor,
-            ui.setGlobalAiBubbleColor,
-          ),
-          onTapUserBubble: () => showColorPicker(
-            context,
-            ui.globalUserBubbleColor,
-            ui.setGlobalUserBubbleColor,
-          ),
+          onTapAiBubble: () => showColorPicker(context, ui.globalAiBubbleColor, ui.setGlobalAiBubbleColor),
+          onTapUserBubble: () => showColorPicker(context, ui.globalUserBubbleColor, ui.setGlobalUserBubbleColor),
         ),
 
         const SizedBox(height: 12),
 
-        // ── Paired Color Matrix ──────────────────────────────────────────
         const ChatColorMatrix(),
 
         const SizedBox(height: 8),
 
-        // ── Reset to Theme Defaults Button ───────────────────────────────
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(

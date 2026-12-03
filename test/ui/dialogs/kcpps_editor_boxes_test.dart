@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The editor's number boxes (layers, experts, batch, slots, tokens guessed):
-// one box that shows the form's number, takes what is typed when it will do,
-// and keeps a wrong entry on screen with its reason until the form's number
-// moves by other means. On the original author's machine (a 6 GB GTX 1060
-// with 5.1 GB free) with the Qwen3.6 35B MoE model's real header.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,8 +32,7 @@ void main() {
   late KcppsEditorController c;
 
   Finder box(String key) => find.byKey(ValueKey(key));
-  String text(WidgetTester tester, String key) =>
-      tester.widget<TextField>(box(key)).controller!.text;
+  String text(WidgetTester tester, String key) => tester.widget<TextField>(box(key)).controller!.text;
 
   setUp(() async {
     bin = await Directory.systemTemp.createTemp('fpai editor boxes');
@@ -52,7 +45,6 @@ void main() {
     await growModelFile(model, side['fixture_file_bytes'] as int);
     final info = await GGUFParser.getModelArchitectureInfo(model);
     final bytes = await File(model).length();
-    // Placed by hand, too much for the card, with a draft model.
     await File(p.join(bin.path, 'Long chats.kcpps')).writeAsString(
       jsonEncode({
         'model_param': model,
@@ -82,10 +74,7 @@ void main() {
       kobold: FakeKoboldService(),
       models: [model],
       readFree: () async => (graphics: 5222, system: 11063),
-      // The draft model is a file this test does not have a header for.
-      readModel: (path) async => path.endsWith('small.gguf')
-          ? (info: null, bytes: 0)
-          : (info: info, bytes: bytes),
+      readModel: (path) async => path.endsWith('small.gguf') ? (info: null, bytes: 0) : (info: info, bytes: bytes),
       unified: false,
       threads: () async => 4,
     );
@@ -140,9 +129,7 @@ void main() {
     expect(c.draft.gpuLayers, 41, reason: 'not taken');
   });
 
-  testWidgets('the slots and the tokens guessed say what is allowed', (
-    tester,
-  ) async {
+  testWidgets('the slots and the tokens guessed say what is allowed', (tester) async {
     await open(tester);
     await tester.enterText(box('kcpps-slots'), '25');
     await tester.pump();

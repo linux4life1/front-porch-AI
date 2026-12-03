@@ -34,14 +34,6 @@ import 'chat_places_panel.dart';
 import 'lorebook_chat_book.dart';
 import 'lorebook_panel.dart';
 
-/// 🎲 Story Tools accordion — chaos mode, dynamic responses (AFK),
-/// places, and lorebook triggers.
-///
-/// Objectives live in their own SidebarBody accordion (collapsed by default)
-/// so they don't bury chaos / places / lore.
-///
-/// [character] is the active 1:1 card the LorebookSection needs (unused in
-/// group mode).
 class StoryToolsGroup extends StatelessWidget {
   final ChatService chatService;
   final bool isGroup;
@@ -51,15 +43,10 @@ class StoryToolsGroup extends StatelessWidget {
   final VoidCallback onSpinRequested;
   final CharacterCard? character;
 
-  /// PR 5b: the focused group member the Chaos leaf belongs to (null in
-  /// 1:1, where the chat owns it).
   final CharacterCard? chaosMember;
 
-  /// The composer draft (chat_page's input controller) — powers the
-  /// lorebook "would trigger next" preview.
   final ValueListenable<TextEditingValue>? draft;
 
-  /// The reorder grip when this accordion sits in the reorderable body.
   final Widget? dragHandle;
 
   const StoryToolsGroup({
@@ -90,49 +77,25 @@ class StoryToolsGroup extends StatelessWidget {
         builder: (context, chat) {
           final ui = Provider.of<StorageService>(context).uiSettings;
           final showLorebook = isGroup || character != null;
-          // The leaf ids this accordion can show right now; the stored order
-          // filters to them and appends any it does not know per the default.
-          final visible = <String>[
-            'chaos',
-            'afk',
-            'places',
-            if (showLorebook) 'lorebook',
-            'chat_lorebook',
-          ];
+          final visible = <String>['chaos', 'afk', 'places', if (showLorebook) 'lorebook', 'chat_lorebook'];
           final ordered = ui.sidebarLeafOrderFor('story_tools', visible);
           final pump = ReorderScrollPump.maybeOf(context);
           return ReorderableListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
-            // The lifted leaf must not eat the wheel hit test (see
-            // sidebar_body for why); signals fall through to the armed pump
-            // listeners below.
             proxyDecorator: (child, index, animation) => IgnorePointer(
-              child: Material(
-                elevation: 2,
-                shadowColor: Colors.transparent,
-                child: child,
-              ),
+              child: Material(elevation: 2, shadowColor: Colors.transparent, child: child),
             ),
             itemCount: ordered.length,
-            // The body pumps its wheel scroll for leaf drags too.
             onReorderStart: (_) => pump?.reportDrag(true),
             onReorderEnd: (_) => pump?.reportDrag(false),
-            onReorderItem: (from, to) => ui.setSidebarLeafOrder(
-              'story_tools',
-              _reorderIds(ordered, from, to),
-            ),
+            onReorderItem: (from, to) => ui.setSidebarLeafOrder('story_tools', _reorderIds(ordered, from, to)),
             itemBuilder: (context, i) => WheelPump(
-              // A leaf in hand pumps the body's scroll (see [WheelPump]);
-              // the item key lives here, where the list can see it.
               key: ValueKey('sidebar-leaf-${ordered[i]}'),
               pump: pump,
               child: Padding(
-                // The old Column's 12px gap between leaves, not after the last.
-                padding: EdgeInsets.only(
-                  bottom: i == ordered.length - 1 ? 0 : 12,
-                ),
+                padding: EdgeInsets.only(bottom: i == ordered.length - 1 ? 0 : 12),
                 child: _leaf(context, chat, ordered[i], i),
               ),
             ),
@@ -142,28 +105,18 @@ class StoryToolsGroup extends StatelessWidget {
     );
   }
 
-  /// The leaf widget for [id], with its reorder grip at [index].
   Widget _leaf(BuildContext context, ChatService chat, String id, int index) {
     final grip = SidebarReorderHandle(index: index);
     switch (id) {
       case 'chaos':
-        return ChaosPanel(
-          chat: chat,
-          onSpinRequested: onSpinRequested,
-          member: chaosMember,
-          dragHandle: grip,
-        );
+        return ChaosPanel(chat: chat, onSpinRequested: onSpinRequested, member: chaosMember, dragHandle: grip);
       case 'afk':
         return AfkPanel(chat: chatService, dragHandle: grip);
       case 'places':
         return ChatPlacesPanel(chatService: chatService, dragHandle: grip);
       case 'lorebook':
         return isGroup
-            ? GroupLorebookSection(
-                chatService: chatService,
-                draft: draft,
-                dragHandle: grip,
-              )
+            ? GroupLorebookSection(chatService: chatService, draft: draft, dragHandle: grip)
             : LorebookSection(
                 character: character!,
                 activeLore: chatService.currentlyActiveLoreEntries(),
@@ -177,8 +130,6 @@ class StoryToolsGroup extends StatelessWidget {
     return const SizedBox.shrink();
   }
 
-  /// The ids reordered by a drag: onReorderItem delivers newIndex already
-  /// adjusted for the removal at oldIndex (no manual decrement).
   List<String> _reorderIds(List<String> ids, int oldIndex, int newIndex) {
     if (oldIndex == newIndex) return ids;
     final out = List.of(ids);

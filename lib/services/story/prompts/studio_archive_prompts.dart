@@ -20,42 +20,26 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/prompts/studio_context.dart';
 import 'package:front_porch_ai/services/story/story_continuity.dart';
 
-/// Studio memory stages: the end-of-scene archivist and the end-of-sequence
-/// summary. Adapted from EllipsisProse (Apache-2.0, see NOTICE).
 abstract final class StudioArchivePrompts {
   static const archivistRole =
       'You are a meticulous story archivist. Read the finished scene and '
       'record what later scenes must remember.';
 
-  static String archivist(
-    StoryProject p,
-    int act,
-    int index,
-    String sceneText,
-  ) {
+  static String archivist(StoryProject p, int act, int index, String sceneText) {
     final scene = p.scenes[act]![index];
     return StudioContext.join([
       archivistRole,
-      StudioContext.block(
-        'archive_rules',
-        '''
+      StudioContext.block('archive_rules', '''
 - Record only what the scene text actually established. Never invent, and never record plans from the blueprint that did not happen on the page.
 - Continuity facts are concrete and reusable: a scar or what someone is wearing (Body), where an object is or who holds it (Object), a deal, debt or deadline with its exact terms (Promise), a room's layout or a feature of a place (Place), what someone now suspects or believes (Opinion), something someone learned (Knowledge). Not moods, not a plot recap.
 - If a fact replaces an earlier one (the wagon was intact, now it is burned), use the same <key> so the old one is retired.
 - Relationship updates only where a feeling really moved in this scene, with the moment that moved it.
 - Lore is for new facts about the world itself. Do not repeat <known_lore_topics>.
-- The summary is two or three plain sentences of what happened, for the story-so-far.''',
-      ),
+- The summary is two or three plain sentences of what happened, for the story-so-far.'''),
       StudioContext.block('cast_list', p.cast.map((c) => c.name).join(', ')),
-      StudioContext.block(
-        'known_lore_topics',
-        p.lore.map((l) => l.topic).join(', '),
-      ),
+      StudioContext.block('known_lore_topics', p.lore.map((l) => l.topic).join(', ')),
       StudioContext.relationships(p, only: scene.castNames),
-      StudioContext.block(
-        'scene',
-        'Scene ${p.sceneLabel(act, index)}: ${scene.title}\n$sceneText',
-      ),
+      StudioContext.block('scene', 'Scene ${p.sceneLabel(act, index)}: ${scene.title}\n$sceneText'),
       StudioContext.tagsOnly,
       '''<response>
   <scene_summary>What happened.</scene_summary>
@@ -95,15 +79,9 @@ abstract final class StudioArchivePrompts {
     ]);
   }
 
-  static const summaryRole =
-      'You are an editor keeping the "story so far" for a novel in progress.';
+  static const summaryRole = 'You are an editor keeping the "story so far" for a novel in progress.';
 
-  /// Condense one finished sequence into a paragraph later stages can carry.
-  static String sequenceSummary(
-    StoryProject p,
-    StorySequence sequence,
-    String sceneSummaries,
-  ) => StudioContext.join([
+  static String sequenceSummary(StoryProject p, StorySequence sequence, String sceneSummaries) => StudioContext.join([
     summaryRole,
     StudioContext.block('summary_rules', '''
 - Write one paragraph of at most 150 words covering what happened in this sequence, in order.

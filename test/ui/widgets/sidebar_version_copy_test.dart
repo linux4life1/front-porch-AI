@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Tapping the version in the sidebar footer copies it for bug reports.
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,19 +35,23 @@ void main() {
 
   setUp(() {
     copied = [];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.setData') {
-            final args = call.arguments as Map<Object?, Object?>;
-            copied.add(args['text']! as String);
-          }
-          return null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          final args = call.arguments as Map<Object?, Object?>;
+          copied.add(args['text']! as String);
+        }
+        return null;
+      },
+    );
   });
 
   tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    );
   });
 
   Future<void> pumpSidebar(WidgetTester tester) async {
@@ -57,14 +59,10 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<AppState>.value(value: FakeAppState()),
-          ChangeNotifierProvider<UpdateService>.value(
-            value: FakeUpdateService(updateAvailable: true),
-          ),
+          ChangeNotifierProvider<UpdateService>.value(value: FakeUpdateService(updateAvailable: true)),
         ],
         child: const MaterialApp(
-          home: Scaffold(
-            body: SizedBox(width: 250, height: 700, child: Sidebar()),
-          ),
+          home: Scaffold(body: SizedBox(width: 250, height: 700, child: Sidebar())),
         ),
       ),
     );
@@ -80,9 +78,7 @@ void main() {
     expect(find.text('Copied v0.9.0'), findsOneWidget);
   });
 
-  testWidgets('the copy icon copies too, and is labelled for screen readers', (
-    tester,
-  ) async {
+  testWidgets('the copy icon copies too, and is labelled for screen readers', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpSidebar(tester);
 

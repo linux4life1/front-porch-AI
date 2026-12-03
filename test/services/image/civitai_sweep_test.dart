@@ -16,7 +16,6 @@ import 'package:front_porch_ai/services/image/image.dart';
 
 import 'civitai_test_server.dart';
 
-/// A `dart` binary to run a second process with, or null.
 String? _dart() {
   final root = Platform.environment['FLUTTER_ROOT'];
   final names = Platform.isWindows ? ['dart.exe'] : ['dart'];
@@ -38,17 +37,12 @@ String? _dart() {
   return null;
 }
 
-/// Another process that holds an exclusive lock on [path] until [release].
 class _OtherCopy {
   _OtherCopy(this._process);
 
   final Process _process;
 
-  static Future<_OtherCopy> lock(
-    String path,
-    Directory scratch, {
-    bool shared = false,
-  }) async {
+  static Future<_OtherCopy> lock(String path, Directory scratch, {bool shared = false}) async {
     final script = File(p.join(scratch.path, 'hold_lock.dart'))
       ..writeAsStringSync('''
 import 'dart:io';
@@ -59,15 +53,8 @@ Future<void> main(List<String> args) async {
   await stdin.drain<void>();
 }
 ''');
-    final process = await Process.start(_dart()!, [
-      script.path,
-      path,
-      shared ? 'shared' : 'exclusive',
-    ]);
-    final first = await process.stdout
-        .transform(utf8.decoder)
-        .first
-        .timeout(const Duration(seconds: 60));
+    final process = await Process.start(_dart()!, [script.path, path, shared ? 'shared' : 'exclusive']);
+    final first = await process.stdout.transform(utf8.decoder).first.timeout(const Duration(seconds: 60));
     expect(first.trim(), 'locked');
     return _OtherCopy(process);
   }
@@ -96,20 +83,17 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
   });
 
-  test(
-    'a part touched in the last hour is left for whoever is writing it',
-    () async {
-      final fresh = part('loras', 'fresh.safetensors');
-      final minutesOld = part(
-        'loras',
-        'recent.safetensors',
-        modified: DateTime.now().subtract(const Duration(minutes: 50)),
-      );
-      expect(await sweepCivitaiParts(dir.path), 0);
-      expect(fresh.existsSync(), isTrue);
-      expect(minutesOld.existsSync(), isTrue);
-    },
-  );
+  test('a part touched in the last hour is left for whoever is writing it', () async {
+    final fresh = part('loras', 'fresh.safetensors');
+    final minutesOld = part(
+      'loras',
+      'recent.safetensors',
+      modified: DateTime.now().subtract(const Duration(minutes: 50)),
+    );
+    expect(await sweepCivitaiParts(dir.path), 0);
+    expect(fresh.existsSync(), isTrue);
+    expect(minutesOld.existsSync(), isTrue);
+  });
 
   test('a part untouched for hours is removed', () async {
     final old = part('loras', 'old.safetensors', modified: longAgo);
@@ -119,16 +103,9 @@ void main() {
 
   test('the age is a parameter, and an hour by default', () async {
     expect(kCivitaiPartStaleAfter, const Duration(hours: 1));
-    final f = part(
-      'loras',
-      'x.safetensors',
-      modified: DateTime.now().subtract(const Duration(minutes: 10)),
-    );
+    final f = part('loras', 'x.safetensors', modified: DateTime.now().subtract(const Duration(minutes: 10)));
     expect(await sweepCivitaiParts(dir.path), 0);
-    expect(
-      await sweepCivitaiParts(dir.path, olderThan: const Duration(minutes: 5)),
-      1,
-    );
+    expect(await sweepCivitaiParts(dir.path, olderThan: const Duration(minutes: 5)), 1);
     expect(f.existsSync(), isFalse);
   });
 
@@ -139,94 +116,69 @@ void main() {
   });
 
   group('another running copy of the app', () {
-    test(
-      'a part it has locked is not deleted, however old',
-      () async {
-        final theirs = part('loras', 'theirs.safetensors', modified: longAgo);
-        final mine = part('checkpoints', 'mine.safetensors', modified: longAgo);
-        final other = await _OtherCopy.lock(theirs.path, dir);
-        addTearDown(other.release);
-        expect(await sweepCivitaiParts(dir.path), 1);
-        expect(theirs.existsSync(), isTrue);
-        expect(theirs.readAsBytesSync(), const [1, 2, 3]);
-        expect(mine.existsSync(), isFalse);
-        await other.release();
-        expect(await sweepCivitaiParts(dir.path), 1);
-        expect(theirs.existsSync(), isFalse);
-      },
-      skip: Platform.isWindows || !hasDart
-          ? 'needs a second dart process'
-          : null,
-    );
+    test('a part it has locked is not deleted, however old', () async {
+      final theirs = part('loras', 'theirs.safetensors', modified: longAgo);
+      final mine = part('checkpoints', 'mine.safetensors', modified: longAgo);
+      final other = await _OtherCopy.lock(theirs.path, dir);
+      addTearDown(other.release);
+      expect(await sweepCivitaiParts(dir.path), 1);
+      expect(theirs.existsSync(), isTrue);
+      expect(theirs.readAsBytesSync(), const [1, 2, 3]);
+      expect(mine.existsSync(), isFalse);
+      await other.release();
+      expect(await sweepCivitaiParts(dir.path), 1);
+      expect(theirs.existsSync(), isFalse);
+    }, skip: Platform.isWindows || !hasDart ? 'needs a second dart process' : null);
 
-    test(
-      'a download does not touch a part another copy is writing',
-      () async {
-        final host = await CivitaiFileHost.start();
-        host.serve('/ok', List<int>.generate(16, (i) => i));
-        final target = p.join(dir.path, 'loras', 'same.safetensors');
-        final theirs = File(civitaiPartPath(target))
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(const [7, 7, 7, 7]);
-        final other = await _OtherCopy.lock(theirs.path, dir);
-        addTearDown(other.release);
-        final kind = await civitaiFailureOf(
-          downloadCivitaiPlan(
-            civitaiTestPlan(host.uri('/ok'), target, root: dir.path),
-          ),
-        );
-        expect(kind, CivitaiFailure.busy);
-        expect(theirs.readAsBytesSync(), const [7, 7, 7, 7]);
-        expect(File(target).existsSync(), isFalse);
-      },
-      skip: Platform.isWindows || !hasDart
-          ? 'needs a second dart process'
-          : null,
-    );
-  });
-
-  test(
-    'a download needs the part to itself: even a shared lock refuses it',
-    () async {
+    test('a download does not touch a part another copy is writing', () async {
       final host = await CivitaiFileHost.start();
       host.serve('/ok', List<int>.generate(16, (i) => i));
       final target = p.join(dir.path, 'loras', 'same.safetensors');
       final theirs = File(civitaiPartPath(target))
         ..createSync(recursive: true)
-        ..writeAsBytesSync(const [7, 7]);
-      final other = await _OtherCopy.lock(theirs.path, dir, shared: true);
+        ..writeAsBytesSync(const [7, 7, 7, 7]);
+      final other = await _OtherCopy.lock(theirs.path, dir);
       addTearDown(other.release);
       final kind = await civitaiFailureOf(
-        downloadCivitaiPlan(
-          civitaiTestPlan(host.uri('/ok'), target, root: dir.path),
-        ),
+        downloadCivitaiPlan(civitaiTestPlan(host.uri('/ok'), target, root: dir.path)),
       );
       expect(kind, CivitaiFailure.busy);
-      expect(theirs.readAsBytesSync(), const [7, 7]);
-    },
-    skip: Platform.isWindows || !hasDart ? 'needs a second dart process' : null,
-  );
+      expect(theirs.readAsBytesSync(), const [7, 7, 7, 7]);
+      expect(File(target).existsSync(), isFalse);
+    }, skip: Platform.isWindows || !hasDart ? 'needs a second dart process' : null);
+  });
 
-  test(
-    'our own running download is never swept, even with an old part',
-    () async {
-      final host = await CivitaiFileHost.start();
-      final release = Completer<void>();
-      host.serveThenHold('/live', const [1, 2, 3, 4], hold: release.future);
-      final target = p.join(dir.path, 'loras', 'live.safetensors');
-      final got = Completer<void>();
-      final run = downloadCivitaiPlan(
-        civitaiTestPlan(host.uri('/live'), target, root: dir.path),
-        onProgress: (n, _) {
-          if (n > 0 && !got.isCompleted) got.complete();
-        },
-      ).then<Object?>((v) => v, onError: (_) => null);
-      await got.future.timeout(const Duration(seconds: 10));
-      File(civitaiPartPath(target)).setLastModifiedSync(longAgo);
-      expect(await sweepCivitaiParts(dir.path), 0);
-      expect(File(civitaiPartPath(target)).existsSync(), isTrue);
-      release.complete();
-      await run;
-    },
-  );
+  test('a download needs the part to itself: even a shared lock refuses it', () async {
+    final host = await CivitaiFileHost.start();
+    host.serve('/ok', List<int>.generate(16, (i) => i));
+    final target = p.join(dir.path, 'loras', 'same.safetensors');
+    final theirs = File(civitaiPartPath(target))
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(const [7, 7]);
+    final other = await _OtherCopy.lock(theirs.path, dir, shared: true);
+    addTearDown(other.release);
+    final kind = await civitaiFailureOf(downloadCivitaiPlan(civitaiTestPlan(host.uri('/ok'), target, root: dir.path)));
+    expect(kind, CivitaiFailure.busy);
+    expect(theirs.readAsBytesSync(), const [7, 7]);
+  }, skip: Platform.isWindows || !hasDart ? 'needs a second dart process' : null);
+
+  test('our own running download is never swept, even with an old part', () async {
+    final host = await CivitaiFileHost.start();
+    final release = Completer<void>();
+    host.serveThenHold('/live', const [1, 2, 3, 4], hold: release.future);
+    final target = p.join(dir.path, 'loras', 'live.safetensors');
+    final got = Completer<void>();
+    final run = downloadCivitaiPlan(
+      civitaiTestPlan(host.uri('/live'), target, root: dir.path),
+      onProgress: (n, _) {
+        if (n > 0 && !got.isCompleted) got.complete();
+      },
+    ).then<Object?>((v) => v, onError: (_) => null);
+    await got.future.timeout(const Duration(seconds: 10));
+    File(civitaiPartPath(target)).setLastModifiedSync(longAgo);
+    expect(await sweepCivitaiParts(dir.path), 0);
+    expect(File(civitaiPartPath(target)).existsSync(), isTrue);
+    release.complete();
+    await run;
+  });
 }

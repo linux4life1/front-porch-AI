@@ -24,22 +24,13 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// App-owned `--admindir` so reload_config can see GGUF + `.kcpps` names.
 String koboldAdminDirFor(StorageService storage) {
   final root = storage.rootPath?.trim() ?? '';
   if (root.isNotEmpty) return p.join(root, 'kobold_admin');
   return p.join(storage.modelsDir.path, 'kobold_admin');
 }
 
-/// KoboldCpp `POST /api/admin/reload_config` body.
-///
-/// The app names a config it staged in `--admindir` (`fpai-<role>.kcpps`),
-/// or `unload_model` / `initial_model`. The engine replaces its model
-/// process with one started from that file; the parent process, its port
-/// and its admin folder stay.
-Map<String, String> koboldAdminReloadBody({required String filename}) => {
-  'filename': filename,
-};
+Map<String, String> koboldAdminReloadBody({required String filename}) => {'filename': filename};
 
 bool koboldAdminReloadSucceeded(int statusCode, String body) {
   if (statusCode < 200 || statusCode >= 300) return false;
@@ -57,7 +48,6 @@ bool koboldAdminReloadSucceeded(int statusCode, String body) {
   }
 }
 
-/// Kobold uses a JSON bool on reload_config; other admin routes use `"true"`.
 bool koboldAdminSuccessFlag(Object? value) {
   if (value == true || value == 1) return true;
   if (value == false || value == 0 || value == null) return false;
@@ -65,8 +55,6 @@ bool koboldAdminSuccessFlag(Object? value) {
   return s == 'true' || s == '1' || s == 'yes';
 }
 
-/// Tiny non-stream completion that proves a swapped GGUF can generate.
-/// `/api/extra/version` 200 is HTTP-up only — not this.
 Map<String, dynamic> koboldGenerationReadyPayload() => {
   'model': 'kobold',
   'stream': false,
@@ -77,8 +65,6 @@ Map<String, dynamic> koboldGenerationReadyPayload() => {
   ],
 };
 
-/// True only when a completion actually produced assistant text.
-/// Version JSON, empty/newline content, and 0-token usage are FAIL.
 bool koboldCompletionIsGenerationReady(int statusCode, String body) {
   if (statusCode < 200 || statusCode >= 300) return false;
   final trimmed = body.trim();
@@ -86,9 +72,7 @@ bool koboldCompletionIsGenerationReady(int statusCode, String body) {
   try {
     final decoded = jsonDecode(trimmed);
     if (decoded is! Map) return false;
-    if (decoded.containsKey('version') &&
-        !decoded.containsKey('choices') &&
-        !decoded.containsKey('results')) {
+    if (decoded.containsKey('version') && !decoded.containsKey('choices') && !decoded.containsKey('results')) {
       return false;
     }
     final usage = decoded['usage'];
@@ -111,7 +95,6 @@ bool koboldCompletionIsGenerationReady(int statusCode, String body) {
   }
 }
 
-/// Assistant text from an OpenAI or Kobold completion body.
 String koboldCompletionText(Map<dynamic, dynamic> decoded) {
   final choices = decoded['choices'];
   if (choices is List && choices.isNotEmpty) {
@@ -137,15 +120,11 @@ String koboldCompletionText(Map<dynamic, dynamic> decoded) {
   return '';
 }
 
-/// POST `/v1/chat/completions` with [koboldGenerationReadyPayload].
-/// Connection-refused / empty / version JSON → false (retry the gate).
 Future<bool> probeKoboldGenerationReady({
   required String baseUrl,
   Future<http.Response> Function(Uri uri, String body)? send,
 }) async {
-  final root = baseUrl.endsWith('/')
-      ? baseUrl.substring(0, baseUrl.length - 1)
-      : baseUrl;
+  final root = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
   final uri = Uri.parse('$root/v1/chat/completions');
   final payload = jsonEncode(koboldGenerationReadyPayload());
   try {
@@ -154,10 +133,7 @@ Future<bool> probeKoboldGenerationReady({
         : await http
               .post(
                 uri,
-                headers: const {
-                  'Content-Type': 'application/json',
-                  'Accept': 'application/json',
-                },
+                headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'},
                 body: payload,
               )
               .timeout(const Duration(seconds: 8));
@@ -167,8 +143,6 @@ Future<bool> probeKoboldGenerationReady({
   }
 }
 
-/// Unload/reload can drop the HTTP socket for a beat (kcpp_instance
-/// teardown). Connection-refused is a blip, not "admin is off".
 bool koboldAdminErrorIsTransient(Object error) {
   final s = error.toString().toLowerCase();
   return s.contains('connection refused') ||
@@ -179,21 +153,17 @@ bool koboldAdminErrorIsTransient(Object error) {
       (s.contains('timed out') || s.contains('timeout'));
 }
 
-/// Hung `reload_config` — fail closed once, do not retry 8×.
 bool koboldAdminErrorIsTimeout(Object error) {
   final s = error.toString().toLowerCase();
   return s.contains('timeout') || s.contains('timed out');
 }
 
-/// Admin HTTP must not block forever (live: prepare-worker hung, model inactive).
 const kKoboldAdminHttpTimeout = Duration(seconds: 45);
 
 const kKoboldAdminRetryAttempts = 8;
 const kKoboldAdminRetryDelay = Duration(milliseconds: 250);
 const kKoboldAdminRetryCap = Duration(seconds: 2);
 
-/// Wait after transient fail [retryIndex] (1-based). [base] zero keeps tests
-/// instant. Otherwise 250, 500, 1000, 2000… so a blip longer than 1s recovers.
 Duration koboldAdminRetryWait(int retryIndex, Duration base) {
   if (base <= Duration.zero) return Duration.zero;
   final shift = (retryIndex - 1).clamp(0, 3);
@@ -204,12 +174,10 @@ Duration koboldAdminRetryWait(int retryIndex, Duration base) {
   return Duration(milliseconds: ms);
 }
 
-/// One Kobold process: nested mouth/worker admin calls must not overlap.
 class KoboldAdminSwapLock {
   Future<void> _tail = Future<void>.value();
   int _queued = 0;
 
-  /// A swap is waiting or running.
   bool get busy => _queued > 0;
 
   Future<T> enqueue<T>(Future<T> Function() work) {
@@ -220,8 +188,6 @@ class KoboldAdminSwapLock {
   }
 }
 
-/// Retry [action] on a transient admin blip. Non-transient misses
-/// (`success: false`) throw immediately.
 Future<T> koboldAdminRetry<T>(
   Future<T> Function() action, {
   int attempts = kKoboldAdminRetryAttempts,
@@ -235,9 +201,7 @@ Future<T> koboldAdminRetry<T>(
       return await action();
     } catch (e) {
       last = e;
-      if (koboldAdminErrorIsTimeout(e) ||
-          !koboldAdminErrorIsTransient(e) ||
-          i == n - 1) {
+      if (koboldAdminErrorIsTimeout(e) || !koboldAdminErrorIsTransient(e) || i == n - 1) {
         rethrow;
       }
       onRetry?.call(e, i + 1);
@@ -248,67 +212,44 @@ Future<T> koboldAdminRetry<T>(
   throw last!;
 }
 
-/// Seconds the engine's model process has been running, or null when
-/// nothing answers. It starts again from zero on every reload and unload,
-/// which is how a swap is known to have really happened.
 Future<double?> koboldEngineUptime(String baseUrl) async {
   final body = await _engineJson(baseUrl, 'api/extra/perf');
   final uptime = body?['uptime'];
   return uptime is num ? uptime.toDouble() : null;
 }
 
-/// What the engine says it has loaded: a model name, `inactive` when
-/// nothing is, or null when nothing answers.
 Future<String?> koboldEngineModel(String baseUrl) async =>
     (await _engineJson(baseUrl, 'api/v1/model'))?['result']?.toString();
 
-/// The context the loaded model really has, or null when nothing answers.
 Future<int?> koboldEngineContext(String baseUrl) async {
-  final v = (await _engineJson(
-    baseUrl,
-    'api/extra/true_max_context_length',
-  ))?['value'];
+  final v = (await _engineJson(baseUrl, 'api/extra/true_max_context_length'))?['value'];
   return v is num ? v.toInt() : null;
 }
 
-/// KoboldCpp's model name for [config]: hordemodelname, else the
-/// model file's stem with re.sub(r'[^\w\d\.\-_]', '', s) applied.
 String koboldExpectedModelName(Map<String, dynamic> config) {
   final horde = config['hordemodelname']?.toString().trim() ?? '';
-  final name = horde.isNotEmpty
-      ? horde
-      : p.basenameWithoutExtension(kcppsModelOf(config));
+  final name = horde.isNotEmpty ? horde : p.basenameWithoutExtension(kcppsModelOf(config));
   return name.replaceAll(RegExp(r'[^\w\d\.\-_]'), '');
 }
 
-/// The context KoboldCpp runs for [config]: its contextsize. Null when it
-/// sets none, as KoboldCpp's default differs by version.
 int? koboldExpectedContext(Map<String, dynamic> config) {
   final v = config['contextsize'];
   return v is num ? v.toInt() : int.tryParse('${v ?? ''}');
 }
 
 bool koboldModelNameMatches(String? engine, String expected) {
-  String n(String s) => s
-      .replaceFirst(RegExp(r'^koboldcpp/'), '')
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]'), '');
+  String n(String s) => s.replaceFirst(RegExp(r'^koboldcpp/'), '').toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
   return engine != null && n(engine) == n(expected);
 }
 
 Future<Map<dynamic, dynamic>?> _engineJson(String baseUrl, String path) async {
-  final root = baseUrl.endsWith('/')
-      ? baseUrl.substring(0, baseUrl.length - 1)
-      : baseUrl;
+  final root = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
   try {
-    final resp = await http
-        .get(Uri.parse('$root/$path'))
-        .timeout(const Duration(seconds: 3));
+    final resp = await http.get(Uri.parse('$root/$path')).timeout(const Duration(seconds: 3));
     if (resp.statusCode != 200) return null;
     final decoded = jsonDecode(resp.body);
     return decoded is Map ? decoded : null;
   } catch (_) {
-    // Not answering is an answer here: the engine is down or restarting.
     return null;
   }
 }

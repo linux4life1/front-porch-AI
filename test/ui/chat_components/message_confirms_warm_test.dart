@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The bubble's Delete Message and Fork Conversation confirms were plain stock
-// dialogs. They now open in the warm-porch dialog like the app's other
-// confirms: Delete as a destructive one, Fork in porch amber. The delete
-// itself is driven end to end by integration_test/message_actions_test.dart.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -37,9 +32,6 @@ import '../../golden/support/fakes.dart';
 void main() {
   setupPathProviderMock();
 
-  /// With [nested], the chat sits on a page pushed inside a nested Navigator
-  /// (over a 'Chat list' page) while the dialog opens on the root one, so a
-  /// button that pops with the bubble's context closes the chat, not itself.
   Future<void> pumpBubbles(WidgetTester tester, {bool nested = false}) async {
     await tester.binding.setSurfaceSize(const Size(800, 700));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -56,11 +48,7 @@ void main() {
       isUser: false,
       metadata: const {'is_chance_time_narration': true},
     );
-    final reply = ChatMessage(
-      text: 'She hands you a peach.',
-      sender: 'Carmen',
-      isUser: false,
-    );
+    final reply = ChatMessage(text: 'She hands you a peach.', sender: 'Carmen', isUser: false);
     final chatPage = Scaffold(
       body: ListView(
         children: [
@@ -75,17 +63,13 @@ void main() {
           ChangeNotifierProvider<StorageService>.value(value: storage),
           ChangeNotifierProvider<TtsService>.value(value: tts),
           ChangeNotifierProvider<ChatService>.value(value: chat),
-          ChangeNotifierProvider<UserPersonaService>.value(
-            value: FakeUserPersonaService(),
-          ),
+          ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
         ],
         child: MaterialApp(
           home: nested
               ? Navigator(
                   onGenerateInitialRoutes: (_, _) => [
-                    MaterialPageRoute<void>(
-                      builder: (_) => const Scaffold(body: Text('Chat list')),
-                    ),
+                    MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('Chat list'))),
                     MaterialPageRoute<void>(builder: (_) => chatPage),
                   ],
                 )
@@ -96,10 +80,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final (opener, title) in [
-    ('banner long-press', 'Delete Message'),
-    ('fork icon', 'Fork Conversation'),
-  ]) {
+  for (final (opener, title) in [('banner long-press', 'Delete Message'), ('fork icon', 'Fork Conversation')]) {
     testWidgets('under a nested Navigator, $title Cancel closes only the '
         'dialog', (tester) async {
       await pumpBubbles(tester, nested: true);
@@ -131,22 +112,14 @@ void main() {
     final dialog = find.widgetWithText(WarmDialog, 'Delete Message');
     expect(dialog, findsOneWidget);
     expect(tester.widget<WarmDialog>(dialog).destructive, isTrue);
-    expect(
-      find.descendant(
-        of: dialog,
-        matching: find.widgetWithText(ElevatedButton, 'Delete'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: dialog, matching: find.widgetWithText(ElevatedButton, 'Delete')), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Delete Message'), findsNothing);
   });
 
-  testWidgets('Fork Conversation is a warm confirm; Cancel closes it', (
-    tester,
-  ) async {
+  testWidgets('Fork Conversation is a warm confirm; Cancel closes it', (tester) async {
     await pumpBubbles(tester);
     await tester.tap(find.byIcon(Icons.call_split).first);
     await tester.pumpAndSettle();

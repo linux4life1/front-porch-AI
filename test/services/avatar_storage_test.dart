@@ -9,19 +9,18 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'getApplicationDocumentsDirectory') {
-          final tmp = Directory.systemTemp.createTempSync('fpai_storage_');
-          return tmp.path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall methodCall,
+  ) async {
+    if (methodCall.method == 'getApplicationDocumentsDirectory') {
+      final tmp = Directory.systemTemp.createTempSync('fpai_storage_');
+      return tmp.path;
+    }
+    return null;
+  });
 }
 
-Future<StorageService> createStorageService([
-  Map<String, Object> initialValues = const {},
-]) async {
+Future<StorageService> createStorageService([Map<String, Object> initialValues = const {}]) async {
   SharedPreferences.setMockInitialValues(initialValues);
   final service = StorageService();
   await service.initialized;

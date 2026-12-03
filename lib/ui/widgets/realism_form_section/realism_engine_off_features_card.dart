@@ -9,10 +9,6 @@ import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 import 'member_starts_away_row.dart';
 import 'realism_optional_features_card.dart';
 
-/// The Optional Features card with the Realism Engine off. The engine's own
-/// rows are hidden; what remains is what runs without it — a group member's
-/// Starts away (a door fact, not an engine feature — R6) and Chaos Mode,
-/// greyed when [chaosLockedTooltip] says it is not this editor's to set.
 class RealismEngineOffFeaturesCard extends StatelessWidget {
   const RealismEngineOffFeaturesCard({
     super.key,
@@ -28,14 +24,12 @@ class RealismEngineOffFeaturesCard extends StatelessWidget {
   final bool chaosModeEnabled;
   final ValueChanged<bool> onChaosModeChanged;
 
-  /// A creator surface may hide the engine's Chaos row even here.
   final bool showChaosToggle;
   final String? chaosLockedTooltip;
 
   final bool startsAwayEnabled;
   final ValueChanged<bool>? onStartsAwayChanged;
 
-  /// The member's name as the editor has it now, for the row's hint.
   final String? startsAwayMemberName;
 
   @override
@@ -45,19 +39,12 @@ class RealismEngineOffFeaturesCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.creatorPalette?.card ?? AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: context.creatorPalette?.line ?? AppColors.borderOf(context),
-        ),
+        border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
       ),
       child: Column(
         children: [
           if (onStartsAwayChanged != null) ...[
-            memberStartsAwayRow(
-              context,
-              startsAwayEnabled,
-              onStartsAwayChanged!,
-              memberName: startsAwayMemberName,
-            ),
+            memberStartsAwayRow(context, startsAwayEnabled, onStartsAwayChanged!, memberName: startsAwayMemberName),
             if (showChaosToggle) const SizedBox(height: 12),
           ],
           if (showChaosToggle)

@@ -3,18 +3,13 @@
 
 part of 'kcpps_editor_controller.dart';
 
-/// The least context the editor's slider offers.
 const int kKcppsContextMin = 2048;
 
-/// What the form adds up to on this machine: the load panel, the smart
-/// cache suggestion and the plain words.
 extension KcppsEditorFit on KcppsEditorController {
   bool get recurrent => (info?.recurrentStateBytes ?? 0) > 0;
 
   bool get unified => unifiedMemory;
 
-  /// The backend the form's preset names on this machine. Settings only
-  /// says whether the engine is the ROCm build.
   KoboldBackendChoice get backendChoice => koboldBackendFor(
     hardware: hardware.hardwareInfo,
     rocm: storage.backendSettings.useRocm,
@@ -25,38 +20,24 @@ extension KcppsEditorFit on KcppsEditorController {
 
   bool get rocm => backendChoice.rocm;
 
-  /// A card the model can go on (Apple Silicon counts).
   bool get hasCard => backendChoice.onCard;
 
-  /// MMQ only does anything on CUDA and the ROCm build.
   bool get mmqApplies => draft.backend == KoboldGpuBackend.cuda;
 
-  /// Flash attention runs for the form as it stands: ticked is the say-so
-  /// for a pairing that crashed in testing ([flashAttentionRisky]).
-  bool get flashAttentionRuns =>
-      flashAttentionRunsIf(riskAccepted: draft.flashAttention);
+  bool get flashAttentionRuns => flashAttentionRunsIf(riskAccepted: draft.flashAttention);
 
-  /// The flash attention box can be ticked: everywhere but a ROCm machine
-  /// where it already died.
   bool get flashAttentionAllowed => flashAttentionRunsIf(riskAccepted: true);
 
-  bool flashAttentionRunsIf({required bool riskAccepted}) =>
-      koboldFlashAttentionRuns(
-        backend: draft.backend,
-        rocm: rocm,
-        architecture: info?.architecture,
-        rocmFailedBefore: storage.backendSettings.rocmFlashAttentionFailed,
-        riskAccepted: riskAccepted,
-      );
-
-  /// Gemma 4 on Vulkan: the box carries [kKoboldFlashAttentionCrashWarning].
-  bool get flashAttentionRisky => koboldFlashAttentionRisky(
+  bool flashAttentionRunsIf({required bool riskAccepted}) => koboldFlashAttentionRuns(
     backend: draft.backend,
+    rocm: rocm,
     architecture: info?.architecture,
+    rocmFailedBefore: storage.backendSettings.rocmFlashAttentionFailed,
+    riskAccepted: riskAccepted,
   );
 
-  /// Why the box cannot be ticked, or null. A risky pairing has its
-  /// warning instead.
+  bool get flashAttentionRisky => koboldFlashAttentionRisky(backend: draft.backend, architecture: info?.architecture);
+
   String? get flashAttentionNote => koboldFlashAttentionNote(
     backend: draft.backend,
     rocm: rocm,
@@ -65,16 +46,10 @@ extension KcppsEditorFit on KcppsEditorController {
     riskAccepted: true,
   );
 
-  /// The preset says nothing about sliding window and the model has it:
-  /// KoboldCpp's own default stands until the switch is answered.
   bool get swaLeftToKobold => draft.slidingWindowLeft && hasSlidingWindow;
 
-  /// ... and the file leaves fast forward on, so that default is sliding
-  /// window together with fast forward, which [kSwaLeftToKoboldNote] says.
-  bool get swaLeftWarns =>
-      swaLeftToKobold && kcppsSwaLeftToKobold(draft.swaLeftAsWritten!);
+  bool get swaLeftWarns => swaLeftToKobold && kcppsSwaLeftToKobold(draft.swaLeftAsWritten!);
 
-  /// The config the form writes, for the panel and the plain words.
   KoboldLaunchConfig get config => draft.toConfig(
     recurrent: recurrent,
     rocm: rocm,
@@ -85,21 +60,12 @@ extension KcppsEditorFit on KcppsEditorController {
 
   int get paddingMb => koboldAutofitPaddingMb(greedy: draft.greedy);
 
-  /// Blocks plus the output layer: the most layers that go on a card.
   int get layerCount => (info?.nLayers ?? 0) + 1;
 
-  /// The slider's top: what the model was made for ([koboldContextMost]),
-  /// or the size in use when that is more, and never below the slider's
-  /// bottom.
-  int get maxContext => [
-    koboldContextMost(info?.contextLength),
-    draft.contextSize,
-    kKcppsContextMin,
-  ].reduce((a, b) => a > b ? a : b);
+  int get maxContext =>
+      [koboldContextMost(info?.contextLength), draft.contextSize, kKcppsContextMin].reduce((a, b) => a > b ? a : b);
 
-  /// Graphics cards the preset spreads the model over.
-  int get cards =>
-      koboldCardsUsed(config, machineCards: hardware.hardwareInfo?.cardCount);
+  int get cards => koboldCardsUsed(config, machineCards: hardware.hardwareInfo?.cardCount);
 
   KoboldMachine? get machine {
     final hw = hardware.hardwareInfo;
@@ -118,19 +84,15 @@ extension KcppsEditorFit on KcppsEditorController {
       batchSize: c.batchSize,
       backend: backendChoice.memory,
       kvQuant: c.kvQuant,
-      slidingWindowOn:
-          c.contextMode == ContextManagementMode.slidingWindowAttention,
+      slidingWindowOn: c.contextMode == ContextManagementMode.slidingWindowAttention,
       flashAttention: c.flashAttention,
     );
-    // Each further card holds working memory of its own.
     final spread = (cards - 1) * base.load().computeMb;
     final helper = draftModelInfo;
     final helperBytes = draftModelBytes;
     if (helper == null || helperBytes == null) {
       return spread > 0 ? base.copyWith(extraCardMb: spread) : base;
     }
-    // KoboldCpp puts the whole draft model on the card, with its own
-    // cache at the same length.
     final extra = KoboldFit(
       info: helper,
       fileSizeBytes: helperBytes,
@@ -143,9 +105,8 @@ extension KcppsEditorFit on KcppsEditorController {
     return base.copyWith(extraCardMb: spread + extra.cardMb - extra.overheadMb);
   }
 
-  KoboldPlacement get placement => draft.manual
-      ? KoboldPlacement.manual(draft.gpuLayers, draft.moeCpuLayers)
-      : const KoboldPlacement.automatic();
+  KoboldPlacement get placement =>
+      draft.manual ? KoboldPlacement.manual(draft.gpuLayers, draft.moeCpuLayers) : const KoboldPlacement.automatic();
 
   KoboldFitView? get view {
     final f = fit;
@@ -154,23 +115,15 @@ extension KcppsEditorFit on KcppsEditorController {
     return koboldFitView(f, m, placement, paddingMb: paddingMb);
   }
 
-  /// The slots that fit beside the model, with the batch as set.
   ({int slots, SmartCacheLimit limit})? get suggestedSlots {
     final f = fit;
     final m = machine;
     if (f == null || m == null) return null;
-    return koboldAutoTuning(
-      f,
-      m,
-      paddingMb: paddingMb,
-      batchSize: draft.batchSize,
-    ).slots;
+    return koboldAutoTuning(f, m, paddingMb: paddingMb, batchSize: draft.batchSize).slots;
   }
 
-  /// The most one slot holds, in MB.
   int? get slotMb => fit?.slotMb;
 
-  /// The slots KoboldCpp makes for what the form asks.
   int get slotsMade {
     final w = koboldSmartCacheSetting(slots: draft.slots, recurrent: recurrent);
     return koboldSmartCacheSlots(
@@ -189,16 +142,13 @@ extension KcppsEditorFit on KcppsEditorController {
     swaLeftToKobold: swaLeftWarns,
   );
 
-  List<String> get modelFacts =>
-      info == null ? const [] : koboldModelFacts(info!);
+  List<String> get modelFacts => info == null ? const [] : koboldModelFacts(info!);
 
-  /// "your GeForce GTX 1060", or "this computer" without a card.
   String get cardName {
     final short = koboldCardShortName(hardware.hardwareInfo?.gpuName ?? '');
     return !hasCard || short.isEmpty ? 'this computer' : 'your $short';
   }
 
-  /// "5.1 GB free of 6 GB (the rest is your desktop)".
   String get freeLine {
     final hw = hardware.hardwareInfo;
     if (hw == null || !hasCard) return '';
@@ -219,42 +169,26 @@ extension KcppsEditorFit on KcppsEditorController {
               'desktop)';
   }
 
-  /// Takes the largest placement by hand that fits.
   void useLargestThatFits() {
     final fix = view?.fix;
     if (fix == null) return;
-    edit(
-      (d) => d.copyWith(
-        manual: true,
-        gpuLayers: fix.gpuLayers,
-        moeCpuLayers: fix.moeCpuLayers,
-      ),
-    );
+    edit((d) => d.copyWith(manual: true, gpuLayers: fix.gpuLayers, moeCpuLayers: fix.moeCpuLayers));
   }
 }
 
-/// A preset's own MoE setting (`moecpu`, experts kept in system memory)
-/// that the form does not hold, such as one beside automatic layers: the
-/// form writes placement as one group, so a placement edit replaces it.
 extension KcppsEditorOwnMoe on KcppsEditorController {
-  /// Saving now drops or replaces the file's own `moecpu`, which the form
-  /// did not hold when the preset was opened. False for a new preset, an
-  /// edit that leaves placement alone, and a `moecpu` the form shows.
   bool get saveReplacesOwnMoe {
     final raw = _raw;
     final opened = _opened;
     if (raw == null || opened == null) return false;
-    int layers(Object? v) =>
-        (v is num ? v.toInt() : int.tryParse('${v ?? ''}'.trim())) ?? 0;
+    int layers(Object? v) => (v is num ? v.toInt() : int.tryParse('${v ?? ''}'.trim())) ?? 0;
     final own = layers(raw['moecpu']);
     if (own <= 0 || layers(opened['moecpu']) == own) return false;
     return layers(kcppsMergeEdits(raw, opened, _map())['moecpu']) != own;
   }
 }
 
-/// The chat memory at each size, for the cache picker.
 extension KcppsEditorCache on KcppsEditorController {
-  /// The chat memory at [q], in MB, wherever it sits.
   int? cacheMbFor(KvQuant q) {
     final f = fit;
     if (f == null) return null;

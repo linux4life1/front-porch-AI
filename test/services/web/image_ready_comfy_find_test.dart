@@ -56,29 +56,24 @@ void main() {
     h = await DeskHarness.boot();
     await h.settings.setImageGenBackend('comfyui');
     h.facade.comfyFinder = ComfyUrlFinder(
-      processes: () async => [
-        ComfyProcessSnapshot(command: 'python main.py --port ${live.port}'),
-      ],
+      processes: () async => [ComfyProcessSnapshot(command: 'python main.py --port ${live.port}')],
       desktopPort: () async => null,
       fallbackPorts: const [],
     );
   });
 
-  test(
-    'an address nobody gave is switched to the ComfyUI that answers',
-    () async {
-      await h.settings.adoptFoundComfyUiUrl(dead);
+  test('an address nobody gave is switched to the ComfyUI that answers', () async {
+    await h.settings.adoptFoundComfyUiUrl(dead);
 
-      final (status, body) = await h.call('GET', '/api/image/studio/ready');
+    final (status, body) = await h.call('GET', '/api/image/studio/ready');
 
-      final url = 'http://127.0.0.1:${live.port}';
-      expect(status, 200);
-      expect(body['reachable'], isTrue);
-      expect(body['savedUrl'], url);
-      expect(body['neighborUrl'], '');
-      expect(h.settings.comfyUiUrl, url);
-    },
-  );
+    final url = 'http://127.0.0.1:${live.port}';
+    expect(status, 200);
+    expect(body['reachable'], isTrue);
+    expect(body['savedUrl'], url);
+    expect(body['neighborUrl'], '');
+    expect(h.settings.comfyUiUrl, url);
+  });
 
   test('an address the person gave is kept, and the other is named', () async {
     await h.settings.setComfyUiUrl(dead);

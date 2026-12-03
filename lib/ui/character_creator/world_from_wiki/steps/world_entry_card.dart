@@ -10,8 +10,6 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/theme/status_colors.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// One written entry on the Review step: its text and keys editable in
-/// place, the reviewer's verdict, Rewrite with a note, Drop, and Keep.
 class WorldEntryCard extends StatefulWidget {
   const WorldEntryCard({super.key, required this.state, required this.entry});
 
@@ -23,9 +21,7 @@ class WorldEntryCard extends StatefulWidget {
 }
 
 class _WorldEntryCardState extends State<WorldEntryCard> {
-  late final TextEditingController _content = TextEditingController(
-    text: widget.entry.content,
-  );
+  late final TextEditingController _content = TextEditingController(text: widget.entry.content);
   final _note = TextEditingController();
   final _newKey = TextEditingController();
   bool _noteOpen = false;
@@ -36,9 +32,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
   @override
   void didUpdateWidget(covariant WorldEntryCard old) {
     super.didUpdateWidget(old);
-    // A rewrite replaced the entry: show its new text, not the old field.
-    if (widget.entry.content != old.entry.content &&
-        _content.text != widget.entry.content) {
+    if (widget.entry.content != old.entry.content && _content.text != widget.entry.content) {
       _content.text = widget.entry.content;
       _noteOpen = false;
       _note.clear();
@@ -59,10 +53,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
     final e = widget.entry;
     final pinned = state.isPinned(_name);
     final card = state.engine?.shelfCards[_name.trim().toLowerCase()];
-    final kind = [
-      if (card != null && card.kind.isNotEmpty) card.kind,
-      if (card != null) card.role.name,
-    ].join(' · ');
+    final kind = [if (card != null && card.kind.isNotEmpty) card.kind, if (card != null) card.role.name].join(' · ');
     final ink = StudioColors.inkOf(context);
     final muted = StudioColors.mutedOf(context);
     final line = StudioColors.lineOf(context);
@@ -89,13 +80,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (kind.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  _chip(context, kind),
-                ],
-                // What the mode let the writer add beyond the record
-                // ("rounded out", "extrapolated"), so it is one glance to
-                // drop (docs/design/world-from-character.md §3.3).
+                if (kind.isNotEmpty) ...[const SizedBox(width: 8), _chip(context, kind)],
                 if ((state.noteFor(_name)?.addedLabel ?? '').isNotEmpty) ...[
                   const SizedBox(width: 8),
                   _chip(context, state.noteFor(_name)!.addedLabel),
@@ -103,19 +88,12 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
                 const SizedBox(width: 8),
                 IconButton(
                   key: Key('world-entry-pin-$_name'),
-                  tooltip: pinned
-                      ? 'Kept as it is; press to unpin'
-                      : 'Keep this card as it is',
+                  tooltip: pinned ? 'Kept as it is; press to unpin' : 'Keep this card as it is',
                   onPressed: state.busy ? null : () => state.togglePin(_name),
-                  icon: Icon(
-                    pinned ? Icons.push_pin : Icons.push_pin_outlined,
-                    size: 18,
-                  ),
+                  icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined, size: 18),
                   style: IconButton.styleFrom(
                     backgroundColor: pinned ? amber : null,
-                    foregroundColor: pinned
-                        ? StudioColors.bgOf(context)
-                        : muted,
+                    foregroundColor: pinned ? StudioColors.bgOf(context) : muted,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                       side: BorderSide(color: pinned ? amber : line),
@@ -139,9 +117,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
                 isDense: true,
                 filled: true,
                 fillColor: StudioColors.bgOf(context),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
             const SizedBox(height: 8),
@@ -153,9 +129,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
                 if (!_noteOpen)
                   TextButton(
                     key: Key('world-entry-rewrite-$_name'),
-                    onPressed: state.busy
-                        ? null
-                        : () => setState(() => _noteOpen = true),
+                    onPressed: state.busy ? null : () => setState(() => _noteOpen = true),
                     style: TextButton.styleFrom(foregroundColor: amber),
                     child: const Text('Rewrite…'),
                   ),
@@ -203,10 +177,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
               controller: _newKey,
               autofocus: true,
               style: const TextStyle(fontSize: 13),
-              decoration: const InputDecoration(
-                isDense: true,
-                hintText: 'a name a chat would say',
-              ),
+              decoration: const InputDecoration(isDense: true, hintText: 'a name a chat would say'),
               onSubmitted: (v) {
                 final key = v.trim();
                 if (key.isNotEmpty) {
@@ -220,9 +191,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
         else
           ActionChip(
             label: const Text('+ key', style: TextStyle(fontSize: 12)),
-            onPressed: state.busy
-                ? null
-                : () => setState(() => _keyOpen = true),
+            onPressed: state.busy ? null : () => setState(() => _keyOpen = true),
             visualDensity: VisualDensity.compact,
           ),
       ],
@@ -284,13 +253,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Rewrite this card with a note',
-            style: TextStyle(
-              fontSize: 12,
-              color: StudioColors.mutedOf(context),
-            ),
-          ),
+          Text('Rewrite this card with a note', style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context))),
           const SizedBox(height: 6),
           TextField(
             key: Key('world-entry-note-$_name'),
@@ -307,9 +270,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
               hintStyle: TextStyle(color: StudioColors.mutedOf(context)),
               filled: true,
               fillColor: StudioColors.cardOf(context),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             ),
           ),
           const SizedBox(height: 8),
@@ -324,10 +285,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
                         if (note.isEmpty) return;
                         state.rewriteEntry(_name, note);
                       },
-                style: FilledButton.styleFrom(
-                  backgroundColor: amber,
-                  foregroundColor: StudioColors.bgOf(context),
-                ),
+                style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: StudioColors.bgOf(context)),
                 child: const Text('Rewrite this card'),
               ),
               const SizedBox(width: 8),
@@ -352,9 +310,6 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
       borderRadius: BorderRadius.circular(999),
       border: Border.all(color: StudioColors.lineOf(context)),
     ),
-    child: Text(
-      text,
-      style: TextStyle(fontSize: 11, color: StudioColors.proseOf(context)),
-    ),
+    child: Text(text, style: TextStyle(fontSize: 11, color: StudioColors.proseOf(context))),
   );
 }

@@ -20,13 +20,14 @@ import '../../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_chaos_spicy_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_chaos_spicy_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -44,15 +45,9 @@ void main() {
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
   });
 
@@ -63,29 +58,21 @@ void main() {
 
   Future<Object?> column(String name, String sessionId) async {
     final row = await db
-        .customSelect(
-          'SELECT $name AS v FROM sessions WHERE id = ?',
-          variables: [Variable(sessionId)],
-        )
+        .customSelect('SELECT $name AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)])
         .getSingle();
     return row.data['v'];
   }
 
   test('the 1:1 spicy switch is saved and read back on reload', () async {
     await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Mara',
-        firstMessage: 'The porch light hums.',
-        imagePath: 'chaos-spicy-mara.png',
-      )..dbId = 'char-chaos-spicy',
+      CharacterCard(name: 'Mara', firstMessage: 'The porch light hums.', imagePath: 'chaos-spicy-mara.png')
+        ..dbId = 'char-chaos-spicy',
     );
     await chat.setChaosModeEnabled(true);
     await chat.setChaosNsfwEnabled(true);
     final id = chat.currentSessionId!;
     expect(await column('chaos_nsfw_enabled', id), 1);
 
-    // Something else flips the in-memory value (the old bleed); the reload
-    // must restore what this chat saved.
     chat.chaosModeService.setNsfwEnabled(false);
     await chat.reloadCurrentSession();
     expect(chat.chaosNsfwEnabled, isTrue);
@@ -93,20 +80,14 @@ void main() {
 
   test('the v56 step adds the column, off for every existing row', () async {
     await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Ivo',
-        firstMessage: 'Rain on the tin roof.',
-        imagePath: 'chaos-spicy-ivo.png',
-      )..dbId = 'char-chaos-spicy-2',
+      CharacterCard(name: 'Ivo', firstMessage: 'Rain on the tin roof.', imagePath: 'chaos-spicy-ivo.png')
+        ..dbId = 'char-chaos-spicy-2',
     );
     await chat.setChaosModeEnabled(true);
     final id = chat.currentSessionId!;
-    await db.customStatement(
-      'ALTER TABLE sessions DROP COLUMN chaos_nsfw_enabled',
-    );
+    await db.customStatement('ALTER TABLE sessions DROP COLUMN chaos_nsfw_enabled');
     await db.migration.onUpgrade(Migrator(db), 55, db.schemaVersion);
     expect(await column('chaos_nsfw_enabled', id), 0);
-    // Re-running the step is harmless.
     await db.migration.onUpgrade(Migrator(db), 55, db.schemaVersion);
     expect(await column('chaos_nsfw_enabled', id), 0);
   });

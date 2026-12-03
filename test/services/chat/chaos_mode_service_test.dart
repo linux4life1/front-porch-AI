@@ -27,9 +27,6 @@ import 'package:front_porch_ai/services/chat/chaos_mode_service.dart';
 import 'package:front_porch_ai/services/chat/group_member_realism.dart';
 import 'package:front_porch_ai/services/chat/pressure_roll.dart';
 
-/// Test factory to reduce callback boilerplate (modeled exactly on needs_simulation_test).
-/// Supplies realistic defaults; override for targeted scenarios (e.g. enabled state, nsfw).
-/// For values mutated after construction, pass live getters via *Fn params.
 ChaosModeService createTestChaos({
   List<String>? notifies,
   List<String>? saves,
@@ -52,7 +49,6 @@ ChaosModeService createTestChaos({
       mv.add(v);
     },
   );
-  // Seed initial state via public surface (tests the setters used by parent resets/loads)
   if (enabled || initialPressure > 0 || nsfw) {
     svc.seedFromGroupOrExt(enabled, nsfw);
     if (initialPressure > 0) svc.setPressure(initialPressure);
@@ -65,8 +61,6 @@ void main() {
     test('pressure grows by growthPerTurn and caps at pressureCap', () {
       final chaos = createTestChaos(enabled: true, initialPressure: 0);
       expect(chaos.chaosPressure, 0);
-      // Simulate ticks via the public check (growth always happens when enabled; roll only decides fires).
-      // 20 iterations * 5 = 100 (cap).
       for (int i = 0; i < 20; i++) {
         chaos.checkAndTickChaosPressure();
       }
@@ -74,11 +68,8 @@ void main() {
     });
 
     test('effective chance = base + pressure (clamped to cap)', () {
-      // Indirect via check behavior + state; direct formula is internal but growth path covers.
       final chaos = createTestChaos(enabled: true, initialPressure: 0);
-      // After 1 tick: pressure=5, effective=10
       chaos.checkAndTickChaosPressure();
-      // Whether it fires is a random roll; the pressure step is not.
       expect(chaos.chaosPressure, ChaosModeService.growthPerTurn);
     });
 
@@ -90,56 +81,45 @@ void main() {
       expect(chaos.chaosPressure, pBefore); // no growth
     });
 
-    test(
-      'spinWheelEvents returns exactly 8, no dups, includes NSFW only when enabled',
-      () {
-        final chaosNoNsfw = createTestChaos(enabled: true, nsfw: false);
-        final noNsfw = chaosNoNsfw.spinWheelEvents();
-        expect(noNsfw.length, 8);
-        expect(noNsfw.toSet().length, 8); // no dups
-        // None should be from the NSFW pool (we can spot-check a distinctive NSFW string)
-        expect(noNsfw.any((e) => e.contains('propositioned')), isFalse);
+    test('spinWheelEvents returns exactly 8, no dups, includes NSFW only when enabled', () {
+      final chaosNoNsfw = createTestChaos(enabled: true, nsfw: false);
+      final noNsfw = chaosNoNsfw.spinWheelEvents();
+      expect(noNsfw.length, 8);
+      expect(noNsfw.toSet().length, 8); // no dups
+      expect(noNsfw.any((e) => e.contains('propositioned')), isFalse);
 
-        final chaosWithNsfw = createTestChaos(enabled: true, nsfw: true);
-        final withNsfw = chaosWithNsfw.spinWheelEvents();
-        expect(withNsfw.length, 8);
-        expect(withNsfw.toSet().length, 8);
-        // At least one NSFW is possible (not guaranteed due to shuffle+take, but pool is added)
-        // We only assert the mechanism: when nsfw the combined pool is used.
-      },
-    );
+      final chaosWithNsfw = createTestChaos(enabled: true, nsfw: true);
+      final withNsfw = chaosWithNsfw.spinWheelEvents();
+      expect(withNsfw.length, 8);
+      expect(withNsfw.toSet().length, 8);
+    });
 
-    test(
-      'applyPreparedEvent zeros pressure, sets pending injection, calls metadata cb + save/notify',
-      () async {
-        final notifies = <String>[];
-        final saves = <String>[];
-        final mkeys = <String>[];
-        final mvals = <String>[];
-        final chaos = ChaosModeService(
-          onNotify: () => notifies.add('notify'),
-          onSaveChat: () async => saves.add('save'),
-          onSetPendingRealismMetadata: (k, v) {
-            mkeys.add(k);
-            mvals.add(v);
-          },
-        );
-        chaos.setPressure(42);
-        expect(chaos.chaosPressure, 42);
-        expect(chaos.hasPendingChaosEvent, isFalse);
+    test('applyPreparedEvent zeros pressure, sets pending injection, calls metadata cb + save/notify', () async {
+      final notifies = <String>[];
+      final saves = <String>[];
+      final mkeys = <String>[];
+      final mvals = <String>[];
+      final chaos = ChaosModeService(
+        onNotify: () => notifies.add('notify'),
+        onSaveChat: () async => saves.add('save'),
+        onSetPendingRealismMetadata: (k, v) {
+          mkeys.add(k);
+          mvals.add(v);
+        },
+      );
+      chaos.setPressure(42);
+      expect(chaos.chaosPressure, 42);
+      expect(chaos.hasPendingChaosEvent, isFalse);
 
-        await chaos.applyPreparedEvent(
-          'The event with {{char}} already replaced',
-        );
+      await chaos.applyPreparedEvent('The event with {{char}} already replaced');
 
-        expect(chaos.chaosPressure, 0);
-        expect(chaos.hasPendingChaosEvent, isTrue);
-        expect(chaos.pendingChaosInjection, contains('already replaced'));
-        expect(mkeys, contains('chance_time_event'));
-        expect(saves, isNotEmpty);
-        expect(notifies, isNotEmpty);
-      },
-    );
+      expect(chaos.chaosPressure, 0);
+      expect(chaos.hasPendingChaosEvent, isTrue);
+      expect(chaos.pendingChaosInjection, contains('already replaced'));
+      expect(mkeys, contains('chance_time_event'));
+      expect(saves, isNotEmpty);
+      expect(notifies, isNotEmpty);
+    });
 
     test('clearDeliveredPendingIfAny and markEventDelivered timing', () {
       final chaos = createTestChaos(enabled: true);
@@ -147,11 +127,7 @@ void main() {
       chaos.setEventDelivered(false);
       expect(chaos.hasPendingChaosEvent, isTrue);
 
-      // Simulate post-delivery clear (as done in pre-turn)
       chaos.setEventDelivered(true);
-      // Once delivered (injected into a response), hasPending must be false for UI
-      // (sidebar no longer shows "EVENT PENDING" / disables spin), even though the
-      // raw value remains for regen support of that message.
       expect(chaos.hasPendingChaosEvent, isFalse);
       chaos.clearDeliveredPendingIfAny();
       expect(chaos.hasPendingChaosEvent, isFalse);
@@ -159,11 +135,7 @@ void main() {
     });
 
     test('resetForFreshChat and seed/load paths', () {
-      final chaos = createTestChaos(
-        enabled: true,
-        nsfw: true,
-        initialPressure: 77,
-      );
+      final chaos = createTestChaos(enabled: true, nsfw: true, initialPressure: 77);
       expect(chaos.chaosModeEnabled, isTrue);
       expect(chaos.chaosNsfwEnabled, isTrue);
       expect(chaos.chaosPressure, 77);
@@ -192,69 +164,41 @@ void main() {
     });
   });
 
-  // The PressureRoll extraction (docs/design/boons-and-bogies.md phase 1)
-  // moved the grow → roll → cooldown math out of ChaosModeService. These
-  // vectors were captured from the pre-extraction service; any change to the
-  // numbers, the clamp order or the number of random draws shifts the
-  // sequence and fails here — chaos stays bit-for-bit unchanged.
   group('PressureRoll golden vectors (Chaos Mode bit-for-bit)', () {
     final fixture =
-        jsonDecode(
-              File(
-                'test/fixtures/chaos/pressure_roll_vectors.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
-    final scenarios = (fixture['scenarios'] as List)
-        .cast<Map<String, dynamic>>();
+        jsonDecode(File('test/fixtures/chaos/pressure_roll_vectors.json').readAsStringSync()) as Map<String, dynamic>;
+    final scenarios = (fixture['scenarios'] as List).cast<Map<String, dynamic>>();
 
     test('fixture covers every frequency with several seeds', () {
       expect(scenarios.length, greaterThanOrEqualTo(6));
-      expect(
-        scenarios.map((s) => s['name']).toSet(),
-        containsAll(<String>['rare', 'normal', 'wild']),
-      );
+      expect(scenarios.map((s) => s['name']).toSet(), containsAll(<String>['rare', 'normal', 'wild']));
     });
 
     for (final scenario in scenarios) {
-      test(
-        '${scenario['name']} seed ${scenario['seed']} replays exactly',
-        () async {
-          final freq = ChaosFrequency.fromName(scenario['name'] as String);
-          final turns = (scenario['turns'] as List)
-              .cast<Map<String, dynamic>>();
-          final svc = ChaosModeService(
-            onNotify: () {},
-            onSaveChat: () async {},
-            onSetPendingRealismMetadata: (_, _) {},
-            getFrequency: () => freq,
-            random: Random(scenario['seed'] as int),
-          )..setModeEnabled(true);
+      test('${scenario['name']} seed ${scenario['seed']} replays exactly', () async {
+        final freq = ChaosFrequency.fromName(scenario['name'] as String);
+        final turns = (scenario['turns'] as List).cast<Map<String, dynamic>>();
+        final svc = ChaosModeService(
+          onNotify: () {},
+          onSaveChat: () async {},
+          onSetPendingRealismMetadata: (_, _) {},
+          getFrequency: () => freq,
+          random: Random(scenario['seed'] as int),
+        )..setModeEnabled(true);
 
-          for (var i = 0; i < turns.length; i++) {
-            final fired = svc.checkAndTickChaosPressure();
-            if (fired) await svc.applyPreparedEvent('capture event');
-            expect(fired, turns[i]['fired'], reason: 'turn $i fired');
-            expect(
-              svc.chaosPressure,
-              turns[i]['pressure'],
-              reason: 'turn $i pressure',
-            );
-            expect(
-              svc.cooldownTurns,
-              turns[i]['cooldown'],
-              reason: 'turn $i cooldown',
-            );
-          }
-        },
-      );
+        for (var i = 0; i < turns.length; i++) {
+          final fired = svc.checkAndTickChaosPressure();
+          if (fired) await svc.applyPreparedEvent('capture event');
+          expect(fired, turns[i]['fired'], reason: 'turn $i fired');
+          expect(svc.chaosPressure, turns[i]['pressure'], reason: 'turn $i pressure');
+          expect(svc.cooldownTurns, turns[i]['cooldown'], reason: 'turn $i cooldown');
+        }
+      });
     }
   });
 
   group('PressureRoll draw order', () {
     test('a fixed growth range consumes exactly the roll draw', () {
-      // The old inline loop drew one nextInt(100) per live turn. An extra
-      // draw for a fixed growth range would make this differ from the twin.
       final twin = Random(4242);
       final expected = twin.nextInt(PressureRoll.rollScale);
       final tick = PressureRoll.tick(
@@ -302,10 +246,7 @@ void main() {
           random: rnd,
         );
         expect(t.pressure, inInclusiveRange(2, 6));
-        expect(
-          PressureRoll.cooldownAfterFire(min: 1, max: 3, random: rnd),
-          inInclusiveRange(1, 3),
-        );
+        expect(PressureRoll.cooldownAfterFire(min: 1, max: 3, random: rnd), inInclusiveRange(1, 3));
       }
     });
 
@@ -321,7 +262,6 @@ void main() {
         random: Random(0),
       );
       expect(tick.pressure, 100);
-      // Chance would be 103, capped to 45 — a 45% roll on the 0–99 scale.
       expect(tick.fired, tick.roll! < 45);
     });
 

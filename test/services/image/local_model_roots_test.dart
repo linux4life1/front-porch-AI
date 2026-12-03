@@ -28,10 +28,7 @@ comfy.desktop_0:
 ''');
     expect(blocks, hasLength(1));
     expect(blocks.single.isDefault, isTrue);
-    expect(
-      comfyModelsRoot(config: blocks.single, yamlDir: '/cfg', home: '/home'),
-      '/models/shared',
-    );
+    expect(comfyModelsRoot(config: blocks.single, yamlDir: '/cfg', home: '/home'), '/models/shared');
   });
 
   test('an install extra yaml keeps weights under base_path/models', () {
@@ -44,33 +41,14 @@ comfyui_desktop:
   loras: models/loras/
 ''');
     expect(blocks.single.isDefault, isTrue);
-    expect(
-      comfyModelsRoot(
-        config: blocks.single,
-        yamlDir: '/install/comfy',
-        home: '/home',
-      ),
-      '/install/comfy/models',
-    );
+    expect(comfyModelsRoot(config: blocks.single, yamlDir: '/install/comfy', home: '/home'), '/install/comfy/models');
   });
 
   test('Windows Desktop and install paths are discovered', () {
-    final win = comfyMachineLayout(
-      os: ComfyHostOs.windows,
-      home: r'C:\Users\me',
-    );
-    expect(
-      win.desktopConfigDirs.single,
-      r'C:\Users\me\AppData\Roaming\Comfy Desktop\instance-model-paths',
-    );
-    expect(
-      win.installSearchRoots,
-      contains(r'C:\Users\me\AppData\Local\Comfy-Desktop\ComfyUI-Installs'),
-    );
-    expect(
-      win.installSearchRoots,
-      contains(r'C:\Users\me\ComfyUI_windows_portable'),
-    );
+    final win = comfyMachineLayout(os: ComfyHostOs.windows, home: r'C:\Users\me');
+    expect(win.desktopConfigDirs.single, r'C:\Users\me\AppData\Roaming\Comfy Desktop\instance-model-paths');
+    expect(win.installSearchRoots, contains(r'C:\Users\me\AppData\Local\Comfy-Desktop\ComfyUI-Installs'));
+    expect(win.installSearchRoots, contains(r'C:\Users\me\ComfyUI_windows_portable'));
     final blocks = parseComfyModelYaml('''
 desktop:
   base_path: 'C:\\ComfyUI-Shared\\models'
@@ -78,30 +56,17 @@ desktop:
   loras: loras/
 ''');
     expect(
-      comfyModelsRoot(
-        config: blocks.single,
-        yamlDir: r'C:\cfg',
-        home: r'C:\Users\me',
-      ),
+      comfyModelsRoot(config: blocks.single, yamlDir: r'C:\cfg', home: r'C:\Users\me'),
       r'C:\ComfyUI-Shared\models',
     );
   });
 
   test('macOS and Linux read Comfy Desktop data dirs', () {
     final mac = comfyMachineLayout(os: ComfyHostOs.mac, home: '/Users/me');
-    expect(
-      mac.desktopConfigDirs.single,
-      '/Users/me/Library/Application Support/Comfy Desktop/instance-model-paths',
-    );
+    expect(mac.desktopConfigDirs.single, '/Users/me/Library/Application Support/Comfy Desktop/instance-model-paths');
     final linux = comfyMachineLayout(os: ComfyHostOs.linux, home: '/home/me');
-    expect(
-      linux.desktopConfigDirs,
-      contains('/home/me/.local/share/comfyui-desktop-2/instance-model-paths'),
-    );
-    expect(
-      linux.desktopConfigDirs,
-      contains('/home/me/.config/comfyui-desktop-2/instance-model-paths'),
-    );
+    expect(linux.desktopConfigDirs, contains('/home/me/.local/share/comfyui-desktop-2/instance-model-paths'));
+    expect(linux.desktopConfigDirs, contains('/home/me/.config/comfyui-desktop-2/instance-model-paths'));
   });
 
   test('a Comfy command line names its port, yaml, and models directory', () {
@@ -151,13 +116,11 @@ desk:
       scanMachine: false,
       processes: [
         ComfyProcessSnapshot(
-          command:
-              'python main.py --port 8188 --extra-model-paths-config "${otherYaml.path}"',
+          command: 'python main.py --port 8188 --extra-model-paths-config "${otherYaml.path}"',
           cwd: root.path,
         ),
         ComfyProcessSnapshot(
-          command:
-              'python main.py --port 8189 --extra-model-paths-config "${chosenYaml.path}"',
+          command: 'python main.py --port 8189 --extra-model-paths-config "${chosenYaml.path}"',
           cwd: root.path,
         ),
       ],
@@ -171,12 +134,8 @@ desk:
     final shared = await _models(root, 'shared');
     final install = Directory('${root.path}/ComfyUI')..createSync();
     File('${install.path}/main.py').writeAsStringSync('# comfy\n');
-    Directory(
-      '${install.path}/models/diffusion_models',
-    ).createSync(recursive: true);
-    File(
-      '${install.path}/models/diffusion_models/put_diffusion_model_files_here',
-    ).writeAsStringSync('');
+    Directory('${install.path}/models/diffusion_models').createSync(recursive: true);
+    File('${install.path}/models/diffusion_models/put_diffusion_model_files_here').writeAsStringSync('');
     File('${install.path}/extra_model_paths.yaml').writeAsStringSync('''
 comfyui_desktop:
   is_default: "true"
@@ -192,92 +151,60 @@ comfyui_desktop:
     expect(found, shared.path);
   });
 
-  test(
-    'a folder with weights beats an earlier empty one from a running Comfy',
-    () async {
-      final root = await Directory.systemTemp.createTemp('fpai-comfy-empty');
-      addTearDown(() => root.delete(recursive: true));
-      final shared = await _models(root, 'shared');
-      final running = Directory('${root.path}/Running')..createSync();
-      Directory('${running.path}/models/loras').createSync(recursive: true);
-      final yaml = File('${root.path}/extra.yaml')
-        ..writeAsStringSync("""
+  test('a folder with weights beats an earlier empty one from a running Comfy', () async {
+    final root = await Directory.systemTemp.createTemp('fpai-comfy-empty');
+    addTearDown(() => root.delete(recursive: true));
+    final shared = await _models(root, 'shared');
+    final running = Directory('${root.path}/Running')..createSync();
+    Directory('${running.path}/models/loras').createSync(recursive: true);
+    final yaml = File('${root.path}/extra.yaml')
+      ..writeAsStringSync("""
 comfyui:
   base_path: '${shared.path}'
   loras: loras/
 """);
-      final found = await discoverComfyModelsRoot(
-        layout: ComfyMachineLayout(
-          os: ComfyHostOs.linux,
-          home: root.path,
-          desktopConfigDirs: const [],
-          extraModelConfigFiles: [yaml.path],
-          installSearchRoots: const [],
-          webuiPackageRoots: const [],
-        ),
-        processes: [
-          ComfyProcessSnapshot(
-            command: 'python ${running.path}/main.py --port 8188',
-            cwd: running.path,
-          ),
-        ],
-        scanMachine: false,
-      );
-      expect(found, shared.path);
-    },
-  );
+    final found = await discoverComfyModelsRoot(
+      layout: ComfyMachineLayout(
+        os: ComfyHostOs.linux,
+        home: root.path,
+        desktopConfigDirs: const [],
+        extraModelConfigFiles: [yaml.path],
+        installSearchRoots: const [],
+        webuiPackageRoots: const [],
+      ),
+      processes: [ComfyProcessSnapshot(command: 'python ${running.path}/main.py --port 8188', cwd: running.path)],
+      scanMachine: false,
+    );
+    expect(found, shared.path);
+  });
 
   test('Automatic1111 in the home directory is the webui root', () async {
     final home = await Directory.systemTemp.createTemp('fpai-a1111');
     addTearDown(() => home.delete(recursive: true));
-    final lora = Directory('${home.path}/stable-diffusion-webui/models/Lora')
-      ..createSync(recursive: true);
+    final lora = Directory('${home.path}/stable-diffusion-webui/models/Lora')..createSync(recursive: true);
     expect(lora.existsSync(), isTrue);
     expect(
-      await discoverAutomatic1111Root(
-        home: home.path,
-        packageRoots: const [],
-        processes: const [],
-        scanMachine: false,
-      ),
+      await discoverAutomatic1111Root(home: home.path, packageRoots: const [], processes: const [], scanMachine: false),
       '${home.path}/stable-diffusion-webui',
     );
   });
 
   test('LoRAs and Qwen weights use Comfy subfolders', () {
+    expect(civitaiSlotFolder(fromLoraSheet: true, civitaiType: 'LORA', filename: 'clothes.safetensors'), 'loras');
     expect(
-      civitaiSlotFolder(
-        fromLoraSheet: true,
-        civitaiType: 'LORA',
-        filename: 'clothes.safetensors',
-      ),
-      'loras',
-    );
-    expect(
-      civitaiSlotFolder(
-        fromLoraSheet: false,
-        civitaiType: 'Checkpoint',
-        filename: 'qwen-image-2.1.safetensors',
-      ),
+      civitaiSlotFolder(fromLoraSheet: false, civitaiType: 'Checkpoint', filename: 'qwen-image-2.1.safetensors'),
       'diffusion_models',
     );
     expect(
-      civitaiSlotFolder(
-        fromLoraSheet: false,
-        civitaiType: 'Checkpoint',
-        filename: 'juggernautXL.safetensors',
-      ),
+      civitaiSlotFolder(fromLoraSheet: false, civitaiType: 'Checkpoint', filename: 'juggernautXL.safetensors'),
       'checkpoints',
     );
   });
 }
 
 Future<Directory> _models(Directory root, String name) async {
-  final dir = Directory('${root.path}/$name/loras')
-    ..createSync(recursive: true);
-  File(
-    '${dir.path}/clothes.safetensors',
-  ).writeAsStringSync('not a real weight');
+  final dir = Directory('${root.path}/$name/loras')..createSync(recursive: true);
+  File('${dir.path}/clothes.safetensors').writeAsStringSync('not a real weight');
   return Directory('${root.path}/$name');
 }
 

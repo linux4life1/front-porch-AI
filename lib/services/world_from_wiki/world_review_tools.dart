@@ -12,7 +12,6 @@ import 'world_review_loop.dart';
 const String kWorldShelfReviewToolName = 'review_world_shelf';
 const String kWorldEntriesReviewToolName = 'review_lorebook_entries';
 
-/// The shelf reviewer: a world, not a list, as of the Moment.
 List<Map<String, dynamic>> worldShelfReviewToolSchema() {
   return [
     {
@@ -38,8 +37,7 @@ List<Map<String, dynamic>> worldShelfReviewToolSchema() {
             'missing': {
               'type': 'array',
               'items': {'type': 'string'},
-              'description':
-                  'Index titles that belong on this shelf and are not on it.',
+              'description': 'Index titles that belong on this shelf and are not on it.',
             },
           },
           'required': ['pass', 'problems'],
@@ -49,7 +47,6 @@ List<Map<String, dynamic>> worldShelfReviewToolSchema() {
   ];
 }
 
-/// The entries reviewer: one verdict per entry, by name.
 List<Map<String, dynamic>> worldEntriesReviewToolSchema() {
   return [
     {
@@ -94,8 +91,6 @@ List<Map<String, dynamic>> worldEntriesReviewToolSchema() {
   ];
 }
 
-/// The shelf verdict from the reviewer's call; [missing] titles fold into
-/// the problems so the revise sees them.
 WorldVerdict parseWorldShelfVerdict(List<LlmToolCall> calls) {
   for (final call in calls) {
     if (call.name != kWorldShelfReviewToolName) continue;
@@ -115,8 +110,6 @@ WorldVerdict parseWorldShelfVerdict(List<LlmToolCall> calls) {
   return WorldVerdict.skipped;
 }
 
-/// Per-entry verdicts by entry name (lower-cased); an entry the reviewer
-/// did not name is taken as passed.
 Map<String, WorldVerdict> parseWorldEntryVerdicts(List<LlmToolCall> calls) {
   final out = <String, WorldVerdict>{};
   for (final call in calls) {
@@ -150,27 +143,15 @@ List<String> _strings(dynamic raw) {
   return [];
 }
 
-/// What the entry loop did to one entry, for the Review step: how many
-/// tries it took, whether it passed, and the last finding against it.
 class WorldEntryNote {
-  const WorldEntryNote({
-    required this.tries,
-    required this.passed,
-    this.problem = '',
-    this.added = '',
-  });
+  const WorldEntryNote({required this.tries, required this.passed, this.problem = '', this.added = ''});
 
   final int tries;
   final bool passed;
   final String problem;
 
-  /// What the entry states beyond its source, as `label: clause`
-  /// ("rounded out: the smell of tar on the quay"); '' when nothing, or
-  /// when the run had no mode (the wiki's rules). The label before the
-  /// colon is the Review step's chip.
   final String added;
 
-  /// "rounded out" / "extrapolated" / "beyond the lines", or ''.
   String get addedLabel {
     final i = added.indexOf(':');
     return i <= 0 ? added.trim() : added.substring(0, i).trim();
@@ -195,9 +176,6 @@ class WorldEntryNote {
   }
 }
 
-/// "Passed first try", "Rewritten once · said how the war ends",
-/// "Still failing after 3 tries · …": one line under the entry. A card
-/// the writer never got (no source) reads "Not written · why".
 String worldEntryNoteCopy(WorldEntryNote? note) {
   if (note == null) return 'Written without a reviewer';
   final why = note.problem.isEmpty ? '' : ' · ${note.problem}';

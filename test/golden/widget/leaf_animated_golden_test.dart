@@ -20,26 +20,12 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for leaf widgets that own AnimationControllers.
-//
-// All cases use settle: false (2×50ms bounded pump) to avoid hanging on
-// AnimationController.repeat(). The captured frame is the initial render
-// before any animation step fires — deterministic by construction.
-//
-// AnimatedEvalPill   — pass AlwaysStoppedAnimation(0.5) so the pulse
-//                      animation is frozen at mid-value (no ticker needed).
-// LogView            — static log lines only; _updateBlinking() stops the
-//                      controller when last line is not a progress indicator.
-// DownloadQueuePanel — one active download task, panel expanded (default).
-// HFModelCard        — collapsed state (default _isExpanded = false).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/download_task.dart';
 import 'package:front_porch_ai/models/hf_model.dart';
-import 'package:front_porch_ai/ui/chat_components/chat_components.dart'
-    show EvalPill, AnimatedEvalPill;
+import 'package:front_porch_ai/ui/chat_components/chat_components.dart' show EvalPill, AnimatedEvalPill;
 import 'package:front_porch_ai/ui/widgets/download_queue_panel.dart';
 import 'package:front_porch_ai/ui/widgets/hf_model_card.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart' show LogView;
@@ -49,7 +35,8 @@ import '../support/golden_app.dart';
 
 DownloadTask _activeTask() {
   final t = DownloadTask(
-    url: 'https://huggingface.co/bartowski/Meta-Llama-3-8B-Instruct-GGUF/'
+    url:
+        'https://huggingface.co/bartowski/Meta-Llama-3-8B-Instruct-GGUF/'
         'resolve/main/Meta-Llama-3-8B-Instruct-Q4_K_M.gguf',
     filename: 'Meta-Llama-3-8B-Instruct-Q4_K_M.gguf',
     targetDir: '/models',
@@ -96,18 +83,10 @@ void main() {
   setupPathProviderMock();
 
   testWidgets('AnimatedEvalPill — frozen at pulse value 0.5', (tester) async {
-    const pill = EvalPill(
-      label: 'Relationship',
-      icon: Icons.favorite,
-      color: Colors.pinkAccent,
-    );
+    const pill = EvalPill(label: 'Relationship', icon: Icons.favorite, color: Colors.pinkAccent);
     await expectThemedGoldens(
       tester,
-      child: AnimatedEvalPill(
-        pill: pill,
-        // AlwaysStoppedAnimation provides a constant value without a ticker.
-        pulseAnimation: const AlwaysStoppedAnimation(0.5),
-      ),
+      child: AnimatedEvalPill(pill: pill, pulseAnimation: const AlwaysStoppedAnimation(0.5)),
       group: 'leaf_animated',
       name: 'animated_eval_pill',
       surface: const Size(240, 70),
@@ -166,11 +145,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 580,
-        child: HFModelCard(
-          model: _hfModel(),
-          availableVramMb: 8192,
-          onDownload: (_) {},
-        ),
+        child: HFModelCard(model: _hfModel(), availableVramMb: 8192, onDownload: (_) {}),
       ),
       group: 'leaf_animated',
       name: 'hf_model_card',

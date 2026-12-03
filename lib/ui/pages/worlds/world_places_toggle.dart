@@ -17,11 +17,8 @@ class WorldPlacesToggle extends StatelessWidget {
     required this.onTap,
   });
 
-  /// Every place in the world, rooms inside buildings included.
   final int count;
 
-  /// The starred place, or null when the world has places but no valid
-  /// star — then the toggle says so in the error ink.
   final World? startingPlace;
   final bool open;
   final VoidCallback onTap;
@@ -34,11 +31,7 @@ class WorldPlacesToggle extends StatelessWidget {
       color: open ? accent.withValues(alpha: 0.12) : Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: open
-              ? accent.withValues(alpha: 0.5)
-              : AppColors.borderOf(context),
-        ),
+        side: BorderSide(color: open ? accent.withValues(alpha: 0.5) : AppColors.borderOf(context)),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -51,25 +44,17 @@ class WorldPlacesToggle extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 '$count place${count == 1 ? '' : 's'}',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  start == null
-                      ? '· no starting place'
-                      : '· starts at ${start.name}',
+                  start == null ? '· no starting place' : '· starts at ${start.name}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
-                    color: start == null
-                        ? AppColors.logError
-                        : AppColors.textTertiary(context),
+                    color: start == null ? AppColors.logError : AppColors.textTertiary(context),
                   ),
                 ),
               ),

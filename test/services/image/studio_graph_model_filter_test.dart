@@ -33,9 +33,7 @@ void main() {
         DeskGraphRow('comfy:default:flux_schnell', 'Flux Schnell'),
         DeskGraphRow('comfy:default:my_portrait', 'my portrait'),
       ],
-      saved: const [
-        DeskGraphRow('comfy:userdata:flux_evening', 'flux_evening'),
-      ],
+      saved: const [DeskGraphRow('comfy:userdata:flux_evening', 'flux_evening')],
       unread: const [DeskGraphRow('comfy:userdata:closed', 'closed')],
     );
     expect(listed, contains('z_image_turbo'));
@@ -53,9 +51,7 @@ void main() {
   test('Qwen-Image 2.1 does not list the 1.0 graph', () {
     final listed = ids(
       modelFile: 'qwen_image_2.1_q8.gguf',
-      templates: const [
-        DeskGraphRow('comfy:default:image_qwen_image', 'image_qwen_image'),
-      ],
+      templates: const [DeskGraphRow('comfy:default:image_qwen_image', 'image_qwen_image')],
     );
     expect(listed, contains('qwen_image_21'));
     expect(listed, isNot(contains('qwen_image')));
@@ -66,9 +62,7 @@ void main() {
   test('an SDXL checkpoint lists the shared checkpoint graph', () {
     final listed = ids(
       modelFile: 'illustrious_xl.safetensors',
-      templates: const [
-        DeskGraphRow('comfy:default:image_z_image_turbo', 'Z-Image Turbo'),
-      ],
+      templates: const [DeskGraphRow('comfy:default:image_z_image_turbo', 'Z-Image Turbo')],
     );
     expect(listed, contains('sd'));
     expect(listed, isNot(contains('z_image_turbo')));
@@ -78,9 +72,7 @@ void main() {
   });
 
   test('an edit Flux file lists Flux Kontext only', () {
-    expect(ids(edit: true, modelFile: 'flux1-dev.safetensors'), [
-      'flux_kontext',
-    ]);
+    expect(ids(edit: true, modelFile: 'flux1-dev.safetensors'), ['flux_kontext']);
   });
 
   test('a GGUF with no family name lists the Z-Image graph', () {

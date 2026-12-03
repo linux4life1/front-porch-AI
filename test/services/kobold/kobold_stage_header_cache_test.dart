@@ -1,15 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A swap stages its role's config before every call: on a shared engine
-// that is every Realism check and every spoken reply. For a model the app
-// tunes itself, staging reads the model's header (up to 16 MB, parsed). The
-// header only changes when the file does, so it is read once per file as it
-// stands (its size and time), and again when the file changes.
-//
-// The model is a real header grown to its real size (a sparse file, so
-// nothing is written).
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -20,8 +11,7 @@ import 'package:front_porch_ai/models/hardware_info.dart';
 import 'package:front_porch_ai/services/kobold_launch_args.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-import '../kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +27,6 @@ void main() {
 
   tearDown(() => dir.deleteSync(recursive: true));
 
-  /// A sparse file of [size] bytes holding [header] at its start.
   void write(File file, int size, List<int> header) {
     final raf = file.openSync(mode: FileMode.write);
     raf.writeFromSync(header);
@@ -74,29 +63,19 @@ void main() {
 
   test('the same file is not read again; a file that changed is', () async {
     const fx = 'test/fixtures/gguf_headers/Qwen3-14B';
-    final size =
-        (jsonDecode(File('$fx.json').readAsStringSync())
-                as Map)['fixture_file_bytes']
-            as int;
+    final size = (jsonDecode(File('$fx.json').readAsStringSync()) as Map)['fixture_file_bytes'] as int;
     final file = File(p.join(dir.path, 'Qwen3-14B.gguf'));
     write(file, size, File('$fx.gguf').readAsBytesSync());
     final long = DateTime.utc(2026, 1, 1);
     file.setLastModifiedSync(long);
 
-    // What the header says: the tuning's batch for this card, 1,024 on an
-    // NVIDIA card (changed 2026-10-06 from the largest that fits, by the
-    // maintainer's ruling; 512 is still the untuned batch below).
     expect((await stage(file.path))['batchsize'], 1024);
 
-    // The same size and time, with a header that cannot be read. Read
-    // again, the model would be taken for an ordinary one and the tuning
-    // would be gone.
     file.deleteSync();
     write(file, size, const []);
     file.setLastModifiedSync(long);
     expect((await stage(file.path))['batchsize'], 1024);
 
-    // A file that changed is read afresh.
     file.setLastModifiedSync(DateTime.utc(2026, 1, 2));
     expect((await stage(file.path))['batchsize'], 512);
   });

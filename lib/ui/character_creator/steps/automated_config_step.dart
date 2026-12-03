@@ -17,11 +17,6 @@ import 'package:front_porch_ai/ui/widgets/greeting_tone_selector.dart';
 import 'package:front_porch_ai/ui/widgets/nsfw_toggle.dart';
 import 'package:front_porch_ai/ui/widgets/persona_selector_dropdown.dart';
 
-/// Automated (structured) config step. Restores the pre-refactor
-/// `_buildConfigStep` as a guided set of accent-themed cards and chip rows that
-/// feed the AI a rich character brief. Loose fields are card-grouped to match
-/// the Guided creator's `CreatorSectionCard` look. Navigation + generation are
-/// owned by the wizard shell.
 class AutomatedConfigStep extends StatelessWidget {
   final CreatorState state;
 
@@ -32,7 +27,6 @@ class AutomatedConfigStep extends StatelessWidget {
     state.notify();
   }
 
-  /// Typing: redraw at once as before; only the save waits for a pause.
   void _saveSoon() {
     state.scheduleSave();
     state.notify();
@@ -76,7 +70,6 @@ class AutomatedConfigStep extends StatelessWidget {
               ArchetypePresetCard(state: state, accent: amber),
               const SizedBox(height: 16),
 
-              // ── The Basics ──
               CreatorSectionCard(
                 title: 'The Basics',
                 subtitle: 'Name, age, gender, and personality keywords.',
@@ -88,14 +81,8 @@ class AutomatedConfigStep extends StatelessWidget {
                     controller: state.nameController,
                     onRandomize: () {
                       state.randomizeName(
-                        llmProvider: Provider.of<LLMProvider>(
-                          context,
-                          listen: false,
-                        ),
-                        storage: Provider.of<StorageService>(
-                          context,
-                          listen: false,
-                        ),
+                        llmProvider: Provider.of<LLMProvider>(context, listen: false),
+                        storage: Provider.of<StorageService>(context, listen: false),
                       );
                     },
                     tooltip: 'Generate a random character name',
@@ -121,27 +108,20 @@ class AutomatedConfigStep extends StatelessWidget {
               AppearanceBuilderCard(state: state, accent: amber),
               const SizedBox(height: 16),
 
-              // ── Relationship ──
               CreatorSectionCard(
                 title: 'Relationship to {{user}}',
                 subtitle: 'How do they know {{user}}?',
                 icon: Icons.favorite_border,
                 accentColor: amber,
                 initiallyExpanded: true,
-                children: [
-                  RelationshipSelectSection(state: state, accent: amber),
-                ],
+                children: [RelationshipSelectSection(state: state, accent: amber)],
               ),
 
-              if (state.nsfwEnabled) ...[
-                SexualTraitsCard(state: state, accent: nsfw),
-                const SizedBox(height: 16),
-              ],
+              if (state.nsfwEnabled) ...[SexualTraitsCard(state: state, accent: nsfw), const SizedBox(height: 16)],
 
               BackstoryCard(state: state, accent: amber),
               const SizedBox(height: 16),
 
-              // ── Description ──
               CreatorSectionCard(
                 title: 'Description',
                 subtitle: 'Detail level + the AI-generated description.',
@@ -152,8 +132,7 @@ class AutomatedConfigStep extends StatelessWidget {
                   const CreatorInputLabel('Description Detail'),
                   const SizedBox(height: 4),
                   DescriptionDetailChipRow(
-                    options: CreatorOptions.generationDetailOptions.keys
-                        .toList(),
+                    options: CreatorOptions.generationDetailOptions.keys.toList(),
                     selectedDetail: state.generationDetail,
                     accentColor: amber,
                     subtitle:
@@ -172,11 +151,9 @@ class AutomatedConfigStep extends StatelessWidget {
               LorebookGenerationCard(state: state, accent: amber),
               const SizedBox(height: 16),
 
-              // ── Greetings & Output ──
               CreatorSectionCard(
                 title: 'Greetings & Output',
-                subtitle:
-                    'Persona, greeting tones, message length, and avatar art.',
+                subtitle: 'Persona, greeting tones, message length, and avatar art.',
                 icon: Icons.tune,
                 accentColor: amber,
                 initiallyExpanded: true,
@@ -186,10 +163,7 @@ class AutomatedConfigStep extends StatelessWidget {
                   Text(
                     'Select a persona to tailor greetings, or "None" for '
                     'public cards.',
-                    style: TextStyle(
-                      color: StudioColors.mutedOf(context),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11),
                   ),
                   const SizedBox(height: 8),
                   PersonaSelectorDropdown(
@@ -254,9 +228,7 @@ class AutomatedConfigStep extends StatelessWidget {
                                 state.altGreetingCount = val;
                                 final maxTones = state.altGreetingCount + 1;
                                 while (state.selectedTones.length > maxTones) {
-                                  state.selectedTones.remove(
-                                    state.selectedTones.last,
-                                  );
+                                  state.selectedTones.remove(state.selectedTones.last);
                                 }
                                 _save();
                               },
@@ -272,10 +244,7 @@ class AutomatedConfigStep extends StatelessWidget {
                   Text(
                     'Perspective and tense for the first message, alternates, '
                     'and example dialogue.',
-                    style: TextStyle(
-                      color: StudioColors.mutedOf(context),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11),
                   ),
                   const SizedBox(height: 8),
                   NarrativeVoiceSelector(
@@ -305,10 +274,8 @@ class AutomatedConfigStep extends StatelessWidget {
                 ],
               ),
 
-              // ── Interview: after the card holding the voice selector ──
               InterviewQuestionsCard(state: state),
 
-              // ── World Lore ──
               CreatorSectionCard(
                 title: 'World Lore',
                 subtitle: 'Optional setting and lore notes for the AI.',

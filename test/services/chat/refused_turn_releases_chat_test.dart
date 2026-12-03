@@ -16,17 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A TURN THAT IS REFUSED BEFORE IT STARTS MUST LEAVE THE CHAT USABLE.
-// `_generateResponse` raises the generating flag before its first await, and
-// Continue then refuses a line whose scene guest has left, or a group line
-// whose speaker is unclear. Those refusals returned with the flag still up:
-// Send did nothing from then on, and the phone never heard the turn end.
-//
-// Red-proved: with the refusals returning without lowering the flag (the
-// tip before the fix), the two Continue cases fail. The Regenerate case
-// guards the twin: Regenerate refuses before any flag goes up, and its own
-// finally clears the settling hold, so it passes on both sides.
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -44,18 +33,16 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_refused_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_refused_').path;
+    }
+    return null;
+  });
 }
 
-/// Answers every reply call with one plain line and every eval with nothing.
-/// The line is never asserted: the tests count reply calls to tell "Send
-/// reached the model" from "Send was swallowed".
 class _CountingLlm extends LLMService {
   int replyCalls = 0;
 
@@ -97,27 +84,17 @@ void main() {
     storage = StorageService();
     repo = CharacterRepository(db, storage);
     llm = _CountingLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 50; i++) {
@@ -125,10 +102,7 @@ void main() {
     }
   }
 
-  Future<void> insertRows(
-    String sid,
-    List<(String, bool, String?, String)> rows,
-  ) async {
+  Future<void> insertRows(String sid, List<(String, bool, String?, String)> rows) async {
     for (final (i, (sender, isUser, cid, line)) in rows.indexed) {
       await db.insertMessage(
         MessagesCompanion.insert(
@@ -144,8 +118,6 @@ void main() {
     }
   }
 
-  /// A 1:1 chat whose last line is a scene guest's, and the guest is gone
-  /// (no guest is stored on the session), the way it is after `/exit`.
   Future<void> openChatEndingOnDepartedGuest() async {
     final card = CharacterCard(
       name: 'Odile',
@@ -157,11 +129,7 @@ void main() {
     await V2CardService().saveCardAsPng(card, card.imagePath!, null);
     await repo.addCharacter(card);
     const sid = '1700000000505';
-    await db.insertSession(
-      SessionsCompanion.insert(id: sid, characterId: Value(card.dbId)),
-    );
-    // Guest replies are stamped with the guest's own id, the host's with the
-    // host's (chat_service_generation_stream.dart).
+    await db.insertSession(SessionsCompanion.insert(id: sid, characterId: Value(card.dbId)));
     await insertRows(sid, [
       ('You', true, null, 'Evening.'),
       ('Odile', false, card.stableGroupId, 'You are late.'),
@@ -213,10 +181,7 @@ void main() {
       'chat usable', () async {
     const gid = 'grp-two-alex';
     await db.insertGroup(GroupsCompanion.insert(id: gid, name: 'Two Alexes'));
-    for (final (id, side) in const [
-      ('mem-north', 'NORTH porch'),
-      ('mem-south', 'SOUTH dock'),
-    ]) {
+    for (final (id, side) in const [('mem-north', 'NORTH porch'), ('mem-south', 'SOUTH dock')]) {
       await db.insertGroupMember(
         GroupMembersCompanion.insert(
           id: id,
@@ -228,11 +193,7 @@ void main() {
       );
     }
     const sid = '1700000000606';
-    await db.insertSession(
-      SessionsCompanion.insert(id: sid, groupId: const Value(gid)),
-    );
-    // Two members share the name and this line carries no speaker id, so
-    // nobody can say which Alex spoke (group_speaker_resolution.dart).
+    await db.insertSession(SessionsCompanion.insert(id: sid, groupId: const Value(gid)));
     await insertRows(sid, [
       ('You', true, null, 'Which of you fixed the gate?'),
       ('Alex', false, null, 'I did, last spring.'),

@@ -16,25 +16,16 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// One OS-dropped item, already reduced to a path (or a reject reason).
 class HomeDropSource {
-  const HomeDropSource({
-    required this.label,
-    this.path = '',
-    this.isDirectory = false,
-  });
+  const HomeDropSource({required this.label, this.path = '', this.isDirectory = false});
 
-  /// Finder / Explorer name, used in the snackbar when we skip the item.
   final String label;
 
-  /// Absolute path when the desktop drop plugin gave us one.
   final String path;
 
-  /// Folders are never walked — folder import stays on the picker.
   final bool isDirectory;
 }
 
-/// Split a home-screen drop into the PNG, BYAF and `.porch` import lists.
 class HomeDropPlan {
   const HomeDropPlan({
     this.pngPaths = const [],
@@ -46,29 +37,20 @@ class HomeDropPlan {
   final List<String> pngPaths;
   final List<String> byafPaths;
 
-  /// `.porch` and `.porchpack` files: the Import menu's `.porch` importer.
   final List<String> porchPaths;
   final List<String> rejectedNames;
 
-  bool get hasImportable =>
-      pngPaths.isNotEmpty || byafPaths.isNotEmpty || porchPaths.isNotEmpty;
+  bool get hasImportable => pngPaths.isNotEmpty || byafPaths.isNotEmpty || porchPaths.isNotEmpty;
 
-  /// PNG and BYAF in one drop — one bulk pass, not two stacked dialogs.
   bool get isMixed => pngPaths.isNotEmpty && byafPaths.isNotEmpty;
 
-  String? get rejectMessage =>
-      homeDropRejectMessage(rejectedNames, hasImportable: hasImportable);
+  String? get rejectMessage => homeDropRejectMessage(rejectedNames, hasImportable: hasImportable);
 }
 
-/// Overlay copy while a drag hovers the character library.
 const kHomeDropOverlayLabel = 'Drop PNG cards, BYAF or .porch files';
 
-/// Classify [paths] by extension. Windows and POSIX separators both work.
 HomeDropPlan planHomeDrop(Iterable<String> paths) {
-  return planHomeDropSources([
-    for (final path in paths)
-      HomeDropSource(label: homeDropFileName(path), path: path),
-  ]);
+  return planHomeDropSources([for (final path in paths) HomeDropSource(label: homeDropFileName(path), path: path)]);
 }
 
 HomeDropPlan planHomeDropSources(Iterable<HomeDropSource> sources) {
@@ -92,18 +74,10 @@ HomeDropPlan planHomeDropSources(Iterable<HomeDropSource> sources) {
       rejectedNames.add(_sourceLabel(source));
     }
   }
-  return HomeDropPlan(
-    pngPaths: pngPaths,
-    byafPaths: byafPaths,
-    porchPaths: porchPaths,
-    rejectedNames: rejectedNames,
-  );
+  return HomeDropPlan(pngPaths: pngPaths, byafPaths: byafPaths, porchPaths: porchPaths, rejectedNames: rejectedNames);
 }
 
-String? homeDropRejectMessage(
-  List<String> rejectedNames, {
-  required bool hasImportable,
-}) {
+String? homeDropRejectMessage(List<String> rejectedNames, {required bool hasImportable}) {
   if (rejectedNames.isEmpty) return null;
   if (!hasImportable) {
     if (rejectedNames.length == 1) {

@@ -59,14 +59,9 @@ void main() {
       expect(find.widgetWithText(ElevatedButton, 'Create World'), findsNothing);
     });
 
-    testWidgets('a typed name asks before the X or Cancel drops it', (
-      tester,
-    ) async {
+    testWidgets('a typed name asks before the X or Cancel drops it', (tester) async {
       await openNewWorld(tester);
-      await tester.enterText(
-        find.widgetWithText(TextField, 'World Name'),
-        'Harbor Town',
-      );
+      await tester.enterText(find.widgetWithText(TextField, 'World Name'), 'Harbor Town');
       await tester.tap(find.byTooltip('Close'));
       await _bounded(tester);
       expect(find.text(_question), findsOneWidget);
@@ -98,9 +93,7 @@ void main() {
       expect(find.text('Create Persona'), findsOneWidget);
     }
 
-    testWidgets('back from an empty form returns to the list quietly', (
-      tester,
-    ) async {
+    testWidgets('back from an empty form returns to the list quietly', (tester) async {
       await openNewPersona(tester);
       await tester.tap(find.byIcon(Icons.arrow_back));
       await _bounded(tester);
@@ -108,9 +101,7 @@ void main() {
       expect(find.text('User Personas'), findsOneWidget);
     });
 
-    testWidgets('back from a typed persona asks; Keep editing keeps it', (
-      tester,
-    ) async {
+    testWidgets('back from a typed persona asks; Keep editing keeps it', (tester) async {
       await openNewPersona(tester);
       await tester.enterText(find.byType(TextField).first, 'Porch Sitter');
       await tester.tap(find.byIcon(Icons.arrow_back));

@@ -20,11 +20,7 @@ void main() {
   test('lock resolves file_picker at least 13.1.0', () {
     final lock = File('pubspec.lock').readAsStringSync();
     final idx = lock.indexOf('\n  file_picker:\n');
-    expect(
-      idx,
-      greaterThanOrEqualTo(0),
-      reason: 'file_picker missing from lock',
-    );
+    expect(idx, greaterThanOrEqualTo(0), reason: 'file_picker missing from lock');
     final block = lock.substring(idx, idx + 500);
     final version = RegExp(r'version: "([^"]+)"').firstMatch(block)!.group(1)!;
     final parts = version.split('.').map(int.parse).toList();
@@ -34,10 +30,9 @@ void main() {
 
   test('package_info_plus is constraint-only (no Dart import)', () {
     final needle = 'package:package_info_plus/';
-    final dartFiles = Directory('lib')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart'));
+    final dartFiles = Directory(
+      'lib',
+    ).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'));
     for (final f in dartFiles) {
       for (final line in f.readAsLinesSync()) {
         final trimmed = line.trimLeft();
@@ -49,10 +44,7 @@ void main() {
   });
 
   test('FilePickerResult shim exposes files and firstBytes', () async {
-    final file = MemoryPlatformFile(
-      name: 'note.txt',
-      bytes: Uint8List.fromList(utf8.encode('hello porch')),
-    );
+    final file = MemoryPlatformFile(name: 'note.txt', bytes: Uint8List.fromList(utf8.encode('hello porch')));
     final result = FilePickerResult([file]);
     expect(result.files, hasLength(1));
     expect(result.files.first.name, 'note.txt');
@@ -61,10 +53,7 @@ void main() {
   });
 
   test('MemoryPlatformFile readAsBytes, extension, and lengthSync', () async {
-    final file = MemoryPlatformFile(
-      name: 'lore.md',
-      bytes: Uint8List.fromList(utf8.encode('# Tide')),
-    );
+    final file = MemoryPlatformFile(name: 'lore.md', bytes: Uint8List.fromList(utf8.encode('# Tide')));
     expect(file.extension, 'md');
     expect(await file.readAsBytes(), utf8.encode('# Tide'));
     expect(await file.length(), 6);
@@ -72,23 +61,16 @@ void main() {
   });
 
   test('testPickFilesOverride short-circuits pickFiles', () async {
-    PickerPrefs.testPickFilesOverride =
-        ({required String category, List<String>? allowedExtensions}) async {
-          expect(category, PickerPrefs.catImport);
-          expect(allowedExtensions, ['json']);
-          return FilePickerResult([
-            MemoryPlatformFile(
-              name: 'card.json',
-              bytes: Uint8List.fromList(utf8.encode('{"ok":true}')),
-            ),
-          ]);
-        };
+    PickerPrefs.testPickFilesOverride = ({required String category, List<String>? allowedExtensions}) async {
+      expect(category, PickerPrefs.catImport);
+      expect(allowedExtensions, ['json']);
+      return FilePickerResult([
+        MemoryPlatformFile(name: 'card.json', bytes: Uint8List.fromList(utf8.encode('{"ok":true}'))),
+      ]);
+    };
     addTearDown(() => PickerPrefs.testPickFilesOverride = null);
 
-    final result = await PickerPrefs.pickFiles(
-      category: PickerPrefs.catImport,
-      allowedExtensions: ['json'],
-    );
+    final result = await PickerPrefs.pickFiles(category: PickerPrefs.catImport, allowedExtensions: ['json']);
     expect(result, isNotNull);
     expect(result!.files.single.name, 'card.json');
     expect(await result.firstBytes(), utf8.encode('{"ok":true}'));
@@ -98,23 +80,14 @@ void main() {
     expect(PickerPrefs.uriToSavePath(null), isNull);
     final path = PickerPrefs.uriToSavePath(Uri.file('/tmp/out.txt'));
     expect(path, '/tmp/out.txt');
-    expect(
-      PickerPrefs.uriToSavePath(Uri.parse('content://media/123')),
-      'content://media/123',
-    );
+    expect(PickerPrefs.uriToSavePath(Uri.parse('content://media/123')), 'content://media/123');
   });
 
   test('lore extraction reads MemoryPlatformFile via readAsBytes', () async {
-    const body =
-        'The Saltmarrow Compact binds the seven tide-houses of Brelth.';
+    const body = 'The Saltmarrow Compact binds the seven tide-houses of Brelth.';
     final text = await LoreExtractionService.extractAll(
       urls: const [],
-      files: [
-        MemoryPlatformFile(
-          name: 'compact.txt',
-          bytes: Uint8List.fromList(utf8.encode(body)),
-        ),
-      ],
+      files: [MemoryPlatformFile(name: 'compact.txt', bytes: Uint8List.fromList(utf8.encode(body)))],
     );
     expect(text, contains('Saltmarrow Compact'));
     expect(text, contains('compact.txt'));
@@ -122,20 +95,13 @@ void main() {
 
   test('saveFile rejects empty bytes so it cannot wipe the chosen file', () {
     expect(
-      PickerPrefs.saveFile(
-        category: PickerPrefs.catExport,
-        bytes: Uint8List(0),
-        fileName: 'wipe-me.txt',
-      ),
+      PickerPrefs.saveFile(category: PickerPrefs.catExport, bytes: Uint8List(0), fileName: 'wipe-me.txt'),
       throwsA(isA<ArgumentError>()),
     );
   });
 
   test('localPathOrTemp materializes a path-null pick', () async {
-    final file = MemoryPlatformFile(
-      name: 'card.json',
-      bytes: Uint8List.fromList(utf8.encode('{"ok":true}')),
-    );
+    final file = MemoryPlatformFile(name: 'card.json', bytes: Uint8List.fromList(utf8.encode('{"ok":true}')));
     expect(file.path, isNull);
     final path = await PickerPrefs.localPathOrTemp(file);
     expect(path, isNotNull);

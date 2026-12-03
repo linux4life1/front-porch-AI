@@ -12,11 +12,6 @@ import 'package:front_porch_ai/ui/widgets/age_gender_row.dart';
 import 'package:front_porch_ai/ui/widgets/character_name_input.dart';
 import 'package:front_porch_ai/ui/widgets/nsfw_toggle.dart';
 
-/// Guided creator config step. Faithfully restores the pre-refactor
-/// `_buildGuidedConfigStep` UI: header, basic info, collapsible appearance /
-/// personality / backstory / relationship cards, lore input, gated intimate
-/// details, the AI "Character Vision" panel, and the output settings card.
-/// Navigation buttons are owned by the wizard shell — not built here.
 class GuidedConfigStep extends StatelessWidget {
   final CreatorState state;
 
@@ -27,15 +22,12 @@ class GuidedConfigStep extends StatelessWidget {
     state.notify();
   }
 
-  /// Typing: redraw at once (the vision panel reads the name), save on pause.
   void _saveSoon() {
     state.scheduleSave();
     state.notify();
   }
 
-  /// Section heading used for the (non-collapsible) basic-info block.
   Widget _sectionHeading(BuildContext context, String title, String helper) {
-    // A section sub-heading: 16 / 700 under a 1px `line` rule.
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.only(top: 12),
@@ -47,21 +39,10 @@ class GuidedConfigStep extends StatelessWidget {
         children: [
           Text(
             title,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: StudioColors.inkOf(context),
-            ),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
           ),
           const SizedBox(height: 4),
-          Text(
-            helper,
-            style: TextStyle(
-              fontSize: 12,
-              color: StudioColors.mutedOf(context),
-              height: 1.4,
-            ),
-          ),
+          Text(helper, style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context), height: 1.4)),
         ],
       ),
     );
@@ -85,12 +66,10 @@ class GuidedConfigStep extends StatelessWidget {
               CreatorConfigHeader(
                 state: state,
                 title: 'Guided Character Creator',
-                intro:
-                    'Write your vision in your own words. The AI fleshes out the rest.',
+                intro: 'Write your vision in your own words. The AI fleshes out the rest.',
               ),
               const SizedBox(height: 16),
 
-              // ── Basic info ──
               _sectionHeading(
                 context,
                 "What's your character like?",
@@ -102,14 +81,8 @@ class GuidedConfigStep extends StatelessWidget {
                 tooltip: 'Generate a random name',
                 onRandomize: () {
                   state.randomizeName(
-                    llmProvider: Provider.of<LLMProvider>(
-                      context,
-                      listen: false,
-                    ),
-                    storage: Provider.of<StorageService>(
-                      context,
-                      listen: false,
-                    ),
+                    llmProvider: Provider.of<LLMProvider>(context, listen: false),
+                    storage: Provider.of<StorageService>(context, listen: false),
                   );
                 },
                 onChanged: (_) => _saveSoon(),
@@ -123,7 +96,6 @@ class GuidedConfigStep extends StatelessWidget {
               ),
               const SizedBox(height: 4),
 
-              // ── Appearance ──
               CreatorSectionCard(
                 title: 'Appearance',
                 subtitle: 'Already described their look above? Skip this.',
@@ -151,8 +123,7 @@ class GuidedConfigStep extends StatelessWidget {
                     accent: guidedAccent,
                     label: 'Distinguishing Features',
                     controller: state.guidedFeaturesController,
-                    hint:
-                        "e.g. 'a jagged scar across their left eye, pointed elf ears'",
+                    hint: "e.g. 'a jagged scar across their left eye, pointed elf ears'",
                     suggestions: CreatorOptions.guidedFeatureSuggestions,
                     onChanged: _saveSoon,
                   ),
@@ -167,7 +138,6 @@ class GuidedConfigStep extends StatelessWidget {
                 ],
               ),
 
-              // ── Personality & Vibe ──
               CreatorSectionCard(
                 title: 'Personality & Vibe',
                 subtitle: "What's it like to spend time with them?",
@@ -178,8 +148,7 @@ class GuidedConfigStep extends StatelessWidget {
                     accent: guidedAccent,
                     label: 'Personality',
                     controller: state.guidedPersonalityController,
-                    hint:
-                        "What are they like? e.g. 'Sharp wit, never shows vulnerability, but secretly writes poetry'",
+                    hint: "What are they like? e.g. 'Sharp wit, never shows vulnerability, but secretly writes poetry'",
                     suggestions: CreatorOptions.guidedPersonalitySuggestions,
                     maxLines: 3,
                     onChanged: _saveSoon,
@@ -188,8 +157,7 @@ class GuidedConfigStep extends StatelessWidget {
                     accent: guidedAccent,
                     label: 'How They Talk',
                     controller: state.guidedSpeechController,
-                    hint:
-                        "e.g. 'Formal and old-fashioned' or 'Lots of slang, drops F-bombs'",
+                    hint: "e.g. 'Formal and old-fashioned' or 'Lots of slang, drops F-bombs'",
                     suggestions: CreatorOptions.guidedSpeechSuggestions,
                     onChanged: _saveSoon,
                   ),
@@ -197,18 +165,15 @@ class GuidedConfigStep extends StatelessWidget {
                     accent: guidedAccent,
                     label: 'Secret / Hidden Depth',
                     controller: state.guidedSecretController,
-                    hint:
-                        "What's beneath the surface? e.g. 'Seems cold but is terrified of being alone'",
+                    hint: "What's beneath the surface? e.g. 'Seems cold but is terrified of being alone'",
                     onChanged: _saveSoon,
                   ),
                 ],
               ),
 
-              // ── Backstory ──
               CreatorSectionCard(
                 title: 'Backstory',
-                subtitle:
-                    'Even a sentence helps the AI build a richer history.',
+                subtitle: 'Even a sentence helps the AI build a richer history.',
                 icon: Icons.auto_stories,
                 accentColor: guidedAccent,
                 children: [
@@ -216,8 +181,7 @@ class GuidedConfigStep extends StatelessWidget {
                     accent: guidedAccent,
                     label: 'Origin / Background',
                     controller: state.guidedOriginController,
-                    hint:
-                        "e.g. 'Grew up on the streets after their parents disappeared'",
+                    hint: "e.g. 'Grew up on the streets after their parents disappeared'",
                     suggestions: CreatorOptions.guidedOriginSuggestions,
                     maxLines: 2,
                     onChanged: _saveSoon,
@@ -226,8 +190,7 @@ class GuidedConfigStep extends StatelessWidget {
                     accent: guidedAccent,
                     label: 'Setting / Era',
                     controller: state.guidedSettingController,
-                    hint:
-                        "When and where? e.g. 'Cyberpunk megacity' or 'Medieval fantasy kingdom'",
+                    hint: "When and where? e.g. 'Cyberpunk megacity' or 'Medieval fantasy kingdom'",
                     suggestions: CreatorOptions.guidedSettingSuggestions,
                     onChanged: _saveSoon,
                   ),
@@ -235,15 +198,13 @@ class GuidedConfigStep extends StatelessWidget {
                     accent: guidedAccent,
                     label: 'Tone',
                     controller: state.guidedToneController,
-                    hint:
-                        "Overall feel? e.g. 'Dark and gritty but with moments of warmth'",
+                    hint: "Overall feel? e.g. 'Dark and gritty but with moments of warmth'",
                     suggestions: CreatorOptions.guidedToneSuggestions,
                     onChanged: _saveSoon,
                   ),
                 ],
               ),
 
-              // ── Relationship ──
               CreatorSectionCard(
                 title: 'Relationship to {{user}}',
                 subtitle: 'How do they know {{user}}?',
@@ -254,8 +215,7 @@ class GuidedConfigStep extends StatelessWidget {
                     accent: guidedAccent,
                     label: 'Dynamic',
                     controller: state.guidedRelDynamicController,
-                    hint:
-                        "e.g. 'Coworkers who secretly like each other' or 'They're my bodyguard'",
+                    hint: "e.g. 'Coworkers who secretly like each other' or 'They're my bodyguard'",
                     suggestions: CreatorOptions.guidedRelSuggestions,
                     maxLines: 2,
                     onChanged: _saveSoon,
@@ -264,18 +224,15 @@ class GuidedConfigStep extends StatelessWidget {
                     accent: guidedAccent,
                     label: 'Opening Scenario',
                     controller: state.guidedRelScenarioController,
-                    hint:
-                        "Where does the story start? e.g. 'First day at a new school'",
+                    hint: "Where does the story start? e.g. 'First day at a new school'",
                     onChanged: _saveSoon,
                   ),
                 ],
               ),
 
-              // ── Lore input ──
               LoreInputSection(state: state, accentColor: guidedAccent),
               const SizedBox(height: 32),
 
-              // ── NSFW toggle + gated intimate details ──
               NsfwToggle(
                 value: state.nsfwEnabled,
                 accentColor: nsfwAccent,
@@ -296,8 +253,7 @@ class GuidedConfigStep extends StatelessWidget {
                       accent: guidedAccent,
                       label: 'Body (intimate details)',
                       controller: state.guidedNsfwBodyController,
-                      hint:
-                          "Describe specifics if you want: 'modest chest, wide hips, thick thighs'",
+                      hint: "Describe specifics if you want: 'modest chest, wide hips, thick thighs'",
                       suggestions: CreatorOptions.guidedNsfwBodySuggestions,
                       isNsfw: true,
                       onChanged: _saveSoon,
@@ -306,8 +262,7 @@ class GuidedConfigStep extends StatelessWidget {
                       accent: guidedAccent,
                       label: 'Experience Level',
                       controller: state.guidedNsfwExpController,
-                      hint:
-                          "How experienced are they? e.g. 'First time, nervous but eager'",
+                      hint: "How experienced are they? e.g. 'First time, nervous but eager'",
                       suggestions: CreatorOptions.guidedNsfwExpSuggestions,
                       isNsfw: true,
                       onChanged: _saveSoon,
@@ -316,8 +271,7 @@ class GuidedConfigStep extends StatelessWidget {
                       accent: guidedAccent,
                       label: 'Dominance',
                       controller: state.guidedNsfwDomController,
-                      hint:
-                          "Who takes the lead? e.g. 'Dominant in public, submissive behind closed doors'",
+                      hint: "Who takes the lead? e.g. 'Dominant in public, submissive behind closed doors'",
                       suggestions: CreatorOptions.guidedNsfwDomSuggestions,
                       isNsfw: true,
                       onChanged: _saveSoon,
@@ -326,8 +280,7 @@ class GuidedConfigStep extends StatelessWidget {
                       accent: guidedAccent,
                       label: 'Turn-ons & Kinks',
                       controller: state.guidedNsfwKinksController,
-                      hint:
-                          "What are they into? e.g. 'Loves being praised, goes weak when you grab their hair'",
+                      hint: "What are they into? e.g. 'Loves being praised, goes weak when you grab their hair'",
                       suggestions: CreatorOptions.guidedNsfwKinkSuggestions,
                       maxLines: 2,
                       isNsfw: true,
@@ -337,8 +290,7 @@ class GuidedConfigStep extends StatelessWidget {
                       accent: guidedAccent,
                       label: 'Clothing / Aesthetic',
                       controller: state.guidedNsfwClothingController,
-                      hint:
-                          "What do they wear? e.g. 'Always wears thigh-highs and an oversized shirt at home'",
+                      hint: "What do they wear? e.g. 'Always wears thigh-highs and an oversized shirt at home'",
                       suggestions: CreatorOptions.guidedNsfwClothingSuggestions,
                       isNsfw: true,
                       onChanged: _saveSoon,
@@ -356,20 +308,16 @@ class GuidedConfigStep extends StatelessWidget {
                   ],
                 ),
 
-              // ── Character Vision panel ──
               const SizedBox(height: 8),
               GuidedVisionPanel(state: state),
               const SizedBox(height: 16),
 
-              // ── Output settings ──
               GuidedOutputSettings(state: state),
 
-              // ── Interview: after the card holding the voice selector ──
               InterviewQuestionsCard(state: state),
 
               const SizedBox(height: 24),
 
-              // ── Validation hint ──
               if (state.guidedVisionController.text.trim().isNotEmpty &&
                   state.guidedVisionController.text.trim().length < 20)
                 _validationTip(context),
@@ -387,26 +335,16 @@ class GuidedConfigStep extends StatelessWidget {
       decoration: BoxDecoration(
         color: StudioColors.raiseOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: StudioColors.amberOf(context).withValues(alpha: 0.5),
-        ),
+        border: Border.all(color: StudioColors.amberOf(context).withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.lightbulb_outline,
-            color: StudioColors.amberOf(context),
-            size: 16,
-          ),
+          Icon(Icons.lightbulb_outline, color: StudioColors.amberOf(context), size: 16),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Tip: The more detail you provide, the better the AI can capture your vision.',
-              style: TextStyle(
-                color: StudioColors.proseOf(context),
-                fontSize: 12,
-                height: 1.5,
-              ),
+              style: TextStyle(color: StudioColors.proseOf(context), fontSize: 12, height: 1.5),
             ),
           ),
         ],

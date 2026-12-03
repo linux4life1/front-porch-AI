@@ -29,17 +29,16 @@ import 'package:front_porch_ai/utils/world_cover.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
-/// Words that would tie a starter to someone else's fiction. Matched as
-/// whole words, case-insensitive.
 const _denylist = [
   'Hogwarts',
   'Konoha',
@@ -72,9 +71,7 @@ void main() {
     db = AppDatabase.forTesting();
     await db.select(db.characters).get();
     final storage = StorageService();
-    await storage.setRootPath(
-      Directory.systemTemp.createTempSync('fpai_root_').path,
-    );
+    await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
     repo = WorldRepository(storage, db);
     await repo.loadWorlds();
     starters = StarterWorlds(repo);
@@ -82,11 +79,9 @@ void main() {
 
   tearDown(() => db.close());
 
-  List<model.World> placesIn(model.World root) =>
-      repo.placeWorlds.where((w) => w.parentWorldId == root.id).toList();
+  List<model.World> placesIn(model.World root) => repo.placeWorlds.where((w) => w.parentWorldId == root.id).toList();
 
-  model.World named(model.World root, String name) =>
-      placesIn(root).singleWhere((w) => w.name == name);
+  model.World named(model.World root, String name) => placesIn(root).singleWhere((w) => w.name == name);
 
   group('the bundle', () {
     test('the index lists seven worlds and every file is in it', () async {
@@ -100,7 +95,6 @@ void main() {
         'long-road',
         'greenhollow',
       ]);
-      // No orphan file ships that the picker can never offer.
       final onDisk = Directory(StarterWorlds.kAssetDir)
           .listSync()
           .map((f) => f.uri.pathSegments.last)
@@ -110,47 +104,32 @@ void main() {
       expect(onDisk, index.map((w) => w.id).toSet());
     });
 
-    test(
-      'every index row matches its bundle as the decoder reads it',
-      () async {
-        for (final info in await starters.index()) {
-          final pkg = decodeFpWorld(await starters.package(info.id));
-          final children = [for (final c in pkg.locations) decodeFpWorld(c)];
-          expect(pkg.world.name, info.name, reason: info.id);
-          expect(pkg.world.climateEnabled, isTrue, reason: info.id);
-          expect(pkg.biome, isNotNull, reason: info.id);
-          final rootBiome = Biome.fromJson(pkg.biome!);
-          expect(rootBiome.displayName, info.climate, reason: info.id);
+    test('every index row matches its bundle as the decoder reads it', () async {
+      for (final info in await starters.index()) {
+        final pkg = decodeFpWorld(await starters.package(info.id));
+        final children = [for (final c in pkg.locations) decodeFpWorld(c)];
+        expect(pkg.world.name, info.name, reason: info.id);
+        expect(pkg.world.climateEnabled, isTrue, reason: info.id);
+        expect(pkg.biome, isNotNull, reason: info.id);
+        final rootBiome = Biome.fromJson(pkg.biome!);
+        expect(rootBiome.displayName, info.climate, reason: info.id);
+        expect(Biome.builtInById(rootBiome.id) == null, info.customClimate, reason: info.id);
+        expect(children, hasLength(info.places), reason: info.id);
+        expect(children.where((c) => c.biome != null).length, info.ownClimates, reason: info.id);
+        for (final c in children.where((c) => c.biome != null)) {
           expect(
-            Biome.builtInById(rootBiome.id) == null,
-            info.customClimate,
-            reason: info.id,
-          );
-          expect(children, hasLength(info.places), reason: info.id);
-          expect(
-            children.where((c) => c.biome != null).length,
-            info.ownClimates,
-            reason: info.id,
-          );
-          for (final c in children.where((c) => c.biome != null)) {
-            expect(
-              Biome.builtInById(Biome.fromJson(c.biome!).id),
-              isNotNull,
-              reason: '${c.world.name}: places own built-in climates',
-            );
-          }
-          expect(
-            pkg.world.lorebook.entries.length +
-                children.fold<int>(
-                  0,
-                  (n, c) => n + c.world.lorebook.entries.length,
-                ),
-            info.loreEntries,
-            reason: info.id,
+            Biome.builtInById(Biome.fromJson(c.biome!).id),
+            isNotNull,
+            reason: '${c.world.name}: places own built-in climates',
           );
         }
-      },
-    );
+        expect(
+          pkg.world.lorebook.entries.length + children.fold<int>(0, (n, c) => n + c.world.lorebook.entries.length),
+          info.loreEntries,
+          reason: info.id,
+        );
+      }
+    });
 
     test('both hand-authored climates pass the climate validator', () async {
       for (final id in ['whitereach', 'kestrel-reach']) {
@@ -159,49 +138,27 @@ void main() {
         expect(biome.validate(), isEmpty, reason: id);
         expect(biome.feel, isNotEmpty, reason: id);
       }
-      final moon = Biome.fromJson(
-        decodeFpWorld(await starters.package('kestrel-reach')).biome!,
-      );
+      final moon = Biome.fromJson(decodeFpWorld(await starters.package('kestrel-reach')).biome!);
       expect(moon.id, 'starter_airless');
-      // Pinned to the coldest band, with a display °C for every season.
       expect(moon.bandRange, (-1, -1));
       expect(moon.displayAnchorsC.keys, containsAll(kSeasons));
     });
 
-    test(
-      'text is original, set and short enough for the Setting budget',
-      () async {
-        final words = RegExp(
-          '\\b(${_denylist.map(RegExp.escape).join('|')})\\b',
-          caseSensitive: false,
-        );
-        for (final info in await starters.index()) {
-          expect(info.blurb.trim(), isNotEmpty, reason: info.id);
-          expect(words.hasMatch(info.blurb), isFalse, reason: info.blurb);
-          final raw = await rootBundle.loadString(
-            '${StarterWorlds.kAssetDir}/${info.id}.fpworld',
-          );
-          expect(
-            words.firstMatch(raw)?.group(0),
-            isNull,
-            reason: '${info.id} names someone else\'s fiction',
-          );
-          expect(raw, isNot(contains('{{')), reason: info.id);
-          final pkg = decodeFpWorld(await starters.package(info.id));
-          for (final w in [
-            pkg.world,
-            for (final c in pkg.locations) decodeFpWorld(c).world,
-          ]) {
-            expect(w.description.trim(), isNotEmpty, reason: w.name);
-            expect(
-              w.description.length,
-              lessThanOrEqualTo(600),
-              reason: '${w.name} is over the 600-char Setting budget',
-            );
-          }
+    test('text is original, set and short enough for the Setting budget', () async {
+      final words = RegExp('\\b(${_denylist.map(RegExp.escape).join('|')})\\b', caseSensitive: false);
+      for (final info in await starters.index()) {
+        expect(info.blurb.trim(), isNotEmpty, reason: info.id);
+        expect(words.hasMatch(info.blurb), isFalse, reason: info.blurb);
+        final raw = await rootBundle.loadString('${StarterWorlds.kAssetDir}/${info.id}.fpworld');
+        expect(words.firstMatch(raw)?.group(0), isNull, reason: '${info.id} names someone else\'s fiction');
+        expect(raw, isNot(contains('{{')), reason: info.id);
+        final pkg = decodeFpWorld(await starters.package(info.id));
+        for (final w in [pkg.world, for (final c in pkg.locations) decodeFpWorld(c).world]) {
+          expect(w.description.trim(), isNotEmpty, reason: w.name);
+          expect(w.description.length, lessThanOrEqualTo(600), reason: '${w.name} is over the 600-char Setting budget');
         }
-      },
-    );
+      }
+    });
   });
 
   group('adding through the file importer', () {
@@ -224,10 +181,7 @@ void main() {
       final root = await starters.add('whitereach');
       expect(root.biomeJson, isNotNull);
       expect(repo.climateAuthorFor(root.id)?.id, root.id);
-      expect(
-        Biome.resolve(biomeId: root.biomeId, biomeJson: root.biomeJson).id,
-        'starter_tundra',
-      );
+      expect(Biome.resolve(biomeId: root.biomeId, biomeJson: root.biomeJson).id, 'starter_tundra');
       for (final (name, biome) in [
         ('Hearthford', 'temperate'),
         ('Thawwater Springs', 'mediterranean'),
@@ -245,29 +199,11 @@ void main() {
         'climate author', () async {
       final root = await starters.add('kestrel-reach');
       expect(root.biomeJson, isNotNull);
-      expect(
-        Biome.resolve(biomeId: root.biomeId, biomeJson: root.biomeJson).id,
-        'starter_airless',
-      );
+      expect(Biome.resolve(biomeId: root.biomeId, biomeJson: root.biomeJson).id, 'starter_airless');
       for (final (name, author, air, gravity) in [
-        (
-          'Dome Town Meridian',
-          'Dome Town Meridian',
-          model.WorldAtmosphere.breathable,
-          model.WorldGravity.low,
-        ),
-        (
-          'The Ring',
-          'The Ring',
-          model.WorldAtmosphere.breathable,
-          model.WorldGravity.earth,
-        ),
-        (
-          'Outpost Nine',
-          'Kestrel Reach',
-          model.WorldAtmosphere.unbreathable,
-          model.WorldGravity.low,
-        ),
+        ('Dome Town Meridian', 'Dome Town Meridian', model.WorldAtmosphere.breathable, model.WorldGravity.low),
+        ('The Ring', 'The Ring', model.WorldAtmosphere.breathable, model.WorldGravity.earth),
+        ('Outpost Nine', 'Kestrel Reach', model.WorldAtmosphere.unbreathable, model.WorldGravity.low),
       ]) {
         final place = named(root, name);
         final resolved = repo.climateAuthorFor(place.id);
@@ -281,8 +217,7 @@ void main() {
     test('Kestrel Reach: the Setting block tells the model each place\'s '
         'own air and gravity', () async {
       final root = await starters.add('kestrel-reach');
-      String setting(String name) =>
-          buildWorldInjection(repo.chainFor(named(root, name).id));
+      String setting(String name) => buildWorldInjection(repo.chainFor(named(root, name).id));
       final unbreathable = atmosphereLine(model.WorldAtmosphere.unbreathable)!;
       final low = gravityLine(model.WorldGravity.low)!;
 
@@ -321,10 +256,7 @@ void main() {
       expect(room, lessThan(house), reason: 'leaf first');
       expect(refs[room].placeRank, 0);
       expect(refs[house].placeRank, 1);
-      expect(
-        refs.map((r) => r.entry.name),
-        containsAll(['The bread oven', 'The locked library']),
-      );
+      expect(refs.map((r) => r.entry.name), containsAll(['The bread oven', 'The locked library']));
     });
 
     test('adding twice keeps both copies with numbered names', () async {
@@ -338,10 +270,7 @@ void main() {
     });
 
     test('a second add while the first is writing joins it', () async {
-      final both = await Future.wait([
-        starters.add('harborside'),
-        starters.add('harborside'),
-      ]);
+      final both = await Future.wait([starters.add('harborside'), starters.add('harborside')]);
       expect(both[0].id, both[1].id);
       expect(repo.placeWorlds, hasLength(4));
     });
@@ -379,11 +308,7 @@ void main() {
           expect(bytes!.length, lessThanOrEqualTo(kWorldCoverMaxBytes));
           final image = img.decodeJpg(bytes);
           expect(image, isNotNull, reason: '${w.name}: a real JPEG');
-          expect(
-            math.max(image!.width, image.height),
-            lessThanOrEqualTo(kWorldCoverMaxEdge),
-            reason: w.name,
-          );
+          expect(math.max(image!.width, image.height), lessThanOrEqualTo(kWorldCoverMaxEdge), reason: w.name);
         }
         expect(
           covered.map((w) => w.coverImage).toSet(),

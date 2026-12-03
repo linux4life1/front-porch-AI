@@ -8,12 +8,8 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 
 void main() {
   test('recap kind is recap; a typed compact prefix stays a user line', () {
-    const recap = WaifuMessage.recap(
-      '$kWaifuCompactPrefix\nEdited PageLayoutEngine.swift.',
-    );
-    const typed = WaifuMessage.user(
-      '$kWaifuCompactPrefix\nI typed this myself.',
-    );
+    const recap = WaifuMessage.recap('$kWaifuCompactPrefix\nEdited PageLayoutEngine.swift.');
+    const typed = WaifuMessage.user('$kWaifuCompactPrefix\nI typed this myself.');
     expect(recap.kind, WaifuMsgKind.recap);
     expect(recap.hidden, isTrue);
     expect(recap.isUser, isFalse);

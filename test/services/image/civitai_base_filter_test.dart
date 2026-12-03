@@ -57,22 +57,13 @@ void main() {
   test('file names map to the CivitAI base they can run', () {
     expect(civitaiBasesForFilename('qwen-image-2.1-Q2_K.gguf'), ['Qwen 2.1']);
     expect(civitaiBasesForFilename('qwen-image-2512.safetensors'), ['Qwen']);
-    expect(civitaiBasesForFilename('z_image_turbo_bf16.safetensors'), [
-      'ZImageTurbo',
-    ]);
-    expect(
-      civitaiBasesForFilename('z-image-Q5.gguf'),
-      containsAll(['ZImageTurbo', 'ZImageBase']),
-    );
+    expect(civitaiBasesForFilename('z_image_turbo_bf16.safetensors'), ['ZImageTurbo']);
+    expect(civitaiBasesForFilename('z-image-Q5.gguf'), containsAll(['ZImageTurbo', 'ZImageBase']));
     expect(civitaiBasesForFilename('flux1-schnell-Q4.gguf'), ['Flux.1 S']);
     expect(civitaiBasesForFilename('flux1-dev-Q5.gguf'), ['Flux.1 D']);
-    expect(civitaiBasesForFilename('juggernautXL_v9.safetensors'), [
-      'SDXL 1.0',
-    ]);
+    expect(civitaiBasesForFilename('juggernautXL_v9.safetensors'), ['SDXL 1.0']);
     expect(civitaiBasesForFilename('ponyDiffusion.safetensors'), ['Pony']);
-    expect(civitaiBasesForFilename('sd3.5_large_turbo.safetensors'), [
-      'SD 3.5 Large Turbo',
-    ]);
+    expect(civitaiBasesForFilename('sd3.5_large_turbo.safetensors'), ['SD 3.5 Large Turbo']);
     expect(civitaiBasesForFilename('hidream.safetensors'), ['HiDream']);
     expect(civitaiBasesForFilename('qwen_3_4b.safetensors'), isEmpty);
     expect(civitaiBasesForFilename('mmproj-Qwen3-VL-8B.gguf'), isEmpty);
@@ -81,25 +72,14 @@ void main() {
   test('the weight file is chosen ahead of a preview', () {
     final name = civitaiPickFilename(const [
       {'name': 'cover.jpeg', 'type': 'Image'},
-      {
-        'name': 'night.safetensors',
-        'type': 'Model',
-        'primary': true,
-        'sizeKB': 140000,
-      },
+      {'name': 'night.safetensors', 'type': 'Model', 'primary': true, 'sizeKB': 140000},
     ]);
     expect(name, 'night.safetensors');
   });
 
   test('model scan folders skip text encoders and LoRA drawers', () {
-    expect(
-      civitaiScanFolders(backend: 'comfyui', lora: false),
-      isNot(contains('text_encoders')),
-    );
-    expect(
-      civitaiScanFolders(backend: 'comfyui', lora: false),
-      contains('diffusion_models'),
-    );
+    expect(civitaiScanFolders(backend: 'comfyui', lora: false), isNot(contains('text_encoders')));
+    expect(civitaiScanFolders(backend: 'comfyui', lora: false), contains('diffusion_models'));
     expect(civitaiScanFolders(backend: 'comfyui', lora: true), ['loras']);
     expect(civitaiScanFolders(backend: 'a1111', lora: true), ['models/Lora']);
     expect(civitaiScanFolders(backend: 'drawthings', lora: true), ['lora']);
@@ -111,11 +91,7 @@ void main() {
     final loras = Directory(p.join(root.path, 'loras'))..createSync();
     File(p.join(loras.path, 'night.safetensors')).writeAsStringSync('x');
     File(p.join(loras.path, 'partial.safetensors.part')).writeAsStringSync('x');
-    final names = await civitaiSlotNames(
-      root: root.path,
-      backend: 'comfyui',
-      lora: true,
-    );
+    final names = await civitaiSlotNames(root: root.path, backend: 'comfyui', lora: true);
     expect(civitaiFileInstalled('night.safetensors', names), isTrue);
     expect(civitaiFileInstalled('Night.safetensors', names), isTrue);
     expect(civitaiFileInstalled('partial.safetensors.part', names), isFalse);
@@ -149,7 +125,6 @@ void main() {
     final saved = HttpOverrides.current;
     HttpOverrides.global = null;
     addTearDown(() => HttpOverrides.global = saved);
-    // Plain http to this computer is allowed only for tests.
     civitaiAllowLoopbackForTests = true;
     addTearDown(() => civitaiAllowLoopbackForTests = false);
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

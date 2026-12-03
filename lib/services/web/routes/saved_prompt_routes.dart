@@ -22,9 +22,6 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// The shared pool of saved prompts behind web Settings' two prompt slots,
-/// as on the desktop. Built-ins are never in the pool, and a new prompt
-/// never overwrites one already there unless the slot asked to update it.
 class WebSavedPromptRoutes {
   WebSavedPromptRoutes(this._storage, Router router) {
     router.post('/api/saved-prompts', _save);
@@ -33,12 +30,8 @@ class WebSavedPromptRoutes {
 
   final StorageService _storage;
 
-  Map<String, dynamic> _pool() => {
-    'savedPrompts': userSavedPrompts(_storage.presetSettings.savedPrompts),
-  };
+  Map<String, dynamic> _pool() => {'savedPrompts': userSavedPrompts(_storage.presetSettings.savedPrompts)};
 
-  /// `{name, content, overwrite?}`. Without `overwrite: true` a taken name is
-  /// refused with 409.
   Future<shelf.Response> _save(shelf.Request request) async {
     final Map<String, dynamic> body;
     try {
@@ -51,21 +44,14 @@ class WebSavedPromptRoutes {
     if (name.isEmpty || content is! String) {
       return JsonResponse.badRequest('name and content are required');
     }
-    // The hidden, untouched seed is not the user's, so it may be replaced.
-    final taken = userSavedPrompts(
-      _storage.presetSettings.savedPrompts,
-    ).any((p) => p['name'] == name);
+    final taken = userSavedPrompts(_storage.presetSettings.savedPrompts).any((p) => p['name'] == name);
     if (taken && body['overwrite'] != true) {
-      return JsonResponse.error(
-        409,
-        'You already have a prompt called "$name". Pick another name.',
-      );
+      return JsonResponse.error(409, 'You already have a prompt called "$name". Pick another name.');
     }
     await _storage.presetSettings.savePrompt(name, content);
     return JsonResponse.ok(_pool());
   }
 
-  /// `{name}`. Slots that named it let go of it.
   Future<shelf.Response> _delete(shelf.Request request) async {
     final Map<String, dynamic> body;
     try {

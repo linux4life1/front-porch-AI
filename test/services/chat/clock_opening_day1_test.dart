@@ -19,13 +19,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_open_day1_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_open_day1_').path;
+    }
+    return null;
+  });
 }
 
 class _SilentLlm extends LLMService {
@@ -47,11 +48,7 @@ void main() {
   ChatService? chat;
 
   Future<void> drain() async {
-    for (
-      var i = 0;
-      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -59,10 +56,7 @@ void main() {
     }
   }
 
-  Future<ChatService> openCard({
-    String? storyStartTime,
-    String firstMessage = 'Morning.',
-  }) async {
+  Future<ChatService> openCard({String? storyStartTime, String firstMessage = 'Morning.'}) async {
     HttpOverrides.global = null;
     SharedPreferences.setMockInitialValues({
       'update_auto_check': false,
@@ -73,16 +67,10 @@ void main() {
     db = AppDatabase.forTesting();
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db!),
-            storage,
-            WorldRepository(storage, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = _SilentLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db!), storage, WorldRepository(storage, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = _SilentLlm();
     await storage.initialized;
     final nia = CharacterCard(
       name: 'Nia',
@@ -104,19 +92,16 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  test(
-    'new chat, date-only start, no card time opens at Day 1 09:00',
-    () async {
-      await openCard();
-      expect(
-        chat!.timeService.clock,
-        DateTime.utc(2026, 6, 28, 9, 0),
-        reason: 'brand-new chat with no storyStartTime opens 06-28 09:00',
-      );
-      expect(chat!.timeService.dayCount, 1);
-      expect(chat!.timeService.startDate, DateTime.utc(2026, 6, 28));
-    },
-  );
+  test('new chat, date-only start, no card time opens at Day 1 09:00', () async {
+    await openCard();
+    expect(
+      chat!.timeService.clock,
+      DateTime.utc(2026, 6, 28, 9, 0),
+      reason: 'brand-new chat with no storyStartTime opens 06-28 09:00',
+    );
+    expect(chat!.timeService.dayCount, 1);
+    expect(chat!.timeService.startDate, DateTime.utc(2026, 6, 28));
+  });
 
   test('new chat honours card storyStartTime', () async {
     await openCard(storyStartTime: '16:37');

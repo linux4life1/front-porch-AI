@@ -3,8 +3,6 @@
 
 import 'comfy_model_paths.dart';
 
-/// Comfy's YAML folder names that hold weights, and the slot folder each one
-/// is. `unet` and `clip` are Comfy's older names for the same folders.
 const Map<String, String> _kTypeKeys = {
   'checkpoints': 'checkpoints',
   'diffusion_models': 'diffusion_models',
@@ -16,11 +14,6 @@ const Map<String, String> _kTypeKeys = {
   'embeddings': 'embeddings',
 };
 
-/// Where each kind of weight lives for one YAML block, as absolute folders
-/// keyed by slot folder name (`checkpoints`, `loras`...). A block can send
-/// each kind to a different drive; those folders must not be collapsed into
-/// one models folder. The first path listed for a kind is Comfy's first
-/// choice. A newer name (`diffusion_models`) wins over its older alias.
 Map<String, String> comfyTypeFolders({
   required ComfyModelConfig config,
   required String yamlDir,

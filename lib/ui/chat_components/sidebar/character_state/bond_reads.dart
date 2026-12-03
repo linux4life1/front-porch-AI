@@ -17,24 +17,11 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show NsfwService, RelationshipService, RelationshipTiers;
+import 'package:front_porch_ai/services/chat/chat.dart' show NsfwService, RelationshipService, RelationshipTiers;
 import 'package:front_porch_ai/services/services.dart';
 
-/// One bond bar's numbers: the score, its tier and word, and how far the
-/// bar fills toward the next tier.
-typedef BondRead = ({
-  int score,
-  int tier,
-  String tierName,
-  int target,
-  double progress,
-});
+typedef BondRead = ({int score, int tier, String tierName, int target, double progress});
 
-/// What [BondBars] draws, read for one character: the 1:1 host from the
-/// chat's live relationship and arousal scalars, or a group member from
-/// their own entry. A group's live scalars hold whoever spoke last, so a
-/// member is never read from them.
 class BondReads {
   const BondReads({
     required this.shortTerm,
@@ -53,16 +40,13 @@ class BondReads {
   final BondRead longTerm;
   final BondRead trust;
 
-  /// The Lust bar shows: Afterglow runs for this character.
   final bool lustOn;
   final int lustLevel;
   final int lustTier;
   final String lustTierName;
 
-  /// Heat (docs/design/heat-meter.md), shown under Lust whenever Lust is.
   final int heatLevel;
 
-  /// Empty while no recovery runs.
   final String refractoryChip;
   final bool refractorySoft;
 
@@ -96,9 +80,7 @@ class BondReads {
       lustTier: nsfw.arousalTier,
       lustTierName: nsfw.arousalTierName,
       heatLevel: nsfw.heatLevel,
-      refractoryChip: nsfw.refractoryMinutesRemaining > 0
-          ? nsfw.refractoryWords.chip
-          : '',
+      refractoryChip: nsfw.refractoryMinutesRemaining > 0 ? nsfw.refractoryWords.chip : '',
       refractorySoft: nsfw.refractory.soft,
     );
   }
@@ -109,9 +91,7 @@ class BondReads {
     final trust = chat.getTrustForGroupCharacter(member);
     final arousal = chat.getArousalForGroupCharacter(member).clamp(-100, 100);
     final lustOn = chat.afterglowRunsFor(member);
-    final refractory = lustOn
-        ? chat.getRefractoryForGroupCharacter(member)
-        : (chip: '', soft: false, minutes: 0);
+    final refractory = lustOn ? chat.getRefractoryForGroupCharacter(member) : (chip: '', soft: false, minutes: 0);
     final shortTier = RelationshipService.bondTierFor(affection);
     final longTier = RelationshipService.bondTierFor(longTerm);
     final trustTier = RelationshipService.bondTierFor(trust);
@@ -141,9 +121,7 @@ class BondReads {
       lustLevel: arousal,
       lustTier: NsfwService.arousalTierForLevel(arousal),
       lustTierName: chat.nsfwService.arousalTierNameForLevel(arousal),
-      heatLevel: lustOn
-          ? chat.entryDoor.reads.getHeatForGroupCharacter(member)
-          : 0,
+      heatLevel: lustOn ? chat.entryDoor.reads.getHeatForGroupCharacter(member) : 0,
       refractoryChip: refractory.chip,
       refractorySoft: refractory.soft,
     );

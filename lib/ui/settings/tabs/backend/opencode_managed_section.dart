@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/opencode/opencode.dart';
 import 'package:front_porch_ai/ui/settings/widgets/section_header.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Waifu Coder's managed OpenCode — same shape as the Kobold download row.
-/// Tap installs the pinned OpenCode release into the closet. Never Homebrew.
 class OpenCodeManagedSection extends StatefulWidget {
   const OpenCodeManagedSection({super.key});
 
@@ -82,19 +80,12 @@ class _OpenCodeManagedSectionState extends State<OpenCodeManagedSection> {
         Text(
           honesty,
           key: const Key('opencode-upgrade-honesty'),
-          style: TextStyle(
-            fontSize: 13,
-            height: 1.35,
-            color: AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.textSecondary(context)),
         ),
         if (mgr.versionError != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              mgr.versionError!,
-              style: TextStyle(color: AppColors.negativeAccentOf(context)),
-            ),
+            child: Text(mgr.versionError!, style: TextStyle(color: AppColors.negativeAccentOf(context))),
           ),
         const SizedBox(height: 12),
         Row(
@@ -102,33 +93,20 @@ class _OpenCodeManagedSectionState extends State<OpenCodeManagedSection> {
             Expanded(
               child: Text(
                 mgr.closet.binaryPath,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(fontSize: 10),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             if (mgr.isDownloading || mgr.isCheckingVersion)
-              const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
+              const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
             else
-              ElevatedButton(
-                key: const Key('opencode-upgrade-tap'),
-                onPressed: _onPressed(mgr),
-                child: Text(label),
-              ),
+              ElevatedButton(key: const Key('opencode-upgrade-tap'), onPressed: _onPressed(mgr), child: Text(label)),
           ],
         ),
         if (mgr.isDownloading)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: LinearProgressIndicator(
-              value: mgr.downloadProgress,
-              color: amber,
-            ),
+            child: LinearProgressIndicator(value: mgr.downloadProgress, color: amber),
           ),
       ],
     );

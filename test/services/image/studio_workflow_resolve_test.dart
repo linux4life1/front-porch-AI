@@ -178,10 +178,7 @@ void main() {
         },
         'refiner': {
           'class_type': 'UNETLoader',
-          'inputs': {
-            'unet_name': 'refiner.safetensors',
-            'weight_dtype': 'default',
-          },
+          'inputs': {'unet_name': 'refiner.safetensors', 'weight_dtype': 'default'},
         },
       },
       primaryFile: 'model.gguf',
@@ -235,158 +232,120 @@ void main() {
     expect(result.graph['unet']['class_type'], 'UNETLoader');
   });
 
-  test(
-    'no GGUF loader is a missing class, and a null catalog is unreachable',
-    () {
-      final missing = retargetForFile(
-        graph: starter,
-        primaryFile: 'model.gguf',
-        uploaded: false,
-        objectInfo: {'UNETLoader': {}},
-      );
-      expect(missing.missingClass, 'UnetLoaderGGUF');
-      final unread = retargetForFile(
-        graph: starter,
-        primaryFile: 'model.gguf',
-        uploaded: false,
-        objectInfo: null,
-      );
-      expect(unread.unreachable, isTrue);
-      expect(unread.missingClass, isNull);
-      expect(
-        studioReady(
-          objectInfo: null,
-          requiredClasses: ['UNETLoader'],
-          files: {'diffusion': 'model.safetensors'},
-        ).kind,
-        StudioReady.unreachable,
-      );
-      expect(
-        generateEnabled(
-          studioReady(
-            objectInfo: {'UNETLoader': {}},
-            requiredClasses: ['UNETLoader'],
-            files: {'diffusion': ''},
-          ),
-        ),
-        isFalse,
-      );
-      expect(
-        studioReady(
-          objectInfo: {},
-          requiredClasses: ['UNETLoader'],
-          files: {'diffusion': 'model.safetensors'},
-        ).missingClass,
-        'UNETLoader',
-      );
-    },
-  );
-
-  test('a mixed create and edit title is not a Create row', () {
+  test('no GGUF loader is a missing class, and a null catalog is unreachable', () {
+    final missing = retargetForFile(
+      graph: starter,
+      primaryFile: 'model.gguf',
+      uploaded: false,
+      objectInfo: {'UNETLoader': {}},
+    );
+    expect(missing.missingClass, 'UnetLoaderGGUF');
+    final unread = retargetForFile(graph: starter, primaryFile: 'model.gguf', uploaded: false, objectInfo: null);
+    expect(unread.unreachable, isTrue);
+    expect(unread.missingClass, isNull);
     expect(
-      isCreateTemplateTitle('Flux.2 Klein 9B: Text to Image Image Edit'),
+      studioReady(objectInfo: null, requiredClasses: ['UNETLoader'], files: {'diffusion': 'model.safetensors'}).kind,
+      StudioReady.unreachable,
+    );
+    expect(
+      generateEnabled(
+        studioReady(objectInfo: {'UNETLoader': {}}, requiredClasses: ['UNETLoader'], files: {'diffusion': ''}),
+      ),
       isFalse,
     );
+    expect(
+      studioReady(
+        objectInfo: {},
+        requiredClasses: ['UNETLoader'],
+        files: {'diffusion': 'model.safetensors'},
+      ).missingClass,
+      'UNETLoader',
+    );
+  });
+
+  test('a mixed create and edit title is not a Create row', () {
+    expect(isCreateTemplateTitle('Flux.2 Klein 9B: Text to Image Image Edit'), isFalse);
     expect(isCreateTemplateTitle('Z-Image-Turbo: Text to Image'), isTrue);
   });
 
   test('the run family is the diffusion file, not the text encoder', () {
     expect(
-      familyForRun(
-        primaryFile: 'z_image_turbo_bf16.safetensors',
-        textEncoder: 'qwen_3_4b.safetensors',
-      ),
+      familyForRun(primaryFile: 'z_image_turbo_bf16.safetensors', textEncoder: 'qwen_3_4b.safetensors'),
       ModelFamily.zImage,
     );
   });
 
   test('a png with no workflow text is refused', () {
     expect(pngWorkflowText({}), isNull);
-    expect(
-      pngWorkflowText({'prompt': '   ', 'workflow': '{"1":{}}'}),
-      isNotNull,
-    );
+    expect(pngWorkflowText({'prompt': '   ', 'workflow': '{"1":{}}'}), isNotNull);
     expect(pngWorkflowText({'prompt': 'not json'}), isNull);
   });
 
-  test(
-    'a gguf text encoder is retargeted even when the diffusion file is not',
-    () {
-      final result = retargetForFile(
-        graph: {
-          'clip': {
-            'class_type': 'CLIPLoader',
-            'inputs': {'clip_name': 'qwen_3_4b.gguf'},
+  test('a gguf text encoder is retargeted even when the diffusion file is not', () {
+    final result = retargetForFile(
+      graph: {
+        'clip': {
+          'class_type': 'CLIPLoader',
+          'inputs': {'clip_name': 'qwen_3_4b.gguf'},
+        },
+      },
+      primaryFile: 'z_image_turbo_bf16.safetensors',
+      uploaded: false,
+      objectInfo: {
+        'CLIPLoader': {},
+        'CLIPLoaderGGUF': {
+          'input': {
+            'required': {'clip_name': <Object>[]},
           },
         },
-        primaryFile: 'z_image_turbo_bf16.safetensors',
-        uploaded: false,
-        objectInfo: {
-          'CLIPLoader': {},
-          'CLIPLoaderGGUF': {
-            'input': {
-              'required': {'clip_name': <Object>[]},
-            },
-          },
-        },
-      );
-      expect(graphUsesLoader(result.graph, 'CLIPLoaderGGUF'), isTrue);
-    },
-  );
+      },
+    );
+    expect(graphUsesLoader(result.graph, 'CLIPLoaderGGUF'), isTrue);
+  });
 
-  test(
-    'one gguf clip in a dual loader switches the node and a missing class blocks',
-    () {
-      final mixed = retargetForFile(
-        graph: {
-          'clip': {
-            'class_type': 'DualCLIPLoader',
-            'inputs': {
-              'clip_name1': 'clip_l.safetensors',
-              'clip_name2': 't5.gguf',
-            },
+  test('one gguf clip in a dual loader switches the node and a missing class blocks', () {
+    final mixed = retargetForFile(
+      graph: {
+        'clip': {
+          'class_type': 'DualCLIPLoader',
+          'inputs': {'clip_name1': 'clip_l.safetensors', 'clip_name2': 't5.gguf'},
+        },
+      },
+      primaryFile: 'flux.safetensors',
+      uploaded: false,
+      objectInfo: {
+        'DualCLIPLoaderGGUF': {
+          'input': {
+            'required': {'clip_name1': <Object>[], 'clip_name2': <Object>[]},
           },
         },
-        primaryFile: 'flux.safetensors',
-        uploaded: false,
-        objectInfo: {
-          'DualCLIPLoaderGGUF': {
-            'input': {
-              'required': {'clip_name1': <Object>[], 'clip_name2': <Object>[]},
-            },
-          },
+      },
+    );
+    expect(graphUsesLoader(mixed.graph, 'DualCLIPLoaderGGUF'), isTrue);
+    final mixedNode = mixed.graph['clip'] as Map;
+    final mixedInputs = mixedNode['inputs'] as Map;
+    expect(mixedInputs['clip_name1'], 'clip_l.safetensors');
+    expect(mixedInputs['clip_name2'], 't5.gguf');
+    final missing = retargetForFile(
+      graph: {
+        'clip': {
+          'class_type': 'CLIPLoader',
+          'inputs': {'clip_name': 'qwen.gguf'},
         },
-      );
-      expect(graphUsesLoader(mixed.graph, 'DualCLIPLoaderGGUF'), isTrue);
-      final mixedNode = mixed.graph['clip'] as Map;
-      final mixedInputs = mixedNode['inputs'] as Map;
-      expect(mixedInputs['clip_name1'], 'clip_l.safetensors');
-      expect(mixedInputs['clip_name2'], 't5.gguf');
-      final missing = retargetForFile(
-        graph: {
-          'clip': {
-            'class_type': 'CLIPLoader',
-            'inputs': {'clip_name': 'qwen.gguf'},
-          },
-        },
-        primaryFile: 'model.safetensors',
-        uploaded: false,
-        objectInfo: {'CLIPLoader': {}},
-      );
-      expect(missing.missingClass, 'CLIPLoaderGGUF');
-    },
-  );
+      },
+      primaryFile: 'model.safetensors',
+      uploaded: false,
+      objectInfo: {'CLIPLoader': {}},
+    );
+    expect(missing.missingClass, 'CLIPLoaderGGUF');
+  });
 
   test('a gguf clip swap drops inputs the new class does not take', () {
     final result = retargetForFile(
       graph: {
         'clip': {
           'class_type': 'CLIPLoader',
-          'inputs': {
-            'clip_name': 'qwen.gguf',
-            'type': 'lumina2',
-            'device': 'default',
-          },
+          'inputs': {'clip_name': 'qwen.gguf', 'type': 'lumina2', 'device': 'default'},
         },
       },
       primaryFile: 'model.gguf',
@@ -434,10 +393,7 @@ void main() {
       graph: {
         'clip': {
           'class_type': 'DualCLIPLoaderGGUF',
-          'inputs': {
-            'clip_name1': 'clip_l.safetensors',
-            'clip_name2': 't5xxl.safetensors',
-          },
+          'inputs': {'clip_name1': 'clip_l.safetensors', 'clip_name2': 't5xxl.safetensors'},
         },
       },
       primaryFile: 'flux.safetensors',

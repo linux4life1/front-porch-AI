@@ -1,18 +1,12 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A preset made in KoboldCpp's own launcher says "no MMQ" as a word in the
-// CUDA list, and KoboldCpp reads that word before the `nommq` setting: with
-// the word in the list MMQ is off whatever the setting says. The reader and
-// the merge that saves an edit must both go by that.
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 
-KcppsOk _read(Map<String, dynamic> map) =>
-    readKcpps(jsonEncode(map)) as KcppsOk;
+KcppsOk _read(Map<String, dynamic> map) => readKcpps(jsonEncode(map)) as KcppsOk;
 
 void main() {
   test('MMQ is off when the CUDA list says nommq, as KoboldCpp reads it, '
@@ -31,7 +25,6 @@ void main() {
       }),
       isFalse,
     );
-    // Without the word, the setting decides.
     expect(mmq({'nommq': true}), isFalse);
     expect(mmq({'nommq': false}), isTrue);
     expect(
@@ -50,13 +43,11 @@ void main() {
       'usecuda': ['normal', '0', 'nommq'],
       'usecublas': ['normal', '0', 'nommq'],
     };
-    Map<String, dynamic> form(bool mmq) =>
-        kcppsMap(_read(raw).config.copyWith(mmq: mmq));
+    Map<String, dynamic> form(bool mmq) => kcppsMap(_read(raw).config.copyWith(mmq: mmq));
     final out = kcppsMergeEdits(raw, form(false), form(true));
     expect(out['usecuda'], ['normal', '0']);
     expect(out['usecublas'], ['normal', '0']);
     expect(out['nommq'], isFalse);
-    // Nothing else of the file moves.
     expect(out['contextsize'], 4096);
   });
 }

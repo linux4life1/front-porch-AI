@@ -20,17 +20,9 @@ import 'package:front_porch_ai/models/models.dart';
 
 import 'director_note.dart';
 
-/// How many recent transcript lines the narrator reads.
 const int kNarrationHistoryLines = 12;
 
-/// The narrator's prompt: one short third-person beat that moves the scene
-/// (setting, weather, a time skip, something happening) without speaking
-/// for anyone. [hint] is what the director asked for, or empty.
-String narrationPrompt({
-  required List<String> recentLines,
-  required List<String> castNames,
-  required String hint,
-}) {
+String narrationPrompt({required List<String> recentLines, required List<String> castNames, required String hint}) {
   final ask = hint.trim().isEmpty
       ? 'Describe what happens next in the scene.'
       : 'The director asks for this: ${hint.trim()}';
@@ -45,9 +37,6 @@ String narrationPrompt({
       'no label and no quotes.';
 }
 
-/// The narration as it lands in the transcript: a director-family line, so
-/// Journal, Growth, stats and impersonation skip it the way they skip a
-/// director's note, and the cast answers it the same way.
 ChatMessage narrationMessage(String text) => ChatMessage(
   text: text,
   sender: 'Narrator',
@@ -56,14 +45,9 @@ ChatMessage narrationMessage(String text) => ChatMessage(
   metadata: {kDirectorNarrationMeta: true},
 );
 
-/// The beat as the narrator wrote it, minus a leading label or wrapping
-/// quotes. Empty when nothing usable came back.
 String cleanNarration(String raw) {
   var t = raw.trim();
-  t = t.replaceFirst(
-    RegExp(r'^(narration|narrator)\s*:\s*', caseSensitive: false),
-    '',
-  );
+  t = t.replaceFirst(RegExp(r'^(narration|narrator)\s*:\s*', caseSensitive: false), '');
   if (t.length >= 2 && t.startsWith('"') && t.endsWith('"')) {
     t = t.substring(1, t.length - 1).trim();
   }

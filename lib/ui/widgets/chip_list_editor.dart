@@ -20,19 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A short list of short phrases, edited as chips — the shape the approved
-/// Porch Life sketch uses for Ambitions and (next) Likes & Dislikes.
-///
-/// Why chips rather than the newline-separated TextField this replaced: the
-/// old field asked the author to encode a list as text and hoped they read
-/// "(one per line)". A blank line, a trailing space, or a paragraph pasted in
-/// all produced silently wrong entries, and nothing on screen said how many
-/// items you actually had. Chips make the unit of entry visible, so the cap
-/// and the count can be honest.
-///
-/// Deliberately generic: [accent] is the only visual variation (the sketch
-/// draws ambitions amber-bordered and preference chips plain), so Likes &
-/// Dislikes can reuse this without a second widget.
 class ChipListEditor extends StatefulWidget {
   const ChipListEditor({
     super.key,
@@ -50,17 +37,12 @@ class ChipListEditor extends StatefulWidget {
   final List<String> values;
   final ValueChanged<List<String>> onChanged;
 
-  /// One line under the label explaining what the list is FOR. The sketch
-  /// carries this copy for every chip list, and it is where the
-  /// identity-not-quests distinction gets said.
   final String? helper;
 
   final String hintText;
   final int maxItems;
   final int maxChars;
 
-  /// Amber-bordered chips (the sketch's treatment for Ambitions) instead of
-  /// the plain inset used for ordinary preference lists.
   final bool accent;
 
   @override
@@ -87,22 +69,15 @@ class _ChipListEditorState extends State<ChipListEditor> {
       setState(() => _adding = false);
       return;
     }
-    // Case-insensitive dedup: "Open a bakery" and "open a bakery" are the same
-    // ambition to every consumer of this list, and two of them would be
-    // injected into the prompt twice.
-    final exists = widget.values.any(
-      (v) => v.toLowerCase() == raw.toLowerCase(),
-    );
+    final exists = widget.values.any((v) => v.toLowerCase() == raw.toLowerCase());
     if (!exists && !_full) {
       widget.onChanged([...widget.values, raw]);
     }
     _controller.clear();
-    // Stay open for rapid entry — these lists are usually written in one go.
     if (_full) setState(() => _adding = false);
   }
 
-  void _remove(String value) =>
-      widget.onChanged(widget.values.where((v) => v != value).toList());
+  void _remove(String value) => widget.onChanged(widget.values.where((v) => v != value).toList());
 
   @override
   Widget build(BuildContext context) {
@@ -123,28 +98,16 @@ class _ChipListEditorState extends State<ChipListEditor> {
               ),
             ),
             const Spacer(),
-            // The count is only interesting as you approach the cap; showing
-            // "0 of 8" on an empty list reads as a chore.
             if (widget.values.isNotEmpty)
               Text(
                 '${widget.values.length} of ${widget.maxItems}',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: _full ? amber : AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 11, color: _full ? amber : AppColors.textTertiary(context)),
               ),
           ],
         ),
         if (widget.helper != null) ...[
           const SizedBox(height: 4),
-          Text(
-            widget.helper!,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.35,
-              color: AppColors.textSecondary(context),
-            ),
-          ),
+          Text(widget.helper!, style: TextStyle(fontSize: 12, height: 1.35, color: AppColors.textSecondary(context))),
         ],
         const SizedBox(height: 8),
         Wrap(
@@ -152,8 +115,7 @@ class _ChipListEditorState extends State<ChipListEditor> {
           runSpacing: 7,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            for (final v in widget.values)
-              _Chip(value: v, accent: widget.accent, onRemove: () => _remove(v)),
+            for (final v in widget.values) _Chip(value: v, accent: widget.accent, onRemove: () => _remove(v)),
             if (_adding && !_full)
               SizedBox(
                 width: 210,
@@ -163,22 +125,13 @@ class _ChipListEditorState extends State<ChipListEditor> {
                   autofocus: true,
                   maxLength: widget.maxChars,
                   textInputAction: TextInputAction.done,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
                   decoration: InputDecoration(
                     isDense: true,
                     counterText: '',
                     hintText: widget.hintText,
-                    hintStyle: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textTertiary(context),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
+                    hintStyle: TextStyle(fontSize: 13, color: AppColors.textTertiary(context)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: amber.withValues(alpha: .5)),
@@ -188,14 +141,6 @@ class _ChipListEditorState extends State<ChipListEditor> {
                       borderSide: BorderSide(color: amber),
                     ),
                   ),
-                  // onEditingComplete ONLY — never also onSubmitted. Flutter
-                  // fires BOTH on one Enter (_finalizeEditing), and the second
-                  // _commit saw the just-cleared field and closed the box, so
-                  // the documented rapid-entry behavior never happened.
-                  // Keeping onEditingComplete (not the reverse) also
-                  // suppresses the default unfocus, which is what leaves the
-                  // caret in the box for the next phrase. Fix approved with
-                  // its test change 2026-08-15.
                   onTapOutside: (_) {
                     _commit();
                     FocusManager.instance.primaryFocus?.unfocus();
@@ -220,11 +165,7 @@ class _ChipListEditorState extends State<ChipListEditor> {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.value,
-    required this.accent,
-    required this.onRemove,
-  });
+  const _Chip({required this.value, required this.accent, required this.onRemove});
 
   final String value;
   final bool accent;
@@ -237,22 +178,14 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.only(left: 10, right: 4, top: 4, bottom: 4),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerOf(context),
-        border: Border.all(
-          color: accent ? amber.withValues(alpha: .55) : AppColors.borderOf(context),
-        ),
+        border: Border.all(color: accent ? amber.withValues(alpha: .55) : AppColors.borderOf(context)),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: AppColors.textPrimary(context),
-              ),
-            ),
+            child: Text(value, style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary(context))),
           ),
           const SizedBox(width: 2),
           IconButton(
@@ -291,11 +224,7 @@ class _AddChip extends StatelessWidget {
           ),
           child: Text(
             '+ add',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: amber,
-            ),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: amber),
           ),
         ),
       ),

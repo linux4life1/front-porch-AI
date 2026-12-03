@@ -21,19 +21,12 @@ CharacterCard _card() => CharacterCard(name: 'Ivy');
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<void> pumpGroup(
-    WidgetTester tester, {
-    required bool plannerOn,
-    String? today,
-  }) async {
+  Future<void> pumpGroup(WidgetTester tester, {required bool plannerOn, String? today}) async {
     final storage = FakeStorageService();
     if (plannerOn) {
       await storage.realismSettings.setPlannerEnabled(true);
     }
-    final chat = FakeChatService(
-      todaySentence: today,
-      activeCharacter: _card(),
-    );
+    final chat = FakeChatService(todaySentence: today, activeCharacter: _card());
     addTearDown(() {
       storage.dispose();
       chat.dispose();
@@ -47,11 +40,7 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: CharacterStateGroup(
-                chat: chat,
-                isGroup: false,
-                initiallyExpanded: true,
-              ),
+              child: CharacterStateGroup(chat: chat, isGroup: false, initiallyExpanded: true),
             ),
           ),
         ),
@@ -61,32 +50,18 @@ void main() {
   }
 
   testWidgets('planner on does not park Today under TimeStrip', (tester) async {
-    await pumpGroup(
-      tester,
-      plannerOn: true,
-      today: 'Finish the lighthouse log before the tide turns.',
-    );
+    await pumpGroup(tester, plannerOn: true, today: 'Finish the lighthouse log before the tide turns.');
     expect(find.byType(TimeStrip), findsOneWidget);
     expect(find.byType(TodayLine), findsNothing);
-    expect(
-      find.text('Finish the lighthouse log before the tide turns.'),
-      findsNothing,
-    );
+    expect(find.text('Finish the lighthouse log before the tide turns.'), findsNothing);
     expect(find.text('No plan yet.'), findsNothing);
   });
 
   testWidgets('planner off still omits Today under TimeStrip', (tester) async {
-    await pumpGroup(
-      tester,
-      plannerOn: false,
-      today: 'Finish the lighthouse log before the tide turns.',
-    );
+    await pumpGroup(tester, plannerOn: false, today: 'Finish the lighthouse log before the tide turns.');
     expect(find.byType(TimeStrip), findsOneWidget);
     expect(find.byType(TodayLine), findsNothing);
-    expect(
-      find.text('Finish the lighthouse log before the tide turns.'),
-      findsNothing,
-    );
+    expect(find.text('Finish the lighthouse log before the tide turns.'), findsNothing);
     expect(find.text('No plan yet.'), findsNothing);
   });
 

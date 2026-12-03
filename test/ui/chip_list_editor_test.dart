@@ -16,15 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// ChipListEditor — the widget that replaced the newline-encoded Ambitions
-// TextField (approved Porch Life sketch §4), and which Likes & Dislikes will
-// reuse.
-//
-// The old field's failure modes are what these tests pin: a list encoded as
-// text accepted blank lines, untrimmed whitespace and silent duplicates, and
-// showed no count, so an author could not tell what they had actually saved.
-// Each test below is one of those, made impossible.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,8 +24,6 @@ import 'package:front_porch_ai/ui/widgets/chip_list_editor.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  /// Pumps a self-managing host so the widget is exercised the way callers use
-  /// it: values in, onChanged out, parent re-renders with the new list.
   Future<List<String> Function()> pumpEditor(
     WidgetTester tester, {
     List<String> initial = const [],
@@ -59,11 +48,6 @@ void main() {
     return () => current;
   }
 
-  // UPDATED 2026-08-15 (maintainer-approved test change): the input STAYS
-  // OPEN after a commit now — the duplicate onSubmitted+onEditingComplete
-  // pair used to double-fire on one Enter and the second (empty) commit
-  // closed the box, which this helper silently accommodated by re-tapping
-  // "+ add" before every phrase. Tap it only when the box is not already up.
   Future<void> addPhrase(WidgetTester tester, String text) async {
     if (find.text('+ add').evaluate().isNotEmpty) {
       await tester.tap(find.text('+ add'));
@@ -86,12 +70,12 @@ void main() {
   testWidgets('Enter keeps the box open for rapid entry', (tester) async {
     final read = await pumpEditor(tester);
 
-    // Two phrases, ONE "+ add" tap: the box must survive the first commit.
     await addPhrase(tester, 'open her own bakery');
     expect(
       find.byType(TextField),
       findsOneWidget,
-      reason: 'the documented rapid-entry contract — the duplicate '
+      reason:
+          'the documented rapid-entry contract — the duplicate '
           'onSubmitted/onEditingComplete pair used to double-commit and the '
           'second (empty) pass closed the box (fix approved 2026-08-15)',
     );
@@ -109,16 +93,13 @@ void main() {
     expect(
       read(),
       ['reconcile with her sister'],
-      reason: 'the old textarea stored the padding verbatim, so the phrase '
+      reason:
+          'the old textarea stored the padding verbatim, so the phrase '
           'reached the prompt with its whitespace intact',
     );
 
     await addPhrase(tester, '     ');
-    expect(
-      read(),
-      ['reconcile with her sister'],
-      reason: 'a blank line was a real entry in the newline-encoded field',
-    );
+    expect(read(), ['reconcile with her sister'], reason: 'a blank line was a real entry in the newline-encoded field');
   });
 
   testWidgets('refuses a duplicate regardless of case', (tester) async {
@@ -129,48 +110,34 @@ void main() {
     expect(
       read(),
       ['Open a bakery'],
-      reason: 'two spellings of one ambition would be injected into the '
+      reason:
+          'two spellings of one ambition would be injected into the '
           'prompt twice and counted twice against the cap',
     );
   });
 
   testWidgets('removing a chip drops exactly that entry', (tester) async {
-    final read = await pumpEditor(
-      tester,
-      initial: const ['first goal', 'second goal'],
-    );
+    final read = await pumpEditor(tester, initial: const ['first goal', 'second goal']);
 
-    // The × sits inside the chip, so target the one belonging to 'first goal'.
-    final firstChipRow = find
-        .ancestor(of: find.text('first goal'), matching: find.byType(Row))
-        .first;
-    await tester.tap(
-      find.descendant(of: firstChipRow, matching: find.byType(IconButton)),
-    );
+    final firstChipRow = find.ancestor(of: find.text('first goal'), matching: find.byType(Row)).first;
+    await tester.tap(find.descendant(of: firstChipRow, matching: find.byType(IconButton)));
     await tester.pumpAndSettle();
 
     expect(read(), ['second goal']);
   });
 
   testWidgets('the cap is enforced and explains itself', (tester) async {
-    final read = await pumpEditor(
-      tester,
-      initial: const ['a', 'b'],
-      maxItems: 2,
-    );
+    final read = await pumpEditor(tester, initial: const ['a', 'b'], maxItems: 2);
 
     expect(
       find.text('+ add'),
       findsNothing,
-      reason: 'at the cap there is nothing to add with — the old field let an '
+      reason:
+          'at the cap there is nothing to add with — the old field let an '
           'author paste twenty lines and silently kept them all',
     );
     expect(find.textContaining('remove one to add another'), findsOneWidget);
-    expect(
-      find.text('2 of 2'),
-      findsOneWidget,
-      reason: 'the count is the thing a textarea could never show',
-    );
+    expect(find.text('2 of 2'), findsOneWidget, reason: 'the count is the thing a textarea could never show');
     expect(read(), ['a', 'b']);
   });
 }

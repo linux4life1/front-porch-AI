@@ -12,79 +12,37 @@ import 'package:front_porch_ai/services/chat/weather_biomes/condition_skin.dart'
 
 export 'package:front_porch_ai/services/chat/weather_biomes/condition_skin.dart';
 
-/// Condition order shared with [WeatherEngine]: clear, cloudy, overcast, fog,
-/// rain, storm, snow.
-const List<String> kWeatherConditions = [
-  'clear',
-  'cloudy',
-  'overcast',
-  'fog',
-  'rain',
-  'storm',
-  'snow',
-];
+const List<String> kWeatherConditions = ['clear', 'cloudy', 'overcast', 'fog', 'rain', 'storm', 'snow'];
 
 const List<String> kSeasons = kEarthSeasonIds;
 
-/// Thermal rank per TempBand DECLARATION index (0..7). Lives here — the
-/// storage layer — as the single source of truth; the engine's
-/// `TempBandThermal.rank` delegates to this list. Indices 0..4 are the
-/// classic cold..hot (rank == index); 5..7 are the appended extremes
-/// cryogenic (−1), furnace (5), inferno (6). See the TempBand doc for why
-/// declaration order is storage order.
 const List<int> kTempBandRankByIndex = [0, 1, 2, 3, 4, -1, 5, 6];
 
-/// The classic reachable span (cold..hot, ranks) — the pre-extremes engine's
-/// clamp, and the byte-identity contract for every biome that doesn't
-/// explicitly widen. Shared so the span isn't a scattered literal.
 const (int, int) kClassicBandRange = (0, 4);
 
-/// The widest legal span (cryogenic..inferno, ranks).
 const (int, int) kFullBandRange = (-1, 6);
 
-/// A climate table: season weights, base temps, diurnal amplitude, skins.
-///
-/// [description] is short UI copy (what the climate *is*).
-/// [feel] is story vibe — how weather shows up for characters in chat.
 class Biome {
   final String id;
   final String displayName;
   final String description;
 
-  /// Story-facing vibe for the climate picker (what play will *feel* like).
   final String feel;
 
-  /// season → 7 weights (same order as [kWeatherConditions]).
   final Map<String, List<int>> weights;
 
-  /// season → TempBand DECLARATION index (0..4 classic, 5..7 extremes —
-  /// storage order, see the TempBand doc; thermal ordering is rank-based).
   final Map<String, int> baseTemp;
 
-  /// Reachable thermal-rank span for the daily jitter clamp
-  /// (living-worlds.md §3 Rev.3). Defaults to the CLASSIC span (0,4) —
-  /// byte-identical to the pre-extremes engine — so every built-in and every
-  /// biome JSON written before extremes existed is automatically safe.
-  /// Custom biomes widen it explicitly (full span is (-1,6)).
   final (int, int) bandRange;
 
-  /// season → authored display °C for extreme bands (UI number only — the
-  /// chip shows this; prompts stay words-only). Ignored while the day's band
-  /// is classic; empty for every built-in.
   final Map<String, int> displayAnchorsC;
 
-  /// Scales day–night swing (1.0 = temperate default).
   final double diurnalAmplitude;
 
-  /// Optional authored names (`summer` → `High Sun`). Empty/omitted =
-  /// English id. Never written for built-ins so temperate JSON is unchanged.
   final Map<String, String> seasonLabels;
 
-  /// Optional start day-of-year (1–366, leap-year ordinal) per season.
-  /// Empty = Earth months. Feb 29 is a real start; year length stays Gregorian.
   final Map<String, int> seasonStarts;
 
-  /// Optional per-condition label/emoji/stance overrides.
   final Map<String, ConditionSkin> conditionSkin;
 
   const Biome({
@@ -109,10 +67,7 @@ class Biome {
     if (feel.isNotEmpty) 'feel': feel,
     'weights': weights,
     'baseTemp': baseTemp,
-    // Default (classic) span is omitted so pre-extremes app versions read
-    // this JSON unchanged (mixed-fleet tolerance, living-worlds.md §3).
-    if (bandRange != kClassicBandRange)
-      'bandRange': [bandRange.$1, bandRange.$2],
+    if (bandRange != kClassicBandRange) 'bandRange': [bandRange.$1, bandRange.$2],
     if (displayAnchorsC.isNotEmpty) 'displayAnchorsC': displayAnchorsC,
     'diurnalAmplitude': diurnalAmplitude,
     if (seasonLabels.values.any((v) => v.trim().isNotEmpty))
@@ -122,25 +77,17 @@ class Biome {
       },
     if (seasonStarts.isNotEmpty && !seasonStartsEqualEarth(seasonStarts))
       'seasonStarts': Map<String, int>.from(seasonStarts),
-    if (conditionSkin.isNotEmpty)
-      'conditionSkin': {
-        for (final e in conditionSkin.entries) e.key: e.value.toJson(),
-      },
+    if (conditionSkin.isNotEmpty) 'conditionSkin': {for (final e in conditionSkin.entries) e.key: e.value.toJson()},
   };
 
   factory Biome.fromJson(Map<String, dynamic> json) {
-    // Type-checked (not hard-cast) throughout: one string element in a
-    // hand-edited file must degrade that entry, not throw inside fromJson
-    // and null the entire biome via tryParse.
     final weightsRaw = json['weights'];
     final weights = <String, List<int>>{};
     if (weightsRaw is Map) {
       for (final e in weightsRaw.entries) {
         final list = e.value;
         if (list is List && list.every((v) => v is num)) {
-          weights[e.key.toString()] = [
-            for (final v in list) (v as num).toInt(),
-          ];
+          weights[e.key.toString()] = [for (final v in list) (v as num).toInt()];
         }
       }
     }
@@ -157,27 +104,16 @@ class Biome {
     if (skinRaw is Map) {
       for (final e in skinRaw.entries) {
         if (e.value is Map) {
-          skins[e.key.toString()] = ConditionSkin.fromJson(
-            Map<String, dynamic>.from(e.value as Map),
-          );
+          skins[e.key.toString()] = ConditionSkin.fromJson(Map<String, dynamic>.from(e.value as Map));
         }
       }
     }
-    // Extremes (defensive: garbage → classic span, so a hand-edited file can
-    // never widen the clamp by accident). REJECT out-of-domain values rather
-    // than clamping them into validity — [10, 20] must not become a
-    // permanent-inferno (6,6) span — and use type checks, not hard casts, so
-    // a string element can't throw and silently discard the whole biome.
     var range = kClassicBandRange;
     final rangeRaw = json['bandRange'] ?? json['band_range'];
     if (rangeRaw is List && rangeRaw.length == 2) {
       final lo = rangeRaw[0] is num ? (rangeRaw[0] as num).toInt() : null;
       final hi = rangeRaw[1] is num ? (rangeRaw[1] as num).toInt() : null;
-      if (lo != null &&
-          hi != null &&
-          lo <= hi &&
-          lo >= kFullBandRange.$1 &&
-          hi <= kFullBandRange.$2) {
+      if (lo != null && hi != null && lo <= hi && lo >= kFullBandRange.$1 && hi <= kFullBandRange.$2) {
         range = (lo, hi);
       }
     }
@@ -191,18 +127,14 @@ class Biome {
     }
     return Biome(
       id: json['id']?.toString() ?? 'custom',
-      displayName:
-          json['displayName']?.toString() ??
-          json['display_name']?.toString() ??
-          'Custom',
+      displayName: json['displayName']?.toString() ?? json['display_name']?.toString() ?? 'Custom',
       description: json['description']?.toString() ?? '',
       feel: json['feel']?.toString() ?? '',
       weights: weights.isEmpty ? Map.from(temperate.weights) : weights,
       baseTemp: baseTemp.isEmpty ? Map.from(temperate.baseTemp) : baseTemp,
       bandRange: range,
       displayAnchorsC: anchors,
-      diurnalAmplitude: switch (json['diurnalAmplitude'] ??
-          json['diurnal_amplitude']) {
+      diurnalAmplitude: switch (json['diurnalAmplitude'] ?? json['diurnal_amplitude']) {
         final num v => v.toDouble(),
         _ => 1.0, // string/garbage degrades, never throws (tryParse-nulls)
       },
@@ -214,10 +146,6 @@ class Biome {
 
   String toJsonString() => jsonEncode(toJson());
 
-  /// Same climate, different [id]. Used to brand a world's custom snapshot
-  /// as `world:<worldId>` at set-time so climate pickers on every surface
-  /// can match the ACTIVE climate to an option by id alone (no name
-  /// heuristics).
   Biome withId(String newId) => Biome(
     id: newId,
     displayName: displayName,
@@ -233,8 +161,7 @@ class Biome {
     conditionSkin: conditionSkin,
   );
 
-  List<String> get seasonIds =>
-      seasonIdsOf(weightKeys: weights.keys, starts: seasonStarts);
+  List<String> get seasonIds => seasonIdsOf(weightKeys: weights.keys, starts: seasonStarts);
 
   List<String> validate() {
     final errors = <String>[];
@@ -263,20 +190,15 @@ class Biome {
       }
       final t = baseTemp[season];
       if (t == null || t < 0 || t >= kTempBandRankByIndex.length) {
-        errors.add(
-          '$season: baseTemp must be 0..${kTempBandRankByIndex.length - 1}',
-        );
+        errors.add('$season: baseTemp must be 0..${kTempBandRankByIndex.length - 1}');
       } else {
         final rank = kTempBandRankByIndex[t];
         if (rank < bandRange.$1 || rank > bandRange.$2) {
-          errors.add(
-            '$season: base temperature is outside this climate\'s band range',
-          );
+          errors.add('$season: base temperature is outside this climate\'s band range');
         }
         final reachLo = (rank - 1).clamp(bandRange.$1, bandRange.$2);
         final reachHi = (rank + 1).clamp(bandRange.$1, bandRange.$2);
-        final extremeReachable =
-            reachLo < kClassicBandRange.$1 || reachHi > kClassicBandRange.$2;
+        final extremeReachable = reachLo < kClassicBandRange.$1 || reachHi > kClassicBandRange.$2;
         if (extremeReachable && !displayAnchorsC.containsKey(season)) {
           errors.add(
             '$season: extreme temperatures are reachable — set a display °C '
@@ -286,22 +208,16 @@ class Biome {
       }
     }
     errors.addAll(validateSeasonStarts(seasonStarts));
-    if (bandRange.$1 < kFullBandRange.$1 ||
-        bandRange.$2 > kFullBandRange.$2 ||
-        bandRange.$1 > bandRange.$2) {
+    if (bandRange.$1 < kFullBandRange.$1 || bandRange.$2 > kFullBandRange.$2 || bandRange.$1 > bandRange.$2) {
       errors.add('bandRange must be within (-1..6), low ≤ high');
     }
     return errors;
   }
 
-  // ── Built-ins ────────────────────────────────────────────────────────
-
-  /// Today's engine tables, renamed. NULL biome ⇒ this.
   static const temperate = Biome(
     id: 'temperate',
     displayName: 'Temperate',
-    description:
-        'Four familiar seasons with mixed rain, sun, and the odd storm.',
+    description: 'Four familiar seasons with mixed rain, sun, and the odd storm.',
     feel:
         'Like most of Europe or the US Midwest — jacket weather in spring/fall, '
         'real winter cold, summer heat that can break into thunder.',
@@ -404,8 +320,7 @@ class Biome {
   static const highland = Biome(
     id: 'highland',
     displayName: 'Highland',
-    description:
-        'Colder than the lowlands — snow lingers, fog and quick shifts.',
+    description: 'Colder than the lowlands — snow lingers, fog and quick shifts.',
     feel:
         'Thin air and sharp weather changes. Spring can still snow. Characters '
         'dress warmer; valleys and peaks feel different.',
@@ -419,15 +334,7 @@ class Biome {
     diurnalAmplitude: 1.5,
   );
 
-  static const List<Biome> builtIns = [
-    temperate,
-    rainforest,
-    desert,
-    continental,
-    tropical,
-    mediterranean,
-    highland,
-  ];
+  static const List<Biome> builtIns = [temperate, rainforest, desert, continental, tropical, mediterranean, highland];
 
   static final Map<String, Biome> _byId = {for (final b in builtIns) b.id: b};
 
@@ -444,11 +351,10 @@ class Biome {
       if (decoded is Map) {
         return Biome.fromJson(Map<String, dynamic>.from(decoded));
       }
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
     return null;
   }
 
-  /// Resolve a world/chat biome: custom JSON, then built-in id, else temperate.
   static Biome resolve({String? biomeId, String? biomeJson}) {
     final custom = tryParse(biomeJson);
     if (custom != null) return custom;

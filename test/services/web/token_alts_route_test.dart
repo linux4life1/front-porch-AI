@@ -69,11 +69,7 @@ void main() {
   });
   tearDown(() => h.dispose());
 
-  Future<(int, Object?)> call(
-    String method,
-    String path, [
-    Object? body,
-  ]) async {
+  Future<(int, Object?)> call(String method, String path, [Object? body]) async {
     final res = await router.call(
       shelf.Request(
         method,
@@ -100,22 +96,13 @@ void main() {
     expect(place['leadIn'], 'She sat on the');
     expect((place['alts'] as List).single, {'token': ' steps', 'p': 0.3});
 
-    final refused = await call('POST', '/api/chat/token-alts/pick', {
-      'index': i,
-      'place': 0,
-      'word': ' gazebo',
-    });
+    final refused = await call('POST', '/api/chat/token-alts/pick', {'index': i, 'place': 0, 'word': ' gazebo'});
     expect(refused.$1, 409, reason: 'a word that was not offered');
 
-    final picked = await call('POST', '/api/chat/token-alts/pick', {
-      'index': i,
-      'place': 0,
-      'word': ' steps',
-    });
+    final picked = await call('POST', '/api/chat/token-alts/pick', {'index': i, 'place': 0, 'word': ' steps'});
     expect(picked.$1, 200);
     await h.settleTurn();
-    bool landed() =>
-        h.chat.messages.length > i && h.chat.messages[i].swipes.length > 1;
+    bool landed() => h.chat.messages.length > i && h.chat.messages[i].swipes.length > 1;
     for (var n = 0; n < 2000 && !landed(); n++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }

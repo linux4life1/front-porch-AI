@@ -32,20 +32,13 @@ void main() {
       'localhost',
       0,
     );
-    final relays = WebLiveRelays(storage, WebHostServices())
-      ..attachSettings(hub);
-    final client = WebSocketChannel.connect(
-      Uri.parse('ws://localhost:${server.port}/api/ws'),
-    );
+    final relays = WebLiveRelays(storage, WebHostServices())..attachSettings(hub);
+    final client = WebSocketChannel.connect(Uri.parse('ws://localhost:${server.port}/api/ws'));
     await client.ready;
     final events = <Map<String, dynamic>>[];
-    client.stream.listen(
-      (msg) => events.add(jsonDecode(msg as String) as Map<String, dynamic>),
-    );
+    client.stream.listen((msg) => events.add(jsonDecode(msg as String) as Map<String, dynamic>));
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
-    // A desktop pick: the write notifies storage, the relay debounces, then
-    // the event must carry the new pick and the catalogs.
     await storage.appearance.setTheme(AppThemeId.harbor);
     await Future<void>.delayed(const Duration(milliseconds: 300));
 

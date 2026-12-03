@@ -13,8 +13,6 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart' hide World;
 import 'package:front_porch_ai/models/world.dart' as model;
 
-/// A stored row as the model. A corrupt lorebook blob reads as an empty
-/// book rather than failing the whole library load.
 model.World worldFromRow(World row) {
   Lorebook lorebook;
   if (row.lorebook != null) {
@@ -45,14 +43,12 @@ model.World worldFromRow(World row) {
   );
 }
 
-/// Defensive JSON-map decode for the place_traits column (null/garbage →
-/// null → all-default traits).
 Map<String, dynamic>? _tryDecodeMap(String? raw) {
   if (raw == null || raw.trim().isEmpty) return null;
   try {
     final decoded = jsonDecode(raw);
     if (decoded is Map) return Map<String, dynamic>.from(decoded);
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
   return null;
 }
 
@@ -72,8 +68,6 @@ WorldsCompanion worldToCompanion(model.World world) {
     injectDescription: Value(world.injectDescription),
     climateEnabled: Value(world.climateEnabled),
     parentWorldId: Value(world.parentWorldId),
-    placeTraits: Value(
-      world.placeTraits.isEmpty ? null : jsonEncode(world.placeTraits),
-    ),
+    placeTraits: Value(world.placeTraits.isEmpty ? null : jsonEncode(world.placeTraits)),
   );
 }

@@ -16,21 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Likes & Dislikes — the SCORING half, and its parity contract.
-//
-// CLAUDE.md's one-shot rule is strict: `_evaluateOneShotCall` must produce 1:1
-// equivalent Bond/Trust/Emotion/Arousal output to the multi-call path, because
-// one-shot exists purely to save tokens and must never change observable
-// behaviour. A preferences block that reached the relationship prompt but not
-// the fused one-shot prompt would break exactly that, and it would break it
-// QUIETLY — the same user, the same card, the same message, scored differently
-// depending on a token-optimisation toggle they set weeks ago.
-//
-// The mitigation is structural: all three prompts compose the SAME
-// _subjectivityFrame, so the block cannot be added to one and forgotten in
-// another. These tests pin that structure, following the precedent
-// ambition_steering_test set with its byte-identical steering-text check.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/preference_phrases.dart';
 import 'package:front_porch_ai/services/chat/realism_prompt_builder.dart';
@@ -48,8 +33,6 @@ String block({
   intimateNotInto: notInto,
 );
 
-/// The three judge prompts that carry the subjectivity frame, built with
-/// identical inputs so only the preferences block can differ between them.
 ({String relationship, String emotional, String oneShot}) prompts(String prefs) {
   const common = (
     charName: 'Alice',
@@ -93,25 +76,14 @@ String block({
 void main() {
   group('the block itself', () {
     test('names both everyday sides and tells the judge to weigh them', () {
-      final txt = block(
-        likes: ['being read to', 'thunderstorms'],
-        dislikes: ['being interrupted'],
-      );
+      final txt = block(likes: ['being read to', 'thunderstorms'], dislikes: ['being interrupted']);
       expect(txt, contains('drawn to being read to, thunderstorms'));
       expect(txt, contains('put off by being interrupted'));
       expect(txt, contains('lands harder'));
-      // The judge must not extrapolate a personality it was not given.
       expect(txt, contains('Do not invent preferences beyond these'));
     });
 
     test('it asks the judge to name the preference in the reason', () {
-      // This is the RECEIPT. bond_reason / trust_reason already existed, were
-      // already stamped into message metadata and already rendered as chip
-      // tooltips — the missing half was telling the judge that a preference is
-      // worth naming when it is what actually moved the score. Without it a
-      // user sees "+4 bond" and no reason to believe it; with it they see the
-      // number and why. Pinned because it is one sentence somebody tidying the
-      // prompt would drop without noticing anything break.
       final txt = block(likes: ['being read to']);
       expect(txt, contains('SAY SO'));
       expect(txt, contains("that score's reason"));
@@ -124,8 +96,6 @@ void main() {
     });
 
     test('a character with no preferences costs nothing at all', () {
-      // The same contract the ambition roster keeps: absent means the block is
-      // not in the prompt, not that an empty header is.
       expect(block(), isEmpty);
       expect(block(likes: const ['', '   ']), isEmpty);
     });
@@ -134,14 +104,8 @@ void main() {
       final many = [for (var i = 0; i < 12; i++) 'thing$i'];
       final txt = block(likes: many);
       expect(txt, contains('thing0'));
-      expect(
-        txt,
-        contains('thing${kMaxPreferencePhrases - 1}'),
-      );
-      expect(
-        txt,
-        isNot(contains('thing$kMaxPreferencePhrases')),
-      );
+      expect(txt, contains('thing${kMaxPreferencePhrases - 1}'));
+      expect(txt, isNot(contains('thing$kMaxPreferencePhrases')));
     });
   });
 
@@ -164,10 +128,6 @@ void main() {
     });
 
     test('the block sits inside the shared subjectivity frame in each', () {
-      // Position matters as much as presence: the frame ends by telling the
-      // judge that what reaches someone is what THEY value, and the block is
-      // the answer to that sentence. Split apart, it reads as an unrelated
-      // instruction.
       final p = prompts(prefs);
       for (final text in [p.relationship, p.emotional, p.oneShot]) {
         final anchor = text.indexOf('What genuinely reaches someone');
@@ -181,10 +141,6 @@ void main() {
 
   group('regen determinism', () {
     test('the same card produces the same block every time', () {
-      // Evals run at temperature 0.1 and a regen MUST reproduce the same
-      // deltas (CLAUDE.md: two regens disagreeing is a rewind bug). A block
-      // that shuffled, sampled, or timestamped would make the prompt differ
-      // between a turn and its own regen.
       final a = block(likes: ['a', 'b', 'c'], dislikes: ['d']);
       final b = block(likes: ['a', 'b', 'c'], dislikes: ['d']);
       expect(a, b);

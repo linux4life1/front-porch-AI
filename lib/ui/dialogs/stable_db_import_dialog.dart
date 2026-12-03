@@ -25,9 +25,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/app_version.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Glassmorphic modal overlay shown on first nightly launch when a stable DB
-/// is detected. Gives the user a choice to import their stable data into
-/// the nightly installation before any silent copy occurs.
 class StableDbImportDialog extends StatelessWidget {
   const StableDbImportDialog({super.key});
 
@@ -41,12 +38,8 @@ class StableDbImportDialog extends StatelessWidget {
     final betaRoot = p.join(docsDir.path, 'FrontPorchAI-Beta');
     final stableRoot = p.join(docsDir.path, 'FrontPorchAI');
 
-    final betaDb = File(
-      p.join(betaRoot, 'KoboldManager', 'front_porch_beta.db'),
-    );
-    final stableDb = File(
-      p.join(stableRoot, 'KoboldManager', 'front_porch.db'),
-    );
+    final betaDb = File(p.join(betaRoot, 'KoboldManager', 'front_porch_beta.db'));
+    final stableDb = File(p.join(stableRoot, 'KoboldManager', 'front_porch.db'));
 
     return stableDb.existsSync() && !betaDb.existsSync();
   }
@@ -60,11 +53,7 @@ class StableDbImportDialog extends StatelessWidget {
   }
 
   static Future<void> show(BuildContext context) {
-    return showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const StableDbImportDialog(),
-    );
+    return showDialog(context: context, barrierDismissible: false, builder: (_) => const StableDbImportDialog());
   }
 
   @override
@@ -93,24 +82,16 @@ class StableDbImportDialog extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Icon
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.porchAmberOf(
-                    context,
-                  ).withValues(alpha: 0.15),
+                  color: AppColors.porchAmberOf(context).withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.cloud_upload_outlined,
-                  size: 40,
-                  color: AppColors.porchAmberOf(context),
-                ),
+                child: Icon(Icons.cloud_upload_outlined, size: 40, color: AppColors.porchAmberOf(context)),
               ),
               const SizedBox(height: 20),
 
-              // Title
               Text(
                 'Welcome to Front Porch AI — Nightly',
                 textAlign: TextAlign.center,
@@ -123,21 +104,15 @@ class StableDbImportDialog extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Body
               Text(
                 'Would you like to import your stable database into this nightly '
                 'app to try the new features with your existing characters '
                 'and chats?',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.slateMutedOf(context),
-                  fontSize: 15,
-                  height: 1.55,
-                ),
+                style: TextStyle(color: AppColors.slateMutedOf(context), fontSize: 15, height: 1.55),
               ),
               const SizedBox(height: 16),
 
-              // Note box
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
@@ -160,30 +135,18 @@ class StableDbImportDialog extends StatelessWidget {
               ),
               const SizedBox(height: 28),
 
-              // Buttons
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   OutlinedButton(
                     onPressed: () => _handleSkip(context),
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(
-                        color: InkColors.fieldEdgeOf(context),
-                        width: 1,
-                      ),
+                      side: BorderSide(color: InkColors.fieldEdgeOf(context), width: 1),
                       foregroundColor: InkColors.mutedTextOf(context, 0.7),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text(
-                      'Skip for now',
-                      style: TextStyle(fontSize: 14),
-                    ),
+                    child: const Text('Skip for now', style: TextStyle(fontSize: 14)),
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton(
@@ -191,22 +154,11 @@ class StableDbImportDialog extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.porchAmberOf(context),
                       foregroundColor: AppColors.onAccentOf(context),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 12,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text(
-                      'Import Stable DB',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
+                    child: const Text('Import Stable DB', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                   ),
                 ],
               ),
@@ -220,8 +172,6 @@ class StableDbImportDialog extends StatelessWidget {
   static Future<void> _handleImport(BuildContext context) async {
     await _markShown();
     if (context.mounted) Navigator.of(context).pop();
-    // The copy will happen when AppDatabase.instance() runs next
-    // (the skip flag was not set, so the silent copy proceeds).
   }
 
   static Future<void> _handleSkip(BuildContext context) async {

@@ -37,12 +37,10 @@ void main() {
   });
 
   test('tryParseSillyTavernJsonl rebuilds messages list', () {
-    final raw = encodeSillyTavernJsonl(
-      [
-        ChatMessage(text: 'a', sender: 'User', isUser: true),
-        ChatMessage(text: 'b', sender: 'Misty', isUser: false),
-      ],
-    );
+    final raw = encodeSillyTavernJsonl([
+      ChatMessage(text: 'a', sender: 'User', isUser: true),
+      ChatMessage(text: 'b', sender: 'Misty', isUser: false),
+    ]);
     final root = tryParseSillyTavernJsonl(raw);
     expect(root, isNotNull);
     expect(detectFpchatPayload(root!), FpchatPayloadKind.sillyTavernIsh);
@@ -54,12 +52,10 @@ void main() {
   });
 
   test('decodeFpchatBytes accepts JSONL bytes as transcript', () {
-    final raw = encodeSillyTavernJsonl(
-      [
-        ChatMessage(text: 'x', sender: 'User', isUser: true),
-        ChatMessage(text: 'y', sender: 'Nia', isUser: false),
-      ],
-    );
+    final raw = encodeSillyTavernJsonl([
+      ChatMessage(text: 'x', sender: 'User', isUser: true),
+      ChatMessage(text: 'y', sender: 'Nia', isUser: false),
+    ]);
     final decoded = decodeFpchatBytes(Uint8List.fromList(utf8.encode(raw)));
     expect(decoded.chatJson['messages'], hasLength(2));
     expect(detectFpchatPayload(decoded.chatJson), FpchatPayloadKind.sillyTavernIsh);
@@ -81,10 +77,7 @@ void main() {
       text: '<think>secret plan</think>Hello visible',
       sender: 'Misty',
       isUser: false,
-      swipes: const [
-        '<think>plan A</think>Hello A',
-        '<think>plan B</think>Hello B',
-      ],
+      swipes: const ['<think>plan A</think>Hello A', '<think>plan B</think>Hello B'],
       swipeIndex: 1,
       swipeDurations: const [0, 0],
     );
@@ -137,9 +130,6 @@ void main() {
     final fpai = Map<String, dynamic>.from(root['fpai']! as Map);
     final g = Map<String, dynamic>.from(fpai['growth'] as Map);
     expect(g['rings'], hasLength(1));
-    expect(
-      (fpai['objectives'] as List).first as Map,
-      containsPair('objective', contains('spare key')),
-    );
+    expect((fpai['objectives'] as List).first as Map, containsPair('objective', contains('spare key')));
   });
 }

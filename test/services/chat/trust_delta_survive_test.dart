@@ -20,33 +20,23 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_trust_clk_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_trust_clk_').path;
+    }
+    return null;
+  });
 }
 
-const _needs = {
-  'hunger': 80,
-  'bladder': 80,
-  'energy': 80,
-  'social': 80,
-  'fun': 80,
-  'hygiene': 80,
-  'comfort': 80,
-};
+const _needs = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
 
 const _defaultTrust = 12;
 const _trustDelta = 5;
 const _expectedTrust = _defaultTrust + _trustDelta;
 
 class _ScriptedLlm extends LLMService {
-  /// Greeting / opening relationship evals stay at 0. Arm only for the
-  /// user send (and regen after rehydrate) so the first call is not
-  /// assumed to be a greeting that never ran.
   bool armed = false;
   int nextMinutes = 30;
 
@@ -102,11 +92,7 @@ void main() {
   late _ScriptedLlm llm;
 
   Future<void> drain() async {
-    for (
-      var i = 0;
-      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -126,16 +112,10 @@ void main() {
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo!)
+      ..testLlmServiceOverride = llm;
     await storage!.initialized;
     final nia = CharacterCard(
       name: 'Nia',
@@ -164,16 +144,10 @@ void main() {
   Future<ChatService> rehydrate(String sessionId) async {
     chat?.dispose();
     llm = _ScriptedLlm()..armed = true;
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo!)
+      ..testLlmServiceOverride = llm;
     final card = repo!.characters.firstWhere((c) => c.name == 'Nia');
     await chat!.setActiveCharacter(card);
     await chat!.loadSession(sessionId);
@@ -187,123 +161,105 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  test(
-    'trust delta survives clock stamp, reload, regen, and swipe back',
-    () async {
-      await boot();
-      expect(
-        chat!.relationshipService.trustLevel,
-        _defaultTrust,
-        reason: 'card default is 12 before the user send',
-      );
-      expect(chat!.realismEnabled, isTrue);
-      final beforeClock = chat!.timeService.clock;
+  test('trust delta survives clock stamp, reload, regen, and swipe back', () async {
+    await boot();
+    expect(chat!.relationshipService.trustLevel, _defaultTrust, reason: 'card default is 12 before the user send');
+    expect(chat!.realismEnabled, isTrue);
+    final beforeClock = chat!.timeService.clock;
 
-      llm.armed = true;
-      await chat!.sendMessage('I kept my word.');
-      await drain();
+    llm.armed = true;
+    await chat!.sendMessage('I kept my word.');
+    await drain();
 
-      expect(
-        chat!.relationshipService.trustLevel,
-        _expectedTrust,
-        reason: 'trust_delta $_trustDelta must move trust off 12',
-      );
-      expect(
-        chat!.timeService.clock,
-        beforeClock.add(const Duration(minutes: 30)),
-        reason: 'clock stamp must not rewind or wipe trust',
-      );
-      expect(
-        chat!.relationshipService.trustLevel,
-        _expectedTrust,
-        reason: '(a) trust after the clock stamp is still $_expectedTrust',
-      );
+    expect(
+      chat!.relationshipService.trustLevel,
+      _expectedTrust,
+      reason: 'trust_delta $_trustDelta must move trust off 12',
+    );
+    expect(
+      chat!.timeService.clock,
+      beforeClock.add(const Duration(minutes: 30)),
+      reason: 'clock stamp must not rewind or wipe trust',
+    );
+    expect(
+      chat!.relationshipService.trustLevel,
+      _expectedTrust,
+      reason: '(a) trust after the clock stamp is still $_expectedTrust',
+    );
 
-      await chat!.flushPendingSaves();
-      final sid = chat!.currentSessionId!;
-      await rehydrate(sid);
-      expect(
-        chat!.relationshipService.trustLevel,
-        _expectedTrust,
-        reason: '(b) dispose + rehydrate must keep $_expectedTrust, not 12',
-      );
+    await chat!.flushPendingSaves();
+    final sid = chat!.currentSessionId!;
+    await rehydrate(sid);
+    expect(
+      chat!.relationshipService.trustLevel,
+      _expectedTrust,
+      reason: '(b) dispose + rehydrate must keep $_expectedTrust, not 12',
+    );
 
-      await chat!.regenerateLastMessage();
-      await drain();
-      expect(
-        chat!.relationshipService.trustLevel,
-        _expectedTrust,
-        reason: '(c) regen of that reply must restore then re-apply to 17',
-      );
+    await chat!.regenerateLastMessage();
+    await drain();
+    expect(
+      chat!.relationshipService.trustLevel,
+      _expectedTrust,
+      reason: '(c) regen of that reply must restore then re-apply to 17',
+    );
 
-      final idx = lastBotIndex();
-      expect(lastBot().swipes.length, greaterThanOrEqualTo(2));
-      await chat!.selectSwipe(idx, 0);
-      expect(
-        chat!.relationshipService.trustLevel,
-        _expectedTrust,
-        reason: '(d) swipe back to slot A keeps $_expectedTrust, not 12',
-      );
-    },
-  );
+    final idx = lastBotIndex();
+    expect(lastBot().swipes.length, greaterThanOrEqualTo(2));
+    await chat!.selectSwipe(idx, 0);
+    expect(
+      chat!.relationshipService.trustLevel,
+      _expectedTrust,
+      reason: '(d) swipe back to slot A keeps $_expectedTrust, not 12',
+    );
+  });
 
-  test(
-    'trust delta after greeting opening seed survives stamp (real boot)',
-    () async {
-      await boot();
-      final personas = UserPersonaService(db!);
-      final card = CharacterCard(
-        name: 'NiaOpen',
-        firstMessage: '',
-        alternateGreetings: const ['Evening.'],
-        imagePath: '/tmp/nia-trust-open.png',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: true,
-          passageOfTimeEnabled: true,
-          trustLevel: _defaultTrust,
-          needsBaselineHunger: 80,
-          needsBaselineBladder: 80,
-          needsBaselineEnergy: 80,
-          needsBaselineSocial: 80,
-          needsBaselineFun: 80,
-          needsBaselineHygiene: 80,
-          needsBaselineComfort: 80,
-          // Authored `{}` skips Read-the-Room so startFreshChatWith
-          // hits _applyGreetingOpeningSeed's else at ~197
-          // (_runOpeningRelationshipBaseline / _evaluateRelationshipCall).
-          greetingSeeds: const [GreetingRealismSeed()],
-        ),
-      );
-      await repo!.addCharacter(card);
-      await chat!.startFreshChatWith(
-        character: card,
-        personaId: personas.persona.id,
-      );
-      await drain();
-      // Opening seed schedules an unawaited relationship eval. Let it
-      // finish while still unarmed so the user send is the only +5.
-      for (var i = 0; i < 40; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 25));
-      }
-      expect(chat!.realismEnabled, isTrue);
-      expect(chat!.timeService.passageOfTimeEnabled, isTrue);
-      expect(
-        chat!.relationshipService.trustLevel,
-        _defaultTrust,
-        reason: 'opening seed + unarmed greeting eval must leave card 12',
-      );
+  test('trust delta after greeting opening seed survives stamp (real boot)', () async {
+    await boot();
+    final personas = UserPersonaService(db!);
+    final card = CharacterCard(
+      name: 'NiaOpen',
+      firstMessage: '',
+      alternateGreetings: const ['Evening.'],
+      imagePath: '/tmp/nia-trust-open.png',
+      frontPorchExtensions: FrontPorchExtensions(
+        realismEnabled: true,
+        needsSimEnabled: true,
+        passageOfTimeEnabled: true,
+        trustLevel: _defaultTrust,
+        needsBaselineHunger: 80,
+        needsBaselineBladder: 80,
+        needsBaselineEnergy: 80,
+        needsBaselineSocial: 80,
+        needsBaselineFun: 80,
+        needsBaselineHygiene: 80,
+        needsBaselineComfort: 80,
+        greetingSeeds: const [GreetingRealismSeed()],
+      ),
+    );
+    await repo!.addCharacter(card);
+    await chat!.startFreshChatWith(character: card, personaId: personas.persona.id);
+    await drain();
+    for (var i = 0; i < 40; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    expect(chat!.realismEnabled, isTrue);
+    expect(chat!.timeService.passageOfTimeEnabled, isTrue);
+    expect(
+      chat!.relationshipService.trustLevel,
+      _defaultTrust,
+      reason: 'opening seed + unarmed greeting eval must leave card 12',
+    );
 
-      llm.armed = true;
-      await chat!.sendMessage('I kept my word.');
-      await drain();
-      expect(
-        chat!.relationshipService.trustLevel,
-        _expectedTrust,
-        reason:
-            'user send after _applyGreetingOpeningSeed / '
-            '_evaluateRelationshipCall must land trust at 17, not 12',
-      );
-    },
-  );
+    llm.armed = true;
+    await chat!.sendMessage('I kept my word.');
+    await drain();
+    expect(
+      chat!.relationshipService.trustLevel,
+      _expectedTrust,
+      reason:
+          'user send after _applyGreetingOpeningSeed / '
+          '_evaluateRelationshipCall must land trust at 17, not 12',
+    );
+  });
 }

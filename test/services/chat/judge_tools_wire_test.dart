@@ -25,9 +25,7 @@ void main() {
 
   group('kJudgeEvalTools', () {
     test('is relationship + emotional + narrative, in that order', () {
-      final names = kJudgeEvalTools
-          .map((t) => (t['function'] as Map)['name'] as String)
-          .toList();
+      final names = kJudgeEvalTools.map((t) => (t['function'] as Map)['name'] as String).toList();
       expect(names, [kRelationshipTool, kEmotionalTool, kNarrativeTool]);
     });
 
@@ -37,11 +35,7 @@ void main() {
         final fields = realismToolFieldsByTool[tool]!;
         expect(fields, contains('emotion_cause'), reason: tool);
         expect(fields, contains('emotion_change'), reason: tool);
-        expect((fields['emotion_change']!['enum'] as List), [
-          'held',
-          'stoked',
-          'moved',
-        ]);
+        expect((fields['emotion_change']!['enum'] as List), ['held', 'stoked', 'moved']);
       }
       List<String> requiredOf(List<Map<String, dynamic>> tools) {
         final fn = tools.single['function'] as Map;
@@ -49,9 +43,6 @@ void main() {
         return (params['required'] as List).cast<String>();
       }
 
-      // A tool-calling model fills what the schema demands and skips what
-      // it does not (the is_climax lesson): optional, the answer would be
-      // missing on every tools-capable backend and read as "held" by family.
       expect(requiredOf(kEmotionalEvalTools), contains('emotion_change'));
       expect(requiredOf(kOneShotEvalTools), contains('emotion_change'));
       expect(requiredOf(kEmotionalEvalTools), isNot(contains('emotion_cause')));
@@ -59,56 +50,41 @@ void main() {
   });
 
   group('judge call sites', () {
-    test(
-      'all three judges send kJudgeEvalTools + their own toolChoice',
-      () async {
-        final specs = <ToolEvalSpec>[];
-        final svc = _judges((spec) async {
-          specs.add(spec);
-          return LlmToolResponse(
-            calls: [
-              LlmToolCall(
-                name: spec.toolChoice ?? '',
-                arguments: {
-                  'relationship_delta': 0,
-                  'trust_delta': 0,
-                  'emotion': 'neutral',
-                  'emotion_intensity': 'mild',
-                },
-              ),
-            ],
-            text: '',
-          );
-        });
-        await svc.evaluateRelationshipCall();
-        await svc.evaluateEmotionalStateCall();
-        await svc.evaluateNarrativeCall();
-        expect(specs, hasLength(3));
-        for (final spec in specs) {
-          expect(jsonEncode(spec.tools), jsonEncode(kJudgeEvalTools));
-        }
-        expect(specs.map((s) => s.toolChoice).toList(), [
-          kRelationshipTool,
-          kEmotionalTool,
-          kNarrativeTool,
-        ]);
-        expect(
-          specs.map((s) => s.toolChoice).toSet(),
-          hasLength(3),
-          reason:
-              'EvalTraffic labels come from spec.toolChoice — never '
-              'three times report_relationship',
+    test('all three judges send kJudgeEvalTools + their own toolChoice', () async {
+      final specs = <ToolEvalSpec>[];
+      final svc = _judges((spec) async {
+        specs.add(spec);
+        return LlmToolResponse(
+          calls: [
+            LlmToolCall(
+              name: spec.toolChoice ?? '',
+              arguments: {'relationship_delta': 0, 'trust_delta': 0, 'emotion': 'neutral', 'emotion_intensity': 'mild'},
+            ),
+          ],
+          text: '',
         );
+      });
+      await svc.evaluateRelationshipCall();
+      await svc.evaluateEmotionalStateCall();
+      await svc.evaluateNarrativeCall();
+      expect(specs, hasLength(3));
+      for (final spec in specs) {
+        expect(jsonEncode(spec.tools), jsonEncode(kJudgeEvalTools));
+      }
+      expect(specs.map((s) => s.toolChoice).toList(), [kRelationshipTool, kEmotionalTool, kNarrativeTool]);
+      expect(
+        specs.map((s) => s.toolChoice).toSet(),
+        hasLength(3),
+        reason:
+            'EvalTraffic labels come from spec.toolChoice — never '
+            'three times report_relationship',
+      );
 
-        await svc.evaluateOneShotCall();
-        expect(specs, hasLength(4));
-        expect(
-          jsonEncode(specs.last.tools),
-          isNot(jsonEncode(kJudgeEvalTools)),
-        );
-        expect(specs.last.toolChoice, kOneShotTool);
-      },
-    );
+      await svc.evaluateOneShotCall();
+      expect(specs, hasLength(4));
+      expect(jsonEncode(specs.last.tools), isNot(jsonEncode(kJudgeEvalTools)));
+      expect(specs.last.toolChoice, kOneShotTool);
+    });
   });
 
   group('HTTP payload', () {
@@ -120,10 +96,7 @@ void main() {
       ToolChoiceStyleProbe.instance.resetForTest();
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((req) async {
-        requests.add(
-          jsonDecode(await utf8.decoder.bind(req).join())
-              as Map<String, dynamic>,
-        );
+        requests.add(jsonDecode(await utf8.decoder.bind(req).join()) as Map<String, dynamic>);
         req.response.statusCode = 200;
         req.response.headers.contentType = ContentType.json;
         req.response.write(
@@ -133,10 +106,7 @@ void main() {
                 'message': {
                   'tool_calls': [
                     {
-                      'function': {
-                        'name': 'report_relationship',
-                        'arguments': '{}',
-                      },
+                      'function': {'name': 'report_relationship', 'arguments': '{}'},
                     },
                   ],
                 },
@@ -182,34 +152,22 @@ void main() {
       expect(requests.any((r) => r['tool_choice'] == 'auto'), isFalse);
     });
 
-    test(
-      'OpenRouter generateWithTools: identical tools, named choice',
-      () async {
-        final svc = OpenRouterService(
-          apiUrl: 'http://127.0.0.1:${server.port}/v1',
-          modelName: 'test-model',
+    test('OpenRouter generateWithTools: identical tools, named choice', () async {
+      final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'test-model');
+      for (final name in [kRelationshipTool, kEmotionalTool, kNarrativeTool]) {
+        await svc.generateWithTools(
+          GenerationParams(prompt: 'judge', maxLength: 512, toolChoice: name),
+          kJudgeEvalTools,
         );
-        for (final name in [
-          kRelationshipTool,
-          kEmotionalTool,
-          kNarrativeTool,
-        ]) {
-          await svc.generateWithTools(
-            GenerationParams(prompt: 'judge', maxLength: 512, toolChoice: name),
-            kJudgeEvalTools,
-          );
-        }
-        expect(requests, hasLength(3));
-        expect(
-          requests.map((r) => jsonEncode(r['tools'])).toSet(),
-          hasLength(1),
-        );
-        expect(
-          requests.map((r) => (r['tool_choice'] as Map)['function']['name']),
-          [kRelationshipTool, kEmotionalTool, kNarrativeTool],
-        );
-      },
-    );
+      }
+      expect(requests, hasLength(3));
+      expect(requests.map((r) => jsonEncode(r['tools'])).toSet(), hasLength(1));
+      expect(requests.map((r) => (r['tool_choice'] as Map)['function']['name']), [
+        kRelationshipTool,
+        kEmotionalTool,
+        kNarrativeTool,
+      ]);
+    });
   });
 }
 

@@ -40,9 +40,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('settings mount does not hit GitHub when auto-check is off', (
-    tester,
-  ) async {
+  testWidgets('settings mount does not hit GitHub when auto-check is off', (tester) async {
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     await pumpMount(tester, const OpenCodeManagedSection());
     expect(lookups, 0);
@@ -50,9 +48,7 @@ void main() {
     expect(mgr.versionError, isNull);
   });
 
-  testWidgets('waifu status mount does not hit GitHub when auto-check is off', (
-    tester,
-  ) async {
+  testWidgets('waifu status mount does not hit GitHub when auto-check is off', (tester) async {
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     await pumpMount(tester, const WaifuOpenCodeStatus());
     expect(lookups, 0);
@@ -60,45 +56,34 @@ void main() {
     expect(mgr.versionError, isNull);
   });
 
-  testWidgets('settings mount still checks GitHub when auto-check is on', (
-    tester,
-  ) async {
+  testWidgets('settings mount still checks GitHub when auto-check is on', (tester) async {
     SharedPreferences.setMockInitialValues({'update_auto_check': true});
     await pumpMount(tester, const OpenCodeManagedSection());
     expect(lookups, 1);
     expect(mgr.remoteVersion, '9.9.9');
   });
 
-  test(
-    'manual checkRemoteVersion still hits GitHub when auto-check is off',
-    () async {
-      SharedPreferences.setMockInitialValues({'update_auto_check': false});
-      await mgr.checkRemoteVersion();
-      expect(lookups, 1);
-      expect(mgr.remoteVersion, '9.9.9');
-    },
-  );
+  test('manual checkRemoteVersion still hits GitHub when auto-check is off', () async {
+    SharedPreferences.setMockInitialValues({'update_auto_check': false});
+    await mgr.checkRemoteVersion();
+    expect(lookups, 1);
+    expect(mgr.remoteVersion, '9.9.9');
+  });
 
-  test(
-    'maybeAutoCheckRemoteVersion skips GitHub when auto-check is off',
-    () async {
-      SharedPreferences.setMockInitialValues({'update_auto_check': false});
-      await mgr.maybeAutoCheckRemoteVersion();
-      expect(lookups, 0);
-      expect(mgr.remoteVersion, isNull);
-    },
-  );
+  test('maybeAutoCheckRemoteVersion skips GitHub when auto-check is off', () async {
+    SharedPreferences.setMockInitialValues({'update_auto_check': false});
+    await mgr.maybeAutoCheckRemoteVersion();
+    expect(lookups, 0);
+    expect(mgr.remoteVersion, isNull);
+  });
 
-  test(
-    'cached remote survives auto-check-off without another lookup',
-    () async {
-      SharedPreferences.setMockInitialValues({'update_auto_check': true});
-      await mgr.checkRemoteVersion();
-      expect(lookups, 1);
-      SharedPreferences.setMockInitialValues({'update_auto_check': false});
-      await mgr.maybeAutoCheckRemoteVersion();
-      expect(lookups, 1);
-      expect(mgr.remoteVersion, '9.9.9');
-    },
-  );
+  test('cached remote survives auto-check-off without another lookup', () async {
+    SharedPreferences.setMockInitialValues({'update_auto_check': true});
+    await mgr.checkRemoteVersion();
+    expect(lookups, 1);
+    SharedPreferences.setMockInitialValues({'update_auto_check': false});
+    await mgr.maybeAutoCheckRemoteVersion();
+    expect(lookups, 1);
+    expect(mgr.remoteVersion, '9.9.9');
+  });
 }

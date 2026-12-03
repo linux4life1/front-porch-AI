@@ -31,13 +31,6 @@ import 'package:front_porch_ai/ui/chat_components/stage/transcript_window.dart';
 import 'package:front_porch_ai/ui/chat_components/widgets/generating_image_bubble.dart';
 import 'package:front_porch_ai/ui/chat_components/widgets/message_jump.dart';
 
-/// Forward chat transcript (oldest at top, newest at bottom). Growing
-/// the live bubble does not move scroll offset by itself. When follow
-/// is on and the user is at the bottom, [followTranscriptWhileStreaming]
-/// pins to latest after each token. Hold / absorb / reverse stay ripped.
-///
-/// Item identity is the page-owned [bubbleKeyOf] when present.
-/// Chronological ValueKey is the Waifu fallback only.
 class ChatMessageList extends StatefulWidget {
   const ChatMessageList({
     super.key,
@@ -81,25 +74,16 @@ class ChatMessageList extends StatefulWidget {
   final bool? isGenerating;
   final bool Function(int index)? generatingAt;
 
-  /// General "Follow streaming replies". Default ON.
   final bool followStreamingReplies;
 
-  /// List-level generating flag. Not [isGenerating] — that opens Thought
-  /// on every row.
   final bool replyStreaming;
   final ChatThemeOverrides? themeOverrides;
 
-  /// Appearance → Mood on the character, from the page with the real
-  /// storage: the latest reply wears its mood at the full level.
   final MoodLook moodLook;
   final EdgeInsetsGeometry padding;
 
-  /// Shared with journal jump so a receipt can mount its row first.
-  /// Owned here when null (Waifu).
   final TranscriptWindow? window;
 
-  /// Scroll hit the first mounted row and older lines still live in
-  /// the database. No-op while a backfill is already running.
   final Future<void> Function()? onNeedOlderHistory;
 
   @override
@@ -125,9 +109,6 @@ class _ChatMessageListState extends State<ChatMessageList> {
   bool _revealQueued = false;
   int _openPins = 0;
 
-  /// Open-time stick-to-latest. True from open until the reader (or a
-  /// journal jump) moves the list. While true, a content-size change
-  /// (image decode, font load, late chips) re-pins to the bottom.
   bool _stickToLatest = false;
   bool _selfJump = false;
   bool _repinQueued = false;
@@ -221,9 +202,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
   void _noteGrowth() {
     final start = _start;
     final end = _end;
-    final visible = start == 0 && end == widget.messages.length
-        ? widget.messages
-        : widget.messages.sublist(start, end);
+    final visible = start == 0 && end == widget.messages.length ? widget.messages : widget.messages.sublist(start, end);
     final tip = transcriptTipKey(visible);
     final head = transcriptHeadKey(visible);
     final kind = classifyTranscriptGrowth(
@@ -247,15 +226,10 @@ class _ChatMessageListState extends State<ChatMessageList> {
       if (!mounted) return;
       final c = _controller;
       final pending = _pending;
-      final anchored =
-          pending == TranscriptGrowth.prepend && _anchors.rowLaidOut;
+      final anchored = pending == TranscriptGrowth.prepend && _anchors.rowLaidOut;
       _selfJump = true;
       try {
-        applyTranscriptGrowth(
-          c,
-          pending: anchored ? null : pending,
-          previousMax: _maxAtLastFrame,
-        );
+        applyTranscriptGrowth(c, pending: anchored ? null : pending, previousMax: _maxAtLastFrame);
       } finally {
         _selfJump = false;
       }
@@ -285,8 +259,6 @@ class _ChatMessageListState extends State<ChatMessageList> {
     });
   }
 
-  /// One jump lands on the laid-out estimate. A short tail is fully
-  /// known after a few more jumps; then the reader is at the latest line.
   void _settleOpenPin() {
     final c = _controller;
     if (!mounted) return;
@@ -316,7 +288,6 @@ class _ChatMessageListState extends State<ChatMessageList> {
     _maxAtLastFrame = max;
   }
 
-  /// The max-extent hold is a guess; land the reader's own row exactly.
   void _restoreAnchor() {
     final c = _controller;
     if (!mounted || c == null) return;
@@ -328,12 +299,8 @@ class _ChatMessageListState extends State<ChatMessageList> {
     WidgetsBinding.instance.scheduleFrame();
   }
 
-  /// Any touch in the transcript is the reader taking over: a tap that
-  /// opens a Thought, or a wheel inside its own scroll box, never moves
-  /// the list itself, so it would otherwise leave the open stick armed.
   void _readerTookOver(PointerEvent _) => _stickToLatest = false;
 
-  /// Content height changed with no scroll (image decoded, chips landed).
   void _onMetrics(ScrollMetricsNotification n) {
     if (n.depth != 0 || !_stickToLatest || _repinQueued) return;
     if (widget.replyStreaming && !widget.followStreamingReplies) {
@@ -356,23 +323,17 @@ class _ChatMessageListState extends State<ChatMessageList> {
     if (notification.depth == 0 &&
         !_selfJump &&
         (notification is ScrollUpdateNotification ||
-            (notification is UserScrollNotification &&
-                notification.direction != ScrollDirection.idle))) {
+            (notification is UserScrollNotification && notification.direction != ScrollDirection.idle))) {
       _stickToLatest = false;
       _anchors.cancel();
     }
     if (!_openSettled) return;
-    // A Thought box or code block scrolling near its own top is not the
-    // reader reaching the top of the chat.
     if (notification.depth != 0) return;
     if (notification.metrics.axis != Axis.vertical) return;
-    if (notification is! ScrollUpdateNotification &&
-        notification is! ScrollEndNotification) {
+    if (notification is! ScrollUpdateNotification && notification is! ScrollEndNotification) {
       return;
     }
     _nearTop = notification.metrics.pixels <= 64;
-    // One page per time the reader settles at the top. Revealing on
-    // every drag update would mount the whole archive in one fling.
     if (notification is! ScrollEndNotification) return;
     if (!_nearTop || _loadingOlder || _revealQueued) return;
     if (_window.start > 0) {
@@ -396,9 +357,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
   Widget build(BuildContext context) {
     final start = _start;
     final visibleCount = _end - start;
-    final scrollBehavior = ScrollConfiguration.of(
-      context,
-    ).copyWith(scrollbars: false);
+    final scrollBehavior = ScrollConfiguration.of(context).copyWith(scrollbars: false);
     return Listener(
       onPointerDown: _readerTookOver,
       onPointerSignal: _readerTookOver,
@@ -447,12 +406,8 @@ class _ChatMessageListState extends State<ChatMessageList> {
     );
   }
 
-  /// The latest reply, which wears its mood at the full level; -1 when the
-  /// level is lower. Searched from the end, so it is found in a step or two.
   int get _latestReply => widget.moodLook.bubblesOn
-      ? widget.messages.lastIndexWhere(
-          (m) => !m.isUser && m.characterId != '__director__',
-        )
+      ? widget.messages.lastIndexWhere((m) => !m.isUser && m.characterId != '__director__')
       : -1;
 
   Widget _row(ChatMessage msg, int index) {
@@ -465,9 +420,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
       children: [
         ?above,
         MessageBubble(
-          key: identityKey == null
-              ? ValueKey('bubble-$index-${msg.isUser}')
-              : null,
+          key: identityKey == null ? ValueKey('bubble-$index-${msg.isUser}') : null,
           message: msg,
           characterImage: senderImage,
           index: index,
@@ -488,11 +441,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
     return JumpFlash(
       key: identityKey ?? ValueKey('bubble-$index-${msg.isUser}'),
       flashed: identical(msg, widget.jumpFlash),
-      child: TranscriptAnchorRow(
-        anchors: _anchors,
-        message: msg,
-        child: bubble,
-      ),
+      child: TranscriptAnchorRow(anchors: _anchors, message: msg, child: bubble),
     );
   }
 }

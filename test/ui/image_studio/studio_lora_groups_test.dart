@@ -9,19 +9,13 @@ import 'package:front_porch_ai/services/image/studio_desk_logic.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_lora_sheet.dart';
 
 void main() {
-  testWidgets('local LoRAs are listed by base model with no search', (
-    tester,
-  ) async {
+  testWidgets('local LoRAs are listed by base model with no search', (tester) async {
     String? picked;
     await tester.pumpWidget(
       MaterialApp(
         home: StudioLoraSheet(
           slots: ImageGenLoraSlot.blank(),
-          files: const [
-            'z-image-turbo-realism.safetensors',
-            'qwen_image_lora.safetensors',
-            'pretty.safetensors',
-          ],
+          files: const ['z-image-turbo-realism.safetensors', 'qwen_image_lora.safetensors', 'pretty.safetensors'],
           primaryFile: 'qwen_image_bf16.safetensors',
           facts: const {
             'z-image-turbo-realism.safetensors': DeskLoraCheck(
@@ -50,9 +44,7 @@ void main() {
     expect(picked, 'qwen_image_lora.safetensors');
   });
 
-  testWidgets('a LoRA added since the desk last listed shows on refresh', (
-    tester,
-  ) async {
+  testWidgets('a LoRA added since the desk last listed shows on refresh', (tester) async {
     var reads = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -64,10 +56,7 @@ void main() {
           onRefresh: () async {
             reads++;
             return (
-              files: [
-                'old_style.safetensors',
-                if (reads > 1) 'new_style.safetensors',
-              ],
+              files: ['old_style.safetensors', if (reads > 1) 'new_style.safetensors'],
               facts: const <String, DeskLoraCheck>{},
             );
           },

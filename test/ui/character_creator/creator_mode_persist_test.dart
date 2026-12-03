@@ -13,8 +13,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 
-/// Save [mode] from one wizard instance, then read it back in a fresh one —
-/// the reopen the user actually performs.
 Future<CreatorMode> roundTrip(CreatorMode mode) async {
   final saver = CreatorState()..creatorMode = mode;
   await saver.saveState();
@@ -33,24 +31,20 @@ void main() {
       expect(
         await roundTrip(mode),
         mode,
-        reason: '${mode.name} mode was not persisted — reopening the wizard '
+        reason:
+            '${mode.name} mode was not persisted — reopening the wizard '
             'silently reverts the user to a different form',
       );
     }
   });
 
   test('an unknown or legacy stored mode falls back to automated', () async {
-    SharedPreferences.setMockInitialValues(const {
-      'chargen_creator_mode': 'something_we_removed',
-    });
+    SharedPreferences.setMockInitialValues(const {'chargen_creator_mode': 'something_we_removed'});
     final state = CreatorState();
     await state.loadSavedState();
     expect(state.creatorMode, CreatorMode.automated);
 
-    // 'guided'/'automated' are what old installs already have on disk.
-    SharedPreferences.setMockInitialValues(const {
-      'chargen_creator_mode': 'guided',
-    });
+    SharedPreferences.setMockInitialValues(const {'chargen_creator_mode': 'guided'});
     final legacy = CreatorState();
     await legacy.loadSavedState();
     expect(legacy.creatorMode, CreatorMode.guided);

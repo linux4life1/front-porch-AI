@@ -7,7 +7,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// A desktop route out of a phone-owned pack without taking its ownership.
 class OtherExpressionPack extends StatelessWidget {
   const OtherExpressionPack({super.key, required this.owned});
 
@@ -74,17 +73,11 @@ class OtherExpressionPack extends StatelessWidget {
                       : imageBusy
                       ? null
                       : () => _discard(context, run),
-                  child: Text(
-                    running ? 'Stop phone pack' : 'Discard phone pack',
-                  ),
+                  child: Text(running ? 'Stop phone pack' : 'Discard phone pack'),
                 ),
-                const Text(
-                  'Import or continue its results on the phone, or discard them here to start a new pack.',
-                ),
+                const Text('Import or continue its results on the phone, or discard them here to start a new pack.'),
               ] else
-                const Text(
-                  'Import or discard it in the desktop screen that started it.',
-                ),
+                const Text('Import or discard it in the desktop screen that started it.'),
             ],
           ),
         );

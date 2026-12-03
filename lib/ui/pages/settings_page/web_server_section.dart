@@ -26,49 +26,25 @@ import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// A web-server port typed into the Advanced tab, or null when the text is
-/// not a usable port. Null means "leave the saved port alone" — the field
-/// commits on focus loss as well as Enter, so half-typed or cleared text
-/// must never silently overwrite a working port.
 int? parseWebServerPort(String raw) {
   final port = int.tryParse(raw.trim());
   if (port == null || port < 1 || port > 65535) return null;
   return port;
 }
 
-/// Latest text typed into the Web Server port field. It commits on focus
-/// loss too, and has to outlive the rebuilds that storage/web-server
-/// notifications trigger while the field is being edited, so the page owns
-/// one and hands it to [WebServerSection].
 class WebServerPortDraft {
   String? pending;
 }
 
-/// One shared start-attempt flow for the toggle and the failure dialog's
-/// retry button. Failures show a warm, plain-English dialog (maintainer
-/// directive 2026-08-04: most users are non-technical and a vanishing
-/// toast left them stuck) with a one-tap "use a free port" fix whenever
-/// the port is the problem — no networking knowledge needed.
-Future<void> attemptWebServerStart(
-  BuildContext context,
-  StorageService storage,
-  WebServerHost webServer,
-) async {
-  // startSafely reverts + disables on failure so a bad start can never
-  // leave the app in a launch crash loop.
-  final ok = await webServer.startSafely(
-    storage.webServerSettings.webServerPort,
-  );
+Future<void> attemptWebServerStart(BuildContext context, StorageService storage, WebServerHost webServer) async {
+  final ok = await webServer.startSafely(storage.webServerSettings.webServerPort);
   if (!context.mounted) return;
   if (ok) {
-    // Guide the user through how they'll reach it.
     await WebAccessSetupDialog.show(context);
     return;
   }
   final altPort = webServer.lastStartPortConflict
-      ? await webServer.findFreePortNear(
-          storage.webServerSettings.webServerPort,
-        )
+      ? await webServer.findFreePortNear(storage.webServerSettings.webServerPort)
       : null;
   if (!context.mounted) return;
 
@@ -88,38 +64,23 @@ Future<void> attemptWebServerStart(
     icon: Icons.wifi_tethering_off,
     width: 380,
     content: Text(
-      webServer.lastStartError ??
-          'Something unexpected stopped it. Try again in a moment.',
-      style: TextStyle(
-        color: AppColors.textSecondary(context),
-        fontSize: 13,
-        height: 1.4,
-      ),
+      webServer.lastStartError ?? 'Something unexpected stopped it. Try again in a moment.',
+      style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, height: 1.4),
     ),
     actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Close'),
-      ),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
       FilledButton(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.porchAmberOf(context),
           foregroundColor: AppColors.onAccentOf(context),
         ),
         onPressed: () => retry(),
-        child: Text(
-          altPort != null ? 'Use port $altPort instead' : 'Try again',
-        ),
+        child: Text(altPort != null ? 'Use port $altPort instead' : 'Try again'),
       ),
     ],
   );
 }
 
-/// The ONE commit path for the web-server port field — Enter and focus
-/// loss both land here, so clicking away can no longer discard a typed
-/// port. Unparseable or out-of-range text leaves the saved port alone
-/// (see [parseWebServerPort]); an unchanged port is a no-op so a blur
-/// never restarts a running server for nothing.
 Future<void> commitWebServerPort(
   String value,
   StorageService storage,
@@ -136,8 +97,6 @@ Future<void> commitWebServerPort(
   }
 }
 
-/// The Advanced tab's Web Server card: enable switch, port, login, status,
-/// LAN address and connected client.
 class WebServerSection extends StatelessWidget {
   const WebServerSection({super.key, required this.portDraft});
 
@@ -150,10 +109,7 @@ class WebServerSection extends StatelessWidget {
       builder: (context, storage, webServer, _) {
         return Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.cardOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -163,19 +119,12 @@ class WebServerSection extends StatelessWidget {
                   Row(
                     children: [
                       Icon(
-                        webServer.isRunning
-                            ? Icons.wifi_tethering
-                            : Icons.wifi_tethering_off,
-                        color: webServer.isRunning
-                            ? AppColors.bondHighOf(context)
-                            : AppColors.textTertiary(context),
+                        webServer.isRunning ? Icons.wifi_tethering : Icons.wifi_tethering_off,
+                        color: webServer.isRunning ? AppColors.bondHighOf(context) : AppColors.textTertiary(context),
                         size: 20,
                       ),
                       const SizedBox(width: 12),
-                      const Text(
-                        'Enable Web Server',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                      const Text('Enable Web Server', style: TextStyle(fontWeight: FontWeight.bold)),
                     ],
                   ),
                   Switch(
@@ -184,11 +133,7 @@ class WebServerSection extends StatelessWidget {
                     onChanged: (val) async {
                       await storage.webServerSettings.setWebServerEnabled(val);
                       if (val) {
-                        await attemptWebServerStart(
-                          context,
-                          storage,
-                          webServer,
-                        );
+                        await attemptWebServerStart(context, storage, webServer);
                       } else {
                         await webServer.stop();
                       }
@@ -209,60 +154,27 @@ class WebServerSection extends StatelessWidget {
                           const SizedBox(height: 4),
                           SizedBox(
                             width: 120,
-                            // Enter was the ONLY commit path: a typed port was
-                            // silently dropped when the user clicked away. The
-                            // pending text lives on [portDraft] because storage
-                            // and webServer notifications rebuild this field
-                            // mid-edit.
                             child: Focus(
-                              // Blur listener only — a focusable wrapper would
-                              // add a Tab stop in front of the field that shows
-                              // no caret and swallows typing.
                               canRequestFocus: false,
                               onFocusChange: (hasFocus) {
                                 if (hasFocus) return;
                                 final pending = portDraft.pending;
                                 if (pending == null) return;
-                                commitWebServerPort(
-                                  pending,
-                                  storage,
-                                  webServer,
-                                  portDraft,
-                                );
+                                commitWebServerPort(pending, storage, webServer, portDraft);
                               },
                               child: TextFormField(
-                                // Keyed on the port so the one-tap "Use port N"
-                                // fix in the failure dialog refreshes the field.
-                                key: ValueKey(
-                                  storage.webServerSettings.webServerPort,
-                                ),
-                                initialValue: storage
-                                    .webServerSettings
-                                    .webServerPort
-                                    .toString(),
+                                key: ValueKey(storage.webServerSettings.webServerPort),
+                                initialValue: storage.webServerSettings.webServerPort.toString(),
                                 keyboardType: TextInputType.number,
-                                style: TextStyle(
-                                  color: AppColors.textPrimary(context),
-                                  fontSize: 13,
-                                ),
+                                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13),
                                 decoration: InputDecoration(
                                   filled: true,
                                   fillColor: theme.scaffoldBackgroundColor,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 8,
-                                  ),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 ),
                                 onChanged: (val) => portDraft.pending = val,
-                                onFieldSubmitted: (val) => commitWebServerPort(
-                                  val,
-                                  storage,
-                                  webServer,
-                                  portDraft,
-                                ),
+                                onFieldSubmitted: (val) => commitWebServerPort(val, storage, webServer, portDraft),
                               ),
                             ),
                           ),
@@ -274,12 +186,7 @@ class WebServerSection extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text('Login', style: theme.textTheme.bodySmall),
                 const SizedBox(height: 4),
-                if (webServer.auth case final auth?)
-                  WebLoginSection(
-                    // Rebuild after a reset from the web side too.
-                    key: ValueKey(webServer.isRunning),
-                    auth: auth,
-                  ),
+                if (webServer.auth case final auth?) WebLoginSection(key: ValueKey(webServer.isRunning), auth: auth),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -325,23 +232,13 @@ class WebServerSection extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppColors.porchAmberOf(
-                        context,
-                      ).withValues(alpha: 0.1),
+                      color: AppColors.porchAmberOf(context).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: AppColors.porchAmberOf(
-                          context,
-                        ).withValues(alpha: 0.2),
-                      ),
+                      border: Border.all(color: AppColors.porchAmberOf(context).withValues(alpha: 0.2)),
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.language,
-                          color: AppColors.porchAmberOf(context),
-                          size: 16,
-                        ),
+                        Icon(Icons.language, color: AppColors.porchAmberOf(context), size: 16),
                         const SizedBox(width: 8),
                         Expanded(
                           child: SelectableText(
@@ -363,31 +260,18 @@ class WebServerSection extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppColors.porchHoneyOf(
-                        context,
-                      ).withValues(alpha: 0.1),
+                      color: AppColors.porchHoneyOf(context).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: AppColors.porchHoneyOf(
-                          context,
-                        ).withValues(alpha: 0.2),
-                      ),
+                      border: Border.all(color: AppColors.porchHoneyOf(context).withValues(alpha: 0.2)),
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.devices,
-                          color: AppColors.porchHoneyOf(context),
-                          size: 16,
-                        ),
+                        Icon(Icons.devices, color: AppColors.porchHoneyOf(context), size: 16),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Client connected: ${webServer.connectedClientIp ?? "Unknown"}',
-                            style: TextStyle(
-                              color: AppColors.porchHoneyOf(context),
-                              fontSize: 12,
-                            ),
+                            style: TextStyle(color: AppColors.porchHoneyOf(context), fontSize: 12),
                           ),
                         ),
                       ],

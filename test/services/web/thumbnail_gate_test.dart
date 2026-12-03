@@ -70,8 +70,7 @@ void main() {
     ];
 
     final thumbs = await Future.wait([
-      for (var i = 0; i < sources.length; i++)
-        cache.bytesFor(sources[i], 64 + i * 32),
+      for (var i = 0; i < sources.length; i++) cache.bytesFor(sources[i], 64 + i * 32),
     ]);
 
     for (var i = 0; i < sources.length; i++) {

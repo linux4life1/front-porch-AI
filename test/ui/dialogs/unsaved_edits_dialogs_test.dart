@@ -24,18 +24,10 @@ import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 
 const _question = 'Discard unsaved changes?';
 
-/// The climate editor's header X: the first close button in the dialog (the
-/// skin rows below it carry their own).
 final _climateClose = find
-    .byWidgetPredicate(
-      (w) =>
-          w is IconButton &&
-          w.icon is Icon &&
-          (w.icon as Icon).icon == Icons.close,
-    )
+    .byWidgetPredicate((w) => w is IconButton && w.icon is Icon && (w.icon as Icon).icon == Icons.close)
     .first;
 
-/// Opens [open] from a button and records whether it has returned.
 Future<_Opened> _open(
   WidgetTester tester,
   Future<Object?> Function(BuildContext) open, {
@@ -92,42 +84,27 @@ Future<void> _discard(WidgetTester tester) async {
 
 void main() {
   group('lorebook entry', () {
-    Future<_Opened> openEntry(WidgetTester tester, [LorebookEntry? e]) => _open(
-      tester,
-      (ctx) => showLorebookEntryDialog(context: ctx, existing: e),
-    );
+    Future<_Opened> openEntry(WidgetTester tester, [LorebookEntry? e]) =>
+        _open(tester, (ctx) => showLorebookEntryDialog(context: ctx, existing: e));
 
-    testWidgets('Escape with nothing changed closes without asking', (
-      tester,
-    ) async {
+    testWidgets('Escape with nothing changed closes without asking', (tester) async {
+      final opened = await openEntry(tester, LorebookEntry(key: 'harbor', content: 'Fog rolls in.'));
+      await _escape(tester);
+      expect(find.text(_question), findsNothing);
+      expect(opened.closed, isTrue);
+    });
+
+    testWidgets('an imported entry with stray whitespace is not an edit', (tester) async {
       final opened = await openEntry(
         tester,
-        LorebookEntry(key: 'harbor', content: 'Fog rolls in.'),
+        LorebookEntry(name: ' Harbor ', keys: const ['harbor ', ' docks'], content: 'Fog rolls in.\n\n'),
       );
       await _escape(tester);
       expect(find.text(_question), findsNothing);
       expect(opened.closed, isTrue);
     });
 
-    testWidgets('an imported entry with stray whitespace is not an edit', (
-      tester,
-    ) async {
-      final opened = await openEntry(
-        tester,
-        LorebookEntry(
-          name: ' Harbor ',
-          keys: const ['harbor ', ' docks'],
-          content: 'Fog rolls in.\n\n',
-        ),
-      );
-      await _escape(tester);
-      expect(find.text(_question), findsNothing);
-      expect(opened.closed, isTrue);
-    });
-
-    testWidgets('typed content survives Escape until the user discards', (
-      tester,
-    ) async {
+    testWidgets('typed content survives Escape until the user discards', (tester) async {
       final opened = await openEntry(tester);
       await tester.enterText(find.byType(TextField).last, 'Hours of lore');
       await _escape(tester);
@@ -143,10 +120,7 @@ void main() {
     });
 
     testWidgets('an Advanced-only change counts as unsaved', (tester) async {
-      final opened = await openEntry(
-        tester,
-        LorebookEntry(keys: const ['queen'], content: 'Original'),
-      );
+      final opened = await openEntry(tester, LorebookEntry(keys: const ['queen'], content: 'Original'));
       await tester.tap(find.text('Advanced'));
       await tester.pumpAndSettle();
       final prioritize = find.descendant(
@@ -171,16 +145,10 @@ void main() {
     });
   });
 
-  testWidgets('journal card: a click outside a typed memory asks', (
-    tester,
-  ) async {
+  testWidgets('journal card: a click outside a typed memory asks', (tester) async {
     final opened = await _open(
       tester,
-      (ctx) => JournalCardEditorDialog.show(
-        ctx,
-        title: 'Plant a memory',
-        userName: 'You',
-      ),
+      (ctx) => JournalCardEditorDialog.show(ctx, title: 'Plant a memory', userName: 'You'),
     );
     await tester.enterText(find.byType(TextField).first, 'We met at the fair');
     await tester.pump();
@@ -195,9 +163,7 @@ void main() {
     expect(opened.closed, isTrue);
   });
 
-  testWidgets('story dialog: typed form text asks before Escape drops it', (
-    tester,
-  ) async {
+  testWidgets('story dialog: typed form text asks before Escape drops it', (tester) async {
     final name = TextEditingController(text: 'Ada');
     addTearDown(name.dispose);
     final opened = await _open(
@@ -207,12 +173,7 @@ void main() {
         title: 'Edit Ada',
         isDirty: storyTextChanged([name]),
         body: StoryField(controller: name, hint: 'Name'),
-        actions: (c) => [
-          StoryButton.ghost(
-            'Cancel',
-            onPressed: () => Navigator.maybePop(c, false),
-          ),
-        ],
+        actions: (c) => [StoryButton.ghost('Cancel', onPressed: () => Navigator.maybePop(c, false))],
       ),
     );
     await _escape(tester);
@@ -232,17 +193,10 @@ void main() {
     expect(opened.result, isFalse);
   });
 
-  testWidgets('climate editor: a renamed season asks before the close X', (
-    tester,
-  ) async {
+  testWidgets('climate editor: a renamed season asks before the close X', (tester) async {
     final opened = await _open(
       tester,
-      (ctx) => showClimateEditorDialog(
-        ctx,
-        worldName: 'Harbor',
-        existingBiomeJson: null,
-        fahrenheit: false,
-      ),
+      (ctx) => showClimateEditorDialog(ctx, worldName: 'Harbor', existingBiomeJson: null, fahrenheit: false),
     );
     await tester.tap(_climateClose);
     await tester.pumpAndSettle();
@@ -269,19 +223,11 @@ void main() {
       'still asks', (tester) async {
     final opened = await _open(
       tester,
-      (ctx) => showClimateEditorDialog(
-        ctx,
-        worldName: 'Harbor',
-        existingBiomeJson: null,
-        fahrenheit: false,
-      ),
+      (ctx) => showClimateEditorDialog(ctx, worldName: 'Harbor', existingBiomeJson: null, fahrenheit: false),
     );
     final rename = find.byWidgetPredicate(
-      (w) =>
-          w is TextField &&
-          w.decoration?.hintText == 'rename (e.g. Dust Squall)',
+      (w) => w is TextField && w.decoration?.hintText == 'rename (e.g. Dust Squall)',
     );
-    // The form is a lazy list: scroll the left column down to the renames.
     await tester.drag(find.byType(ListView).first, const Offset(0, -2500));
     await tester.pumpAndSettle();
     await tester.enterText(rename.first, 'Dust Squall');
@@ -293,10 +239,7 @@ void main() {
     expect(find.text('Dust Squall'), findsOneWidget);
   });
 
-  testWidgets('data bank: a typed entry asks before Cancel or the X drop it', (
-    tester,
-  ) async {
-    // Never closed: drift's close wall-hangs under testWidgets.
+  testWidgets('data bank: a typed entry asks before Cancel or the X drop it', (tester) async {
     final database = db.AppDatabase.forTesting(sameIsolate: true);
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -313,10 +256,7 @@ void main() {
                 onPressed: () async {
                   await showDialog<void>(
                     context: context,
-                    builder: (_) => const DataBankDialog(
-                      characterId: 'Ada_1',
-                      characterName: 'Ada',
-                    ),
+                    builder: (_) => const DataBankDialog(characterId: 'Ada_1', characterName: 'Ada'),
                   );
                   closed = true;
                 },
@@ -328,11 +268,8 @@ void main() {
       ),
     );
     await tester.tap(find.text('open'));
-    // The entry list loads from the database before the toolbar settles.
     for (var i = 0; i < 20; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
       if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
     }
@@ -365,16 +302,10 @@ void main() {
     expect(closed, isTrue);
   });
 
-  testWidgets('growth ring: a changed sentence or category asks first', (
-    tester,
-  ) async {
+  testWidgets('growth ring: a changed sentence or category asks first', (tester) async {
     final opened = await _open(
       tester,
-      (ctx) => GrowthRingEditorDialog.show(
-        ctx,
-        title: 'Edit ring',
-        initialContent: 'Guards their sleep.',
-      ),
+      (ctx) => GrowthRingEditorDialog.show(ctx, title: 'Edit ring', initialContent: 'Guards their sleep.'),
     );
     await _escape(tester);
     expect(find.text(_question), findsNothing);

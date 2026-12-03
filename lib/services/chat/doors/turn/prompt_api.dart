@@ -19,53 +19,22 @@
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
 
-/// The prompt assembler's old public names (bodies in [ContextBudget],
-/// [PromptSource] and [PromptBlocks]). The Context Viewer's class
-/// forwarders on the shell (lastPromptBudget, lastPromptSections,
-/// promptBudgetSource, promptBudgetAssembledAt, promptDroppedMessages,
-/// estimateContextBudgetNow, contextSize) stay there because test doubles
-/// override them.
 extension ChatServicePrompts on ChatService {
-  /// The prompt record of the reply at [index], or null when none was kept.
-  ContextViewerSnapshot? replyContextSnapshot(int index) =>
-      promptAssembler.budget.replyContextSnapshot(index);
+  ContextViewerSnapshot? replyContextSnapshot(int index) => promptAssembler.budget.replyContextSnapshot(index);
 
-  /// The character key whose new 1:1 chat is waiting on the prompt picker,
-  /// or null when nothing is pending (see [PromptSource]).
-  String? get promptPickerPendingFor =>
-      promptAssembler.source.promptPickerPendingFor;
+  String? get promptPickerPendingFor => promptAssembler.source.promptPickerPendingFor;
 
-  /// The picker's answer (see [PromptSource.applyPromptSourceChoice]).
-  Future<void> applyPromptSourceChoice({
-    String? preset,
-    bool remember = false,
-    bool askEveryChat = false,
-  }) => promptAssembler.source.applyPromptSourceChoice(
-    preset: preset,
-    remember: remember,
-    askEveryChat: askEveryChat,
-  );
+  Future<void> applyPromptSourceChoice({String? preset, bool remember = false, bool askEveryChat = false}) =>
+      promptAssembler.source.applyPromptSourceChoice(preset: preset, remember: remember, askEveryChat: askEveryChat);
 
-  /// Chat Settings' System prompt row from outside the picker (the web
-  /// app's per-chat drawer); 1:1 only.
   Future<bool> setPromptSource({String? source, bool? amendments}) =>
-      promptAssembler.source.setPromptSource(
-        source: source,
-        amendments: amendments,
-      );
+      promptAssembler.source.setPromptSource(source: source, amendments: amendments);
 
-  /// The per-chat prompt source as the web app shows it.
-  Map<String, Object?>? get promptSourceJson =>
-      promptAssembler.source.promptSourceJson;
+  Map<String, Object?>? get promptSourceJson => promptAssembler.source.promptSourceJson;
 
-  /// Writes the Author's Note (and its strength), saves and repaints.
-  void setAuthorNote(String note, {int? strength}) =>
-      promptAssembler.blocks.setAuthorNote(note, strength: strength);
-  void setAuthorNoteEnabled(bool on) =>
-      promptAssembler.blocks.setAuthorNoteEnabled(on);
+  void setAuthorNote(String note, {int? strength}) => promptAssembler.blocks.setAuthorNote(note, strength: strength);
+  void setAuthorNoteEnabled(bool on) => promptAssembler.blocks.setAuthorNoteEnabled(on);
 
-  /// Names of lore entries dropped by the token budget on the last
-  /// generation, plus the meter numbers the sidebar shows.
   List<String> get lastLoreOverflow => promptAssembler.lastLoreOverflow;
   int get lastLoreTokens => promptAssembler.lastLoreTokens;
   int get lastLoreBudget => promptAssembler.lastLoreBudget;

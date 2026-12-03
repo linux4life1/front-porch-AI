@@ -22,16 +22,16 @@ import 'package:front_porch_ai/services/web/web_server_host.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_webstory_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall methodCall,
+  ) async {
+    if (methodCall.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_webstory_').path;
+    }
+    return null;
+  });
 }
 
-/// A signed-in client of the real server on loopback.
 class _Client {
   _Client(this.port);
 
@@ -39,11 +39,7 @@ class _Client {
   final _http = HttpClient();
   String? _cookie;
 
-  Future<(int, Object?)> send(
-    String method,
-    String path, [
-    Object? body,
-  ]) async {
+  Future<(int, Object?)> send(String method, String path, [Object? body]) async {
     final req = await _http.open(method, '127.0.0.1', port, path);
     final cookie = _cookie;
     if (cookie != null) req.headers.set(HttpHeaders.cookieHeader, cookie);
@@ -66,7 +62,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
-    // The test binding otherwise answers every HttpClient with a canned 400.
     HttpOverrides.global = null;
     SharedPreferences.setMockInitialValues(const {});
     _setupPathProviderMock();
@@ -79,20 +74,8 @@ void main() {
     await storage.initialized;
     final repo = StoryRepository(db);
     final memory = MemoryService(EmbeddingService(storage), storage, db);
-    // KoboldCpp is the chat backend until the stored choice is read, so the
-    // app's first pipeline is bound to it.
-    final first = StoryPipelineService(
-      repo,
-      KoboldService(storage),
-      memory,
-      db,
-    );
-    final switched = StoryPipelineService(
-      repo,
-      OpenRouterService(),
-      memory,
-      db,
-    );
+    final first = StoryPipelineService(repo, KoboldService(storage), memory, db);
+    final switched = StoryPipelineService(repo, OpenRouterService(), memory, db);
     final host = WebServerHost(storage)
       ..setDatabase(db)
       ..setStoryRepository(repo)
@@ -111,9 +94,7 @@ void main() {
       'password': 'porch-password',
     });
     expect(setup, 200);
-    final (_, created) = await client.send('POST', '/api/stories', {
-      'title': 'Porch Saga',
-    });
+    final (_, created) = await client.send('POST', '/api/stories', {'title': 'Porch Saga'});
     final id = (created! as Map)['id'] as String;
     final (_, project) = await client.send('GET', '/api/stories/$id');
     final (saved, _) = await client.send('POST', '/api/stories/$id', {
@@ -124,42 +105,21 @@ void main() {
         'scope': 'local',
         'review': 'consistent',
         'actions': [
-          {
-            'type': 'MODIFY_STORY',
-            'summary': 'Dov put out the light.',
-            'enabled': true,
-          },
+          {'type': 'MODIFY_STORY', 'summary': 'Dov put out the light.', 'enabled': true},
         ],
       },
     });
     expect(saved, 200);
 
-    // The switch, as main.providers.dart and Provider do it: the host is
-    // given the new pipeline and the old one is disposed.
     host.setStoryPipelineService(switched);
     first.dispose();
     var told = 0;
     switched.addListener(() => told++);
 
-    final (protect, _) = await client.send(
-      'POST',
-      '/api/stories/$id/director/protect',
-      {'protect': false},
-    );
-    final (action, _) = await client.send(
-      'POST',
-      '/api/stories/$id/director/action',
-      {'index': 0, 'enabled': false},
-    );
-    final (discard, _) = await client.send(
-      'POST',
-      '/api/stories/$id/director/discard',
-    );
+    final (protect, _) = await client.send('POST', '/api/stories/$id/director/protect', {'protect': false});
+    final (action, _) = await client.send('POST', '/api/stories/$id/director/action', {'index': 0, 'enabled': false});
+    final (discard, _) = await client.send('POST', '/api/stories/$id/director/discard');
     expect([protect, action, discard], [200, 200, 200]);
-    expect(
-      told,
-      3,
-      reason: 'each change is told by the pipeline the app now uses',
-    );
+    expect(told, 3, reason: 'each change is told by the pipeline the app now uses');
   });
 }

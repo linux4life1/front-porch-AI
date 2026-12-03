@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The phone's "Local model" card for a model whose file cannot be read: it
-// says so (the card used to say "Reading the model file…" for ever), and
-// reads again once the file is back. A real header grown to its real size
-// as a sparse file stands for the model.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -31,8 +26,7 @@ class _Storage extends FakeStorageService {
 
 class _Models extends FakeModelManager {
   @override
-  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) =>
-      GGUFParser.getModelArchitectureInfo(filePath);
+  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) => GGUFParser.getModelArchitectureInfo(filePath);
 }
 
 class _Hardware extends FakeHardwareService {

@@ -16,20 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// EMPTY EVAL STREAMS MUST FAIL FAST ON NON-LOCAL BACKENDS.
-//
-// fireLLMEval retries a completed-but-empty stream once after a settle, for
-// local thinking models that return nothing during <think> prefill. That
-// retry used to run for EVERY backend — including ScriptedLlm fakes and
-// remote APIs — and the `continue` then paid the connection-drop 3s delay
-// on top of the 2s settle. Each unmatched eval (With-you after it landed,
-// posture on a fake that does not answer it, …) stalled the turn 5 seconds.
-// ScriptedLlm chat tests hit the 2-minute timeout or asserted against a
-// seed prompt because post-gen had not finished.
-//
-// Proven red before the product fix: this file's first test saw calls == 2
-// and elapsed ≈ 5s against HEAD. After: calls == 1, elapsed well under 1s.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/chat/chat.dart';
@@ -38,37 +24,34 @@ import 'package:front_porch_ai/services/services.dart';
 import 'llm_eval_engine_test.dart' show createTestLlmEvalEngine;
 
 void main() {
-  test(
-    'a completed-empty stream on a non-local backend does not retry',
-    () async {
-      var calls = 0;
-      final e = createTestLlmEvalEngine(
-        streamFactory: (_) {
-          calls++;
-          return Stream<String>.value('');
-        },
-      );
-      final sw = Stopwatch()..start();
-      final res = await e.fireLLMEval('p').timeout(const Duration(seconds: 15));
-      sw.stop();
+  test('a completed-empty stream on a non-local backend does not retry', () async {
+    var calls = 0;
+    final e = createTestLlmEvalEngine(
+      streamFactory: (_) {
+        calls++;
+        return Stream<String>.value('');
+      },
+    );
+    final sw = Stopwatch()..start();
+    final res = await e.fireLLMEval('p').timeout(const Duration(seconds: 15));
+    sw.stop();
 
-      expect(res, isNull);
-      expect(
-        calls,
-        1,
-        reason:
-            'THE BUG. Empty retry is for local thinking prefill. A remote '
-            'API or ScriptedLlm yielding "" is a real empty — a second call '
-            'plus 5s of settle/drop delay is how With-you stalled every '
-            'scripted chat test',
-      );
-      expect(
-        sw.elapsed,
-        lessThan(const Duration(milliseconds: 800)),
-        reason: 'fail-fast: no 2s settle and no 3s connection-drop pause',
-      );
-    },
-  );
+    expect(res, isNull);
+    expect(
+      calls,
+      1,
+      reason:
+          'THE BUG. Empty retry is for local thinking prefill. A remote '
+          'API or ScriptedLlm yielding "" is a real empty — a second call '
+          'plus 5s of settle/drop delay is how With-you stalled every '
+          'scripted chat test',
+    );
+    expect(
+      sw.elapsed,
+      lessThan(const Duration(milliseconds: 800)),
+      reason: 'fail-fast: no 2s settle and no 3s connection-drop pause',
+    );
+  });
 
   test('a local empty stream still retries once after settle', () async {
     var calls = 0;

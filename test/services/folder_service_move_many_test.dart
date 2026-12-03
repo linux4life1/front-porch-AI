@@ -24,9 +24,7 @@ void main() {
   setUp(() async {
     db = AppDatabase.forTesting();
     for (final (name, path) in [('Ann', ann), ('Bo', bo), ('Cy', cy)]) {
-      await db.insertCharacterReturningId(
-        CharactersCompanion(name: Value(name), imagePath: Value(path)),
-      );
+      await db.insertCharacterReturningId(CharactersCompanion(name: Value(name), imagePath: Value(path)));
     }
     await db.insertGroup(GroupsCompanion.insert(id: 'group_1', name: 'Crew'));
     await db.insertGroup(GroupsCompanion.insert(id: 'group_2', name: 'Band'));
@@ -44,23 +42,14 @@ void main() {
     var notified = 0;
     folders.addListener(() => notified++);
 
-    final moved = await folders.moveMany(
-      folderId: porch.id,
-      characterPaths: [ann, bo],
-      groupIds: ['group_1'],
-    );
+    final moved = await folders.moveMany(folderId: porch.id, characterPaths: [ann, bo], groupIds: ['group_1']);
 
     expect(moved, 3);
     expect(notified, 1, reason: 'one reload, one redraw — not one per card');
-    expect(folders.getCharactersInFolder(porch.id).toSet(), {
-      'Ann_1.png',
-      'Bo_2.png',
-    });
+    expect(folders.getCharactersInFolder(porch.id).toSet(), {'Ann_1.png', 'Bo_2.png'});
     expect(folders.groupIdsInFolder(porch.id), ['group_1']);
-    // What was not picked stays where it was.
     expect(folders.getFolderForCharacter(cy), isNull);
     expect(folders.getFolderForGroup('group_2'), isNull);
-    // It is on the rows, not only in memory.
     await folders.reload();
     expect(folders.getFolderForCharacter(ann)?.id, porch.id);
     expect((await db.getGroupById('group_1'))?.folderId, porch.id);
@@ -70,17 +59,9 @@ void main() {
     final porch = await folders.createFolder('Porch');
     final nested = await folders.createFolder('Nested', parentId: porch.id);
     await folders.moveMany(folderId: porch.id, characterPaths: [ann]);
-    await folders.moveMany(
-      folderId: nested.id,
-      characterPaths: [bo],
-      groupIds: ['group_2'],
-    );
+    await folders.moveMany(folderId: nested.id, characterPaths: [bo], groupIds: ['group_2']);
 
-    final moved = await folders.moveMany(
-      folderId: null,
-      characterPaths: [ann, bo],
-      groupIds: ['group_2'],
-    );
+    final moved = await folders.moveMany(folderId: null, characterPaths: [ann, bo], groupIds: ['group_2']);
 
     expect(moved, 3);
     expect(folders.getFolderForCharacter(ann), isNull);

@@ -26,11 +26,6 @@ import 'package:front_porch_ai/ui/pages/world_management/world_ambience_library.
 
 typedef Stored = ({String name, int bytes, int modifiedMs});
 
-/// The library is a panel inside the editor, not a modal on top of it.
-/// These pin the redesign: it renders in place, lists stored sounds, and a
-/// tap hands the bare name back without ever pushing a Dialog route. The
-/// listing comes through [UserAudioStore.testListOverride] so the widget
-/// faces fake time; the real directory read is pinned in the store test.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -49,11 +44,7 @@ void main() {
         value: StorageService.sandbox('/tmp/fpai-library-test'),
         child: MaterialApp(
           home: Scaffold(
-            body: WorldAmbienceLibraryPanel(
-              selected: selected,
-              onPicked: (_) {},
-              onDismiss: () {},
-            ),
+            body: WorldAmbienceLibraryPanel(selected: selected, onPicked: (_) {}, onDismiss: () {}),
           ),
         ),
       ),
@@ -61,9 +52,7 @@ void main() {
     await tester.pump(); // deliver the (fake) listing and rebuild
   }
 
-  testWidgets('the library lists stored sounds inline, no dialog route', (
-    tester,
-  ) async {
+  testWidgets('the library lists stored sounds inline, no dialog route', (tester) async {
     await pump(tester);
     expect(find.byType(Dialog), findsNothing);
     expect(find.text('YOUR SOUNDS'), findsOne);
@@ -74,9 +63,7 @@ void main() {
 
   testWidgets('the assigned sound is the one highlighted', (tester) async {
     await pump(tester, selected: 'market.mp3');
-    // The selected row carries the accent check icon; the other does not.
     expect(find.byIcon(Icons.check_circle), findsOne);
-    // ...on the selected row, not the first.
     final row = find.ancestor(
       of: find.byIcon(Icons.check_circle),
       matching: find.widgetWithText(InkWell, 'market.mp3'),
@@ -87,13 +74,11 @@ void main() {
   testWidgets('a big library stays height-capped and scrolls', (tester) async {
     UserAudioStore.testListOverride = () async => [
       ...two,
-      for (var i = 0; i < 12; i++)
-        (name: 'extra-$i.mp3', bytes: 10, modifiedMs: now - i),
+      for (var i = 0; i < 12; i++) (name: 'extra-$i.mp3', bytes: 10, modifiedMs: now - i),
     ];
     await pump(tester);
     final height = tester.getSize(find.byType(ListView)).height;
     expect(height, lessThanOrEqualTo(WorldAmbienceLibraryPanel.kMaxListHeight));
-    // The cap is the promise: with 14 rows some must be scrolled out.
     var visible = 0;
     for (var i = 0; i < 12; i++) {
       if (find.text('extra-$i.mp3').evaluate().isNotEmpty) visible++;
@@ -108,11 +93,7 @@ void main() {
         value: StorageService.sandbox('/tmp/fpai-library-test'),
         child: MaterialApp(
           home: Scaffold(
-            body: WorldAmbienceLibraryPanel(
-              selected: null,
-              onPicked: (n) => picked = n,
-              onDismiss: () {},
-            ),
+            body: WorldAmbienceLibraryPanel(selected: null, onPicked: (n) => picked = n, onDismiss: () {}),
           ),
         ),
       ),
@@ -122,9 +103,7 @@ void main() {
     expect(picked, 'creek.mp3');
   });
 
-  testWidgets('empty library invites a first import instead of a blank box', (
-    tester,
-  ) async {
+  testWidgets('empty library invites a first import instead of a blank box', (tester) async {
     UserAudioStore.testListOverride = () async => const [];
     await pump(tester);
     expect(find.textContaining('Nothing stored yet'), findsOne);

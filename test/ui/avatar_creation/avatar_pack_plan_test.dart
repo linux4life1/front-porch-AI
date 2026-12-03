@@ -16,14 +16,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:front_porch_ai/database/database.dart'
-    show AppDatabase, CharactersCompanion;
+import 'package:front_porch_ai/database/database.dart' show AppDatabase, CharactersCompanion;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/capability/image_reference_role.dart';
 import 'package:front_porch_ai/services/character_repository.dart';
 import 'package:front_porch_ai/services/image/expression_pack_board.dart';
-import 'package:front_porch_ai/services/image/image.dart'
-    show kComfyUploadedWorkflowId;
+import 'package:front_porch_ai/services/image/image.dart' show kComfyUploadedWorkflowId;
 import 'package:front_porch_ai/services/image_gen_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/ui/avatar_creation/avatar_creation_controller.dart';
@@ -31,15 +29,11 @@ import 'package:front_porch_ai/ui/avatar_creation/avatar_creation_controller.dar
 import '../../services/web/desk_graphs.dart';
 import '../../services/web/image_desk_harness.dart';
 
-Uint8List _png() =>
-    Uint8List.fromList(img.encodePng(img.Image(width: 96, height: 120)));
+Uint8List _png() => Uint8List.fromList(img.encodePng(img.Image(width: 96, height: 120)));
 
-/// A scripted engine: a portrait comes back at once; every other call is a
-/// pack picture, and is noted with the intent it was asked for.
 class _Engine extends ChangeNotifier implements ImageGenService {
   final List<StudioIntent> pictures = [];
 
-  /// What a portrait comes back as.
   Uint8List portrait = _png();
 
   @override
@@ -86,21 +80,15 @@ void main() {
     HttpOverrides.global = null;
     final dir = Directory.systemTemp.createTempSync('avatar_pack_plan_');
     addTearDown(() => dir.deleteSync(recursive: true));
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? dir.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+    );
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting();
     addTearDown(db.close);
     final id = await db.insertCharacterReturningId(
-      CharactersCompanion(
-        name: const Value('Aerin'),
-        description: const Value('creator step target'),
-      ),
+      CharactersCompanion(name: const Value('Aerin'), description: const Value('creator step target')),
     );
     storage = StorageService();
     await storage.initialized;
@@ -128,9 +116,7 @@ void main() {
   );
 
   Future<DeskComfy> comfyWith(String editWorkflow) async {
-    final comfy = await DeskComfy.start(
-      checkpoints: ['edit-model.safetensors', 'create-model.safetensors'],
-    );
+    final comfy = await DeskComfy.start(checkpoints: ['edit-model.safetensors', 'create-model.safetensors']);
     final s = storage.imageGenSettings;
     await s.setImageGenBackend('comfyui');
     await s.setComfyUiUrl(comfy.url);
@@ -172,7 +158,6 @@ void main() {
     expect(engine.pictures.toSet(), {StudioIntent.edit});
     expect(c.importedCount, engine.pictures.length);
 
-    // The phone can see it while the creator is open, and not after it closes.
     expect(expressionPackBoard.run?.origin, PackOrigin.desktop);
     expect(expressionPackBoard.run?.characterName, 'Character creator');
     c.dispose();

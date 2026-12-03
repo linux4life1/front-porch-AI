@@ -1,16 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The character creator's model change asks whether the start can go ahead
-// BEFORE it stops the running KoboldCpp, as the desktop's Start and Restart
-// buttons do. It used to stop the working engine first and then have the
-// start refused, leaving chat with no engine. Now a model or preset that
-// cannot be used leaves the engine running, and the creator says why where it
-// says how a start went.
-//
-// The launch is the real one (the real rule for which model loads, the real
-// checks); only the spawn of the engine process and the stop are counted.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -21,10 +11,8 @@ import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 import 'package:path/path.dart' as p;
 
 import '../../golden/support/fakes.dart';
-import '../../services/kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../../services/kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
-/// A KoboldCpp that is running, whose stops and spawns are counted.
 class _Running extends KoboldService {
   _Running(super.storage);
   bool running = true;
@@ -106,16 +94,10 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
-  String file(String name, List<int> bytes) =>
-      (File(p.join(dir.path, name))..writeAsBytesSync(bytes)).path;
+  String file(String name, List<int> bytes) => (File(p.join(dir.path, name))..writeAsBytesSync(bytes)).path;
 
   Future<void> reload(String picked, {String? engine}) =>
-      state.reloadKoboldWithModel(
-        picked,
-        _Llm(kobold),
-        storage,
-        _Engine(engine ?? p.join(dir.path, 'koboldcpp')),
-      );
+      state.reloadKoboldWithModel(picked, _Llm(kobold), storage, _Engine(engine ?? p.join(dir.path, 'koboldcpp')));
 
   test('a model that is not one: the running engine is not stopped, and the '
       'creator says why', () async {
@@ -134,9 +116,7 @@ void main() {
       'stopped, and the creator says why', () async {
     final picked = file('picked.gguf', 'GGUF'.codeUnits + List.filled(32, 0));
     final preset = File(p.join(dir.path, 'Theirs.kcpps'))
-      ..writeAsStringSync(
-        jsonEncode({'mcpfile': 'https://example.com/servers.json'}),
-      );
+      ..writeAsStringSync(jsonEncode({'mcpfile': 'https://example.com/servers.json'}));
     await storage.backendSettings.setActiveKcppsPath(preset.path);
 
     await reload(picked);

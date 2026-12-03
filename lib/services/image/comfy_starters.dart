@@ -16,27 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Replaceable stock Comfy API-format graphs (Save → API Format).
-// Live Comfy `/templates/{name}.json` wins when reachable. To refresh a
-// starter after Comfy ships a new Qwen/Flux/ZIT, drop the new API JSON
-// here — do not rewrite a Dart node builder. See docs/design/comfy-templates.md.
-
-/// Official Z-Image Turbo inner graph (image_z_image_turbo subgraph).
 const Map<String, dynamic> kComfyStarterZit = {
   '28': {
     'class_type': 'UNETLoader',
-    'inputs': {
-      'unet_name': 'z_image_turbo_bf16.safetensors',
-      'weight_dtype': 'default',
-    },
+    'inputs': {'unet_name': 'z_image_turbo_bf16.safetensors', 'weight_dtype': 'default'},
   },
   '30': {
     'class_type': 'CLIPLoader',
-    'inputs': {
-      'clip_name': 'qwen_3_4b.safetensors',
-      'type': 'lumina2',
-      'device': 'default',
-    },
+    'inputs': {'clip_name': 'qwen_3_4b.safetensors', 'type': 'lumina2', 'device': 'default'},
   },
   '29': {
     'class_type': 'VAELoader',
@@ -97,14 +84,10 @@ const Map<String, dynamic> kComfyStarterZit = {
   },
 };
 
-/// Official-shaped Flux / Schnell / Krea stove (flux_schnell).
 const Map<String, dynamic> kComfyStarterFlux = {
   'unet': {
     'class_type': 'UNETLoader',
-    'inputs': {
-      'unet_name': 'flux1-schnell.safetensors',
-      'weight_dtype': 'default',
-    },
+    'inputs': {'unet_name': 'flux1-schnell.safetensors', 'weight_dtype': 'default'},
   },
   'clip': {
     'class_type': 'DualCLIPLoader',
@@ -174,23 +157,14 @@ const Map<String, dynamic> kComfyStarterFlux = {
   },
 };
 
-/// Qwen-Image 2.1. The 1.0 graph (CLIPTextEncode + AuraFlow) fails
-/// Comfy's prompt check for this model. CFG stays at 1.
 const Map<String, dynamic> kComfyStarterQwen21 = {
   'unet': {
     'class_type': 'UNETLoader',
-    'inputs': {
-      'unet_name': 'qwen_image_2.1_bf16.safetensors',
-      'weight_dtype': 'default',
-    },
+    'inputs': {'unet_name': 'qwen_image_2.1_bf16.safetensors', 'weight_dtype': 'default'},
   },
   'clip': {
     'class_type': 'CLIPLoader',
-    'inputs': {
-      'clip_name': 'qwen3vl_8b_fp8.safetensors',
-      'type': 'qwen_image',
-      'device': 'default',
-    },
+    'inputs': {'clip_name': 'qwen3vl_8b_fp8.safetensors', 'type': 'qwen_image', 'device': 'default'},
   },
   'vae': {
     'class_type': 'VAELoader',
@@ -241,22 +215,14 @@ const Map<String, dynamic> kComfyStarterQwen21 = {
   },
 };
 
-/// Official-shaped Qwen-Image create (image_qwen_image).
 const Map<String, dynamic> kComfyStarterQwen = {
   'unet': {
     'class_type': 'UNETLoader',
-    'inputs': {
-      'unet_name': 'qwen_image_fp8_e4m3fn.safetensors',
-      'weight_dtype': 'default',
-    },
+    'inputs': {'unet_name': 'qwen_image_fp8_e4m3fn.safetensors', 'weight_dtype': 'default'},
   },
   'clip': {
     'class_type': 'CLIPLoader',
-    'inputs': {
-      'clip_name': 'qwen_2.5_vl_7b.safetensors',
-      'type': 'qwen_image',
-      'device': 'default',
-    },
+    'inputs': {'clip_name': 'qwen_2.5_vl_7b.safetensors', 'type': 'qwen_image', 'device': 'default'},
   },
   'vae': {
     'class_type': 'VAELoader',
@@ -325,9 +291,6 @@ const Map<String, dynamic> kComfyStarterQwen = {
   },
 };
 
-/// SD / SDXL / Pony / Illustrious txt2img graph. The same token fill as
-/// Flux, Qwen, and Z-Image substitutes the checkpoint, prompt, size, and
-/// sampler. Img2img and LoRA are spliced afterwards.
 const Map<String, dynamic> kComfyStarterSd = {
   'ckpt': {
     'class_type': 'CheckpointLoaderSimple',

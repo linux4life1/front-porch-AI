@@ -43,14 +43,12 @@ void main() {
         emotionIntensity: 'intense',
       );
 
-      // Exactly what GroupMemberRealism reads back.
       expect(seed[GroupRealismKeys.affection], 200);
       expect(seed[GroupRealismKeys.longTermScore], 250);
       expect(seed[GroupRealismKeys.trust], -50);
       expect(seed[GroupRealismKeys.emotion], 'wary');
       expect(seed[GroupRealismKeys.emotionIntensity], 'intense');
 
-      // And it really is what the runtime wrapper exposes.
       final member = GroupMemberRealism.fromJson(seed);
       expect(member.affection, 200);
       expect(member.longTermScore, 250);
@@ -78,20 +76,13 @@ void main() {
       for (final dead in legacyCardExtSeedKeys) {
         expect(seed.containsKey(dead), isFalse, reason: '$dead must be gone');
       }
-      // Unrelated seed content is never touched.
       expect(seed['needs'], {'hunger': 70});
     });
   });
 
-  // The new-group wizard and Edit group used to save Long-Term Bond into
-  // trust. These are what their sliders now show and write.
   group('bondSlidersFromMemberSeed', () {
     test('Long-Term Bond reads longTermScore and Trust Level reads trust', () {
-      final b = bondSlidersFromMemberSeed({
-        'affection': 70,
-        'longTermScore': 250,
-        'trust': 60,
-      });
+      final b = bondSlidersFromMemberSeed({'affection': 70, 'longTermScore': 250, 'trust': 60});
       expect((b.shortTerm, b.longTerm, b.trust), (70, 250, 60));
     });
 
@@ -105,10 +96,7 @@ void main() {
         'mix-up', () {
       expect(bondSlidersFromMemberSeed({'trust': 100}).trust, 100);
       expect(bondSlidersFromMemberSeed({'trust': 101}).longTerm, 101);
-      final both = bondSlidersFromMemberSeed({
-        'longTermScore': 20,
-        'trust': 250,
-      });
+      final both = bondSlidersFromMemberSeed({'longTermScore': 20, 'trust': 250});
       expect((both.longTerm, both.trust), (20, 100));
     });
 
@@ -130,16 +118,8 @@ void main() {
     test('on a seed with Long-Term Bond in trust, a move writes all three as '
         'shown', () {
       final seed = {'affection': 35, 'trust': 250};
-      expect(bondSliderEdit(seed, trust: -50), {
-        'affection': 35,
-        'longTermScore': 250,
-        'trust': -50,
-      });
-      expect(bondSliderEdit(seed, longTerm: 100), {
-        'affection': 35,
-        'longTermScore': 100,
-        'trust': 50,
-      });
+      expect(bondSliderEdit(seed, trust: -50), {'affection': 35, 'longTermScore': 250, 'trust': -50});
+      expect(bondSliderEdit(seed, longTerm: 100), {'affection': 35, 'longTermScore': 100, 'trust': 50});
     });
   });
 }

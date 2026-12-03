@@ -38,25 +38,18 @@ void main() {
     tmp = Directory.systemTemp.createTempSync('fpai_backup_routes_');
     root = p.join(tmp.path, 'root');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (_) async => tmp.path);
-    SharedPreferences.setMockInitialValues({
-      'root_path': root,
-      'root_path_beta': root,
-    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (_) async => tmp.path,
+    );
+    SharedPreferences.setMockInitialValues({'root_path': root, 'root_path_beta': root});
     db = await AppDatabase.instance();
     final auth = AuthService(db);
     final storage = StorageService();
     await storage.initialized;
     router = Router();
-    WebBackupRoutes(
-      WebServerDeps(storage: storage, db: db, auth: auth),
-      router,
-    );
-    expect(
-      await auth.setupAccount('admin', password, isDirectLoopbackClient: true),
-      SetupStatus.success,
-    );
+    WebBackupRoutes(WebServerDeps(storage: storage, db: db, auth: auth), router);
+    expect(await auth.setupAccount('admin', password, isDirectLoopbackClient: true), SetupStatus.success);
   });
 
   tearDown(() async {
@@ -78,10 +71,7 @@ void main() {
     shelf.Request(
       method,
       Uri.parse('http://localhost$path'),
-      headers: {
-        if (json != null) 'content-type': 'application/json',
-        ...headers,
-      },
+      headers: {if (json != null) 'content-type': 'application/json', ...headers},
       body: json != null ? jsonEncode(json) : bytes,
     ),
   );
@@ -97,11 +87,7 @@ void main() {
   }
 
   Future<List<int>> fullBackup({required bool keys}) async {
-    final res = await call(
-      'POST',
-      '/api/backups/full',
-      json: {'includeSecrets': keys, 'currentPassword': password},
-    );
+    final res = await call('POST', '/api/backups/full', json: {'includeSecrets': keys, 'currentPassword': password});
     final text = await res.readAsString();
     expect(res.statusCode, 200, reason: text);
     final token = jsonDecode(text)['token'];
@@ -146,36 +132,19 @@ void main() {
       expect(res.statusCode, 401);
       expect(await PendingRestore.read(root), isNull);
     }
-    final res = await call(
-      'POST',
-      '/api/backups/$id/restore',
-      json: {'currentPassword': password},
-    );
+    final res = await call('POST', '/api/backups/$id/restore', json: {'currentPassword': password});
     expect(res.statusCode, 200);
-    expect(
-      (await PendingRestore.read(root))?.kind,
-      PendingRestoreKind.snapshot,
-    );
+    expect((await PendingRestore.read(root))?.kind, PendingRestoreKind.snapshot);
   });
 
   test('restoring a full backup needs the password in the headers', () async {
     final archive = await fullBackup(keys: false);
     for (final headers in [const <String, String>{}, bad]) {
-      final res = await call(
-        'POST',
-        '/api/backups/full/restore',
-        bytes: archive,
-        headers: headers,
-      );
+      final res = await call('POST', '/api/backups/full/restore', bytes: archive, headers: headers);
       expect(res.statusCode, 401);
       expect(await PendingRestore.read(root), isNull);
     }
-    final res = await call(
-      'POST',
-      '/api/backups/full/restore',
-      bytes: archive,
-      headers: good,
-    );
+    final res = await call('POST', '/api/backups/full/restore', bytes: archive, headers: good);
     expect(res.statusCode, 200);
     expect((await PendingRestore.read(root))?.kind, PendingRestoreKind.full);
     await BackupService.cancelPendingRestore();

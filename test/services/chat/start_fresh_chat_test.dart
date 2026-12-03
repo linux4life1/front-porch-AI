@@ -16,16 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// "Start New Chat" from the home grid's card menus (desktop context menu and
-// the web library both route through ChatService.startFreshChatWith), against
-// the REAL ChatService + an in-memory Drift database.
-//
-// The invariant under test is an ORDERING one and it is easy to get wrong:
-// entering a cast loads its most recent session, and loading a session
-// restores THAT session's persona. So a chosen persona applied before entry
-// is silently clobbered by the previous chat's. These tests seed a prior
-// session under one persona and start fresh under another.
-
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -44,13 +34,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -68,12 +59,7 @@ void main() {
     storage = StorageService();
     personas = UserPersonaService(db);
     final worlds = WorldRepository(storage, db);
-    chat = ChatService(KoboldService(storage), personas, storage, worlds)
-      ..setDatabase(db);
-    // The persona service seeds its default persona in the background. Wait
-    // for the seed itself, not a fixed 50 ms: under load the seed was still
-    // running when a case began (CI: it was given the same id as the case's
-    // first persona), and a seed that lands late resets who is active.
+    chat = ChatService(KoboldService(storage), personas, storage, worlds)..setDatabase(db);
     final seeding = Stopwatch()..start();
     while (personas.personas.isEmpty) {
       if (seeding.elapsed > const Duration(seconds: 20)) {
@@ -85,8 +71,6 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  /// Two personas: the one a previous chat used, and the one the user picks
-  /// in the dialog. Returns (previous, chosen) ids.
   Future<(String previous, String chosen)> seedTwoPersonas() async {
     await personas.createPersona('The Detective', 'Sam', 'A tired PI.', null);
     final previous = personas.persona.id;
@@ -96,53 +80,33 @@ void main() {
     return (previous, chosen);
   }
 
-  test(
-    'the chosen persona survives entry (which restores the old one)',
-    () async {
-      final (previous, chosen) = await seedTwoPersonas();
+  test('the chosen persona survives entry (which restores the old one)', () async {
+    final (previous, chosen) = await seedTwoPersonas();
 
-      // A prior chat with this character, recorded under the OTHER persona.
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 'sess-old',
-          characterId: const Value('char-a'),
-          userPersonaId: Value(previous),
-        ),
-      );
+    await db.insertSession(
+      SessionsCompanion.insert(id: 'sess-old', characterId: const Value('char-a'), userPersonaId: Value(previous)),
+    );
 
-      await chat.startFreshChatWith(
-        character: CharacterCard(name: 'Misty')..dbId = 'char-a',
-        personaId: chosen,
-      );
+    await chat.startFreshChatWith(
+      character: CharacterCard(name: 'Misty')..dbId = 'char-a',
+      personaId: chosen,
+    );
 
-      // If the persona were applied before setActiveCharacter, loading
-      // 'sess-old' would have reset it to `previous`.
-      expect(personas.persona.id, chosen);
-      // And it really is a fresh session, not the one we seeded.
-      expect(chat.currentSessionId, isNot('sess-old'));
-      expect(chat.currentSessionId, isNotNull);
-    },
-  );
+    expect(personas.persona.id, chosen);
+    expect(chat.currentSessionId, isNot('sess-old'));
+    expect(chat.currentSessionId, isNotNull);
+  });
 
   test('the fresh session stores the chosen persona', () async {
     final (previous, chosen) = await seedTwoPersonas();
     await db.insertSession(
-      SessionsCompanion.insert(
-        id: 'sess-old',
-        characterId: const Value('char-b'),
-        userPersonaId: Value(previous),
-      ),
+      SessionsCompanion.insert(id: 'sess-old', characterId: const Value('char-b'), userPersonaId: Value(previous)),
     );
 
     await chat.startFreshChatWith(
-      // A greeting gives the fresh chat a message: ChatService deliberately
-      // skips persisting an EMPTY session ("protect existing data"), so a
-      // greeting-less card would never write a row here.
-      character: CharacterCard(name: 'Rook', firstMessage: 'Evening.')
-        ..dbId = 'char-b',
+      character: CharacterCard(name: 'Rook', firstMessage: 'Evening.')..dbId = 'char-b',
       personaId: chosen,
     );
-    // Persist, then read the row back the way a later resume would.
     await chat.flushPendingSaves();
 
     final row = await db.getSessionById(chat.currentSessionId!);
@@ -157,8 +121,6 @@ void main() {
       personaId: '',
     );
 
-    // No choice supplied → whatever was active stays active (the caller
-    // cancelled out of the picker, or personas aren't in play at all).
     expect(personas.persona.id, chosen);
   });
 

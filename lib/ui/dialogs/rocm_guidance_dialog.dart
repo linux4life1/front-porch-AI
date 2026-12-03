@@ -21,26 +21,15 @@ import 'package:flutter/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// The command that lets this account use the graphics card for ROCm.
 const kRocmGroupCommand = r'sudo usermod -aG render,video $USER';
 
-/// Why ROCm cannot run on this AMD card yet, and the one thing to do. Only
-/// for the two cases where something can be done: the graphics driver does
-/// not offer compute at all ([driverReady] false), or it does and this
-/// account may not use it. KoboldCpp's ROCm build brings its own ROCm, so
-/// nothing else needs installing.
-Future<void> showRocmHelpDialog(
-  BuildContext context, {
-  required bool driverReady,
-}) {
+Future<void> showRocmHelpDialog(BuildContext context, {required bool driverReady}) {
   return showWarmDialog<void>(
     context,
     icon: Icons.memory,
     accent: AppColors.porchAmberOf(context),
     width: 440,
-    title: driverReady
-        ? 'One step before ROCm works'
-        : 'ROCm isn\'t available on this computer',
+    title: driverReady ? 'One step before ROCm works' : 'ROCm isn\'t available on this computer',
     content: SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,9 +69,7 @@ Future<void> showRocmHelpDialog(
         TextButton.icon(
           onPressed: () {
             Clipboard.setData(const ClipboardData(text: kRocmGroupCommand));
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('Command copied')));
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Command copied')));
           },
           icon: const Icon(Icons.copy, size: 16),
           label: const Text('Copy command'),
@@ -109,11 +96,7 @@ class _Command extends StatelessWidget {
       ),
       child: SelectableText(
         text,
-        style: TextStyle(
-          color: AppColors.textPrimary(context),
-          fontFamily: 'monospace',
-          fontSize: 12,
-        ),
+        style: TextStyle(color: AppColors.textPrimary(context), fontFamily: 'monospace', fontSize: 12),
       ),
     );
   }

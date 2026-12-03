@@ -40,27 +40,14 @@ void main() {
   setupPathProviderMock();
 
   testWidgets('no recap: no claim that it was updated', (tester) async {
-    // The c30 state: a Journal pass wrote cards (cursor at 4) but the
-    // model skipped the recap.
     await _pump(tester, FakeChatService(summary: '', summaryLastIndex: 4));
-    expect(
-      find.text('No recap yet. It will generate after enough messages...'),
-      findsOneWidget,
-    );
+    expect(find.text('No recap yet. It will generate after enough messages...'), findsOneWidget);
     expect(find.textContaining('message #4'), findsNothing);
     expect(find.textContaining('Last updated'), findsNothing);
   });
 
-  testWidgets('with a recap: says how far the Journal has read', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      FakeChatService(
-        summary: 'They are sharing peaches on the porch.',
-        summaryLastIndex: 4,
-      ),
-    );
+  testWidgets('with a recap: says how far the Journal has read', (tester) async {
+    await _pump(tester, FakeChatService(summary: 'They are sharing peaches on the porch.', summaryLastIndex: 4));
     expect(find.text('Journal has read up to message #4'), findsOneWidget);
     expect(find.textContaining('Last updated'), findsNothing);
   });

@@ -16,21 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The half of Pockets that makes the record worth keeping.
-//
-// An inventory nobody reads is a database. Injected, it is the difference
-// between a character still holding the keys she picked up forty messages ago
-// and one who is mysteriously empty-handed the moment the prose scrolled out of
-// context — which is the entire problem the feature exists to solve.
-//
-// Two things are pinned here beyond "it renders". First, OFF MEANS OFF: with
-// the switch down the caller hands back no record and the fragment must be
-// absent, not stale — a frozen inventory line every turn would be worse than
-// none, the same reasoning that governs the story-clock fragment. Second,
-// GROUP PARITY: the fragment describes the SPEAKER. Getting that wrong is
-// quiet and wrong rather than loud — one member narrated with another's
-// possessions.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/pockets.dart';
@@ -59,10 +44,7 @@ void main() {
     final txt = make(
       active: alice,
       records: {
-        'Alice': Pockets(
-          worn: [const PocketItem('sundress')],
-          carrying: [const PocketItem('car keys')],
-        ),
+        'Alice': Pockets(worn: [const PocketItem('sundress')], carrying: [const PocketItem('car keys')]),
       },
     ).buildInventoryInjection();
 
@@ -74,35 +56,20 @@ void main() {
     final txt = make(
       active: alice,
       records: {
-        'Alice': Pockets(
-          carrying: [const PocketItem('iron sword', state: 'notched')],
-        ),
+        'Alice': Pockets(carrying: [const PocketItem('iron sword', state: 'notched')]),
       },
     ).buildInventoryInjection();
     expect(txt, contains('iron sword (notched)'));
   });
 
   test('set-aside things get their own factual sentence — same day only', () {
-    // The shower case: her clothes are right there, stated as fact ("set
-    // aside nearby"), never as an instruction to re-dress in them.
     final p = Pockets(carrying: [const PocketItem('phone')]);
     applyPocketOps(p, [PocketOpReport(kind: PocketOpKind.remove, item: 'her clothes')], day: 3);
 
-    final sameDay = make(
-      active: alice,
-      records: {'Alice': p},
-      day: 3,
-    ).buildInventoryInjection();
+    final sameDay = make(active: alice, records: {'Alice': p}, day: 3).buildInventoryInjection();
     expect(sameDay, contains("Set aside nearby, still Alice's: phone"));
 
-    // Next story morning the possessions remain; expired clothing would
-    // not (none here — the record had no worn items — but the filter path
-    // is the same one setAsideOn pins in pockets_test).
-    final nextDay = make(
-      active: alice,
-      records: {'Alice': p},
-      day: 4,
-    ).buildInventoryInjection();
+    final nextDay = make(active: alice, records: {'Alice': p}, day: 4).buildInventoryInjection();
     expect(nextDay, contains('phone'));
   });
 
@@ -111,14 +78,12 @@ void main() {
     applyPocketOps(p, [PocketOpReport(kind: PocketOpKind.remove, item: 'sundress')], day: 3);
 
     expect(
-      make(active: alice, records: {'Alice': p}, day: 3)
-          .buildInventoryInjection(),
+      make(active: alice, records: {'Alice': p}, day: 3).buildInventoryInjection(),
       contains('red sundress'),
       reason: 'same day: the shower case, she can put it back on',
     );
     expect(
-      make(active: alice, records: {'Alice': p}, day: 4)
-          .buildInventoryInjection(),
+      make(active: alice, records: {'Alice': p}, day: 4).buildInventoryInjection(),
       isNot(contains('red sundress')),
       reason: 'a night passed — telling the model would re-dress her in it',
     );
@@ -136,8 +101,6 @@ void main() {
   });
 
   test('it states the fact instead of instructing the model', () {
-    // "Keep this consistent" invites a model to narrate an inventory check.
-    // Naming what she has lets it simply be true, which is the point.
     final txt = make(
       active: alice,
       records: {
@@ -151,17 +114,11 @@ void main() {
 
   group('off means off', () {
     test('no record at all means no fragment', () {
-      // This is the shape the switch produces: the caller returns null when
-      // Pockets is off, so the line is ABSENT rather than frozen at whatever
-      // it last said.
       expect(make(active: alice).buildInventoryInjection(), isEmpty);
     });
 
     test('an empty record is silent too', () {
-      final txt = make(
-        active: alice,
-        records: {'Alice': Pockets()},
-      ).buildInventoryInjection();
+      final txt = make(active: alice, records: {'Alice': Pockets()}).buildInventoryInjection();
       expect(txt, isEmpty);
     });
 

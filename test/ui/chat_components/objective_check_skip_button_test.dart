@@ -23,25 +23,22 @@ class _CheckingChat extends FakeChatService {
 }
 
 void main() {
-  testWidgets(
-    'Skip goal check on the objective overlay asks the chat to skip',
-    (tester) async {
-      final chat = _CheckingChat();
-      addTearDown(chat.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Stack(children: [ObjectiveCheckOverlay(chatService: chat)]),
-          ),
+  testWidgets('Skip goal check on the objective overlay asks the chat to skip', (tester) async {
+    final chat = _CheckingChat();
+    addTearDown(chat.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Stack(children: [ObjectiveCheckOverlay(chatService: chat)]),
         ),
-      );
-      await tester.pump(const Duration(milliseconds: 500));
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
 
-      final skip = find.widgetWithText(OutlinedButton, 'Skip goal check');
-      expect(skip, findsOneWidget);
-      await tester.tap(skip);
-      await tester.pump();
-      expect(chat.skips, 1);
-    },
-  );
+    final skip = find.widgetWithText(OutlinedButton, 'Skip goal check');
+    expect(skip, findsOneWidget);
+    await tester.tap(skip);
+    await tester.pump();
+    expect(chat.skips, 1);
+  });
 }

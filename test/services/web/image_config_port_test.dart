@@ -12,15 +12,14 @@ import 'image_desk_harness.dart';
 
 void main() {
   group('the step-up decision', () {
-    bool check(Map<String, dynamic> body, {int? port = 7859}) =>
-        imageConfigWriteNeedsStepUp(
-          body,
-          currentRemoteApiUrl: 'https://openrouter.ai/api/v1',
-          currentLocalUrl: 'http://127.0.0.1:7860',
-          currentComfyUrl: 'http://127.0.0.1:8188',
-          currentDrawThingsHost: '127.0.0.1',
-          currentDrawThingsPort: port,
-        );
+    bool check(Map<String, dynamic> body, {int? port = 7859}) => imageConfigWriteNeedsStepUp(
+      body,
+      currentRemoteApiUrl: 'https://openrouter.ai/api/v1',
+      currentLocalUrl: 'http://127.0.0.1:7860',
+      currentComfyUrl: 'http://127.0.0.1:8188',
+      currentDrawThingsHost: '127.0.0.1',
+      currentDrawThingsPort: port,
+    );
 
     test('a new port needs it, the same port does not', () {
       expect(check({'drawThingsPort': 9999}), isTrue);
@@ -35,9 +34,7 @@ void main() {
     setUp(() async => h = await DeskHarness.boot());
 
     test('a new port without the password is refused and not saved', () async {
-      final (status, _) = await h.call('POST', '/api/image/config', {
-        'drawThingsPort': 9999,
-      });
+      final (status, _) = await h.call('POST', '/api/image/config', {'drawThingsPort': 9999});
       expect(status, isNot(200));
       expect(h.settings.drawThingsGrpcPort, isNot(9999));
     });

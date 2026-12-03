@@ -21,12 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Search and pick from available models.
-void showModelSearchDialog(
-  BuildContext context,
-  StorageService storageService,
-  List<RemoteModelInfo> availableModels,
-) {
+void showModelSearchDialog(BuildContext context, StorageService storageService, List<RemoteModelInfo> availableModels) {
   showGenericModelSearchDialog<RemoteModelInfo>(
     context,
     availableModels,
@@ -37,8 +32,6 @@ void showModelSearchDialog(
   );
 }
 
-/// Generic searchable model picker dialog. Reused for both remote models and local .gguf files
-/// so the UI/UX (search, list, styling) is identical everywhere.
 void showGenericModelSearchDialog<T>(
   BuildContext context,
   List<T> availableModels, {
@@ -64,39 +57,22 @@ void showGenericModelSearchDialog<T>(
 
           return AlertDialog(
             backgroundColor: AppColors.surfaceOf(context),
-            title: Text(
-              title,
-              style: TextStyle(color: AppColors.textPrimary(context)),
-            ),
+            title: Text(title, style: TextStyle(color: AppColors.textPrimary(context))),
             content: SizedBox(
               width: 500,
               height: 450,
               child: Column(
                 children: [
-                  // Search bar
                   TextField(
                     autofocus: true,
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
                     decoration: InputDecoration(
                       hintText: 'Search models...',
-                      hintStyle: TextStyle(
-                        color: AppColors.textTertiary(context),
-                        fontSize: 14,
-                      ),
-                      prefixIcon: Icon(
-                        Icons.search,
-                        color: AppColors.iconSecondary(context),
-                        size: 20,
-                      ),
+                      hintStyle: TextStyle(color: AppColors.textTertiary(context), fontSize: 14),
+                      prefixIcon: Icon(Icons.search, color: AppColors.iconSecondary(context), size: 20),
                       filled: true,
                       fillColor: AppColors.surfaceContainerOf(context),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
                     ),
                     onChanged: (v) => setDialogState(() => searchQuery = v),
                   ),
@@ -106,28 +82,15 @@ void showGenericModelSearchDialog<T>(
                       itemCount: filtered.length,
                       itemBuilder: (c, i) {
                         final m = filtered[i];
-                        // Own Material + tileColor: ListTile paints ink on
-                        // the nearest Material. A colored DecoratedBox
-                        // between here and the dialog Material trips
-                        // "ListTile background color or ink splashes may
-                        // be invisible" once per row (237 Nano models).
                         final surface = AppColors.surfaceOf(context);
                         return Material(
                           color: surface,
                           child: ListTile(
                             tileColor: surface,
-                            title: Text(
-                              getTitle(m),
-                              style: TextStyle(
-                                color: AppColors.textPrimary(context),
-                              ),
-                            ),
+                            title: Text(getTitle(m), style: TextStyle(color: AppColors.textPrimary(context))),
                             subtitle: Text(
                               getSubtitle(m),
-                              style: TextStyle(
-                                color: AppColors.textTertiary(context),
-                                fontSize: 11,
-                              ),
+                              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                             ),
                             onTap: () {
                               onSelected(m);
@@ -144,10 +107,7 @@ void showGenericModelSearchDialog<T>(
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: Text(
-                  'Cancel',
-                  style: TextStyle(color: AppColors.textSecondary(context)),
-                ),
+                child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
               ),
             ],
           );

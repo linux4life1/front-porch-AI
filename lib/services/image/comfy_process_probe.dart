@@ -9,10 +9,6 @@ import 'package:path/path.dart' as p;
 
 import 'comfy_process_probe_windows.dart';
 
-/// What is known about one path, for deciding whether a write may go there.
-/// The same shape on every OS: [owner] and [ownerIsAdmin] are a user id or a
-/// SID, [othersCanWrite] means someone other than this user (and, on Windows,
-/// the system and administrators) may change it.
 class PathFacts {
   const PathFacts({
     this.owner,
@@ -22,37 +18,22 @@ class PathFacts {
     this.problem,
   });
 
-  /// The owner, or null when the OS could not say.
   final String? owner;
 
-  /// The owner is `root`, Administrators or SYSTEM: not this user, but not a
-  /// stranger either. The person updates that file by hand.
   final bool ownerIsAdmin;
 
-  /// This path, or a folder above it, is a symbolic link, a junction or a
-  /// reparse point.
   final bool isLink;
 
-  /// Null when the OS could not say.
   final bool? othersCanWrite;
 
-  /// A reason to refuse the OS layer found by itself (a NULL DACL, say).
   final String? problem;
 }
 
-/// Facts about this machine that decide whether a ComfyUI process and its
-/// files may be trusted with a write. Each answer is null when the OS cannot
-/// say (a tool is missing, a call failed), and callers treat null as "not
-/// checked, so refuse", never as a match.
 class ComfyProcessProbe {
-  /// [tools] false makes the probe answer without `lsof` or `ss` (a machine
-  /// that has neither): for tests.
   const ComfyProcessProbe({@visibleForTesting this.tools = true});
 
   final bool tools;
 
-  /// The process ids listening on TCP [port]. An empty set means nothing
-  /// listens there. On Windows only processes of this user are returned.
   Future<Set<int>?> listeningPids(int port) async {
     if (Platform.isWindows) return windowsListeningPids(port);
     if (Platform.isLinux) {
@@ -75,22 +56,18 @@ class ComfyProcessProbe {
     };
   }
 
-  /// Who this app runs as: a user id, or a SID on Windows.
   Future<String?> currentPrincipal() async {
     if (Platform.isWindows) return windowsCurrentSid();
     final uid = await currentUid();
     return uid?.toString();
   }
 
-  /// The user id this app runs as (POSIX).
   Future<int?> currentUid() async {
     if (Platform.isWindows) return null;
     final out = await _run('id', ['-u']);
     return int.tryParse(out?.trim() ?? '');
   }
 
-  /// True when process [pid] belongs to this user, false when it does not,
-  /// null when that cannot be told.
   Future<bool?> processIsMine(int pid) async {
     final me = await currentPrincipal();
     if (me == null) return null;
@@ -103,7 +80,6 @@ class ComfyProcessProbe {
     return uid == null ? null : '$uid' == me;
   }
 
-  /// Facts about [path], a folder or a file. Null when they cannot be read.
   Future<PathFacts?> pathFacts(String path, {required bool folder}) async {
     if (Platform.isWindows) return windowsPathFacts(path, folder: folder);
     final stat = await _stat(path);
@@ -116,8 +92,6 @@ class ComfyProcessProbe {
     );
   }
 
-  /// True when [path], or a folder above it, is a link. A folder is compared
-  /// with what it resolves to, so a link anywhere in its path shows.
   static bool linkedPath(String path, {required bool folder}) {
     if (Platform.isWindows) return windowsLinked(path, folder: folder);
     if (FileSystemEntity.isLinkSync(path)) return true;
@@ -130,13 +104,10 @@ class ComfyProcessProbe {
     }
   }
 
-  /// The user id that owns [path] (POSIX).
   Future<int?> fileOwner(String path) async => (await _stat(path))?.$1;
 
-  /// The permission bits of [path] (`0755` is 493) (POSIX).
   Future<int?> filePermissions(String path) async => (await _stat(path))?.$2;
 
-  /// When process [pid] started.
   Future<DateTime?> processStart(int pid) async {
     if (Platform.isWindows) return windowsProcessStart(pid);
     final out = await _run('ps', ['-o', 'etime=', '-p', '$pid']);
@@ -144,7 +115,6 @@ class ComfyProcessProbe {
     return elapsed == null ? null : DateTime.now().subtract(elapsed);
   }
 
-  /// `(owner uid, permission bits)`, from one `stat`.
   static Future<(int, int)?> _stat(String path) async {
     if (Platform.isWindows) return null;
     final args = Platform.isMacOS
@@ -158,7 +128,6 @@ class ComfyProcessProbe {
     return uid == null || mode == null ? null : (uid, mode);
   }
 
-  /// `ps` elapsed time: `[[dd-]hh:]mm:ss`.
   static Duration? _elapsed(String text) {
     final m = RegExp(r'^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$').firstMatch(text);
     if (m == null) return null;
@@ -171,8 +140,6 @@ class ComfyProcessProbe {
       if (int.tryParse(line) != null) int.parse(line),
   };
 
-  /// Null when the tool is missing or failed. [emptyOk] lets an exit code of
-  /// 1 with no output (lsof: nothing listening) count as an empty answer.
   static Future<String?> _run(
     String exe,
     List<String> args, {
@@ -191,8 +158,6 @@ class ComfyProcessProbe {
   }
 }
 
-/// The socket inodes that listen on [port], from the text of `/proc/net/tcp`
-/// or `/proc/net/tcp6`.
 Set<int> parseProcNetTcp(String text, int port) {
   final inodes = <int>{};
   for (final line in text.split('\n').skip(1)) {
@@ -210,9 +175,6 @@ Set<int> parseProcNetTcp(String text, int port) {
   return inodes;
 }
 
-/// The processes listening on [port], read from `/proc` (no tool needed):
-/// the listening sockets in `net/tcp` and `net/tcp6`, then the process whose
-/// open files include each. Null when `net/tcp` cannot be read.
 Set<int>? linuxListeningPids(int port, {String proc = '/proc'}) {
   final inodes = <int>{};
   try {
@@ -227,7 +189,7 @@ Set<int>? linuxListeningPids(int port, {String proc = '/proc'}) {
       parseProcNetTcp(File('$proc/net/tcp6').readAsStringSync(), port),
     );
   } on FileSystemException {
-    // No IPv6 here: nothing listens on it.
+    /* no-op */
   }
   if (inodes.isEmpty) return {};
   final pids = <int>{};
@@ -247,7 +209,7 @@ Set<int>? linuxListeningPids(int port, {String proc = '/proc'}) {
           }
         }
       } on FileSystemException {
-        // Another user's process: its files cannot be read, and it is not ours.
+        /* no-op */
       }
     }
   } on FileSystemException {
@@ -256,7 +218,6 @@ Set<int>? linuxListeningPids(int port, {String proc = '/proc'}) {
   return pids;
 }
 
-/// The user id that owns process [pid], from `/proc/<pid>/status`.
 int? linuxProcessUid(int pid, {String proc = '/proc'}) {
   try {
     final text = File('$proc/$pid/status').readAsStringSync();

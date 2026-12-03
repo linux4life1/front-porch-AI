@@ -26,13 +26,14 @@ import '../../golden/support/fakes.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -49,9 +50,7 @@ void main() {
       db = AppDatabase.forTesting();
       await db.select(db.characters).get();
       final storage = StorageService();
-      await storage.setRootPath(
-        Directory.systemTemp.createTempSync('fpai_root_').path,
-      );
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
       groups = GroupChatRepository(storage, db);
       await groups.save(GroupChat(id: 'g1', name: 'Original'));
       facade = GroupFacade(groups, storage);
@@ -84,167 +83,71 @@ void main() {
       expect(await facade.updateSettings('nope', {'name': 'x'}), isFalse);
     });
 
-    test(
-      'updateSettings compact-pairs dirty empty greet so furious does not land on Get out',
-      () async {
-        expect(
-          await facade.updateSettings('g1', {
-            'firstMessage': 'Come in.',
-            'alternateGreetings': ['', 'Get out.'],
-            'greetingSeeds': [
-              {'characterEmotion': 'furious'},
-            ],
-          }),
-          isTrue,
-        );
-        final g = groups.getById('g1')!;
-        expect(g.alternateGreetings, ['Get out.']);
-        expect(
-          g.greetingSeeds,
-          isEmpty,
-          reason:
-              "['', 'Get out.']+[furious] must not load furious onto Get out",
-        );
-        expect(g.allGreetings, ['Come in.', 'Get out.']);
-        expect(
-          greetingOverlayAt(g.greetingSeeds, 1),
-          isNull,
-          reason: 'live overlay must already be paired, not only after reload',
-        );
-      },
-    );
+    test('updateSettings compact-pairs dirty empty greet so furious does not land on Get out', () async {
+      expect(
+        await facade.updateSettings('g1', {
+          'firstMessage': 'Come in.',
+          'alternateGreetings': ['', 'Get out.'],
+          'greetingSeeds': [
+            {'characterEmotion': 'furious'},
+          ],
+        }),
+        isTrue,
+      );
+      final g = groups.getById('g1')!;
+      expect(g.alternateGreetings, ['Get out.']);
+      expect(g.greetingSeeds, isEmpty, reason: "['', 'Get out.']+[furious] must not load furious onto Get out");
+      expect(g.allGreetings, ['Come in.', 'Get out.']);
+      expect(
+        greetingOverlayAt(g.greetingSeeds, 1),
+        isNull,
+        reason: 'live overlay must already be paired, not only after reload',
+      );
+    });
 
-    test(
-      'updateSettings JSON-null greet slot keeps furious on Get out',
-      () async {
-        expect(
-          await facade.updateSettings('g1', {
-            'firstMessage': 'Come in.',
-            'alternateGreetings': [null, 'Get out.'],
-            'greetingSeeds': [
-              null,
-              {'characterEmotion': 'furious'},
-            ],
-          }),
-          isTrue,
-        );
-        final g = groups.getById('g1')!;
-        expect(g.alternateGreetings, ['Get out.']);
-        expect(g.greetingSeeds.single!.characterEmotion, 'furious');
-        expect(
-          greetingOverlayAt(g.greetingSeeds, 1)!.characterEmotion,
-          'furious',
-        );
-      },
-    );
+    test('updateSettings JSON-null greet slot keeps furious on Get out', () async {
+      expect(
+        await facade.updateSettings('g1', {
+          'firstMessage': 'Come in.',
+          'alternateGreetings': [null, 'Get out.'],
+          'greetingSeeds': [
+            null,
+            {'characterEmotion': 'furious'},
+          ],
+        }),
+        isTrue,
+      );
+      final g = groups.getById('g1')!;
+      expect(g.alternateGreetings, ['Get out.']);
+      expect(g.greetingSeeds.single!.characterEmotion, 'furious');
+      expect(greetingOverlayAt(g.greetingSeeds, 1)!.characterEmotion, 'furious');
+    });
 
-    test(
-      'updateSettings clean alts-only POST drops leftover [furious] off Get out',
-      () async {
-        expect(
-          await facade.updateSettings('g1', {
-            'firstMessage': 'Come in.',
-            'alternateGreetings': ['Stay.'],
-            'greetingSeeds': [
-              {'characterEmotion': 'furious'},
-            ],
-          }),
-          isTrue,
-        );
-        expect(
-          groups.getById('g1')!.greetingSeeds.single!.characterEmotion,
-          'furious',
-        );
-        expect(
-          await facade.updateSettings('g1', {
-            'alternateGreetings': ['Get out.'],
-          }),
-          isTrue,
-        );
-        final g = groups.getById('g1')!;
-        expect(g.alternateGreetings, ['Get out.']);
-        expect(
-          g.greetingSeeds,
-          isEmpty,
-          reason:
-              "['Get out.'] omit seeds must not reuse unpaired existing [furious]",
-        );
-        expect(
-          greetingOverlayAt(g.greetingSeeds, 1),
-          isNull,
-          reason: 'Get out overlay is not leftover furious',
-        );
-      },
-    );
+    test('updateSettings clean alts-only POST drops leftover [furious] off Get out', () async {
+      expect(
+        await facade.updateSettings('g1', {
+          'firstMessage': 'Come in.',
+          'alternateGreetings': ['Stay.'],
+          'greetingSeeds': [
+            {'characterEmotion': 'furious'},
+          ],
+        }),
+        isTrue,
+      );
+      expect(groups.getById('g1')!.greetingSeeds.single!.characterEmotion, 'furious');
+      expect(
+        await facade.updateSettings('g1', {
+          'alternateGreetings': ['Get out.'],
+        }),
+        isTrue,
+      );
+      final g = groups.getById('g1')!;
+      expect(g.alternateGreetings, ['Get out.']);
+      expect(g.greetingSeeds, isEmpty, reason: "['Get out.'] omit seeds must not reuse unpaired existing [furious]");
+      expect(greetingOverlayAt(g.greetingSeeds, 1), isNull, reason: 'Get out overlay is not leftover furious');
+    });
 
-    test(
-      'updateSettings dirty alts-only POST drops leftover [furious] off Get out',
-      () async {
-        expect(
-          await facade.updateSettings('g1', {
-            'firstMessage': 'Come in.',
-            'alternateGreetings': ['Stay.'],
-            'greetingSeeds': [
-              {'characterEmotion': 'furious'},
-            ],
-          }),
-          isTrue,
-        );
-        expect(
-          await facade.updateSettings('g1', {
-            'alternateGreetings': ['', 'Get out.'],
-          }),
-          isTrue,
-        );
-        final g = groups.getById('g1')!;
-        expect(g.alternateGreetings, ['Get out.']);
-        expect(
-          g.greetingSeeds,
-          isEmpty,
-          reason:
-              'dirty alts-only + existing [furious] must not load furious onto Get out',
-        );
-        expect(
-          greetingOverlayAt(g.greetingSeeds, 1),
-          isNull,
-          reason: 'Get out overlay is not leftover furious',
-        );
-      },
-    );
-
-    test(
-      'updateSettings explicit empty greetingSeeds stays authored-empty',
-      () async {
-        expect(
-          await facade.updateSettings('g1', {
-            'firstMessage': 'Come in.',
-            'alternateGreetings': ['Stay.'],
-            'greetingSeeds': [
-              {'characterEmotion': 'furious'},
-            ],
-          }),
-          isTrue,
-        );
-        expect(
-          await facade.updateSettings('g1', {
-            'alternateGreetings': ['Get out.'],
-            'greetingSeeds': [],
-          }),
-          isTrue,
-        );
-        final g = groups.getById('g1')!;
-        expect(g.alternateGreetings, ['Get out.']);
-        expect(
-          g.greetingSeeds,
-          isEmpty,
-          reason:
-              'explicit empty greetingSeeds is authored-empty, not leftover furious',
-        );
-        expect(greetingOverlayAt(g.greetingSeeds, 1), isNull);
-      },
-    );
-
-    test('updateSettings omitted alts keep base seeds', () async {
+    test('updateSettings dirty alts-only POST drops leftover [furious] off Get out', () async {
       expect(
         await facade.updateSettings('g1', {
           'firstMessage': 'Come in.',
@@ -257,11 +160,56 @@ void main() {
       );
       expect(
         await facade.updateSettings('g1', {
-          'name': 'Renamed-keep-seeds',
-          'systemPrompt': 'Be terse.',
+          'alternateGreetings': ['', 'Get out.'],
         }),
         isTrue,
       );
+      final g = groups.getById('g1')!;
+      expect(g.alternateGreetings, ['Get out.']);
+      expect(
+        g.greetingSeeds,
+        isEmpty,
+        reason: 'dirty alts-only + existing [furious] must not load furious onto Get out',
+      );
+      expect(greetingOverlayAt(g.greetingSeeds, 1), isNull, reason: 'Get out overlay is not leftover furious');
+    });
+
+    test('updateSettings explicit empty greetingSeeds stays authored-empty', () async {
+      expect(
+        await facade.updateSettings('g1', {
+          'firstMessage': 'Come in.',
+          'alternateGreetings': ['Stay.'],
+          'greetingSeeds': [
+            {'characterEmotion': 'furious'},
+          ],
+        }),
+        isTrue,
+      );
+      expect(
+        await facade.updateSettings('g1', {
+          'alternateGreetings': ['Get out.'],
+          'greetingSeeds': [],
+        }),
+        isTrue,
+      );
+      final g = groups.getById('g1')!;
+      expect(g.alternateGreetings, ['Get out.']);
+      expect(g.greetingSeeds, isEmpty, reason: 'explicit empty greetingSeeds is authored-empty, not leftover furious');
+      expect(greetingOverlayAt(g.greetingSeeds, 1), isNull);
+    });
+
+    test('updateSettings omitted alts keep base seeds', () async {
+      expect(
+        await facade.updateSettings('g1', {
+          'firstMessage': 'Come in.',
+          'alternateGreetings': ['Stay.'],
+          'greetingSeeds': [
+            {'characterEmotion': 'furious'},
+          ],
+        }),
+        isTrue,
+      );
+      expect(await facade.updateSettings('g1', {'name': 'Renamed-keep-seeds', 'systemPrompt': 'Be terse.'}), isTrue);
       final g = groups.getById('g1')!;
       expect(g.name, 'Renamed-keep-seeds');
       expect(g.alternateGreetings, ['Stay.']);
@@ -272,117 +220,82 @@ void main() {
       );
     });
 
-    test(
-      'updateSettings dirty alts + explicit empty greetingSeeds stays authored-empty',
-      () async {
-        expect(
-          await facade.updateSettings('g1', {
-            'firstMessage': 'Come in.',
-            'alternateGreetings': ['Stay.'],
-            'greetingSeeds': [
-              {'characterEmotion': 'furious'},
-            ],
-          }),
-          isTrue,
-        );
-        expect(
-          await facade.updateSettings('g1', {
-            'alternateGreetings': ['', 'Get out.'],
-            'greetingSeeds': [],
-          }),
-          isTrue,
-        );
-        final g = groups.getById('g1')!;
-        expect(g.alternateGreetings, ['Get out.']);
-        expect(
-          g.greetingSeeds,
-          isEmpty,
-          reason:
-              'explicit [] on dirty alts is authored-empty, not leftover furious',
-        );
-        expect(greetingOverlayAt(g.greetingSeeds, 1), isNull);
-      },
-    );
+    test('updateSettings dirty alts + explicit empty greetingSeeds stays authored-empty', () async {
+      expect(
+        await facade.updateSettings('g1', {
+          'firstMessage': 'Come in.',
+          'alternateGreetings': ['Stay.'],
+          'greetingSeeds': [
+            {'characterEmotion': 'furious'},
+          ],
+        }),
+        isTrue,
+      );
+      expect(
+        await facade.updateSettings('g1', {
+          'alternateGreetings': ['', 'Get out.'],
+          'greetingSeeds': [],
+        }),
+        isTrue,
+      );
+      final g = groups.getById('g1')!;
+      expect(g.alternateGreetings, ['Get out.']);
+      expect(g.greetingSeeds, isEmpty, reason: 'explicit [] on dirty alts is authored-empty, not leftover furious');
+      expect(greetingOverlayAt(g.greetingSeeds, 1), isNull);
+    });
 
-    test(
-      'updateSettings explicit empty greetingSeeds without alts stays authored-empty',
-      () async {
-        expect(
-          await facade.updateSettings('g1', {
-            'firstMessage': 'Come in.',
-            'alternateGreetings': ['Stay.'],
-            'greetingSeeds': [
-              {'characterEmotion': 'furious'},
-            ],
-          }),
-          isTrue,
-        );
-        expect(
-          await facade.updateSettings('g1', {'greetingSeeds': []}),
-          isTrue,
-        );
-        final g = groups.getById('g1')!;
-        expect(g.alternateGreetings, ['Stay.']);
-        expect(
-          g.greetingSeeds,
-          isEmpty,
-          reason: 'explicit empty is authored-empty, not dropped as omit',
-        );
-        expect(greetingOverlayAt(g.greetingSeeds, 1), isNull);
-      },
-    );
+    test('updateSettings explicit empty greetingSeeds without alts stays authored-empty', () async {
+      expect(
+        await facade.updateSettings('g1', {
+          'firstMessage': 'Come in.',
+          'alternateGreetings': ['Stay.'],
+          'greetingSeeds': [
+            {'characterEmotion': 'furious'},
+          ],
+        }),
+        isTrue,
+      );
+      expect(await facade.updateSettings('g1', {'greetingSeeds': []}), isTrue);
+      final g = groups.getById('g1')!;
+      expect(g.alternateGreetings, ['Stay.']);
+      expect(g.greetingSeeds, isEmpty, reason: 'explicit empty is authored-empty, not dropped as omit');
+      expect(greetingOverlayAt(g.greetingSeeds, 1), isNull);
+    });
 
-    test(
-      'updateSettings omitted seeds persist empty after reload and toJson/fromJson',
-      () async {
-        expect(
-          await facade.updateSettings('g1', {
-            'firstMessage': 'Come in.',
-            'alternateGreetings': ['Stay.'],
-            'greetingSeeds': [
-              {'characterEmotion': 'furious'},
-            ],
-          }),
-          isTrue,
-        );
-        expect(
-          await facade.updateSettings('g1', {
-            'alternateGreetings': ['Get out.'],
-          }),
-          isTrue,
-        );
-        await groups.reload();
-        final g = groups.getById('g1')!;
-        expect(g.alternateGreetings, ['Get out.']);
-        expect(
-          g.greetingSeeds,
-          isEmpty,
-          reason:
-              "reload after ['Get out.'] omit seeds must not load leftover furious",
-        );
-        expect(
-          greetingOverlayAt(g.greetingSeeds, 1),
-          isNull,
-          reason: 'persisted Get out overlay is not leftover furious',
-        );
+    test('updateSettings omitted seeds persist empty after reload and toJson/fromJson', () async {
+      expect(
+        await facade.updateSettings('g1', {
+          'firstMessage': 'Come in.',
+          'alternateGreetings': ['Stay.'],
+          'greetingSeeds': [
+            {'characterEmotion': 'furious'},
+          ],
+        }),
+        isTrue,
+      );
+      expect(
+        await facade.updateSettings('g1', {
+          'alternateGreetings': ['Get out.'],
+        }),
+        isTrue,
+      );
+      await groups.reload();
+      final g = groups.getById('g1')!;
+      expect(g.alternateGreetings, ['Get out.']);
+      expect(g.greetingSeeds, isEmpty, reason: "reload after ['Get out.'] omit seeds must not load leftover furious");
+      expect(
+        greetingOverlayAt(g.greetingSeeds, 1),
+        isNull,
+        reason: 'persisted Get out overlay is not leftover furious',
+      );
 
-        final restored = GroupChat.fromJson(g.toJson());
-        expect(restored.alternateGreetings, ['Get out.']);
-        expect(
-          restored.greetingSeeds,
-          isEmpty,
-          reason: '1:1 apply/restore must not resurrect leftover furious',
-        );
-        expect(greetingOverlayAt(restored.greetingSeeds, 1), isNull);
-      },
-    );
+      final restored = GroupChat.fromJson(g.toJson());
+      expect(restored.alternateGreetings, ['Get out.']);
+      expect(restored.greetingSeeds, isEmpty, reason: '1:1 apply/restore must not resurrect leftover furious');
+      expect(greetingOverlayAt(restored.greetingSeeds, 1), isNull);
+    });
   });
 
-  // Web parity for the new-group wizard: the PWA used to post only a name,
-  // members and a turn order, so a web-made group had none of the Opening,
-  // Realism, Group Dynamics or Prompts & Lore the desktop wizard sets. The
-  // relay now reads the whole draft. Proven to fail: drop GroupCreateDraft
-  // from GroupFacade.createGroup and every expectation below goes red.
   group('GroupFacade.createGroup with the wizard draft', () {
     late AppDatabase db;
     late GroupChatRepository groups;
@@ -394,14 +307,10 @@ void main() {
       db = AppDatabase.forTesting();
       await db.select(db.characters).get();
       final storage = StorageService();
-      await storage.setRootPath(
-        Directory.systemTemp.createTempSync('fpai_root_').path,
-      );
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
       final chars = CharacterRepository(db, storage);
       for (final n in ['Juniper', 'Marlow']) {
-        await chars.addCharacter(
-          CharacterCard(name: n, description: 'Only in the draft test.'),
-        );
+        await chars.addCharacter(CharacterCard(name: n, description: 'Only in the draft test.'));
       }
       ids = [for (final c in chars.characters) c.dbId!];
       groups = GroupChatRepository(storage, db);
@@ -410,79 +319,64 @@ void main() {
 
     tearDown(() => db.close());
 
-    test(
-      'every step of the draft lands on the group and its members',
-      () async {
-        final made = await facade.createGroup({
-          'name': 'Porch Regulars',
-          'memberIds': ids,
-          'autoAdvance': true,
-          'directorMode': true,
-          'scenario': 'Rain on the porch roof.',
-          'firstMessage': 'The screen door bangs.',
-          'alternateGreetings': ['A second way in.'],
-          'systemPrompt': 'Keep it cosy.',
-          'memberPrompts': {ids[0]: 'Speak in riddles.'},
-          'groupLore': [
-            {
-              'name': 'The swing',
-              'keys': ['swing'],
-              'content': 'It creaks.',
-            },
-            {'content': 'Always summer here.', 'constant': true},
-          ],
-          'inheritCharacterLorebooks': true,
-          'realism': {
-            'enabled': true,
-            'needsEnabled': false,
-            'timeOfDay': 'evening',
-            'dayCount': 3,
-            'members': {
-              ids[0]: {'affection': 70, 'trust': 60},
-            },
-            'relationships': {
-              ids[0]: {ids[1]: 120},
-            },
+    test('every step of the draft lands on the group and its members', () async {
+      final made = await facade.createGroup({
+        'name': 'Porch Regulars',
+        'memberIds': ids,
+        'autoAdvance': true,
+        'directorMode': true,
+        'scenario': 'Rain on the porch roof.',
+        'firstMessage': 'The screen door bangs.',
+        'alternateGreetings': ['A second way in.'],
+        'systemPrompt': 'Keep it cosy.',
+        'memberPrompts': {ids[0]: 'Speak in riddles.'},
+        'groupLore': [
+          {
+            'name': 'The swing',
+            'keys': ['swing'],
+            'content': 'It creaks.',
           },
-        });
-        await groups.reload();
-        final g = groups.getById(made!['id'] as String)!;
-        final members = await groups.getMembersForGroup(g.id);
-        final midOf = {for (final m in members) m.originLibraryDbId: m.id};
-        expect(g.autoAdvance, isTrue);
-        expect(g.directorMode, isTrue);
-        expect(g.scenario, 'Rain on the porch roof.');
-        expect(g.firstMessage, 'The screen door bangs.');
-        expect(g.alternateGreetings, ['A second way in.']);
-        // The desktop wizard has no Group System Prompt (it points to Group
-        // Settings after creating), so the relay no longer reads one: a
-        // posted value is ignored rather than set.
-        expect(g.systemPrompt, isEmpty);
-        expect(g.characterSystemPrompts, {midOf[ids[0]]: 'Speak in riddles.'});
-        expect(g.inheritCharacterLorebooks, isTrue);
-        final lore = parseGroupLorebookJson(g.groupLorebook)!.entries;
-        expect(lore.map((e) => e.content), [
-          'It creaks.',
-          'Always summer here.',
-        ]);
-        expect(lore.last.constant, isTrue);
+          {'content': 'Always summer here.', 'constant': true},
+        ],
+        'inheritCharacterLorebooks': true,
+        'realism': {
+          'enabled': true,
+          'needsEnabled': false,
+          'timeOfDay': 'evening',
+          'dayCount': 3,
+          'members': {
+            ids[0]: {'affection': 70, 'trust': 60},
+          },
+          'relationships': {
+            ids[0]: {ids[1]: 120},
+          },
+        },
+      });
+      await groups.reload();
+      final g = groups.getById(made!['id'] as String)!;
+      final members = await groups.getMembersForGroup(g.id);
+      final midOf = {for (final m in members) m.originLibraryDbId: m.id};
+      expect(g.autoAdvance, isTrue);
+      expect(g.directorMode, isTrue);
+      expect(g.scenario, 'Rain on the porch roof.');
+      expect(g.firstMessage, 'The screen door bangs.');
+      expect(g.alternateGreetings, ['A second way in.']);
+      expect(g.systemPrompt, isEmpty);
+      expect(g.characterSystemPrompts, {midOf[ids[0]]: 'Speak in riddles.'});
+      expect(g.inheritCharacterLorebooks, isTrue);
+      final lore = parseGroupLorebookJson(g.groupLorebook)!.entries;
+      expect(lore.map((e) => e.content), ['It creaks.', 'Always summer here.']);
+      expect(lore.last.constant, isTrue);
 
-        final seeds = parseGroupRealismSeeds(g.defaultMemberRealismState);
-        expect(seeds.keys.toSet(), midOf.values.toSet());
-        final jun = seeds[midOf[ids[0]]]!;
-        expect(jun['affection'], 70);
-        expect(jun['trust'], 60);
-        expect(jun['relationships'], {midOf[ids[1]]: 120});
-        expect(jun.containsKey('needs'), isFalse, reason: 'needs was off');
-        expect(
-          parseGroupTimeSeed(
-            g.defaultMemberRealismState,
-            g.baselineRealismState,
-          )!.timeOfDay,
-          'evening',
-        );
-      },
-    );
+      final seeds = parseGroupRealismSeeds(g.defaultMemberRealismState);
+      expect(seeds.keys.toSet(), midOf.values.toSet());
+      final jun = seeds[midOf[ids[0]]]!;
+      expect(jun['affection'], 70);
+      expect(jun['trust'], 60);
+      expect(jun['relationships'], {midOf[ids[1]]: 120});
+      expect(jun.containsKey('needs'), isFalse, reason: 'needs was off');
+      expect(parseGroupTimeSeed(g.defaultMemberRealismState, g.baselineRealismState)!.timeOfDay, 'evening');
+    });
 
     test('realism off stores no member seeds', () async {
       final made = await facade.createGroup({
@@ -496,11 +390,6 @@ void main() {
     });
   });
 
-  // Realism-step parity: the desktop wizard's Chaos, Story Calendar start,
-  // per-member emotion, verification and needs land on a web-made group the
-  // way GroupChatCommitter writes them, and an old phone's body (name,
-  // members, turn order only) still gets Realism and Needs on with the
-  // desktop's card seeds and member extensions.
   group('GroupFacade.createGroup Realism step parity', () {
     late AppDatabase db;
     late GroupChatRepository groups;
@@ -513,13 +402,9 @@ void main() {
       db = AppDatabase.forTesting();
       await db.select(db.characters).get();
       final storage = StorageService();
-      await storage.setRootPath(
-        Directory.systemTemp.createTempSync('fpai_root_').path,
-      );
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
       final chars = CharacterRepository(db, storage);
-      await chars.addCharacter(
-        CharacterCard(name: 'Plain', description: 'No extensions.'),
-      );
+      await chars.addCharacter(CharacterCard(name: 'Plain', description: 'No extensions.'));
       await chars.addCharacter(
         CharacterCard(
           name: 'Carded',
@@ -539,8 +424,7 @@ void main() {
 
     tearDown(() => db.close());
 
-    Future<(GroupChat, Map<String, FrontPorchExtensions?>, Map<String, String>)>
-    made(Map<String, dynamic> body) async {
+    Future<(GroupChat, Map<String, FrontPorchExtensions?>, Map<String, String>)> made(Map<String, dynamic> body) async {
       final r = await facade.createGroup(body);
       await groups.reload();
       final g = groups.getById(r!['id'] as String)!;
@@ -557,58 +441,41 @@ void main() {
       );
     }
 
-    test(
-      'the old body shape gets Realism and Needs on, members from their cards',
-      () async {
-        final (g, ext, mid) = await made({
-          'name': 'Old Phone',
-          'memberIds': [plainId, carded],
-          'turnOrder': 'roundRobin',
-        });
-        final seeds = parseGroupRealismSeeds(g.defaultMemberRealismState);
-        expect(seeds.keys.toSet(), mid.values.toSet());
-        for (final s in seeds.values) {
-          expect(s['needs'], isA<Map>(), reason: 'needs on by default');
-        }
-        // Changed: each member starts from their card, as New Chat starts a
-        // 1:1 with it, no longer at the neutral 35 / 40. Plain says nothing
-        // and Carded leaves its bonds alone, so both start at the card
-        // defaults; Carded keeps its own Needs.
-        final baseline = jsonDecode(g.baselineRealismState) as Map;
-        for (final id in [plainId, carded]) {
-          final s = seeds[mid[id]]!;
-          expect(
-            [s['affection'], s['longTermScore'], s['trust'], s['emotion']],
-            [0, 0, 0, 'neutral'],
-            reason: id,
-          );
-          expect(baseline[mid[id]], containsPair('affection', 0));
-          expect(baseline[mid[id]], containsPair('longTermScore', 0));
-          expect(baseline[mid[id]], containsPair('trust', 0));
-          expect(baseline[mid[id]], containsPair('emotion', 'neutral'));
-        }
-        expect(seeds[mid[carded]]!['needs'], containsPair('hunger', 50));
-        expect(seeds[mid[carded]]!['needsPace'], 'sloth');
-        expect(g.chaosModeEnabled, isFalse);
-        // A card with no extensions gets the desktop committer's fresh ones.
-        final plain = ext[plainId]!;
-        expect(plain.realismVerificationEnabled, isFalse);
-        expect(plain.realismVerificationMaxReprocesses, 1);
-        expect(plain.realismVerificationStrictness, 3);
-        expect(plain.needsPace, 'normal');
-        expect(plain.needsBaselineHunger, 80);
-        expect(plain.stableId, isNotNull);
-        // A card's own extensions survive a body that says nothing of them.
-        expect(ext[carded]!.needsBaselineHunger, 50);
-        expect(ext[carded]!.needsPace, 'sloth');
-        expect(ext[carded]!.realismVerificationStrictness, 2);
-      },
-    );
+    test('the old body shape gets Realism and Needs on, members from their cards', () async {
+      final (g, ext, mid) = await made({
+        'name': 'Old Phone',
+        'memberIds': [plainId, carded],
+        'turnOrder': 'roundRobin',
+      });
+      final seeds = parseGroupRealismSeeds(g.defaultMemberRealismState);
+      expect(seeds.keys.toSet(), mid.values.toSet());
+      for (final s in seeds.values) {
+        expect(s['needs'], isA<Map>(), reason: 'needs on by default');
+      }
+      final baseline = jsonDecode(g.baselineRealismState) as Map;
+      for (final id in [plainId, carded]) {
+        final s = seeds[mid[id]]!;
+        expect([s['affection'], s['longTermScore'], s['trust'], s['emotion']], [0, 0, 0, 'neutral'], reason: id);
+        expect(baseline[mid[id]], containsPair('affection', 0));
+        expect(baseline[mid[id]], containsPair('longTermScore', 0));
+        expect(baseline[mid[id]], containsPair('trust', 0));
+        expect(baseline[mid[id]], containsPair('emotion', 'neutral'));
+      }
+      expect(seeds[mid[carded]]!['needs'], containsPair('hunger', 50));
+      expect(seeds[mid[carded]]!['needsPace'], 'sloth');
+      expect(g.chaosModeEnabled, isFalse);
+      final plain = ext[plainId]!;
+      expect(plain.realismVerificationEnabled, isFalse);
+      expect(plain.realismVerificationMaxReprocesses, 1);
+      expect(plain.realismVerificationStrictness, 3);
+      expect(plain.needsPace, 'normal');
+      expect(plain.needsBaselineHunger, 80);
+      expect(plain.stableId, isNotNull);
+      expect(ext[carded]!.needsBaselineHunger, 50);
+      expect(ext[carded]!.needsPace, 'sloth');
+      expect(ext[carded]!.realismVerificationStrictness, 2);
+    });
 
-    // Starts Away parity (docs/design/group-initial-presence.md): the web
-    // wizard's touched memberStartsAway pick lands on the member ROW's
-    // extensions the way the desktop committer writes it, and a body the
-    // pick never reached (an old phone) leaves every card's own switch.
     test('a web-made member starts away when their pick says so', () async {
       final (_, ext, _) = await made({
         'name': 'Away at the door',
@@ -623,21 +490,9 @@ void main() {
             "Plain's touched pick lands in the row the creation seeder "
             'reads',
       );
-      expect(
-        ext[plainId]!.stableId,
-        isNotNull,
-        reason: 'the fresh extensions are theirs, not none',
-      );
-      expect(
-        ext[carded]!.startsAway,
-        isFalse,
-        reason: "Carded's touched pick says stay present here",
-      );
-      expect(
-        ext[carded]!.needsBaselineHunger,
-        50,
-        reason: 'the fold leaves the rest of the card alone',
-      );
+      expect(ext[plainId]!.stableId, isNotNull, reason: 'the fresh extensions are theirs, not none');
+      expect(ext[carded]!.startsAway, isFalse, reason: "Carded's touched pick says stay present here");
+      expect(ext[carded]!.needsBaselineHunger, 50, reason: 'the fold leaves the rest of the card alone');
 
       final (_, untouched, _) = await made({
         'name': 'Old Phone',
@@ -647,10 +502,6 @@ void main() {
       expect(untouched[carded]!.startsAway, isFalse);
     });
 
-    // The maintainer's ruling: Starts Away is a door fact, not a Realism
-    // Engine feature — the box it rides in (`realism_engine`) is history,
-    // not a dependency. A group whose new chats run without the engine
-    // still plants the hold, so the touched pick lands even here.
     test('a member starts away even when the group runs no Realism', () async {
       final (_, ext, _) = await made({
         'name': 'Away, engine off',
@@ -658,20 +509,9 @@ void main() {
         'memberStartsAway': {plainId: true, carded: false},
         'realism': {'enabled': false},
       });
-      expect(
-        ext[plainId]!.startsAway,
-        isTrue,
-        reason: 'the pick lands without the engine, the seeder reads it',
-      );
+      expect(ext[plainId]!.startsAway, isTrue, reason: 'the pick lands without the engine, the seeder reads it');
       expect(ext[plainId]!.stableId, isNotNull);
-      expect(
-        ext[carded]!.startsAway,
-        isFalse,
-        reason: "Carded's touched false keeps them present here too",
-      );
-      // The engine-off extensions carry the pick alone: their seed reads as
-      // a plain card's, so Realism for new chats coming on later starts
-      // them exactly as if the pick had never been touched.
+      expect(ext[carded]!.startsAway, isFalse, reason: "Carded's touched false keeps them present here too");
       expect(
         groupMemberStartingSeed(ext[plainId]),
         groupMemberStartingSeed(null),
@@ -712,15 +552,10 @@ void main() {
       });
       expect(g.chaosModeEnabled, isTrue);
       expect(g.chaosNsfwEnabled, isTrue);
-      final time = parseGroupTimeSeed(
-        g.defaultMemberRealismState,
-        g.baselineRealismState,
-      )!;
+      final time = parseGroupTimeSeed(g.defaultMemberRealismState, g.baselineRealismState)!;
       expect(time.storyStartDate, '1887-06-01');
       expect(time.storyStartTime, '07:30');
-      final seed = parseGroupRealismSeeds(
-        g.defaultMemberRealismState,
-      )[mid[plainId]]!;
+      final seed = parseGroupRealismSeeds(g.defaultMemberRealismState)[mid[plainId]]!;
       expect(seed, containsPair('emotion', 'wistful'));
       expect(seed, containsPair('emotionIntensity', 'strong'));
       expect(seed, containsPair('needsBaselineComfort', 70));
@@ -772,15 +607,10 @@ void main() {
         },
       });
       expect(g.chaosModeEnabled, isFalse);
-      final time = parseGroupTimeSeed(
-        g.defaultMemberRealismState,
-        g.baselineRealismState,
-      )!;
+      final time = parseGroupTimeSeed(g.defaultMemberRealismState, g.baselineRealismState)!;
       expect(time.storyStartDate, isNull);
       expect(time.storyStartTime, isNull);
-      final seed = parseGroupRealismSeeds(
-        g.defaultMemberRealismState,
-      )[mid[plainId]]!;
+      final seed = parseGroupRealismSeeds(g.defaultMemberRealismState)[mid[plainId]]!;
       expect(seed['emotion'], 'neutral');
       expect(seed['emotionIntensity'], 'mild');
       final e = ext[plainId]!;
@@ -792,9 +622,6 @@ void main() {
     });
 
     test('bond and trust take the desktop ranges, clamped there', () async {
-      // Changed: Long-Term Bond has its own key (longTermScore, ±300) and
-      // trust is Trust Level (±100). The old ±300 trust was Long-Term Bond
-      // saved in the wrong key.
       final (g, _, mid) = await made({
         'name': 'Wide Scale',
         'memberIds': [plainId, carded],
@@ -826,10 +653,7 @@ void main() {
         'realism': {'afterglow': false},
       });
       expect(groupAfterglowIn(off.defaultMemberRealismState), isFalse);
-      expect(
-        parseGroupRealismSeeds(off.defaultMemberRealismState),
-        hasLength(2),
-      );
+      expect(parseGroupRealismSeeds(off.defaultMemberRealismState), hasLength(2));
 
       final (old, _, _) = await made({
         'name': 'Old Phone',
@@ -839,8 +663,6 @@ void main() {
     });
   });
 
-  // The phone's new-group wizard posted Long-Term Bond into trust, as the
-  // desktop card saved it. Each bond now has its own key and scale.
   group('memberSeedOverrides bonds', () {
     test('Long-Term Bond rides longTermScore and Trust Level stays on its '
         'own scale', () {
@@ -869,13 +691,6 @@ void main() {
     });
   });
 
-  // Web Group Settings' "New chats" section: the twin of Edit Group's notice
-  // for a group made from a 1:1 before forks saved that chat's settings, and
-  // the Realism, Needs and Inherit switches for new chats. Proven to fail:
-  // drop the useForkSource branch from GroupNewChats.update and the second
-  // test goes red; turn realism on with a neutral seed per member instead
-  // of switchGroupTemplateRealism and the third does; drop hostName from
-  // findForkedGroupSource and the first does.
   group('GroupFacade.newChats', () {
     late AppDatabase db;
     late GroupChatRepository groups;
@@ -886,30 +701,20 @@ void main() {
       db = AppDatabase.forTesting();
       await db.select(db.characters).get();
       final storage = StorageService();
-      await storage.setRootPath(
-        Directory.systemTemp.createTempSync('fpai_root_').path,
-      );
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
       groups = GroupChatRepository(storage, db);
       await groups.save(GroupChat(id: 'g1', name: 'Juniper & Wren'));
       for (final (id, name) in [('mem-j', 'Juniper'), ('mem-w', 'Wren')]) {
-        await db.insertGroupMember(
-          GroupMembersCompanion.insert(id: id, groupId: 'g1', name: name),
-        );
+        await db.insertGroupMember(GroupMembersCompanion.insert(id: id, groupId: 'g1', name: name));
       }
       facade = GroupFacade(groups, storage, null, db);
     });
 
     tearDown(() => db.close());
 
-    // A 1:1 with Juniper, realism and needs on, whose first group chat is
-    // g1's: what forkToGroupChat left before it saved honest settings.
     Future<void> forkedFromJuniper() async {
-      await db
-          .into(db.characters)
-          .insert(CharactersCompanion.insert(id: 'char-j', name: 'Juniper'));
-      await db.insertSession(
-        SessionsCompanion.insert(id: 'one', characterId: const Value('char-j')),
-      );
+      await db.into(db.characters).insert(CharactersCompanion.insert(id: 'char-j', name: 'Juniper'));
+      await db.insertSession(SessionsCompanion.insert(id: 'one', characterId: const Value('char-j')));
       await db.insertSession(
         SessionsCompanion.insert(
           id: 'forked',
@@ -925,39 +730,27 @@ void main() {
         'greys the group\'s Needs switch', () async {
       expect((await facade.newChats.stateOf('g1'))!['needsAllowed'], isTrue);
       final storage = StorageService();
-      await storage.setRootPath(
-        Directory.systemTemp.createTempSync('fpai_root_').path,
-      );
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
       await storage.realismSettings.setNeedsSimDefault(false);
       final off = GroupFacade(groups, storage, null, db);
       expect((await off.newChats.stateOf('g1'))!['needsAllowed'], isFalse);
     });
 
-    test(
-      'a blank group forked from a 1:1 names the chat it came from',
-      () async {
-        await forkedFromJuniper();
-        final state = (await facade.newChats.stateOf('g1'))!;
-        expect(state['realism'], isFalse);
-        final source = state['forkSource'] as Map<String, dynamic>;
-        expect(source['hostName'], 'Juniper');
-        expect(source['realismMissing'], isTrue);
-        expect(source['needsOn'], isTrue);
-        expect(
-          groups.getById('g1')!.defaultMemberRealismState,
-          '{}',
-          reason: 'reading the notice writes nothing',
-        );
-      },
-    );
+    test('a blank group forked from a 1:1 names the chat it came from', () async {
+      await forkedFromJuniper();
+      final state = (await facade.newChats.stateOf('g1'))!;
+      expect(state['realism'], isFalse);
+      final source = state['forkSource'] as Map<String, dynamic>;
+      expect(source['hostName'], 'Juniper');
+      expect(source['realismMissing'], isTrue);
+      expect(source['needsOn'], isTrue);
+      expect(groups.getById('g1')!.defaultMemberRealismState, '{}', reason: 'reading the notice writes nothing');
+    });
 
     test('"Use the chat\'s settings" saves realism and needs for every '
         'member, and the notice goes', () async {
       await forkedFromJuniper();
-      expect(
-        await facade.newChats.update('g1', {'useForkSource': true}),
-        isTrue,
-      );
+      expect(await facade.newChats.update('g1', {'useForkSource': true}), isTrue);
       final g = groups.getById('g1')!;
       final seeds = parseGroupRealismSeeds(g.defaultMemberRealismState);
       expect(seeds.keys, unorderedEquals(['mem-j', 'mem-w']));
@@ -995,24 +788,10 @@ void main() {
       await facade.newChats.update('g1', {'needs': false});
       var saved = groups.getById('g1')!;
       final seeds = parseGroupRealismSeeds(saved.defaultMemberRealismState);
-      expect(
-        seeds.keys,
-        unorderedEquals(['mem-j', 'mem-w']),
-        reason: 'a member with no seed gets a neutral one',
-      );
+      expect(seeds.keys, unorderedEquals(['mem-j', 'mem-w']), reason: 'a member with no seed gets a neutral one');
       expect(seeds.values.every((s) => s['needs'] == null), isTrue);
-      expect(
-        seeds['mem-j']!['affection'],
-        70,
-        reason: 'switching Needs keeps the member\'s stored seed',
-      );
-      expect(
-        parseGroupTimeSeed(
-          saved.defaultMemberRealismState,
-          saved.baselineRealismState,
-        )?.timeOfDay,
-        'evening',
-      );
+      expect(seeds['mem-j']!['affection'], 70, reason: 'switching Needs keeps the member\'s stored seed');
+      expect(parseGroupTimeSeed(saved.defaultMemberRealismState, saved.baselineRealismState)?.timeOfDay, 'evening');
       final state = (await facade.newChats.stateOf('g1'))!;
       expect(state['realism'], isTrue);
       expect(state['needs'], isFalse);
@@ -1020,9 +799,7 @@ void main() {
       await facade.newChats.update('g1', {'realism': false});
       saved = groups.getById('g1')!;
       expect(parseGroupRealismSeeds(saved.defaultMemberRealismState), isEmpty);
-      expect(parseGroupAlternateGreetings(saved.defaultMemberRealismState), [
-        'Rain on the porch.',
-      ]);
+      expect(parseGroupAlternateGreetings(saved.defaultMemberRealismState), ['Rain on the porch.']);
 
       await facade.newChats.update('g1', {'inherit': true});
       expect(groups.getById('g1')!.inheritCharacterLorebooks, isTrue);
@@ -1045,9 +822,7 @@ void main() {
       await facade.newChats.update('g1', {'afterglow': false});
       final saved = groups.getById('g1')!;
       expect(groupAfterglowIn(saved.defaultMemberRealismState), isFalse);
-      expect(parseGroupRealismSeeds(saved.defaultMemberRealismState).keys, [
-        'mem-j',
-      ]);
+      expect(parseGroupRealismSeeds(saved.defaultMemberRealismState).keys, ['mem-j']);
       expect((await facade.newChats.stateOf('g1'))!['afterglow'], isFalse);
 
       await facade.newChats.update('g1', {'needs': false});
@@ -1055,8 +830,6 @@ void main() {
     });
   });
 
-  // The phone's new-group wizard posts each member's Voice pick; the relay
-  // writes it on the member's row with the desktop's rule and never on the
   // library card.
   group('GroupFacade.createGroup member voices', () {
     test('a pick, the global voice and no pick each land as the desktop '
@@ -1066,9 +839,7 @@ void main() {
       addTearDown(db.close);
       await db.select(db.characters).get();
       final storage = StorageService();
-      await storage.setRootPath(
-        Directory.systemTemp.createTempSync('fpai_voice_root_').path,
-      );
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_voice_root_').path);
       final chars = CharacterRepository(db, storage);
       for (final (name, voice) in [
         ('Voiced', 'af_sky'),
@@ -1076,35 +847,22 @@ void main() {
         ('Third', 'af_bella'),
         ('Spaced', 'af_nova'),
       ]) {
-        await chars.addCharacter(
-          CharacterCard(name: name, description: 'x')..ttsVoice = voice,
-        );
+        await chars.addCharacter(CharacterCard(name: name, description: 'x')..ttsVoice = voice);
       }
-      String id(String name) =>
-          chars.characters.firstWhere((c) => c.name == name).dbId!;
+      String id(String name) => chars.characters.firstWhere((c) => c.name == name).dbId!;
       final groups = GroupChatRepository(storage, db);
       final facade = GroupFacade(groups, storage, chars, db);
 
       final made = await facade.createGroup({
         'name': 'Voices',
         'memberIds': [id('Voiced'), id('Plain'), id('Third'), id('Spaced')],
-        // Trimmed on the way in: whitespace alone is the global voice too.
-        'memberVoices': {
-          id('Voiced'): '',
-          id('Plain'): ' am_adam ',
-          id('Spaced'): '  ',
-        },
+        'memberVoices': {id('Voiced'): '', id('Plain'): ' am_adam ', id('Spaced'): '  '},
       });
 
       final members = await groups.getMembersForGroup(made!['id'] as String);
       expect(
         {for (final m in members) m.name: m.ttsVoice},
-        {
-          'Voiced': null,
-          'Plain': 'am_adam',
-          'Third': 'af_bella',
-          'Spaced': null,
-        },
+        {'Voiced': null, 'Plain': 'am_adam', 'Third': 'af_bella', 'Spaced': null},
       );
       expect(
         chars.characters.firstWhere((c) => c.name == 'Voiced').ttsVoice,
@@ -1114,8 +872,6 @@ void main() {
     });
   });
 
-  // A member's own Afterglow switch is theirs in the group, so a member joins
-  // with it on: the card's switch says how new 1:1 chats start.
   group('GroupFacade.createGroup: each member joins with Afterglow on', () {
     late AppDatabase db;
     late GroupChatRepository groups;
@@ -1128,9 +884,7 @@ void main() {
       db = AppDatabase.forTesting();
       await db.select(db.characters).get();
       final storage = StorageService();
-      await storage.setRootPath(
-        Directory.systemTemp.createTempSync('fpai_root_').path,
-      );
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
       final chars = CharacterRepository(db, storage);
       await chars.addCharacter(
         CharacterCard(
@@ -1139,9 +893,7 @@ void main() {
           frontPorchExtensions: FrontPorchExtensions(afterglowEnabled: false),
         ),
       );
-      await chars.addCharacter(
-        CharacterCard(name: 'Plain', description: 'No extensions.'),
-      );
+      await chars.addCharacter(CharacterCard(name: 'Plain', description: 'No extensions.'));
       shyId = chars.characters.firstWhere((c) => c.name == 'Shy').dbId!;
       plainId = chars.characters.firstWhere((c) => c.name == 'Plain').dbId!;
       groups = GroupChatRepository(storage, db);
@@ -1158,18 +910,10 @@ void main() {
       });
       final members = await groups.getMembersForGroup(r!['id'] as String);
       final shy = members.firstWhere((m) => m.originLibraryDbId == shyId);
-      expect(
-        FrontPorchExtensions.fromJson(
-          shy.frontPorchExtensions!,
-        ).afterglowEnabled,
-        isTrue,
-      );
+      expect(FrontPorchExtensions.fromJson(shy.frontPorchExtensions!).afterglowEnabled, isTrue);
     });
   });
 
-  // The web member editor, the desktop member editor's twin: a member's
-  // edit saves to their own row, and with the group open it edits the chat's
-  // copy and sets a changed Afterglow through the chat.
   group('GroupMemberEdit', () {
     late AppDatabase db;
     late StorageService storage;
@@ -1178,9 +922,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       db = AppDatabase.forTesting();
       storage = StorageService();
-      await storage.setRootPath(
-        Directory.systemTemp.createTempSync('fpai_root_').path,
-      );
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
       await db.insertGroup(GroupsCompanion.insert(id: 'g1', name: 'Pair'));
       await db.insertGroupMember(
         GroupMembersCompanion.insert(
@@ -1194,8 +936,7 @@ void main() {
 
     tearDown(() => db.close());
 
-    Future<GroupMemberRow> row() async =>
-        (await db.getGroupMembers('g1')).single;
+    Future<GroupMemberRow> row() async => (await db.getGroupMembers('g1')).single;
 
     test("a closed group's member saves to their own row", () async {
       final edit = GroupMemberEdit(db, storage, null, null);
@@ -1204,19 +945,14 @@ void main() {
       expect(before?['description'], 'Keeps the lighthouse.');
 
       expect(
-        await edit.update('g1', 'mem-mara', {
-          'description': 'Keeps the lamp.',
-          'afterglowEnabled': false,
-        }),
+        await edit.update('g1', 'mem-mara', {'description': 'Keeps the lamp.', 'afterglowEnabled': false}),
         isTrue,
       );
 
       final saved = await row();
       expect(saved.description, 'Keeps the lamp.');
       expect(
-        FrontPorchExtensions.fromJson(
-          jsonDecode(saved.frontPorchExtensions!) as Map<String, dynamic>,
-        ).afterglowEnabled,
+        FrontPorchExtensions.fromJson(jsonDecode(saved.frontPorchExtensions!) as Map<String, dynamic>).afterglowEnabled,
         isFalse,
       );
       expect(await edit.detail('g1', 'mem-nobody'), isNull);
@@ -1225,33 +961,21 @@ void main() {
 
     test("an open group's member is edited on the chat's own copy, and a "
         'changed Afterglow is set through the chat', () async {
-      final live =
-          CharacterCard(name: 'Mara', description: 'Keeps the lighthouse.')
-            ..dbId = 'mem-mara'
-            ..frontPorchExtensions = FrontPorchExtensions();
+      final live = CharacterCard(name: 'Mara', description: 'Keeps the lighthouse.')
+        ..dbId = 'mem-mara'
+        ..frontPorchExtensions = FrontPorchExtensions();
       final chat = _OpenPair([live]);
       addTearDown(chat.dispose);
       final edit = GroupMemberEdit(db, storage, chat, null);
 
       expect(
-        await edit.update('g1', 'mem-mara', {
-          'description': 'Keeps the lamp.',
-          'afterglowEnabled': false,
-        }),
+        await edit.update('g1', 'mem-mara', {'description': 'Keeps the lamp.', 'afterglowEnabled': false}),
         isTrue,
       );
 
-      expect(
-        live.description,
-        'Keeps the lamp.',
-        reason: "the chat's copy, so its next save cannot put the old back",
-      );
+      expect(live.description, 'Keeps the lamp.', reason: "the chat's copy, so its next save cannot put the old back");
       expect(chat.refreshed, [same(live)]);
-      expect(
-        chat.afterglowSets,
-        hasLength(1),
-        reason: 'the chat clears her Lust only when it sets the switch',
-      );
+      expect(chat.afterglowSets, hasLength(1), reason: 'the chat clears her Lust only when it sets the switch');
       expect(chat.afterglowSets.single.$1, same(live));
       expect(chat.afterglowSets.single.$2, isFalse);
       expect((await row()).description, 'Keeps the lamp.');
@@ -1259,27 +983,16 @@ void main() {
 
     test('a save keeps extensions the app could not read, in the row and '
         "in the open chat's copy", () async {
-      // Imported from a foreign group card: a whole number stored as a
-      // decimal. The member loads with no extensions; the web page still
-      // posts every Realism field.
       const foreign = '{"realism_engine":{"day_count":2.0}}';
       await db.updateGroupMember(
-        const GroupMembersCompanion(
-          id: Value('mem-mara'),
-          frontPorchExtensions: Value(foreign),
-        ),
+        const GroupMembersCompanion(id: Value('mem-mara'), frontPorchExtensions: Value(foreign)),
       );
       final live = CharacterCard(name: 'Mara')..dbId = 'mem-mara';
       final chat = _OpenPair([live]);
       addTearDown(chat.dispose);
 
       expect(
-        await GroupMemberEdit(
-          db,
-          storage,
-          chat,
-          null,
-        ).update('g1', 'mem-mara', {
+        await GroupMemberEdit(db, storage, chat, null).update('g1', 'mem-mara', {
           'description': 'Keeps the lamp.',
           'realismEnabled': true,
           'afterglowEnabled': true,
@@ -1290,20 +1003,10 @@ void main() {
       final saved = await row();
       expect(saved.description, 'Keeps the lamp.');
       expect(saved.frontPorchExtensions, foreign);
-      expect(
-        live.frontPorchExtensions,
-        isNull,
-        reason: "the chat's copy would write the defaults on its next save",
-      );
+      expect(live.frontPorchExtensions, isNull, reason: "the chat's copy would write the defaults on its next save");
     });
   });
 
-  // A web-made group's members started at the neutral seed (bond 35, trust
-  // 40, neutral mood, every bar at the neutral needs), whatever their card
-  // said. Each member now starts from their card, as New Chat starts a 1:1
-  // with that card, with what the phone wizard set laid over it. Turning
-  // Realism for new chats on later starts a member with no seed the same
-  // way and leaves saved seeds as they are.
   group('GroupFacade.createGroup: members start from their cards', () {
     late AppDatabase db;
     late GroupChatRepository groups;
@@ -1317,9 +1020,7 @@ void main() {
       db = AppDatabase.forTesting();
       await db.select(db.characters).get();
       final storage = StorageService();
-      await storage.setRootPath(
-        Directory.systemTemp.createTempSync('fpai_root_').path,
-      );
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
       chars = CharacterRepository(db, storage);
       await chars.addCharacter(
         CharacterCard(
@@ -1342,9 +1043,7 @@ void main() {
           ),
         ),
       );
-      await chars.addCharacter(
-        CharacterCard(name: 'Plain', description: 'No extensions.'),
-      );
+      await chars.addCharacter(CharacterCard(name: 'Plain', description: 'No extensions.'));
       waryId = chars.characters.firstWhere((c) => c.name == 'Wary').dbId!;
       plainId = chars.characters.firstWhere((c) => c.name == 'Plain').dbId!;
       groups = GroupChatRepository(storage, db);
@@ -1353,9 +1052,7 @@ void main() {
 
     tearDown(() => db.close());
 
-    Future<(GroupChat, Map<String, String>)> made(
-      Map<String, dynamic> body,
-    ) async {
+    Future<(GroupChat, Map<String, String>)> made(Map<String, dynamic> body) async {
       final r = await facade.createGroup({
         'name': 'Porch',
         'memberIds': [waryId, plainId],
@@ -1371,17 +1068,9 @@ void main() {
         'mood and Needs bars', () async {
       final (g, mid) = await made({});
       final members = await groups.getMembersForGroup(g.id);
-      final wary = parseGroupRealismSeeds(
-        g.defaultMemberRealismState,
-      )[mid[waryId]]!;
+      final wary = parseGroupRealismSeeds(g.defaultMemberRealismState)[mid[waryId]]!;
       expect(
-        [
-          wary['affection'],
-          wary['longTermScore'],
-          wary['trust'],
-          wary['emotion'],
-          wary['emotionIntensity'],
-        ],
+        [wary['affection'], wary['longTermScore'], wary['trust'], wary['emotion'], wary['emotionIntensity']],
         [-60, 140, -25, 'guarded', 'strong'],
         reason: 'THE BUG: the neutral 35 / 40 / neutral won over the card',
       );
@@ -1393,24 +1082,15 @@ void main() {
       expect(baseline[mid[waryId]], containsPair('longTermScore', 140));
       expect(baseline[mid[waryId]], containsPair('trust', -25));
 
-      final plain = parseGroupRealismSeeds(
-        g.defaultMemberRealismState,
-      )[mid[plainId]]!;
+      final plain = parseGroupRealismSeeds(g.defaultMemberRealismState)[mid[plainId]]!;
       expect(
-        [
-          plain['affection'],
-          plain['longTermScore'],
-          plain['trust'],
-          plain['emotion'],
-        ],
+        [plain['affection'], plain['longTermScore'], plain['trust'], plain['emotion']],
         [0, 0, 0, 'neutral'],
         reason: 'a card that says nothing starts where a 1:1 with it does',
       );
       expect(plain['needs'], containsPair('social', 80));
 
-      final row = FrontPorchExtensions.fromJson(
-        members.firstWhere((m) => m.id == mid[waryId]).frontPorchExtensions!,
-      );
+      final row = FrontPorchExtensions.fromJson(members.firstWhere((m) => m.id == mid[waryId]).frontPorchExtensions!);
       expect(row.needsPace, 'fast');
       expect(row.needsOff, ['bladder']);
       expect(row.enjoysLowHygiene, isTrue);
@@ -1436,26 +1116,17 @@ void main() {
       expect(wary['trust'], -25, reason: 'not posted, so the card stands');
       final plain = seeds[mid[plainId]]!;
       expect(plain['needsBaselineHunger'], 40);
-      expect(
-        plain['needs'],
-        containsPair('hunger', 40),
-        reason: 'THE BUG: the bar stayed where it started',
-      );
+      expect(plain['needs'], containsPair('hunger', 40), reason: 'THE BUG: the bar stayed where it started');
       expect(plain['needs'], containsPair('social', 80));
 
       final card = chars.characters.firstWhere((c) => c.dbId == waryId);
       expect(
-        (
-          card.frontPorchExtensions!.shortTermBond,
-          card.frontPorchExtensions!.characterEmotion,
-        ),
+        (card.frontPorchExtensions!.shortTermBond, card.frontPorchExtensions!.characterEmotion),
         (-60, 'guarded'),
         reason: 'a group never writes the library card',
       );
     });
 
-    // What the phone posts for High Bond (membersAtPreset): Long-Term Bond
-    // with Short-Term Bond, so the saved seed is what the slider showed.
     test('a posted preset saves its Long-Term Bond over the card\'s', () async {
       final (g, mid) = await made({
         'realism': {
@@ -1470,13 +1141,8 @@ void main() {
           },
         },
       });
-      final wary = parseGroupRealismSeeds(
-        g.defaultMemberRealismState,
-      )[mid[waryId]]!;
-      expect(
-        [wary['affection'], wary['longTermScore'], wary['trust']],
-        [75, 75, 70],
-      );
+      final wary = parseGroupRealismSeeds(g.defaultMemberRealismState)[mid[waryId]]!;
+      expect([wary['affection'], wary['longTermScore'], wary['trust']], [75, 75, 70]);
       expect(wary['needsPace'], 'fast', reason: 'the card Needs stay');
       final baseline = jsonDecode(g.baselineRealismState) as Map;
       expect(baseline[mid[waryId]], containsPair('longTermScore', 75));
@@ -1489,9 +1155,7 @@ void main() {
       });
       expect(parseGroupRealismSeeds(g.defaultMemberRealismState), isEmpty);
       expect(await facade.newChats.update(g.id, {'realism': true}), isTrue);
-      final seeds = parseGroupRealismSeeds(
-        groups.getById(g.id)!.defaultMemberRealismState,
-      );
+      final seeds = parseGroupRealismSeeds(groups.getById(g.id)!.defaultMemberRealismState);
       expect(
         [
           seeds[mid[waryId]]!['affection'],
@@ -1522,74 +1186,52 @@ void main() {
       await groups.save(g);
 
       expect(await facade.newChats.update(g.id, {'needs': true}), isTrue);
-      final seeds = parseGroupRealismSeeds(
-        groups.getById(g.id)!.defaultMemberRealismState,
-      );
+      final seeds = parseGroupRealismSeeds(groups.getById(g.id)!.defaultMemberRealismState);
       expect(seeds[mid[waryId]]!['affection'], 5, reason: 'its saved seed');
       expect(
         seeds[mid[waryId]]!['needs'],
         containsPair('hunger', 30),
         reason: 'Needs coming on gives its card\'s starting bars',
       );
-      expect(
-        seeds[mid[plainId]]!['affection'],
-        0,
-        reason: 'the member with no seed starts from their card',
-      );
+      expect(seeds[mid[plainId]]!['affection'], 0, reason: 'the member with no seed starts from their card');
     });
   });
 
-  // The web member editor: the group's scene and values for the member come
-  // with the detail, and the values it posts (`groupValues`) go to the group's
-  // store, never to the card.
   group("GroupMemberEdit: the member's group values", () {
-    test(
-      "a posted groupValues saves to the group's store, once read back",
-      () async {
-        final db = AppDatabase.forTesting(sameIsolate: true);
-        addTearDown(db.close);
-        SharedPreferences.setMockInitialValues({});
-        final storage = StorageService();
-        await storage.setRootPath(
-          Directory.systemTemp.createTempSync('fpai_root_').path,
-        );
-        await db.insertGroup(GroupsCompanion.insert(id: 'g1', name: 'Pair'));
-        for (final id in ['mem-mara', 'mem-bo']) {
-          await db.insertGroupMember(
-            GroupMembersCompanion.insert(id: id, groupId: 'g1', name: id),
-          );
-        }
-        final groups = GroupChatRepository(storage, db);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        final edit = GroupMemberEdit(db, storage, null, null, groups);
-        final before = (await edit.detail('g1', 'mem-mara'))!;
-        expect((before['groupValues'] as Map)['systemPrompt'], '');
-        expect((before['others'] as List).single, {
-          'id': 'mem-bo',
-          'name': 'mem-bo',
-        });
-        expect(before.containsKey('start'), isFalse);
-        await edit.update('g1', 'mem-mara', {
-          'name': 'Mara',
-          'groupValues': {
-            'systemPrompt': 'Notices everything.',
-            'note': 'Keep it short.',
-            'strength': 7,
-            'feelings': {'mem-bo': 120},
-          },
-        });
-        final after =
-            (await edit.detail('g1', 'mem-mara'))!['groupValues'] as Map;
-        expect(after['systemPrompt'], 'Notices everything.');
-        expect((after['note'], after['strength']), ('Keep it short.', 7));
-        expect((after['feelings'] as Map)['mem-bo'], 120);
-      },
-    );
+    test("a posted groupValues saves to the group's store, once read back", () async {
+      final db = AppDatabase.forTesting(sameIsolate: true);
+      addTearDown(db.close);
+      SharedPreferences.setMockInitialValues({});
+      final storage = StorageService();
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
+      await db.insertGroup(GroupsCompanion.insert(id: 'g1', name: 'Pair'));
+      for (final id in ['mem-mara', 'mem-bo']) {
+        await db.insertGroupMember(GroupMembersCompanion.insert(id: id, groupId: 'g1', name: id));
+      }
+      final groups = GroupChatRepository(storage, db);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final edit = GroupMemberEdit(db, storage, null, null, groups);
+      final before = (await edit.detail('g1', 'mem-mara'))!;
+      expect((before['groupValues'] as Map)['systemPrompt'], '');
+      expect((before['others'] as List).single, {'id': 'mem-bo', 'name': 'mem-bo'});
+      expect(before.containsKey('start'), isFalse);
+      await edit.update('g1', 'mem-mara', {
+        'name': 'Mara',
+        'groupValues': {
+          'systemPrompt': 'Notices everything.',
+          'note': 'Keep it short.',
+          'strength': 7,
+          'feelings': {'mem-bo': 120},
+        },
+      });
+      final after = (await edit.detail('g1', 'mem-mara'))!['groupValues'] as Map;
+      expect(after['systemPrompt'], 'Notices everything.');
+      expect((after['note'], after['strength']), ('Keep it short.', 7));
+      expect((after['feelings'] as Map)['mem-bo'], 120);
+    });
   });
 }
 
-/// Group g1 ("Pair") open in the chat on [members]. Like ChatService's, its
-/// member Afterglow setter does nothing when the card already holds [on].
 class _OpenPair extends FakeChatService {
   _OpenPair(this.members);
 
@@ -1613,9 +1255,8 @@ class _OpenPair extends FakeChatService {
   Future<void> setMemberAfterglowEnabled(CharacterCard member, bool on) async {
     if ((member.frontPorchExtensions?.afterglowEnabled ?? true) == on) return;
     afterglowSets.add((member, on));
-    member.frontPorchExtensions =
-        (member.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(
-          afterglowEnabled: on,
-        );
+    member.frontPorchExtensions = (member.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(
+      afterglowEnabled: on,
+    );
   }
 }

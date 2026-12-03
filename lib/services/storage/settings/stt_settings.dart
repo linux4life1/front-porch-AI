@@ -18,9 +18,6 @@
 
 import 'settings_base.dart';
 
-/// STT / Whisper + call mode settings.
-///
-/// Lifted Stage 7.
 class SttSettings with SettingsBase {
   bool _sttEnabled = false;
   String _whisperModel = 'base.en'; // 'tiny.en', 'base.en', 'small.en'
@@ -45,8 +42,7 @@ class SttSettings with SettingsBase {
   void load() {
     _sttEnabled = prefs?.getBool(k('stt_enabled')) ?? false;
     _whisperModel = prefs?.getString(k('whisper_model')) ?? 'base.en';
-    _autoSendTranscription =
-        prefs?.getBool(k('auto_send_transcription')) ?? false;
+    _autoSendTranscription = prefs?.getBool(k('auto_send_transcription')) ?? false;
     _selectedMicId = prefs?.getString(k('selected_mic_id'));
     _callModelName = prefs?.getString(k('call_model_name')) ?? '';
     _callBufferSentences = prefs?.getInt(k('call_buffer_sentences')) ?? 3;

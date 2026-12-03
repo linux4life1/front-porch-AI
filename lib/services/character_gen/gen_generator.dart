@@ -13,10 +13,6 @@ import 'package:front_porch_ai/services/character_gen/gen_stages.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The AI Create pipeline in two phases. Phase A, the profile: base card,
-/// interview, the interview rewrite, the identity facts. Phase B
-/// ([GenCardCompletion]): dialogue, lorebook, greetings, the opening scene,
-/// the image prompt and the stamps.
 class GenCharacterGenerator {
   GenCharacterGenerator(this._s) : _completion = GenCardCompletion(_s);
 
@@ -24,8 +20,6 @@ class GenCharacterGenerator {
   final GenCardCompletion _completion;
   GenRunState get _state => _s.state;
 
-  /// Both phases back to back in one run, on one card: what
-  /// `generateCharacter` has always done (Scene Guest, the one-shot relay).
   Future<CharacterCard?> run(
     GenRunInputs inputs, {
     required bool abortInFlight,
@@ -51,8 +45,6 @@ class GenCharacterGenerator {
     );
   }
 
-  /// Phase A alone: stops once the profile and its facts are written.
-  /// Null when stopped or when no card could be read.
   Future<GenPausedRun?> generateProfile(
     GenRunInputs inputs, {
     required bool abortInFlight,
@@ -72,7 +64,6 @@ class GenCharacterGenerator {
     return started.$1;
   }
 
-  /// Phase B of [paused] as its own run (see [GenCardCompletion.complete]).
   Future<CharacterCard?> complete({
     required GenPausedRun paused,
     required bool abortInFlight,
@@ -87,8 +78,6 @@ class GenCharacterGenerator {
     onStatus: onStatus,
   );
 
-  /// Phase A, returning the pause and the run's epoch so [run] can go on
-  /// in the same run.
   Future<(GenPausedRun, int)?> _profile(
     GenRunInputs inputs, {
     required bool abortInFlight,
@@ -109,15 +98,12 @@ class GenCharacterGenerator {
     final nsfwEnabled = inputs.nsfwEnabled;
     final reasoningEnabled = inputs.reasoningEnabled;
 
-    // Voice must be set BEFORE the base-card prompt so description /
-    // personality pick up tense and third-person pronouns.
     _state.narrativeVoice = NarrativeVoice.parse(
       perspective: inputs.narrativePerspective,
       tense: inputs.narrativeTense,
     );
     _state.narrativeSex = sex;
 
-    // ── Step 1: Generate base card ──────────────────────────────
     onStatus?.call('Generating character profile...');
     final basePrompt = buildBaseCardPrompt(
       voice: _state.narrativeVoice,
@@ -138,16 +124,7 @@ class GenCharacterGenerator {
       worldLore: worldLore,
     );
 
-    debugPrint(
-      'CharacterGen: Starting generation for "$name" (reasoning: $reasoningEnabled)',
-    );
-    // Clear stuck state from a previous interactive run. abortGeneration is
-    // SERVICE-WIDE: it closes whatever request the shared backend has in
-    // flight, so background callers (the Scene Guest mint, which runs inside
-    // a live chat where journal/growth/realism evals are expected to be
-    // mid-request) pass abortInFlight: false to avoid killing them.
-    // abortInFlight also gates the per-step server-side idle handling in
-    // GenLlmCaller.call (force-abort vs wait) for the same reason.
+    debugPrint('CharacterGen: Starting generation for "$name" (reasoning: $reasoningEnabled)');
     final int currentEpoch = _state.beginRun(
       abortInFlight: abortInFlight,
       reasoningEnabled: reasoningEnabled,
@@ -161,21 +138,13 @@ class GenCharacterGenerator {
       if (_state.isStale(currentEpoch)) return null;
       if (attempts > 0) {
         onStatus?.call('JSON Parse failed. Retrying generation...');
-        debugPrint(
-          'CharacterGen: Retrying generation (Attempt ${attempts + 1})',
-        );
+        debugPrint('CharacterGen: Retrying generation (Attempt ${attempts + 1})');
       }
 
-      final baseOutput = await _s.llm.call(
-        basePrompt,
-        isJsonMode: true,
-        onProgress: attempts == 0 ? onProgress : null,
-      );
+      final baseOutput = await _s.llm.call(basePrompt, isJsonMode: true, onProgress: attempts == 0 ? onProgress : null);
       _state.lastRawOutput = baseOutput; // Store for image prompt extraction
 
       if (baseOutput == null) {
-        // A refusal (auth, billing) answers the same every time: stop here
-        // and say what the backend said.
         if (_state.refused) {
           onError?.call('The model refused the request: ${_state.lastFailure}');
           return null;
@@ -184,12 +153,9 @@ class GenCharacterGenerator {
         continue;
       }
 
-      // Reject suspiciously short output (model warm-up / placeholder)
       final strippedLen = stripThinkBlocks(baseOutput).length;
       if (strippedLen < 100) {
-        debugPrint(
-          'CharacterGen: Output too short ($strippedLen chars) — likely placeholder, retrying',
-        );
+        debugPrint('CharacterGen: Output too short ($strippedLen chars) — likely placeholder, retrying');
         attempts++;
         continue;
       }
@@ -197,11 +163,8 @@ class GenCharacterGenerator {
       final cleaned = JsonSanitizer.sanitize(baseOutput);
       debugPrint('CharacterGen: Base output cleaned (${cleaned.length} chars)');
 
-      // Detect literal "..." placeholder values (some models output skeleton JSON)
       if (cleaned.contains('"..."') || cleaned.contains('"…"')) {
-        debugPrint(
-          'CharacterGen: Detected placeholder "..." values — retrying',
-        );
+        debugPrint('CharacterGen: Detected placeholder "..." values — retrying');
         attempts++;
         continue;
       }
@@ -211,34 +174,21 @@ class GenCharacterGenerator {
     }
 
     if (card == null) {
-      onError?.call(
-        'Failed to parse base card JSON after multiple attempts. Try a different model or prompt.',
-      );
+      onError?.call('Failed to parse base card JSON after multiple attempts. Try a different model or prompt.');
       return null;
     }
 
-    // If the user provided a specific scenario, use it verbatim —
-    // don't let the LLM summarize or rewrite it.
     if (scenario.trim().isNotEmpty) {
       card.scenario = scenario.trim();
       debugPrint('CharacterGen: Using user-provided scenario verbatim');
     }
 
-    // ── Step 1b: (system_prompt intentionally left blank) ────────────
-    // The character card's system_prompt field is left empty so the
-    // user's active system prompt or API default is used at chat time.
-
-    // ── Step 1c: Truncation recovery ────────────────────────────
-    // If critical fields are empty, the JSON was likely truncated.
-    // Make a focused retry asking only for the missing fields.
     final missingFields = <String>[];
     if (card.personality.trim().isEmpty) missingFields.add('personality');
     if (card.scenario.trim().isEmpty) missingFields.add('scenario');
 
     if (missingFields.isNotEmpty) {
-      debugPrint(
-        'CharacterGen: Truncation detected — missing: ${missingFields.join(", ")}',
-      );
+      debugPrint('CharacterGen: Truncation detected — missing: ${missingFields.join(", ")}');
       onStatus?.call('Recovering truncated fields...');
       onProgress?.call('');
 
@@ -256,12 +206,10 @@ class GenCharacterGenerator {
       );
 
       if (recoveryCard != null) {
-        if (card.personality.trim().isEmpty &&
-            recoveryCard.personality.trim().isNotEmpty) {
+        if (card.personality.trim().isEmpty && recoveryCard.personality.trim().isNotEmpty) {
           card.personality = recoveryCard.personality;
         }
-        if (card.scenario.trim().isEmpty &&
-            recoveryCard.scenario.trim().isNotEmpty) {
+        if (card.scenario.trim().isEmpty && recoveryCard.scenario.trim().isNotEmpty) {
           card.scenario = recoveryCard.scenario;
         }
         debugPrint(
@@ -271,10 +219,6 @@ class GenCharacterGenerator {
     }
     if (_state.isStale(currentEpoch)) return null;
 
-    // ── Step 2: Character Interview (voice enrichment) ────────────
-    // The user's questions (null: the standard set), in the run's voice,
-    // one in-character answer each. The answers rewrite the profile and
-    // reach every later step. No questions: no interview, no transcript.
     final pronouns = resolveNarrativePronouns(_state.narrativeSex);
     final questions = renderInterviewQuestions(
       inputs.interviewQuestions,
@@ -300,7 +244,6 @@ class GenCharacterGenerator {
     }
 
     if (interviewTranscript.isNotEmpty) {
-      // Rewrite description and personality using the interview voice
       onStatus?.call('Enriching character profile from interview...');
       onProgress?.call('');
       await _s.interview.enrichCardFromInterview(
@@ -313,12 +256,9 @@ class GenCharacterGenerator {
     }
     if (_state.isStale(currentEpoch)) return null;
 
-    // The Automated mode's description, verbatim over the model's rewrite,
-    // so the profile step and the facts read the text the user built.
     final override = inputs.descriptionOverride;
     if (override != null) card.description = override;
 
-    // ── Step 3: Identity facts (birthday, work, stance, lists, notes) ──
     IdentityFacts? facts;
     if (inputs.includeIdentityFacts) {
       onStatus?.call("Reading the character's facts...");
@@ -342,12 +282,7 @@ class GenCharacterGenerator {
     }
 
     return (
-      GenPausedRun(
-        inputs: inputs,
-        card: card,
-        interviewTranscript: interviewTranscript,
-        facts: facts,
-      ),
+      GenPausedRun(inputs: inputs, card: card, interviewTranscript: interviewTranscript, facts: facts),
       currentEpoch,
     );
   }

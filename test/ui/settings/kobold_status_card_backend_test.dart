@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The "Local model" card in auto mode follows the backend the user chose in
-// Settings: it is worked out again when a switch changes, and says what that
-// backend does with the model. (The card keeps what it worked out between
-// rebuilds, keyed by what it read; a switch that was left out of the key
-// left a stale card on screen after "CPU only" was chosen.)
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -68,16 +62,12 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
-          ChangeNotifierProvider<KoboldService>.value(
-            value: FakeKoboldService(),
-          ),
+          ChangeNotifierProvider<KoboldService>.value(value: FakeKoboldService()),
           ChangeNotifierProvider<HardwareService>.value(value: _Hardware()),
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: KoboldStatusCard(unified: false, reloadChat: () async {}),
-            ),
+            body: SingleChildScrollView(child: KoboldStatusCard(unified: false, reloadChat: () async {})),
           ),
         ),
       ),
@@ -85,9 +75,7 @@ void main() {
 
     Future<void> until(Finder what) async {
       for (var i = 0; i < 200 && what.evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
         await tester.pump(const Duration(milliseconds: 10));
       }
       expect(what, findsOneWidget);
@@ -97,7 +85,6 @@ void main() {
     final noCard = find.textContaining('no graphics card it can use');
     await until(card);
 
-    // The chips write all four switches: off, for "CPU only".
     final b = storage.backendSettings;
     await tester.runAsync(() async {
       await b.setUseCublas(false);
@@ -109,7 +96,6 @@ void main() {
     await until(noCard);
     expect(card, findsNothing);
 
-    // "Reset to Automatic" clears all four.
     await tester.runAsync(() async {
       await b.setUseCublas(null);
       await b.setUseVulkan(null);

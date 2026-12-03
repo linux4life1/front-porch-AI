@@ -19,19 +19,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// Minimal protobuf wire codec for the handful of Draw Things messages the
-/// native client uses (image_service.proto). Hand-rolled instead of protoc
-/// codegen so the client has zero build-time tooling; correctness is locked
-/// by golden tests against bytes produced by the Python `protobuf` runtime
-/// (test/services/grpc/dt_native/). Only the fields the client reads/writes
-/// are modeled; unknown fields are skipped per wire type on decode.
-
-/// Streaming writer for protobuf wire format.
 class ProtoWriter {
   final BytesBuilder _b = BytesBuilder();
 
   void _varint(int v) {
-    // Dart ints are 64-bit; values here are non-negative.
     var n = v;
     while (n >= 0x80) {
       _b.addByte((n & 0x7f) | 0x80);
@@ -62,7 +53,6 @@ class ProtoWriter {
   Uint8List take() => _b.takeBytes();
 }
 
-/// Streaming reader for protobuf wire format with unknown-field skipping.
 class ProtoReader {
   final Uint8List _d;
   int _i = 0;
@@ -81,7 +71,6 @@ class ProtoReader {
     }
   }
 
-  /// Returns (fieldNumber, wireType).
   (int, int) readTag() {
     final t = readVarint();
     return (t >>> 3, t & 0x7);
@@ -103,11 +92,6 @@ class ProtoReader {
       case 1:
         _i += 8;
       case 2:
-        // NOT `_i += readVarint()`: compound assignment reads the OLD _i
-        // before readVarint() advances it past the length bytes, leaving the
-        // reader 1-5 bytes short inside every skipped field. That misparse
-        // was the intermittent DATA_LOSS on Echo (DT's ~20KB model-metadata
-        // JSON is a skipped field) and killed every streamed generation.
         final len = readVarint();
         _i += len;
       case 5:
@@ -118,14 +102,12 @@ class ProtoReader {
   }
 }
 
-/// EchoRequest { string name = 1; }
 Uint8List encodeEchoRequest(String name) {
   final w = ProtoWriter();
   w.string(1, name);
   return w.take();
 }
 
-/// EchoReply { string message = 1; repeated string files = 2; ... }
 class EchoReply {
   final String message;
   final List<String> files;
@@ -149,14 +131,6 @@ class EchoReply {
   }
 }
 
-/// ImageGenerationRequest — only the fields the Python client sends:
-///   optional bytes image = 1;        (sha256 of the reference tensor)
-///   int32 scaleFactor = 2;
-///   string prompt = 5;
-///   string negativePrompt = 6;
-///   bytes configuration = 7;         (FlatBuffer GenerationConfiguration)
-///   string user = 10;
-///   repeated bytes contents = 12;    (content-addressable tensor payloads)
 class ImageGenerationRequest {
   final Uint8List? image;
   final int scaleFactor;
@@ -191,8 +165,6 @@ class ImageGenerationRequest {
   }
 }
 
-/// The signpost kinds the client surfaces (oneof field numbers in
-/// ImageGenerationSignpostProto).
 enum DtSignpost {
   textEncoded(1),
   imageEncoded(2),
@@ -208,10 +180,6 @@ enum DtSignpost {
   const DtSignpost(this.fieldNumber);
 }
 
-/// ImageGenerationResponse — decoded fields:
-///   repeated bytes generatedImages = 1;
-///   optional ImageGenerationSignpostProto currentSignpost = 2;
-///     (oneof; Sampling { int32 step = 1; } at oneof field 3 / 6)
 class ImageGenerationResponse {
   final List<Uint8List> generatedImages;
   final DtSignpost? signpost;
@@ -232,13 +200,10 @@ class ImageGenerationResponse {
         final sp = ProtoReader(r.readBytes());
         while (sp.hasMore) {
           final (spField, spWt) = sp.readTag();
-          final match = DtSignpost.values
-              .where((s) => s.fieldNumber == spField)
-              .firstOrNull;
+          final match = DtSignpost.values.where((s) => s.fieldNumber == spField).firstOrNull;
           if (match != null && spWt == 2) {
             signpost = match;
             final inner = ProtoReader(sp.readBytes());
-            // Sampling / SecondPassSampling carry { int32 step = 1; }.
             while (inner.hasMore) {
               final (inField, inWt) = inner.readTag();
               if (inField == 1 && inWt == 0) {

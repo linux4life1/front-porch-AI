@@ -32,13 +32,9 @@ class WorldParentSection extends StatelessWidget {
   final WorldRepository repo;
   final WorldDialogWording wording;
   final WorldEditDraft draft;
-  // The row id being edited ('' while creating) — the world a preview
-  // and candidate filter pretend the draft currently is.
   final String draftEditingId;
   final StateSetter setDialogState;
 
-  /// The world as it would be saved right now — preview and candidate
-  /// filtering both read this, so what the author sees is what Save does.
   World _draftWorld() =>
       World(
           id: draftEditingId.isEmpty ? null : draftEditingId,
@@ -48,9 +44,6 @@ class WorldParentSection extends StatelessWidget {
           climateEnabled: draft.climateEnabled,
           parentWorldId: draft.parentWorldId,
           injectDescription: draft.injectDescription,
-          // Traits ride too: the editor's atmosphere/gravity pickers write the
-          // draft, and buildWorldInjection emits exactly those lines. A preview
-          // without them is not what Save does.
         )
         ..atmosphere = draft.atmosphere
         ..gravity = draft.gravity;
@@ -59,14 +52,8 @@ class WorldParentSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final all = repo.placeWorlds;
     final self = draftEditingId.isEmpty ? null : repo.worldById(draftEditingId);
-    final candidates = parentPickCandidates(
-      self,
-      all,
-      (id) => repo.worldById(id),
-    );
-    final parent = draft.parentWorldId == null
-        ? null
-        : repo.worldById(draft.parentWorldId!);
+    final candidates = parentPickCandidates(self, all, (id) => repo.worldById(id));
+    final parent = draft.parentWorldId == null ? null : repo.worldById(draft.parentWorldId!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -91,28 +78,16 @@ class WorldParentSection extends StatelessWidget {
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(
-                color: draft.parentError != null
-                    ? StatusColors.alertFill
-                    : AppColors.borderOf(context),
+                color: draft.parentError != null ? StatusColors.alertFill : AppColors.borderOf(context),
               ),
             ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             errorText: draft.parentError,
           ),
           dropdownColor: AppColors.surfaceOf(context),
           items: [
-            const DropdownMenuItem<String?>(
-              child: Text('Not inside anything (its own world)'),
-            ),
-            // A hand-edited library can carry a parent the law refuses
-            // (dangling id, ring member). The dropdown asserts value ∈
-            // items, so pin the current parent as its own entry — the
-            // editor then opens and shows the truth instead of dying.
-            if (draft.parentWorldId != null &&
-                !candidates.any((c) => c.id == draft.parentWorldId))
+            const DropdownMenuItem<String?>(child: Text('Not inside anything (its own world)')),
+            if (draft.parentWorldId != null && !candidates.any((c) => c.id == draft.parentWorldId))
               DropdownMenuItem<String?>(
                 value: draft.parentWorldId,
                 child: Text(
@@ -126,10 +101,7 @@ class WorldParentSection extends StatelessWidget {
             for (final c in candidates)
               DropdownMenuItem<String?>(
                 value: c.id,
-                child: Text(
-                  _pathLabel(c),
-                  style: TextStyle(color: AppColors.textPrimary(context)),
-                ),
+                child: Text(_pathLabel(c), style: TextStyle(color: AppColors.textPrimary(context))),
               ),
           ],
           onChanged: (v) => setDialogState(() {
@@ -142,11 +114,7 @@ class WorldParentSection extends StatelessWidget {
           'A place inside another world shares its parent\'s lore and '
           'description. Rooms can go two levels deep '
           '(town › building › room).',
-          style: TextStyle(
-            color: AppColors.textTertiary(context),
-            fontSize: 11,
-            height: 1.35,
-          ),
+          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11, height: 1.35),
         ),
         if (parent != null) ...[
           const SizedBox(height: 12),
@@ -162,8 +130,6 @@ class WorldParentSection extends StatelessWidget {
     );
   }
 
-  /// "Town Hall" vs "Bletchmore Academy · inside Bletchfield" — the
-  /// dropdown shows the depth so a room never reads like a town.
   String _pathLabel(World c) {
     final p = c.parentWorldId == null ? null : repo.worldById(c.parentWorldId!);
     return p == null ? c.name : '${c.name} · inside ${p.name}';
@@ -171,10 +137,7 @@ class WorldParentSection extends StatelessWidget {
 
   Widget _climatePair(BuildContext context, World parent) {
     final own = draft.climateEnabled;
-    final parentBiome = Biome.resolve(
-      biomeId: parent.biomeId,
-      biomeJson: parent.biomeJson,
-    );
+    final parentBiome = Biome.resolve(biomeId: parent.biomeId, biomeJson: parent.biomeJson);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -223,9 +186,7 @@ class WorldParentSection extends StatelessWidget {
                 body:
                     'This place authors its own weather, for itself and the '
                     'places inside it.',
-                tag: wording.isWeatherOff
-                    ? wording.ownWeatherOffTag(ownsClimate: own)
-                    : null,
+                tag: wording.isWeatherOff ? wording.ownWeatherOffTag(ownsClimate: own) : null,
                 onTap: () => setDialogState(() => draft.climateEnabled = true),
               ),
             ),
@@ -238,36 +199,22 @@ class WorldParentSection extends StatelessWidget {
               : 'Pick Own climate for a continent on Earth or a greenhouse in '
                     'the tundra. The climate editor opens right here when it '
                     'is on.',
-          style: TextStyle(
-            color: AppColors.textTertiary(context),
-            fontSize: 10.5,
-            height: 1.35,
-          ),
+          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10.5, height: 1.35),
         ),
         if (own) ...[
           const SizedBox(height: 10),
-          // The tag stays at full strength so it reads in light themes.
-          if (wording.isWeatherOff) ...[
-            _tag(context, 'Paused'),
-            const SizedBox(height: 8),
-          ],
-          // Still editable while paused, so the author can set it up before
-          // turning the world's weather on; dimmed so it reads as inactive.
+          if (wording.isWeatherOff) ...[_tag(context, 'Paused'), const SizedBox(height: 8)],
           Opacity(
             opacity: wording.isWeatherOff ? 0.72 : 1,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                WorldClimateSection(
-                  draft: draft,
-                  setDialogState: setDialogState,
-                ),
+                WorldClimateSection(draft: draft, setDialogState: setDialogState),
                 const SizedBox(height: 16),
                 PlaceTraitsEditor(
                   atmosphere: draft.atmosphere,
                   gravity: draft.gravity,
-                  onAtmosphere: (v) =>
-                      setDialogState(() => draft.atmosphere = v),
+                  onAtmosphere: (v) => setDialogState(() => draft.atmosphere = v),
                   onGravity: (v) => setDialogState(() => draft.gravity = v),
                 ),
               ],
@@ -288,22 +235,16 @@ class WorldParentSection extends StatelessWidget {
     bool strongBody = false,
   }) {
     return InkWell(
-      key: Key(
-        selected ? 'climate-mode-selected' : 'climate-mode-${title.hashCode}',
-      ),
+      key: Key(selected ? 'climate-mode-selected' : 'climate-mode-${title.hashCode}'),
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.surfaceContainerOf(
-            context,
-          ).withValues(alpha: selected ? 0.9 : 0.4),
+          color: AppColors.surfaceContainerOf(context).withValues(alpha: selected ? 0.9 : 0.4),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: selected
-                ? AppColors.formAccentOf(context)
-                : AppColors.borderOf(context).withValues(alpha: 0.4),
+            color: selected ? AppColors.formAccentOf(context) : AppColors.borderOf(context).withValues(alpha: 0.4),
             width: selected ? 1.5 : 1,
           ),
         ),
@@ -313,13 +254,9 @@ class WorldParentSection extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
+                  selected ? Icons.radio_button_checked : Icons.radio_button_off,
                   size: 16,
-                  color: selected
-                      ? AppColors.formAccentOf(context)
-                      : AppColors.textTertiary(context),
+                  color: selected ? AppColors.formAccentOf(context) : AppColors.textTertiary(context),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -338,9 +275,7 @@ class WorldParentSection extends StatelessWidget {
             Text(
               body,
               style: TextStyle(
-                color: strongBody
-                    ? AppColors.textPrimary(context)
-                    : AppColors.textSecondary(context),
+                color: strongBody ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
                 fontSize: 11,
                 height: 1.35,
               ),
@@ -354,24 +289,15 @@ class WorldParentSection extends StatelessWidget {
 
   Widget _tag(BuildContext context, String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(
-      color: AppColors.surfaceContainerOf(context),
-      borderRadius: BorderRadius.circular(10),
-    ),
+    decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(10)),
     child: Text(
       text,
-      style: TextStyle(
-        color: AppColors.textPrimary(context),
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-      ),
+      style: TextStyle(color: AppColors.textPrimary(context), fontSize: 11, fontWeight: FontWeight.w600),
     ),
   );
 
   Widget _impactNote(BuildContext context, World parent) {
-    final inheritClause = draft.climateEnabled
-        ? ''
-        : ', and its weather if this place inherits';
+    final inheritClause = draft.climateEnabled ? '' : ', and its weather if this place inherits';
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -381,20 +307,12 @@ class WorldParentSection extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.info_outline,
-            size: 15,
-            color: AppColors.formAccentOf(context),
-          ),
+          Icon(Icons.info_outline, size: 15, color: AppColors.formAccentOf(context)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Chats set here will get ${parent.name}\'s lore$inheritClause.',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 11,
-                height: 1.4,
-              ),
+              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, height: 1.4),
             ),
           ),
         ],
@@ -435,9 +353,7 @@ class WorldParentSection extends StatelessWidget {
               Text(
                 '$count / $kWorldInjectionMaxChars characters',
                 style: TextStyle(
-                  color: count > kWorldInjectionMaxChars
-                      ? StatusColors.alertFill
-                      : AppColors.textTertiary(context),
+                  color: count > kWorldInjectionMaxChars ? StatusColors.alertFill : AppColors.textTertiary(context),
                   fontSize: 11,
                 ),
               ),
@@ -445,9 +361,7 @@ class WorldParentSection extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            body.isEmpty
-                ? 'Nothing injected yet — write the place first.'
-                : body,
+            body.isEmpty ? 'Nothing injected yet — write the place first.' : body,
             style: TextStyle(
               color: AppColors.textSecondary(context),
               fontSize: 11.5,
@@ -459,11 +373,7 @@ class WorldParentSection extends StatelessWidget {
           Text(
             'What the model reads when this place is the Setting. This '
             'place comes first; the parent fills what is left of the budget.',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 10.5,
-              height: 1.35,
-            ),
+            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10.5, height: 1.35),
           ),
         ],
       ),

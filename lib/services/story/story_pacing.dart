@@ -18,8 +18,6 @@
 
 import 'dart:math';
 
-/// One of the eight sequences of the three-act model: which act it sits in,
-/// what it is for, and whether it is a tentpole that earns extra room.
 class SequenceSlot {
   final int number;
   final int act;
@@ -27,16 +25,9 @@ class SequenceSlot {
   final String brief;
   final bool tentpole;
 
-  const SequenceSlot(
-    this.number,
-    this.act,
-    this.function,
-    this.brief, {
-    this.tentpole = false,
-  });
+  const SequenceSlot(this.number, this.act, this.function, this.brief, {this.tentpole = false});
 }
 
-/// Scene and beat budgets derived from the story's word target.
 class StoryPacing {
   final int targetWords;
   final int scenesMin;
@@ -52,11 +43,8 @@ class StoryPacing {
     required this.beatsMax,
   });
 
-  /// Finished prose per beat. Small enough for one clean generation on a
-  /// local model, large enough that a beat is a real dramatic movement.
   static const wordsPerBeat = 400;
 
-  /// The Frank Daniel eight-sequence model laid over three acts (2 / 4 / 2).
   static const sequenceSlots = <SequenceSlot>[
     SequenceSlot(
       1,
@@ -107,19 +95,11 @@ class StoryPacing {
       'What the protagonist has learned meets the central conflict head on.',
       tentpole: true,
     ),
-    SequenceSlot(
-      8,
-      3,
-      'Resolution & New Equilibrium',
-      'Aftermath, the theme made plain, and the new normal.',
-    ),
+    SequenceSlot(8, 3, 'Resolution & New Equilibrium', 'Aftermath, the theme made plain, and the new normal.'),
   ];
 
   static const actCount = 3;
 
-  /// Budgets that actually add up to [targetWords]:
-  /// sequences × scenes × beats × [wordsPerBeat] lands on the target, which is
-  /// what makes the length picker mean something.
   factory StoryPacing.forTarget(int targetWords) {
     final words = targetWords.clamp(10000, 300000);
     final beatMid = (4.5 + 2.5 * (words - 30000) / 90000).clamp(4.0, 8.5);
@@ -138,14 +118,9 @@ class StoryPacing {
     );
   }
 
-  /// Scene budget for one sequence. Tentpoles (midpoint, dark night, climax)
-  /// get one more scene of headroom.
   ({int min, int max}) scenesFor(int sequenceNumber) {
     final slot = slotFor(sequenceNumber);
-    return (
-      min: scenesMin,
-      max: scenesMax + ((slot?.tentpole ?? false) ? 1 : 0),
-    );
+    return (min: scenesMin, max: scenesMax + ((slot?.tentpole ?? false) ? 1 : 0));
   }
 
   static SequenceSlot? slotFor(int sequenceNumber) {
@@ -162,7 +137,6 @@ class StoryPacing {
     return scenesMax * sequenceSlots.length + tentpoles;
   }
 
-  /// "About 8 sequences · 32–43 scenes · 5–7 beats each"
   String get summary =>
       'About ${sequenceSlots.length} sequences · '
       '$totalScenesMin–$totalScenesMax scenes · '

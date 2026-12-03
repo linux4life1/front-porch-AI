@@ -23,11 +23,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/storage/settings/appearance_settings.dart';
 import 'appearance_choice.dart';
 
-/// Appearance → Scene sound: the switch, and the volume slider that only
-/// moves while the switch is on. The sound follows the Ambient scene, so
-/// it plays where a scene is painted. A drag is held here and written once
-/// when it ends, so dragging does not write the setting (and wake every
-/// listener) per pixel; the loop moves to the new volume then.
 class SceneSoundControls extends StatefulWidget {
   const SceneSoundControls({super.key, required this.appearance});
 
@@ -38,7 +33,6 @@ class SceneSoundControls extends StatefulWidget {
 }
 
 class _SceneSoundControlsState extends State<SceneSoundControls> {
-  /// The slider's value mid-drag; null when not dragging.
   double? _drag;
 
   @override
@@ -52,11 +46,6 @@ class _SceneSoundControlsState extends State<SceneSoundControls> {
       children: [
         const AppearanceCaption('Scene sound'),
         const SizedBox(height: 6),
-        // The switch and the slider share a row where the column has room
-        // for both. The sidebar leaves a 400 px window about 126 px here,
-        // so the slider drops under the switch and takes the width there
-        // is, up to 180 px, instead of the row spilling past the edge or
-        // the slider shrinking to a sliver nobody can set.
         Wrap(
           spacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -75,8 +64,7 @@ class _SceneSoundControlsState extends State<SceneSoundControls> {
                 key: const ValueKey('appearance-scene-sound-volume'),
                 value: volume,
                 label: '${(volume * 100).round()}%',
-                semanticFormatterCallback: (v) =>
-                    'Scene sound volume ${(v * 100).round()}%',
+                semanticFormatterCallback: (v) => 'Scene sound volume ${(v * 100).round()}%',
                 onChanged: on ? (v) => setState(() => _drag = v) : null,
                 onChangeEnd: on ? _commit : null,
               ),
@@ -90,10 +78,7 @@ class _SceneSoundControlsState extends State<SceneSoundControls> {
   void _commit(double value) {
     setState(() => _drag = null);
     unawaited(
-      widget.appearance.setSceneSoundVolume(value).catchError((
-        Object e,
-        StackTrace st,
-      ) {
+      widget.appearance.setSceneSoundVolume(value).catchError((Object e, StackTrace st) {
         debugPrint('Scene sound: could not save the volume: $e\n$st');
       }),
     );

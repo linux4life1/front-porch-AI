@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The ratchet behind the hygiene guards that count a banned form per file
-// (test/hygiene/raw_*_ratchet_test.dart). It compares a census (file -> hits)
-// with a recorded baseline (file -> count): a file may never go above its
-// count, and a file that is not in the baseline must have none.
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -14,7 +9,6 @@ import 'dart_source.dart';
 
 export 'dart_source.dart';
 
-/// Every `.dart` file under [root], as a forward-slash path.
 List<String> dartFiles(String root) =>
     Directory(root)
         .listSync(recursive: true)
@@ -24,8 +18,6 @@ List<String> dartFiles(String root) =>
         .toList()
       ..sort();
 
-/// Reads a ratchet baseline (path -> count). It must exist, be sorted by path
-/// so diffs stay readable, and hold only positive counts.
 Map<String, int> readBaseline(String baselinePath) {
   final file = File(baselinePath);
   if (!file.existsSync()) {
@@ -54,8 +46,6 @@ Map<String, int> readBaseline(String baselinePath) {
   return baseline;
 }
 
-/// What breaks the ratchet: a file above its recorded count, or a file
-/// outside the baseline with any hit. [advice] says how to fix one hit.
 List<String> ratchetProblems({
   required Map<String, int> baseline,
   required Map<String, List<RatchetHit>> census,
@@ -65,8 +55,7 @@ List<String> ratchetProblems({
   required String fix,
 }) {
   final problems = <String>[];
-  String listed(List<RatchetHit> hits) =>
-      hits.map((h) => '  $h\n      -> ${advice(h)}').join('\n');
+  String listed(List<RatchetHit> hits) => hits.map((h) => '  $h\n      -> ${advice(h)}').join('\n');
   census.forEach((path, hits) {
     final allowed = baseline[path];
     if (allowed == null && hits.isNotEmpty) {
@@ -88,14 +77,7 @@ List<String> ratchetProblems({
   return problems;
 }
 
-/// With FPAI_TIGHTEN_BASELINES=1, lowers each entry of [baselinePath] to what
-/// the tree has now and drops clean or deleted files. It never raises an
-/// entry or adds one, so the baseline can only shrink.
-void tightenBaselineIfAsked(
-  String baselinePath,
-  Map<String, int> baseline,
-  Map<String, List<RatchetHit>> census,
-) {
+void tightenBaselineIfAsked(String baselinePath, Map<String, int> baseline, Map<String, List<RatchetHit>> census) {
   if (Platform.environment['FPAI_TIGHTEN_BASELINES'] != '1') return;
   final tightened = <String, int>{
     for (final MapEntry(:key, :value) in baseline.entries)

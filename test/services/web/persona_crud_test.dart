@@ -17,8 +17,9 @@ import '../../golden/support/fakes.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -40,13 +41,7 @@ void main() {
       await db.select(db.characters).get(); // create schema
       final storage = StorageService();
       final personas = UserPersonaService(db);
-      facade = ChatFacade(
-        FakeChatService(),
-        CharacterRepository(db, storage),
-        personas,
-        null,
-        null,
-      );
+      facade = ChatFacade(FakeChatService(), CharacterRepository(db, storage), personas, null, null);
     });
 
     tearDown(() => db.close());
@@ -63,7 +58,6 @@ void main() {
       expect(await facade.updatePersona(hero['id'] as String, {'persona': 'braver'}), isTrue);
       expect(facade.personaDetail(hero['id'] as String)!['persona'], 'braver');
 
-      // Add a second so deleting the first is allowed (service refuses last one).
       expect(await facade.createPersona({'name': 'Sidekick'}), isTrue);
       expect(await facade.deletePersona(hero['id'] as String), isTrue);
       list = facade.personas();

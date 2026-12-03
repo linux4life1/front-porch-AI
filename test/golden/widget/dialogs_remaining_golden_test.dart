@@ -20,35 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for the 10 remaining feasible dialogs from lib/ui/dialogs/.
-// data_bank_dialog.dart and database_cleanup_dialog.dart require Drift's
-// AppDatabase in initState and are marked 🚫 in COVERAGE.md.
-//
-// Dialogs covered:
-//   KoboldLogDialog          — kobold backend, stopped state.
-//                              FakeLLMProvider + FakeKoboldService.
-//   ModelSettingsDialog      — openRouter backend renders _buildRemoteSettings()
-//                              (no ModelManager/KoboldService/HardwareService
-//                              needed). FakeLLMProvider + FakeStorageService.
-//   UserPersonaDialog        — empty persona list. FakeUserPersonaService.
-//   VoiceBrowserDialog       — empty voice catalog. FakeVoiceManager.
-//   TtsSettingsDialog        — ttsEngine='disabled' skips all engine-specific
-//                              sections. FakeStorageService + FakeTtsService +
-//                              FakeVoiceManager (initState calls
-//                              _loadInstalledVoices unconditionally).
-//   ImageGenSettingsDialog   — imageGenBackend='remote' skips local fetches in
-//                              initState; fetchImageModels() returns [].
-//                              FakeStorageService + FakeImageGenService.
-//   CharacterAvatarsDialog   — 0 avatars; all deps injected as constructor
-//                              params, no Provider tree needed.
-//   Edit character           — EditCharacterPage in the chat's Dialog shell
-//                              (the EditCharacterDialog fork was deleted).
-//   ImageCropDialog          — 64×64 grey PNG generated via image package.
-//   GroupSettingsDialog      — activeGroup==null renders "No active group chat"
-//                              empty state in tab 0. Constructor-injected.
-//
-// Light + dark for each (20 PNGs total).
-
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -105,33 +76,29 @@ void main() {
     );
   });
 
-  testWidgets(
-    'ModelSettingsDialog — openRouter backend (remote settings only)',
-    (tester) async {
-      final llm = FakeLLMProvider(activeBackend: BackendType.openRouter);
-      final storage = FakeStorageService();
-      addTearDown(() {
-        llm.dispose();
-        storage.dispose();
-      });
+  testWidgets('ModelSettingsDialog — openRouter backend (remote settings only)', (tester) async {
+    final llm = FakeLLMProvider(activeBackend: BackendType.openRouter);
+    final storage = FakeStorageService();
+    addTearDown(() {
+      llm.dispose();
+      storage.dispose();
+    });
 
-      await expectThemedGoldens(
-        tester,
-        child: MultiProvider(
-          providers: [
-            ChangeNotifierProvider<LLMProvider>.value(value: llm),
-            ChangeNotifierProvider<StorageService>.value(value: storage),
-          ],
-          child: const ModelSettingsDialog(),
-        ),
-        group: 'dialogs_remaining',
-        name: 'model_settings',
-        surface: const Size(500, 600),
-        // TextEditingControllers for API key / URL / model name fields.
-        settle: false,
-      );
-    },
-  );
+    await expectThemedGoldens(
+      tester,
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<LLMProvider>.value(value: llm),
+          ChangeNotifierProvider<StorageService>.value(value: storage),
+        ],
+        child: const ModelSettingsDialog(),
+      ),
+      group: 'dialogs_remaining',
+      name: 'model_settings',
+      surface: const Size(500, 600),
+      settle: false,
+    );
+  });
 
   testWidgets('UserPersonaDialog — empty persona list', (tester) async {
     final personas = FakeUserPersonaService();
@@ -139,14 +106,10 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: ChangeNotifierProvider<UserPersonaService>.value(
-        value: personas,
-        child: const UserPersonaDialog(),
-      ),
+      child: ChangeNotifierProvider<UserPersonaService>.value(value: personas, child: const UserPersonaDialog()),
       group: 'dialogs_remaining',
       name: 'user_persona',
       surface: const Size(600, 500),
-      // TextEditingControllers created in initState for the edit form.
       settle: false,
     );
   });
@@ -155,8 +118,6 @@ void main() {
     final vm = FakeVoiceManager();
     addTearDown(vm.dispose);
 
-    // The filter-chip row overflows on the fixed-size surface; suppress so the
-    // golden captures the real rendered state rather than failing.
     final prevOnError = FlutterError.onError;
     FlutterError.onError = (details) {
       if (details.exceptionAsString().contains('overflowed')) return;
@@ -166,54 +127,42 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: ChangeNotifierProvider<VoiceManager>.value(
-        value: vm,
-        child: const VoiceBrowserDialog(),
-      ),
+      child: ChangeNotifierProvider<VoiceManager>.value(value: vm, child: const VoiceBrowserDialog()),
       group: 'dialogs_remaining',
       name: 'voice_browser',
       surface: const Size(900, 700),
-      // _loadData() calls fetchCatalog() + listInstalledVoices() async; both
-      // return immediately via fake but settle:false avoids any pending frame.
       settle: false,
     );
   });
 
-  testWidgets(
-    'TtsSettingsDialog — engine=disabled, no engine-specific sections',
-    (tester) async {
-      final storage = FakeStorageService(); // ttsEngine='disabled'
-      final tts = FakeTtsService();
-      final vm = FakeVoiceManager();
-      addTearDown(() {
-        storage.dispose();
-        tts.dispose();
-        vm.dispose();
-      });
+  testWidgets('TtsSettingsDialog — engine=disabled, no engine-specific sections', (tester) async {
+    final storage = FakeStorageService(); // ttsEngine='disabled'
+    final tts = FakeTtsService();
+    final vm = FakeVoiceManager();
+    addTearDown(() {
+      storage.dispose();
+      tts.dispose();
+      vm.dispose();
+    });
 
-      await expectThemedGoldens(
-        tester,
-        child: MultiProvider(
-          providers: [
-            ChangeNotifierProvider<StorageService>.value(value: storage),
-            ChangeNotifierProvider<TtsService>.value(value: tts),
-            ChangeNotifierProvider<VoiceManager>.value(value: vm),
-          ],
-          child: const TtsSettingsDialog(),
-        ),
-        group: 'dialogs_remaining',
-        name: 'tts_settings',
-        surface: const Size(540, 650),
-        // TextEditingControllers for openai key/url/model created in initState;
-        // _loadInstalledVoices() fires async (no-op via FakeVoiceManager).
-        settle: false,
-      );
-    },
-  );
+    await expectThemedGoldens(
+      tester,
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<StorageService>.value(value: storage),
+          ChangeNotifierProvider<TtsService>.value(value: tts),
+          ChangeNotifierProvider<VoiceManager>.value(value: vm),
+        ],
+        child: const TtsSettingsDialog(),
+      ),
+      group: 'dialogs_remaining',
+      name: 'tts_settings',
+      surface: const Size(540, 650),
+      settle: false,
+    );
+  });
 
-  testWidgets('ImageGenSettingsDialog — remote backend, empty model list', (
-    tester,
-  ) async {
+  testWidgets('ImageGenSettingsDialog — remote backend, empty model list', (tester) async {
     final storage = FakeStorageService(); // imageGenBackend='remote'
     final imageSvc = FakeImageGenService();
     addTearDown(() {
@@ -233,17 +182,11 @@ void main() {
       group: 'dialogs_remaining',
       name: 'image_gen_settings',
       surface: const Size(560, 620),
-      // TextEditingControllers for URL/seed/host/port; fetchImageModels async.
       settle: false,
     );
   });
 
-  testWidgets('Edit character (page in dialog shell) — tab 0 at rest', (
-    tester,
-  ) async {
-    // The in-chat editor is EditCharacterPage inside a Dialog since the
-    // EditCharacterDialog consolidation (the dialog was a ~73% duplicate).
-    // Same construction chat_page's "Edit Character" menu item uses.
+  testWidgets('Edit character (page in dialog shell) — tab 0 at rest', (tester) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
 
@@ -252,10 +195,7 @@ void main() {
       child: ChangeNotifierProvider<StorageService>.value(
         value: storage,
         child: Dialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 40,
-            vertical: 24,
-          ),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
           clipBehavior: Clip.antiAlias,
           child: SizedBox(
             width: 780,
@@ -266,8 +206,6 @@ void main() {
       group: 'dialogs_remaining',
       name: 'edit_character',
       surface: const Size(800, 700),
-      // Many StyledTextControllers (debounce Timer) + TabController created in
-      // initState; TextEditingController cursor tickers block pumpAndSettle.
       settle: false,
     );
   });
@@ -283,29 +221,17 @@ void main() {
       group: 'dialogs_remaining',
       name: 'image_crop',
       surface: const Size(700, 700),
-      // The loading spinner animates until the real-async image decode
-      // lands — settle would time out on it; afterPump waits it out so the
-      // capture is the LOADED stage, not the spinner. (Harness updated
-      // 2026-08-14 with the blank-slate crop rewrite: the old
-      // crop_your_image CropController tickers are gone.)
       settle: false,
       afterPump: (tester) async {
         for (var i = 0; i < 100; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)),
-          );
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
           await tester.pump();
           if (find.byType(CircularProgressIndicator).evaluate().isEmpty) {
             break;
           }
         }
-        // The dims decode gates the spinner; Image.memory rasters on its
-        // own async track — give it a few real-async cycles too, so the
-        // capture shows the grey test image, not a pre-frame blank.
         for (var i = 0; i < 5; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)),
-          );
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
           await tester.pump();
         }
       },

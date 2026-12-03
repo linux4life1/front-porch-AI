@@ -23,13 +23,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_del_sess_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_del_sess_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -45,8 +46,7 @@ void main() {
     final storage = StorageService();
     final personas = UserPersonaService(db);
     final worlds = WorldRepository(storage, db);
-    chat = ChatService(KoboldService(storage), personas, storage, worlds)
-      ..setDatabase(db);
+    chat = ChatService(KoboldService(storage), personas, storage, worlds)..setDatabase(db);
     await Future<void>.delayed(const Duration(milliseconds: 50));
   });
 
@@ -54,18 +54,10 @@ void main() {
 
   Future<CharacterCard> seedOnlySession() async {
     await db.insertCharacter(
-      CharactersCompanion.insert(
-        id: 'char-a',
-        name: 'Misty',
-        imagePath: const Value('/tmp/Misty_1.png'),
-      ),
+      CharactersCompanion.insert(id: 'char-a', name: 'Misty', imagePath: const Value('/tmp/Misty_1.png')),
     );
     await db.insertSession(
-      SessionsCompanion.insert(
-        id: 'sess-only',
-        characterId: const Value('char-a'),
-        name: const Value('The last chat'),
-      ),
+      SessionsCompanion.insert(id: 'sess-only', characterId: const Value('char-a'), name: const Value('The last chat')),
     );
     await db.insertMessage(
       MessagesCompanion.insert(
@@ -77,8 +69,7 @@ void main() {
         swipes: const Value('["Evening."]'),
       ),
     );
-    final card = CharacterCard(name: 'Misty', imagePath: '/tmp/Misty_1.png')
-      ..dbId = 'char-a';
+    final card = CharacterCard(name: 'Misty', imagePath: '/tmp/Misty_1.png')..dbId = 'char-a';
     await chat.setActiveCharacter(card);
     await chat.loadSession('sess-only');
     expect(chat.currentSessionId, 'sess-only');

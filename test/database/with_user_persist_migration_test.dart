@@ -18,10 +18,7 @@ void main() {
 
   Future<int?> readBit(String id) async {
     final row = await db
-        .customSelect(
-          'SELECT with_user FROM sessions WHERE id = ?',
-          variables: [Variable(id)],
-        )
+        .customSelect('SELECT with_user FROM sessions WHERE id = ?', variables: [Variable(id)])
         .getSingle();
     return row.read<int?>('with_user');
   }
@@ -32,12 +29,8 @@ void main() {
   });
 
   test('true and false round-trip; null stays null', () async {
-    await db.insertSession(
-      SessionsCompanion.insert(id: 's-yes', withUser: const Value(true)),
-    );
-    await db.insertSession(
-      SessionsCompanion.insert(id: 's-no', withUser: const Value(false)),
-    );
+    await db.insertSession(SessionsCompanion.insert(id: 's-yes', withUser: const Value(true)));
+    await db.insertSession(SessionsCompanion.insert(id: 's-no', withUser: const Value(false)));
     expect(await readBit('s-yes'), 1);
     expect(await readBit('s-no'), 0);
 

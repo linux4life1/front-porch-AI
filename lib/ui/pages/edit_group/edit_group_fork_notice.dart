@@ -25,12 +25,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Edit Group's banner for a group forked before the fix. It finds the chat
-/// the group came from itself and draws nothing for any other group. "Use
-/// the chat's settings" only fills the editor; Save writes it. "Leave as
-/// is" hides it for this visit. Reading the host's lorebook is a separate
-/// switch because it is the one change that also reaches chats already
-/// running.
 class EditGroupForkNotice extends StatefulWidget {
   const EditGroupForkNotice({
     super.key,
@@ -66,7 +60,6 @@ class _EditGroupForkNoticeState extends State<EditGroupForkNotice> {
     try {
       db = liveDatabase(context);
     } catch (e) {
-      // No database to read the source chat from; the notice stays hidden.
       debugPrint('[EditGroup] fork notice has no database: $e');
       return;
     }
@@ -74,11 +67,7 @@ class _EditGroupForkNoticeState extends State<EditGroupForkNotice> {
     _lookup = worlds.worldById;
     () async {
       try {
-        final s = await findForkedGroupSource(
-          db,
-          widget.group,
-          lookup: worlds.worldById,
-        );
+        final s = await findForkedGroupSource(db, widget.group, lookup: worlds.worldById);
         if (mounted && s != null && s.differsFrom(widget.group)) {
           setState(() => _source = s);
         }
@@ -96,10 +85,7 @@ class _EditGroupForkNoticeState extends State<EditGroupForkNotice> {
     final host = source.hostName;
     final realismGap = source.realismMissingFrom(widget.group);
     final worldGap = source.worldMissingFrom(widget.group);
-    final missing = [
-      if (realismGap) 'Realism${source.needsOn ? ' and Needs' : ''} off',
-      if (worldGap) 'no world',
-    ];
+    final missing = [if (realismGap) 'Realism${source.needsOn ? ' and Needs' : ''} off', if (worldGap) 'no world'];
     final meet = worldGap ? groupMeetLine(source.worlds!, _lookup) : null;
     return Container(
       key: const ValueKey('edit-group-fork-notice'),
@@ -114,13 +100,8 @@ class _EditGroupForkNoticeState extends State<EditGroupForkNotice> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            host == null
-                ? 'This group started from a 1:1 chat.'
-                : 'This group started from your chat with $host.',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary(context),
-            ),
+            host == null ? 'This group started from a 1:1 chat.' : 'This group started from your chat with $host.',
+            style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
           ),
           const SizedBox(height: 4),
           Text(
@@ -146,12 +127,9 @@ class _EditGroupForkNoticeState extends State<EditGroupForkNotice> {
               title: 'Realism on · Needs ${source.needsOn ? 'on' : 'off'}',
               subtitle: 'Neutral starting values for every member',
             ),
-          if (meet != null)
-            _ForkRow(title: meet, subtitle: 'The world the chat is in'),
+          if (meet != null) _ForkRow(title: meet, subtitle: 'The world the chat is in'),
           _ForkRow(
-            title: host == null
-                ? "Read the original character's lorebook"
-                : "Read $host's lorebook",
+            title: host == null ? "Read the original character's lorebook" : "Read $host's lorebook",
             subtitle: 'Turns on Inherit. Your open chats start reading it too.',
             trailing: Switch(
               key: const ValueKey('edit-group-fork-inherit'),
@@ -169,9 +147,7 @@ class _EditGroupForkNoticeState extends State<EditGroupForkNotice> {
                 TextButton(
                   key: const ValueKey('edit-group-fork-leave'),
                   onPressed: () => setState(() => _dismissed = true),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary(context),
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary(context)),
                   child: const Text('Leave as is'),
                 ),
                 FilledButton(
@@ -192,7 +168,6 @@ class _EditGroupForkNoticeState extends State<EditGroupForkNotice> {
   }
 }
 
-/// One line of what the notice would fill in.
 class _ForkRow extends StatelessWidget {
   const _ForkRow({required this.title, required this.subtitle, this.trailing});
 
@@ -215,17 +190,8 @@ class _ForkRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(color: AppColors.textPrimary(context)),
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textTertiary(context),
-                  ),
-                ),
+                Text(title, style: TextStyle(color: AppColors.textPrimary(context))),
+                Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
               ],
             ),
           ),

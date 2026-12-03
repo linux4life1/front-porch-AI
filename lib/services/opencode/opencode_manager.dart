@@ -29,8 +29,6 @@ import 'package:front_porch_ai/services/opencode/opencode_pin.dart';
 import 'package:front_porch_ai/services/opencode/opencode_process.dart';
 import 'package:front_porch_ai/services/opencode/opencode_version.dart';
 
-/// Downloads, starts, and stops a private OpenCode the way Porch owns Kobold.
-/// Never uses the Homebrew binary or `~/.config/opencode`.
 class OpenCodeManager extends ChangeNotifier {
   OpenCodeManager({
     required String rootPath,
@@ -84,8 +82,6 @@ class OpenCodeManager extends ChangeNotifier {
   bool get isCheckingVersion => _isCheckingVersion;
   String? get versionError => _versionError;
 
-  /// Same rule as managed Kobold: missing counts as an update; unknown
-  /// remote does not. Zip size is not compared (GitHub asset is an archive).
   bool get isUpdateAvailable {
     if (_installedVersion == null) return true;
     if (_remoteVersion == null) return false;
@@ -100,14 +96,11 @@ class OpenCodeManager extends ChangeNotifier {
     return kOpenCodeDownloadMegabytes;
   }
 
-  Uri get baseUri =>
-      _baseUri ?? (throw StateError('OpenCode serve is not running'));
+  Uri get baseUri => _baseUri ?? (throw StateError('OpenCode serve is not running'));
   int? get pid => _handle?.pid;
 
   Future<bool> get isInstalled async => File(closet.binaryPath).exists();
 
-  /// First-use grab. If a binary is already in the closet, leave it — upgrades
-  /// are a tap, same as Kobold's ensureEngineInstalled.
   Future<void> ensureInstalled({void Function(double p)? onProgress}) async {
     await closet.ensureLayout();
     if (openCodeLooksLikeBrewPath(closet.binaryPath)) {
@@ -126,18 +119,12 @@ class OpenCodeManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Automatic GitHub check — same pref as the app updater and Kobold
-  /// (`update_auto_check`). Manual [checkRemoteVersion] / [upgrade] stay
-  /// unconditional so a tap still works when auto-check is off. A session
-  /// that already has [_remoteVersion] keeps it; this does not wipe cache.
   Future<void> maybeAutoCheckRemoteVersion() async {
     final prefs = await SharedPreferences.getInstance();
     if (!(prefs.getBool('update_auto_check') ?? true)) return;
     await checkRemoteVersion();
   }
 
-  /// Looks up the version to install (the pinned release unless a test
-  /// injects a lookup). Never downloads it.
   Future<void> checkRemoteVersion() async {
     if (_isCheckingVersion) return;
     _isCheckingVersion = true;
@@ -160,8 +147,6 @@ class OpenCodeManager extends ChangeNotifier {
     }
   }
 
-  /// Tap-to-swap: stop our PID if running, then install the pinned release.
-  /// Never Homebrew, never `~/.config/opencode`, never auto-download on launch.
   Future<void> upgrade({void Function(double p)? onProgress}) async {
     if (_isRunning) await stop();
     await _installLatest(onProgress: onProgress);
@@ -177,9 +162,7 @@ class OpenCodeManager extends ChangeNotifier {
     final tag = _remoteVersion;
     _isDownloading = true;
     _downloadProgress = 0;
-    _statusMessage = tag == null || tag.isEmpty
-        ? 'Downloading OpenCode…'
-        : 'Downloading OpenCode $tag…';
+    _statusMessage = tag == null || tag.isEmpty ? 'Downloading OpenCode…' : 'Downloading OpenCode $tag…';
     _error = null;
     notifyListeners();
     try {
@@ -213,11 +196,7 @@ class OpenCodeManager extends ChangeNotifier {
       }
       final size = await File(closet.binaryPath).length();
       if (tag != null && tag.isNotEmpty) {
-        await OpenCodeBinaryVersion.write(
-          closet.binDir,
-          version: tag,
-          size: size,
-        );
+        await OpenCodeBinaryVersion.write(closet.binDir, version: tag, size: size);
         _installedVersion = tag;
       } else {
         await refreshInstalled();
@@ -228,9 +207,7 @@ class OpenCodeManager extends ChangeNotifier {
         debugPrint('[OpenCode] could not remove ${unpack.path}: $e');
       }
       _downloadProgress = 1;
-      _statusMessage = tag == null || tag.isEmpty
-          ? 'OpenCode ready'
-          : 'OpenCode $tag ready';
+      _statusMessage = tag == null || tag.isEmpty ? 'OpenCode ready' : 'OpenCode $tag ready';
     } catch (e) {
       _error = '$e';
       _statusMessage = 'OpenCode download failed';
@@ -285,7 +262,6 @@ class OpenCodeManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A serve that dies on its own must not still read as running.
   void _onExit(OpenCodeProcessHandle handle, int code) {
     if (!identical(_handle, handle)) return;
     _handle = null;
@@ -314,15 +290,12 @@ class OpenCodeManager extends ChangeNotifier {
 
   @override
   void dispose() {
-    // Best-effort; callers also stop on app quit.
     final handle = _handle;
     _handle = null;
     handle?.kill(ProcessSignal.sigterm);
     super.dispose();
   }
 
-  /// Refused connections are expected while the serve boots; only the
-  /// last error is worth logging.
   Future<bool> _waitHealthy(Uri base) async {
     Object? last;
     for (var i = 0; i < 40; i++) {

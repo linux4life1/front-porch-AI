@@ -39,12 +39,9 @@ String? _extractScenePlace(String text) {
   return v;
 }
 
-bool _extractContinuousInstant(
-  String text,
-  bool? Function(String, String) extractJsonBool,
-) => extractJsonBool(text, 'continuous_instant') ?? false;
+bool _extractContinuousInstant(String text, bool? Function(String, String) extractJsonBool) =>
+    extractJsonBool(text, 'continuous_instant') ?? false;
 
-/// LLM minutes decide + the posture-only post-gen pass.
 class SceneTimeEvaluator {
   SceneTimeEvaluator({
     required this.state,
@@ -73,35 +70,15 @@ class SceneTimeEvaluator {
   final ToolTransportProbe? probe;
   final String Function()? getBackendIdentity;
 
-  /// Slice 6: the places a suggested scene move may name THIS turn —
-  /// [id] for the wire, [label] for the prompt. Null/empty when the
-  /// Scene suggestions switch is off, the Setting has no relatives, or
-  /// the turn belongs to Director/AFK play; when empty the prompt never
-  /// asks and `scene_place` is inert. Served from the ONE reach law
-  /// (`world_chain.reachablePlaces`) — this file never re-decides.
   final List<({String id, String label})>? Function()? getScenePlaceOffer;
 
-  /// Called with the offered place id when the judge reports an arrival
-  /// there. The evaluator NEVER moves the scene or touches the clock
-  /// slots (design: the service only flags; the user confirms).
   final void Function(String id)? onScenePlace;
 
-  /// Slice 7: the scene_place == "new" flag — a NAMED place the reply
-  /// arrived at that is not in the library. (name, one-line descriptor)
-  /// out to the mint dialog; nothing mints here.
   final void Function(String name, String descriptor)? onNewPlace;
 
-  /// Fire one scene-time or posture eval through the shared tools-vs-text
-  /// negotiation (or straight text when the tools door isn't wired).
-  /// [tools] selects the posture schema or the time-only one; both carry the
-  /// same tool NAME, so everything downstream is one code path.
   Future<String?> _fireSceneTimeEval(
     String Function({required bool toolsMode}) buildPrompt, {
-    required Future<String?> Function(
-      String prompt, {
-      void Function(String)? onChunk,
-    })
-    fireLLMEval,
+    required Future<String?> Function(String prompt, {void Function(String)? onChunk}) fireLLMEval,
     void Function(String)? onChunk,
     List<Map<String, dynamic>>? tools,
   }) => fireToolEval != null && probe != null
@@ -111,8 +88,7 @@ class SceneTimeEvaluator {
           debugLabel: kSceneTimeTool,
           tools: tools ?? kSceneTimeEvalTools,
           buildPrompt: buildPrompt,
-          callToText: (resp) =>
-              realismToolCallToJson(kSceneTimeTool, resp.calls),
+          callToText: (resp) => realismToolCallToJson(kSceneTimeTool, resp.calls),
           fireToolEval: fireToolEval!,
           toolChoice: kSceneTimeTool,
           fireTextEval: fireLLMEval,
@@ -126,60 +102,12 @@ class SceneTimeEvaluator {
     if (parsed != null) await onTodayEval?.call(parsed);
   }
 
-  /// Per-turn scene-time evaluation (design §2) and — in [postureOnly] mode —
-  /// the post-generation posture pass.
-  ///
-  /// ── WHY POSTURE IS A SEPARATE CALL, AFTER GENERATION (2026-08-08) ────────
-  ///
-  /// Posture used to ride this same call, fused with minutes_elapsed/new_day,
-  /// fired BEFORE the reply was written. That defeated the whole point of the
-  /// feature. Spatial stance exists so a character does not teleport around a
-  /// room between turns: the position is injected imperatively into the next
-  /// reply ("Position: X — ground actions in this",
-  /// prompt_injection/behavioral_injection.dart). But a position a character
-  /// establishes IN their reply — they cross the room and sit on the
-  /// windowsill — could not possibly be seen by a judge that ran before that
-  /// reply existed, and the next turn's pre-generation judge simply
-  /// re-derived a fresh guess and overwrote it. The prompt then asserted the
-  /// stale position as fact. Maintainer ruling, verbatim: "spatial awareness
-  /// check should run post character message, otherwise how could it check
-  /// where they moved or what they are doing".
-  ///
-  /// So posture is now exactly the kind of fact Pockets and Afterglow are —
-  /// something the REPLY changed — and it runs where they run, reading the
-  /// text that was just written (chat_service_generation_postgen.dart).
-  /// TIME now moves AFTER the reply, same family as posture: the prompt
-  /// already announced the current clock, they wrote at that time, and this
-  /// call decides what the NEXT speaker will be told. Pre-gen application
-  /// made At work / Today lie (the strip jumped before they opened their mouth).
-  ///
-  /// [postureOnly] is that pass. It is the SAME branch that used to serve
-  /// "passage of time is off, so ask about posture alone" — promoted to a
-  /// flag instead of being reachable only through a disabled clock, so there
-  /// is one posture prompt in the app rather than two that must be kept in
-  /// step. It ignores [isPassageOfTimeEnabled] entirely: where a character is
-  /// standing has nothing to do with whether the story clock ticks.
-  ///
-  /// In oneShotMode the fused one-shot JSON (passed as [oneShotText]) carries
-  /// minutes_elapsed/new_day, so no call fires here; this method only applies
-  /// the clock math (strict one-shot parity: same clamp, floor, and backstop
-  /// against the same clock). One-shot no longer carries posture either — it
-  /// is a PRE-generation optimisation and posture is no longer a
-  /// pre-generation question.
-  ///
-  /// [timeOnly] drops scene framing (mood, stance, tension) when the
-  /// Realism Engine is off. Everything AFTER the eval is shared:
-  /// [_extractMinutes], [newDayCorroboration], [TimeClockApplier.applyElapsed].
   Future<void> evaluateTimeProgressAndPostureIfNeeded({
     required String charName,
     required String recent,
     required String shortTermTierName,
     required void Function(String)? onChunk,
-    required Future<String?> Function(
-      String prompt, {
-      void Function(String)? onChunk,
-    })
-    fireLLMEval,
+    required Future<String?> Function(String prompt, {void Function(String)? onChunk}) fireLLMEval,
     required String Function(String) stripThinkBlocks,
     required bool? Function(String, String) extractJsonBool,
     required void Function(String) setSpatialStance,
@@ -194,7 +122,6 @@ class SceneTimeEvaluator {
     bool skipTodayEval = false,
     bool sceneMovesAllowed = true,
   }) async {
-    // Realism context, and therefore skipped entirely in timeOnly mode.
     final emotionCtx = !timeOnly && getCharacterEmotion().isNotEmpty
         ? '$charName is currently feeling ${getCharacterEmotion()} (${getEmotionIntensity()}). '
         : '';
@@ -203,38 +130,25 @@ class SceneTimeEvaluator {
         : '';
 
     if (postureOnly) {
-      // Where they ended up. [recent] here is the window AFTER the reply was
-      // appended, so the exchange this reads is the one the character just
-      // wrote — the whole reason the pass moved. Deliberately NOT gated on
-      // _passageOfTimeEnabled: a frozen clock does not freeze a room.
       String buildPosturePrompt({required bool toolsMode}) =>
           '${SceneTimeEvaluator.postureQuestion(charName: charName, emotionCtx: emotionCtx, postureCtx: postureCtx, displayClock: state.displayClock)}'
           'Recent conversation:\n$recent\n\n'
           '${toolsMode ? 'Report by calling the $kSceneTimeTool tool with "posture". Use ONLY the tool — no plain-text reply.' : 'Respond with ONLY valid JSON. Do NOT use markdown code blocks — return raw JSON only.\n'
                     'Example: {"posture": "standing by the window"} or {"posture": "none"}'}';
       try {
-        final raw = await _fireSceneTimeEval(
-          buildPosturePrompt,
-          fireLLMEval: fireLLMEval,
-          onChunk: onChunk,
-        );
+        final raw = await _fireSceneTimeEval(buildPosturePrompt, fireLLMEval: fireLLMEval, onChunk: onChunk);
         if (raw != null) {
-          final text = stripThinkBlocks(raw).isNotEmpty
-              ? stripThinkBlocks(raw)
-              : raw;
+          final text = stripThinkBlocks(raw).isNotEmpty ? stripThinkBlocks(raw) : raw;
           final posture = SceneTimeEvaluator.parsePosture(text);
           if (posture != null) {
             setSpatialStance(posture);
           }
         }
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
       debugPrint('[Realism:Posture] ${getCurrentSpatialStance()} (post-reply)');
       return;
     }
 
-    // Nothing to advance. Posture no longer falls back to this call — it has
-    // its own post-generation pass above — so a frozen clock now costs the
-    // user nothing at all rather than one posture request per turn.
     if (!isPassageOfTimeEnabled()) {
       debugPrint(
         '[Clock] running=false source=${getClockGateSource()} '
@@ -250,23 +164,15 @@ class SceneTimeEvaluator {
 
     final newDayCorroborated = newDayCorroboration.hasMatch(recent);
 
-    // Snapshot the offer ONCE per call: the ids the model may answer
-    // with are exactly the ids that were in front of it. A Setting that
-    // changes mid-call can never validate against a stale list.
-    final sceneOffer = (sceneMovesAllowed && !postureOnly)
-        ? getScenePlaceOffer?.call()
-        : null;
+    final sceneOffer = (sceneMovesAllowed && !postureOnly) ? getScenePlaceOffer?.call() : null;
     final scenePlaceOn = sceneOffer != null && sceneOffer.isNotEmpty;
     void maybeOfferSceneMove(String text) {
       if (!scenePlaceOn) return;
       final said = _extractScenePlace(text);
       if (said == null) return;
       if (said.toLowerCase() == 'new') {
-        // Slice 7: only a NAMED arrival qualifies; the pair rides out
-        // to the mint dialog, which is where the tap happens.
         final name = judgedStringField(text, 'new_place_name')?.trim() ?? '';
-        final desc =
-            judgedStringField(text, 'new_place_descriptor')?.trim() ?? '';
+        final desc = judgedStringField(text, 'new_place_descriptor')?.trim() ?? '';
         if (name.isEmpty) {
           debugPrint(
             '[Realism:Scene] scene_place "new" without a name — ignored '
@@ -284,11 +190,7 @@ class SceneTimeEvaluator {
           return;
         }
       }
-      // A name that is not an offered id is exactly a hallucinated move:
-      // same treatment as absent. Logged for the smoke to grep.
-      debugPrint(
-        '[Realism:Scene] scene_place "$said" is not an offered id — ignored',
-      );
+      debugPrint('[Realism:Scene] scene_place "$said" is not an offered id — ignored');
     }
 
     void logSuppressedNewDay() => debugPrint(
@@ -296,18 +198,11 @@ class SceneTimeEvaluator {
       'in the recent exchange (hallucination guard)',
     );
 
-    // A jump of hours or days the reply narrates is lived off-screen, like
-    // a skip; a night the judge also called wakes the bodies rested.
-    // Otherwise the clamped minutes.
     Future<void> applyVerdict(String text) async {
       final saidNewDay = extractJsonBool(text, 'new_day') ?? false;
       final jump = ReplyJump.read(text, recent);
       if (jump != null) {
-        await applier.applyReplyJump(
-          jump,
-          slept: saidNewDay && newDayCorroborated,
-        );
-        // This eval was the turn's one clock authority; nothing to hand on.
+        await applier.applyReplyJump(jump, slept: saidNewDay && newDayCorroborated);
         state.oocSkipMovedClockThisTurn = false;
         maybeOfferSceneMove(text);
         return;
@@ -321,22 +216,10 @@ class SceneTimeEvaluator {
       maybeOfferSceneMove(text);
     }
 
-    // One clock authority per turn (chip/clock parity): when an OOC or
-    // narrative skip already moved the clock for this exchange, this eval
-    // must not count the same exchange again — the double-advance is how a
-    // "Time skip: 11:50 PM" chip ended up under a 1:05 AM sidebar clock.
-    // The flag suppresses minutes, new_day and the failure drift — nothing
-    // else. (It used to add "posture still evaluates", which stopped being
-    // true when posture left this call for its own post-generation pass
-    // above; a skipped turn's position now comes from that pass, which never
-    // reaches this branch.)
     final skipOwnsClock = state.oocSkipMovedClockThisTurn;
     state.oocSkipMovedClockThisTurn = false;
 
     if (oneShotMode) {
-      // The fused JSON already carries minutes_elapsed/new_day. Clock math
-      // only — no LLM call. (Posture is NOT in it any more; it has its own
-      // post-generation pass.)
       final text = oneShotText ?? '';
       if (skipOwnsClock) {
         debugPrint(
@@ -348,19 +231,12 @@ class SceneTimeEvaluator {
       }
       await applyVerdict(text);
       if (!skipTodayEval) await _maybeApplyTodayEval(text);
-      debugPrint(
-        '[Realism:Time] One-shot elapsed applied → ${state.displayClock} (Day ${state.dayCount})',
-      );
+      debugPrint('[Realism:Time] One-shot elapsed applied → ${state.displayClock} (Day ${state.dayCount})');
       return;
     }
 
-    // One minutes_elapsed / new_day rubric, engine on or off.
     final plannerToday = getPlannerEnabled?.call() ?? false;
-    // Rules stay 1-5-6 in order whichever optional ones are on.
     final sceneRuleNumber = plannerToday ? 6 : 5;
-    // Built out-of-line: Dart forbids nesting single-quoted strings inside
-    // a single-quoted interpolation, and this rule carries both quote
-    // kinds (a numbered rule wrapping double-quoted place ids).
     var sceneRule = '';
     if (scenePlaceOn) {
       final ids = sceneOffer.map((p) => '"${p.id}" (${p.label})').join(', ');
@@ -389,7 +265,6 @@ class SceneTimeEvaluator {
                   'Empty or "none" abandons the current hold. Omit to keep it.\n' : ''}'
         '$sceneRule';
 
-    // One time prompt. Engine-on adds scene framing; timeOnly asks bare.
     String buildPrompt({required bool toolsMode}) =>
         'You are evaluating how much story time just passed'
         '${timeOnly ? '' : ' for $charName'}.\n\n'
@@ -406,14 +281,10 @@ class SceneTimeEvaluator {
         buildPrompt,
         fireLLMEval: fireLLMEval,
         onChunk: onChunk,
-        tools: plannerToday
-            ? kSceneTimeOnlyEvalToolsWithToday
-            : kSceneTimeOnlyEvalTools,
+        tools: plannerToday ? kSceneTimeOnlyEvalToolsWithToday : kSceneTimeOnlyEvalTools,
       );
       if (raw != null) {
-        final text = stripThinkBlocks(raw).isNotEmpty
-            ? stripThinkBlocks(raw)
-            : raw;
+        final text = stripThinkBlocks(raw).isNotEmpty ? stripThinkBlocks(raw) : raw;
         if (skipOwnsClock) {
           debugPrint(
             '[Realism:Time] OOC skip owns this turn — eval clock '
@@ -428,25 +299,15 @@ class SceneTimeEvaluator {
         await applier.applyElapsed(minutes: null, newDay: false);
       }
     } catch (e) {
-      // Same fail-closed floor as a missing key or garbage JSON.
       if (!skipOwnsClock) {
         await applier.applyElapsed(minutes: null, newDay: false);
       }
-      debugPrint(
-        '[Realism:Time] Eval error, drifted to ${state.displayClock}: $e',
-      );
+      debugPrint('[Realism:Time] Eval error, drifted to ${state.displayClock}: $e');
     }
 
-    debugPrint(
-      '[Realism:Time] Time: ${state.displayClock} ${state.displayShortDate} (Day ${state.dayCount})',
-    );
+    debugPrint('[Realism:Time] Time: ${state.displayClock} ${state.displayShortDate} (Day ${state.dayCount})');
   }
 
-  /// The posture question alone — shared VERBATIM between the standalone
-  /// post-generation posture pass above and the fused reply-facts prompt
-  /// (ReplyFactsEval), so the two transports can never drift in what they
-  /// ask. Do not re-inline into either caller; the fusion parity test pins
-  /// both.
   static String postureQuestion({
     required String charName,
     String emotionCtx = '',
@@ -460,10 +321,6 @@ class SceneTimeEvaluator {
       '- Within the same scene, maintain natural continuity (don\'t jump locations).\n'
       '- Across scene breaks or time jumps, update to the new context.\n\n';
 
-  /// The ONE posture parser — used by the standalone pass above and by the
-  /// fused reply-facts consumption in the post-generation phase, so a change
-  /// to what counts as an answer can never apply to one transport and not
-  /// the other.
   static String? parsePosture(String text) {
     final m = RegExp(r'"posture"\s*:\s*"([^"]+)"').firstMatch(text);
     return m?.group(1)?.trim();

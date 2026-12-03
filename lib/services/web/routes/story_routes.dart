@@ -22,9 +22,6 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/story_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Porch Stories endpoints: project CRUD, background pipeline stages (progress
-/// streams over the WS hub), and export. Specific paths are registered before
-/// the `<id>` param route so `/status` isn't swallowed by it.
 class WebStoryRoutes {
   WebStoryRoutes(this._facade, Router router) {
     router.get('/api/stories', _list);
@@ -44,29 +41,22 @@ class WebStoryRoutes {
 
   final StoryFacade _facade;
 
-  Future<shelf.Response> _list(shelf.Request r) async =>
-      JsonResponse.ok({'stories': await _facade.list()});
+  Future<shelf.Response> _list(shelf.Request r) async => JsonResponse.ok({'stories': await _facade.list()});
 
   Future<shelf.Response> _create(shelf.Request r) async {
     final body = await _json(r);
-    return JsonResponse.ok(
-      await _facade.create(body['title']?.toString() ?? ''),
-    );
+    return JsonResponse.ok(await _facade.create(body['title']?.toString() ?? ''));
   }
 
   shelf.Response _status(shelf.Request r) => JsonResponse.ok(_facade.status());
 
-  shelf.Response _voices(shelf.Request r) =>
-      JsonResponse.ok({'voices': _facade.voices()});
+  shelf.Response _voices(shelf.Request r) => JsonResponse.ok({'voices': _facade.voices()});
 
-  Future<shelf.Response> _chatSources(shelf.Request r) async =>
-      JsonResponse.ok({'chats': await _facade.chatSources()});
+  Future<shelf.Response> _chatSources(shelf.Request r) async => JsonResponse.ok({'chats': await _facade.chatSources()});
 
   shelf.Response _archetypes(shelf.Request r) {
     final n = int.tryParse(r.url.queryParameters['count'] ?? '') ?? 6;
-    return JsonResponse.ok({
-      'archetypes': _facade.archetypes(count: n.clamp(1, 12)),
-    });
+    return JsonResponse.ok({'archetypes': _facade.archetypes(count: n.clamp(1, 12))});
   }
 
   Future<shelf.Response> _get(shelf.Request r, String id) async {
@@ -125,10 +115,7 @@ class WebStoryRoutes {
       args: body,
     );
     if (!ok) {
-      return JsonResponse.error(
-        404,
-        'Unknown story, stage, or missing indices',
-      );
+      return JsonResponse.error(404, 'Unknown story, stage, or missing indices');
     }
     return JsonResponse.ok({'status': 'started'});
   }

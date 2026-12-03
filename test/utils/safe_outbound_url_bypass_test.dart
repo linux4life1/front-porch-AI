@@ -24,25 +24,15 @@ void main() {
     });
 
     test('rejects inet_aton shorthand the resolver still accepts', () {
-      // 127.1 and 0x7f000001 both reach 127.0.0.1 via getaddrinfo.
       expect(isSafeOutboundUrl(Uri.parse('http://127.1/')), isFalse);
       expect(isSafeOutboundUrl(Uri.parse('http://0x7f000001/')), isFalse);
       expect(isSafeOutboundUrl(Uri.parse('http://010.0.0.1/')), isFalse);
     });
 
     test('rejects wildcard-DNS names that spell a private address', () {
-      expect(
-        isSafeOutboundUrl(Uri.parse('http://127.0.0.1.nip.io:8085/api/')),
-        isFalse,
-      );
-      expect(
-        isSafeOutboundUrl(Uri.parse('http://169.254.169.254.nip.io/latest/')),
-        isFalse,
-      );
-      expect(
-        isSafeOutboundUrl(Uri.parse('http://10-0-0-5.sslip.io/')),
-        isFalse,
-      );
+      expect(isSafeOutboundUrl(Uri.parse('http://127.0.0.1.nip.io:8085/api/')), isFalse);
+      expect(isSafeOutboundUrl(Uri.parse('http://169.254.169.254.nip.io/latest/')), isFalse);
+      expect(isSafeOutboundUrl(Uri.parse('http://10-0-0-5.sslip.io/')), isFalse);
     });
 
     test('rejects CGNAT/Tailscale, protocol and multicast ranges', () {
@@ -57,7 +47,6 @@ void main() {
       expect(isSafeOutboundUrl(Uri.parse('https://en.wikipedia.org/wiki/X')), isTrue);
       expect(isSafeOutboundUrl(Uri.parse('http://my-server.example.com/x')), isTrue);
       expect(isSafeOutboundUrl(Uri.parse('http://8.8.8.8/')), isTrue);
-      // A public literal spelled in a longer name must not be over-blocked.
       expect(isSafeOutboundUrl(Uri.parse('http://8.8.8.8.example.com/')), isTrue);
       expect(isSafeOutboundUrl(Uri.parse('https://openrouter.ai/api/v1')), isTrue);
     });

@@ -22,7 +22,6 @@ import '../../golden/support/fakes.dart';
 class _TailOpenChat extends FakeChatService {
   _TailOpenChat({required super.messages});
 
-  /// 40 older lines are still loading behind the open tail.
   @override
   int get historyBasePosition => 40;
 }
@@ -52,9 +51,7 @@ Future<void> _pump(WidgetTester tester, FakeChatService chat) async {
             ChangeNotifierProvider<StorageService>.value(value: storage),
             ChangeNotifierProvider<TtsService>.value(value: tts),
             ChangeNotifierProvider<ChatService>.value(value: chat),
-            ChangeNotifierProvider<UserPersonaService>.value(
-              value: FakeUserPersonaService(),
-            ),
+            ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
           ],
           child: ChatMessageList(
             sessionId: 's1',
@@ -70,14 +67,11 @@ Future<void> _pump(WidgetTester tester, FakeChatService chat) async {
 }
 
 List<String> _numbers(WidgetTester tester) => [
-  for (final e in find.byKey(const Key('message-number')).evaluate())
-    (e.widget as Text).data!,
+  for (final e in find.byKey(const Key('message-number')).evaluate()) (e.widget as Text).data!,
 ];
 
-Finder _inBubble(int index, Finder matching) => find.descendant(
-  of: find.byWidgetPredicate((w) => w is MessageBubble && w.index == index),
-  matching: matching,
-);
+Finder _inBubble(int index, Finder matching) =>
+    find.descendant(of: find.byWidgetPredicate((w) => w is MessageBubble && w.index == index), matching: matching);
 
 void main() {
   setupPathProviderMock();
@@ -96,9 +90,7 @@ void main() {
     await _pump(tester, FakeChatService(messages: _messages));
     for (var i = 0; i < _messages.length; i++) {
       final avatar = tester.getRect(_inBubble(i, find.byType(CircleAvatar)));
-      final number = tester.getRect(
-        _inBubble(i, find.byKey(const Key('message-number'))),
-      );
+      final number = tester.getRect(_inBubble(i, find.byKey(const Key('message-number'))));
       expect(number.top, greaterThanOrEqualTo(avatar.bottom), reason: '#$i');
       expect(number.center.dx, closeTo(avatar.center.dx, 2), reason: '#$i');
     }
@@ -111,19 +103,13 @@ void main() {
     expect(userAvatar.left, closeTo(charAvatar.left, 1));
 
     final userName = tester.getRect(_inBubble(1, find.text('Sam')));
-    final userEdit = tester.getRect(
-      _inBubble(1, find.byIcon(Icons.edit_outlined)),
-    );
-    final userBody = tester.getRect(
-      _inBubble(1, find.textContaining('Pull up a chair.', findRichText: true)),
-    );
+    final userEdit = tester.getRect(_inBubble(1, find.byIcon(Icons.edit_outlined)));
+    final userBody = tester.getRect(_inBubble(1, find.textContaining('Pull up a chair.', findRichText: true)));
     expect(userName.left, greaterThan(userAvatar.right));
     expect(userEdit.left, greaterThan(userName.right));
     expect(userEdit.bottom, lessThanOrEqualTo(userBody.top + 1));
 
-    final charEdit = tester.getRect(
-      _inBubble(0, find.byIcon(Icons.edit_outlined)),
-    );
+    final charEdit = tester.getRect(_inBubble(0, find.byIcon(Icons.edit_outlined)));
     expect(userEdit.right, closeTo(charEdit.right, 1));
   });
 }

@@ -31,8 +31,6 @@ import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 import '../../golden/support/fakes.dart';
 import '../../helpers/chat_db_teardown.dart';
 
-/// A group chat open with Afterglow off that is left the moment its switch
-/// has been read, as when the phone opens another chat mid-question.
 class _LeavingChat extends FakeChatService {
   _LeavingChat(this._open);
 
@@ -51,21 +49,17 @@ class _LeavingChat extends FakeChatService {
   }
 
   @override
-  Future<void> setAfterglowEnabled(bool enabled) async =>
-      fail('a chat no longer open is not switched live');
+  Future<void> setAfterglowEnabled(bool enabled) async => fail('a chat no longer open is not switched live');
 }
 
 final Directory _root = Directory.systemTemp.createTempSync('fpai_offer_');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(
-        const MethodChannel('plugins.flutter.io/path_provider'),
-        (call) async => call.method == 'getApplicationDocumentsDirectory'
-            ? _root.path
-            : null,
-      );
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('plugins.flutter.io/path_provider'),
+    (call) async => call.method == 'getApplicationDocumentsDirectory' ? _root.path : null,
+  );
 
   late AppDatabase db;
 
@@ -93,11 +87,7 @@ void main() {
   Future<void> seed() async {
     await db.insertGroup(GroupsCompanion.insert(id: 'g-on', name: 'On'));
     await db.insertGroup(
-      GroupsCompanion.insert(
-        id: 'g-template-off',
-        name: 'Template off',
-        defaultMemberRealismState: Value(templateOff),
-      ),
+      GroupsCompanion.insert(id: 'g-template-off', name: 'Template off', defaultMemberRealismState: Value(templateOff)),
     );
     Future<void> session(
       String id, {
@@ -121,30 +111,21 @@ void main() {
         );
     await session('one-off', character: 'char-a', afterglow: false);
     await session('one-on', character: 'char-b');
-    await session(
-      'one-trash',
-      character: 'char-c',
-      afterglow: false,
-      deleted: true,
-    );
+    await session('one-trash', character: 'char-c', afterglow: false, deleted: true);
     await session('group-off', group: 'g-on', blob: groupOff);
     await session('group-template-off', group: 'g-template-off');
     await session('group-on', group: 'g-on');
   }
 
   Future<Map<String, Map<String, Object?>>> rows() async => {
-    for (final r in await db.customSelect('SELECT * FROM sessions').get())
-      r.read<String>('id'): Map.of(r.data),
+    for (final r in await db.customSelect('SELECT * FROM sessions').get()) r.read<String>('id'): Map.of(r.data),
   };
 
-  test(
-    'counts the chats with their own Afterglow off: 1:1 and group, a '
-    "group chat that still reads its group's choice, never the trash",
-    () async {
-      await seed();
-      expect(await ExistingChatsOffer(db, null).countAfterglowOff(), 3);
-    },
-  );
+  test('counts the chats with their own Afterglow off: 1:1 and group, a '
+      "group chat that still reads its group's choice, never the trash", () async {
+    await seed();
+    expect(await ExistingChatsOffer(db, null).countAfterglowOff(), 3);
+  });
 
   test("turning them on changes only those chats' switches", () async {
     await seed();
@@ -165,17 +146,12 @@ void main() {
       expect(changed(id), isEmpty, reason: '$id was not asked about');
     }
 
-    final group =
-        jsonDecode(after['group-off']!['group_realism_state']! as String)
-            as Map<String, dynamic>;
+    final group = jsonDecode(after['group-off']!['group_realism_state']! as String) as Map<String, dynamic>;
     expect(group[kGroupAfterglowKey], isTrue);
     expect(group['perChar'], jsonDecode(groupOff)['perChar'], reason: 'kept');
-    final fromTemplate =
-        after['group-template-off']!['group_realism_state']! as String;
+    final fromTemplate = after['group-template-off']!['group_realism_state']! as String;
     expect(groupAfterglowIn(fromTemplate), isTrue);
-    expect(parseGroupRealismSeeds(fromTemplate).keys, [
-      'mem-a',
-    ], reason: "the chat keeps reading its group's seeds");
+    expect(parseGroupRealismSeeds(fromTemplate).keys, ['mem-a'], reason: "the chat keeps reading its group's seeds");
     expect(await ExistingChatsOffer(db, null).countAfterglowOff(), 0);
   });
 
@@ -191,20 +167,14 @@ void main() {
     await db
         .into(db.sessions)
         .insert(
-          SessionsCompanion.insert(
-            id: 'group-open',
-            groupId: const Value('g-open'),
-            groupRealismState: Value(saved),
-          ),
+          SessionsCompanion.insert(id: 'group-open', groupId: const Value('g-open'), groupRealismState: Value(saved)),
         );
     final chat = _LeavingChat('group-open');
     addTearDown(chat.dispose);
 
     expect(await ExistingChatsOffer(db, chat).turnAfterglowOn(), 0);
     final row = await db
-        .customSelect(
-          "SELECT group_realism_state AS st FROM sessions WHERE id = 'group-open'",
-        )
+        .customSelect("SELECT group_realism_state AS st FROM sessions WHERE id = 'group-open'")
         .getSingle();
     expect(row.read<String>('st'), saved, reason: 'what it saved on leaving');
   });
@@ -212,15 +182,9 @@ void main() {
   test('the open chat is read and switched live, so its next save keeps it '
       'on', () async {
     final storage = StorageService();
-    final chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     addTearDown(() => disposeChatThenCloseDb(chat, null));
     final previous = debugPrint;
     debugPrint = (String? m, {int? wrapWidth}) {};
@@ -244,10 +208,7 @@ void main() {
     expect(chat.afterglowChatSwitch, isTrue);
     await chat.flushPendingSaves();
     final stored = await db
-        .customSelect(
-          'SELECT nsfw_cooldown_enabled AS n FROM sessions WHERE id = ?',
-          variables: [Variable(open)],
-        )
+        .customSelect('SELECT nsfw_cooldown_enabled AS n FROM sessions WHERE id = ?', variables: [Variable(open)])
         .getSingle();
     expect(stored.read<bool>('n'), isTrue);
   });
@@ -267,30 +228,23 @@ void main() {
       ),
       router,
     );
-    Future<shelf.Response> call(String method, String path, [Object? body]) =>
-        router.call(
-          shelf.Request(
-            method,
-            Uri.parse('http://localhost$path'),
-            headers: {'content-type': 'application/json'},
-            body: body == null ? null : jsonEncode(body),
-          ),
-        );
+    Future<shelf.Response> call(String method, String path, [Object? body]) => router.call(
+      shelf.Request(
+        method,
+        Uri.parse('http://localhost$path'),
+        headers: {'content-type': 'application/json'},
+        body: body == null ? null : jsonEncode(body),
+      ),
+    );
     Future<Map<String, dynamic>> ok(shelf.Response r) async {
       expect(r.statusCode, 200);
       return jsonDecode(await r.readAsString()) as Map<String, dynamic>;
     }
 
     const path = '/api/settings/existing-chats';
-    expect(await ok(await call('GET', '$path?feature=afterglow')), {
-      'count': 3,
-    });
+    expect(await ok(await call('GET', '$path?feature=afterglow')), {'count': 3});
     expect((await call('GET', '$path?feature=lust')).statusCode, 400);
-    expect(
-      (await call('POST', path, {'feature': 'lust'})).statusCode,
-      400,
-      reason: 'and nothing changed',
-    );
+    expect((await call('POST', path, {'feature': 'lust'})).statusCode, 400, reason: 'and nothing changed');
     expect(await ExistingChatsOffer(db, null).countAfterglowOff(), 3);
     expect(await ok(await call('POST', path, {'feature': 'afterglow'})), {
       'changed': 0,
@@ -298,12 +252,8 @@ void main() {
     expect(await ExistingChatsOffer(db, null).countAfterglowOff(), 3);
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    expect(await ok(await call('POST', path, {'feature': 'afterglow'})), {
-      'changed': 3,
-    });
-    expect(await ok(await call('GET', '$path?feature=afterglow')), {
-      'count': 0,
-    });
+    expect(await ok(await call('POST', path, {'feature': 'afterglow'})), {'changed': 3});
+    expect(await ok(await call('GET', '$path?feature=afterglow')), {'count': 0});
   });
   test('Needs: counts the chats with their own Needs off that open off, and '
       "turning them on changes only those chats' Needs switch", () async {
@@ -330,17 +280,10 @@ void main() {
     await db.insertGroup(GroupsCompanion.insert(id: 'g-n', name: 'N'));
     await session('lived-in', character: 'char-a', vector: '{"hunger":70}');
     await session('card-off', character: 'char-off');
-    // No vector and a card that says nothing: it opens on with its Realism.
     await session('card-silent', character: 'char-a', realism: true);
-    // The same with its Realism off: it opens off.
     await session('card-silent-off', character: 'char-a');
     await session('group-off', group: 'g-n');
-    await session(
-      'trash',
-      character: 'char-a',
-      vector: '{"hunger":70}',
-      deleted: true,
-    );
+    await session('trash', character: 'char-a', vector: '{"hunger":70}', deleted: true);
     await db
         .into(db.sessions)
         .insert(
@@ -352,10 +295,7 @@ void main() {
         );
     final cards = [
       CharacterCard(name: 'A')..dbId = 'char-a',
-      CharacterCard(
-        name: 'Off',
-        frontPorchExtensions: FrontPorchExtensions(needsSimEnabled: false),
-      )..dbId = 'char-off',
+      CharacterCard(name: 'Off', frontPorchExtensions: FrontPorchExtensions(needsSimEnabled: false))..dbId = 'char-off',
     ];
     final offer = ExistingChatsOffer(db, null, cards: cards);
     const needs = ExistingChatsFeature.needs;
@@ -371,9 +311,7 @@ void main() {
       };
       expect(
         changed,
-        ['lived-in', 'card-off', 'card-silent-off', 'group-off'].contains(id)
-            ? {'needs_sim_enabled'}
-            : isEmpty,
+        ['lived-in', 'card-off', 'card-silent-off', 'group-off'].contains(id) ? {'needs_sim_enabled'} : isEmpty,
         reason: id,
       );
     }
@@ -430,12 +368,7 @@ void main() {
 
   Future<void> realismSessions() async {
     await db.insertGroup(GroupsCompanion.insert(id: 'g-r', name: 'R'));
-    Future<void> session(
-      String id, {
-      required bool realism,
-      String? group,
-      bool deleted = false,
-    }) => db
+    Future<void> session(String id, {required bool realism, String? group, bool deleted = false}) => db
         .into(db.sessions)
         .insert(
           SessionsCompanion.insert(
@@ -460,12 +393,7 @@ void main() {
     await realismSessions();
     const realism = ExistingChatsFeature.realism;
     final before = await rows();
-    // Without Porch Life's settings it could not owe the scans: it refuses
-    // before writing anything.
-    await expectLater(
-      ExistingChatsOffer(db, null).turnOn(realism),
-      throwsStateError,
-    );
+    await expectLater(ExistingChatsOffer(db, null).turnOn(realism), throwsStateError);
     expect(await rows(), before);
 
     final settings = RealismSettings();
@@ -479,11 +407,7 @@ void main() {
         for (final k in before[id]!.keys)
           if (before[id]![k] != after[id]![k]) k,
       };
-      expect(
-        changed,
-        ['solo-off', 'group-off'].contains(id) ? {'realism_enabled'} : isEmpty,
-        reason: id,
-      );
+      expect(changed, ['solo-off', 'group-off'].contains(id) ? {'realism_enabled'} : isEmpty, reason: id);
     }
     expect(after['solo-off']!['realism_enabled'], 1);
     expect(after['group-off']!['realism_enabled'], 1);
@@ -497,15 +421,9 @@ void main() {
   test('Realism: the open chat is read and switched live, so its next save '
       'keeps it on', () async {
     final storage = StorageService();
-    final chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     addTearDown(() => disposeChatThenCloseDb(chat, null));
     final previous = debugPrint;
     debugPrint = (String? m, {int? wrapWidth}) {};
@@ -519,11 +437,7 @@ void main() {
       )..dbId = 'char-offer-realism',
     );
     final open = chat.currentSessionId!;
-    final offer = ExistingChatsOffer(
-      db,
-      chat,
-      realism: storage.realismSettings,
-    );
+    final offer = ExistingChatsOffer(db, chat, realism: storage.realismSettings);
     expect(await offer.countOff(ExistingChatsFeature.realism), 1);
 
     await offer.turnOn(ExistingChatsFeature.realism);
@@ -531,10 +445,7 @@ void main() {
     expect(chat.realismEnabled, isTrue);
     await chat.flushPendingSaves();
     final stored = await db
-        .customSelect(
-          'SELECT realism_enabled AS r FROM sessions WHERE id = ?',
-          variables: [Variable(open)],
-        )
+        .customSelect('SELECT realism_enabled AS r FROM sessions WHERE id = ?', variables: [Variable(open)])
         .getSingle();
     expect(stored.read<bool>('r'), isTrue);
   });
@@ -636,9 +547,6 @@ void main() {
     expect(await rows(), before, reason: 'nothing changed');
   });
 
-  // Off hides Lust and recovery and keeps them, so a 1:1 chat stored off
-  // that holds either is a chat switched off: it is asked about, and turning
-  // it on changes its switch alone, keeping what it held.
   test('a 1:1 chat stored off with Lust and a recovery is counted, and '
       'turning it on keeps both', () async {
     await db

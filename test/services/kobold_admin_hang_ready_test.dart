@@ -33,20 +33,12 @@ void main() {
     );
     await expectLater(
       host.restore(),
-      throwsA(
-        isA<TimeoutException>().having(
-          (e) => e.toString(),
-          'message',
-          contains('reload_config'),
-        ),
-      ),
+      throwsA(isA<TimeoutException>().having((e) => e.toString(), 'message', contains('reload_config'))),
     );
     expect(starts, 0, reason: 'admin hang is not a process restart');
     expect(stops, 0);
     expect(
-      friendlyGenerationError(
-        TimeoutException('Kobold admin reload_config timed out').toString(),
-      ),
+      friendlyGenerationError(TimeoutException('Kobold admin reload_config timed out').toString()),
       contains('Chat speech was put back'),
     );
   });
@@ -74,13 +66,7 @@ void main() {
     );
     await expectLater(
       host.unload(),
-      throwsA(
-        isA<TimeoutException>().having(
-          (e) => e.toString(),
-          'message',
-          contains('reload_config'),
-        ),
-      ),
+      throwsA(isA<TimeoutException>().having((e) => e.toString(), 'message', contains('reload_config'))),
     );
     expect(starts, 0, reason: 'unload timeout is not a process restart');
     expect(stops, 0);
@@ -121,90 +107,60 @@ void main() {
     expect(starts, 0);
     expect(stops, 0);
     expect(
-      friendlyGenerationError(
-        TimeoutException('Kobold admin reload_config timed out').toString(),
-      ),
+      friendlyGenerationError(TimeoutException('Kobold admin reload_config timed out').toString()),
       contains('Chat speech was put back'),
     );
   });
 
-  test(
-    'prepare-worker hang restores mouth and does not leave it down',
-    () async {
-      final occ = GpuSwapOccupancy(
-        mouth: _RecHost('mouth'),
-        worker: _HangRestoreHost(),
-      );
-      await expectLater(
-        occ.hold(() async {}),
-        throwsA(isA<TimeoutException>()),
-      );
-      expect(occ.steps.first, 'unload-mouth:mouth');
-      expect(occ.steps, contains('prepare-worker:worker'));
-      expect(occ.steps.last, 'restore-mouth:mouth');
-      expect(occ.mouthDown, isFalse);
-      expect(occ.isHeld, isFalse);
-    },
-  );
+  test('prepare-worker hang restores mouth and does not leave it down', () async {
+    final occ = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _HangRestoreHost());
+    await expectLater(occ.hold(() async {}), throwsA(isA<TimeoutException>()));
+    expect(occ.steps.first, 'unload-mouth:mouth');
+    expect(occ.steps, contains('prepare-worker:worker'));
+    expect(occ.steps.last, 'restore-mouth:mouth');
+    expect(occ.mouthDown, isFalse);
+    expect(occ.isHeld, isFalse);
+  });
 
   test('inactive / error completion is not generation-ready', () {
     expect(
-      koboldCompletionIsGenerationReady(
-        200,
-        '{"choices":[{"message":{"content":""},"finish_reason":"error"}]}',
-      ),
+      koboldCompletionIsGenerationReady(200, '{"choices":[{"message":{"content":""},"finish_reason":"error"}]}'),
       isFalse,
     );
-    expect(
-      koboldCompletionIsGenerationReady(
-        200,
-        '{"error":{"message":"model inactive"},"choices":[]}',
-      ),
-      isFalse,
-    );
-    expect(
-      koboldCompletionIsGenerationReady(200, '{"choices":[{"text":""}]}'),
-      isFalse,
-    );
+    expect(koboldCompletionIsGenerationReady(200, '{"error":{"message":"model inactive"},"choices":[]}'), isFalse);
+    expect(koboldCompletionIsGenerationReady(200, '{"choices":[{"text":""}]}'), isFalse);
   });
 
-  test(
-    'ToolSupport auto-ping does not fire until worker lane is ready',
-    () async {
-      final probe = ToolTransportProbe();
-      var pings = 0;
-      var laneReady = false;
-      final tester = ToolSupportTester(
-        probe: probe,
-        fireToolEval: (_, _) async {
-          pings++;
-          return const LlmToolResponse(
-            calls: [
-              LlmToolCall(name: 'report_ping', arguments: {'ok': true}),
-            ],
-            text: '',
-          );
-        },
-        getBackendIdentity: () => 'worker|KoboldCPP|/tmp/q2.gguf',
-        isBackendReady: () => true,
-        isBusy: () => false,
-        workerLaneReadyForPing: () => laneReady,
-        onNotify: () {},
-      );
-      tester.onBackendMaybeChanged();
-      await Future<void>.delayed(Duration.zero);
-      expect(
-        pings,
-        0,
-        reason: 'auto-ping must not open worker before gen-ready',
-      );
+  test('ToolSupport auto-ping does not fire until worker lane is ready', () async {
+    final probe = ToolTransportProbe();
+    var pings = 0;
+    var laneReady = false;
+    final tester = ToolSupportTester(
+      probe: probe,
+      fireToolEval: (_, _) async {
+        pings++;
+        return const LlmToolResponse(
+          calls: [
+            LlmToolCall(name: 'report_ping', arguments: {'ok': true}),
+          ],
+          text: '',
+        );
+      },
+      getBackendIdentity: () => 'worker|KoboldCPP|/tmp/q2.gguf',
+      isBackendReady: () => true,
+      isBusy: () => false,
+      workerLaneReadyForPing: () => laneReady,
+      onNotify: () {},
+    );
+    tester.onBackendMaybeChanged();
+    await Future<void>.delayed(Duration.zero);
+    expect(pings, 0, reason: 'auto-ping must not open worker before gen-ready');
 
-      laneReady = true;
-      tester.onBackendMaybeChanged();
-      await Future<void>.delayed(Duration.zero);
-      expect(pings, 1);
-    },
-  );
+    laneReady = true;
+    tester.onBackendMaybeChanged();
+    await Future<void>.delayed(Duration.zero);
+    expect(pings, 1);
+  });
 }
 
 class _RecHost implements GpuSwapHost {

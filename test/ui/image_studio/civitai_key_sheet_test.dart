@@ -13,48 +13,32 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    FlutterSecureStorage.setMockInitialValues({
-      'civitai_credential_local': 'green-key',
-    });
+    FlutterSecureStorage.setMockInitialValues({'civitai_credential_local': 'green-key'});
   });
 
-  testWidgets(
-    'a saved CivitAI key is back in the field after the sheet opens',
-    (tester) async {
-      tester.view.physicalSize = const Size(1200, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('a saved CivitAI key is back in the field after the sheet opens', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: StudioCivitaiGet(
-            lora: true,
-            adult: false,
-            adultAllowed: true,
-            backend: 'comfyui',
-            onInstalled: (_) {},
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudioCivitaiGet(lora: true, adult: false, adultAllowed: true, backend: 'comfyui', onInstalled: (_) {}),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.byType(Scaffold), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('API key saved'), findsOneWidget);
-      expect(find.text('civitai.red API key saved'), findsNothing);
-      expect(
-        find.text(
-          'This key is used for search and for adult results on civitai.red.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('green-key'), findsNothing);
-      expect(find.text('civitai.red API key'), findsNothing);
-      expect(find.widgetWithText(TextField, 'API key'), findsNothing);
+    expect(find.byType(Scaffold), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('API key saved'), findsOneWidget);
+    expect(find.text('civitai.red API key saved'), findsNothing);
+    expect(find.text('This key is used for search and for adult results on civitai.red.'), findsOneWidget);
+    expect(find.text('green-key'), findsNothing);
+    expect(find.text('civitai.red API key'), findsNothing);
+    expect(find.widgetWithText(TextField, 'API key'), findsNothing);
 
-      final again = await CivitaiCredentialStore.open();
-      expect(await again.read('local'), 'green-key');
-    },
-  );
+    final again = await CivitaiCredentialStore.open();
+    expect(await again.read('local'), 'green-key');
+  });
 }

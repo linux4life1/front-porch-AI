@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Pins the crash-safe settings store: it reads and writes the stock
-// plugin's shared_preferences.json shape, a save never leaves the file empty
-// or half-written, and a parse failure is not cached so startup recovery can
-// repair the file and read it again.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -47,9 +42,7 @@ void main() {
   AtomicPrefsStore store() => AtomicPrefsStore(() async => file);
 
   test('reads what the stock store wrote and saves the same shape', () async {
-    await file.writeAsString(
-      jsonEncode({'flutter.saved_prompts': '[]', 'flutter.n': 3}),
-    );
+    await file.writeAsString(jsonEncode({'flutter.saved_prompts': '[]', 'flutter.n': 3}));
     final s = store();
 
     expect(await s.getAll(), {'flutter.saved_prompts': '[]', 'flutter.n': 3});
@@ -61,33 +54,24 @@ void main() {
     expect(await File('${file.path}.tmp').exists(), isFalse);
   });
 
-  test(
-    'a save replaces the file by rename, never by rewriting it in place',
-    () async {
-      await file.writeAsString(jsonEncode({'flutter.a': 1}));
-      // An open handle on the old file keeps reading the old, whole store
-      // after a rename; an in-place truncate-and-write would change it.
-      // Windows refuses to rename over a file someone holds open, so the
-      // handle half of the proof runs everywhere else.
-      final before = Platform.isWindows ? null : await file.open();
-      final s = store();
+  test('a save replaces the file by rename, never by rewriting it in place', () async {
+    await file.writeAsString(jsonEncode({'flutter.a': 1}));
+    final before = Platform.isWindows ? null : await file.open();
+    final s = store();
 
-      expect(await s.setValue('Int', 'flutter.a', 2), isTrue);
+    expect(await s.setValue('Int', 'flutter.a', 2), isTrue);
 
-      if (before != null) {
-        final oldBytes = await before.read(64);
-        await before.close();
-        expect(jsonDecode(utf8.decode(oldBytes)), {'flutter.a': 1});
-      }
-      expect(jsonDecode(await file.readAsString()), {'flutter.a': 2});
-    },
-  );
+    if (before != null) {
+      final oldBytes = await before.read(64);
+      await before.close();
+      expect(jsonDecode(utf8.decode(oldBytes)), {'flutter.a': 1});
+    }
+    expect(jsonDecode(await file.readAsString()), {'flutter.a': 2});
+  });
 
   test('many quick saves all land and every caller hears success', () async {
     final s = store();
-    final results = await Future.wait([
-      for (var i = 0; i < 40; i++) s.setValue('Int', 'flutter.k$i', i),
-    ]);
+    final results = await Future.wait([for (var i = 0; i < 40; i++) s.setValue('Int', 'flutter.k$i', i)]);
 
     expect(results, everyElement(isTrue));
     final onDisk = jsonDecode(await file.readAsString()) as Map;
@@ -106,9 +90,7 @@ void main() {
   });
 
   test('clear and remove keep keys outside the prefix', () async {
-    await file.writeAsString(
-      jsonEncode({'flutter.a': 1, 'flutter.b': 2, 'other.c': 3}),
-    );
+    await file.writeAsString(jsonEncode({'flutter.a': 1, 'flutter.b': 2, 'other.c': 3}));
     final s = store();
 
     await s.remove('flutter.a');
@@ -148,21 +130,14 @@ void main() {
     expect(jsonDecode(await file.readAsString()), {'flutter.a': 2});
   });
 
-  // The integration suites seed settings with setMockInitialValues and then
-  // boot the app, which installs the file store. Replacing their in-memory
-  // store would boot the app on the real settings file instead (every web
-  // journey that needed the stand-in backend failed on that).
-  test(
-    'install keeps a test\'s in-memory store and what it was seeded with',
-    () async {
-      SharedPreferences.setMockInitialValues({'remote_model_name': 'smoke'});
-      final seeded = SharedPreferencesStorePlatform.instance;
-      AtomicPrefsStore.install();
-      expect(SharedPreferencesStorePlatform.instance, same(seeded));
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('remote_model_name'), 'smoke');
-    },
-  );
+  test('install keeps a test\'s in-memory store and what it was seeded with', () async {
+    SharedPreferences.setMockInitialValues({'remote_model_name': 'smoke'});
+    final seeded = SharedPreferencesStorePlatform.instance;
+    AtomicPrefsStore.install();
+    expect(SharedPreferencesStorePlatform.instance, same(seeded));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('remote_model_name'), 'smoke');
+  });
 
   test('a settings file that is JSON but not an object throws instead of '
       'reading as empty', () async {

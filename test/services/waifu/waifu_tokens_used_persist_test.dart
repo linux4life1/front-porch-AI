@@ -27,9 +27,7 @@ void main() {
       coworker: CharacterCard(name: 'Iris'),
       title: 'what does this project do',
     )..tokensUsed = 4321;
-    session.transcript.add(
-      const WaifuMessage(isUser: true, text: 'what does this project do'),
-    );
+    session.transcript.add(const WaifuMessage(isUser: true, text: 'what does this project do'));
     await store.saveLast(session);
 
     final loaded = await store.loadSession(folder);
@@ -48,10 +46,7 @@ void main() {
     final session = WaifuSession(
       folderRoot: folder,
       coworker: CharacterCard(name: 'Iris'),
-      themeOverrides: ChatThemeOverrides(
-        themeId: 'sakura',
-        userTextColor: '5D2A3E',
-      ),
+      themeOverrides: ChatThemeOverrides(themeId: 'sakura', userTextColor: '5D2A3E'),
     );
     await store.saveLast(session);
 

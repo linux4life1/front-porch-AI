@@ -16,33 +16,19 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Reads the goal sync's answer: tool JSON, the flat arrays small models
-/// emit, the `1: on_track | 2,3 | next` text floor, and the old
-/// `1: YES` / `1: NO` lines (still what some models and the E2E stand-in
-/// answer). A goal whose answer is missing or confused is unsure and nothing
-/// about it changes.
 library;
 
 import 'package:front_porch_ai/services/chat/eval_json_merge.dart';
 
 class ObjectiveSyncVerdict {
-  const ObjectiveSyncVerdict({
-    this.status,
-    this.stepsDone = const {},
-    this.nextStep,
-    this.legacyYes = false,
-  });
+  const ObjectiveSyncVerdict({this.status, this.stepsDone = const {}, this.nextStep, this.legacyYes = false});
 
-  /// on_track, done, overtaken or dormant; null is unsure.
   final String? status;
 
-  /// One-based step numbers the exchange shows done.
   final Set<int> stepsDone;
 
-  /// The rewritten next step, or null to keep the current one.
   final String? nextStep;
 
-  /// An old-format YES: the current step (or a taskless goal) is done.
   final bool legacyYes;
 
   bool get isUnsure => status == null && !legacyYes;
@@ -53,7 +39,6 @@ class ObjectiveSyncParse {
 
   final List<ObjectiveSyncVerdict> items;
 
-  /// False when nothing usable came back: keep every goal as it is.
   final bool hadSignal;
 }
 
@@ -78,22 +63,14 @@ Set<int> _steps(Object? raw) {
         if (e is num) e.toInt() else ?int.tryParse(e.toString().trim()),
     };
   }
-  return {
-    for (final m in RegExp(r'\d+').allMatches(raw.toString()))
-      int.parse(m.group(0)!),
-  };
+  return {for (final m in RegExp(r'\d+').allMatches(raw.toString())) int.parse(m.group(0)!)};
 }
 
 String? _nextStep(Object? raw) {
   if (raw == null) return null;
   final s = raw.toString().trim().replaceAll(RegExp(r'''^["']+|["']+$'''), '');
   final lower = s.toLowerCase();
-  if (s.isEmpty ||
-      lower == 'none' ||
-      lower == 'keep' ||
-      lower == '-' ||
-      lower == 'n/a' ||
-      lower == 'null') {
+  if (s.isEmpty || lower == 'none' || lower == 'keep' || lower == '-' || lower == 'n/a' || lower == 'null') {
     return null;
   }
   return s;
@@ -101,10 +78,7 @@ String? _nextStep(Object? raw) {
 
 ObjectiveSyncParse parseObjectiveSync(String text, int itemCount) {
   final n = itemCount < 0 ? 0 : itemCount;
-  final items = List<ObjectiveSyncVerdict>.filled(
-    n,
-    const ObjectiveSyncVerdict(),
-  );
+  final items = List<ObjectiveSyncVerdict>.filled(n, const ObjectiveSyncVerdict());
   if (n == 0) return ObjectiveSyncParse(items: items, hadSignal: false);
   var saw = false;
 
@@ -122,8 +96,6 @@ ObjectiveSyncParse parseObjectiveSync(String text, int itemCount) {
         stepsDone: _steps(g['steps_done']),
         nextStep: _nextStep(g['next_step']),
       );
-      // Only a readable status is an answer; an all-garbage reply must not
-      // count as a sync (it would use up a pending re-plan).
       saw |= !items[idx].isUnsure;
     }
     return ObjectiveSyncParse(items: items, hadSignal: saw);
@@ -135,9 +107,7 @@ ObjectiveSyncParse parseObjectiveSync(String text, int itemCount) {
     for (var i = 0; i < n && i < flat.length; i++) {
       items[i] = ObjectiveSyncVerdict(
         status: _status(flat[i]),
-        stepsDone: steps is List && i < steps.length
-            ? _steps(steps[i])
-            : const {},
+        stepsDone: steps is List && i < steps.length ? _steps(steps[i]) : const {},
         nextStep: next is List && i < next.length ? _nextStep(next[i]) : null,
       );
       saw |= !items[i].isUnsure;
@@ -165,11 +135,7 @@ ObjectiveSyncParse parseObjectiveSync(String text, int itemCount) {
   }
   if (saw) return ObjectiveSyncParse(items: items, hadSignal: true);
 
-  final legacy = RegExp(
-    r'^\s*(\d+)\s*[:.)\-]\s*(YES|NO)\b',
-    multiLine: true,
-    caseSensitive: false,
-  );
+  final legacy = RegExp(r'^\s*(\d+)\s*[:.)\-]\s*(YES|NO)\b', multiLine: true, caseSensitive: false);
   for (final m in legacy.allMatches(text)) {
     final idx = int.parse(m.group(1)!) - 1;
     if (idx < 0 || idx >= n) continue;
@@ -180,7 +146,6 @@ ObjectiveSyncParse parseObjectiveSync(String text, int itemCount) {
   }
   if (saw) return ObjectiveSyncParse(items: items, hadSignal: true);
 
-  // One goal answered with a bare word, as small models do.
   if (n == 1) {
     final upper = text.toUpperCase();
     if (RegExp(r'\bYES\b').hasMatch(upper)) {

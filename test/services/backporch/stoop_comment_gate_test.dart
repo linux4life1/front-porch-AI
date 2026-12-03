@@ -76,26 +76,11 @@ void main() {
     final json = c.toJson();
     expect(json.containsKey("email"), isFalse);
     expect(json.containsKey("emailVerified"), isFalse);
-    expect(
-      json.keys,
-      containsAll([
-        "id",
-        "authorId",
-        "displayName",
-        "createdAt",
-        "body",
-        "deleted",
-      ]),
-    );
+    expect(json.keys, containsAll(["id", "authorId", "displayName", "createdAt", "body", "deleted"]));
   });
 
   test("commentsEnabled defaults off and is fail-closed", () {
-    final omitted = StoopCardDetail.fromJson({
-      "id": "c1",
-      "name": "Misty",
-      "summary": "x",
-      "type": "SOLO",
-    });
+    final omitted = StoopCardDetail.fromJson({"id": "c1", "name": "Misty", "summary": "x", "type": "SOLO"});
     expect(omitted.commentsEnabled, isFalse);
     final on = StoopCardDetail.fromJson({
       "id": "c1",
@@ -105,12 +90,7 @@ void main() {
       "commentsEnabled": true,
     });
     expect(on.commentsEnabled, isTrue);
-    final world = StoopCardDetail.fromJson({
-      "id": "w1",
-      "name": "Place",
-      "summary": "x",
-      "type": "WORLD",
-    });
+    final world = StoopCardDetail.fromJson({"id": "w1", "name": "Place", "summary": "x", "type": "WORLD"});
     expect(world.commentsEnabled, isFalse);
   });
 
@@ -135,10 +115,7 @@ void main() {
     final reply = json["reply"] as Map<String, dynamic>;
     expect(reply.containsKey("email"), isFalse);
     expect(reply.containsKey("emailVerified"), isFalse);
-    expect(
-      reply.keys,
-      containsAll(["authorId", "displayName", "createdAt", "body", "deleted"]),
-    );
+    expect(reply.keys, containsAll(["authorId", "displayName", "createdAt", "body", "deleted"]));
   });
 
   test("comment JSON may carry public gold/blue verification", () {
@@ -179,38 +156,10 @@ void main() {
       createdAt: DateTime.utc(2026, 8, 17, 12),
       body: "hello",
     );
-    expect(
-      stoopCanReplyToComment(
-        comment: parent,
-        user: owner,
-        cardOwnerId: owner.id,
-      ),
-      isTrue,
-    );
-    expect(
-      stoopCanReplyToComment(
-        comment: parent,
-        user: visitor,
-        cardOwnerId: owner.id,
-      ),
-      isFalse,
-    );
-    expect(
-      stoopCanReplyToComment(
-        comment: parent,
-        user: author,
-        cardOwnerId: owner.id,
-      ),
-      isFalse,
-    );
-    expect(
-      stoopCanReplyToComment(
-        comment: parent,
-        user: unverified,
-        cardOwnerId: owner.id,
-      ),
-      isFalse,
-    );
+    expect(stoopCanReplyToComment(comment: parent, user: owner, cardOwnerId: owner.id), isTrue);
+    expect(stoopCanReplyToComment(comment: parent, user: visitor, cardOwnerId: owner.id), isFalse);
+    expect(stoopCanReplyToComment(comment: parent, user: author, cardOwnerId: owner.id), isFalse);
+    expect(stoopCanReplyToComment(comment: parent, user: unverified, cardOwnerId: owner.id), isFalse);
     expect(
       stoopCanReplyToComment(
         comment: parent.copyWith(
@@ -250,14 +199,7 @@ void main() {
       createdAt: DateTime.utc(2026, 8, 17, 12),
       body: "my row",
     );
-    expect(
-      stoopCanReplyToComment(
-        comment: ownTop,
-        user: owner,
-        cardOwnerId: owner.id,
-      ),
-      isFalse,
-    );
+    expect(stoopCanReplyToComment(comment: ownTop, user: owner, cardOwnerId: owner.id), isFalse);
     expect(
       stoopCanReplyToComment(
         comment: parent.copyWith(deleted: true, body: ""),
@@ -268,250 +210,190 @@ void main() {
     );
   });
 
-  test(
-    "createReply fail-closed: unverified 403, non-owner 403, one reply 409",
-    () async {
-      final owner = _user(id: "owner");
-      final visitor = _user(id: "vis");
-      final unverified = _user(id: "owner", verified: false);
-      final parent = StoopComment(
-        id: "c1",
-        cardId: "card1",
-        authorId: "ada",
-        displayName: "Ada",
-        createdAt: DateTime.utc(2026, 8, 17, 11),
-        body: "hello",
-      );
-      final client = MemoryStoopCommentsClient(
-        seed: [parent],
-        now: () => DateTime.utc(2026, 8, 17, 12),
-      );
+  test("createReply fail-closed: unverified 403, non-owner 403, one reply 409", () async {
+    final owner = _user(id: "owner");
+    final visitor = _user(id: "vis");
+    final unverified = _user(id: "owner", verified: false);
+    final parent = StoopComment(
+      id: "c1",
+      cardId: "card1",
+      authorId: "ada",
+      displayName: "Ada",
+      createdAt: DateTime.utc(2026, 8, 17, 11),
+      body: "hello",
+    );
+    final client = MemoryStoopCommentsClient(seed: [parent], now: () => DateTime.utc(2026, 8, 17, 12));
 
-      try {
-        await client.createReply(
-          cardId: "card1",
-          commentId: "c1",
-          body: "thanks",
-          author: unverified,
-          cardOwnerId: owner.id,
-        );
-        fail("expected 403");
-      } on BackporchApiException catch (e) {
-        expect(e.statusCode, 403);
-        expect(e.code, "email_not_verified");
-      }
-
-      try {
-        await client.createReply(
-          cardId: "card1",
-          commentId: "c1",
-          body: "thanks",
-          author: visitor,
-          cardOwnerId: owner.id,
-        );
-        fail("expected 403");
-      } on BackporchApiException catch (e) {
-        expect(e.statusCode, 403);
-        expect(e.code, "not_card_owner");
-      }
-
-      final created = await client.createReply(
-        cardId: "card1",
-        commentId: "c1",
-        body: "thanks",
-        author: owner,
-        cardOwnerId: owner.id,
-      );
-      expect(created.reply?.body, "thanks");
-      expect(created.reply?.authorId, owner.id);
-
-      try {
-        await client.createReply(
-          cardId: "card1",
-          commentId: "c1",
-          body: "second",
-          author: owner,
-          cardOwnerId: owner.id,
-        );
-        fail("expected 409");
-      } on BackporchApiException catch (e) {
-        expect(e.statusCode, 409);
-        expect(e.code, "reply_exists");
-      }
-    },
-  );
-
-  test(
-    "createReply rejects links and reports cannot target own reply",
-    () async {
-      final owner = _user(id: "owner");
-      final visitor = _user(id: "vis");
-      final parent = StoopComment(
-        id: "c1",
-        cardId: "card1",
-        authorId: "ada",
-        displayName: "Ada",
-        createdAt: DateTime.utc(2026, 8, 17, 11),
-        body: "hello",
-      );
-      final client = MemoryStoopCommentsClient(
-        seed: [parent],
-        now: () => DateTime.utc(2026, 8, 17, 12),
-      );
-      try {
-        await client.createReply(
-          cardId: "card1",
-          commentId: "c1",
-          body: "see https://example.com",
-          author: owner,
-          cardOwnerId: owner.id,
-        );
-        fail("expected 400");
-      } on BackporchApiException catch (e) {
-        expect(e.statusCode, 400);
-        expect(e.code, "no_links");
-      }
+    try {
       await client.createReply(
         cardId: "card1",
         commentId: "c1",
         body: "thanks",
-        author: owner,
+        author: unverified,
         cardOwnerId: owner.id,
       );
-      try {
-        await client.reportReply(
-          cardId: "card1",
-          commentId: "c1",
-          actor: owner,
-          category: "OTHER",
-          reason: "nope",
-        );
-        fail("expected 403");
-      } on BackporchApiException catch (e) {
-        expect(e.statusCode, 403);
-        expect(e.code, "cannot_report_own");
-      }
-      await client.reportReply(
-        cardId: "card1",
-        commentId: "c1",
-        actor: visitor,
-        category: "OTHER",
-        reason: "spam",
-      );
-    },
-  );
+      fail("expected 403");
+    } on BackporchApiException catch (e) {
+      expect(e.statusCode, 403);
+      expect(e.code, "email_not_verified");
+    }
 
-  test(
-    "create payload has no asOwner/role/isCreator/parentId; createReply is separate",
-    () async {
-      final author = _user(id: "ada");
-      final owner = _user(id: "owner");
-      final client = MemoryStoopCommentsClient(
-        now: () => DateTime.utc(2026, 8, 17, 12),
-      );
-      await client.create(cardId: "card1", body: "hello porch", author: author);
-      final create = client.lastCreatePayload!;
-      for (final banned in ["asOwner", "role", "isCreator", "parentId"]) {
-        expect(create.containsKey(banned), isFalse, reason: banned);
-      }
-      expect(create["cardId"], "card1");
-      expect(create["body"], "hello porch");
-      expect(create["authorId"], author.id);
-      expect(client.lastCreateReplyPayload, isNull);
-
-      final created = client.items.single;
+    try {
       await client.createReply(
         cardId: "card1",
-        commentId: created.id,
-        body: "thanks Ada",
-        author: owner,
+        commentId: "c1",
+        body: "thanks",
+        author: visitor,
         cardOwnerId: owner.id,
       );
-      expect(client.lastCreateReplyPayload, isNotNull);
-      final reply = client.lastCreateReplyPayload!;
-      for (final banned in ["asOwner", "role", "isCreator", "parentId"]) {
-        expect(reply.containsKey(banned), isFalse, reason: banned);
-      }
-      expect(reply["commentId"], created.id);
-      expect(reply["body"], "thanks Ada");
-      expect(reply["authorId"], owner.id);
-      // create() was not reused — reply is a nested field, not a parentId create.
-      expect(client.items, hasLength(1));
-      expect(client.items.single.reply?.body, "thanks Ada");
-    },
-  );
+      fail("expected 403");
+    } on BackporchApiException catch (e) {
+      expect(e.statusCode, 403);
+      expect(e.code, "not_card_owner");
+    }
 
-  test(
-    "createReply after soft-delete replaces the tombstone (no PATCH)",
-    () async {
-      final owner = _user(id: "owner");
-      final parent = StoopComment(
-        id: "c1",
-        cardId: "card1",
-        authorId: "ada",
-        displayName: "Ada",
-        createdAt: DateTime.utc(2026, 8, 17, 11),
-        body: "hello",
-        reply: StoopCommentReply(
-          authorId: "owner",
-          displayName: "Owner",
-          createdAt: DateTime.utc(2026, 8, 17, 11, 30),
-          body: "",
-          deleted: true,
-        ),
-      );
-      final client = MemoryStoopCommentsClient(
-        seed: [parent],
-        now: () => DateTime.utc(2026, 8, 17, 12),
-      );
-      final updated = await client.createReply(
+    final created = await client.createReply(
+      cardId: "card1",
+      commentId: "c1",
+      body: "thanks",
+      author: owner,
+      cardOwnerId: owner.id,
+    );
+    expect(created.reply?.body, "thanks");
+    expect(created.reply?.authorId, owner.id);
+
+    try {
+      await client.createReply(cardId: "card1", commentId: "c1", body: "second", author: owner, cardOwnerId: owner.id);
+      fail("expected 409");
+    } on BackporchApiException catch (e) {
+      expect(e.statusCode, 409);
+      expect(e.code, "reply_exists");
+    }
+  });
+
+  test("createReply rejects links and reports cannot target own reply", () async {
+    final owner = _user(id: "owner");
+    final visitor = _user(id: "vis");
+    final parent = StoopComment(
+      id: "c1",
+      cardId: "card1",
+      authorId: "ada",
+      displayName: "Ada",
+      createdAt: DateTime.utc(2026, 8, 17, 11),
+      body: "hello",
+    );
+    final client = MemoryStoopCommentsClient(seed: [parent], now: () => DateTime.utc(2026, 8, 17, 12));
+    try {
+      await client.createReply(
         cardId: "card1",
         commentId: "c1",
-        body: "new reply",
+        body: "see https://example.com",
         author: owner,
         cardOwnerId: owner.id,
       );
-      expect(updated.reply?.deleted, isFalse);
-      expect(updated.reply?.body, "new reply");
-    },
-  );
+      fail("expected 400");
+    } on BackporchApiException catch (e) {
+      expect(e.statusCode, 400);
+      expect(e.code, "no_links");
+    }
+    await client.createReply(cardId: "card1", commentId: "c1", body: "thanks", author: owner, cardOwnerId: owner.id);
+    try {
+      await client.reportReply(cardId: "card1", commentId: "c1", actor: owner, category: "OTHER", reason: "nope");
+      fail("expected 403");
+    } on BackporchApiException catch (e) {
+      expect(e.statusCode, 403);
+      expect(e.code, "cannot_report_own");
+    }
+    await client.reportReply(cardId: "card1", commentId: "c1", actor: visitor, category: "OTHER", reason: "spam");
+  });
 
-  test(
-    "createReply on deleted parent is 403 comment_deleted, no reply glued on",
-    () async {
-      final owner = _user(id: "owner");
-      final parent = StoopComment(
-        id: "c1",
-        cardId: "card1",
-        authorId: "ada",
-        displayName: "Ada",
-        createdAt: DateTime.utc(2026, 8, 17, 11),
+  test("create payload has no asOwner/role/isCreator/parentId; createReply is separate", () async {
+    final author = _user(id: "ada");
+    final owner = _user(id: "owner");
+    final client = MemoryStoopCommentsClient(now: () => DateTime.utc(2026, 8, 17, 12));
+    await client.create(cardId: "card1", body: "hello porch", author: author);
+    final create = client.lastCreatePayload!;
+    for (final banned in ["asOwner", "role", "isCreator", "parentId"]) {
+      expect(create.containsKey(banned), isFalse, reason: banned);
+    }
+    expect(create["cardId"], "card1");
+    expect(create["body"], "hello porch");
+    expect(create["authorId"], author.id);
+    expect(client.lastCreateReplyPayload, isNull);
+
+    final created = client.items.single;
+    await client.createReply(
+      cardId: "card1",
+      commentId: created.id,
+      body: "thanks Ada",
+      author: owner,
+      cardOwnerId: owner.id,
+    );
+    expect(client.lastCreateReplyPayload, isNotNull);
+    final reply = client.lastCreateReplyPayload!;
+    for (final banned in ["asOwner", "role", "isCreator", "parentId"]) {
+      expect(reply.containsKey(banned), isFalse, reason: banned);
+    }
+    expect(reply["commentId"], created.id);
+    expect(reply["body"], "thanks Ada");
+    expect(reply["authorId"], owner.id);
+    expect(client.items, hasLength(1));
+    expect(client.items.single.reply?.body, "thanks Ada");
+  });
+
+  test("createReply after soft-delete replaces the tombstone (no PATCH)", () async {
+    final owner = _user(id: "owner");
+    final parent = StoopComment(
+      id: "c1",
+      cardId: "card1",
+      authorId: "ada",
+      displayName: "Ada",
+      createdAt: DateTime.utc(2026, 8, 17, 11),
+      body: "hello",
+      reply: StoopCommentReply(
+        authorId: "owner",
+        displayName: "Owner",
+        createdAt: DateTime.utc(2026, 8, 17, 11, 30),
         body: "",
         deleted: true,
-      );
-      final client = MemoryStoopCommentsClient(
-        seed: [parent],
-        now: () => DateTime.utc(2026, 8, 17, 12),
-      );
-      try {
-        await client.createReply(
-          cardId: "card1",
-          commentId: "c1",
-          body: "thanks",
-          author: owner,
-          cardOwnerId: owner.id,
-        );
-        fail("expected 403");
-      } on BackporchApiException catch (e) {
-        expect(e.statusCode, 403);
-        expect(e.code, "comment_deleted");
-        expect(e.code, isNot("email_not_verified"));
-      }
-      expect(client.items, hasLength(1));
-      expect(client.items.single.deleted, isTrue);
-      expect(client.items.single.reply, isNull);
-    },
-  );
+      ),
+    );
+    final client = MemoryStoopCommentsClient(seed: [parent], now: () => DateTime.utc(2026, 8, 17, 12));
+    final updated = await client.createReply(
+      cardId: "card1",
+      commentId: "c1",
+      body: "new reply",
+      author: owner,
+      cardOwnerId: owner.id,
+    );
+    expect(updated.reply?.deleted, isFalse);
+    expect(updated.reply?.body, "new reply");
+  });
+
+  test("createReply on deleted parent is 403 comment_deleted, no reply glued on", () async {
+    final owner = _user(id: "owner");
+    final parent = StoopComment(
+      id: "c1",
+      cardId: "card1",
+      authorId: "ada",
+      displayName: "Ada",
+      createdAt: DateTime.utc(2026, 8, 17, 11),
+      body: "",
+      deleted: true,
+    );
+    final client = MemoryStoopCommentsClient(seed: [parent], now: () => DateTime.utc(2026, 8, 17, 12));
+    try {
+      await client.createReply(cardId: "card1", commentId: "c1", body: "thanks", author: owner, cardOwnerId: owner.id);
+      fail("expected 403");
+    } on BackporchApiException catch (e) {
+      expect(e.statusCode, 403);
+      expect(e.code, "comment_deleted");
+      expect(e.code, isNot("email_not_verified"));
+    }
+    expect(client.items, hasLength(1));
+    expect(client.items.single.deleted, isTrue);
+    expect(client.items.single.reply, isNull);
+  });
 
   test("rejects https link", () {
     expect(stoopCommentBodyHasLink("see https://example.com"), isTrue);
@@ -786,10 +668,7 @@ void main() {
   });
 
   test("plain text is not a link", () {
-    expect(
-      stoopCommentBodyHasLink("just a thought about 3.14 and ok."),
-      isFalse,
-    );
+    expect(stoopCommentBodyHasLink("just a thought about 3.14 and ok."), isFalse);
   });
 
   test("1000 cap is unchanged", () {
@@ -798,15 +677,9 @@ void main() {
 
   test("create rejects IPv6 body with no_links", () async {
     final author = _user(id: "ada");
-    final client = MemoryStoopCommentsClient(
-      now: () => DateTime.utc(2026, 8, 17, 12),
-    );
+    final client = MemoryStoopCommentsClient(now: () => DateTime.utc(2026, 8, 17, 12));
     try {
-      await client.create(
-        cardId: "card1",
-        body: "meet at 2001:db8::1",
-        author: author,
-      );
+      await client.create(cardId: "card1", body: "meet at 2001:db8::1", author: author);
       fail("expected 400");
     } on BackporchApiException catch (e) {
       expect(e.statusCode, 400);
@@ -832,9 +705,7 @@ void main() {
       "example\uff61com",
     ];
     for (final body in holds) {
-      final client = MemoryStoopCommentsClient(
-        now: () => DateTime.utc(2026, 8, 17, 12),
-      );
+      final client = MemoryStoopCommentsClient(now: () => DateTime.utc(2026, 8, 17, 12));
       try {
         await client.create(cardId: "card1", body: body, author: author);
         fail("expected 400 for $body");
@@ -860,9 +731,7 @@ void main() {
       "geo:1,2",
     ];
     for (final body in holds) {
-      final client = MemoryStoopCommentsClient(
-        now: () => DateTime.utc(2026, 8, 17, 12),
-      );
+      final client = MemoryStoopCommentsClient(now: () => DateTime.utc(2026, 8, 17, 12));
       try {
         await client.create(cardId: "card1", body: body, author: author);
         fail("expected 400 for $body");
@@ -887,9 +756,7 @@ void main() {
       "whatsapp:send",
     ];
     for (final body in holds) {
-      final client = MemoryStoopCommentsClient(
-        now: () => DateTime.utc(2026, 8, 17, 12),
-      );
+      final client = MemoryStoopCommentsClient(now: () => DateTime.utc(2026, 8, 17, 12));
       try {
         await client.create(cardId: "card1", body: body, author: author);
         fail("expected 400 for $body");
@@ -914,9 +781,7 @@ void main() {
       "go to example\u02d9com",
     ];
     for (final body in holds) {
-      final client = MemoryStoopCommentsClient(
-        now: () => DateTime.utc(2026, 8, 17, 12),
-      );
+      final client = MemoryStoopCommentsClient(now: () => DateTime.utc(2026, 8, 17, 12));
       try {
         await client.create(cardId: "card1", body: body, author: author);
         fail("expected 400 for $body");
@@ -943,9 +808,7 @@ void main() {
       "maps:q=x",
     ];
     for (final body in holds) {
-      final client = MemoryStoopCommentsClient(
-        now: () => DateTime.utc(2026, 8, 17, 12),
-      );
+      final client = MemoryStoopCommentsClient(now: () => DateTime.utc(2026, 8, 17, 12));
       try {
         await client.create(cardId: "card1", body: body, author: author);
         fail("expected 400 for $body");
@@ -959,38 +822,17 @@ void main() {
 
   test("create allows decimal and clock-time prose", () async {
     final author = _user(id: "ada");
-    final client = MemoryStoopCommentsClient(
-      now: () => DateTime.utc(2026, 8, 17, 12),
-    );
-    await client.create(
-      cardId: "card1",
-      body: "just a thought about 3.14 and ok.",
-      author: author,
-    );
-    await client.create(
-      cardId: "card1",
-      body: "meet at 10:30:45",
-      author: author,
-    );
-    await client.create(
-      cardId: "card1",
-      body: "see: the porch",
-      author: author,
-    );
-    await client.create(
-      cardId: "card1",
-      body: "note: bring chairs",
-      author: author,
-    );
+    final client = MemoryStoopCommentsClient(now: () => DateTime.utc(2026, 8, 17, 12));
+    await client.create(cardId: "card1", body: "just a thought about 3.14 and ok.", author: author);
+    await client.create(cardId: "card1", body: "meet at 10:30:45", author: author);
+    await client.create(cardId: "card1", body: "see: the porch", author: author);
+    await client.create(cardId: "card1", body: "note: bring chairs", author: author);
     expect(client.items, hasLength(4));
   });
 
   test("create refuses when commentsEnabled is omitted", () async {
     final author = _user(id: "ada");
-    final client = MemoryStoopCommentsClient(
-      commentsEnabled: const {},
-      now: () => DateTime.utc(2026, 8, 17, 12),
-    );
+    final client = MemoryStoopCommentsClient(commentsEnabled: const {}, now: () => DateTime.utc(2026, 8, 17, 12));
     try {
       await client.create(cardId: "card1", body: "hello porch", author: author);
       fail("expected 403");
@@ -1037,13 +879,7 @@ void main() {
       now: () => DateTime.utc(2026, 8, 17, 12),
     );
     try {
-      await client.createReply(
-        cardId: "card1",
-        commentId: "c1",
-        body: "thanks",
-        author: owner,
-        cardOwnerId: owner.id,
-      );
+      await client.createReply(cardId: "card1", commentId: "c1", body: "thanks", author: owner, cardOwnerId: owner.id);
       fail("expected 403");
     } on BackporchApiException catch (e) {
       expect(e.statusCode, 403);
@@ -1052,57 +888,39 @@ void main() {
     expect(client.items.single.reply, isNull);
   });
 
-  test(
-    "report on deleted comment does not 403 for being a tombstone",
-    () async {
-      final visitor = _user(id: "vis");
-      final parent = StoopComment(
-        id: "c1",
-        cardId: "card1",
-        authorId: "ada",
-        displayName: "Ada",
-        createdAt: DateTime.utc(2026, 8, 17, 11),
+  test("report on deleted comment does not 403 for being a tombstone", () async {
+    final visitor = _user(id: "vis");
+    final parent = StoopComment(
+      id: "c1",
+      cardId: "card1",
+      authorId: "ada",
+      displayName: "Ada",
+      createdAt: DateTime.utc(2026, 8, 17, 11),
+      body: "",
+      deleted: true,
+    );
+    final client = MemoryStoopCommentsClient(seed: [parent]);
+    await client.report(cardId: "card1", commentId: "c1", actor: visitor, category: "OTHER", reason: "still spam");
+  });
+
+  test("reportReply on deleted reply does not 403 for being a tombstone", () async {
+    final visitor = _user(id: "vis");
+    final parent = StoopComment(
+      id: "c1",
+      cardId: "card1",
+      authorId: "ada",
+      displayName: "Ada",
+      createdAt: DateTime.utc(2026, 8, 17, 11),
+      body: "hello",
+      reply: StoopCommentReply(
+        authorId: "owner",
+        displayName: "Owner",
+        createdAt: DateTime.utc(2026, 8, 17, 11, 30),
         body: "",
         deleted: true,
-      );
-      final client = MemoryStoopCommentsClient(seed: [parent]);
-      await client.report(
-        cardId: "card1",
-        commentId: "c1",
-        actor: visitor,
-        category: "OTHER",
-        reason: "still spam",
-      );
-    },
-  );
-
-  test(
-    "reportReply on deleted reply does not 403 for being a tombstone",
-    () async {
-      final visitor = _user(id: "vis");
-      final parent = StoopComment(
-        id: "c1",
-        cardId: "card1",
-        authorId: "ada",
-        displayName: "Ada",
-        createdAt: DateTime.utc(2026, 8, 17, 11),
-        body: "hello",
-        reply: StoopCommentReply(
-          authorId: "owner",
-          displayName: "Owner",
-          createdAt: DateTime.utc(2026, 8, 17, 11, 30),
-          body: "",
-          deleted: true,
-        ),
-      );
-      final client = MemoryStoopCommentsClient(seed: [parent]);
-      await client.reportReply(
-        cardId: "card1",
-        commentId: "c1",
-        actor: visitor,
-        category: "OTHER",
-        reason: "still spam",
-      );
-    },
-  );
+      ),
+    );
+    final client = MemoryStoopCommentsClient(seed: [parent]);
+    await client.reportReply(cardId: "card1", commentId: "c1", actor: visitor, category: "OTHER", reason: "still spam");
+  });
 }

@@ -18,28 +18,18 @@
 
 import 'dart:io';
 
-/// Returns this host's first private IPv4 LAN address (192.168.x, 10.x, or
-/// 172.16–31.x), or null if none is found. Used to advertise the reachable LAN
-/// URL when the web server binds all interfaces. Extracted from WebServerHost
-/// so the host stays under the file-size cap and this stays independently
-/// testable.
 Future<String?> detectPrivateLanIp() async {
   try {
-    final interfaces = await NetworkInterface.list(
-      type: InternetAddressType.IPv4,
-      includeLoopback: false,
-    );
+    final interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4, includeLoopback: false);
     for (final iface in interfaces) {
       for (final addr in iface.addresses) {
         final ip = addr.address;
-        if (ip.startsWith('192.168.') ||
-            ip.startsWith('10.') ||
-            _is172Private(ip)) {
+        if (ip.startsWith('192.168.') || ip.startsWith('10.') || _is172Private(ip)) {
           return ip;
         }
       }
     }
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
   return null;
 }
 

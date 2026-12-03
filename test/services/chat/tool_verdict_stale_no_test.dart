@@ -49,8 +49,6 @@ Future<void> _settle() async {
   }
 }
 
-/// One run of the app over the preferences every run shares, on the engine
-/// and app versions [stamp] says.
 class _Run {
   _Run._(this.store, this.probe, this.tester, this.asked);
 
@@ -59,10 +57,7 @@ class _Run {
   final ToolSupportTester tester;
   final List<String> asked;
 
-  static Future<_Run> open({
-    required String stamp,
-    LlmToolResponse Function()? reply,
-  }) async {
+  static Future<_Run> open({required String stamp, LlmToolResponse Function()? reply}) async {
     final prefs = await SharedPreferences.getInstance();
     final store = ToolVerdictSettings()
       ..initializeBase(prefs, () {})
@@ -90,35 +85,26 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('a kept answer carries what it was given under', () {
-    test(
-      'a "no" keeps its stamp and a "yes" keeps none, across a restart',
-      () async {
-        final first = await _Run.open(stamp: '1.0.0|1.117.1');
-        first.store.remember('no model', false, stamp: '1.0.0|1.117.1');
-        first.store.remember('yes model', true);
+    test('a "no" keeps its stamp and a "yes" keeps none, across a restart', () async {
+      final first = await _Run.open(stamp: '1.0.0|1.117.1');
+      first.store.remember('no model', false, stamp: '1.0.0|1.117.1');
+      first.store.remember('yes model', true);
 
-        final again = await _Run.open(stamp: '1.0.0|1.117.1');
-        expect(again.store.verdictFor('no model'), isFalse);
-        expect(again.store.stampFor('no model'), '1.0.0|1.117.1');
-        expect(again.store.verdictFor('yes model'), isTrue);
-        expect(again.store.stampFor('yes model'), isNull);
-      },
-    );
+      final again = await _Run.open(stamp: '1.0.0|1.117.1');
+      expect(again.store.verdictFor('no model'), isFalse);
+      expect(again.store.stampFor('no model'), '1.0.0|1.117.1');
+      expect(again.store.verdictFor('yes model'), isTrue);
+      expect(again.store.stampFor('yes model'), isNull);
+    });
 
-    test(
-      'an answer kept before stamps existed is a "no" of unknown stamp',
-      () async {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(
-          ToolVerdictSettings().k('tool_verdicts'),
-          '{"old no": false, "old yes": true}',
-        );
-        final run = await _Run.open(stamp: '1.0.0|1.117.1');
-        expect(run.store.verdictFor('old no'), isFalse);
-        expect(run.store.stampFor('old no'), '');
-        expect(run.store.verdictFor('old yes'), isTrue);
-      },
-    );
+    test('an answer kept before stamps existed is a "no" of unknown stamp', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(ToolVerdictSettings().k('tool_verdicts'), '{"old no": false, "old yes": true}');
+      final run = await _Run.open(stamp: '1.0.0|1.117.1');
+      expect(run.store.verdictFor('old no'), isFalse);
+      expect(run.store.stampFor('old no'), '');
+      expect(run.store.verdictFor('old yes'), isTrue);
+    });
   });
 
   group('a kept "no" is asked again once when the engine or app changes', () {
@@ -139,21 +125,13 @@ void main() {
       final first = await _Run.open(stamp: '1.0.0|1.117.1');
       first.probe.markXmlOnly(_model);
 
-      final again = await _Run.open(
-        stamp: '1.0.0|1.122.1',
-        reply: () => _prose,
-      );
+      final again = await _Run.open(stamp: '1.0.0|1.122.1', reply: () => _prose);
       expect(again.probe.supportFor(_model), ToolCallSupport.untested);
-      expect(
-        again.probe.isXmlOnly(_model),
-        isFalse,
-        reason: 'the passes try tools again',
-      );
+      expect(again.probe.isXmlOnly(_model), isFalse, reason: 'the passes try tools again');
       again.tester.onBackendMaybeChanged();
       await _settle();
       expect(again.asked, ['ping']);
 
-      // It is still a "no", and now it is a "no" under this engine.
       expect(again.probe.supportFor(_model), ToolCallSupport.unsupported);
       final third = await _Run.open(stamp: '1.0.0|1.122.1');
       expect(third.probe.supportFor(_model), ToolCallSupport.unsupported);
@@ -170,10 +148,7 @@ void main() {
       fixed.tester.onBackendMaybeChanged();
       await _settle();
       expect(fixed.probe.supportFor(_model), ToolCallSupport.supported);
-      expect(
-        (await _Run.open(stamp: '1.0.0|1.122.1')).store.verdictFor(_model),
-        isTrue,
-      );
+      expect((await _Run.open(stamp: '1.0.0|1.122.1')).store.verdictFor(_model), isTrue);
     });
 
     test('another app version: asked again, for any backend', () async {
@@ -181,23 +156,16 @@ void main() {
       first.probe.markXmlOnly('Remote API|https://x/v1|some/model|');
 
       final again = await _Run.open(stamp: '1.1.0|');
-      expect(
-        again.probe.supportFor('Remote API|https://x/v1|some/model|'),
-        ToolCallSupport.untested,
-      );
+      expect(again.probe.supportFor('Remote API|https://x/v1|some/model|'), ToolCallSupport.untested);
     });
 
-    test(
-      'an engine version that is not known yet does not unsettle it',
-      () async {
-        final first = await _Run.open(stamp: '1.0.0|1.117.1');
-        first.probe.markXmlOnly(_model);
+    test('an engine version that is not known yet does not unsettle it', () async {
+      final first = await _Run.open(stamp: '1.0.0|1.117.1');
+      first.probe.markXmlOnly(_model);
 
-        // Before the engine has been looked at, only the app is known.
-        final early = await _Run.open(stamp: '1.0.0|');
-        expect(early.probe.supportFor(_model), ToolCallSupport.unsupported);
-      },
-    );
+      final early = await _Run.open(stamp: '1.0.0|');
+      expect(early.probe.supportFor(_model), ToolCallSupport.unsupported);
+    });
 
     test('a "yes" stays, whatever changed', () async {
       final first = await _Run.open(stamp: '1.0.0|1.117.1');
@@ -225,39 +193,23 @@ void main() {
       dir = await Directory.systemTemp.createTemp('fpai stale no');
       TestWidgetsFlutterBinding.ensureInitialized();
       const channel = MethodChannel('plugins.flutter.io/path_provider');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            channel,
-            (call) async => call.method == 'getApplicationDocumentsDirectory'
-                ? dir.path
-                : null,
-          );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+      );
       SharedPreferences.setMockInitialValues({'update_auto_check': false});
       db = AppDatabase.forTesting();
       storage = StorageService();
       await storage.initialized;
-      kobold = KoboldService(
-        storage,
-        systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero),
-      )..setBaseUrl('http://127.0.0.1:1');
+      kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))
+        ..setBaseUrl('http://127.0.0.1:1');
       manager = _Manager(storage);
-      provider = LLMProvider(
-        kobold,
-        OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-        storage,
-        manager,
-      );
+      provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, manager);
       answering = _Answering();
-      chat =
-          ChatService(
-              kobold,
-              UserPersonaService(db),
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setLLMProvider(provider)
-            ..testLlmServiceOverride = answering;
+      chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setLLMProvider(provider)
+        ..testLlmServiceOverride = answering;
     });
 
     tearDown(() async {
@@ -269,36 +221,23 @@ void main() {
 
     String keyOf(File file) => 'Scripted|||${localModelKey(file.path)}';
 
-    test(
-      'a local "no" given under another KoboldCpp is asked again, once',
-      () async {
-        chat.testIsLocalOverride = true;
-        manager.version = '1.122.1';
-        final file = File(p.join(dir.path, 'gemma.gguf'))
-          ..writeAsBytesSync(List.filled(2048, 1));
-        storage.toolVerdictSettings.remember(
-          keyOf(file),
-          false,
-          stamp: '$appVersion|1.117.1',
-        );
-        await storage.backendSettings.setLastUsedModelPath(file.path);
-        await _settle();
+    test('a local "no" given under another KoboldCpp is asked again, once', () async {
+      chat.testIsLocalOverride = true;
+      manager.version = '1.122.1';
+      final file = File(p.join(dir.path, 'gemma.gguf'))..writeAsBytesSync(List.filled(2048, 1));
+      storage.toolVerdictSettings.remember(keyOf(file), false, stamp: '$appVersion|1.117.1');
+      await storage.backendSettings.setLastUsedModelPath(file.path);
+      await _settle();
 
-        expect(answering.asked, 1, reason: 'the engine changed: asked once');
-        expect(chat.toolCallSupport, ToolCallSupport.supported);
-      },
-    );
+      expect(answering.asked, 1, reason: 'the engine changed: asked once');
+      expect(chat.toolCallSupport, ToolCallSupport.supported);
+    });
 
     test('a local "no" given under this KoboldCpp stands', () async {
       chat.testIsLocalOverride = true;
       manager.version = '1.122.1';
-      final file = File(p.join(dir.path, 'gemma.gguf'))
-        ..writeAsBytesSync(List.filled(2048, 1));
-      storage.toolVerdictSettings.remember(
-        keyOf(file),
-        false,
-        stamp: '$appVersion|1.122.1',
-      );
+      final file = File(p.join(dir.path, 'gemma.gguf'))..writeAsBytesSync(List.filled(2048, 1));
+      storage.toolVerdictSettings.remember(keyOf(file), false, stamp: '$appVersion|1.122.1');
       await storage.backendSettings.setLastUsedModelPath(file.path);
       await _settle();
 
@@ -306,23 +245,19 @@ void main() {
       expect(answering.asked, 0);
     });
 
-    test(
-      'a remote "no" given under another app version is asked again',
-      () async {
-        chat.testIsLocalOverride = false;
-        await storage.backendSettings.setRemoteModelName('some/model');
-        final key = chat.debugEvalBackendIdentity;
-        storage.toolVerdictSettings.remember(key, false, stamp: '0.0.1|');
-        expect(chat.toolCallSupport, ToolCallSupport.untested);
+    test('a remote "no" given under another app version is asked again', () async {
+      chat.testIsLocalOverride = false;
+      await storage.backendSettings.setRemoteModelName('some/model');
+      final key = chat.debugEvalBackendIdentity;
+      storage.toolVerdictSettings.remember(key, false, stamp: '0.0.1|');
+      expect(chat.toolCallSupport, ToolCallSupport.untested);
 
-        storage.toolVerdictSettings.remember(key, false, stamp: '$appVersion|');
-        expect(chat.toolCallSupport, ToolCallSupport.unsupported);
-      },
-    );
+      storage.toolVerdictSettings.remember(key, false, stamp: '$appVersion|');
+      expect(chat.toolCallSupport, ToolCallSupport.unsupported);
+    });
   });
 }
 
-/// The installed engine's version, as the chat service is told it.
 class _Manager extends BackendManager {
   _Manager(super.storage);
 
@@ -336,8 +271,7 @@ class _Answering extends LLMService {
   int asked = 0;
 
   @override
-  Stream<String> generateStream(GenerationParams params) =>
-      const Stream.empty();
+  Stream<String> generateStream(GenerationParams params) => const Stream.empty();
 
   @override
   bool get isReady => true;
@@ -346,10 +280,7 @@ class _Answering extends LLMService {
   String get backendName => 'Scripted';
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     asked++;
     return _calls;
   }

@@ -27,27 +27,17 @@ void main() {
   });
 
   test('greets keep the Greet label', () {
-    final rows = buildVariantOptions(
-      ['Hi there', 'Hey you'],
-      0,
-      kind: VariantKind.greet,
-    );
+    final rows = buildVariantOptions(['Hi there', 'Hey you'], 0, kind: VariantKind.greet);
     expect(rows.map((r) => r.label), ['Greet', 'Greet']);
   });
 
-  testWidgets('picker shows Original and the visible-text count', (
-    tester,
-  ) async {
+  testWidgets('picker shows Original and the visible-text count', (tester) async {
     final variants = buildVariantOptions([_first, _second], 1);
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showVariantPickerDialog(
-              context,
-              title: 'Select variant',
-              variants: variants,
-            ),
+            onPressed: () => showVariantPickerDialog(context, title: 'Select variant', variants: variants),
             child: const Text('Open'),
           ),
         ),

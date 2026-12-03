@@ -22,8 +22,6 @@ import 'package:front_porch_ai/ui/pages/story_structure/structure_board_actions.
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// One scene row per the spec (number · lens · title/detail · tension ·
-/// type · status · ⋯).
 class StructureSceneRow extends StatelessWidget {
   final StoryProject project;
   final int act;
@@ -49,14 +47,11 @@ class StructureSceneRow extends StatelessWidget {
     final beats = p.beats[StoryProjectShape.sceneKey(a, i)] ?? const [];
     final written = p.beatsWritten(a, i);
     final studio = p.engineMode == StoryEngineMode.studio;
-    final isNext = beats.isEmpty || written < beats.length
-        ? isFirstUnfinishedScene(p, a, i)
-        : false;
+    final isNext = beats.isEmpty || written < beats.length ? isFirstUnfinishedScene(p, a, i) : false;
     final detail = [
       if (sc.castNames.isNotEmpty) sc.castNames.join(', '),
       if (sc.location.isNotEmpty) sc.location,
-      if (sc.valueFrom.isNotEmpty || sc.valueTo.isNotEmpty)
-        '${sc.valueFrom} → ${sc.valueTo}',
+      if (sc.valueFrom.isNotEmpty || sc.valueTo.isNotEmpty) '${sc.valueFrom} → ${sc.valueTo}',
     ].join(' · ');
     final Widget status = beats.isEmpty
         ? const StoryChip('Not planned')
@@ -76,25 +71,12 @@ class StructureSceneRow extends StatelessWidget {
           decoration: BoxDecoration(
             color: StudioColors.cardOf(context),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isNext
-                  ? StudioColors.amberOf(context)
-                  : StudioColors.lineOf(context),
-            ),
+            border: Border.all(color: isNext ? StudioColors.amberOf(context) : StudioColors.lineOf(context)),
           ),
           child: Row(
             children: [
-              SizedBox(
-                width: 44,
-                child: Text(
-                  p.sceneLabel(a, i),
-                  style: StudioType.mono(context),
-                ),
-              ),
-              if (studio && p.lensesEnabled) ...[
-                StoryLensMark(sc.lens),
-                const SizedBox(width: 10),
-              ],
+              SizedBox(width: 44, child: Text(p.sceneLabel(a, i), style: StudioType.mono(context))),
+              if (studio && p.lensesEnabled) ...[StoryLensMark(sc.lens), const SizedBox(width: 10)],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,9 +89,7 @@ class StructureSceneRow extends StatelessWidget {
                     if (detail.isNotEmpty)
                       _SceneDetail(
                         detail: detail,
-                        newPlaceKey: storySceneIsNewPlace(p, sc)
-                            ? ValueKey('story-scene-new-place-$a-$i')
-                            : null,
+                        newPlaceKey: storySceneIsNewPlace(p, sc) ? ValueKey('story-scene-new-place-$a-$i') : null,
                       ),
                   ],
                 ),
@@ -119,9 +99,7 @@ class StructureSceneRow extends StatelessWidget {
                 StoryTensionBars(sc.tension),
                 const SizedBox(width: 10),
                 if (sc.sceneType.isNotEmpty) ...[
-                  StoryChip(
-                    sc.sceneType[0].toUpperCase() + sc.sceneType.substring(1),
-                  ),
+                  StoryChip(sc.sceneType[0].toUpperCase() + sc.sceneType.substring(1)),
                   const SizedBox(width: 10),
                 ],
               ],
@@ -129,20 +107,13 @@ class StructureSceneRow extends StatelessWidget {
               StoryMenuButton(
                 key: ValueKey('story-scene-menu-$a-$i'),
                 entries: [
-                  StoryMenuEntry(
-                    'Write this scene',
-                    enabled: !running,
-                    onSelect: () => actions.onWriteScene(a, i),
-                  ),
+                  StoryMenuEntry('Write this scene', enabled: !running, onSelect: () => actions.onWriteScene(a, i)),
                   StoryMenuEntry(
                     beats.isEmpty ? 'Plan beats' : 'Plan beats again…',
                     enabled: !running,
                     onSelect: () => actions.onPlanBeats(a, i),
                   ),
-                  StoryMenuEntry(
-                    'Edit title & summary…',
-                    onSelect: () => actions.onEditScene(a, i),
-                  ),
+                  StoryMenuEntry('Edit title & summary…', onSelect: () => actions.onEditScene(a, i)),
                   StoryMenuEntry(
                     'Insert scene after…',
                     divider: true,
@@ -170,11 +141,9 @@ class StructureSceneRow extends StatelessWidget {
   }
 }
 
-/// Whether scene [i] of act [a] is the first unfinished one in story order.
 bool isFirstUnfinishedScene(StoryProject p, int a, int i) {
   for (final ref in p.orderedScenes) {
-    final count =
-        p.beats[StoryProjectShape.sceneKey(ref.act, ref.index)]?.length ?? 0;
+    final count = p.beats[StoryProjectShape.sceneKey(ref.act, ref.index)]?.length ?? 0;
     if (count == 0 || p.beatsWritten(ref.act, ref.index) < count) {
       return ref.act == a && ref.index == i;
     }
@@ -182,16 +151,11 @@ bool isFirstUnfinishedScene(StoryProject p, int a, int i) {
   return false;
 }
 
-/// The scene's cast, place and value line, with the "new place" chip beside
-/// it while the row is wide enough and on its own line beneath it when not,
-/// so a phone-width window neither overflows nor hides the chip (the PWA's
-/// `.s-scene .d-row` wraps the same way).
 class _SceneDetail extends StatelessWidget {
   const _SceneDetail({required this.detail, required this.newPlaceKey});
 
   final String detail;
 
-  /// Null when the scene's place is known: no chip.
   final Key? newPlaceKey;
 
   @override
@@ -199,11 +163,7 @@ class _SceneDetail extends StatelessWidget {
     final text = Text(
       detail,
       overflow: TextOverflow.ellipsis,
-      style: StudioType.ui(
-        context,
-        size: 12,
-        color: StudioColors.mutedOf(context),
-      ),
+      style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
     );
     final key = newPlaceKey;
     if (key == null) return text;
@@ -216,13 +176,7 @@ class _SceneDetail extends StatelessWidget {
             children: [
               text,
               const SizedBox(height: 4),
-              // At phone width the row's right-hand chips leave this column
-              // narrower than the chip itself; scale it down to fit.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: chip,
-              ),
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: chip),
             ],
           );
         }

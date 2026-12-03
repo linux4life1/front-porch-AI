@@ -20,19 +20,6 @@ import 'dart:io';
 
 import 'package:onnxruntime_v2/onnxruntime_v2.dart';
 
-/// Creates an [OrtSession] from a model file on every desktop platform.
-///
-/// `OrtSession.fromFile` in onnxruntime_v2 hands the path to the C API's
-/// `CreateSession` as UTF-8 bytes, but on Windows that parameter is a
-/// wide-char `ORTCHAR_T*` (UTF-16) — the bytes get reinterpreted as UTF-16
-/// garbage, so loading by path fails for EVERY path there, even pure-ASCII
-/// ones. `CreateSessionFromArray` takes no path at all, so on Windows we
-/// read the model bytes and go through `fromBuffer` instead. ONNX-format
-/// models are copied during session init and the plugin frees its transient
-/// native copy before returning, so the extra memory is short-lived.
-///
-/// Shared by the in-process embedding, expression, and photo-caption
-/// engines (docs/design/sidecar-retirement.md phases 2 and 5).
 OrtSession ortSessionFromFile(File modelFile, OrtSessionOptions options) {
   if (Platform.isWindows) {
     return OrtSession.fromBuffer(modelFile.readAsBytesSync(), options);

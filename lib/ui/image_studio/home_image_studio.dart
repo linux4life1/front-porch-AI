@@ -11,15 +11,12 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 import 'image_studio.dart';
 
-/// Opens the same Image Studio the chat opens, from the Home sidebar. No chat
-/// names the character, so the Character subject picks one from the library.
 Future<void> showHomeImageStudio(BuildContext context) {
   final llm = context.read<LLMProvider?>()?.activeService;
   return showWarmDialogOf<void>(
     context,
     barrierDismissible: false,
-    builder: (_) =>
-        HomeImageStudio(llmService: llm?.isReady == true ? llm : null),
+    builder: (_) => HomeImageStudio(llmService: llm?.isReady == true ? llm : null),
   );
 }
 
@@ -44,9 +41,7 @@ class _HomeImageStudioState extends State<HomeImageStudio> {
         title: 'Choose a character',
         icon: Icons.face,
         emptyText: 'Your library has no characters yet.',
-        resolveImage: (card) => card.imagePath == null
-            ? null
-            : storage.resolveCharacterImage(card.imagePath!),
+        resolveImage: (card) => card.imagePath == null ? null : storage.resolveCharacterImage(card.imagePath!),
       ),
     );
     if (picked == null || !mounted) return false;
@@ -54,8 +49,6 @@ class _HomeImageStudioState extends State<HomeImageStudio> {
     return true;
   }
 
-  /// A pack import or a saved look lands in the library; reload the card's
-  /// avatars so the gallery and expressions show them straight away.
   Future<void> _refreshAvatars(String dbId) async {
     final repo = context.read<CharacterRepository>();
     final fresh = await repo.getAvatarImages(dbId);

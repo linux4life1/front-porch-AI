@@ -22,20 +22,16 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
-/// One model call made on behalf of a story.
 class StoryRunEntry {
   final DateTime at;
   final String stage;
 
-  /// 'planning', 'prose' or 'review'.
   final String role;
   final String backend;
 
-  /// The model that answered, when the backend names one.
   final String model;
   final int attempt;
 
-  /// '' (no gate), 'PASS', 'FAIL', 'INVALID' or 'ERROR'.
   String verdict;
   String note;
   final int millis;
@@ -89,16 +85,9 @@ class StoryRunEntry {
   );
 }
 
-/// Per-story side files that do not belong in the project blob: the run log
-/// (every model call, for when a story goes wrong) and the Director's undo
-/// snapshot. Both would bloat a blob that is rewritten after every beat.
-///
-/// With no directory (tests, or storage not ready) everything still works in
-/// memory for the life of the process.
 class StoryStudioStore {
   StoryStudioStore({this.directory});
 
-  /// Resolved on every use: the storage root can move while the app runs.
   final Directory? Function()? directory;
 
   static const maxEntries = 300;
@@ -127,12 +116,8 @@ class StoryStudioStore {
         for (final line in await file.readAsLines()) {
           if (line.trim().isEmpty) continue;
           try {
-            loaded.add(
-              StoryRunEntry.fromJson(jsonDecode(line) as Map<String, dynamic>),
-            );
-          } on FormatException {
-            // A torn last line from a crash mid-append; skip it.
-          }
+            loaded.add(StoryRunEntry.fromJson(jsonDecode(line) as Map<String, dynamic>));
+          } on FormatException { /* no-op */ }
         }
       }
     } catch (e) {
@@ -166,16 +151,11 @@ class StoryStudioStore {
         list.removeRange(0, list.length - maxEntries);
         if (file != null) {
           await file.parent.create(recursive: true);
-          await file.writeAsString(
-            '${list.map((e) => jsonEncode(e.toJson())).join('\n')}\n',
-          );
+          await file.writeAsString('${list.map((e) => jsonEncode(e.toJson())).join('\n')}\n');
         }
       } else if (file != null) {
         await file.parent.create(recursive: true);
-        await file.writeAsString(
-          '${jsonEncode(stored.toJson())}\n',
-          mode: FileMode.append,
-        );
+        await file.writeAsString('${jsonEncode(stored.toJson())}\n', mode: FileMode.append);
       }
     } catch (e) {
       debugPrint('[StoryStudioStore] run log write failed: $e');
@@ -192,7 +172,6 @@ class StoryStudioStore {
     }
   }
 
-  /// Keep [projectJson] as the state the next Undo returns to.
   Future<void> saveUndo(String projectId, String projectJson) async {
     _undo[projectId] = projectJson;
     try {
@@ -228,7 +207,6 @@ class StoryStudioStore {
     }
   }
 
-  /// Remove every side file for a deleted story.
   Future<void> deleteProject(String projectId) async {
     _logs.remove(projectId);
     _undo.remove(projectId);

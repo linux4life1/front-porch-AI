@@ -23,8 +23,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'lorebook_entry_fields.dart';
 
-/// Position values shared by the Advanced tab and the Simple tab's
-/// placement preset (numeric = the ST position stored on the entry).
 const Map<int, String> lorePositionLabels = {
   0: 'With character info',
   1: 'After character info',
@@ -35,27 +33,19 @@ const Map<int, String> lorePositionLabels = {
   6: 'Example dialogues — bottom',
 };
 
-/// Advanced tab: the full SillyTavern field grid, editing the live [draft]
-/// entry in place (the dialog cloned it on open, so Cancel discards
-/// everything and Save pops the draft — imported metadata always survives).
-/// Kept alive via IndexedStack in the dialog so its controllers persist
-/// across tab switches.
 class LorebookEntryAdvancedTab extends StatefulWidget {
   final LorebookEntry draft;
   const LorebookEntryAdvancedTab({super.key, required this.draft});
 
   @override
-  State<LorebookEntryAdvancedTab> createState() =>
-      _LorebookEntryAdvancedTabState();
+  State<LorebookEntryAdvancedTab> createState() => _LorebookEntryAdvancedTabState();
 }
 
 class _LorebookEntryAdvancedTabState extends State<LorebookEntryAdvancedTab> {
   LorebookEntry get d => widget.draft;
 
-  late final TextEditingController _secondaryCtrl =
-      TextEditingController(text: d.secondaryKeys.join(', '));
-  late final TextEditingController _groupCtrl =
-      TextEditingController(text: d.group);
+  late final TextEditingController _secondaryCtrl = TextEditingController(text: d.secondaryKeys.join(', '));
+  late final TextEditingController _groupCtrl = TextEditingController(text: d.group);
 
   @override
   void dispose() {
@@ -79,17 +69,11 @@ class _LorebookEntryAdvancedTabState extends State<LorebookEntryAdvancedTab> {
             filled: true,
             fillColor: AppColors.surfaceContainerOf(context),
             hintText: 'Secondary keywords (comma separated)',
-            hintStyle:
-                TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide.none,
-            ),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            hintStyle: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
-          onChanged: (text) =>
-              d.secondaryKeys = LorebookEntry.parseKeyList(text),
+          onChanged: (text) => d.secondaryKeys = LorebookEntry.parseKeyList(text),
         ),
         LoreFieldRow(
           label: 'Secondary logic',
@@ -125,11 +109,7 @@ class _LorebookEntryAdvancedTabState extends State<LorebookEntryAdvancedTab> {
           LoreFieldRow(
             label: 'Depth',
             subtitle: 'Messages up from the end of the chat',
-            child: LoreIntField(
-              value: d.depth,
-              emptyValue: 4,
-              onChanged: (v) => d.depth = (v ?? 4).clamp(0, 999),
-            ),
+            child: LoreIntField(value: d.depth, emptyValue: 4, onChanged: (v) => d.depth = (v ?? 4).clamp(0, 999)),
           ),
           LoreFieldRow(
             label: 'Speak as',
@@ -143,11 +123,7 @@ class _LorebookEntryAdvancedTabState extends State<LorebookEntryAdvancedTab> {
         LoreFieldRow(
           label: 'Order',
           subtitle: 'Higher = closer to the reply, survives budget cuts',
-          child: LoreIntField(
-            value: d.order,
-            emptyValue: 100,
-            onChanged: (v) => d.order = v ?? 100,
-          ),
+          child: LoreIntField(value: d.order, emptyValue: 100, onChanged: (v) => d.order = v ?? 100),
         ),
         LoreToggle(
           label: 'Ignore token budget',
@@ -210,24 +186,15 @@ class _LorebookEntryAdvancedTabState extends State<LorebookEntryAdvancedTab> {
         LoreFieldRow(
           label: 'Scan depth',
           subtitle: 'Messages this entry watches (empty = global)',
-          child: LoreIntField(
-            value: d.scanDepth,
-            onChanged: (v) => d.scanDepth = v,
-          ),
+          child: LoreIntField(value: d.scanDepth, onChanged: (v) => d.scanDepth = v),
         ),
         LoreFieldRow(
           label: 'Case sensitive',
-          child: LoreTriState(
-            value: d.caseSensitive,
-            onChanged: (v) => _set(() => d.caseSensitive = v),
-          ),
+          child: LoreTriState(value: d.caseSensitive, onChanged: (v) => _set(() => d.caseSensitive = v)),
         ),
         LoreFieldRow(
           label: 'Whole words',
-          child: LoreTriState(
-            value: d.matchWholeWords,
-            onChanged: (v) => _set(() => d.matchWholeWords = v),
-          ),
+          child: LoreTriState(value: d.matchWholeWords, onChanged: (v) => _set(() => d.matchWholeWords = v)),
         ),
 
         const LoreSectionHeader(icon: Icons.shuffle, label: 'Variety group'),
@@ -238,14 +205,9 @@ class _LorebookEntryAdvancedTabState extends State<LorebookEntryAdvancedTab> {
             filled: true,
             fillColor: AppColors.surfaceContainerOf(context),
             hintText: 'Group name(s), comma separated — one member fires at a time',
-            hintStyle:
-                TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide.none,
-            ),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            hintStyle: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
           onChanged: (text) => d.group = text.trim(),
         ),
@@ -266,10 +228,7 @@ class _LorebookEntryAdvancedTabState extends State<LorebookEntryAdvancedTab> {
         ),
         LoreFieldRow(
           label: 'Score by matched keys',
-          child: LoreTriState(
-            value: d.useGroupScoring,
-            onChanged: (v) => _set(() => d.useGroupScoring = v),
-          ),
+          child: LoreTriState(value: d.useGroupScoring, onChanged: (v) => _set(() => d.useGroupScoring = v)),
         ),
         const SizedBox(height: 4),
       ],

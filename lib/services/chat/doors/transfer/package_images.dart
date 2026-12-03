@@ -26,12 +26,7 @@ import 'package:front_porch_ai/services/chat/fpchat_image_names.dart';
 import 'package:front_porch_ai/services/image_gen_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// Adds the image a message shows (its `image_path`) to an export's
-/// [images], keyed by file name. A missing or unreadable file is skipped.
-Future<void> collectFpchatMessageImage(
-  ChatMessage m,
-  Map<String, List<int>> images,
-) async {
+Future<void> collectFpchatMessageImage(ChatMessage m, Map<String, List<int>> images) async {
   final md = m.activeMetadata;
   if (md == null) return;
   final imagePath = md['image_path'] as String?;
@@ -47,10 +42,6 @@ Future<void> collectFpchatMessageImage(
   }
 }
 
-/// Writes a package's [images] to disk under session [sid] and points each
-/// message's `image_path` at its new file. The image service saves first;
-/// without one (or when it declines) the file lands in the chats folder's
-/// `images/`, never over an existing file.
 Future<void> materializeFpchatImages(
   List<ChatMessage> msgs,
   Map<String, List<int>> images, {
@@ -71,7 +62,6 @@ Future<void> materializeFpchatImages(
     if (raw == null) continue;
     final bytes = Uint8List.fromList(raw);
     seq++;
-    // Strip prior fpchat_ prefixes; cap stem + keep extension (Windows MAX_PATH).
     final cleanBase = stripFpchatImagePrefixes(base);
     final preferred = cappedFpchatImageName(sid, seq, cleanBase);
     String? dest;
@@ -84,10 +74,7 @@ Future<void> materializeFpchatImages(
       dest = path.join(dir.path, preferred);
       var n = 1;
       while (await File(dest!).exists()) {
-        dest = path.join(
-          dir.path,
-          cappedFpchatImageName(sid, seq, cleanBase, collision: n),
-        );
+        dest = path.join(dir.path, cappedFpchatImageName(sid, seq, cleanBase, collision: n));
         n++;
       }
       await File(dest).writeAsBytes(bytes, flush: true);

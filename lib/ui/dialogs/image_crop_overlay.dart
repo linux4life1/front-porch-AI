@@ -20,12 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Painters for [ImageCropDialog] (extracted 2026-08-14 when presets, fill
-/// choices and the circle guide pushed the dialog past the size cap).
-
-/// The stage base: previews exactly what an overhanging crop saves as fill —
-/// a solid color, or a checkerboard for [CropFill.transparent]. Image data,
-/// not theme chrome, so the swatch colors come from [CropFill] itself.
 class CropFillBasePainter extends CustomPainter {
   const CropFillBasePainter(this.fill);
 
@@ -37,7 +31,6 @@ class CropFillBasePainter extends CustomPainter {
       canvas.drawRect(Offset.zero & size, Paint()..color = fill.color);
       return;
     }
-    // Checkerboard — the universal "this will be transparent" preview.
     const cell = 10.0;
     // theme-keep: the transparency checkerboard is the same in every theme.
     final light = Paint()..color = const Color(0xFFBDBDBD);
@@ -45,10 +38,7 @@ class CropFillBasePainter extends CustomPainter {
     final dark = Paint()..color = const Color(0xFF8E8E8E);
     for (var y = 0; y * cell < size.height; y++) {
       for (var x = 0; x * cell < size.width; x++) {
-        canvas.drawRect(
-          Rect.fromLTWH(x * cell, y * cell, cell, cell),
-          (x + y).isEven ? light : dark,
-        );
+        canvas.drawRect(Rect.fromLTWH(x * cell, y * cell, cell, cell), (x + y).isEven ? light : dark);
       }
     }
   }
@@ -57,9 +47,6 @@ class CropFillBasePainter extends CustomPainter {
   bool shouldRepaint(CropFillBasePainter old) => old.fill != fill;
 }
 
-/// Scrim outside the crop box + amber border, thirds guides, the grab
-/// handles (corners only under a locked aspect), and the optional circular
-/// face guide.
 class CropOverlayPainter extends CustomPainter {
   const CropOverlayPainter({
     required this.cropVp,
@@ -111,18 +98,8 @@ class CropOverlayPainter extends CustomPainter {
     }
 
     final dot = Paint()..color = accent;
-    final corners = [
-      cropVp.topLeft,
-      cropVp.topRight,
-      cropVp.bottomLeft,
-      cropVp.bottomRight,
-    ];
-    final edges = [
-      cropVp.topCenter,
-      cropVp.centerLeft,
-      cropVp.centerRight,
-      cropVp.bottomCenter,
-    ];
+    final corners = [cropVp.topLeft, cropVp.topRight, cropVp.bottomLeft, cropVp.bottomRight];
+    final edges = [cropVp.topCenter, cropVp.centerLeft, cropVp.centerRight, cropVp.bottomCenter];
     for (final c in [...corners, if (showEdgeHandles) ...edges]) {
       canvas.drawCircle(c, 5, dot);
     }

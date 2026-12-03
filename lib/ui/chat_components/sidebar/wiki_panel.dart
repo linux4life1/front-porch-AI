@@ -26,8 +26,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'porch_accordion.dart';
 
-/// Chat-sidebar wiki picker. Porch Life is the library; this only selects
-/// which saved wiki this chat uses (or none).
 class WikiPanel extends StatelessWidget {
   const WikiPanel({
     super.key,
@@ -41,7 +39,6 @@ class WikiPanel extends StatelessWidget {
   final bool initiallyExpanded;
   final ValueChanged<bool>? onExpansionChanged;
 
-  /// The reorder grip when this accordion sits in the reorderable body.
   final Widget? dragHandle;
 
   @override
@@ -68,14 +65,7 @@ class WikiPanel extends StatelessWidget {
         key: const Key('wiki-picker'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            kWikiUrlBlurb,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.35,
-              color: AppColors.textSecondary(context),
-            ),
-          ),
+          Text(kWikiUrlBlurb, style: TextStyle(fontSize: 12, height: 1.35, color: AppColors.textSecondary(context))),
           const SizedBox(height: 8),
           _WikiChoice(
             label: 'None (off for this chat)',
@@ -83,11 +73,7 @@ class WikiPanel extends StatelessWidget {
             onTap: () => chat.setWikiBaseUrl(''),
           ),
           for (final url in urls)
-            _WikiChoice(
-              label: wikiHostLabel(url),
-              selected: selected == url,
-              onTap: () => chat.setWikiBaseUrl(url),
-            ),
+            _WikiChoice(label: wikiHostLabel(url), selected: selected == url, onTap: () => chat.setWikiBaseUrl(url)),
         ],
       ),
     );
@@ -95,11 +81,7 @@ class WikiPanel extends StatelessWidget {
 }
 
 class _WikiChoice extends StatelessWidget {
-  const _WikiChoice({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+  const _WikiChoice({required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -121,13 +103,7 @@ class _WikiChoice extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
+              child: Text(label, style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
             ),
           ],
         ),

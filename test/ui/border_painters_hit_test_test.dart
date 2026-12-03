@@ -20,13 +20,7 @@ void main() {
     expect(borderPainterFactories, isNotEmpty);
     for (final entry in borderPainterFactories.entries) {
       final painter = entry.value(const Color(0xFFF5A623));
-      // Probe corners and center — false everywhere, never null (the opaque
-      // default) or true.
-      for (final p in const [
-        Offset.zero,
-        Offset(100, 40),
-        Offset(1, 1),
-      ]) {
+      for (final p in const [Offset.zero, Offset(100, 40), Offset(1, 1)]) {
         expect(
           painter.hitTest(p),
           isFalse,
@@ -39,31 +33,21 @@ void main() {
     }
   });
 
-  testWidgets('a button under a Positioned.fill border overlay stays tappable',
-      (tester) async {
+  testWidgets('a button under a Positioned.fill border overlay stays tappable', (tester) async {
     var taps = 0;
-    // Mirror the message bubble's exact stacking: content first, decorative
-    // border overlay LAST (hit-tested first).
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Stack(
             children: [
               Center(
-                child: IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => taps++,
-                ),
+                child: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => taps++),
               ),
               Positioned.fill(
                 child: IgnorePointer(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: CustomPaint(
-                      painter: borderPainterFactories['vine']!(
-                        const Color(0xFFF5A623),
-                      ),
-                    ),
+                    child: CustomPaint(painter: borderPainterFactories['vine']!(const Color(0xFFF5A623))),
                   ),
                 ),
               ),

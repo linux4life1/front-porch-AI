@@ -18,20 +18,18 @@ void main() {
   group('isDuplicatePromise (pure)', () {
     test('re-worded restatements of the same pledge are duplicates', () {
       expect(
-        PromiseDebtService.isDuplicatePromise(
-          'Nadia will film the garden timelapse tomorrow and water the roses',
-          ['Nadia promised to film a timelapse of the garden and water every rose'],
-        ),
+        PromiseDebtService.isDuplicatePromise('Nadia will film the garden timelapse tomorrow and water the roses', [
+          'Nadia promised to film a timelapse of the garden and water every rose',
+        ]),
         isTrue,
       );
     });
 
     test('genuinely different commitments are not duplicates', () {
       expect(
-        PromiseDebtService.isDuplicatePromise(
-          'bring jam cookies to the coffee shop on Friday',
-          ['teach Sam to bake sourdough bread on Sunday'],
-        ),
+        PromiseDebtService.isDuplicatePromise('bring jam cookies to the coffee shop on Friday', [
+          'teach Sam to bake sourdough bread on Sunday',
+        ]),
         isFalse,
       );
     });
@@ -64,27 +62,20 @@ void main() {
       recentExchange: exchange,
     );
 
-    test('a NEW that duplicates a resolved promise is not re-planted',
-        () async {
-      // Plant + resolve the original pledge.
+    test('a NEW that duplicates a resolved promise is not re-planted', () async {
       scriptedVerdict = 'NEW char film the garden timelapse tomorrow';
       await turn('Nadia: I promise I will film the timelapse tomorrow.');
       final planted = await service.listOpen('s1', 'c1');
       expect(planted, hasLength(1));
-      await service.resolveManually(
-        sessionId: 's1',
-        characterId: 'c1',
-        cardId: planted.single.cardId,
-        kept: true,
-      );
+      await service.resolveManually(sessionId: 's1', characterId: 'c1', cardId: planted.single.cardId, kept: true);
 
-      // The model re-reports the settled pledge as new — must be skipped.
       scriptedVerdict = 'NEW char film the garden timelapse tomorrow';
       await turn('Nadia: remember, the timelapse tomorrow, I promised!');
       expect(
         await service.listOpen('s1', 'c1'),
         isEmpty,
-        reason: 'a settled commitment re-reported as NEW must not re-plant — '
+        reason:
+            'a settled commitment re-reported as NEW must not re-plant — '
             'this exact loop put 9 promise cards in one real chat',
       );
     });

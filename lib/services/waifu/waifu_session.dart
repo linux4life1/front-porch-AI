@@ -49,28 +49,16 @@ class WaifuToolChip {
 }
 
 class WaifuWriteRecord {
-  const WaifuWriteRecord({
-    required this.relativePath,
-    required this.before,
-    required this.after,
-  });
+  const WaifuWriteRecord({required this.relativePath, required this.before, required this.after});
 
   final String relativePath;
   final String before;
   final String after;
 }
 
-/// [stage] is narration about the turn (stopped, reverted, an error), not
-/// a line the coworker said. It is painted apart and never spoken.
 enum WaifuMsgKind { user, assistant, tool, recap, stage }
 
-/// Kind from disk. [kindName] wins; else hidden recap; else isUser.
-/// Never sniffs message text — a typed `[Session compact]` stays a user line.
-WaifuMsgKind waifuMsgKindFromStored({
-  String? kindName,
-  required bool isUser,
-  required bool hidden,
-}) {
+WaifuMsgKind waifuMsgKindFromStored({String? kindName, required bool isUser, required bool hidden}) {
   final name = kindName?.trim() ?? '';
   if (name.isNotEmpty) {
     for (final k in WaifuMsgKind.values) {
@@ -98,11 +86,7 @@ class WaifuMessage {
     this.toolCallId,
     this.toolArgs,
     this.detail,
-  }) : kind =
-           kind ??
-           (hidden
-               ? WaifuMsgKind.recap
-               : (isUser ? WaifuMsgKind.user : WaifuMsgKind.assistant));
+  }) : kind = kind ?? (hidden ? WaifuMsgKind.recap : (isUser ? WaifuMsgKind.user : WaifuMsgKind.assistant));
 
   const WaifuMessage.user(String text, {String? imagePath})
     : this(kind: WaifuMsgKind.user, text: text, imagePath: imagePath);
@@ -124,11 +108,9 @@ class WaifuMessage {
          imagePath: imagePath,
        );
 
-  const WaifuMessage.recap(String text)
-    : this(kind: WaifuMsgKind.recap, text: text);
+  const WaifuMessage.recap(String text) : this(kind: WaifuMsgKind.recap, text: text);
 
-  const WaifuMessage.stage(String line, {String? detail})
-    : this(kind: WaifuMsgKind.stage, text: line, detail: detail);
+  const WaifuMessage.stage(String line, {String? detail}) : this(kind: WaifuMsgKind.stage, text: line, detail: detail);
 
   const WaifuMessage.tool({
     required String name,
@@ -160,12 +142,10 @@ class WaifuMessage {
   final String? toolCallId;
   final Map<String, dynamic>? toolArgs;
 
-  /// The plain technical line under a [WaifuMsgKind.stage] row.
   final String? detail;
 
   bool get isUser => kind == WaifuMsgKind.user;
 
-  /// Prompt-only (session recap). Not painted as a bubble.
   bool get hidden => kind == WaifuMsgKind.recap;
 
   WaifuMessage copyWith({
@@ -193,7 +173,6 @@ class WaifuMessage {
     );
   }
 
-  /// Same shape chat bubbles parse: `<think>` + spoken line.
   ChatMessage toChatMessage(String coworkerName) {
     final think = reasoning.trim();
     final raw = think.isEmpty ? text : '<think>$think</think>\n$text';
@@ -201,9 +180,7 @@ class WaifuMessage {
       text: raw,
       sender: isUser ? 'You' : coworkerName,
       isUser: isUser,
-      metadata: imagePath == null
-          ? null
-          : {'is_user_image': true, 'image_path': imagePath},
+      metadata: imagePath == null ? null : {'is_user_image': true, 'image_path': imagePath},
     );
     msg.thinkingStartTime = thinkingStartMs;
     if (thinkingMs > 0) msg.thinkingDurationMs = thinkingMs;
@@ -211,20 +188,14 @@ class WaifuMessage {
   }
 }
 
-/// One follow-up waiting behind a live send. Photos ride with the text.
 class WaifuQueuedFollowUp {
-  const WaifuQueuedFollowUp({
-    required this.text,
-    this.imagePng,
-    this.imagePath,
-  });
+  const WaifuQueuedFollowUp({required this.text, this.imagePng, this.imagePath});
 
   final String text;
   final Uint8List? imagePng;
   final String? imagePath;
 }
 
-/// In-memory Waifu Coder session. Not a chat `sessions` row.
 class WaifuSession {
   WaifuSession({
     required this.folderRoot,
@@ -247,7 +218,6 @@ class WaifuSession {
 
   final String folderRoot;
 
-  /// Replaced when the library card is edited, so her voice follows it.
   CharacterCard coworker;
   WaifuMode mode;
   WaifuPathMode pathMode;
@@ -258,37 +228,26 @@ class WaifuSession {
   final WaifuTodos todos;
   WaifuWriteRecord? lastWrite;
 
-  /// Writes landed on the current send. Cleared at the start of [send].
   final List<WaifuWriteRecord> turnWrites = [];
 
-  /// Mutated paths that got a verify receipt this send.
   final List<String> turnVerifyPaths = [];
   bool running = false;
 
-  /// Follow-ups typed while a turn is running. Drained after that turn.
-  /// Holds the photo bytes too — text-only used to drop the screenshot.
   final queued = <WaifuQueuedFollowUp>[];
   bool mcpOptIn;
   bool preserveThinking;
 
-  /// OpenCode's own session, so a relaunch resumes the model's history
-  /// instead of starting a stranger behind the same transcript.
   String? openCodeSessionId;
 
-  /// Sit-down / live probe. False fail-closes the loop — no silent coding.
   bool toolsSupported;
   ChatThemeOverrides themeOverrides;
 
-  /// Chat Settings for this project. Only the context size reaches Waifu
-  /// Coder today (the meter's budget); the rest is kept for the dialog.
   ChatGenerationSettings genSettings = ChatGenerationSettings();
   int contextBudget = 8192;
   int tokensUsed = 0;
 
-  /// True when [tokensUsed] came from the last API `usage` block.
   bool tokensFromApi = false;
   int compactPasses = 0;
 
-  /// Every tool chip in the transcript, oldest first.
   List<WaifuToolChip> get toolChips => [for (final m in transcript) ...m.chips];
 }

@@ -47,52 +47,34 @@ class ChatThemeOverrides {
         borderColor != null;
   }
 
-  String resolvedFontFamily(ChatThemePreset preset) =>
-      fontFamily ?? preset.defaultFontFamily;
+  String resolvedFontFamily(ChatThemePreset preset) => fontFamily ?? preset.defaultFontFamily;
 
-  Color resolvedUserBubbleColor(ChatThemePreset preset) =>
-      userBubbleColor != null
-          ? _parseColor(userBubbleColor!, preset.defaultUserBubbleColor)
-          : preset.defaultUserBubbleColor;
+  Color resolvedUserBubbleColor(ChatThemePreset preset) => userBubbleColor != null
+      ? _parseColor(userBubbleColor!, preset.defaultUserBubbleColor)
+      : preset.defaultUserBubbleColor;
 
   Color resolvedUserTextColor(ChatThemePreset preset) =>
-      userTextColor != null
-          ? _parseColor(userTextColor!, preset.defaultUserTextColor)
-          : preset.defaultUserTextColor;
+      userTextColor != null ? _parseColor(userTextColor!, preset.defaultUserTextColor) : preset.defaultUserTextColor;
 
   Color resolvedAiBubbleColor(ChatThemePreset preset) =>
-      aiBubbleColor != null
-          ? _parseColor(aiBubbleColor!, preset.defaultAiBubbleColor)
-          : preset.defaultAiBubbleColor;
+      aiBubbleColor != null ? _parseColor(aiBubbleColor!, preset.defaultAiBubbleColor) : preset.defaultAiBubbleColor;
 
   Color resolvedAiTextColor(ChatThemePreset preset) =>
-      aiTextColor != null
-          ? _parseColor(aiTextColor!, preset.defaultAiTextColor)
-          : preset.defaultAiTextColor;
+      aiTextColor != null ? _parseColor(aiTextColor!, preset.defaultAiTextColor) : preset.defaultAiTextColor;
 
-  String resolvedBackgroundKey(ChatThemePreset preset) =>
-      backgroundKey ?? preset.defaultBackgroundKey;
+  String resolvedBackgroundKey(ChatThemePreset preset) => backgroundKey ?? preset.defaultBackgroundKey;
 
-  String resolvedBorderStyle(ChatThemePreset preset) =>
-      borderStyle ?? preset.defaultBorderStyle;
+  String resolvedBorderStyle(ChatThemePreset preset) => borderStyle ?? preset.defaultBorderStyle;
 
-  Color? resolvedBorderColor(ChatThemePreset preset) =>
-      borderColor != null
-          ? _parseColor(
-              borderColor!,
-              preset.defaultBorderColor ?? const Color(0x00000000),
-            )
-          : preset.defaultBorderColor;
+  Color? resolvedBorderColor(ChatThemePreset preset) => borderColor != null
+      ? _parseColor(borderColor!, preset.defaultBorderColor ?? const Color(0x00000000))
+      : preset.defaultBorderColor;
 
   Color resolvedDialogueColor(ChatThemePreset preset) =>
-      dialogueColor != null
-          ? _parseColor(dialogueColor!, preset.defaultDialogueColor)
-          : preset.defaultDialogueColor;
+      dialogueColor != null ? _parseColor(dialogueColor!, preset.defaultDialogueColor) : preset.defaultDialogueColor;
 
   Color resolvedActionColor(ChatThemePreset preset) =>
-      actionColor != null
-          ? _parseColor(actionColor!, preset.defaultActionColor)
-          : preset.defaultActionColor;
+      actionColor != null ? _parseColor(actionColor!, preset.defaultActionColor) : preset.defaultActionColor;
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
@@ -136,22 +118,14 @@ class ChatThemeOverrides {
       return ChatThemeOverrides();
     }
     try {
-      return ChatThemeOverrides.fromJson(
-        jsonDecode(jsonString) as Map<String, dynamic>,
-      );
+      return ChatThemeOverrides.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
     } catch (_) {
       return ChatThemeOverrides();
     }
   }
 
-  ChatThemeOverrides copy() =>
-      ChatThemeOverrides.fromJson(Map<String, dynamic>.from(toJson()));
+  ChatThemeOverrides copy() => ChatThemeOverrides.fromJson(Map<String, dynamic>.from(toJson()));
 
-  // A stored/foreign/corrupt override string can be a non-hex value (old
-  // export, hand-edited JSON, a future web payload). int.parse throws on those,
-  // and these resolvers run during message-bubble build — an unguarded parse
-  // would take down the whole chat paint. Fall back to the preset's channel
-  // color instead of crashing.
   static Color _parseColor(String hex, Color fallback) {
     try {
       final h = hex.replaceFirst('#', '');

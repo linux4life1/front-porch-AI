@@ -16,17 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The soft gate has no length (docs/design/afterglow-recovery-overhaul.md,
-// decision 4): its tenderness window is fixed at ~15 story minutes. But the
-// block's "always shown" slider parked at a neutral 90 MINUTES under
-// "None / multiorgasmic" — a number the mode never uses — and dragging it
-// called withMinutes(), which silently flips recoveryMode to a hard lock,
-// yanking the card out of multiorgasmic by accident. Maintainer ruling
-// 2026-10-18: the slider hides for that preset; a plain-English line takes
-// its place. Auto and the locked presets keep it — there a length genuinely
-// exists (the judge's) and the slider is the honest Custom shortcut.
-// Mirrored in web_ui (RealismFormSection.tsx RecoveryBlock).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,9 +31,7 @@ import '../../golden/support/fakes_storage.dart';
 void main() {
   testWidgets('None / multiorgasmic hides the minutes slider and the '
       'judge-length hint, and says why instead', (tester) async {
-    await tester.pumpWidget(
-      _wrap(const RecoveryProfile(recoveryMode: kRecoveryModeSoft)),
-    );
+    await tester.pumpWidget(_wrap(const RecoveryProfile(recoveryMode: kRecoveryModeSoft)));
 
     expect(
       find.byKey(const Key('recovery-minutes-slider')),
@@ -54,38 +41,21 @@ void main() {
           'is a lie the author can drag into a hard lock',
     );
     expect(find.text('Recovery minutes'), findsNothing);
-    expect(
-      find.textContaining("judge's length"),
-      findsNothing,
-      reason: 'the judge decides no length on the soft gate',
-    );
-    final hint = tester.widget<Text>(
-      find.byKey(const Key('recovery-clock-off-hint')),
-    );
+    expect(find.textContaining("judge's length"), findsNothing, reason: 'the judge decides no length on the soft gate');
+    final hint = tester.widget<Text>(find.byKey(const Key('recovery-clock-off-hint')));
     expect(hint.data, contains('no length to set'));
     expect(hint.data, contains('~15 min tenderness window is fixed'));
   });
 
-  testWidgets('hard presets keep the slider where it always was', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(
-        const RecoveryProfile(
-          recoveryMode: kRecoveryModeHard,
-          recoveryMinutes: 90,
-        ),
-      ),
-    );
+  testWidgets('hard presets keep the slider where it always was', (tester) async {
+    await tester.pumpWidget(_wrap(const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 90)));
 
     expect(find.byKey(const Key('recovery-minutes-slider')), findsOneWidget);
     expect(find.text('Recovery minutes'), findsOneWidget);
     expect(find.byKey(const Key('recovery-clock-off-hint')), findsOneWidget);
   });
 
-  testWidgets('auto keeps the slider and the judge-length hint', (
-    tester,
-  ) async {
+  testWidgets('auto keeps the slider and the judge-length hint', (tester) async {
     await tester.pumpWidget(_wrap(RecoveryProfile.auto));
 
     expect(find.byKey(const Key('recovery-minutes-slider')), findsOneWidget);
@@ -96,8 +66,6 @@ void main() {
     );
   });
 
-  // 2026-10-24: the per-card Afterglow switch is gone; the editor shows the
-  // Recovery block under Porch Life Afterglow, which counts only with 18+ on.
   testWidgets('the editor shows Recovery under Porch Life Afterglow, '
       'never a per-card switch', (tester) async {
     final storage = FakeStorageService();
@@ -188,9 +156,7 @@ void main() {
     }
 
     Finder afterglowSwitch() => find.descendant(
-      of: find
-          .ancestor(of: find.text('Afterglow'), matching: find.byType(Row))
-          .first,
+      of: find.ancestor(of: find.text('Afterglow'), matching: find.byType(Row)).first,
       matching: find.byType(Switch),
     );
 

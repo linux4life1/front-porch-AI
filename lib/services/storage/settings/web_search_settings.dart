@@ -25,8 +25,6 @@ import 'package:front_porch_ai/services/chat/chat.dart' show parseWikiBaseUrl;
 
 import 'settings_base.dart';
 
-/// Canonical wiki URL, or null if unsafe. MediaWiki hosts → origin.
-/// Tiddly / other hosts keep the path (`…/NeokosmosWiki/`).
 String? canonicalizeWikiUrl(String raw) {
   final u = parseWikiBaseUrl(raw);
   if (u == null) return null;
@@ -34,8 +32,6 @@ String? canonicalizeWikiUrl(String raw) {
   return '${u.origin}${u.path}';
 }
 
-/// Host label for a saved wiki row (`bleach.fandom.com`).
-/// Path-hosted notebooks include the folder (`quietoak.github.io/NeokosmosWiki`).
 String wikiHostLabel(String url) {
   final u = parseWikiBaseUrl(url);
   if (u == null) return url.trim();
@@ -45,16 +41,6 @@ String wikiHostLabel(String url) {
   return '${u.host}$path';
 }
 
-/// Global default + Tavily API key for model-initiated web search.
-///
-/// Default OFF. The global is read live at generation time, so flipping it
-/// applies to already-open chats. There is no per-chat or sidebar override.
-///
-/// The key lives in SharedPreferences — the same durable store as OpenRouter
-/// keys and MCP tokens. macOS keychain was the previous store; ad-hoc /
-/// Rawhide launches often come back empty (the reason MCP left the
-/// keychain). A leftover keychain value is copied into prefs on load.
-/// No key → Wikipedia.
 class WebSearchSettings with SettingsBase {
   WebSearchSettings({
     FlutterSecureStorage secureStorage = const FlutterSecureStorage(
@@ -76,25 +62,16 @@ class WebSearchSettings with SettingsBase {
 
   bool get webSearchDefault => _webSearchDefault;
 
-  /// World from Wiki's own context window in tokens; 0 = the chat's
-  /// context. The wizard sizes every request from it (the Book step pick
-  /// on the desktop and the phone).
   int get worldWikiContextSize => _worldWikiContextSize;
 
-  /// World from Wiki's depth pick: 0 quick, 1 full (default), 2 deep.
   int get worldWikiDepth => _worldWikiDepth;
   String get searchApiKey => _searchApiKey;
   bool get hasApiKey => _searchApiKey.trim().isNotEmpty;
 
-  /// Porch Life default wiki URL. Empty = wiki_search off for chats that
-  /// have not pasted their own.
   String get wikiBaseUrl => _wikiBaseUrl;
 
-  /// Unlimited library of saved wiki origins. No cap.
   List<String> get savedWikiUrls => List.unmodifiable(_savedWikiUrls);
 
-  /// This chat's wiki URL: session override if one was saved (including
-  /// explicit empty = off), otherwise the Porch Life default.
   String wikiUrlForChat(String? sessionId) {
     if (sessionId != null && _wikiBySession.containsKey(sessionId)) {
       return _wikiBySession[sessionId]!;
@@ -102,20 +79,14 @@ class WebSearchSettings with SettingsBase {
     return _wikiBaseUrl;
   }
 
-  bool hasSessionWikiOverride(String sessionId) =>
-      _wikiBySession.containsKey(sessionId);
+  bool hasSessionWikiOverride(String sessionId) => _wikiBySession.containsKey(sessionId);
 
-  /// Character default for a **new** 1:1. Null = none stored.
   String? wikiUrlForCharacter(String characterId) {
     if (characterId.isEmpty) return null;
     return _wikiByCharacter[characterId];
   }
 
-  /// Session seed for a brand-new 1:1. Groups return null (don't guess).
-  String? wikiUrlToSeedForNewChat({
-    required bool isGroup,
-    String? characterId,
-  }) {
+  String? wikiUrlToSeedForNewChat({required bool isGroup, String? characterId}) {
     if (isGroup) return null;
     if (characterId == null || characterId.isEmpty) return null;
     final url = _wikiByCharacter[characterId];
@@ -123,7 +94,6 @@ class WebSearchSettings with SettingsBase {
     return url;
   }
 
-  /// Saved library plus [current] if this chat has a URL not in the list.
   List<String> pickerWikiUrls({String? current}) {
     final out = List<String>.from(_savedWikiUrls);
     final cur = canonicalizeWikiUrl(current ?? '') ?? current?.trim() ?? '';
@@ -149,7 +119,6 @@ class WebSearchSettings with SettingsBase {
     _worldWikiDepth = prefs?.getInt(k('world_wiki_depth')) ?? 1;
     await _migrateDefaultIntoSaved();
     final key = k(_apiKeyName);
-    // Null prefs = in-memory sandbox. Never read the live macOS keychain.
     if (prefs == null) {
       _searchApiKey = '';
       return;
@@ -240,7 +209,6 @@ class WebSearchSettings with SettingsBase {
     notify();
   }
 
-  /// Add one wiki to the unlimited library. Rejects unsafe URLs.
   Future<bool> addSavedWikiUrl(String raw) async {
     final canonical = canonicalizeWikiUrl(raw);
     if (canonical == null) return false;
@@ -270,9 +238,7 @@ class WebSearchSettings with SettingsBase {
 
   Future<void> setWikiUrlForCharacter(String characterId, String value) async {
     if (characterId.isEmpty) return;
-    final canonical = value.trim().isEmpty
-        ? ''
-        : (canonicalizeWikiUrl(value) ?? '');
+    final canonical = value.trim().isEmpty ? '' : (canonicalizeWikiUrl(value) ?? '');
     if (canonical.isEmpty) {
       _wikiByCharacter.remove(characterId);
     } else {

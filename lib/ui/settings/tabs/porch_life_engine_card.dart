@@ -24,8 +24,6 @@ import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// "The Engine" group — Realism Engine permission + Start-with-Realism default
-/// + nested Needs simulation toggle.
 class PorchLifeEngineCard extends StatelessWidget {
   const PorchLifeEngineCard({
     super.key,
@@ -107,9 +105,7 @@ class PorchLifeEngineCard extends StatelessWidget {
               value: needsOn,
               highlighted: highlightedId == 'needs',
               expandDetailsSignal: expandDetailsSignal,
-              onDependencyTap: onJumpTo == null
-                  ? null
-                  : () => onJumpTo!('realism'),
+              onDependencyTap: onJumpTo == null ? null : () => onJumpTo!('realism'),
               onChanged: (v) async {
                 final was = storage.realismSettings.needsSimDefault;
                 await storage.realismSettings.setNeedsSimDefault(v);
@@ -119,10 +115,7 @@ class PorchLifeEngineCard extends StatelessWidget {
               showChildWhenOff: true,
               child: storage.realismSettings.passageOfTimeDefault
                   ? null
-                  : const NeedsClockOffNote(
-                      clockOn: false,
-                      padding: EdgeInsets.zero,
-                    ),
+                  : const NeedsClockOffNote(clockOn: false, padding: EdgeInsets.zero),
             ),
           ],
         ),
@@ -131,8 +124,6 @@ class PorchLifeEngineCard extends StatelessWidget {
   }
 }
 
-/// "Start every new chat with Realism", nested under the permission:
-/// `realismDefault`, the OR every new 1:1 chat's switch is seeded with.
 class _StartWithRealismRow extends StatelessWidget {
   const _StartWithRealismRow({required this.storage});
 
@@ -155,28 +146,20 @@ class _StartWithRealismRow extends StatelessWidget {
               children: [
                 Text(
                   'Start every new chat with Realism',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   "Even when the character's card doesn't turn it on, such as "
                   'an imported card. Chats you already have keep their own '
                   'switch.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary(context),
-                  ),
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 12),
-          Switch(
-            value: storage.realismSettings.realismDefault,
-            onChanged: storage.realismSettings.setRealismDefault,
-          ),
+          Switch(value: storage.realismSettings.realismDefault, onChanged: storage.realismSettings.setRealismDefault),
         ],
       ),
     );

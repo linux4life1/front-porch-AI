@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A story stage started from the phone reports its progress from the
-// pipeline it runs on, even after the app has switched backends and the
-// server's story routes have moved to a new pipeline.
-
 import 'dart:async';
 import 'dart:io';
 
@@ -20,7 +16,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/story_facade.dart';
 import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 
-/// The hub, keeping what it would send.
 class _Hub extends StreamHub {
   _Hub() : super(const Stream.empty(), () => false);
 
@@ -30,8 +25,6 @@ class _Hub extends StreamHub {
   void broadcast(Map<String, dynamic> event) => events.add(event);
 }
 
-/// A model that writes a few tokens, then waits for [gate] before
-/// writing more: the stage stays running until the test lets it go on.
 class _Held extends LLMService {
   final started = Completer<void>();
   final gate = Completer<void>();
@@ -64,7 +57,6 @@ class _Held extends LLMService {
   void notifyListeners() {}
 }
 
-/// The pipeline the app made after the switch: nothing running on it.
 class _Idle extends ChangeNotifier implements StoryPipelineService {
   @override
   bool get isRunning => false;
@@ -86,13 +78,12 @@ class _Idle extends ChangeNotifier implements StoryPipelineService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 
   test('progress keeps coming from the pipeline the stage runs on', () async {
     SharedPreferences.setMockInitialValues({});
@@ -102,12 +93,7 @@ void main() {
     await storage.initialized;
     final repo = StoryRepository(db);
     final held = _Held();
-    final running = StoryPipelineService(
-      repo,
-      held,
-      MemoryService(EmbeddingService(storage), storage, db),
-      db,
-    );
+    final running = StoryPipelineService(repo, held, MemoryService(EmbeddingService(storage), storage, db), db);
     final hub = _Hub();
     final facade = StoryFacade(repo, running, hub);
     final id = (await facade.create('Porch Saga'))['id'] as String;
@@ -135,12 +121,7 @@ void main() {
     await storage.initialized;
     final repo = StoryRepository(db);
     final held = _Held();
-    final running = StoryPipelineService(
-      repo,
-      held,
-      MemoryService(EmbeddingService(storage), storage, db),
-      db,
-    );
+    final running = StoryPipelineService(repo, held, MemoryService(EmbeddingService(storage), storage, db), db);
     final facade = StoryFacade(repo, running, _Hub());
     final id = (await facade.create('Porch Saga'))['id'] as String;
     final project = (await facade.get(id))!;

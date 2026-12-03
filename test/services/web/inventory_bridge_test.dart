@@ -16,32 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// `FrontPorchExtensions.inventory` across the web bridge.
-//
-// THE BUG. `inventory` was missing from `frontPorchFromFields`' constructor
-// call entirely, so it silently took its `const {}` default on every save that
-// went through the web facade. The update path passes the existing extensions
-// as `base:` precisely so a partial edit cannot wipe unrelated state — every
-// other field honours that; this one ignored it.
-//
-// The visible result: open a character on your phone, change the description,
-// save, and whatever starting Pockets & Wardrobe its author had written was
-// gone. Nothing on screen mentioned inventory, so there was no reason to
-// suspect the edit had touched it, and no way to get it back short of
-// re-downloading the card.
-//
-// This is the same class of bug the ambitions list had (see
-// test/models/preferences_round_trip_test.dart, "an older web client that omits
-// the keys keeps the base values"), which is why the cases below mirror it.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
 void main() {
-  /// A card whose author set up starting pockets, plus one unrelated field so
-  /// the tests can tell "nothing was carried" from "only inventory was lost".
   FrontPorchExtensions seeded() => FrontPorchExtensions(
     ambitions: ['open her own bakery'],
     inventory: {
@@ -54,24 +34,21 @@ void main() {
 
   group('a web save must not empty her pockets', () {
     test('a payload that never mentions inventory keeps the base', () {
-      // The exact shape of the bug: the React editor has no inventory control,
-      // so this — a save with the key entirely absent — is EVERY web edit
-      // today, not an edge case.
-      final back = frontPorchFromFields(const {
-        'description': 'edited from a phone',
-      }, base: seeded());
+      final back = frontPorchFromFields(const {'description': 'edited from a phone'}, base: seeded());
 
       expect(
         back.inventory,
         isNotEmpty,
-        reason: 'the base had starting pockets and the payload said nothing '
+        reason:
+            'the base had starting pockets and the payload said nothing '
             'about them, so there was nothing to clear them with',
       );
       expect((back.inventory['carrying'] as List), contains('shop keys'));
       expect(
         back.ambitions,
         ['open her own bakery'],
-        reason: 'the neighbouring list must survive too — if this also broke, '
+        reason:
+            'the neighbouring list must survive too — if this also broke, '
             'the failure is the base itself, not inventory',
       );
     });
@@ -99,7 +76,8 @@ void main() {
       expect(
         worn['state'],
         'well-worn',
-        reason: 'the condition is half of what Pockets tracks — an apron that '
+        reason:
+            'the condition is half of what Pockets tracks — an apron that '
             'comes back from a save freshly laundered is a silent rewrite of '
             "the author's card",
       );
@@ -107,8 +85,6 @@ void main() {
     });
 
     test('toJson actually emits the key', () {
-      // Without this the round-trip above could pass purely on the base
-      // fallback, proving nothing about the outbound half.
       expect(frontPorchToJson(seeded()).containsKey('inventory'), isTrue);
     });
 
@@ -123,7 +99,8 @@ void main() {
       expect(
         back.inventory.containsKey('worn'),
         isFalse,
-        reason: 'a sent record replaces wholesale rather than merging — the '
+        reason:
+            'a sent record replaces wholesale rather than merging — the '
             'same as every other field on this bridge, and what an authoring '
             'UI that can REMOVE an item requires',
       );
@@ -137,27 +114,18 @@ void main() {
         expect(
           back.inventory,
           isNotEmpty,
-          reason: 'junk: $junk — a hand-edited or older client must not be '
+          reason:
+              'junk: $junk — a hand-edited or older client must not be '
               "able to clear an author's work by sending nonsense",
         );
       }
     });
 
     test('an explicit empty map does clear it', () {
-      // Distinct from junk on purpose: {} is a well-formed record that says
-      // "she starts with nothing", and an authoring UI needs to be able to say
-      // that. Only unparseable values fall back.
-      expect(
-        frontPorchFromFields(const {'inventory': {}}, base: seeded()).inventory,
-        isEmpty,
-      );
+      expect(frontPorchFromFields(const {'inventory': {}}, base: seeded()).inventory, isEmpty);
     });
 
     test('entries of the wrong shape survive as-is for Pockets to sort out', () {
-      // The cast is deliberately shallow, matching CharacterCard.fromJson.
-      // Pockets.fromJson is the one consumer and already tolerates both entry
-      // shapes; a second, stricter validator here would mean two readers of one
-      // field disagreeing about what is valid.
       final back = frontPorchFromFields(const {
         'inventory': {
           'carrying': [

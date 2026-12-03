@@ -50,11 +50,8 @@ void main() {
   }) async {
     await tester.pumpWidget(
       MaterialApp(
-        // Above the Navigator: the dialog route reads this MediaQuery too.
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(size: const Size(400, 800), disableAnimations: still),
+          data: MediaQuery.of(context).copyWith(size: const Size(400, 800), disableAnimations: still),
           child: child!,
         ),
         home: Scaffold(
@@ -63,11 +60,7 @@ void main() {
               child: TextButton(
                 onPressed: () => showDialog<void>(
                   context: context,
-                  builder: (_) => MilestoneOverlay(
-                    view: view,
-                    replaying: replaying,
-                    onAnswer: onAnswer,
-                  ),
+                  builder: (_) => MilestoneOverlay(view: view, replaying: replaying, onAnswer: onAnswer),
                 ),
                 child: const Text('open'),
               ),
@@ -80,14 +73,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows the approved words: title, kind, ring, receipt', (
-    tester,
-  ) async {
-    await pumpOverlay(
-      tester,
-      _view(),
-      onAnswer: (_) async => MilestoneOutcome.done,
-    );
+  testWidgets('shows the approved words: title, kind, ring, receipt', (tester) async {
+    await pumpOverlay(tester, _view(), onAnswer: (_) async => MilestoneOutcome.done);
     expect(find.textContaining('Milestone'), findsWidgets);
     expect(find.text('New boon'), findsOneWidget);
     expect(find.text('BOON'), findsOneWidget);
@@ -98,9 +85,7 @@ void main() {
     expect(find.textContaining('Mira Vale'), findsNothing, reason: '1:1');
   });
 
-  testWidgets('a group card names the member; Master asks and stamps', (
-    tester,
-  ) async {
+  testWidgets('a group card names the member; Master asks and stamps', (tester) async {
     await pumpOverlay(
       tester,
       _view(
@@ -118,12 +103,7 @@ void main() {
   });
 
   testWidgets('a replay asks nothing: one Close button', (tester) async {
-    await pumpOverlay(
-      tester,
-      _view(),
-      replaying: true,
-      onAnswer: (_) async => MilestoneOutcome.done,
-    );
+    await pumpOverlay(tester, _view(), replaying: true, onAnswer: (_) async => MilestoneOutcome.done);
     expect(find.text('Close'), findsOneWidget);
     expect(find.text('Accept'), findsNothing);
     await tester.tap(find.text('Close'));
@@ -131,13 +111,7 @@ void main() {
     expect(find.byType(MilestoneOverlay), findsNothing);
   });
 
-  // The repo's create/save rule: a double tap with no frame between writes
-  // once. The write itself is guarded where it lands
-  // (GrowthMilestones.decide's in-flight set, proven red in
-  // growth_milestones_test); this pins the card's side of the contract.
-  testWidgets('a double tap on Accept answers once and closes the card', (
-    tester,
-  ) async {
+  testWidgets('a double tap on Accept answers once and closes the card', (tester) async {
     var answers = 0;
     await pumpOverlay(
       tester,
@@ -154,9 +128,7 @@ void main() {
     expect(find.byType(MilestoneOverlay), findsNothing);
   });
 
-  testWidgets('a full bogey cap keeps the card up and says why', (
-    tester,
-  ) async {
+  testWidgets('a full bogey cap keeps the card up and says why', (tester) async {
     await pumpOverlay(
       tester,
       _view(kind: 'new_bogey', pill: 'BOGEY', title: 'New bogey'),
@@ -178,34 +150,23 @@ void main() {
     expect(find.text('MASTER'), findsOneWidget, reason: 'badge static');
   });
 
-  testWidgets('the kind pill stays readable on a light card (4.5:1)', (
-    tester,
-  ) async {
+  testWidgets('the kind pill stays readable on a light card (4.5:1)', (tester) async {
     for (final view in [
       _view(),
       _view(kind: 'new_bogey', pill: 'BOGEY', title: 'New bogey'),
       _view(kind: 'overcome', pill: 'BOGEY', title: 'Overcome'),
     ]) {
-      await pumpOverlay(
-        tester,
-        view,
-        onAnswer: (_) async => MilestoneOutcome.done,
-      );
+      await pumpOverlay(tester, view, onAnswer: (_) async => MilestoneOutcome.done);
       final pill = find.text(view.pill);
       final context = tester.element(pill);
       expect(Theme.of(context).brightness, Brightness.light);
       final ink = tester.widget<Text>(pill).style!.color!;
-      // The pill's fill (accent 22%) over the ring box (accent 10% over the
-      // card): the darkest the accent can make what sits behind the word.
       final accent = switch (view.kind) {
         'overcome' => MilestonePalette.overcome,
         'new_bogey' => MilestonePalette.violet,
         _ => MilestonePalette.gold,
       };
-      final box = Color.alphaBlend(
-        accent.withValues(alpha: 0.10),
-        AppColors.cardOf(context),
-      );
+      final box = Color.alphaBlend(accent.withValues(alpha: 0.10), AppColors.cardOf(context));
       final fill = Color.alphaBlend(accent.withValues(alpha: 0.22), box);
       final a = ink.computeLuminance(), b = fill.computeLuminance();
       final ratio = (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);

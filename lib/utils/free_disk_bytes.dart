@@ -6,13 +6,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
-/// Asks how many bytes are free on the volume holding a path; null when the
-/// platform will not say.
 typedef FreeDiskBytes = Future<int?> Function(String path);
 
-/// Free bytes on the volume that holds [path], or null when this platform
-/// will not say. The nearest folder that exists is asked, so a models
-/// subfolder that is not created yet still gets an answer.
 Future<int?> freeDiskBytes(String path) async {
   var probe = p.normalize(path);
   while (!await Directory(probe).exists()) {

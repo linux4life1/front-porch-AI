@@ -51,10 +51,7 @@ void main() {
     });
 
     test('world with climate explicitly off does not need a biome', () {
-      final r = StoopCardCompleteness.assess({
-        'name': 'Library',
-        'climate_enabled': false,
-      }, 'WORLD');
+      final r = StoopCardCompleteness.assess({'name': 'Library', 'climate_enabled': false}, 'WORLD');
       expect(r.incomplete, isFalse);
       expect(r.missingCritical, isNot(contains('Biome / climate')));
     });
@@ -81,10 +78,7 @@ void main() {
     });
 
     test('legacy world with an empty biome remains climate-on', () {
-      final r = StoopCardCompleteness.assess({
-        'name': 'Broken legacy climate',
-        'biome': <String, dynamic>{},
-      }, 'WORLD');
+      final r = StoopCardCompleteness.assess({'name': 'Broken legacy climate', 'biome': <String, dynamic>{}}, 'WORLD');
       expect(r.incomplete, isTrue);
       expect(r.missingCritical, contains('Biome / climate'));
     });

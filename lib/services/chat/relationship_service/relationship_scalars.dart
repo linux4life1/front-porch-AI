@@ -20,37 +20,24 @@ import 'package:flutter/foundation.dart';
 
 import '../relationship_tiers.dart';
 
-/// The owned relationship simulation registers (moved verbatim from
-/// ChatService, then from `RelationshipService`'s body). Plain mutable state
-/// plus the pure reset / seed / load / small-setter mutations that touch
-/// nothing but these registers. `RelationshipService` owns one instance and
-/// shares it with its collaborators.
 class RelationshipScalars {
   int affectionScore = 0;
   int relationshipTier = 0;
 
-  // Long-Term Bond
   int longTermScore = 0;
   int longTermTier = 0;
   int turnsSinceLongTermCheck = 0;
   int shortTermDeltasSummary = 0;
-  int turnsSinceDecayCheck =
-      0; // counter for short-term relationship decay (every 10 turns)
+  int turnsSinceDecayCheck = 0; // counter for short-term relationship decay (every 10 turns)
 
-  // v3 Behavioral
   int trustLevel = 0; // -100 to 100
   String activeFixation = '';
   int fixationLifespan = 0; // turns until fixation naturally clears
   String spatialStance = '';
 
-  /// null = unknown (fail closed — glance uses keywords / inScene).
   bool? withUser;
 
-  // Armed on each severe trust drop (≥ -20 delta). Consumed on the very next user
-  // message, then resets so future drops each get one shot.
   bool pendingTrustRepair = false;
-
-  // ── Reset / seed / load helpers (support "keep reset blocks in sync" in parent) ──
 
   void reset() {
     affectionScore = 0;
@@ -68,16 +55,7 @@ class RelationshipScalars {
     pendingTrustRepair = false;
   }
 
-  /// Card V2/Ext seed path: plain clamp (current ±300 scale authored by V2.5 cards
-  /// and the creator UI). No legacy *2 migration. Tiers computed after. Used by the
-  /// two fresh ext-seed sites in ChatService (setActiveCharacter 0-session path and
-  /// startNewChat 1:1 ext branch). Group paths untouched (never used the doubling).
-  /// See god comments for "card-seed bypass" + cross-refs.
-  void seedFromCard({
-    required int shortTermBond,
-    required int longTermBond,
-    required int trustLevel,
-  }) {
+  void seedFromCard({required int shortTermBond, required int longTermBond, required int trustLevel}) {
     affectionScore = shortTermBond.clamp(-300, 300);
     longTermScore = longTermBond.clamp(-300, 300);
     this.trustLevel = trustLevel.clamp(-100, 100);
@@ -85,7 +63,6 @@ class RelationshipScalars {
     longTermTier = RelationshipTiers.bondTierFor(longTermScore);
   }
 
-  /// Canonical scalar-restore entry (realism_state load, chip revert, tests).
   void load({
     required int affectionScore,
     required int longTermScore,
@@ -115,9 +92,6 @@ class RelationshipScalars {
     longTermTier = RelationshipTiers.bondTierFor(this.longTermScore);
   }
 
-  // ── Fixation / spatial / with-user registers (verbatim) ───────────────────
-
-  /// Tick fixation lifespan (called every narrative eval turn).
   void decayFixationOneTurn() {
     if (fixationLifespan > 0) {
       fixationLifespan--;
@@ -127,8 +101,6 @@ class RelationshipScalars {
     }
   }
 
-  /// Apply fixation topic result from narrative / one-shot eval.
-  /// Debugs are conditioned on isOneShot to match original log tags.
   void updateFixationFromEvalResult(String rawTopic, {bool isOneShot = false}) {
     decayFixationOneTurn();
 
@@ -148,8 +120,6 @@ class RelationshipScalars {
     }
   }
 
-  /// Post-load/LLM sanitize for overly long fixation topics (keeps UI/prompts sane).
-  /// Called from parent after message load.
   void sanitizeFixationIfTooLong() {
     if (activeFixation.length > 200) {
       activeFixation = activeFixation.substring(0, 200).trimRight() + '…';
@@ -161,13 +131,10 @@ class RelationshipScalars {
     spatialStance = (v.toLowerCase() == 'none' || v.isEmpty) ? '' : v;
   }
 
-  /// Only a real verdict writes. null from a failed eval is ignored.
   void applyWithUserVerdict(bool? v) {
     if (v != null) withUser = v;
   }
 
-  // Minimal surface for regen revert of trust (avoids re-arming the repair window
-  // that applyTrustDelta does for forward deltas).
   void setTrustLevelForRevert(int v) {
     trustLevel = v.clamp(-100, 100);
   }

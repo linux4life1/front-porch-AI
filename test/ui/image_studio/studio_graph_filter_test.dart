@@ -17,10 +17,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        return Directory.systemTemp.createTempSync('fpai_graph_').path;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    return Directory.systemTemp.createTempSync('fpai_graph_').path;
+  });
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -52,10 +53,7 @@ void main() {
           ChangeNotifierProvider<ImageGenService>.value(value: gen),
         ],
         child: const MaterialApp(
-          home: ImageStudio(
-            mode: ImageGenMode.customPrompt,
-            characterName: 'Ada',
-          ),
+          home: ImageStudio(mode: ImageGenMode.customPrompt, characterName: 'Ada'),
         ),
       ),
     );
@@ -63,9 +61,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  testWidgets('Change graph hides premades that cannot load the model', (
-    tester,
-  ) async {
+  testWidgets('Change graph hides premades that cannot load the model', (tester) async {
     await pumpDesk(tester);
     await tester.ensureVisible(find.text('Change graph'));
     await tester.tap(find.text('Change graph'));

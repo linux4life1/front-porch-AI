@@ -22,11 +22,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Where an imported lorebook can land.
 enum LoreImportDestination { world, characters, group, chat }
 
-/// Destination step: four warm option cards with per-option configuration.
-/// The page owns the state; this widget renders and reports changes.
 class ImportDestinationStep extends StatelessWidget {
   final LoreImportDestination selected;
   final ValueChanged<LoreImportDestination> onSelect;
@@ -63,19 +60,12 @@ class ImportDestinationStep extends StatelessWidget {
         children: [
           Text(
             'Where should this lorebook live?',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
           ),
           const SizedBox(height: 4),
           Text(
             'A book has one home — attaching never copies.',
-            style: TextStyle(
-              fontSize: 12.5,
-              color: AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontSize: 12.5, color: AppColors.textTertiary(context)),
           ),
           const SizedBox(height: 14),
           _option(
@@ -89,15 +79,9 @@ class ImportDestinationStep extends StatelessWidget {
             config: Column(
               children: [
                 const SizedBox(height: 10),
-                AppTextField(
-                  controller: worldNameCtrl,
-                  decoration: _dec(context, 'World name'),
-                ),
+                AppTextField(controller: worldNameCtrl, decoration: _dec(context, 'World name')),
                 const SizedBox(height: 8),
-                AppTextField(
-                  controller: worldDescCtrl,
-                  decoration: _dec(context, 'Description (optional)'),
-                ),
+                AppTextField(controller: worldDescCtrl, decoration: _dec(context, 'Description (optional)')),
               ],
             ),
           ),
@@ -106,17 +90,15 @@ class ImportDestinationStep extends StatelessWidget {
             dest: LoreImportDestination.characters,
             icon: Icons.person,
             title: 'Into character(s)',
-            body: 'Becomes part of their card and travels with them when '
+            body:
+                'Becomes part of their card and travels with them when '
                 'exported.',
             config: allCharacters.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       'No characters in your library yet.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textTertiary(context),
-                      ),
+                      style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
                     ),
                   )
                 : Padding(
@@ -131,10 +113,8 @@ class ImportDestinationStep extends StatelessWidget {
                               label: Text(c.name),
                               selected: selectedCharacterIds.contains(c.dbId),
                               onSelected: (v) => onToggleCharacter(c.dbId!, v),
-                              selectedColor: AppColors.porchAmberOf(context)
-                                  .withValues(alpha: 0.25),
-                              checkmarkColor:
-                                  AppColors.porchAmberOf(context),
+                              selectedColor: AppColors.porchAmberOf(context).withValues(alpha: 0.25),
+                              checkmarkColor: AppColors.porchAmberOf(context),
                             ),
                       ],
                     ),
@@ -154,7 +134,8 @@ class ImportDestinationStep extends StatelessWidget {
               dest: LoreImportDestination.chat,
               icon: Icons.chat_bubble_outline,
               title: 'This chat only',
-              body: 'Try a book in one conversation without touching the '
+              body:
+                  'Try a book in one conversation without touching the '
                   'character or your library.',
             ),
         ],
@@ -163,19 +144,14 @@ class ImportDestinationStep extends StatelessWidget {
   }
 
   InputDecoration _dec(BuildContext context, String hint) => InputDecoration(
-        isDense: true,
-        filled: true,
-        fillColor: AppColors.surfaceContainerOf(context),
-        hintText: hint,
-        hintStyle:
-            TextStyle(fontSize: 12.5, color: AppColors.textTertiary(context)),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      );
+    isDense: true,
+    filled: true,
+    fillColor: AppColors.surfaceContainerOf(context),
+    hintText: hint,
+    hintStyle: TextStyle(fontSize: 12.5, color: AppColors.textTertiary(context)),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+  );
 
   Widget _option(
     BuildContext context, {
@@ -199,9 +175,7 @@ class ImportDestinationStep extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  isSel
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
+                  isSel ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                   size: 18,
                   color: isSel ? amber : AppColors.iconSecondary(context),
                 ),
@@ -211,11 +185,7 @@ class ImportDestinationStep extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary(context)),
                   ),
                 ),
               ],
@@ -223,20 +193,9 @@ class ImportDestinationStep extends StatelessWidget {
             const SizedBox(height: 6),
             Padding(
               padding: const EdgeInsets.only(left: 28),
-              child: Text(
-                body,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textSecondary(context),
-                  height: 1.4,
-                ),
-              ),
+              child: Text(body, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context), height: 1.4)),
             ),
-            if (isSel && config != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 28),
-                child: config,
-              ),
+            if (isSel && config != null) Padding(padding: const EdgeInsets.only(left: 28), child: config),
           ],
         ),
       ),

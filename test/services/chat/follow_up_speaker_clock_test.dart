@@ -52,13 +52,12 @@ class _ClockLlm extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_brigade_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_brigade_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late StorageService storage;
@@ -75,28 +74,15 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ClockLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'grp-brigade', name: 'The Porch'),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-brigade', name: 'The Porch'));
     for (final (id, name) in [('mem-ana', 'Ana'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: id,
-          groupId: 'grp-brigade',
-          name: name,
-          firstMessage: const Value('Evening.'),
-        ),
+        GroupMembersCompanion.insert(id: id, groupId: 'grp-brigade', name: name, firstMessage: const Value('Evening.')),
       );
     }
     await chat.setActiveGroup(
@@ -108,11 +94,7 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> settle() async {
-    for (
-      var i = 0;
-      i < 600 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 600 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
   }

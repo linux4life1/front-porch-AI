@@ -16,20 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The Stoop card panel's Pockets & Wardrobe section.
-//
-// The reason this section needs its own reader — and its own tests — is a shape
-// break its two neighbours do not have. Ambitions and Likes & Dislikes are flat
-// lists of strings, so `stoopPhrases` reads them. `inventory` is a MAP of two
-// lists whose entries may each be a bare string OR a `{name, state}` object.
-// Handing that to `stoopPhrases` returns empty for every card ever uploaded,
-// and does it SILENTLY: a section that renders nothing is exactly what a card
-// with no wardrobe looks like, so the feature would have appeared to work while
-// showing nothing, forever.
-//
-// Like its neighbours, this parses a stranger's upload, so the hostile-input
-// cases are the point rather than padding.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,17 +24,11 @@ import 'package:front_porch_ai/ui/pages/repository/repository.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Widget host(Widget child) =>
-      MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child)));
+  Widget host(Widget child) => MaterialApp(
+    home: Scaffold(body: SingleChildScrollView(child: child)),
+  );
 
-  /// Pumps the section and OPENS it. StoopCollapsible starts closed, so the
-  /// rows do not exist in the tree until the header is tapped — a test that
-  /// skipped this would pass on an empty section and prove nothing.
-  Future<void> pump(
-    WidgetTester t,
-    Map<String, dynamic> re, {
-    bool expand = true,
-  }) async {
+  Future<void> pump(WidgetTester t, Map<String, dynamic> re, {bool expand = true}) async {
     await t.pumpWidget(host(Builder(builder: (c) => stoopWardrobeSection(c, re))));
     if (expand && t.any(find.byType(StoopCollapsible))) {
       await t.tap(find.byType(StoopCollapsible));
@@ -73,9 +53,6 @@ void main() {
     });
 
     testWidgets('condition is shown, not silently dropped', (t) async {
-      // The whole reason a bare stoopPhrases reader would have been wrong: an
-      // item's condition lives in an object, and a reader that only understands
-      // strings shows "sundress" for something the card says is rain-soaked.
       await pump(t, const {
         'inventory': {
           'worn': [
@@ -147,10 +124,6 @@ void main() {
     });
 
     testWidgets('a huge list cannot freeze the panel', (t) async {
-      // The same concern _maxStoopPhrases exists for on the neighbouring
-      // sections. Here the bound comes from Pockets.fromJson's take(8) on the
-      // RAW list, which is also the number the app would actually honour — so
-      // the Stoop never advertises more than a download would give you.
       await pump(t, {
         'inventory': {
           'worn': [for (var i = 0; i < 5000; i++) 'thing $i'],
@@ -162,27 +135,21 @@ void main() {
   });
 
   group('long phrases render as text, not as Dart source', () {
-    // A pre-existing bug in stoopPhrases, fixed while adding this section: the
-    // truncation branch was written '\${s.substring(...)}…' inside a NON-raw
-    // string, so the $ was escaped and no interpolation happened. Any phrase
-    // over 160 characters rendered on the Stoop panel as the literal text
-    // '${s.substring(0, _maxStoopPhraseChars).trimRight()}…'. It survived
-    // because every card anyone looked at was under the limit.
     testWidgets('a 200-character ambition truncates to its own text', (t) async {
       final long = 'a' * 200;
       await t.pumpWidget(
-        host(Builder(builder: (c) => stoopAmbitionsSection(c, {
-          'ambitions': [long],
-        }))),
+        host(
+          Builder(
+            builder: (c) => stoopAmbitionsSection(c, {
+              'ambitions': [long],
+            }),
+          ),
+        ),
       );
       await t.tap(find.byType(StoopCollapsible));
       await t.pumpAndSettle();
 
-      expect(
-        find.textContaining(r'$'),
-        findsNothing,
-        reason: 'a dollar sign on screen means the escape came back',
-      );
+      expect(find.textContaining(r'$'), findsNothing, reason: 'a dollar sign on screen means the escape came back');
       expect(find.textContaining('substring'), findsNothing);
       expect(find.textContaining('aaaa'), findsOneWidget);
     });

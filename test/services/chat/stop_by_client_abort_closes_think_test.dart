@@ -24,8 +24,6 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 import '../../helpers/chat_db_teardown.dart';
 
-/// Streams [pieces] slowly; once [abort] is set the next read throws the
-/// error the http package raises when the client is closed mid-stream.
 class _AbortingFeed extends LLMService {
   List<String> pieces = ['She waves.'];
   bool abort = false;
@@ -39,9 +37,7 @@ class _AbortingFeed extends LLMService {
     for (final p in List.of(pieces)) {
       await Future<void>.delayed(const Duration(milliseconds: 30));
       if (abort) {
-        throw http.ClientException(
-          'Connection closed before full header was received',
-        );
+        throw http.ClientException('Connection closed before full header was received');
       }
       yield p;
     }
@@ -57,13 +53,12 @@ class _AbortingFeed extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_abortthink_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_abortthink_').path;
+    }
+    return null;
+  });
 
   late _AbortingFeed llm;
   late AppDatabase db;
@@ -71,22 +66,13 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     llm = _AbortingFeed();
     db = AppDatabase.forTesting();
     final storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.backendSettings.setReasoningEnabled(true);
     await chat.setActiveCharacter(
@@ -112,8 +98,7 @@ void main() {
     expect(done(), isTrue, reason: 'timed out waiting for $what');
   }
 
-  Future<void> settled() =>
-      until(() => !chat.isGenerating && !chat.isSettlingTurn, 'turn to end');
+  Future<void> settled() => until(() => !chat.isGenerating && !chat.isSettlingTurn, 'turn to end');
 
   Future<void> stopByAbort() async {
     llm.abort = true;
@@ -121,16 +106,10 @@ void main() {
   }
 
   test('a client abort inside a thought stores the closer', () async {
-    llm.pieces = [
-      '<think>\nWeighing it ',
-      'over ',
-      for (var i = 0; i < 60; i++) 'slowly ',
-    ];
+    llm.pieces = ['<think>\nWeighing it ', 'over ', for (var i = 0; i < 60; i++) 'slowly '];
     final send = chat.sendMessage('Evening.');
     await until(
-      () =>
-          !chat.messages.last.isUser &&
-          chat.messages.last.text.contains('Weighing'),
+      () => !chat.messages.last.isUser && chat.messages.last.text.contains('Weighing'),
       'the thought to stream',
     );
     await stopByAbort();
@@ -151,9 +130,7 @@ void main() {
     llm.pieces = ['She waves ', for (var i = 0; i < 60; i++) 'slowly '];
     final send = chat.sendMessage('Evening.');
     await until(
-      () =>
-          !chat.messages.last.isUser &&
-          chat.messages.last.text.contains('She waves'),
+      () => !chat.messages.last.isUser && chat.messages.last.text.contains('She waves'),
       'the reply to stream',
     );
     final before = chat.messages.length;

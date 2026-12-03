@@ -16,17 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Which KoboldCpp build this machine runs, where it is downloaded from, and
-// how its version reads and compares on the Backend tab.
-
 import 'dart:io';
 
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The engine file name for this machine. No AVX2 wins over every GPU
-/// choice: each AVX2 build (cuda/rocm/nocuda alike) crashes there, and the
-/// oldpc build is "Cuda11 + AVX1" (CUDA offload kept for older NVIDIA; no
-/// ROCm, so AMD falls back to CPU).
 String koboldExecutableName({
   required bool onLinux,
   required bool hasAvx2,
@@ -49,7 +42,6 @@ String koboldExecutableName({
   return 'koboldcpp';
 }
 
-/// Where this machine's engine build is downloaded from.
 String koboldDownloadUrl({
   required bool onLinux,
   required bool hasAvx2,
@@ -57,8 +49,7 @@ String koboldDownloadUrl({
   required bool hasCuda,
   required bool intelCpu,
 }) {
-  const base =
-      'https://github.com/LostRuins/koboldcpp/releases/latest/download';
+  const base = 'https://github.com/LostRuins/koboldcpp/releases/latest/download';
   if (Platform.isWindows) {
     return hasAvx2 ? '$base/koboldcpp.exe' : '$base/koboldcpp-oldpc.exe';
   }
@@ -76,8 +67,6 @@ String koboldDownloadUrl({
   throw Exception('Unsupported platform');
 }
 
-/// Whether the release found ([remoteVersion], for the build [remoteFor])
-/// is newer than the installed build [exeName].
 bool engineUpdateAvailable({
   required String exeName,
   required String? remoteFor,
@@ -87,30 +76,21 @@ bool engineUpdateAvailable({
   required int? localSize,
 }) {
   if (remoteFor != null && remoteFor != exeName) return false;
-  // The ROCm build's release is rebuilt in place under one name, and the
-  // engine reports its own version once it runs, so only a different
-  // file on the release says it changed.
   if (remoteVersion != null && remoteVersion.startsWith('rocm-rolling')) {
     return remoteAssetSize != null && localSize != remoteAssetSize;
   }
   if (localVersion == null) return true;
   if (remoteVersion == null) return false;
   if (localVersion != remoteVersion) return true;
-  if (remoteAssetSize != null &&
-      localSize != null &&
-      localSize != remoteAssetSize) {
+  if (remoteAssetSize != null && localSize != null && localSize != remoteAssetSize) {
     return true;
   }
   return false;
 }
 
-/// The installed engine as the Backend tab names it. A numbered release
-/// reads "v1.122.1"; the ROCm build's rolling name reads as it is.
 String engineVersionDisplay(String? localVersion, int? localSize) {
   if (localVersion == null) return '';
-  final v = RegExp(r'^\d').hasMatch(localVersion)
-      ? 'v$localVersion'
-      : localVersion;
+  final v = RegExp(r'^\d').hasMatch(localVersion) ? 'v$localVersion' : localVersion;
   if (localSize == null) return v;
   return '$v, ${formatBytes(localSize)}';
 }

@@ -29,10 +29,7 @@ void main() {
   late String innerId;
   final cards = [
     for (final name in ['Porch Top', 'Porch Outer', 'Porch Inner', 'Quiet'])
-      CharacterCard(
-        name: name,
-        imagePath: '/library/${name.replaceAll(' ', '_')}.png',
-      ),
+      CharacterCard(name: name, imagePath: '/library/${name.replaceAll(' ', '_')}.png'),
   ];
   final groups = [
     GroupChat(id: 'group_top', name: 'Porch Crew Top'),
@@ -43,9 +40,7 @@ void main() {
   setUp(() async {
     db = AppDatabase.forTesting();
     for (final c in cards) {
-      await db.insertCharacterReturningId(
-        CharactersCompanion(name: Value(c.name), imagePath: Value(c.imagePath)),
-      );
+      await db.insertCharacterReturningId(CharactersCompanion(name: Value(c.name), imagePath: Value(c.imagePath)));
     }
     for (final g in groups) {
       await db.insertGroup(GroupsCompanion.insert(id: g.id, name: g.name));
@@ -67,11 +62,7 @@ void main() {
     await db.close();
   });
 
-  LibraryView view({
-    String? folder,
-    String query = 'porch',
-    required SearchScope scope,
-  }) => libraryViewOf(
+  LibraryView view({String? folder, String query = 'porch', required SearchScope scope}) => libraryViewOf(
     characters: cards,
     groups: groups,
     folders: folders,
@@ -88,21 +79,13 @@ void main() {
     test('Everywhere finds cards and groups in every folder', () {
       final v = view(scope: SearchScope.allCharacters);
       expect(chars(v), {'Porch Top', 'Porch Outer', 'Porch Inner'});
-      expect(casts(v), {
-        'Porch Crew Top',
-        'Porch Crew Outer',
-        'Porch Crew Inner',
-      });
+      expect(casts(v), {'Porch Crew Top', 'Porch Crew Outer', 'Porch Crew Inner'});
     });
 
     test('folder & subfolders at the top level matches Everywhere', () {
       final v = view(scope: SearchScope.folderRecursive);
       expect(chars(v), {'Porch Top', 'Porch Outer', 'Porch Inner'});
-      expect(casts(v), {
-        'Porch Crew Top',
-        'Porch Crew Outer',
-        'Porch Crew Inner',
-      });
+      expect(casts(v), {'Porch Crew Top', 'Porch Crew Outer', 'Porch Crew Inner'});
     });
 
     test('Top level only finds just what is in no folder', () {
@@ -138,15 +121,8 @@ void main() {
     });
 
     test('searching hides folder tiles; browsing shows direct members', () {
-      expect(
-        view(folder: outerId, scope: SearchScope.folderRecursive).folders,
-        isEmpty,
-      );
-      final browse = view(
-        folder: outerId,
-        query: '',
-        scope: SearchScope.allCharacters,
-      );
+      expect(view(folder: outerId, scope: SearchScope.folderRecursive).folders, isEmpty);
+      final browse = view(folder: outerId, query: '', scope: SearchScope.allCharacters);
       expect(chars(browse), {'Porch Outer'});
       expect(casts(browse), {'Porch Crew Outer'});
       expect(browse.folders.map((f) => f.name), ['Inner']);

@@ -38,18 +38,10 @@ const _book = {
 };
 
 void main() {
-  testWidgets('clearing the World name disables Import; a name re-enables it', (
-    tester,
-  ) async {
+  testWidgets('clearing the World name disables Import; a name re-enables it', (tester) async {
     final rig = await HomeRig.build(tester);
-    PickerPrefs.testPickFilesOverride =
-        ({required String category, List<String>? allowedExtensions}) async =>
-            FilePickerResult([
-              MemoryPlatformFile(
-                name: 'hollow_creek.json',
-                bytes: utf8.encode(jsonEncode(_book)),
-              ),
-            ]);
+    PickerPrefs.testPickFilesOverride = ({required String category, List<String>? allowedExtensions}) async =>
+        FilePickerResult([MemoryPlatformFile(name: 'hollow_creek.json', bytes: utf8.encode(jsonEncode(_book)))]);
     addTearDown(() => PickerPrefs.testPickFilesOverride = null);
 
     tester.view.physicalSize = const Size(1200, 900);
@@ -60,9 +52,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<ChatService>.value(value: rig.chat),
-          ChangeNotifierProvider<CharacterRepository>.value(
-            value: rig.characters,
-          ),
+          ChangeNotifierProvider<CharacterRepository>.value(value: rig.characters),
         ],
         child: const MaterialApp(home: ImportLorebookPage()),
       ),
@@ -87,11 +77,7 @@ void main() {
 
     await tester.enterText(name, '   ');
     await tester.pump();
-    expect(
-      importEnabled(),
-      isFalse,
-      reason: 'a blank World name must disable Import as it is cleared',
-    );
+    expect(importEnabled(), isFalse, reason: 'a blank World name must disable Import as it is cleared');
 
     await tester.enterText(name, 'Mill Town');
     await tester.pump();

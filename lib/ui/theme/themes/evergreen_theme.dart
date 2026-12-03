@@ -21,7 +21,6 @@ import 'package:flutter/material.dart';
 import '../app_palette.dart';
 import '../chat_default_colors.dart';
 
-/// Evergreen: deep pine grounds with an old-gold accent.
 const AppThemePalettes evergreenTheme = AppThemePalettes(
   dark: AppPalette(
     background: Color(0xFF111814),

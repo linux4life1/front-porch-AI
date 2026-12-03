@@ -18,9 +18,6 @@
 
 import 'package:flutter/material.dart';
 
-/// The quick accent picks in Settings → Appearance (the color wheel offers
-/// any other). Each is fitted to the theme before use, so these are the
-/// dark-mode tones a user recognises, not final values.
 const List<Color> kAccentSwatches = [
   Color(0xFFF4A259),
   Color(0xFFE9C46A),

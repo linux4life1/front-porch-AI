@@ -23,11 +23,7 @@ void main() {
   });
 
   test('ordinary System lines still reach the prompt', () {
-    final msg = ChatMessage(
-      text: 'Alex is Away / at work.',
-      sender: 'System',
-      isUser: false,
-    );
+    final msg = ChatMessage(text: 'Alex is Away / at work.', sender: 'System', isUser: false);
     expect(msg.isStatusBanner, isFalse);
     expect(msg.toPromptHistoryLine(), 'System: Alex is Away / at work.');
   });

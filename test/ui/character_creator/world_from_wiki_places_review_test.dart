@@ -18,12 +18,7 @@ void main() {
     final state = WorldFromWikiState();
     addTearDown(state.disposeControllers);
     state.climateEnabled = true;
-    state.places = const [
-      WorldProposedPlace(
-        name: 'Alnhama Republic',
-        climateHint: 'coastal city-state',
-      ),
-    ];
+    state.places = const [WorldProposedPlace(name: 'Alnhama Republic', climateHint: 'coastal city-state')];
     state.proposed = const [
       WorldProposedCard(
         name: "Baker's Street",
@@ -50,22 +45,18 @@ void main() {
     expect(find.textContaining('Weather hint: coastal'), findsOneWidget);
     expect(find.text('Own weather'), findsOneWidget);
 
-    // Root card renders before the place block (root bucket first).
     final cards = find.byType(CheckboxListTile);
     expect(cards, findsNWidgets(2));
     final first = tester.widget<CheckboxListTile>(cards.first);
     expect((first.title as Text).data, "Baker's Street");
 
-    // Toggling the place switch lands in state, per place key.
     await tester.tap(find.byType(Switch));
     await tester.pump();
     expect(state.placeClimate, contains('alnhama republic'));
     expect(state.signed, isEmpty, reason: 'no select-all, still');
   });
 
-  testWidgets('no places renders the flat shelf exactly as before', (
-    tester,
-  ) async {
+  testWidgets('no places renders the flat shelf exactly as before', (tester) async {
     final state = WorldFromWikiState();
     addTearDown(state.disposeControllers);
     state.proposed = const [

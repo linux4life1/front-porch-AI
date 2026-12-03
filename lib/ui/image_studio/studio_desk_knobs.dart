@@ -11,15 +11,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'studio_widgets.dart';
 
-/// Every setting a generate reads that the graph and model controls do not
-/// cover, each with a control you can see: seed, negative
-/// prompt, the Draw Things cluster (port, shift, seed mode, TeaCache, CFG
-/// Zero), the prompt-review switch, and the default style and prompt format.
-/// Steps, CFG, sampler and scheduler are the stove's own sliders.
-///
-/// A knob is shown exactly when its setting can change a generate on the
-/// current backend, so nothing applies unseen and nothing is shown that does
-/// nothing.
 class StudioDeskKnobs extends StatelessWidget {
   const StudioDeskKnobs({
     super.key,
@@ -37,11 +28,8 @@ class StudioDeskKnobs extends StatelessWidget {
     if (canWrite?.call() ?? true) action();
   }
 
-  /// The id of the Comfy graph on the desk when it has a sampling-shift node.
-  /// Without one the slider would change nothing, so it is not shown.
   final String? comfyShiftGraph;
 
-  /// That graph's own shift, where the slider starts.
   final double comfyOwnShift;
 
   @override
@@ -63,8 +51,7 @@ class StudioDeskKnobs extends StatelessWidget {
             value: '${settings.imageGenSeed}',
             label: 'Seed',
             hint: '-1 = random',
-            onSubmit: (value) =>
-                settings.setImageGenSeed(int.tryParse(value.trim()) ?? -1),
+            onSubmit: (value) => settings.setImageGenSeed(int.tryParse(value.trim()) ?? -1),
           ),
         if (surface.showNegative)
           StudioCommitField(
@@ -73,26 +60,18 @@ class StudioDeskKnobs extends StatelessWidget {
             label: 'Negative prompt',
             hint: 'e.g. blurry, extra fingers',
             maxLines: 2,
-            onSubmit: (value) =>
-                _write(() => settings.setImageGenNegativePrompt(value)),
+            onSubmit: (value) => _write(() => settings.setImageGenNegativePrompt(value)),
           ),
-        if (backend == 'comfyui' && comfyShiftGraph != null)
-          ..._comfyShift(context, primary, comfyShiftGraph!),
+        if (backend == 'comfyui' && comfyShiftGraph != null) ..._comfyShift(context, primary, comfyShiftGraph!),
         if (drawThings) ..._drawThings(context, primary),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          title: Text(
-            'Review AI prompts before generating',
-            style: TextStyle(color: primary),
-          ),
-          subtitle: const Text(
-            '/image in chat pauses so you can edit the crafted prompt first.',
-          ),
+          title: Text('Review AI prompts before generating', style: TextStyle(color: primary)),
+          subtitle: const Text('/image in chat pauses so you can edit the crafted prompt first.'),
           value: settings.imageGenPromptReview,
           activeTrackColor: AppColors.formAccentOf(context),
-          onChanged: (value) =>
-              _write(() => settings.setImageGenPromptReview(value)),
+          onChanged: (value) => _write(() => settings.setImageGenPromptReview(value)),
         ),
         if (!edit)
           ..._promptStyle(context)
@@ -101,33 +80,22 @@ class StudioDeskKnobs extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               'Style and Prompt format are in Create mode.',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
             ),
           ),
       ],
     );
   }
 
-  /// Moving the slider sets Shift for this graph only. Until it is moved the
-  /// graph posts its own value, which is where the slider starts.
   List<Widget> _comfyShift(BuildContext context, Color primary, String graph) {
     final moved = settings.comfyShiftFor(graph, edit: edit);
     return [
-      _shiftRow(
-        context,
-        primary,
-        moved ?? comfyOwnShift,
-        (value) => settings.setComfyShift(graph, value, edit: edit),
-      ),
+      _shiftRow(context, primary, moved ?? comfyOwnShift, (value) => settings.setComfyShift(graph, value, edit: edit)),
       if (moved != null)
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
-            onPressed: () =>
-                _write(() => settings.clearComfyShift(graph, edit: edit)),
+            onPressed: () => _write(() => settings.clearComfyShift(graph, edit: edit)),
             child: const Text('Use the graph\'s own shift'),
           ),
         ),
@@ -151,9 +119,7 @@ class StudioDeskKnobs extends StatelessWidget {
         context,
         primary,
         shift,
-        (value) => edit
-            ? settings.setEditShift(value)
-            : settings.setDrawThingsShift(value),
+        (value) => edit ? settings.setEditShift(value) : settings.setDrawThingsShift(value),
       ),
       Row(
         children: [
@@ -185,8 +151,7 @@ class StudioDeskKnobs extends StatelessWidget {
         title: Text('TeaCache', style: TextStyle(color: primary)),
         value: settings.drawThingsTeaCache,
         activeTrackColor: AppColors.formAccentOf(context),
-        onChanged: (value) =>
-            _write(() => settings.setDrawThingsTeaCache(value)),
+        onChanged: (value) => _write(() => settings.setDrawThingsTeaCache(value)),
       ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
@@ -194,19 +159,12 @@ class StudioDeskKnobs extends StatelessWidget {
         title: Text('CFG Zero', style: TextStyle(color: primary)),
         value: settings.drawThingsCfgZeroStar,
         activeTrackColor: AppColors.formAccentOf(context),
-        onChanged: (value) =>
-            _write(() => settings.setDrawThingsCfgZeroStar(value)),
+        onChanged: (value) => _write(() => settings.setDrawThingsCfgZeroStar(value)),
       ),
     ];
   }
 
-  /// A shift slider. Comfy keeps one per graph; Draw Things keeps one per mode.
-  Widget _shiftRow(
-    BuildContext context,
-    Color primary,
-    double shift,
-    ValueChanged<double> onChanged,
-  ) {
+  Widget _shiftRow(BuildContext context, Color primary, double shift, ValueChanged<double> onChanged) {
     return Row(
       children: [
         Text('Shift', style: TextStyle(color: primary)),
@@ -226,10 +184,8 @@ class StudioDeskKnobs extends StatelessWidget {
     );
   }
 
-  /// The defaults the prompt writer and chat's /image start from.
   List<Widget> _promptStyle(BuildContext context) {
-    final style =
-        ImageGenService.styleLabels.containsKey(settings.imageGenStyle)
+    final style = ImageGenService.styleLabels.containsKey(settings.imageGenStyle)
         ? settings.imageGenStyle
         : 'photorealistic';
     return [
@@ -255,14 +211,8 @@ class StudioDeskKnobs extends StatelessWidget {
         isExpanded: true,
         decoration: const InputDecoration(labelText: 'Prompt format'),
         items: const [
-          DropdownMenuItem(
-            value: 'natural',
-            child: Text('Natural language (FLUX / SD3)'),
-          ),
-          DropdownMenuItem(
-            value: 'tags',
-            child: Text('Danbooru tags (SD 1.5 / anime)'),
-          ),
+          DropdownMenuItem(value: 'natural', child: Text('Natural language (FLUX / SD3)')),
+          DropdownMenuItem(value: 'tags', child: Text('Danbooru tags (SD 1.5 / anime)')),
         ],
         onChanged: (value) {
           if (!(canWrite?.call() ?? true)) return;

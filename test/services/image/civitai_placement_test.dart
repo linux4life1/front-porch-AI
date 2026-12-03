@@ -14,27 +14,11 @@ import 'package:front_porch_ai/services/image/image.dart';
 
 import 'civitai_route_support.dart';
 
-String? _slot(
-  String type, {
-  bool lora = false,
-  String backend = 'comfyui',
-  String file = 'x.safetensors',
-}) => civitaiSlotFolder(
-  fromLoraSheet: lora,
-  civitaiType: type,
-  filename: file,
-  backend: backend,
-);
+String? _slot(String type, {bool lora = false, String backend = 'comfyui', String file = 'x.safetensors'}) =>
+    civitaiSlotFolder(fromLoraSheet: lora, civitaiType: type, filename: file, backend: backend);
 
-/// Real version 133005 with its model type swapped.
 CivitaiVersion _versionOfType(String type) {
-  final raw =
-      jsonDecode(
-            File(
-              'test/fixtures/civitai/version_133005.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final raw = jsonDecode(File('test/fixtures/civitai/version_133005.json').readAsStringSync()) as Map<String, dynamic>;
   (raw['model'] as Map)['type'] = type;
   return parseCivitaiVersion(jsonEncode(raw))!;
 }
@@ -60,14 +44,11 @@ void main() {
       expect(_slot('TextEncoder'), 'text_encoders');
     });
 
-    test(
-      'Automatic1111 has no text encoder folder, and the LoRA sheet saves none',
-      () {
-        expect(_slot('Text Encoder', backend: 'a1111'), isNull);
-        expect(_slot('TextEncoder', lora: true), isNull);
-        expect(_slot('Text Encoder', backend: 'drawthings'), isNull);
-      },
-    );
+    test('Automatic1111 has no text encoder folder, and the LoRA sheet saves none', () {
+      expect(_slot('Text Encoder', backend: 'a1111'), isNull);
+      expect(_slot('TextEncoder', lora: true), isNull);
+      expect(_slot('Text Encoder', backend: 'drawthings'), isNull);
+    });
   });
 
   group('Automatic1111 LoRA', () {
@@ -87,23 +68,15 @@ void main() {
 
     test('the installed scan reads the same folders it saves to', () {
       expect(civitaiScanFolders(backend: 'a1111', lora: true), ['models/Lora']);
-      expect(civitaiScanFolders(backend: 'a1111', lora: false), [
-        'models/Stable-diffusion',
-      ]);
+      expect(civitaiScanFolders(backend: 'a1111', lora: false), ['models/Stable-diffusion']);
     });
   });
 
   group('through a real plan', () {
-    final relay = CivitaiRelay(
-      memoryCivitaiStore({'civitai_credential_local': 'k'}),
-    );
+    final relay = CivitaiRelay(memoryCivitaiStore({'civitai_credential_local': 'k'}));
     const root = '/models';
 
-    Future<String?> planned(
-      String type, {
-      bool lora = false,
-      String backend = 'comfyui',
-    }) async {
+    Future<String?> planned(String type, {bool lora = false, String backend = 'comfyui'}) async {
       final made = await relay.planDownload(
         accountId: 'local',
         version: _versionOfType(type),
@@ -118,18 +91,9 @@ void main() {
     }
 
     test('each lands in its folder under the models folder', () async {
-      expect(
-        await planned('VAE'),
-        p.join(root, 'vae', 'MaouBigV1.2.safetensors'),
-      );
-      expect(
-        await planned('VAE', backend: 'a1111'),
-        p.join(root, 'models', 'VAE', 'MaouBigV1.2.safetensors'),
-      );
-      expect(
-        await planned('Text Encoder'),
-        p.join(root, 'text_encoders', 'MaouBigV1.2.safetensors'),
-      );
+      expect(await planned('VAE'), p.join(root, 'vae', 'MaouBigV1.2.safetensors'));
+      expect(await planned('VAE', backend: 'a1111'), p.join(root, 'models', 'VAE', 'MaouBigV1.2.safetensors'));
+      expect(await planned('Text Encoder'), p.join(root, 'text_encoders', 'MaouBigV1.2.safetensors'));
       expect(
         await planned('LORA', lora: true, backend: 'a1111'),
         p.join(root, 'models', 'Lora', 'MaouBigV1.2.safetensors'),

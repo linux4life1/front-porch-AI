@@ -14,13 +14,7 @@ import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 import 'package:front_porch_ai/services/storage/settings/memory_settings.dart';
 
-/// A cast member's job as the shift clock reads it.
-typedef WorkFields = ({
-  String occupation,
-  String hours,
-  String occupationBrief,
-  List<int>? workDays,
-});
+typedef WorkFields = ({String occupation, String hours, String occupationBrief, List<int>? workDays});
 
 class EpisodeCrumbMinter {
   EpisodeCrumbMinter({
@@ -41,7 +35,6 @@ class EpisodeCrumbMinter {
   final MemorySettings Function() memorySettings;
   final String? Function() currentSessionId;
 
-  /// Group members in a group, else the 1:1 character (when set).
   final Iterable<CharacterCard> Function() cast;
   final TimeService Function() time;
   final SessionHistoryWindow history;
@@ -50,11 +43,6 @@ class EpisodeCrumbMinter {
   final String Function(CharacterCard card) characterIdFor;
   final JournalStore Function() journalStore;
 
-  /// Whether the chat holds this member Away (the cast chip's hold, or a
-  /// seeded "starts away"). A held member is not at work (H1,
-  /// docs/design/held-away-presence-reads.md), so the commit that crosses
-  /// their clock-out mints them no shift-end crumb. Unset reads "never
-  /// held" — the 1:1 truth, and every test that has no group to ask.
   final bool Function(CharacterCard card) heldAwayFor;
 
   Future<void> maybeMint(DateTime before, DateTime after) async {
@@ -66,10 +54,7 @@ class EpisodeCrumbMinter {
 
     final people = cast();
     final leftDay = StoryClock.dayCountFor(before, time().startDate);
-    final cite = persistTipCite(
-      base: history.basePosition,
-      length: messageCount(),
-    );
+    final cite = persistTipCite(base: history.basePosition, length: messageCount());
 
     for (final card in people) {
       final work = workFieldsFor(card);
@@ -82,8 +67,6 @@ class EpisodeCrumbMinter {
       )) {
         continue;
       }
-      // The hold outranks the shift (H1): a member the chat holds Away did
-      // not clock out of anything, and their journal says so.
       if (heldAwayFor(card)) continue;
       final owner = characterIdFor(card);
       final existing = await journalStore().cardsFor(sid, owner);
@@ -100,29 +83,14 @@ class EpisodeCrumbMinter {
       await journalStore().addCard(
         sessionId: sid,
         characterId: owner,
-        content: workCrumbContent(
-          occupation: work.occupation,
-          occupationBrief: work.occupationBrief,
-          seed: seed,
-        ),
+        content: workCrumbContent(occupation: work.occupation, occupationBrief: work.occupationBrief, seed: seed),
         category: 'moment',
         kind: 'episode',
         extraMetadata: {
           'episode': 'work',
           'occupation': work.occupation,
-          // Fresh only on the day the shift ended: a skip that crossed the
-          // clock-out leaves an old crumb, not one still in their teeth.
           kJournalLivedDayMeta: StoryClock.dayCountFor(
-            before.add(
-              Duration(
-                minutes:
-                    minutesLeftOnShift(
-                      before.hour * 60 + before.minute,
-                      work.hours,
-                    ) ??
-                    0,
-              ),
-            ),
+            before.add(Duration(minutes: minutesLeftOnShift(before.hour * 60 + before.minute, work.hours) ?? 0)),
             time().startDate,
           ),
         },

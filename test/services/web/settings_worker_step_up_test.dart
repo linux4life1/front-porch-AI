@@ -27,13 +27,14 @@ import '../../golden/support/fakes.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_test_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_test_').path;
+    }
+    return null;
+  });
 }
 
 class _Llm extends FakeLLMProvider {
@@ -65,23 +66,8 @@ void main() {
     await storage.setWorkerRemoteApiUrl(storedWorkerUrl);
     facade = SettingsFacade(storage, _Llm());
     router = Router();
-    WebSettingsRoutes(
-      WebServerDeps(
-        storage: storage,
-        db: db,
-        auth: auth,
-        settingsFacade: facade,
-      ),
-      router,
-    );
-    expect(
-      await auth.setupAccount(
-        'admin',
-        'password123',
-        isDirectLoopbackClient: true,
-      ),
-      SetupStatus.success,
-    );
+    WebSettingsRoutes(WebServerDeps(storage: storage, db: db, auth: auth, settingsFacade: facade), router);
+    expect(await auth.setupAccount('admin', 'password123', isDirectLoopbackClient: true), SetupStatus.success);
   });
 
   tearDown(() => db.close());
@@ -106,34 +92,22 @@ void main() {
         isFalse,
       );
       expect(
-        workerCredentialWriteNeedsStepUp({
-          'workerApiKey': '',
-        }, currentWorkerRemoteApiUrl: storedWorkerUrl),
+        workerCredentialWriteNeedsStepUp({'workerApiKey': ''}, currentWorkerRemoteApiUrl: storedWorkerUrl),
         isFalse,
       );
-      expect(
-        workerCredentialWriteNeedsStepUp(
-          {},
-          currentWorkerRemoteApiUrl: storedWorkerUrl,
-        ),
-        isFalse,
-      );
+      expect(workerCredentialWriteNeedsStepUp({}, currentWorkerRemoteApiUrl: storedWorkerUrl), isFalse);
     });
 
     test('a new worker URL needs step-up', () {
       expect(
-        workerCredentialWriteNeedsStepUp({
-          'workerRemoteApiUrl': attacker,
-        }, currentWorkerRemoteApiUrl: storedWorkerUrl),
+        workerCredentialWriteNeedsStepUp({'workerRemoteApiUrl': attacker}, currentWorkerRemoteApiUrl: storedWorkerUrl),
         isTrue,
       );
     });
 
     test('a non-empty workerApiKey needs step-up', () {
       expect(
-        workerCredentialWriteNeedsStepUp({
-          'workerApiKey': 'sk-stolen',
-        }, currentWorkerRemoteApiUrl: storedWorkerUrl),
+        workerCredentialWriteNeedsStepUp({'workerApiKey': 'sk-stolen'}, currentWorkerRemoteApiUrl: storedWorkerUrl),
         isTrue,
       );
     });
@@ -142,39 +116,27 @@ void main() {
   test('changing workerRemoteApiUrl without a password is refused', () async {
     final res = await post({'workerRemoteApiUrl': attacker});
     expect(res.statusCode, 401);
-    expect(
-      jsonDecode(await res.readAsString())['error'],
-      'Current password is incorrect',
-    );
+    expect(jsonDecode(await res.readAsString())['error'], 'Current password is incorrect');
     expect(storage.workerRemoteApiUrl, storedWorkerUrl);
   });
 
   test('overwriting workerApiKey without a password is refused', () async {
     final res = await post({'workerApiKey': 'sk-stolen'});
     expect(res.statusCode, 401);
-    expect(
-      jsonDecode(await res.readAsString())['error'],
-      'Current password is incorrect',
-    );
+    expect(jsonDecode(await res.readAsString())['error'], 'Current password is incorrect');
   });
 
   test('changing workerRemoteApiUrl succeeds after password step-up', () async {
-    final res = await post({
-      'workerRemoteApiUrl': 'https://nano-gpt.com/api/v1',
-      'currentPassword': 'password123',
-    });
+    final res = await post({'workerRemoteApiUrl': 'https://nano-gpt.com/api/v1', 'currentPassword': 'password123'});
     expect(res.statusCode, 200);
     expect(storage.workerRemoteApiUrl, 'https://nano-gpt.com/api/v1');
   });
 
-  test(
-    're-sending the current worker URL without a password is not a change',
-    () async {
-      final res = await post({'workerRemoteApiUrl': storedWorkerUrl});
-      expect(res.statusCode, 200);
-      expect(storage.workerRemoteApiUrl, storedWorkerUrl);
-    },
-  );
+  test('re-sending the current worker URL without a password is not a change', () async {
+    final res = await post({'workerRemoteApiUrl': storedWorkerUrl});
+    expect(res.statusCode, 200);
+    expect(storage.workerRemoteApiUrl, storedWorkerUrl);
+  });
 
   test('a sampler-only write does not require worker step-up', () async {
     final res = await post({

@@ -20,13 +20,10 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// The Data Bank add/edit form: title, content, Cancel / Save. Fills the
-/// rest of the dialog's column.
 class DataBankEditForm extends StatelessWidget {
   final TextEditingController titleController;
   final TextEditingController contentController;
 
-  /// True for "New Entry", false for "Edit Entry".
   final bool isNew;
   final VoidCallback onCancel;
   final VoidCallback onSave;
@@ -48,11 +45,7 @@ class DataBankEditForm extends StatelessWidget {
         children: [
           Text(
             isNew ? 'New Entry' : 'Edit Entry',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textSecondary(context)),
           ),
           const SizedBox(height: 12),
           AppTextField(
@@ -73,10 +66,7 @@ class DataBankEditForm extends StatelessWidget {
           Expanded(
             child: AppTextField(
               controller: contentController,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 13,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13),
               decoration: InputDecoration(
                 labelText: 'Content',
                 labelStyle: TextStyle(color: AppColors.textSecondary(context)),
@@ -98,10 +88,7 @@ class DataBankEditForm extends StatelessWidget {
             children: [
               TextButton(
                 onPressed: onCancel,
-                child: Text(
-                  'Cancel',
-                  style: TextStyle(color: AppColors.textSecondary(context)),
-                ),
+                child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
               ),
               const SizedBox(width: 12),
               ElevatedButton(

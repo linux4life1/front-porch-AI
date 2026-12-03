@@ -11,11 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/utils/json_sanitizer.dart';
 
 void main() {
-  // ─── 4.2: JSON Recovery Pipeline ───────────────────────────────────
-
   group('JSON Recovery Pipeline', () {
     test('realistic LLM output with thinking tags and trailing commas', () {
-      // Simulate a realistic LLM response with common issues
       const rawOutput = '''
 <thinking>
 Let me analyze the character's emotional state and relationship dynamics.
@@ -47,10 +44,7 @@ Here is the JSON response:
       expect(json['arousal_delta'], 0);
       expect(json['trust_delta'], 1);
       expect(json['mood_delta'], 2);
-      expect(
-        json['narrative_note'],
-        'The character smiles warmly at the compliment.',
-      );
+      expect(json['narrative_note'], 'The character smiles warmly at the compliment.');
     });
 
     test('completely broken JSON with no structure', () {
@@ -63,7 +57,6 @@ but I\'m not sure.
       final sanitized = JsonSanitizer.sanitize(rawOutput);
       final result = JsonSanitizer.tryParse(sanitized);
 
-      // Should extract the JSON object from the surrounding text
       expect(result, isNotNull);
       if (result != null) {
         final json = result as Map;
@@ -219,7 +212,6 @@ Analyzing the scene...
     });
 
     test('JSON with literal newlines in strings gets escaped', () {
-      // Simulate LLM output with literal newlines inside a string value
       const rawOutput = '''
 {
   "bond_delta": 1,
@@ -231,7 +223,6 @@ Line two",
       final sanitized = JsonSanitizer.sanitize(rawOutput);
       final result = JsonSanitizer.tryParse(sanitized);
 
-      // The sanitizer should escape the literal newlines
       expect(result, isNotNull);
     });
 
@@ -257,18 +248,15 @@ This should increase trust significantly and create a positive emotion.
 }
 ''';
 
-      // Step 1: Sanitize
       final sanitized = JsonSanitizer.sanitize(rawLlmOutput);
       expect(sanitized, isNotEmpty);
       expect(sanitized, isNot(contains('```')));
       expect(sanitized, isNot(contains('<thinking>')));
 
-      // Step 2: Parse
       final parsed = JsonSanitizer.tryParse(sanitized);
       expect(parsed, isNotNull);
       expect(parsed, isA<Map>());
 
-      // Step 3: Apply (simulated)
       final json = parsed as Map;
       final bondDelta = json['bond_delta'] as int;
       final trustDelta = json['trust_delta'] as int;

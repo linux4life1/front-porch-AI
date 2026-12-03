@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The Voice Model Browser's row details. A voice whose gender the app does
-// not know used to read "Albanian (Albania) • ⚬ Unknown • medium", which
-// looks like two stray bullets in a row; a custom import showed empty
-// brackets. Now an unknown gender is simply left out, and so are the
-// brackets when there is no country. Known genders still show.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -29,7 +23,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/voice_browser_dialog.dart';
 
-/// Holds a catalog the way the real manager does after a fetch; no network.
 class _CatalogVoices extends ChangeNotifier implements VoiceManager {
   _CatalogVoices(this.catalog, this.installed);
 
@@ -69,8 +62,6 @@ void main() {
     tester.view.physicalSize = const Size(1000, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    // The 120 px Quality box overflows in the test font, as the dialog's
-    // golden already allows for; the rows are what this test reads.
     final previousOnError = FlutterError.onError;
     FlutterError.onError = (details) {
       if (details.exceptionAsString().contains('overflowed')) return;
@@ -78,10 +69,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = previousOnError);
     final voices = _CatalogVoices(
-      [
-        _voice('edon', 'Albanian', 'Albania'),
-        _voice('kareem', 'Arabic', 'Jordan'),
-      ],
+      [_voice('edon', 'Albanian', 'Albania'), _voice('kareem', 'Arabic', 'Jordan')],
       ['my_custom_voice'],
     );
     addTearDown(voices.dispose);
@@ -89,21 +77,14 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ChangeNotifierProvider<VoiceManager>.value(
-            value: voices,
-            child: const VoiceBrowserDialog(),
-          ),
+          body: ChangeNotifierProvider<VoiceManager>.value(value: voices, child: const VoiceBrowserDialog()),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Albanian (Albania) • medium • 60.6 MB'), findsOneWidget);
-    expect(
-      find.text('Arabic (Jordan) • ♂ Male • medium • 60.6 MB'),
-      findsOneWidget,
-    );
-    // An imported voice has no catalog entry: no country, no gender.
+    expect(find.text('Arabic (Jordan) • ♂ Male • medium • 60.6 MB'), findsOneWidget);
     expect(find.text('Custom import • custom • 0.0 MB'), findsOneWidget);
     expect(find.textContaining('Unknown'), findsNothing);
     expect(find.textContaining('⚬'), findsNothing);

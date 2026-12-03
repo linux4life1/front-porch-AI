@@ -7,18 +7,14 @@
 // and the bridge do with a reading, not the reading itself (the live phrase
 // test, skip_reader_live_test.dart, asks a real model).
 
-/// Words only the skip reader's prompt carries.
 const String kSkipReaderMark = 'You keep the story clock for a roleplay';
 
-const String kNoSkipReading =
-    '{"skip": false, "minutes": 0, "until": "", "gap": "none"}';
+const String kNoSkipReading = '{"skip": false, "minutes": 0, "until": "", "gap": "none"}';
 
 String skipReading(int minutes, {String until = '', bool slept = false}) =>
     '{"skip": true, "minutes": $minutes, "until": "$until", '
     '"gap": "${slept ? 'slept' : 'other'}"}';
 
-/// What a model reads in the skip lines the suites send, by a lower-case
-/// piece of the line.
 final Map<String, String> kSuiteSkipReadings = {
   'two weeks later': skipReading(14 * 24 * 60),
   'three weeks pass': skipReading(21 * 24 * 60),
@@ -30,8 +26,6 @@ final Map<String, String> kSuiteSkipReadings = {
   'skip ahead two hours': skipReading(2 * 60),
 };
 
-/// The player's line in a skip-reader [prompt], or null for any other
-/// prompt.
 String? skipReaderLine(String prompt) {
   if (!prompt.contains(kSkipReaderMark)) return null;
   const head = 'The player just wrote:\n';
@@ -42,13 +36,10 @@ String? skipReaderLine(String prompt) {
   return end < 0 ? rest : rest.substring(0, end);
 }
 
-/// The reader's answer to [prompt], or null when [prompt] is not the
-/// reader's. The first of [readings] the line holds, else no skip.
 String? skipReaderReply(String prompt, {Map<String, String>? readings}) {
   final line = skipReaderLine(prompt)?.toLowerCase();
   if (line == null) return null;
-  for (final MapEntry(:key, :value)
-      in (readings ?? kSuiteSkipReadings).entries) {
+  for (final MapEntry(:key, :value) in (readings ?? kSuiteSkipReadings).entries) {
     if (line.contains(key)) return value;
   }
   return kNoSkipReading;

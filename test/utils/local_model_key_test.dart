@@ -61,9 +61,7 @@ void main() {
     expect(key, 'model.gguf#4096');
 
     final moved = first.renameSync(
-      (Directory(p.join(dir.path, 'two'))..createSync()).path +
-          p.separator +
-          'model.gguf',
+      (Directory(p.join(dir.path, 'two'))..createSync()).path + p.separator + 'model.gguf',
     );
     expect(localModelKey(moved.path), key);
   });

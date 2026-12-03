@@ -32,15 +32,6 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_nav.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_report.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Open a character as a frosted glass panel that slides in from the right while
-/// the browse grid stays visible (dimmed) behind it. Tap the scrim to dismiss.
-///
-/// `showGeneralDialog` renders in the root overlay, which sits *above* the
-/// `MaterialApp.builder` that applies the app's responsive text scaler — so we
-/// capture the launching context's `textScaler` and re-apply it inside, or the
-/// panel renders text at full (much larger) scale. The `Material` wrapper gives
-/// the panel's InkWell/IconButtons the Material ancestor they require (without
-/// it they throw and paint as red error boxes).
 Future<void> showStoopDetail(BuildContext context, String cardId) {
   final appScaler = MediaQuery.textScalerOf(context);
   return showGeneralDialog(
@@ -50,11 +41,7 @@ Future<void> showStoopDetail(BuildContext context, String cardId) {
     barrierColor: Colors.black.withValues(alpha: 0.5),
     transitionDuration: const Duration(milliseconds: 280),
     pageBuilder: (ctx, _, _) {
-      // Roughly half the window, but never narrower than the old fixed panel.
-      final panelWidth = (MediaQuery.sizeOf(ctx).width * 0.5).clamp(
-        460.0,
-        1200.0,
-      );
+      final panelWidth = (MediaQuery.sizeOf(ctx).width * 0.5).clamp(460.0, 1200.0);
       return MediaQuery(
         data: MediaQuery.of(ctx).copyWith(textScaler: appScaler),
         child: Align(
@@ -90,10 +77,7 @@ class _StoopDetailPanel extends StatefulWidget {
 
 class _StoopDetailPanelState extends State<_StoopDetailPanel> {
   final _api = BackporchApi();
-  late final HttpStoopCommentsClient _commentsClient = HttpStoopCommentsClient(
-    _api,
-    () => _token,
-  );
+  late final HttpStoopCommentsClient _commentsClient = HttpStoopCommentsClient(_api, () => _token);
   StoopCardDetail? _detail;
   bool _loading = true;
   String? _error;
@@ -108,9 +92,6 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
   @override
   void initState() {
     super.initState();
-    // Live counters while the panel is open. The server's numbers are
-    // authoritative — our own vote's broadcast carries the same score as its
-    // HTTP reply, so accepting every push is safe.
     _statsSub = StoopMessageSocket.onCardStats.listen((s) {
       if (s.cardId != widget.cardId || !mounted) return;
       setState(() {
@@ -186,21 +167,13 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
     setState(() => _downloading = true);
     final messenger = ScaffoldMessenger.of(context);
     final repo = context.read<CharacterRepository>();
-    // For a group card, import via the shared GroupCardImporter (providers read
-    // before the await to avoid using context across an async gap).
     final groupImporter = d.type == 'GROUP'
-        ? GroupCardImporter(
-            context.read<GroupChatRepository>(),
-            context.read<StorageService>(),
-            liveDatabase(context),
-          )
+        ? GroupCardImporter(context.read<GroupChatRepository>(), context.read<StorageService>(), liveDatabase(context))
         : null;
-    // World cards import as places; provider read before the await, like above.
     final worldRepo = d.isWorld ? context.read<WorldRepository>() : null;
     Directory? tmp;
     try {
       final payload = await _api.download(_token, widget.cardId);
-      // Newer servers return the fresh count; covers a briefly-dropped socket.
       final freshCount = (payload['downloadCount'] as num?)?.toInt();
       if (freshCount != null && mounted) {
         setState(() => _downloadCount = freshCount);
@@ -208,18 +181,12 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
       final cardJson = payload['card'] as Map<String, dynamic>?;
       if (cardJson == null) throw Exception('no card data');
       if (worldRepo != null) {
-        // WORLD card: the payload IS the .fpworld envelope — import it whole
-        // (lore + climate + traits + cover) as a new place.
         final imported = await worldRepo.importWorldJson(cardJson);
-        messenger.showSnackBar(
-          SnackBar(content: Text('“${imported.name}” added to your places.')),
-        );
+        messenger.showSnackBar(SnackBar(content: Text('“${imported.name}” added to your places.')));
         return;
       }
       if (groupImporter != null) {
-        final result = await groupImporter.importCard(
-          GroupCard.fromJson(cardJson),
-        );
+        final result = await groupImporter.importCard(GroupCard.fromJson(cardJson));
         messenger.showSnackBar(
           SnackBar(
             content: Text(
@@ -237,8 +204,6 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
       final v2 = V2CardService();
       final card = await v2.readCardFromJsonFile(jsonPath);
       if (card == null) throw Exception('parse failed');
-      // The listing name is the post's title ("Misty Meadows, Misguided
-      // Meteorologist" for Misty); keep it on the card.
       card.adoptTitle(d.name);
       String? avatarPath;
       final assetId = payload['primaryAssetId'] as String?;
@@ -250,18 +215,10 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
       final pngPath = p.join(tmp.path, 'card.png');
       await v2.saveCardAsPng(card, pngPath, avatarPath);
       await repo.importCharacter(File(pngPath));
-      messenger.showSnackBar(
-        SnackBar(content: Text('“${d.name}” added to your library.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('“${d.name}” added to your library.')));
     } catch (_) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            d.isWorld
-                ? 'Couldn’t download that place.'
-                : 'Couldn’t download that character.',
-          ),
-        ),
+        SnackBar(content: Text(d.isWorld ? 'Couldn’t download that place.' : 'Couldn’t download that character.')),
       );
     } finally {
       await tmp?.delete(recursive: true).catchError((_) => tmp!);
@@ -278,45 +235,24 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
     );
     if (result == null) return;
     try {
-      await _api.reportCharacter(
-        _token,
-        widget.cardId,
-        category: result.category,
-        reason: result.reason,
-      );
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Reported. Thanks — a moderator will review it.'),
-        ),
-      );
+      await _api.reportCharacter(_token, widget.cardId, category: result.category, reason: result.reason);
+      messenger.showSnackBar(const SnackBar(content: Text('Reported. Thanks — a moderator will review it.')));
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(stoopReportFailureMessage(e))),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(stoopReportFailureMessage(e))));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.only(
-      topLeft: Radius.circular(22),
-      bottomLeft: Radius.circular(22),
-    );
+    const radius = BorderRadius.only(topLeft: Radius.circular(22), bottomLeft: Radius.circular(22));
     return ClipRRect(
       borderRadius: radius,
       child: Container(
         decoration: BoxDecoration(
           color: stoopBg0(context),
           borderRadius: radius,
-          border: Border(
-            left: BorderSide(
-              color: AppColors.stoopAmber.withValues(alpha: 0.35),
-            ),
-          ),
+          border: Border(left: BorderSide(color: AppColors.stoopAmber.withValues(alpha: 0.35))),
         ),
-        // Transparent Material so the expander ListTiles inside paint their
-        // ink splashes ON this panel rather than on the Material behind the
-        // colored box (where they were invisible — debug builds assert).
         child: Material(
           type: MaterialType.transparency,
           child: _loading
@@ -337,10 +273,7 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
             detail: d,
             downloadCount: _downloadCount,
             onClose: () => Navigator.of(context).pop(),
-            onCreatorTap: d.creator == null
-                ? null
-                : () =>
-                      openStoopCreator(context, d.creator!.id, popFirst: true),
+            onCreatorTap: d.creator == null ? null : () => openStoopCreator(context, d.creator!.id, popFirst: true),
           ),
         ),
         SliverPadding(
@@ -396,23 +329,15 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
     );
   }
 
-  // The name {{char}} actually maps to in chat — the CARD's own name, which
-  // may differ from the post's display title ("Misty" vs "Misty Meadows,
-  // Misguided Meteorologist"). Previews must read like the chat will.
   String _chatName(StoopCardDetail d) {
     final n = (d.card['name'] ?? '').toString().trim();
     return n.isNotEmpty ? n : d.name;
   }
 
-  String _s(StoopCardDetail d, String key) =>
-      stoopResolveMacros((d.card[key] ?? '').toString(), _chatName(d));
+  String _s(StoopCardDetail d, String key) => stoopResolveMacros((d.card[key] ?? '').toString(), _chatName(d));
 
   List<String> _greetings(StoopCardDetail d) {
     final first = _s(d, 'first_mes');
-    // `is List`, never `as List?`: this card came off the wire from a
-    // stranger's upload, and the `as` form THROWS on a present-but-wrong-typed
-    // value, taking down the whole detail panel instead of omitting one
-    // section (same rule as stoop_identity_sections.dart).
     final raw = d.card['alternate_greetings'];
     final alts = (raw is List ? raw : const [])
         .map((e) => stoopResolveMacros(e.toString(), d.name))
@@ -421,26 +346,14 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
     return [if (first.isNotEmpty) first, ...alts];
   }
 
-  // Ember report control. Unverified accounts never get the dialog — they
-  // see “Confirm email to report” (hub parity, 2026-08).
   Widget _reportButton() {
-    return StoopReportControl(
-      user: context.watch<AuthState>().user,
-      onReport: _report,
-    );
+    return StoopReportControl(user: context.watch<AuthState>().user, onReport: _report);
   }
 
-  // Group card body: the group's own overview up top (scenario, greeting,
-  // pre-seeded dynamics, group lorebook, system prompt), then a "Members"
-  // divider and a 1/N carousel where each member reads like a solo character.
   List<Widget> _groupSections(StoopCardDetail d) {
-    // Wrong-typed member lists must degrade to "no members", not throw — see
-    // the note in _greetings.
     final rawMembers = d.card['raw_member_data'];
     final plainMembers = d.card['members'];
-    final List<dynamic> members = rawMembers is List
-        ? rawMembers
-        : (plainMembers is List ? plainMembers : const []);
+    final List<dynamic> members = rawMembers is List ? rawMembers : (plainMembers is List ? plainMembers : const []);
     return [
       ...stoopGroupOverview(context, d.card, d.name),
       if (members.isNotEmpty) ...[

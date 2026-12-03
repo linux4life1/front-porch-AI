@@ -10,20 +10,13 @@ import 'package:front_porch_ai/services/web/facade/stoop_import_kind.dart';
 void main() {
   test('payload type wins over a conflicting client hint on a character', () {
     expect(
-      stoopImportKind(
-        clientType: 'WORLD',
-        payloadType: 'SOLO',
-        card: {'first_mes': 'hi', 'personality': 'kind'},
-      ),
+      stoopImportKind(clientType: 'WORLD', payloadType: 'SOLO', card: {'first_mes': 'hi', 'personality': 'kind'}),
       'SOLO',
     );
   });
 
   test('payload type is used when the client omits type', () {
-    expect(
-      stoopImportKind(payloadType: 'GROUP', card: {'first_mes': 'hi'}),
-      'GROUP',
-    );
+    expect(stoopImportKind(payloadType: 'GROUP', card: {'first_mes': 'hi'}), 'GROUP');
   });
 
   test('WORLD-shape fallback when neither type is set', () {
@@ -39,21 +32,18 @@ void main() {
     );
   });
 
-  test(
-    'SOLO client (what the PWA always sends) still upgrades a world card',
-    () {
-      expect(
-        stoopImportKind(
-          clientType: 'SOLO',
-          card: {
-            'name': 'The Creek',
-            'biome': {'displayName': 'temperate'},
-          },
-        ),
-        'WORLD',
-      );
-    },
-  );
+  test('SOLO client (what the PWA always sends) still upgrades a world card', () {
+    expect(
+      stoopImportKind(
+        clientType: 'SOLO',
+        card: {
+          'name': 'The Creek',
+          'biome': {'displayName': 'temperate'},
+        },
+      ),
+      'WORLD',
+    );
+  });
 
   test('members fallback is GROUP even under a SOLO client label', () {
     expect(

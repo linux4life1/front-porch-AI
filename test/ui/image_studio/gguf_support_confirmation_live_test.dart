@@ -22,9 +22,7 @@ void main() {
       final previous = City96Gate.instance;
       City96Gate.instance = City96Gate();
       addTearDown(() => City96Gate.instance = previous);
-      final dir = (await tester.runAsync(
-        () => Directory.systemTemp.createTemp('gguf-support-desk-'),
-      ))!;
+      final dir = (await tester.runAsync(() => Directory.systemTemp.createTemp('gguf-support-desk-')))!;
       addTearDown(() => dir.delete(recursive: true));
       final storage = StorageService.sandbox(dir.path);
       await tester.runAsync(() async {
@@ -34,12 +32,8 @@ void main() {
           await File(workflow!).readAsString(),
           title: 'GGUF compatibility test',
         );
-        await storage.imageGenSettings.setComfyEditWorkflowId(
-          kComfyUploadedWorkflowId,
-        );
-        await storage.imageGenSettings.setImageGenEditModel(
-          'qwen-image-2.1.gguf',
-        );
+        await storage.imageGenSettings.setComfyEditWorkflowId(kComfyUploadedWorkflowId);
+        await storage.imageGenSettings.setImageGenEditModel('qwen-image-2.1.gguf');
       });
       await tester.binding.setSurfaceSize(const Size(1200, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -50,10 +44,7 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
-                child: StudioDesk(
-                  editMode: true,
-                  onReadyChanged: (ready) => reportedReady = ready,
-                ),
+                child: StudioDesk(editMode: true, onReadyChanged: (ready) => reportedReady = ready),
               ),
             ),
           ),
@@ -62,9 +53,7 @@ void main() {
 
       Future<void> waitFor(String text) async {
         for (var i = 0; i < 100; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 100)),
-          );
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
           await tester.pump();
           if (find.text(text).evaluate().isNotEmpty) return;
         }
@@ -85,16 +74,11 @@ void main() {
       await waitFor('Recheck GGUF support');
       expect(City96Gate.instance.hasExistingSupport(url), isTrue);
       for (var i = 0; i < 100 && !reportedReady; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
         await tester.pump();
       }
       expect(reportedReady, isTrue);
-      expect(
-        find.textContaining('This model needs the GGUF loader update.'),
-        findsNothing,
-      );
+      expect(find.textContaining('This model needs the GGUF loader update.'), findsNothing);
       await tester.tap(find.text('Recheck GGUF support'));
       await waitFor('Use existing GGUF support…');
       expect(City96Gate.instance.hasExistingSupport(url), isFalse);

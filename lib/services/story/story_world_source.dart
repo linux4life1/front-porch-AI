@@ -22,22 +22,12 @@ import 'package:front_porch_ai/services/world_chain.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/services/world_store/world_starting_place.dart';
 
-/// The story's world, read live from the library each time a stage or a
-/// screen asks: the Setting chain of the picked place and every place
-/// inside its root. Empty when the place is gone (a deleted world).
 StoryWorldBrief worldBriefFrom(WorldRepository worlds, String worldId) {
   final chain = worlds.chainFor(worldId);
   if (chain.isEmpty) return StoryWorldBrief(chain: const [], places: const []);
-  return StoryWorldBrief(
-    chain: chain,
-    places: placesInside(chain.last, worlds.worlds, worlds.worldById),
-  );
+  return StoryWorldBrief(chain: chain, places: placesInside(chain.last, worlds.worlds, worlds.worldById));
 }
 
-/// What the screens say about a story's world, on the desktop and through
-/// `/api/stories/world` for the PWA, so both read the same words
-/// (docs/design/stories-in-worlds.md §5). Built from a brief, never from
-/// the project, so a reopened story and a fresh pick agree.
 class StoryWorldSummary {
   const StoryWorldSummary._({
     required this.placeId,
@@ -52,7 +42,6 @@ class StoryWorldSummary {
     required this.places,
   });
 
-  /// An empty brief: the world is gone, or none was picked.
   static const StoryWorldSummary none = StoryWorldSummary._(
     placeId: '',
     worldName: '',
@@ -80,12 +69,7 @@ class StoryWorldSummary {
       factCount: brief.loreEntries().length,
       constantCount: brief.constantCount,
       searchableCount: brief.searchableCount,
-      climate: author == null
-          ? null
-          : Biome.resolve(
-              biomeId: author.biomeId,
-              biomeJson: author.biomeJson,
-            ).displayName,
+      climate: author == null ? null : Biome.resolve(biomeId: author.biomeId, biomeJson: author.biomeJson).displayName,
       places: [
         for (final w in brief.places)
           if (w.id != root.id) (id: w.id, name: w.name.trim()),
@@ -106,10 +90,6 @@ class StoryWorldSummary {
 
   bool get isEmpty => placeId.isEmpty;
 
-  /// "starts at The Conservatory" when the story starts at the world's
-  /// starred place, "at The Kitchens" for another place, or the world at
-  /// large. Decided by the world, not by what was clicked, so a reopened
-  /// story reads the same.
   String whereLine(StoryWorldBrief brief) {
     if (atLarge) return 'the world at large';
     final root = brief.root!;
@@ -123,8 +103,6 @@ class StoryWorldSummary {
     return star.id == placeId ? 'starts at $startName' : 'at $startName';
   }
 
-  /// The Idea card's detail: "starts at The Conservatory · 3 places · 11
-  /// facts · Mediterranean".
   String detail(StoryWorldBrief brief) => [
     whereLine(brief),
     '$placeCount place${placeCount == 1 ? '' : 's'}',
@@ -132,19 +110,13 @@ class StoryWorldSummary {
     ?climate,
   ].join(' · ');
 
-  /// The Engine step's line.
   String get briefLine =>
       'World brief: $placeCount place${placeCount == 1 ? '' : 's'} · '
       '$constantCount always-on fact${constantCount == 1 ? '' : 's'} · '
       '$searchableCount searchable fact${searchableCount == 1 ? '' : 's'}';
 
-  /// "Set in Greenhollow Estate · starts at The Conservatory".
-  String get setInLine => atLarge
-      ? 'Set in $worldName'
-      : 'Set in $worldName · starts at $startName';
+  String get setInLine => atLarge ? 'Set in $worldName' : 'Set in $worldName · starts at $startName';
 
-  /// The relay payload (additive; an older client ignores what it does not
-  /// know).
   Map<String, dynamic> toJson(StoryWorldBrief brief) => {
     'ok': !isEmpty,
     'placeId': placeId,

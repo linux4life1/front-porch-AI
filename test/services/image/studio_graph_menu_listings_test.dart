@@ -26,8 +26,6 @@ void main() {
       final path = request.uri.path;
       final listing = path == '/templates/index.json' || path == '/userdata';
       if (listing) most = ++inFlight > most ? inFlight : most;
-      // Long enough that a request sent after the previous one has answered
-      // would be seen not overlapping.
       await Future<void>.delayed(const Duration(milliseconds: 250));
       if (listing) inFlight--;
       request.response.headers.contentType = ContentType.json;
@@ -35,9 +33,7 @@ void main() {
       await request.response.close();
     });
 
-    await loadDeskGraphMenus(
-      comfy: ComfyUiService(baseUrl: 'http://127.0.0.1:${server.port}'),
-    );
+    await loadDeskGraphMenus(comfy: ComfyUiService(baseUrl: 'http://127.0.0.1:${server.port}'));
 
     expect(most, 3);
   });

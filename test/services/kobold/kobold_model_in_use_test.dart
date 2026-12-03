@@ -1,15 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The model KoboldCpp was given is the app's one record of "which model"
-// (the status card, the vision lookup, the thinking settings, an automatic
-// restart and the phone's "loaded" marker all read it). A launch records it.
-// So must a live reload of chat's new preset, and Save and use now: a preset
-// that names another model used to load it while every screen went on
-// naming the old one until the next full launch.
-//
-// The engine is a real HTTP server on loopback (see loopback_kobold.dart).
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -34,10 +25,8 @@ class _Storage extends FakeStorageService {
 void main() {
   late Directory root;
 
-  /// A file with the GGUF magic, enough for the app's model check.
-  String gguf(String name) => (File(
-    p.join(root.path, name),
-  )..writeAsBytesSync('GGUF'.codeUnits + List.filled(32, 0))).path;
+  String gguf(String name) =>
+      (File(p.join(root.path, name))..writeAsBytesSync('GGUF'.codeUnits + List.filled(32, 0))).path;
 
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -61,13 +50,8 @@ void main() {
 
     tearDown(() => rig.close());
 
-    /// A preset that names [newModel], written in the engine folder and
-    /// chosen.
     Future<void> presetOwningTheNewModel() async {
-      final file = rig.preset('Owns.kcpps', {
-        'model_param': newModel,
-        'contextsize': 8192,
-      });
+      final file = rig.preset('Owns.kcpps', {'model_param': newModel, 'contextsize': 8192});
       await rig.storage.backendSettings.setActiveKcppsPath(file.path);
     }
 
@@ -91,11 +75,7 @@ void main() {
       await rig.provider.reloadChatKobold();
 
       expect(rig.engine.model, 'koboldcpp/startup-model');
-      expect(
-        rig.kobold.launches,
-        1,
-        reason: 'a failed reload falls back to a start',
-      );
+      expect(rig.kobold.launches, 1, reason: 'a failed reload falls back to a start');
       expect(rig.storage.backendSettings.lastUsedModelPath, oldModel);
     });
   });
@@ -106,9 +86,9 @@ void main() {
       final oldModel = gguf('old-model.gguf');
       final newModel = gguf('new-model.gguf');
       final bin = Directory(p.join(root.path, 'bin'))..createSync();
-      File(p.join(bin.path, 'Owns.kcpps')).writeAsStringSync(
-        jsonEncode({'model_param': newModel, 'contextsize': 8192}),
-      );
+      File(
+        p.join(bin.path, 'Owns.kcpps'),
+      ).writeAsStringSync(jsonEncode({'model_param': newModel, 'contextsize': 8192}));
       final storage = _Storage(bin);
       await storage.backendSettings.setLastUsedModelPath(oldModel);
       var reloads = 0;

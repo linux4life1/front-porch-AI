@@ -23,28 +23,10 @@ import 'growth_boons_bogies.dart';
 import 'growth_physics.dart';
 import 'journal_prompt.dart' show salienceLineOf;
 
-/// Growth Rings — pass prompt building (pure functions, all context passed
-/// in; the journal_prompt.dart pattern).
-///
-/// One prompt, two closing format sections: XML-tag instructions (default,
-/// any model) or tool-calling instructions ([toolsMode], for backends that
-/// accept the kGrowthTools schemas). Everything above the format section is
-/// byte-identical between transports, so the two paths can never drift in
-/// what the model is told.
-///
-/// Distill mode (design §8): when [legacyBlob] is non-empty the prompt also
-/// shows the previously-accumulated evolved text and asks the model to
-/// distill the DIFFERENCE from the original personality into starter rings —
-/// the one-time migration off the old rewrite system.
-
-/// How much of the base personality the prompt shows (context anchor so the
-/// model never re-states original traits as "growth").
 const int kGrowthBaseCap = 1200;
 
-/// Max hot journal cards shown for grounding.
 const int kGrowthJournalCardCap = 8;
 
-/// Starter rings the distill migration asks for.
 const int kDistillMaxRings = 6;
 
 String buildGrowthPrompt({
@@ -71,9 +53,7 @@ String buildGrowthPrompt({
   );
   b.writeln();
 
-  b.writeln(
-    '$ownerName\'s core personality (fixed — never restate it as growth):',
-  );
+  b.writeln('$ownerName\'s core personality (fixed — never restate it as growth):');
   b.writeln(_trimTo(basePersonality, kGrowthBaseCap));
   b.writeln();
 
@@ -220,11 +200,6 @@ String buildGrowthPrompt({
   return b.toString();
 }
 
-/// The [Character Growth] injection block for one owner — deterministic
-/// tier-prefixed lines, strongest first, budget-capped (design §4.5). Empty
-/// string when there is nothing to inject. When a [legacyBlob] is still
-/// waiting to be distilled it is injected as the growth text instead (no
-/// behavior cliff mid-migration).
 String buildGrowthInjection({
   required String charName,
   required List<GrowthRingData> activeRings,
@@ -237,18 +212,13 @@ String buildGrowthInjection({
   }
   if (activeRings.isEmpty) return '';
   final shown = GrowthPhysics.injectionSelection(activeRings);
-  final lines = shown.map(
-    (r) => '- ${GrowthPhysics.injectionLine(r, charName: charName)}',
-  );
+  final lines = shown.map((r) => '- ${GrowthPhysics.injectionLine(r, charName: charName)}');
   return '\n\n[Character Growth — how $charName has changed through this '
       'story. These build on the original personality above; the plainly '
       'stated ones are settled parts of who $charName is now.]\n'
       '${lines.join('\n')}';
 }
 
-/// The kind + tier shown next to a ring's handle in the pass prompt. Boons
-/// and bogies show their own tiers (Novice/Skilled/Master); ordinary rings
-/// keep the physics tiers.
 String _ringTag(GrowthRingData ring) {
   if (BoonsBogies.isBogey(ring)) {
     return 'bogey, ${BoonsBogies.tierOf(ring)}';

@@ -31,16 +31,14 @@ void main() {
 
   Future<void> boot({required bool needsGlobal}) async {
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall call) async {
-          if (call.method == 'getApplicationDocumentsDirectory' ||
-              call.method == 'getTemporaryDirectory') {
-            return Directory.systemTemp
-                .createTempSync('fpai_phone_needs_')
-                .path;
-          }
-          return null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      MethodCall call,
+    ) async {
+      if (call.method == 'getApplicationDocumentsDirectory' || call.method == 'getTemporaryDirectory') {
+        return Directory.systemTemp.createTempSync('fpai_phone_needs_').path;
+      }
+      return null;
+    });
     SharedPreferences.setMockInitialValues({'needs_sim_default': needsGlobal});
     db = AppDatabase.forTesting();
     storage = StorageService();
@@ -58,15 +56,8 @@ void main() {
   Future<String> importPlainCard() async {
     final dir = Directory.systemTemp.createTempSync('fpai_plain_card_');
     final src = p.join(dir.path, 'Plain.png');
-    await V2CardService().saveCardAsPng(
-      CharacterCard(name: 'Plain', description: 'A neighbor.'),
-      src,
-      null,
-    );
-    final res = await facade.importBytes(
-      await File(src).readAsBytes(),
-      'Plain.png',
-    );
+    await V2CardService().saveCardAsPng(CharacterCard(name: 'Plain', description: 'A neighbor.'), src, null);
+    final res = await facade.importBytes(await File(src).readAsBytes(), 'Plain.png');
     return res!['id'] as String;
   }
 
@@ -76,7 +67,6 @@ void main() {
     return back!.frontPorchExtensions?.needsSimChoice;
   }
 
-  /// What the phone's edit page posts: the whole realism form, flat.
   Future<Map<String, dynamic>> phoneForm(String id) async {
     final detail = await facade.detail(id);
     return Map<String, dynamic>.from(detail!['realism'] as Map);
@@ -92,15 +82,8 @@ void main() {
       final form = await phoneForm(id);
       expect(form['needsSimEnabled'], needsGlobal);
 
-      expect(
-        await facade.update(id, {...form, 'description': 'A kind neighbor.'}),
-        isTrue,
-      );
-      expect(
-        await choiceOnDisk(id),
-        isNull,
-        reason: 'a phone save that left the switch alone stamped a choice',
-      );
+      expect(await facade.update(id, {...form, 'description': 'A kind neighbor.'}), isTrue);
+      expect(await choiceOnDisk(id), isNull, reason: 'a phone save that left the switch alone stamped a choice');
     });
   }
 
@@ -112,33 +95,20 @@ void main() {
     expect(await choiceOnDisk(id), isFalse);
   });
 
-  // Three layers: the card says how NEW chats start, and each chat keeps its
-  // own switch (the sidebar's Needs line, the phone's chat tools). Until the
-  // switch came back (2026-10-25 to this change) the card's reached them.
   test('moving the switch on the phone leaves the open chat and its other '
       '1:1 chats as they are', () async {
     await boot(needsGlobal: true);
     final id = await importPlainCard();
-    final chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db);
     try {
       final phone = CharacterFacade(db, storage, null, chat, repo);
       for (final s in ['open', 'closed']) {
         await db.insertSession(
-          SessionsCompanion.insert(
-            id: s,
-            characterId: Value(id),
-            needsSimEnabled: const Value(true),
-          ),
+          SessionsCompanion.insert(id: s, characterId: Value(id), needsSimEnabled: const Value(true)),
         );
       }
-      await chat.setActiveCharacter(
-        repo.characters.singleWhere((c) => c.dbId == id),
-      );
+      await chat.setActiveCharacter(repo.characters.singleWhere((c) => c.dbId == id));
       await chat.loadSession('open');
       await chat.setNeedsSimEnabled(true);
 

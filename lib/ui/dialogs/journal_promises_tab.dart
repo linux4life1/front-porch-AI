@@ -22,22 +22,12 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The Journal's "Promises" tab (maintainer request 2026-08-04: promise cards
-/// were buried among the memory cards). One row per commitment — open first —
-/// with manual "Kept / Broken" resolution for the ones the post-turn eval
-/// missed. Resolution routes through ChatService.resolvePromiseManually →
-/// the SAME applier as automatic detection, trust/bond effects included.
 class JournalPromisesTab extends StatefulWidget {
   final ChatService chat;
   final String ownerId;
   final String ownerName;
 
-  const JournalPromisesTab({
-    super.key,
-    required this.chat,
-    required this.ownerId,
-    required this.ownerName,
-  });
+  const JournalPromisesTab({super.key, required this.chat, required this.ownerId, required this.ownerName});
 
   @override
   State<JournalPromisesTab> createState() => _JournalPromisesTabState();
@@ -73,10 +63,7 @@ class _JournalPromisesTabState extends State<JournalPromisesTab> {
     final sessionId = widget.chat.currentSessionId;
     final rows = <_PromiseRow>[];
     if (sessionId != null) {
-      final cards = await widget.chat.journalStore.cardsFor(
-        sessionId,
-        widget.ownerId,
-      );
+      final cards = await widget.chat.journalStore.cardsFor(sessionId, widget.ownerId);
       for (final card in cards) {
         final meta = PromiseDebtService.metaOf(card.metadata);
         if (meta['kind'] != 'promise') continue;
@@ -90,9 +77,7 @@ class _JournalPromisesTabState extends State<JournalPromisesTab> {
           ),
         );
       }
-      // Open commitments first, then the kept/broken history.
-      rows.sort((a, b) => (a.status == 'open' ? 0 : 1)
-          .compareTo(b.status == 'open' ? 0 : 1));
+      rows.sort((a, b) => (a.status == 'open' ? 0 : 1).compareTo(b.status == 'open' ? 0 : 1));
     }
     if (!mounted) return;
     setState(() {
@@ -103,11 +88,7 @@ class _JournalPromisesTabState extends State<JournalPromisesTab> {
 
   Future<void> _resolve(_PromiseRow row, {required bool kept}) async {
     setState(() => _busy = true);
-    final ok = await widget.chat.resolvePromiseManually(
-      characterId: widget.ownerId,
-      cardId: row.cardId,
-      kept: kept,
-    );
+    final ok = await widget.chat.resolvePromiseManually(characterId: widget.ownerId, cardId: row.cardId, kept: kept);
     if (!mounted) return;
     setState(() => _busy = false);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -127,21 +108,16 @@ class _JournalPromisesTabState extends State<JournalPromisesTab> {
     if (ok) await _load();
   }
 
-  (String, Color) _statusChip(BuildContext context, String status) =>
-      switch (status) {
-        'kept' => ('✅ Kept', AppColors.bondHighOf(context)),
-        'broken' => ('💔 Broken', AppColors.negativeAccentOf(context)),
-        _ => ('⏳ Open', AppColors.porchAmberOf(context)),
-      };
+  (String, Color) _statusChip(BuildContext context, String status) => switch (status) {
+    'kept' => ('✅ Kept', AppColors.bondHighOf(context)),
+    'broken' => ('💔 Broken', AppColors.negativeAccentOf(context)),
+    _ => ('⏳ Open', AppColors.porchAmberOf(context)),
+  };
 
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Center(
-        child: CircularProgressIndicator(
-          color: AppColors.porchAmberOf(context),
-        ),
-      );
+      return Center(child: CircularProgressIndicator(color: AppColors.porchAmberOf(context)));
     }
     if (_rows.isEmpty) {
       return Center(
@@ -152,11 +128,7 @@ class _JournalPromisesTabState extends State<JournalPromisesTab> {
             'it lands here — and you can mark it kept or broken yourself if '
             'the app misses the moment.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 13,
-              height: 1.5,
-            ),
+            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13, height: 1.5),
           ),
         ),
       );
@@ -164,8 +136,7 @@ class _JournalPromisesTabState extends State<JournalPromisesTab> {
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: _rows.length,
-      separatorBuilder: (_, _) =>
-          Divider(height: 16, color: AppColors.borderOf(context)),
+      separatorBuilder: (_, _) => Divider(height: 16, color: AppColors.borderOf(context)),
       itemBuilder: (context, i) {
         final row = _rows[i];
         final (chipText, chipColor) = _statusChip(context, row.status);
@@ -175,80 +146,44 @@ class _JournalPromisesTabState extends State<JournalPromisesTab> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: chipColor.withValues(alpha: 0.6),
-                    ),
+                    border: Border.all(color: chipColor.withValues(alpha: 0.6)),
                   ),
-                  child: Text(
-                    chipText,
-                    style: TextStyle(fontSize: 11, color: chipColor),
-                  ),
+                  child: Text(chipText, style: TextStyle(fontSize: 11, color: chipColor)),
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  row.party == 'user'
-                      ? 'Your word'
-                      : '${widget.ownerName}’s word',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textTertiary(context),
-                  ),
+                  row.party == 'user' ? 'Your word' : '${widget.ownerName}’s word',
+                  style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            Text(
-              row.text,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: AppColors.textPrimary(context),
-              ),
-            ),
+            Text(row.text, style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textPrimary(context))),
             if (row.status == 'open') ...[
               const SizedBox(height: 8),
               Row(
                 children: [
                   OutlinedButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _resolve(row, kept: true),
+                    onPressed: _busy ? null : () => _resolve(row, kept: true),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.bondHighOf(context),
-                      side: BorderSide(
-                        color: AppColors.bondHighOf(context)
-                            .withValues(alpha: 0.6),
-                      ),
+                      side: BorderSide(color: AppColors.bondHighOf(context).withValues(alpha: 0.6)),
                       visualDensity: VisualDensity.compact,
                     ),
-                    child: const Text(
-                      'Mark kept',
-                      style: TextStyle(fontSize: 12),
-                    ),
+                    child: const Text('Mark kept', style: TextStyle(fontSize: 12)),
                   ),
                   const SizedBox(width: 8),
                   OutlinedButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _resolve(row, kept: false),
+                    onPressed: _busy ? null : () => _resolve(row, kept: false),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.negativeAccentOf(context),
-                      side: BorderSide(
-                        color: AppColors.negativeAccentOf(context)
-                            .withValues(alpha: 0.6),
-                      ),
+                      side: BorderSide(color: AppColors.negativeAccentOf(context).withValues(alpha: 0.6)),
                       visualDensity: VisualDensity.compact,
                     ),
-                    child: const Text(
-                      'Mark broken',
-                      style: TextStyle(fontSize: 12),
-                    ),
+                    child: const Text('Mark broken', style: TextStyle(fontSize: 12)),
                   ),
                 ],
               ),

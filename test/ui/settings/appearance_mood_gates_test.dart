@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Settings → Appearance: the Background weather section holds the weather
-// controls and is not shown while Porch Life's Story Weather is off; Mood
-// on the character sits under Chat Appearance, is not shown while the
-// Realism Engine is off, and its Drama only moves while the row is on. A
-// change writes the setting once.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -33,7 +27,6 @@ import 'package:front_porch_ai/ui/theme/appearance_options.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Only the two settings objects the sections read; the rest throws.
 class _Storage extends ChangeNotifier implements StorageService {
   _Storage() {
     appearance.initializeBase(null, notifyListeners);
@@ -61,9 +54,7 @@ Future<_Storage> _pump(WidgetTester tester, Widget child) async {
       value: storage,
       child: MaterialApp(
         home: Scaffold(
-          body: SingleChildScrollView(
-            child: SizedBox(width: 900, child: child),
-          ),
+          body: SingleChildScrollView(child: SizedBox(width: 900, child: child)),
         ),
       ),
     ),
@@ -72,40 +63,23 @@ Future<_Storage> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
-  testWidgets('Background weather goes away with Story Weather off', (
-    tester,
-  ) async {
+  testWidgets('Background weather goes away with Story Weather off', (tester) async {
     final storage = await _pump(tester, const BackgroundWeatherSection());
     expect(find.text('Background weather'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('appearance-ambient-scene')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('appearance-ambient-pause')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('appearance-ambient-scene')), findsOneWidget);
+    expect(find.byKey(const ValueKey('appearance-ambient-pause')), findsOneWidget);
     expect(find.text(BackgroundWeatherSection.caption), findsOneWidget);
     expect(find.byTooltip(BackgroundWeatherSection.tooltip), findsOneWidget);
 
     await storage.realismSettings.setWeatherEnabled(false);
     await tester.pump();
-    expect(
-      find.byKey(const ValueKey('background-weather-off')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('background-weather-off')), findsOneWidget);
     expect(find.text('Background weather'), findsNothing);
-    expect(
-      find.byKey(const ValueKey('appearance-ambient-scene')),
-      findsNothing,
-    );
-    // The setting itself is kept for when the weather comes back.
+    expect(find.byKey(const ValueKey('appearance-ambient-scene')), findsNothing);
     expect(storage.appearance.ambientScene, AmbientScene.off);
   });
 
-  testWidgets('Mood on the character goes away with the Realism Engine off', (
-    tester,
-  ) async {
+  testWidgets('Mood on the character goes away with the Realism Engine off', (tester) async {
     final storage = await _pump(tester, const MoodOnCharacterControls());
     expect(find.text('MOOD ON THE CHARACTER'), findsOneWidget);
     expect(find.text(MoodOnCharacterControls.caption), findsOneWidget);
@@ -132,10 +106,7 @@ void main() {
     await tester.drag(slider, const Offset(60, 0));
     await tester.pump();
     expect(storage.appearance.moodDrama, isNot(before));
-    expect(
-      storage.appearance.moodDrama,
-      inInclusiveRange(kMoodDramaMin, kMoodDramaMax),
-    );
+    expect(storage.appearance.moodDrama, inInclusiveRange(kMoodDramaMin, kMoodDramaMax));
 
     await tester.tap(find.text('Off'));
     await tester.pump();
@@ -143,23 +114,16 @@ void main() {
     expect(tester.widget<Slider>(slider).onChanged, isNull);
   });
 
-  testWidgets('the Background weather header fits a narrow tab', (
-    tester,
-  ) async {
+  testWidgets('the Background weather header fits a narrow tab', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = _Storage();
     addTearDown(storage.dispose);
-    // The sweep's 400px window leaves the Appearance tab about 150px, less
-    // than the title alone; the row must wrap it beside the icon, not
-    // overflow.
     await tester.pumpWidget(
       ChangeNotifierProvider<StorageService>.value(
         value: storage,
         child: const MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: SizedBox(width: 140, child: BackgroundWeatherSection()),
-            ),
+            body: SingleChildScrollView(child: SizedBox(width: 140, child: BackgroundWeatherSection())),
           ),
         ),
       ),

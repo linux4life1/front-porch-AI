@@ -52,8 +52,7 @@ void main() {
     return storage;
   }
 
-  Finder rowFor(String label) =>
-      find.ancestor(of: find.text(label), matching: find.byType(Row)).first;
+  Finder rowFor(String label) => find.ancestor(of: find.text(label), matching: find.byType(Row)).first;
 
   testWidgets('Planner row exists, default off', (tester) async {
     final storage = await pumpTab(tester);
@@ -63,17 +62,11 @@ void main() {
     expect(label, findsOneWidget);
     expect(storage.realismSettings.plannerEnabled, isFalse);
 
-    final sw = tester.widget<Switch>(
-      find
-          .descendant(of: rowFor('Planner'), matching: find.byType(Switch))
-          .first,
-    );
+    final sw = tester.widget<Switch>(find.descendant(of: rowFor('Planner'), matching: find.byType(Switch)).first);
     expect(sw.value, isFalse);
   });
 
-  testWidgets('Planner is unsatisfied if time, objectives, or journal is off', (
-    tester,
-  ) async {
+  testWidgets('Planner is unsatisfied if time, objectives, or journal is off', (tester) async {
     final storage = await pumpTab(tester);
     final scrollable = find.byType(Scrollable).first;
 
@@ -82,15 +75,8 @@ void main() {
 
     final label = find.text('Planner');
     await tester.scrollUntilVisible(label, 300, scrollable: scrollable);
-    expect(
-      find.textContaining('needs Passage of Time and the Journal'),
-      findsWidgets,
-    );
-    final gated = tester.widget<Switch>(
-      find
-          .descendant(of: rowFor('Planner'), matching: find.byType(Switch))
-          .first,
-    );
+    expect(find.textContaining('needs Passage of Time and the Journal'), findsWidgets);
+    final gated = tester.widget<Switch>(find.descendant(of: rowFor('Planner'), matching: find.byType(Switch)).first);
     expect(gated.onChanged, isNull, reason: 'unsatisfied row must be gated');
   });
 }

@@ -26,16 +26,8 @@ import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 
-/// Host switcher for the Backend tab. Same one-row bar as Model Settings.
-/// [config] is the chat URL/key/model stack — it stays in this card so
-/// nothing (Side jobs, OpenCode) can wedge between chips and the key.
 class BackendModeSelector extends StatelessWidget {
-  const BackendModeSelector({
-    super.key,
-    required this.apiUrlController,
-    required this.apiKeyController,
-    this.config,
-  });
+  const BackendModeSelector({super.key, required this.apiUrlController, required this.apiKeyController, this.config});
 
   final TextEditingController apiUrlController;
   final TextEditingController apiKeyController;
@@ -63,7 +55,6 @@ class BackendModeSelector extends StatelessWidget {
       children: [
         const SectionHeader('Chat speech'),
         const SizedBox(height: 8),
-        // Intel Mac warning banner.
         if (backendManager.isIntelMac) ...[
           Container(
             padding: const EdgeInsets.all(12),
@@ -71,25 +62,16 @@ class BackendModeSelector extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.taskAccentOf(context).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: AppColors.taskAccentOf(context).withValues(alpha: 0.4),
-              ),
+              border: Border.all(color: AppColors.taskAccentOf(context).withValues(alpha: 0.4)),
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.warning_amber_rounded,
-                  size: 20,
-                  color: AppColors.taskAccentOf(context),
-                ),
+                Icon(Icons.warning_amber_rounded, size: 20, color: AppColors.taskAccentOf(context)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     kIntelMacLocalUnsupported,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.taskAccentOf(context),
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.taskAccentOf(context)),
                   ),
                 ),
               ],
@@ -98,10 +80,7 @@ class BackendModeSelector extends StatelessWidget {
         ],
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.cardOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

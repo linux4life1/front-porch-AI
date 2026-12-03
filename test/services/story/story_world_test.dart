@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Stories set in Worlds, slice 1 (docs/design/stories-in-worlds.md §6):
-// the project remembers its world, StoryWorldBrief turns a world into the
-// setting brief and story lore, and the bible appends its lore to what
-// grounds the story instead of replacing it.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -32,19 +27,11 @@ import 'package:front_porch_ai/services/story/story_world_brief.dart';
 import 'package:front_porch_ai/services/story/story_world_context.dart';
 import 'package:front_porch_ai/services/story/studio_parse.dart';
 
-/// Greenhollow Estate from the shipped starter asset: a root with six
-/// keyword entries and three places with five more between them.
 ({World root, List<World> places}) greenhollow() {
-  final raw = jsonDecode(
-    File('assets/worlds/starter/greenhollow.fpworld').readAsStringSync(),
-  );
+  final raw = jsonDecode(File('assets/worlds/starter/greenhollow.fpworld').readAsStringSync());
   final pkg = decodeFpWorld(Map<String, dynamic>.from(raw as Map));
-  // The importer, not the decoder, writes the envelope's biome onto the row.
   final root = pkg.world..biomeId = pkg.biome?['id']?.toString();
-  final places = [
-    for (final child in pkg.locations)
-      decodeFpWorld(child).world..parentWorldId = root.id,
-  ];
+  final places = [for (final child in pkg.locations) decodeFpWorld(child).world..parentWorldId = root.id];
   return (root: root, places: places);
 }
 
@@ -64,31 +51,17 @@ World world(
 );
 
 LorebookEntry entry(String name, String content, {bool constant = false}) =>
-    LorebookEntry(
-      name: name,
-      keys: [name],
-      content: content,
-      constant: constant,
-    );
+    LorebookEntry(name: name, keys: [name], content: content, constant: constant);
 
-StoryLoreEntry fileEntry() => StoryLoreEntry(
-  topic: 'Ledger (1)',
-  detail: 'Wages paid quarterly.',
-  relatedTo: const ['file:ledger.txt'],
-);
+StoryLoreEntry fileEntry() =>
+    StoryLoreEntry(topic: 'Ledger (1)', detail: 'Wages paid quarterly.', relatedTo: const ['file:ledger.txt']);
 
 void main() {
   group('StoryProject world fields', () {
     test('world_id, world_name and a scene place_id round-trip', () {
-      final p = StoryProject(
-        title: 'The Locked Library',
-        worldId: 'conservatory',
-        worldName: 'Greenhollow Estate',
-      );
+      final p = StoryProject(title: 'The Locked Library', worldId: 'conservatory', worldName: 'Greenhollow Estate');
       p.acts = [StoryAct(number: 1, title: 'One', description: '')];
-      p.scenes[0] = [
-        StoryScene(number: 1, location: 'The Kitchens', placeId: 'kitchens'),
-      ];
+      p.scenes[0] = [StoryScene(number: 1, location: 'The Kitchens', placeId: 'kitchens')];
       final back = StoryProject.fromJson(jsonDecode(p.toJsonString()));
       expect(back.worldId, 'conservatory');
       expect(back.worldName, 'Greenhollow Estate');
@@ -122,7 +95,6 @@ void main() {
       expect(text, contains('- The Kitchens:'));
       expect(text, contains('- The Old Orchard:'));
       expect(text.length, lessThanOrEqualTo(kStoryWorldBriefChars));
-      // No entry in the starter book is constant, so nothing is inlined.
       expect(text, isNot(contains('Always true:')));
       expect(brief.constantCount, 0);
       expect(brief.searchableCount, 11);
@@ -138,16 +110,9 @@ void main() {
         expect(isWorldLore(e), isTrue);
         expect(isGroundingLore(e), isTrue);
       }
-      final conservatory = lore.where(
-        (e) => e.relatedTo.contains(StoryWorldBrief.placeTag(start.id)),
-      );
+      final conservatory = lore.where((e) => e.relatedTo.contains(StoryWorldBrief.placeTag(start.id)));
       expect(conservatory, hasLength(2));
-      expect(
-        lore.where(
-          (e) => e.relatedTo.contains(StoryWorldBrief.placeTag(g.root.id)),
-        ),
-        hasLength(6),
-      );
+      expect(lore.where((e) => e.relatedTo.contains(StoryWorldBrief.placeTag(g.root.id))), hasLength(6));
     });
 
     test('place names resolve ignoring case; the root counts as a place', () {
@@ -157,22 +122,14 @@ void main() {
       expect(brief.placeNames, hasLength(4));
     });
 
-    test(
-      'chainTo walks a place to the root; an unknown place is the world',
-      () {
-        final kitchens = g.places.firstWhere((p) => p.name == 'The Kitchens');
-        expect(brief.chainTo(kitchens.id).map((w) => w.name), [
-          'The Kitchens',
-          'Greenhollow Estate',
-        ]);
-        expect(brief.chainTo('').map((w) => w.name), ['Greenhollow Estate']);
-        expect(brief.chainTo('gatehouse').map((w) => w.name), [
-          'Greenhollow Estate',
-        ]);
-        expect(brief.placesBody(), contains('(the world at large)'));
-        expect(brief.placesBody(), contains('- The Old Orchard: Rows of'));
-      },
-    );
+    test('chainTo walks a place to the root; an unknown place is the world', () {
+      final kitchens = g.places.firstWhere((p) => p.name == 'The Kitchens');
+      expect(brief.chainTo(kitchens.id).map((w) => w.name), ['The Kitchens', 'Greenhollow Estate']);
+      expect(brief.chainTo('').map((w) => w.name), ['Greenhollow Estate']);
+      expect(brief.chainTo('gatehouse').map((w) => w.name), ['Greenhollow Estate']);
+      expect(brief.placesBody(), contains('(the world at large)'));
+      expect(brief.placesBody(), contains('- The Old Orchard: Rows of'));
+    });
 
     test('settingNow is the chain prose without the chat header, and the '
         'preferred tags run nearest first', () {
@@ -221,10 +178,7 @@ void main() {
 
     test('a root picked directly starts the story in the world at large', () {
       final atLarge = StoryWorldBrief(chain: [g.root], places: g.places);
-      expect(
-        atLarge.brief(),
-        contains('starts in Greenhollow Estate at large'),
-      );
+      expect(atLarge.brief(), contains('starts in Greenhollow Estate at large'));
       expect(atLarge.brief(), isNot(contains('(start)')));
     });
   });
@@ -238,43 +192,25 @@ void main() {
       expect(gone.placeNames, isEmpty);
     });
 
-    test(
-      '{{user}} and {{char}} resolve on copy; {{char}} waits for a lead',
-      () {
-        final town = world(
-          'Bletchfield',
-          entries: [
-            entry('Tea Rooms', '{{user}} first met {{char}} in the Tea Rooms.'),
-          ],
-        );
-        final brief = StoryWorldBrief(chain: [town], places: const []);
-        expect(
-          brief
-              .loreEntries(userName: 'Sam', charName: 'Yoruichi')
-              .single
-              .detail,
-          'Sam first met Yoruichi in the Tea Rooms.',
-        );
-        final noPersona = brief.loreEntries().single.detail;
-        expect(noPersona, startsWith('$kStoryWorldNoPersona first met'));
-        expect(noPersona, contains('{{char}}'));
-        expect(noPersona, isNot(contains('{{user}}')));
-      },
-    );
+    test('{{user}} and {{char}} resolve on copy; {{char}} waits for a lead', () {
+      final town = world('Bletchfield', entries: [entry('Tea Rooms', '{{user}} first met {{char}} in the Tea Rooms.')]);
+      final brief = StoryWorldBrief(chain: [town], places: const []);
+      expect(
+        brief.loreEntries(userName: 'Sam', charName: 'Yoruichi').single.detail,
+        'Sam first met Yoruichi in the Tea Rooms.',
+      );
+      final noPersona = brief.loreEntries().single.detail;
+      expect(noPersona, startsWith('$kStoryWorldNoPersona first met'));
+      expect(noPersona, contains('{{char}}'));
+      expect(noPersona, isNot(contains('{{user}}')));
+    });
 
     test('constant entries are inlined; disabled ones never copy', () {
-      final era = entry(
-        'The war',
-        'It is the first winter of the war.',
-        constant: true,
-      );
+      final era = entry('The war', 'It is the first winter of the war.', constant: true);
       final off = entry('Secret', 'Hidden.')..enabled = false;
       final w = world('Reach', entries: [era, off, entry('Dock', 'A dock.')]);
       final brief = StoryWorldBrief(chain: [w], places: const []);
-      expect(
-        brief.brief(),
-        contains('Always true:\n- The war: It is the first'),
-      );
+      expect(brief.brief(), contains('Always true:\n- The war: It is the first'));
       expect(brief.loreEntries().map((e) => e.topic), ['The war', 'Dock']);
     });
 
@@ -289,10 +225,7 @@ void main() {
       expect(text, contains('Climate: Desert.'));
       expect(text, contains('The air is unbreathable'));
       expect(text, contains('Gravity is low'));
-      final loreOnly = StoryWorldBrief(
-        chain: [world('Shelf', climate: false)],
-        places: const [],
-      );
+      final loreOnly = StoryWorldBrief(chain: [world('Shelf', climate: false)], places: const []);
       expect(loreOnly.brief(), isNot(contains('Climate:')));
     });
 
@@ -301,10 +234,7 @@ void main() {
       final big = world(
         'Vast',
         description: 'Prose. ' * 800,
-        entries: [
-          for (var i = 0; i < 40; i++)
-            entry('Fact $i', 'Detail ${'x' * 120}', constant: true),
-        ],
+        entries: [for (var i = 0; i < 40; i++) entry('Fact $i', 'Detail ${'x' * 120}', constant: true)],
       );
       final brief = StoryWorldBrief(chain: [big], places: const []);
       final text = brief.brief();
@@ -318,10 +248,7 @@ void main() {
       final town = world('Town');
       final hall = world('Hall', parent: 'town', description: 'Big. Old.');
       final attic = world('Attic', parent: 'hall');
-      final brief = StoryWorldBrief(
-        chain: [attic, hall, town],
-        places: [hall, attic],
-      );
+      final brief = StoryWorldBrief(chain: [attic, hall, town], places: [hall, attic]);
       expect(brief.brief(), contains('- Hall: Big. Old.\n  - Attic (start)'));
     });
   });
@@ -334,20 +261,13 @@ void main() {
         detail: 'Lit before dawn.',
         relatedTo: const ['world:g', 'place:kitchens'],
       ),
-      StoryLoreEntry(
-        topic: 'The bell',
-        detail: 'Rings at ten.',
-        relatedTo: const ['world:g', 'place:g'],
-      ),
+      StoryLoreEntry(topic: 'The bell', detail: 'Rings at ten.', relatedTo: const ['world:g', 'place:g']),
       StoryLoreEntry(
         topic: 'The night vine',
         detail: 'Opens after dark.',
         relatedTo: const ['world:g', 'place:conservatory'],
       ),
-      StoryLoreEntry(
-        topic: 'The library key',
-        detail: 'Two keys hang on the cook\'s ring in the kitchens.',
-      ),
+      StoryLoreEntry(topic: 'The library key', detail: 'Two keys hang on the cook\'s ring in the kitchens.'),
     ];
 
     test('the scene\'s place comes first, its parent next, then the best '
@@ -358,11 +278,7 @@ void main() {
         limit: 4,
         preferTags: const ['place:kitchens', 'place:g'],
       );
-      expect(hits.map((h) => h.entry.topic), [
-        'The bread oven',
-        'The bell',
-        'The library key',
-      ]);
+      expect(hits.map((h) => h.entry.topic), ['The bread oven', 'The bell', 'The library key']);
     });
 
     test('place entries take at most half the slots', () async {
@@ -392,35 +308,20 @@ void main() {
 
   group('lore merge rules', () {
     final fromWorld = [
-      StoryLoreEntry(
-        topic: 'The bell',
-        detail: 'Ten o\'clock.',
-        relatedTo: const ['world:g', 'place:g'],
-      ),
+      StoryLoreEntry(topic: 'The bell', detail: 'Ten o\'clock.', relatedTo: const ['world:g', 'place:g']),
     ];
 
-    test(
-      'mergeParsedLore keeps uploads and the world, appends the rest once',
-      () {
-        final merged = mergeParsedLore(
-          [
-            fileEntry(),
-            ...fromWorld,
-            StoryLoreEntry(topic: 'Old', detail: 'x'),
-          ],
-          [
-            StoryLoreEntry(topic: 'the BELL', detail: 'a duplicate'),
-            StoryLoreEntry(topic: 'The key', detail: 'Two keys.'),
-            StoryLoreEntry(topic: '', detail: 'no topic'),
-          ],
-        );
-        expect(merged.map((e) => e.topic), [
-          'Ledger (1)',
-          'The bell',
-          'The key',
-        ]);
-      },
-    );
+    test('mergeParsedLore keeps uploads and the world, appends the rest once', () {
+      final merged = mergeParsedLore(
+        [fileEntry(), ...fromWorld, StoryLoreEntry(topic: 'Old', detail: 'x')],
+        [
+          StoryLoreEntry(topic: 'the BELL', detail: 'a duplicate'),
+          StoryLoreEntry(topic: 'The key', detail: 'Two keys.'),
+          StoryLoreEntry(topic: '', detail: 'no topic'),
+        ],
+      );
+      expect(merged.map((e) => e.topic), ['Ledger (1)', 'The bell', 'The key']);
+    });
 
     test('the Studio bible appends <world_lore> to the world\'s entries', () {
       final p = StoryProject(title: 'T')..lore = [...fromWorld, fileEntry()];
@@ -445,22 +346,11 @@ void main() {
         detail: 'Half past ten now.',
         relatedTo: const ['world:g', 'place:g'],
       );
-      final out = StoryWorldBrief.refresh(
-        [...fromWorld, grown, fileEntry()],
-        [newer],
-      );
-      expect(out.map((e) => e.detail), [
-        'Half past ten now.',
-        'Two keys.',
-        'Wages paid quarterly.',
-      ]);
+      final out = StoryWorldBrief.refresh([...fromWorld, grown, fileEntry()], [newer]);
+      expect(out.map((e) => e.detail), ['Half past ten now.', 'Two keys.', 'Wages paid quarterly.']);
     });
   });
 
-  // Found in the live review of 2026-10-28: a world with no places lists
-  // itself as "the world at large", the planner picks it for every scene,
-  // and each row then read "<World> — <room>". The header already names
-  // the world; only a place inside it prefixes the location.
   test('a scene set in the world at large keeps its location bare', () {
     final g = greenhollow();
     final atLarge = StoryWorldBrief(chain: [g.root], places: const []);
@@ -469,7 +359,6 @@ void main() {
     expect(a.placeId, g.root.id);
     expect(a.location, 'The night desk, one lamp');
 
-    // A real place inside still earns its prefix.
     final kitchens = g.places.firstWhere((p) => p.name == 'The Kitchens');
     final full = StoryWorldBrief(chain: [g.root], places: g.places);
     final b = StoryScene(number: 2, location: 'Dawn, the oven lit');

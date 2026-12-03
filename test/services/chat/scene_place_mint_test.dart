@@ -78,23 +78,14 @@ void main() {
 
     test('a NAMED new place is demanded: no name, no flag', () async {
       var fired = false;
-      final t = makeService(
-        getScenePlaceOffer: () => offer,
-        onNewPlace: (_, _) => fired = true,
-      );
-      await runTurn(
-        t,
-        '{"minutes_elapsed": 10, "scene_place": "new"}',
-      );
+      final t = makeService(getScenePlaceOffer: () => offer, onNewPlace: (_, _) => fired = true);
+      await runTurn(t, '{"minutes_elapsed": 10, "scene_place": "new"}');
       expect(fired, isFalse, reason: 'unnamed side streets never qualify');
     });
 
     test('a blank name is the same as none', () async {
       var fired = false;
-      final t = makeService(
-        getScenePlaceOffer: () => offer,
-        onNewPlace: (_, _) => fired = true,
-      );
+      final t = makeService(getScenePlaceOffer: () => offer, onNewPlace: (_, _) => fired = true);
       await runTurn(
         t,
         '{"scene_place": "new", "new_place_name": "  ", '
@@ -111,10 +102,7 @@ void main() {
     });
 
     test('switch-off prompt stays byte-quiet about new places', () async {
-      final t = makeService(
-        getScenePlaceOffer: () => null,
-        onNewPlace: (_, _) => throw StateError('must not fire'),
-      );
+      final t = makeService(getScenePlaceOffer: () => null, onNewPlace: (_, _) => throw StateError('must not fire'));
       final prompt = await runTurn(t, '{"minutes_elapsed": 5}');
       expect(prompt, isNot(contains('new_place_name')));
       expect(prompt, isNot(contains('"new"')));

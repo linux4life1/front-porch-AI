@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// MMQ in the preset editor against a preset made in KoboldCpp's own
-// launcher, which says "no MMQ" as a word in the CUDA list
-// (`"usecuda": ["normal", "0", "nommq"]`) and not as a setting of its own.
-// KoboldCpp reads that word first: with it in the list MMQ is off whatever
-// `nommq` says. So the editor's MMQ switch must change the word, not only
-// the setting, or it does nothing.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -60,22 +53,15 @@ void main() {
     await bin.delete(recursive: true);
   });
 
-  /// [map] written as `Launcher.kcpps`, opened, and saved after [edit].
-  Future<Map<String, dynamic>> saved(
-    Map<String, dynamic> map,
-    KcppsDraft Function(KcppsDraft d) edit,
-  ) async {
+  Future<Map<String, dynamic>> saved(Map<String, dynamic> map, KcppsDraft Function(KcppsDraft d) edit) async {
     final file = File(p.join(bin.path, 'Launcher.kcpps'));
     await file.writeAsString(jsonEncode(map));
     await c.select(file.path);
     c.edit(edit);
     expect(await c.save(), KcppsSaveResult.saved);
-    return (jsonDecode(await file.readAsString()) as Map)
-        .cast<String, dynamic>();
+    return (jsonDecode(await file.readAsString()) as Map).cast<String, dynamic>();
   }
 
-  /// Whether KoboldCpp would run [file] with MMQ: it forces it off when
-  /// the CUDA list has the word, and otherwise follows `nommq`.
   bool runsMmq(Map<String, dynamic> file) {
     final list = file['usecuda'] ?? file['usecublas'];
     if (list is List && list.contains('nommq')) return false;
@@ -89,9 +75,7 @@ void main() {
   };
 
   test('the preset opens with MMQ off, as KoboldCpp reads it', () async {
-    await File(
-      p.join(bin.path, 'Launcher.kcpps'),
-    ).writeAsString(jsonEncode(noMmqWord()));
+    await File(p.join(bin.path, 'Launcher.kcpps')).writeAsString(jsonEncode(noMmqWord()));
     await c.select(p.join(bin.path, 'Launcher.kcpps'));
     expect(c.draft.mmq, isFalse);
   });
@@ -101,16 +85,10 @@ void main() {
     expect(runsMmq(file), isTrue, reason: '$file');
   });
 
-  test(
-    'switching MMQ on holds when the file also says nommq outright',
-    () async {
-      final file = await saved(
-        noMmqWord(key: true),
-        (d) => d.copyWith(mmq: true),
-      );
-      expect(runsMmq(file), isTrue, reason: '$file');
-    },
-  );
+  test('switching MMQ on holds when the file also says nommq outright', () async {
+    final file = await saved(noMmqWord(key: true), (d) => d.copyWith(mmq: true));
+    expect(runsMmq(file), isTrue, reason: '$file');
+  });
 
   test('changing the card keeps MMQ off for a file that says it with the '
       'word, and nothing is added to it', () async {

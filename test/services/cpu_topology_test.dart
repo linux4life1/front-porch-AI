@@ -1,43 +1,18 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Reading the real core count out of what an operating system offers.
-//
-// Linux: `lscpu -p=core` prints ONE column, the core number of each logical
-// processor, so a core that runs two threads is listed twice. The first text
-// below is the real output of util-linux 2.38.1 on an 18-core machine; the
-// others are the same format for hyper-threaded machines, whose threads sit
-// either apart (Intel numbers them 0..5, then 0..5 again) or side by side
-// (AMD). An earlier reader asked for a second column this output does not
-// have, so it never found a core and fell back to the logical count.
-//
-// The two-column form is where the second bug was: core numbers RESTART at 0
-// on every socket, so counting distinct core numbers alone reports one
-// socket's worth on a two-socket box — 8 cores on a machine with 16. The
-// socket has to be part of a core's identity, which is why the probe now asks
-// for `lscpu -p=socket,core` and reads `/sys` first.
-//
-// Windows: `wmic` is gone from Windows 11 24H2/25H2 (August 2026 preview
-// update, no longer a Feature on Demand), so the core count comes from
-// `GetLogicalProcessorInformationEx` — a kernel call, nothing on disk to
-// remove — with the CIM query as the fallback. Both are exercised here on
-// synthetic bytes, because the CI that catches a wrong walk is the one that
-// does not have the machine that broke.
-
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/cpu_topology.dart';
 
-const _header =
-    '''# The following is the parsable format, which can be fed to other
+const _header = '''# The following is the parsable format, which can be fed to other
 # programs. Each different item in every column has an unique ID
 # starting usually from zero.
 # Core
 ''';
 
-const _socketCoreHeader =
-    '''# The following is the parsable format, which can be fed to other
+const _socketCoreHeader = '''# The following is the parsable format, which can be fed to other
 # programs. Each different item in every column has an unique ID
 # starting usually from zero.
 # Socket,Core
@@ -45,14 +20,8 @@ const _socketCoreHeader =
 
 String _lscpu(Iterable<Object> lines) => '$_header${lines.join('\n')}\n';
 
-String _lscpuSocketCore(Iterable<String> pairs) =>
-    '$_socketCoreHeader${pairs.join('\n')}\n';
+String _lscpuSocketCore(Iterable<String> pairs) => '$_socketCoreHeader${pairs.join('\n')}\n';
 
-/// A `SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX` buffer: every record is its
-/// `Relationship` then its own `Size`, both 32-bit little-endian, followed by
-/// that record's body. A test may claim a size smaller than the header (that
-/// is the lie worth testing), so each record gets room for its own 8 bytes
-/// regardless: the lie lives in the size field, not in the buffer's length.
 Uint8List _infoBuffer(List<(int, int)> records) {
   final total = records.fold<int>(0, (sum, r) => sum + (r.$2 < 8 ? 8 : r.$2));
   final bytes = Uint8List(total);
@@ -78,10 +47,7 @@ void main() {
 
     test('a core that runs two threads is counted once, whichever way its '
         'threads are numbered', () {
-      final apart = [
-        ...List.generate(6, (i) => i),
-        ...List.generate(6, (i) => i),
-      ];
+      final apart = [...List.generate(6, (i) => i), ...List.generate(6, (i) => i)];
       final together = [
         for (var i = 0; i < 6; i++) ...[i, i],
       ];
@@ -95,16 +61,10 @@ void main() {
       expect(coresFromLscpu('\n\n'), isNull);
     });
 
-    test('two sockets whose core numbers restart are counted as both sockets',
-        () {
-      // 2 x 8 cores, hyper-threaded: each socket numbers its cores 0..7, so
-      // eight distinct core numbers hide sixteen cores.
+    test('two sockets whose core numbers restart are counted as both sockets', () {
       final pairs = <String>[
         for (final socket in ['0', '1'])
-          for (final core in List.generate(8, (i) => '$i')) ...[
-            '$socket,$core',
-            '$socket,$core',
-          ],
+          for (final core in List.generate(8, (i) => '$i')) ...['$socket,$core', '$socket,$core'],
       ];
       expect(pairs.length, 32);
       expect(coresFromLscpu(_lscpuSocketCore(pairs)), 16);
@@ -136,7 +96,6 @@ void main() {
       expect(coresFromCimOutput(null), isNull);
       expect(coresFromCimOutput(''), isNull);
       expect(coresFromCimOutput('\n'), isNull);
-      // A zero sum is not a machine; treat it as no answer and fall through.
       expect(coresFromCimOutput('0\n'), isNull);
       expect(coresFromCimOutput('Measure-Object : no such property'), isNull);
     });
@@ -144,12 +103,7 @@ void main() {
 
   group('GetLogicalProcessorInformationEx', () {
     test('one record per physical core is counted', () {
-      expect(
-        countProcessorCoreRecords(
-          _infoBuffer(List.generate(8, (_) => (_core, 24))),
-        ),
-        8,
-      );
+      expect(countProcessorCoreRecords(_infoBuffer(List.generate(8, (_) => (_core, 24)))), 8);
     });
 
     test('other relationship kinds are stepped over by their own length', () {
@@ -165,38 +119,25 @@ void main() {
     });
 
     test('a record type this SDK does not know does not derail the walk', () {
-      // Windows 11 added RelationProcessorModule; honouring each record's own
-      // size is what keeps a future OS from being read as garbage.
-      final bytes = _infoBuffer(const [
-        (_core, 24),
-        (_module, 16),
-        (_module, 16),
-        (_core, 24),
-        (_cache, 40),
-      ]);
+      final bytes = _infoBuffer(const [(_core, 24), (_module, 16), (_module, 16), (_core, 24), (_cache, 40)]);
       expect(countProcessorCoreRecords(bytes), 2);
     });
 
     test('a truncated tail stops the walk on the cores counted', () {
       final bytes = _infoBuffer(const [(_core, 24), (_core, 24)]);
-      // Cut into the second record's 8-byte header: the walk cannot read its
-      // size, so it stops on the one core it fully saw.
       final short = Uint8List(bytes.length - 20);
       short.setRange(0, short.length, bytes);
       expect(countProcessorCoreRecords(short), 1);
-      // A cut that leaves the header whole still counts that record.
       final almost = Uint8List(bytes.length - 6);
       almost.setRange(0, almost.length, bytes);
       expect(countProcessorCoreRecords(almost), 2);
     });
 
-    test('an empty buffer is zero cores, which the caller treats as no answer',
-        () {
+    test('an empty buffer is zero cores, which the caller treats as no answer', () {
       expect(countProcessorCoreRecords(Uint8List(0)), 0);
     });
 
     test('a lying size does not run off the end of the buffer', () {
-      // size smaller than the header: stop rather than advance backwards.
       final bytes = _infoBuffer(const [(_core, 24), (_core, 4)]);
       expect(countProcessorCoreRecords(bytes), 1);
     });
@@ -210,8 +151,6 @@ void main() {
       seed(const CpuTopology(logical: 16, physical: 8));
       expect(ttsWorkerDefault(), 4);
 
-      // A box whose cores are unknown is assumed hyper-threaded: half the
-      // threads, not every thread.
       seed(const CpuTopology(logical: 16));
       expect(ttsWorkerDefault(), 4);
 
@@ -225,5 +164,4 @@ void main() {
       expect(ttsWorkerDefault(), 1);
     });
   });
-
 }

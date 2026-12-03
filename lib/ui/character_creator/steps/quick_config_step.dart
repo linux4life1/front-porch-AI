@@ -10,15 +10,11 @@ import 'package:front_porch_ai/ui/widgets/avatar_art_style_selector.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_tone_selector.dart';
 import 'package:front_porch_ai/ui/widgets/nsfw_toggle.dart';
 
-/// Quick Create config step. Same card-based structure as the Guided and
-/// Automated modes, themed green to tell it apart. Navigation/generation is
-/// owned by the wizard shell; this step is pure form.
 class QuickConfigStep extends StatelessWidget {
   final CreatorState state;
 
   const QuickConfigStep({super.key, required this.state});
 
-  /// A field label, optionally with a helper sub-line beneath it.
   Widget _inputLabel(BuildContext context, String text, {String? helper}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -26,21 +22,13 @@ class QuickConfigStep extends StatelessWidget {
         CreatorInputLabel(text),
         if (helper != null) ...[
           const SizedBox(height: 4),
-          Text(
-            helper,
-            style: TextStyle(
-              color: StudioColors.mutedOf(context),
-              fontSize: 12,
-              height: 1.5,
-            ),
-          ),
+          Text(helper, style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 12, height: 1.5)),
         ],
         const SizedBox(height: 6),
       ],
     );
   }
 
-  /// A decorated multi-line text field matching the shared creator styling.
   Widget _textField(
     BuildContext context, {
     required TextEditingController controller,
@@ -57,10 +45,7 @@ class QuickConfigStep extends StatelessWidget {
       onChanged: (_) => state.scheduleSave(),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(
-          color: StudioColors.faintOf(context),
-          fontSize: 12,
-        ),
+        hintStyle: TextStyle(color: StudioColors.faintOf(context), fontSize: 12),
         filled: true,
         fillColor: StudioColors.bgOf(context),
         border: OutlineInputBorder(
@@ -75,10 +60,7 @@ class QuickConfigStep extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: accent, width: 2),
         ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
   }
@@ -98,14 +80,9 @@ class QuickConfigStep extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CreatorConfigHeader(
-                state: state,
-                title: 'Quick Create',
-                intro: 'Name it, describe it, generate.',
-              ),
+              CreatorConfigHeader(state: state, title: 'Quick Create', intro: 'Name it, describe it, generate.'),
               const SizedBox(height: 16),
 
-              // The Basics
               CreatorSectionCard(
                 title: 'The Basics',
                 subtitle: 'Who are they? A name and a sentence is plenty.',
@@ -124,14 +101,12 @@ class QuickConfigStep extends StatelessWidget {
                   _inputLabel(
                     context,
                     'Describe them (optional)',
-                    helper:
-                        'A sentence or two is plenty. Leave it blank and the AI will invent someone.',
+                    helper: 'A sentence or two is plenty. Leave it blank and the AI will invent someone.',
                   ),
                   _textField(
                     context,
                     controller: state.conceptController,
-                    hint:
-                        'A gruff dwarven blacksmith who secretly writes poetry...',
+                    hint: 'A gruff dwarven blacksmith who secretly writes poetry...',
                     accent: quickAccent,
                     maxLines: 4,
                     minLines: 3,
@@ -140,14 +115,12 @@ class QuickConfigStep extends StatelessWidget {
                   _inputLabel(
                     context,
                     'Scenario / Setting (optional)',
-                    helper:
-                        'Where does the story take place? What\'s the situation? The AI will build on this.',
+                    helper: 'Where does the story take place? What\'s the situation? The AI will build on this.',
                   ),
                   _textField(
                     context,
                     controller: state.quickScenarioController,
-                    hint:
-                        'A modern coffee shop where they work as a barista, a fantasy guild hall, a space station...',
+                    hint: 'A modern coffee shop where they work as a barista, a fantasy guild hall, a space station...',
                     accent: quickAccent,
                     maxLines: 3,
                     minLines: 2,
@@ -155,7 +128,6 @@ class QuickConfigStep extends StatelessWidget {
                 ],
               ),
 
-              // Style & Greetings
               CreatorSectionCard(
                 title: 'Style & Greetings',
                 subtitle: 'How they look and how they say hello.',
@@ -190,15 +162,12 @@ class QuickConfigStep extends StatelessWidget {
                   _inputLabel(
                     context,
                     'Number of Greetings',
-                    helper:
-                        'How many first messages to generate (1 main + alternates).',
+                    helper: 'How many first messages to generate (1 main + alternates).',
                   ),
                   AlternateGreetingsSlider(
                     value: state.quickGreetingCount,
                     accentColor: quickAccent,
-                    formatLabel: (v) => v == 0
-                        ? '1 greeting'
-                        : '1 + $v alt${v == 1 ? '' : 's'}',
+                    formatLabel: (v) => v == 0 ? '1 greeting' : '1 + $v alt${v == 1 ? '' : 's'}',
                     onChanged: (val) {
                       state.quickGreetingCount = val;
                       final maxTones = state.quickGreetingCount + 1;
@@ -232,8 +201,6 @@ class QuickConfigStep extends StatelessWidget {
                       state.saveState();
                       state.notify();
                     },
-                    // Notify too: the Interview card's third-person
-                    // questions take their pronouns from this box.
                     onSexChanged: () {
                       state.scheduleSave();
                       state.notify();
@@ -252,27 +219,21 @@ class QuickConfigStep extends StatelessWidget {
                 ],
               ),
 
-              // Interview: after the card holding the voice selector
               InterviewQuestionsCard(state: state),
 
-              // World Lore
               CreatorSectionCard(
                 title: 'World Lore',
                 subtitle: 'Optional — paste wiki/lore URLs or attach files.',
                 icon: Icons.menu_book,
                 accentColor: quickAccent,
-                children: [
-                  LoreInputSection(state: state, accentColor: quickAccent),
-                ],
+                children: [LoreInputSection(state: state, accentColor: quickAccent)],
               ),
 
-              // NSFW toggle
               NsfwToggle(
                 value: state.quickNsfwEnabled,
                 accentColor: nsfwAccent,
                 title: 'NSFW Content',
-                subtitle:
-                    'Enables adult themes in personality, lorebook, and greetings',
+                subtitle: 'Enables adult themes in personality, lorebook, and greetings',
                 animated: true,
                 onChanged: (v) {
                   state.quickNsfwEnabled = v;
@@ -282,7 +243,6 @@ class QuickConfigStep extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Reasoning toggle
               ReasoningToggle(
                 enabled: state.reasoningEnabled,
                 accentColor: quickAccent,

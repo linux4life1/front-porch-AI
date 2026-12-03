@@ -17,7 +17,6 @@ import 'package:front_porch_ai/services/image/comfy_url_probe.dart';
 import 'package:front_porch_ai/services/storage/settings/image_gen_settings.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// A loopback server that answers `GET /system_stats` with [stats].
 class _Server {
   _Server._(this.server);
 
@@ -51,7 +50,6 @@ const _comfyStats = {
   'devices': <Object>[],
 };
 
-/// A port nothing listens on.
 Future<int> _deadPort() async {
   final s = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
   final port = s.port;
@@ -59,18 +57,14 @@ Future<int> _deadPort() async {
   return port;
 }
 
-ComfyUrlFinder _finder({
-  List<int> processPorts = const [],
-  int? desktopPort,
-  List<int> fallbackPorts = const [],
-}) => ComfyUrlFinder(
-  processes: () async => [
-    for (final port in processPorts)
-      ComfyProcessSnapshot(command: 'python main.py --port $port'),
-  ],
-  desktopPort: () async => desktopPort,
-  fallbackPorts: fallbackPorts,
-);
+ComfyUrlFinder _finder({List<int> processPorts = const [], int? desktopPort, List<int> fallbackPorts = const []}) =>
+    ComfyUrlFinder(
+      processes: () async => [
+        for (final port in processPorts) ComfyProcessSnapshot(command: 'python main.py --port $port'),
+      ],
+      desktopPort: () async => desktopPort,
+      fallbackPorts: fallbackPorts,
+    );
 
 void main() {
   setUp(() => HttpOverrides.global = null);
@@ -85,9 +79,7 @@ void main() {
     test('a dead saved address is passed over for one that answers', () async {
       final dead = await _deadPort();
       final live = await comfy();
-      final found = await _finder(
-        fallbackPorts: [live.port],
-      ).find('http://127.0.0.1:$dead');
+      final found = await _finder(fallbackPorts: [live.port]).find('http://127.0.0.1:$dead');
       expect(found, live.url);
     });
 
@@ -108,20 +100,14 @@ void main() {
     test('a running server\'s --port beats the default ports', () async {
       final atDefault = await comfy();
       final running = await comfy();
-      final found = await _finder(
-        processPorts: [running.port],
-        fallbackPorts: [atDefault.port],
-      ).find('');
+      final found = await _finder(processPorts: [running.port], fallbackPorts: [atDefault.port]).find('');
       expect(found, running.url);
     });
 
     test('ComfyUI Desktop\'s setting comes before the default ports', () async {
       final atDefault = await comfy();
       final desktop = await comfy();
-      final found = await _finder(
-        desktopPort: desktop.port,
-        fallbackPorts: [atDefault.port],
-      ).find('');
+      final found = await _finder(desktopPort: desktop.port, fallbackPorts: [atDefault.port]).find('');
       expect(found, desktop.url);
     });
 
@@ -133,51 +119,35 @@ void main() {
     });
 
     test('the candidates are in order and each is asked once', () {
-      expect(
-        comfyUrlCandidates(
-          saved: '127.0.0.1:8189',
-          processPorts: [8188, 8188],
-          desktopPort: 8000,
-        ),
-        [
-          'http://127.0.0.1:8189',
-          'http://127.0.0.1:8188',
-          'http://127.0.0.1:8000',
-        ],
-      );
+      expect(comfyUrlCandidates(saved: '127.0.0.1:8189', processPorts: [8188, 8188], desktopPort: 8000), [
+        'http://127.0.0.1:8189',
+        'http://127.0.0.1:8188',
+        'http://127.0.0.1:8000',
+      ]);
     });
   });
 
   group('ComfyUI Desktop\'s settings', () {
-    test(
-      'give the port from comfy.settings.json under its base path',
-      () async {
-        final dir = await Directory.systemTemp.createTemp('comfy-desktop');
-        addTearDown(() => dir.delete(recursive: true));
-        final base = p.join(dir.path, 'Documents', 'ComfyUI');
-        final settings = File(
-          p.join(base, 'user', 'default', 'comfy.settings.json'),
-        )..createSync(recursive: true);
-        settings.writeAsStringSync(
-          jsonEncode({
-            'Comfy.Server.LaunchArgs': {'listen': '127.0.0.1', 'port': '8123'},
-          }),
-        );
-        final config = File(p.join(dir.path, 'config.json'))
-          ..writeAsStringSync(jsonEncode({'basePath': base}));
+    test('give the port from comfy.settings.json under its base path', () async {
+      final dir = await Directory.systemTemp.createTemp('comfy-desktop');
+      addTearDown(() => dir.delete(recursive: true));
+      final base = p.join(dir.path, 'Documents', 'ComfyUI');
+      final settings = File(p.join(base, 'user', 'default', 'comfy.settings.json'))..createSync(recursive: true);
+      settings.writeAsStringSync(
+        jsonEncode({
+          'Comfy.Server.LaunchArgs': {'listen': '127.0.0.1', 'port': '8123'},
+        }),
+      );
+      final config = File(p.join(dir.path, 'config.json'))..writeAsStringSync(jsonEncode({'basePath': base}));
 
-        expect(await comfyDesktopPort(configPath: config.path), 8123);
+      expect(await comfyDesktopPort(configPath: config.path), 8123);
 
-        settings.writeAsStringSync(jsonEncode({'Comfy.Locale': 'en'}));
-        expect(await comfyDesktopPort(configPath: config.path), isNull);
-        expect(
-          await comfyDesktopPort(configPath: p.join(dir.path, 'nope.json')),
-          isNull,
-        );
-        config.writeAsStringSync('not json');
-        expect(await comfyDesktopPort(configPath: config.path), isNull);
-      },
-    );
+      settings.writeAsStringSync(jsonEncode({'Comfy.Locale': 'en'}));
+      expect(await comfyDesktopPort(configPath: config.path), isNull);
+      expect(await comfyDesktopPort(configPath: p.join(dir.path, 'nope.json')), isNull);
+      config.writeAsStringSync('not json');
+      expect(await comfyDesktopPort(configPath: config.path), isNull);
+    });
   });
 
   group('an address found, and one given', () {
@@ -194,10 +164,7 @@ void main() {
       final live = await comfy();
       await settings.adoptFoundComfyUiUrl('http://127.0.0.1:$dead');
 
-      final redial = await redialComfy(
-        settings,
-        finder: _finder(fallbackPorts: [live.port]),
-      );
+      final redial = await redialComfy(settings, finder: _finder(fallbackPorts: [live.port]));
 
       expect(redial.adopted, isTrue);
       expect(redial.reachable, isTrue);
@@ -206,47 +173,38 @@ void main() {
       expect(settings.comfyUiUrlExplicit, isFalse);
     });
 
-    test(
-      'one the person gave is kept, and the other is only offered',
-      () async {
-        final dead = await _deadPort();
-        final live = await comfy();
-        await settings.setComfyUiUrl('http://127.0.0.1:$dead');
-        expect(settings.comfyUiUrlExplicit, isTrue);
+    test('one the person gave is kept, and the other is only offered', () async {
+      final dead = await _deadPort();
+      final live = await comfy();
+      await settings.setComfyUiUrl('http://127.0.0.1:$dead');
+      expect(settings.comfyUiUrlExplicit, isTrue);
 
-        final redial = await redialComfy(
-          settings,
-          finder: _finder(fallbackPorts: [live.port]),
-        );
+      final redial = await redialComfy(settings, finder: _finder(fallbackPorts: [live.port]));
 
-        expect(redial.adopted, isFalse);
-        expect(redial.reachable, isFalse);
-        expect(redial.offer, live.url);
-        expect(settings.comfyUiUrl, 'http://127.0.0.1:$dead');
-      },
-    );
+      expect(redial.adopted, isFalse);
+      expect(redial.reachable, isFalse);
+      expect(redial.offer, live.url);
+      expect(settings.comfyUiUrl, 'http://127.0.0.1:$dead');
+    });
 
-    test(
-      'a saved address that answers is left alone, with nothing scanned',
-      () async {
-        final live = await comfy();
-        await settings.setComfyUiUrl(live.url);
-        var scanned = false;
-        final redial = await redialComfy(
-          settings,
-          finder: ComfyUrlFinder(
-            processes: () async {
-              scanned = true;
-              return const [];
-            },
-            desktopPort: () async => null,
-            fallbackPorts: const [],
-          ),
-        );
-        expect(redial.reachable, isTrue);
-        expect(scanned, isFalse);
-      },
-    );
+    test('a saved address that answers is left alone, with nothing scanned', () async {
+      final live = await comfy();
+      await settings.setComfyUiUrl(live.url);
+      var scanned = false;
+      final redial = await redialComfy(
+        settings,
+        finder: ComfyUrlFinder(
+          processes: () async {
+            scanned = true;
+            return const [];
+          },
+          desktopPort: () async => null,
+          fallbackPorts: const [],
+        ),
+      );
+      expect(redial.reachable, isTrue);
+      expect(scanned, isFalse);
+    });
 
     test('clearing the address turns finding it back on', () async {
       await settings.setComfyUiUrl('http://10.0.0.5:8188');
@@ -259,10 +217,7 @@ void main() {
   group('a typed address', () {
     test('gets a scheme, and must be a host with a real port and no path', () {
       expect(normalizeComfyAddress('127.0.0.1:8188'), 'http://127.0.0.1:8188');
-      expect(
-        normalizeComfyAddress(' localhost:8000/ '),
-        'http://localhost:8000',
-      );
+      expect(normalizeComfyAddress(' localhost:8000/ '), 'http://localhost:8000');
       expect(normalizeComfyAddress('https://comfy.lan'), 'https://comfy.lan');
       expect(normalizeComfyAddress('http://[::1]:8188'), 'http://[::1]:8188');
       for (final bad in [

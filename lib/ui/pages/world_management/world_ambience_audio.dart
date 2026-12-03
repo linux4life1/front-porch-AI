@@ -23,12 +23,6 @@ import 'package:front_porch_ai/services/storage/user_audio_store.dart';
 import 'package:front_porch_ai/ui/widgets/guarded_picker.dart';
 import 'package:front_porch_ai/utils/picker_prefs.dart';
 
-/// The desktop file-import behind the ambience library's "From a file…":
-/// open the audio category through
-/// [GuardedPicker.pickFiles] (MP3 only), copy by file path into
-/// `$rootPath/audio/`, and run the header + load-test validation. Returns
-/// the bare name to store, an error to surface, and a note when the load
-/// test was skipped. A cancel is a silent null — the same as any picker.
 Future<({String? name, String? error, String? note})> pickCustomAmbience(
   BuildContext context,
   StorageService storage,

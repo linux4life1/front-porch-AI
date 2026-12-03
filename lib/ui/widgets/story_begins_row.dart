@@ -22,21 +22,10 @@ import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 
-/// Story Calendar authoring row (story-calendar.md §3a): "Story begins…" —
-/// the day the chat starts (default, what every pre-calendar card meant) or
-/// a fixed date at any year for period settings — plus an optional exact
-/// opening clock behind the friendly time-of-day picker.
-///
-/// THE shared widget for every surface that authors a starting time seed:
-/// RealismFormSection (manual creator / AI creator Realism step / edit page),
-/// the group creation wizard's global scene time, the group dynamics editor,
-/// and the group settings dialog.
 class StoryBeginsRow extends StatelessWidget {
-  /// ISO date ("YYYY-MM-DD"); null = "the day the chat starts".
   final String? storyStartDate;
   final ValueChanged<String?> onStoryStartDateChanged;
 
-  /// "HH:MM" exact opening clock; null = the period's default time.
   final String? storyStartTime;
   final ValueChanged<String?>? onStoryStartTimeChanged;
 
@@ -50,8 +39,7 @@ class StoryBeginsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final amber =
-        context.creatorPalette?.amber ?? AppColors.porchAmberOf(context);
+    final amber = context.creatorPalette?.amber ?? AppColors.porchAmberOf(context);
     final anchor = StoryClock.parse(storyStartDate);
     final hhmm = StoryClock.parseHHMM(storyStartTime);
 
@@ -68,9 +56,7 @@ class StoryBeginsRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color:
-                context.creatorPalette?.raise ??
-                AppColors.surfaceContainerOf(context),
+            color: context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: isSet
@@ -89,10 +75,8 @@ class StoryBeginsRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     color: isSet
-                        ? context.creatorPalette?.ink ??
-                              AppColors.textPrimary(context)
-                        : context.creatorPalette?.muted ??
-                              AppColors.textTertiary(context),
+                        ? context.creatorPalette?.ink ?? AppColors.textPrimary(context)
+                        : context.creatorPalette?.muted ?? AppColors.textTertiary(context),
                   ),
                 ),
               ),
@@ -102,9 +86,7 @@ class StoryBeginsRow extends StatelessWidget {
                   child: Icon(
                     Icons.close,
                     size: 13,
-                    color:
-                        context.creatorPalette?.muted ??
-                        AppColors.iconSecondary(context),
+                    color: context.creatorPalette?.muted ?? AppColors.iconSecondary(context),
                   ),
                 ),
             ],
@@ -134,11 +116,7 @@ class StoryBeginsRow extends StatelessWidget {
               helpText: 'The story begins on…',
             );
             if (picked == null) return;
-            onStoryStartDateChanged(
-              StoryClock.serializeDate(
-                DateTime.utc(picked.year, picked.month, picked.day),
-              ),
-            );
+            onStoryStartDateChanged(StoryClock.serializeDate(DateTime.utc(picked.year, picked.month, picked.day)));
           },
           onClear: () => onStoryStartDateChanged(null),
         ),
@@ -153,10 +131,7 @@ class StoryBeginsRow extends StatelessWidget {
             onTap: () async {
               final picked = await showTimePicker(
                 context: context,
-                initialTime: TimeOfDay(
-                  hour: hhmm?.$1 ?? 9,
-                  minute: hhmm?.$2 ?? 0,
-                ),
+                initialTime: TimeOfDay(hour: hhmm?.$1 ?? 9, minute: hhmm?.$2 ?? 0),
                 helpText: 'The story opens at…',
               );
               if (picked == null) return;

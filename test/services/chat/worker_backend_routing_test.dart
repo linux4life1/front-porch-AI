@@ -16,13 +16,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 class _HangUntilAbort extends _RecordingLlm {
@@ -72,10 +73,7 @@ class _RecordingLlm extends LLMService {
   }
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     toolsCalls++;
     toolsIdentities.add(params.backendIdentity);
     return const LlmToolResponse(calls: [], text: '');
@@ -104,17 +102,11 @@ void main() {
     storage = StorageService();
     mouth = _RecordingLlm('mouth');
     worker = _RecordingLlm('worker');
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = mouth
-          ..testWorkerLlmServiceOverride = worker;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = mouth
+      ..testWorkerLlmServiceOverride = worker;
     await storage.initialized;
     await storage.generationSettings.setMaxLength(256);
     await storage.webSearchSettings.setSearchApiKey('bs-test');
@@ -127,38 +119,27 @@ void main() {
     name: 'Mara',
     description: 'Worker-lane routing only.',
     firstMessage: 'Hi.',
-    frontPorchExtensions: FrontPorchExtensions(
-      realismEnabled: false,
-      needsSimEnabled: false,
-      chaosModeEnabled: false,
-    ),
+    frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
   )..dbId = 'char-worker-1';
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 1));
     }
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
 
-  test(
-    'worker override: evals and identity hit worker; mouth stays mouth',
-    () async {
-      expect(identical(chat.debugMouthLlm, mouth), isTrue);
-      expect(identical(chat.debugSideLaneLlm, worker), isTrue);
-      expect(chat.debugEvalBackendIdentity, startsWith('worker|'));
-      expect(chat.debugEvalBackendIdentity, isNot(contains('|mouth|')));
+  test('worker override: evals and identity hit worker; mouth stays mouth', () async {
+    expect(identical(chat.debugMouthLlm, mouth), isTrue);
+    expect(identical(chat.debugSideLaneLlm, worker), isTrue);
+    expect(chat.debugEvalBackendIdentity, startsWith('worker|'));
+    expect(chat.debugEvalBackendIdentity, isNot(contains('|mouth|')));
 
-      final raw = await chat.debugFireSideLaneEval('{"bond_delta":0}');
-      expect(raw, isNotNull);
-      expect(worker.streamCalls, greaterThan(0));
-      expect(mouth.streamCalls, 0);
-    },
-  );
+    final raw = await chat.debugFireSideLaneEval('{"bond_delta":0}');
+    expect(raw, isNotNull);
+    expect(worker.streamCalls, greaterThan(0));
+    expect(mouth.streamCalls, 0);
+  });
 
   test('clerk doorbell hits worker; spoken stream stays on mouth', () async {
     await chat.setActiveCharacter(card());
@@ -171,15 +152,12 @@ void main() {
     expect(worker.toolsIdentities, everyElement(startsWith('worker|')));
   });
 
-  test(
-    'worker off: side lane and identity fall back to the mouth override',
-    () {
-      chat.testWorkerLlmServiceOverride = null;
-      expect(identical(chat.debugSideLaneLlm, mouth), isTrue);
-      expect(identical(chat.debugMouthLlm, mouth), isTrue);
-      expect(chat.debugEvalBackendIdentity, isNot(startsWith('worker|')));
-    },
-  );
+  test('worker off: side lane and identity fall back to the mouth override', () {
+    chat.testWorkerLlmServiceOverride = null;
+    expect(identical(chat.debugSideLaneLlm, mouth), isTrue);
+    expect(identical(chat.debugMouthLlm, mouth), isTrue);
+    expect(chat.debugEvalBackendIdentity, isNot(startsWith('worker|')));
+  });
 
   test('cancel aborts mouth and worker, not mouth only', () async {
     await chat.cancelRealismEval();
@@ -203,52 +181,33 @@ void main() {
     expect(worker.abortCalls, greaterThan(0));
   });
 
-  test(
-    'dual-local refuse: clerk and evals hit the mouth, not a worker',
-    () async {
-      chat.testLlmServiceOverride = null;
-      chat.testWorkerLlmServiceOverride = null;
-      await storage.backendSettings.setBackendType('kobold');
-      await storage.setWorkerBackendType('omlx');
-      await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
-      final mouthKobold = _RecordingMouthKobold(storage);
-      final llm = LLMProvider(
-        mouthKobold,
-        OpenRouterService(),
-        storage,
-        _QuietBackend(storage),
-      );
-      addTearDown(llm.dispose);
-      chat.setLLMProvider(llm);
+  test('dual-local refuse: clerk and evals hit the mouth, not a worker', () async {
+    chat.testLlmServiceOverride = null;
+    chat.testWorkerLlmServiceOverride = null;
+    await storage.backendSettings.setBackendType('kobold');
+    await storage.setWorkerBackendType('omlx');
+    await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
+    final mouthKobold = _RecordingMouthKobold(storage);
+    final llm = LLMProvider(mouthKobold, OpenRouterService(), storage, _QuietBackend(storage));
+    addTearDown(llm.dispose);
+    chat.setLLMProvider(llm);
 
-      expect(llm.workerService, isNull);
-      expect(llm.workerRefusedDualLocal, isTrue);
-      expect(identical(chat.debugSideLaneLlm, mouthKobold), isTrue);
-      expect(identical(chat.debugMouthLlm, mouthKobold), isTrue);
-      expect(chat.debugEvalBackendIdentity, isNot(startsWith('worker|')));
+    expect(llm.workerService, isNull);
+    expect(llm.workerRefusedDualLocal, isTrue);
+    expect(identical(chat.debugSideLaneLlm, mouthKobold), isTrue);
+    expect(identical(chat.debugMouthLlm, mouthKobold), isTrue);
+    expect(chat.debugEvalBackendIdentity, isNot(startsWith('worker|')));
 
-      final raw = await chat.debugFireSideLaneEval('{"bond_delta":0}');
-      expect(raw, isNotNull);
-      expect(
-        mouthKobold.streamCalls,
-        greaterThan(0),
-        reason: 'refused worker must not steal evals from the mouth',
-      );
+    final raw = await chat.debugFireSideLaneEval('{"bond_delta":0}');
+    expect(raw, isNotNull);
+    expect(mouthKobold.streamCalls, greaterThan(0), reason: 'refused worker must not steal evals from the mouth');
 
-      await chat.setActiveCharacter(card());
-      await chat.sendMessage('Who is the Wandenreich?');
-      await drainTurn();
-      expect(
-        mouthKobold.toolsCalls,
-        greaterThan(0),
-        reason: 'clerk stays on the mouth when the worker pair is refused',
-      );
-      expect(
-        mouthKobold.toolsIdentities,
-        everyElement(isNot(startsWith('worker|'))),
-      );
-    },
-  );
+    await chat.setActiveCharacter(card());
+    await chat.sendMessage('Who is the Wandenreich?');
+    await drainTurn();
+    expect(mouthKobold.toolsCalls, greaterThan(0), reason: 'clerk stays on the mouth when the worker pair is refused');
+    expect(mouthKobold.toolsIdentities, everyElement(isNot(startsWith('worker|'))));
+  });
 }
 
 class _QuietBackend extends BackendManager {
@@ -293,10 +252,7 @@ class _RecordingMouthKobold extends KoboldService {
   }
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     toolsCalls++;
     toolsIdentities.add(params.backendIdentity);
     return const LlmToolResponse(calls: [], text: '');

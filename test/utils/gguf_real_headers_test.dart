@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The header reader against real model headers (see
-// test/fixtures/gguf_headers/README.md): the exact size of the weights, by
-// where KoboldCpp can put them, must match what was measured from the real
-// files.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -31,25 +26,16 @@ void main() {
   for (final name in names) {
     test('$name: every tensor is read, and the weights add up to what the '
         'real file holds', () {
-      final side =
-          (jsonDecode(File('$_dir/$name.json').readAsStringSync()) as Map)
-              .cast<String, dynamic>();
+      final side = (jsonDecode(File('$_dir/$name.json').readAsStringSync()) as Map).cast<String, dynamic>();
       final truth = (side['truth'] as Map).cast<String, dynamic>();
       final bytes = (truth['bytes'] as Map).cast<String, dynamic>();
 
-      final header = GGUFFileReader.parseHeaderBytes(
-        File('$_dir/$name.gguf').readAsBytesSync(),
-      )!;
+      final header = GGUFFileReader.parseHeaderBytes(File('$_dir/$name.gguf').readAsBytesSync())!;
       expect(header.tensors.length, truth['n_tensors']);
 
-      final weights = GGUFWeights.fromTensorSizes(
-        header.tensorSizes(side['fixture_file_bytes'] as int),
-      );
+      final weights = GGUFWeights.fromTensorSizes(header.tensorSizes(side['fixture_file_bytes'] as int));
       expect(weights.total, bytes['total']);
-      expect(
-        weights.perBlock.fold<int>(0, (sum, b) => sum + b),
-        bytes['blocks'],
-      );
+      expect(weights.perBlock.fold<int>(0, (sum, b) => sum + b), bytes['blocks']);
       expect(weights.experts, bytes['expert']);
       expect(weights.tokenEmbedding, bytes['token_embd']);
       expect(weights.output, bytes['output']);

@@ -24,24 +24,18 @@ import 'package:front_porch_ai/ui/character_creator/widgets/template_dialogs.dar
 import 'package:front_porch_ai/ui/character_creator/widgets/template_tile.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// `Start from a template` above the Mode step's mode cards
-/// (docs/design/creator-ui-spec.md, "Template picker card"): yours newest
-/// first, then Tsundere and Kuudere, then `All 15 built in`. Picking one
-/// fills the form and sets the mode; the mode cards below start blank.
 class TemplatePickerCard extends StatelessWidget {
   const TemplatePickerCard({super.key, required this.state, this.now});
 
   final CreatorState state;
 
-  /// "Now" for the saved labels; a test pins it.
   final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
     final templates = state.templates;
     final start = templates.startedFrom;
-    bool picked(CreatorTemplate t) =>
-        start != null && start.slug == t.slug && start.builtIn == t.builtIn;
+    bool picked(CreatorTemplate t) => start != null && start.slug == t.slug && start.builtIn == t.builtIn;
     final tiles = <Widget>[
       for (final t in templates.mine)
         TemplateTile(
@@ -70,8 +64,6 @@ class TemplatePickerCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: StudioColors.lineOf(context)),
       ),
-      // The sketch's text: no tracking and the browser's normal line height,
-      // where the app's text theme would add both.
       child: DefaultTextStyle.merge(
         style: const TextStyle(letterSpacing: 0, height: 1.2),
         child: Column(
@@ -79,8 +71,6 @@ class TemplatePickerCard extends StatelessWidget {
           spacing: 14,
           children: [
             _header(context),
-            // The sketch's flex row lets five 176px tiles give a few pixels
-            // each to fit the 960 column; past that a tile wraps.
             TemplateTileGrid(tiles: tiles),
           ],
         ),
@@ -92,26 +82,15 @@ class TemplatePickerCard extends StatelessWidget {
     return Row(
       spacing: 10,
       children: [
-        Icon(
-          Icons.bookmark_border,
-          size: 20,
-          color: StudioColors.amberOf(context),
-        ),
+        Icon(Icons.bookmark_border, size: 20, color: StudioColors.amberOf(context)),
         Text(
           'Start from a template',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: StudioColors.inkOf(context),
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
         ),
         Flexible(
           child: Text(
             'Every box filled the way you saved it. Pick one, or choose a mode below to start blank.',
-            style: TextStyle(
-              fontSize: 12,
-              color: StudioColors.mutedOf(context),
-            ),
+            style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context)),
           ),
         ),
       ],

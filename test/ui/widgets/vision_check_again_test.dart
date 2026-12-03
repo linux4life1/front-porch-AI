@@ -25,8 +25,6 @@ const _koboldVersion =
 
 const _model = 'koboldcpp/Qwen3-VL-8B';
 
-/// A KoboldCpp on loopback whose `vision` flag flips when it is "restarted"
-/// with an mmproj. Anything else 404s.
 class _Kobold {
   _Kobold._(this.server);
 
@@ -42,9 +40,7 @@ class _Kobold {
       final res = request.response;
       if (request.uri.path == '/api/extra/version') {
         res.headers.contentType = ContentType.json;
-        res.write(
-          _koboldVersion.replaceFirst('"vision":false', '"vision":${k.vision}'),
-        );
+        res.write(_koboldVersion.replaceFirst('"vision":false', '"vision":${k.vision}'));
       } else {
         res.statusCode = HttpStatus.notFound;
       }
@@ -58,7 +54,6 @@ void main() {
   late _Kobold kobold;
 
   setUp(() async {
-    // `flutter test` answers every HTTP call itself unless this is cleared.
     HttpOverrides.global = null;
     kobold = await _Kobold.start();
     addTearDown(() => kobold.server.close(force: true));
@@ -66,54 +61,28 @@ void main() {
   });
 
   group('VisionSupportResolver.recheckRemote', () {
-    test(
-      'a cached "none" is asked again after the server gains vision',
-      () async {
-        final resolver = VisionSupportResolver.instance;
-        final first = await resolver.resolveRemote(
-          apiUrl: kobold.apiUrl,
-          apiKey: '',
-          modelName: _model,
-        );
-        expect(first.source, VisionSource.none);
+    test('a cached "none" is asked again after the server gains vision', () async {
+      final resolver = VisionSupportResolver.instance;
+      final first = await resolver.resolveRemote(apiUrl: kobold.apiUrl, apiKey: '', modelName: _model);
+      expect(first.source, VisionSource.none);
 
-        kobold.vision = true; // restarted with an mmproj, same URL and model
-        final cached = await resolver.resolveRemote(
-          apiUrl: kobold.apiUrl,
-          apiKey: '',
-          modelName: _model,
-        );
-        expect(
-          cached.source,
-          VisionSource.none,
-          reason: 'the verdict is cached',
-        );
+      kobold.vision = true; // restarted with an mmproj, same URL and model
+      final cached = await resolver.resolveRemote(apiUrl: kobold.apiUrl, apiKey: '', modelName: _model);
+      expect(cached.source, VisionSource.none, reason: 'the verdict is cached');
 
-        final again = await resolver.recheckRemote(
-          apiUrl: kobold.apiUrl,
-          apiKey: '',
-          modelName: _model,
-        );
-        expect(again.supported, isTrue);
-        expect(again.source, VisionSource.apiMetadata);
+      final again = await resolver.recheckRemote(apiUrl: kobold.apiUrl, apiKey: '', modelName: _model);
+      expect(again.supported, isTrue);
+      expect(again.source, VisionSource.apiMetadata);
 
-        // The photo gate reads the same cache, so it now says yes too.
-        final gate = await resolver.resolveRemote(
-          apiUrl: kobold.apiUrl,
-          apiKey: '',
-          modelName: _model,
-        );
-        expect(gate.supported, isTrue);
-      },
-    );
+      final gate = await resolver.resolveRemote(apiUrl: kobold.apiUrl, apiKey: '', modelName: _model);
+      expect(gate.supported, isTrue);
+    });
   });
 
   group('RemoteVisionPill', () {
     Future<void> waitFor(WidgetTester tester, Finder finder) async {
       for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
         await tester.pump();
       }
     }
@@ -123,11 +92,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: RemoteVisionPill(
-              apiUrl: kobold.apiUrl,
-              apiKey: '',
-              modelName: _model,
-            ),
+            body: RemoteVisionPill(apiUrl: kobold.apiUrl, apiKey: '', modelName: _model),
           ),
         ),
       );
@@ -137,11 +102,7 @@ void main() {
       expect(find.text('Vision: none'), findsOneWidget);
 
       kobold.vision = true;
-      expect(
-        find.text('Check again'),
-        findsOneWidget,
-        reason: 'a firm verdict still offers a way to ask again',
-      );
+      expect(find.text('Check again'), findsOneWidget, reason: 'a firm verdict still offers a way to ask again');
       await tester.tap(find.text('Check again'));
       await waitFor(tester, find.text('Vision: supported'));
       expect(find.text('Vision: supported'), findsOneWidget);

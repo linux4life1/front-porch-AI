@@ -25,13 +25,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_wiki_char_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_wiki_char_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -50,36 +51,23 @@ void main() {
     await storage.initialized;
     personas = UserPersonaService(db);
     final worlds = WorldRepository(storage, db);
-    chat = ChatService(KoboldService(storage), personas, storage, worlds)
-      ..setDatabase(db);
+    chat = ChatService(KoboldService(storage), personas, storage, worlds)..setDatabase(db);
     await Future<void>.delayed(const Duration(milliseconds: 50));
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   test('new 1:1 chat uses the wiki picked for that character', () async {
-    await storage.webSearchSettings.addSavedWikiUrl(
-      'https://bleach.fandom.com/',
-    );
-    await storage.webSearchSettings.addSavedWikiUrl(
-      'https://onepunchman.fandom.com/',
-    );
+    await storage.webSearchSettings.addSavedWikiUrl('https://bleach.fandom.com/');
+    await storage.webSearchSettings.addSavedWikiUrl('https://onepunchman.fandom.com/');
 
-    final sophia = CharacterCard(name: 'Sophia', firstMessage: 'Hi.')
-      ..dbId = 'char-sophia';
-    final mirin = CharacterCard(name: 'Mirin', firstMessage: 'Yo.')
-      ..dbId = 'char-mirin';
+    final sophia = CharacterCard(name: 'Sophia', firstMessage: 'Hi.')..dbId = 'char-sophia';
+    final mirin = CharacterCard(name: 'Mirin', firstMessage: 'Yo.')..dbId = 'char-mirin';
 
     await chat.startFreshChatWith(character: sophia, personaId: '');
     await chat.setWikiBaseUrl('https://bleach.fandom.com/');
-    expect(
-      storage.webSearchSettings.wikiUrlForChat(chat.currentSessionId),
-      'https://bleach.fandom.com',
-    );
-    expect(
-      storage.webSearchSettings.wikiUrlForCharacter(sophia.stableGroupId),
-      'https://bleach.fandom.com',
-    );
+    expect(storage.webSearchSettings.wikiUrlForChat(chat.currentSessionId), 'https://bleach.fandom.com');
+    expect(storage.webSearchSettings.wikiUrlForCharacter(sophia.stableGroupId), 'https://bleach.fandom.com');
 
     await chat.startFreshChatWith(character: mirin, personaId: '');
     await chat.setWikiBaseUrl('https://onepunchman.fandom.com/');

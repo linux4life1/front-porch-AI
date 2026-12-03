@@ -82,21 +82,14 @@ void main() {
     expect(second.followStreamingReplies, isFalse);
   });
 
-  // The Dark Mode switch moved to Settings → Appearance (app themes), so the
-  // old "immediately above Dark Mode" anchor no longer exists; the switch
-  // itself must still be on General.
   test('General keeps the Follow streaming replies switch', () {
-    final tab = File(
-      'lib/ui/settings/tabs/general_tab.dart',
-    ).readAsStringSync();
+    final tab = File('lib/ui/settings/tabs/general_tab.dart').readAsStringSync();
     expect(tab.contains('Follow streaming replies'), isTrue);
     expect(tab.contains('setFollowStreamingReplies'), isTrue);
   });
 
   test('forward list, hold, and absorb stay ripped', () {
-    final list = File(
-      'lib/ui/chat_components/stage/chat_message_list.dart',
-    ).readAsStringSync();
+    final list = File('lib/ui/chat_components/stage/chat_message_list.dart').readAsStringSync();
     expect(list.contains('reverse: false'), isTrue);
     expect(list.contains('CustomScrollView'), isFalse);
     expect(list.contains('heldTranscriptOffset'), isFalse);
@@ -107,85 +100,60 @@ void main() {
       ).readAsStringSync().contains('bubble-body-scroll-absorb'),
       isFalse,
     );
-    final helper = File(
-      'lib/ui/chat_components/stage/transcript_auto_scroll.dart',
-    ).readAsStringSync();
+    final helper = File('lib/ui/chat_components/stage/transcript_auto_scroll.dart').readAsStringSync();
     expect(helper.contains('heldTranscriptOffset'), isFalse);
   });
 
-  testWidgets(
-    'ON at bottom follows token growth; OFF and scrolled-away do not',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets('ON at bottom follows token growth; OFF and scrolled-away do not', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      final listKey = GlobalKey<_GrowingTranscriptState>();
-      await tester.pumpWidget(
-        _GrowingTranscript(key: listKey, controller: controller),
-      );
-      await tester.pump();
-      expect(pinTranscriptToLatest(controller), isTrue);
-      await tester.pump();
-      final previousMax = controller.position.maxScrollExtent;
-      expect(controller.offset, previousMax);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final listKey = GlobalKey<_GrowingTranscriptState>();
+    await tester.pumpWidget(_GrowingTranscript(key: listKey, controller: controller));
+    await tester.pump();
+    expect(pinTranscriptToLatest(controller), isTrue);
+    await tester.pump();
+    final previousMax = controller.position.maxScrollExtent;
+    expect(controller.offset, previousMax);
 
-      listKey.currentState!.growTo(200);
-      await tester.pump();
-      expect(
-        controller.offset,
-        previousMax,
-        reason: 'stock forward list does not chase until the helper runs',
-      );
-      expect(
-        followTranscriptWhileStreaming(
-          controller,
-          followEnabled: true,
-          generating: true,
-          previousMax: previousMax,
-        ),
-        isTrue,
-      );
-      await tester.pump();
-      expect(
-        controller.offset,
-        controller.position.maxScrollExtent,
-        reason: 'ON + at bottom + generating pins to the new latest',
-      );
+    listKey.currentState!.growTo(200);
+    await tester.pump();
+    expect(controller.offset, previousMax, reason: 'stock forward list does not chase until the helper runs');
+    expect(
+      followTranscriptWhileStreaming(controller, followEnabled: true, generating: true, previousMax: previousMax),
+      isTrue,
+    );
+    await tester.pump();
+    expect(
+      controller.offset,
+      controller.position.maxScrollExtent,
+      reason: 'ON + at bottom + generating pins to the new latest',
+    );
 
-      final grownMax = controller.position.maxScrollExtent;
-      listKey.currentState!.growTo(280);
-      await tester.pump();
-      expect(
-        followTranscriptWhileStreaming(
-          controller,
-          followEnabled: false,
-          generating: true,
-          previousMax: grownMax,
-        ),
-        isFalse,
-      );
-      expect(
-        controller.offset,
-        grownMax,
-        reason: 'OFF must not chase — the Mac-pass no-chase lock',
-      );
+    final grownMax = controller.position.maxScrollExtent;
+    listKey.currentState!.growTo(280);
+    await tester.pump();
+    expect(
+      followTranscriptWhileStreaming(controller, followEnabled: false, generating: true, previousMax: grownMax),
+      isFalse,
+    );
+    expect(controller.offset, grownMax, reason: 'OFF must not chase — the Mac-pass no-chase lock');
 
-      controller.jumpTo(80);
-      await tester.pump();
-      listKey.currentState!.growTo(360);
-      await tester.pump();
-      expect(
-        followTranscriptWhileStreaming(
-          controller,
-          followEnabled: true,
-          generating: true,
-          previousMax: controller.position.maxScrollExtent - 80,
-        ),
-        isFalse,
-      );
-      expect(controller.offset, 80, reason: 'scrolled away stays put');
-    },
-  );
+    controller.jumpTo(80);
+    await tester.pump();
+    listKey.currentState!.growTo(360);
+    await tester.pump();
+    expect(
+      followTranscriptWhileStreaming(
+        controller,
+        followEnabled: true,
+        generating: true,
+        previousMax: controller.position.maxScrollExtent - 80,
+      ),
+      isFalse,
+    );
+    expect(controller.offset, 80, reason: 'scrolled away stays put');
+  });
 }

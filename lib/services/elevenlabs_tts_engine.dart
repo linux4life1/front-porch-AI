@@ -23,25 +23,15 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/services/tts_engine.dart';
 import 'package:front_porch_ai/services/tts_voice_info.dart';
 
-/// Exception thrown when ElevenLabs API returns a recoverable error
-/// that the UI should display to the user.
 class ElevenLabsApiException implements Exception {
   final String message;
   final int statusCode;
   final bool isQuotaExceeded;
-  const ElevenLabsApiException(
-    this.message, {
-    this.statusCode = 0,
-    this.isQuotaExceeded = false,
-  });
+  const ElevenLabsApiException(this.message, {this.statusCode = 0, this.isQuotaExceeded = false});
   @override
   String toString() => 'ElevenLabsApiException: $message (status=$statusCode)';
 }
 
-/// ElevenLabs TTS engine — premium cloud-based TTS with expressive voices.
-///
-/// Uses the ElevenLabs Text-to-Speech API.
-/// Requires an API key from https://elevenlabs.io
 class ElevenLabsTtsEngine implements TtsEngine {
   String apiKey;
   String model;
@@ -49,7 +39,6 @@ class ElevenLabsTtsEngine implements TtsEngine {
   double similarityBoost;
   double style;
 
-  /// Runtime-fetched voices (populated after calling [fetchVoices]).
   List<TtsVoiceInfo> _fetchedVoices = [];
 
   ElevenLabsTtsEngine({
@@ -72,8 +61,7 @@ class ElevenLabsTtsEngine implements TtsEngine {
   Future<bool> get isAvailable async => apiKey.isNotEmpty;
 
   @override
-  Future<bool> ensureModelReady({void Function(double)? onProgress}) async =>
-      true;
+  Future<bool> ensureModelReady({void Function(double)? onProgress}) async => true;
 
   @override
   Future<File?> generateAudio(
@@ -89,9 +77,7 @@ class ElevenLabsTtsEngine implements TtsEngine {
 
     try {
       final response = await http.post(
-        Uri.parse(
-          'https://api.elevenlabs.io/v1/text-to-speech/$voice?output_format=mp3_44100_128',
-        ),
+        Uri.parse('https://api.elevenlabs.io/v1/text-to-speech/$voice?output_format=mp3_44100_128'),
         headers: {'xi-api-key': apiKey, 'Content-Type': 'application/json'},
         body: jsonEncode({
           'text': text,
@@ -108,14 +94,11 @@ class ElevenLabsTtsEngine implements TtsEngine {
       if (response.statusCode != 200) {
         print('ElevenLabs TTS error: ${response.statusCode} ${response.body}');
 
-        // Parse error detail for user-friendly message
         String userMessage;
         bool isQuota = false;
         try {
           final detail = jsonDecode(response.body)['detail'];
-          final status = detail is Map
-              ? detail['status']?.toString() ?? ''
-              : '';
+          final status = detail is Map ? detail['status']?.toString() ?? '' : '';
           if (response.statusCode == 401) {
             userMessage = 'ElevenLabs API key is invalid or expired.';
           } else if (response.statusCode == 422 || status.contains('quota')) {
@@ -123,8 +106,7 @@ class ElevenLabsTtsEngine implements TtsEngine {
                 'ElevenLabs credits exhausted. Your quota will reset at the start of your next billing cycle.';
             isQuota = true;
           } else if (response.statusCode == 429) {
-            userMessage =
-                'ElevenLabs rate limit reached. Please try again in a moment.';
+            userMessage = 'ElevenLabs rate limit reached. Please try again in a moment.';
           } else {
             userMessage =
                 'ElevenLabs error: ${detail is Map ? detail['message'] ?? response.statusCode : response.statusCode}';
@@ -133,21 +115,13 @@ class ElevenLabsTtsEngine implements TtsEngine {
           userMessage = 'ElevenLabs error (${response.statusCode})';
         }
 
-        throw ElevenLabsApiException(
-          userMessage,
-          statusCode: response.statusCode,
-          isQuotaExceeded: isQuota,
-        );
+        throw ElevenLabsApiException(userMessage, statusCode: response.statusCode, isQuotaExceeded: isQuota);
       }
 
-      // ElevenLabs returns MP3 audio directly — no conversion needed.
       final tempDir = Directory.systemTemp;
       _fileCounter++;
       final outputFile = File(
-        p.join(
-          tempDir.path,
-          'elevenlabs_tts_${DateTime.now().millisecondsSinceEpoch}_$_fileCounter.mp3',
-        ),
+        p.join(tempDir.path, 'elevenlabs_tts_${DateTime.now().millisecondsSinceEpoch}_$_fileCounter.mp3'),
       );
       await outputFile.writeAsBytes(response.bodyBytes);
 
@@ -160,8 +134,6 @@ class ElevenLabsTtsEngine implements TtsEngine {
     }
   }
 
-  /// Fetch available voices from ElevenLabs API.
-  /// Returns the list and caches it in [_fetchedVoices].
   Future<List<TtsVoiceInfo>> fetchVoices() async {
     if (apiKey.isEmpty) return _defaultVoices;
 
@@ -215,10 +187,8 @@ class ElevenLabsTtsEngine implements TtsEngine {
   }
 
   @override
-  List<TtsVoiceInfo> get availableVoices =>
-      _fetchedVoices.isNotEmpty ? _fetchedVoices : _defaultVoices;
+  List<TtsVoiceInfo> get availableVoices => _fetchedVoices.isNotEmpty ? _fetchedVoices : _defaultVoices;
 
-  /// Default premade voices available on all ElevenLabs accounts.
   static const _defaultVoices = [
     TtsVoiceInfo(
       id: 'EXAVITQu4vr4xnSDxMaL',

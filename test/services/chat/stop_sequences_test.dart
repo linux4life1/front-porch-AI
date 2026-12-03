@@ -15,8 +15,7 @@ import 'package:front_porch_ai/services/storage/settings/generation_settings.dar
 void main() {
   const defaults = GenerationSettings.kDefaultStopSequences;
 
-  test('priority: user-side first, custom second, names third, defaults last',
-      () {
+  test('priority: user-side first, custom second, names third, defaults last', () {
     final stops = buildPrioritizedStops(
       configured: [...defaults, '~~END~~'],
       userName: 'Sam',
@@ -27,7 +26,6 @@ void main() {
     expect(stops[2], '~~END~~'); // custom addition outranks generated entries
     expect(stops[3], '\nAlice:');
     expect(stops[4], '\nBob:');
-    // Shipped defaults (minus the already-placed \nUser:) trail the list.
     expect(stops.sublist(5), defaults.where((d) => d != '\nUser:').toList());
   });
 
@@ -50,12 +48,10 @@ void main() {
     );
     expect(stops, isNot(contains('\nSam:')));
     expect(stops, contains('\nAlice:'));
-    // \nUser: only appears via the shipped defaults at the tail, not slot 0.
     expect(stops.first, isNot('\nUser:'));
   });
 
-  test('continue speaker is excluded so Continue can extend their message',
-      () {
+  test('continue speaker is excluded so Continue can extend their message', () {
     final stops = buildPrioritizedStops(
       configured: defaults,
       userName: 'Sam',
@@ -76,11 +72,7 @@ void main() {
   });
 
   test('empty user name adds no blank stop', () {
-    final stops = buildPrioritizedStops(
-      configured: defaults,
-      userName: '  ',
-      characterNames: ['Alice'],
-    );
+    final stops = buildPrioritizedStops(configured: defaults, userName: '  ', characterNames: ['Alice']);
     expect(stops, isNot(contains('\n  :')));
     expect(stops, isNot(contains('\n:')));
   });

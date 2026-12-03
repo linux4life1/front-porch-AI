@@ -24,8 +24,7 @@ import 'package:front_porch_ai/services/web/facade/character_facade.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
 import 'package:front_porch_ai/ui/widgets/trait_kit_editor.dart';
-import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart'
-    show GroupMemberMode;
+import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart' show GroupMemberMode;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -49,30 +48,20 @@ void main() {
   setUp(() async {
     HttpOverrides.global = null;
     root = Directory.systemTemp.createTempSync('fpai_kit_add_');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => root.path,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => root.path,
+    );
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting();
     backend = await FakeBackendServer.start(replyPieces: ['Evening.']);
     storage = StorageService();
     await storage.initialized;
     repo = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     await storage.memorySettings.setCharacterEvolutionEnabled(true);
     await storage.memorySettings.setBoonsBogiesEnabled(true);
   });
@@ -85,27 +74,17 @@ void main() {
   });
 
   Future<void> settle() async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
   }
 
-  /// A library character with a portrait (so its rings key by the image
-  /// basename, as in the app), imported the way a dropped .png is.
   Future<CharacterCard> libraryCard(List<TraitKitEntry> kit) async {
     final card = CharacterCard(
       name: 'Mira Vale',
       description: 'Keeps the porch bar.',
       firstMessage: 'Evening.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        traitKit: kit,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, traitKit: kit),
     );
     final png = '${root.path}/incoming_mira.png';
     await V2CardService().saveCardAsPng(card, png, null);
@@ -123,7 +102,6 @@ void main() {
     for (final r in await db.getGrowthRings(sessionId, ownerId)) r.content,
   ];
 
-  /// What the editor does: change the kit on the very card, save, spread.
   Future<void> editorAdds(CharacterCard c, TraitKitEntry entry) async {
     final before = [...c.frontPorchExtensions!.traitKit];
     c.frontPorchExtensions!.traitKit = [...before, entry];
@@ -131,32 +109,19 @@ void main() {
     await spreadNewKitEntries(chat, c, before);
   }
 
-  final bogey = TraitKitEntry(
-    kind: 'bogey',
-    text: 'bad temper when cornered',
-    tier: 'developing',
-    pinned: true,
-  );
+  final bogey = TraitKitEntry(kind: 'bogey', text: 'bad temper when cornered', tier: 'developing', pinned: true);
 
   test('a seeded chat takes the new bogey at its tier and pin, and so does '
       'a closed chat; one with Boons & Bogies off takes nothing', () async {
-    final mira = await libraryCard([
-      TraitKitEntry(kind: 'boon', text: 'steady hands', tier: 'developing'),
-    ]);
+    final mira = await libraryCard([TraitKitEntry(kind: 'boon', text: 'steady hands', tier: 'developing')]);
     await chat.setActiveCharacter(mira);
     await chat.sendMessage('Hello.');
     await settle();
     expect(openRings(mira), ['steady hands'], reason: 'the kit seeded');
     final owner = mira.stableGroupId;
+    await db.insertSession(SessionsCompanion.insert(id: 'closed', characterId: Value(mira.dbId)));
     await db.insertSession(
-      SessionsCompanion.insert(id: 'closed', characterId: Value(mira.dbId)),
-    );
-    await db.insertSession(
-      SessionsCompanion.insert(
-        id: 'bb-off',
-        characterId: Value(mira.dbId),
-        bbEnabled: const Value(false),
-      ),
+      SessionsCompanion.insert(id: 'bb-off', characterId: Value(mira.dbId), bbEnabled: const Value(false)),
     );
 
     await editorAdds(mira, bogey);
@@ -182,10 +147,7 @@ void main() {
     await settle();
     expect(openRings(mira), isNotEmpty, reason: 'the chat is growing');
 
-    await editorAdds(
-      mira,
-      TraitKitEntry(kind: 'boon', text: 'steady hands', tier: 'developing'),
-    );
+    await editorAdds(mira, TraitKitEntry(kind: 'boon', text: 'steady hands', tier: 'developing'));
 
     expect(openRings(mira), contains('steady hands'));
     await chat.forceGrowthPass();
@@ -199,15 +161,10 @@ void main() {
   });
 
   group('the chat catches up on refresh (when the save-time step missed)', () {
-    // Reported live: the save ran on code that could not reach the chats
-    // (a hot reload), so the boon was on the card and never in the chat,
-    // and no later save counted it as new. A refresh must bring it in.
     Future<void> refresh() => chat.realism.growthDesk.refreshCache();
 
     Future<CharacterCard> seededChat() async {
-      final mira = await libraryCard([
-        TraitKitEntry(kind: 'boon', text: 'steady hands', tier: 'developing'),
-      ]);
+      final mira = await libraryCard([TraitKitEntry(kind: 'boon', text: 'steady hands', tier: 'developing')]);
       await chat.setActiveCharacter(mira);
       await chat.sendMessage('Hello.');
       await settle();
@@ -218,14 +175,9 @@ void main() {
     test('an entry on the card the chat never took lands on the next '
         'refresh; one the user removes stays removed', () async {
       final mira = await seededChat();
-      // The card changes with no spread (the missed save).
       mira.frontPorchExtensions!.traitKit = [
         ...mira.frontPorchExtensions!.traitKit,
-        TraitKitEntry(
-          kind: 'boon',
-          text: 'Able to use elven magical spells',
-          tier: 'developing',
-        ),
+        TraitKitEntry(kind: 'boon', text: 'Able to use elven magical spells', tier: 'developing'),
       ];
       await refresh();
       expect(openRings(mira), contains('Able to use elven magical spells'));
@@ -247,14 +199,8 @@ void main() {
         'that declined the kit stays without it', () async {
       final mira = await seededChat();
       final session = chat.currentSessionId!;
-      // As an older app left it: settled, no record of what it took.
-      await db.customStatement(
-        "UPDATE growth_state SET kit_seen = NULL WHERE session_id = '$session'",
-      );
-      mira.frontPorchExtensions!.traitKit = [
-        ...mira.frontPorchExtensions!.traitKit,
-        bogey,
-      ];
+      await db.customStatement("UPDATE growth_state SET kit_seen = NULL WHERE session_id = '$session'");
+      mira.frontPorchExtensions!.traitKit = [...mira.frontPorchExtensions!.traitKit, bogey];
       await refresh();
       expect(openRings(mira), contains('bad temper when cornered'));
       expect(
@@ -263,14 +209,10 @@ void main() {
         reason: 'what it already had is not added twice',
       );
 
-      // A declined chat: the old kit stays out.
       await db.customStatement(
         "UPDATE growth_state SET kit_seen = NULL, kit_seed_state = 2 "
         "WHERE session_id = '$session'",
       );
-      // Cleared at the row level on purpose: a bogey delete now opens an
-      // Overcome moment and keeps its row (the panel asks before a flaw
-      // vanishes), and this assertion only needs a chat that owns no rings.
       for (final r in chat.growthRingsForOwner(chat.characterIdFor(mira))) {
         await db.deleteGrowthRing(r.id);
       }
@@ -285,29 +227,20 @@ void main() {
         "WHERE id = '${chat.currentSessionId}'",
       );
       chat.realism.controls.memberSwitches.chatBbSwitch = false;
-      mira.frontPorchExtensions!.traitKit = [
-        ...mira.frontPorchExtensions!.traitKit,
-        bogey,
-      ];
+      mira.frontPorchExtensions!.traitKit = [...mira.frontPorchExtensions!.traitKit, bogey];
       await refresh();
       expect(openRings(mira), ['steady hands']);
     });
   });
 
   test('retyping an existing entry adds nothing', () async {
-    final mira = await libraryCard([
-      TraitKitEntry(kind: 'boon', text: 'steady hands', tier: 'developing'),
-    ]);
+    final mira = await libraryCard([TraitKitEntry(kind: 'boon', text: 'steady hands', tier: 'developing')]);
     await chat.setActiveCharacter(mira);
     await chat.sendMessage('Hello.');
     await settle();
     final before = [...mira.frontPorchExtensions!.traitKit];
     mira.frontPorchExtensions!.traitKit = [
-      TraitKitEntry(
-        kind: 'boon',
-        text: 'steady hands, always',
-        tier: 'developing',
-      ),
+      TraitKitEntry(kind: 'boon', text: 'steady hands, always', tier: 'developing'),
     ];
     await repo.updateCharacter(mira);
     await spreadNewKitEntries(chat, mira, before);
@@ -316,14 +249,8 @@ void main() {
 
   test('a group member copy reaches its group chats, keyed by the member, '
       'and skips a chat where that member has Boons & Bogies off', () async {
-    await db
-        .into(db.groupMembers)
-        .insert(
-          GroupMembersCompanion.insert(id: 'm1', groupId: 'g1', name: 'Wren'),
-        );
-    await db.insertSession(
-      SessionsCompanion.insert(id: 'g-on', groupId: const Value('g1')),
-    );
+    await db.into(db.groupMembers).insert(GroupMembersCompanion.insert(id: 'm1', groupId: 'g1', name: 'Wren'));
+    await db.insertSession(SessionsCompanion.insert(id: 'g-on', groupId: const Value('g1')));
     await db.insertSession(
       SessionsCompanion.insert(
         id: 'g-off',
@@ -351,10 +278,6 @@ void main() {
 
   testWidgets('the desktop editor reads the kit before it saves, so a trait '
       'added there is sent on to the chats', (tester) async {
-    // The editor's writer replaces the kit on the very card a chat holds;
-    // read too late, "what was added" is always empty and nothing is sent.
-    // The fake cannot reach the realism door, so the send is seen in the
-    // log line the helper writes when the door refuses it.
     await tester.binding.setSurfaceSize(const Size(1280, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     late CharacterCard flora;
@@ -383,8 +306,6 @@ void main() {
                 traitKit: [TraitKitEntry(kind: 'boon', text: 'steady hands')],
               ),
             ),
-            // A group member's copy: its own row, saved by the override
-            // (the golden fakes have no library database to save into).
             onSaveOverride: (_) async {},
             member: GroupMemberMode(
               groupName: 'Porch',
@@ -403,12 +324,7 @@ void main() {
     await tester.tap(find.text('Add trait'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find
-          .descendant(
-            of: find.byType(TraitKitEditor),
-            matching: find.byType(TextField),
-          )
-          .last,
+      find.descendant(of: find.byType(TraitKitEditor), matching: find.byType(TextField)).last,
       'bad temper when cornered',
     );
     await tester.ensureVisible(find.text('Save'));
@@ -425,15 +341,12 @@ void main() {
     expect(
       logs.where((l) => l.contains('new kit entries not added to chats')),
       isNotEmpty,
-      reason:
-          'the save sent the new trait on (the fake then refused it): $logs',
+      reason: 'the save sent the new trait on (the fake then refused it): $logs',
     );
   });
 
   test('the web save route adds it too', () async {
-    final mira = await libraryCard([
-      TraitKitEntry(kind: 'boon', text: 'steady hands', tier: 'developing'),
-    ]);
+    final mira = await libraryCard([TraitKitEntry(kind: 'boon', text: 'steady hands', tier: 'developing')]);
     await chat.setActiveCharacter(mira);
     await chat.sendMessage('Hello.');
     await settle();
@@ -441,12 +354,7 @@ void main() {
     final ok = await facade.update(mira.dbId!, {
       'traitKit': [
         {'kind': 'boon', 'text': 'steady hands', 'tier': 'developing'},
-        {
-          'kind': 'bogey',
-          'text': 'bad temper when cornered',
-          'tier': 'developing',
-          'pinned': true,
-        },
+        {'kind': 'bogey', 'text': 'bad temper when cornered', 'tier': 'developing', 'pinned': true},
       ],
     });
     expect(ok, isTrue);

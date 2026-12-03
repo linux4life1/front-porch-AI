@@ -26,11 +26,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// One-time cleanup offer for model files only the retired Python engines
-/// could read (old Whisper CT2 exports, the legacy Kokoro pair, rhasspy
-/// Piper .onnx voices). Renders NOTHING when there is nothing to reclaim,
-/// so fresh installs never see it — per the sidecar-retirement playbook,
-/// user downloads are never deleted silently, only offered with sizes.
 class LegacyCleanupCard extends StatefulWidget {
   const LegacyCleanupCard({super.key});
 
@@ -74,10 +69,7 @@ class _LegacyCleanupCardState extends State<LegacyCleanupCard> {
         style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
         ElevatedButton(
           onPressed: () => Navigator.of(context).pop(true),
           style: ElevatedButton.styleFrom(
@@ -95,10 +87,7 @@ class _LegacyCleanupCardState extends State<LegacyCleanupCard> {
     if (!mounted) return;
     setState(() => _working = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Freed ${formatBytes(freed)} of disk space'),
-        duration: const Duration(seconds: 3),
-      ),
+      SnackBar(content: Text('Freed ${formatBytes(freed)} of disk space'), duration: const Duration(seconds: 3)),
     );
     await _scan();
   }
@@ -118,20 +107,14 @@ class _LegacyCleanupCardState extends State<LegacyCleanupCard> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.cardOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'The new built-in speech engines use their own models. '
                 'These files from the old engines are no longer used:',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
               ),
               const SizedBox(height: 8),
               for (final g in groups)
@@ -140,10 +123,7 @@ class _LegacyCleanupCardState extends State<LegacyCleanupCard> {
                   child: Text(
                     '• ${g.label} — '
                     '${formatBytes(g.bytes)}',
-                    style: TextStyle(
-                      color: AppColors.textSecondary(context),
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
                   ),
                 ),
               const SizedBox(height: 8),
@@ -155,10 +135,7 @@ class _LegacyCleanupCardState extends State<LegacyCleanupCard> {
                       ? SizedBox(
                           width: 14,
                           height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.onAccentOf(context),
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onAccentOf(context)),
                         )
                       : const Icon(Icons.cleaning_services_outlined, size: 16),
                   label: Text('Reclaim ${formatBytes(total)}'),

@@ -12,11 +12,7 @@ void main() {
   test('parseOpenAiToolResponse reads usage.prompt_tokens', () {
     final resp = parseOpenAiToolResponse(
       jsonEncode({
-        'usage': {
-          'prompt_tokens': 1200,
-          'completion_tokens': 80,
-          'total_tokens': 1280,
-        },
+        'usage': {'prompt_tokens': 1200, 'completion_tokens': 80, 'total_tokens': 1280},
         'choices': [
           {
             'message': {'content': 'ok', 'tool_calls': []},
@@ -37,10 +33,7 @@ void main() {
           '"completion_tokens":2,"total_tokens":502}}\n',
       'data: [DONE]\n',
     ].join();
-    final resp = await consumeOpenAiToolSse(
-      Stream<List<int>>.fromIterable([utf8.encode(sse)]),
-      wrap: false,
-    );
+    final resp = await consumeOpenAiToolSse(Stream<List<int>>.fromIterable([utf8.encode(sse)]), wrap: false);
     expect(resp!.text, 'hi');
     expect(resp.promptTokens, 500);
     expect(resp.completionTokens, 2);

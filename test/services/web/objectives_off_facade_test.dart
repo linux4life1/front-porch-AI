@@ -14,8 +14,9 @@ import '../../golden/support/fakes.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_test_').path;
     }
@@ -49,7 +50,6 @@ void main() {
   test('generate/set refuse when objectives are off', () async {
     final off = ChatToolsFacade(_ObjectivesOffChat(), storage, null);
     expect(await off.generateTasks('any'), isFalse);
-    // setObjective must not reach ChatService (the off fake has no impl).
     await off.setObjective('win the prize');
   });
 }

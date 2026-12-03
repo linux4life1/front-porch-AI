@@ -7,11 +7,7 @@ import 'package:front_porch_ai/services/services.dart';
 import '../chat_components.dart';
 
 class ChatEvaluationProgress extends StatelessWidget {
-  const ChatEvaluationProgress({
-    super.key,
-    required this.chatService,
-    this.inline = false,
-  });
+  const ChatEvaluationProgress({super.key, required this.chatService, this.inline = false});
   final ChatService chatService;
   final bool inline;
 
@@ -24,9 +20,7 @@ class ChatEvaluationProgress extends StatelessWidget {
         await storage.uiSettings.setEvaluationMinimized(value);
       } catch (error) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save evaluation view: $error')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save evaluation view: $error')));
       }
     }
 
@@ -45,8 +39,7 @@ Widget buildChatEvaluationOverlay({
   required ValueChanged<bool> onChanged,
   required bool inline,
 }) {
-  final stoppingReply =
-      chatService.isEvaluatingRealism || chatService.isProcessingGreeting;
+  final stoppingReply = chatService.isEvaluatingRealism || chatService.isProcessingGreeting;
   final showingRealism = stoppingReply || chatService.isVerifyingRealism;
   if (!showingRealism && !chatService.isCheckingCompletion) {
     return const SizedBox.shrink();
@@ -84,8 +77,5 @@ Widget buildChatEvaluationOverlay({
           isGreeting: chatService.isProcessingGreeting,
           onMinimize: () => onChanged(true),
         )
-      : ObjectiveCheckOverlay(
-          chatService: chatService,
-          onMinimize: () => onChanged(true),
-        );
+      : ObjectiveCheckOverlay(chatService: chatService, onMinimize: () => onChanged(true));
 }

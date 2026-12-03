@@ -23,22 +23,12 @@ Uri mediawikiPagesWithCategoriesUri(Uri wikiBase, {String? gapcontinue}) {
       'prop': 'categories',
       'cllimit': 'max',
       'format': 'json',
-      if (gapcontinue != null && gapcontinue.isNotEmpty)
-        'gapcontinue': gapcontinue,
+      if (gapcontinue != null && gapcontinue.isNotEmpty) 'gapcontinue': gapcontinue,
     },
   );
 }
 
-/// Titles + per-title category names from one generator response. Pages
-/// the API returns without a `categories` array simply get no entry —
-/// an untagged wiki still yields its titles, and the wizard stays flat.
-///
-/// `query.pages` is a map keyed by page id unless the request asked for
-/// `formatversion=2`, which makes it a list. Fandom and Wikipedia answer
-/// this request with the map (verified live against yugioh.fandom.com);
-/// reading only the list shape left every MediaWiki catalog untagged.
-({Map<String, List<String>> categoriesByTitle, String? gapcontinue})
-parseMediaWikiPagesWithCategories(String body) {
+({Map<String, List<String>> categoriesByTitle, String? gapcontinue}) parseMediaWikiPagesWithCategories(String body) {
   final out = <String, List<String>>{};
   try {
     final dynamic json = jsonDecode(body);
@@ -55,47 +45,32 @@ parseMediaWikiPagesWithCategories(String body) {
         if (page is! Map) continue;
         final title = page['title']?.toString().trim() ?? '';
         if (title.isEmpty || skipWikiStudioTitle(title)) continue;
-        // The title is kept even with no categories so callers can
-        // count it; only non-empty lists land in the map.
         out.putIfAbsent(title, () => const []);
         final cats = page['categories'];
         if (cats is List && cats.isNotEmpty) {
           out[title] = [
             for (final c in cats)
-              if (c is Map)
-                stripMediaWikiCategoryNamespace(c['title']?.toString() ?? ''),
+              if (c is Map) stripMediaWikiCategoryNamespace(c['title']?.toString() ?? ''),
           ];
         }
       }
     }
     final cont = json['continue'];
-    return (
-      categoriesByTitle: out,
-      gapcontinue: cont is Map ? cont['gapcontinue']?.toString() : null,
-    );
+    return (categoriesByTitle: out, gapcontinue: cont is Map ? cont['gapcontinue']?.toString() : null);
   } catch (_) {
     return (categoriesByTitle: out, gapcontinue: null);
   }
 }
 
-/// `Category:Reustran Empire` -> `Reustran Empire`; the scout reads
-/// subjects, not namespace plumbing.
 String stripMediaWikiCategoryNamespace(String title) {
   const ns = 'Category:';
   return title.startsWith(ns) ? title.substring(ns.length).trim() : title;
 }
 
-/// `meta=siteinfo&siprop=statistics`: how many articles the wiki has, so
-/// the catalog knows whether "all pages" can list them whole.
 Uri mediawikiStatisticsUri(Uri wikiBase) {
-  return mediawikiActionApiUri(wikiBase).replace(
-    queryParameters: {
-      'action': 'query',
-      'meta': 'siteinfo',
-      'siprop': 'statistics',
-      'format': 'json',
-    },
-  );
+  return mediawikiActionApiUri(
+    wikiBase,
+  ).replace(queryParameters: {'action': 'query', 'meta': 'siteinfo', 'siprop': 'statistics', 'format': 'json'});
 }
 
 int? parseMediaWikiArticleCount(String body) {
@@ -114,9 +89,6 @@ int? parseMediaWikiArticleCount(String body) {
   }
 }
 
-/// Special:MostLinkedPages through the API: the articles other pages
-/// point at most, which on a big wiki is its cast, its places and its
-/// terms in importance order — the opposite of an alphabetical prefix.
 Uri mediawikiMostLinkedUri(Uri wikiBase) {
   return mediawikiActionApiUri(wikiBase).replace(
     queryParameters: {
@@ -129,7 +101,6 @@ Uri mediawikiMostLinkedUri(Uri wikiBase) {
   );
 }
 
-/// Article-namespace titles from a querypage answer, in rank order.
 List<String> parseMediaWikiQueryPageTitles(String body) {
   final out = <String>[];
   try {
@@ -149,13 +120,10 @@ List<String> parseMediaWikiQueryPageTitles(String body) {
       if (title.isEmpty || skipWikiStudioTitle(title)) continue;
       out.add(title);
     }
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
   return out;
 }
 
-/// Categories for a named batch of titles (`prop=categories&titles=`);
-/// hidden maintenance categories are left out. The answer has the same
-/// `query.pages` shape as the generator form, so one parser reads both.
 Uri mediawikiCategoriesForTitlesUri(Uri wikiBase, List<String> titles) {
   return mediawikiActionApiUri(wikiBase).replace(
     queryParameters: {

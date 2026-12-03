@@ -25,18 +25,9 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'gen_preset_access.dart';
 
-/// A model card's "Generation preset" picker: which saved preset loads
-/// whenever this model becomes the chat model. "None" unlinks it, and the
-/// model then keeps whatever values are in place (or its recommended ones).
 class ModelGenPresetPicker extends StatelessWidget {
-  const ModelGenPresetPicker({
-    super.key,
-    this.modelKey,
-    this.padding = const EdgeInsets.only(top: 12),
-  });
+  const ModelGenPresetPicker({super.key, this.modelKey, this.padding = const EdgeInsets.only(top: 12)});
 
-  /// [ChatModelId.key] of the model on the card; null for the current chat
-  /// model. An empty key (no model chosen) hides the picker.
   final String? modelKey;
   final EdgeInsets padding;
 
@@ -48,9 +39,7 @@ class ModelGenPresetPicker extends StatelessWidget {
     try {
       await GenPresetActions(storage).link(name, modelKey: key);
     } catch (error) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text('Could not link the preset: $error')),
-      );
+      messenger?.showSnackBar(SnackBar(content: Text('Could not link the preset: $error')));
     }
   }
 
@@ -70,10 +59,7 @@ class ModelGenPresetPicker extends StatelessWidget {
         children: [
           Text(
             'Generation preset for this model',
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 12,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
           ),
           const SizedBox(height: 4),
           DropdownButtonFormField<String>(
@@ -83,21 +69,13 @@ class ModelGenPresetPicker extends StatelessWidget {
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColors.cardOf(context),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
             items: [
               const DropdownMenuItem<String>(
                 value: _none,
-                child: Text(
-                  'None (keep current values)',
-                  overflow: TextOverflow.ellipsis,
-                ),
+                child: Text('None (keep current values)', overflow: TextOverflow.ellipsis),
               ),
               for (final name in names)
                 DropdownMenuItem<String>(
@@ -115,10 +93,7 @@ class ModelGenPresetPicker extends StatelessWidget {
             names.isEmpty
                 ? 'Save a preset in Settings → Generation to link it here.'
                 : 'Loaded whenever this model is the chat model.',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 11,
-            ),
+            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
           ),
         ],
       ),

@@ -16,18 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// TWO DIRECTOR RULES THAT COULD NEVER FIRE (1.3 sweep, _idx 71 + 72).
-//
-// Both were dead on the KEYS, so every existing test stayed green: the
-// 'extreme bond swing' damper read the pre-state bond from 'short_term_bond' /
-// 'bond' while ChatService._captureRealismState writes 'affectionScore' (so
-// preBond was always 0), and the emotion rule probed 'character_emotion' plus
-// an INT intensity while every producer emits 'emotion' plus the string enum
-// mild|moderate|strong. These tests feed the shapes production actually
-// produces, so a rename on either side goes red instead of silently switching
-// the Director off. maxPassesOverride: 0 keeps them pure — rule checks only,
-// no LLM critique.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/realism_verification/realism_director_rules.dart';
 
@@ -111,24 +99,18 @@ void main() {
   });
 
   group('the critique prompt preserves the mood keys (mood with bite)', () {
-    // The Director REWRITES the eval text and the rewrite is what gets
-    // parsed, so a key the hint forgets is a key the mood never gets (the
-    // "serves_ambition" lesson in the rules file).
-    String hint(String kind) =>
-        RealismDirectorRules(
-          extractJsonInt: (_, _) => null,
-        ).buildReprocessCritiquePrompt(
-          originalRaw: '{"emotion": "sad", "emotion_intensity": "strong"}',
-          reason: 'strong emotion w/o support',
-          suggested: '{"emotion_intensity": "mild"}',
-          bundle: {
-            'eval_kind': kind,
-            'char_name': 'Vera',
-            'pre_state': <String, dynamic>{},
-            'scene': 'she pours the coffee',
-          },
-          strict: 3,
-        );
+    String hint(String kind) => RealismDirectorRules(extractJsonInt: (_, _) => null).buildReprocessCritiquePrompt(
+      originalRaw: '{"emotion": "sad", "emotion_intensity": "strong"}',
+      reason: 'strong emotion w/o support',
+      suggested: '{"emotion_intensity": "mild"}',
+      bundle: {
+        'eval_kind': kind,
+        'char_name': 'Vera',
+        'pre_state': <String, dynamic>{},
+        'scene': 'she pours the coffee',
+      },
+      strict: 3,
+    );
 
     test('emotional_state names cause and change', () {
       final h = hint('emotional_state');

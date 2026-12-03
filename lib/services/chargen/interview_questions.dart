@@ -19,21 +19,12 @@
 import 'package:front_porch_ai/services/chargen/identity_facts.dart';
 import 'package:front_porch_ai/services/chargen/narrative_voice.dart';
 
-/// The creator's interview questions: the standard set, the row model the
-/// editors and the relay share, and the rendering for one voice.
-///
-/// A row is a standard question (by key, rendered for the voice), an edited
-/// one (its text is literal, kept whatever the voice does later) or a custom
-/// one (no key). The two conditional rows are asked only when their setting
-/// holds and keep that condition through an edit.
-
 enum InterviewCondition { relationship, nsfw }
 
 const int kInterviewQuestionCap = 12;
 
 const int kInterviewQuestionMaxChars = 1000;
 
-/// Stands in for the chosen relationship in the editor; filled at run time.
 const String kRelationshipSlot = '[the relationship you chose]';
 
 const List<String> kStandardInterviewKeys = [
@@ -59,11 +50,8 @@ InterviewCondition? standardConditionOf(String key) => switch (key) {
 class InterviewQuestion {
   const InterviewQuestion({this.key, this.text, this.condition});
 
-  /// A standard question's key, null for a custom row.
   final String? key;
 
-  /// Literal text: an edit of a standard row, or a custom row's text. Null
-  /// renders the standard question for the voice.
   final String? text;
 
   final InterviewCondition? condition;
@@ -72,58 +60,36 @@ class InterviewQuestion {
   bool get isEdited => key != null && text != null;
   bool get isConditional => condition != null;
 
-  InterviewQuestion withText(String? text) =>
-      InterviewQuestion(key: key, text: text, condition: condition);
+  InterviewQuestion withText(String? text) => InterviewQuestion(key: key, text: text, condition: condition);
 
-  Map<String, dynamic> toJson() => {
-    'key': key,
-    'text': text,
-    'condition': condition?.name,
-  };
+  Map<String, dynamic> toJson() => {'key': key, 'text': text, 'condition': condition?.name};
 
-  /// Null when [raw] is absent or not a list; an empty list stays empty.
-  /// Junk entries are dropped, an unknown key makes a custom row, the
-  /// condition comes from the key (a custom row is never conditional), text
-  /// is trimmed to [kInterviewQuestionMaxChars], and the list is capped.
   static List<InterviewQuestion>? listFromJson(Object? raw) {
     if (raw is! List) return null;
     final out = <InterviewQuestion>[];
     for (final item in raw) {
       if (item is! Map) continue;
       final rawKey = item['key'];
-      final key = rawKey is String && kStandardInterviewKeys.contains(rawKey)
-          ? rawKey
-          : null;
+      final key = rawKey is String && kStandardInterviewKeys.contains(rawKey) ? rawKey : null;
       final rawText = item['text'];
       String? text = rawText is String ? rawText.trim() : null;
       if (text != null && text.length > kInterviewQuestionMaxChars) {
         text = text.substring(0, kInterviewQuestionMaxChars).trim();
       }
       if (key == null && text == null) continue;
-      out.add(
-        InterviewQuestion(
-          key: key,
-          text: text,
-          condition: key == null ? null : standardConditionOf(key),
-        ),
-      );
+      out.add(InterviewQuestion(key: key, text: text, condition: key == null ? null : standardConditionOf(key)));
       if (out.length >= kInterviewQuestionCap) break;
     }
     return out;
   }
 
-  static List<Map<String, dynamic>> listToJson(List<InterviewQuestion> qs) => [
-    for (final q in qs) q.toJson(),
-  ];
+  static List<Map<String, dynamic>> listToJson(List<InterviewQuestion> qs) => [for (final q in qs) q.toJson()];
 }
 
 List<InterviewQuestion> standardInterviewQuestions() => [
-  for (final key in kStandardInterviewKeys)
-    InterviewQuestion(key: key, condition: standardConditionOf(key)),
+  for (final key in kStandardInterviewKeys) InterviewQuestion(key: key, condition: standardConditionOf(key)),
 ];
 
-/// Pronoun forms the third-person templates need, including the verb
-/// agreement that "they" changes.
 class _P {
   const _P(this.p);
 
@@ -139,8 +105,7 @@ class _P {
   String get hasC => plural ? "they've" : "$sub's";
   String get does => plural ? 'do' : 'does';
   String get be => plural ? 'are' : 'is';
-  String v(String singular, String pluralForm) =>
-      plural ? pluralForm : singular;
+  String v(String singular, String pluralForm) => plural ? pluralForm : singular;
 }
 
 const Map<String, String> _firstPerson = {
@@ -234,15 +199,9 @@ String _thirdPerson(String key, _P p) => switch (key) {
   _ => '',
 };
 
-/// The standard question [key] for [voice]; the relationship slot is kept.
-String standardInterviewText(
-  String key, {
-  required NarrativeVoice voice,
-  required NarrativePronouns pronouns,
-}) =>
+String standardInterviewText(String key, {required NarrativeVoice voice, required NarrativePronouns pronouns}) =>
     voice.isFirst ? (_firstPerson[key] ?? '') : _thirdPerson(key, _P(pronouns));
 
-/// What the editor shows for [q]: its literal text, else the standard text.
 String interviewQuestionText(
   InterviewQuestion q, {
   required NarrativeVoice voice,
@@ -255,11 +214,6 @@ String interviewQuestionText(
   return standardInterviewText(key, voice: voice, pronouns: pronouns);
 }
 
-/// The questions one run asks, in order. Null [questions] is the standard
-/// set. The cap applies first; a conditional row is dropped when its setting
-/// does not hold; blank rows are dropped; the relationship slot is filled.
-/// A list with no unconditional row left asks nothing: the two conditional
-/// rows cannot be removed, and "remove them all" has to mean no interview.
 List<String> renderInterviewQuestions(
   List<InterviewQuestion>? questions, {
   required NarrativeVoice voice,
@@ -267,9 +221,7 @@ List<String> renderInterviewQuestions(
   required String relationship,
   required bool nsfwEnabled,
 }) {
-  final rows = (questions ?? standardInterviewQuestions())
-      .take(kInterviewQuestionCap)
-      .toList();
+  final rows = (questions ?? standardInterviewQuestions()).take(kInterviewQuestionCap).toList();
   final hasRelationship = hasRelationshipToUser(relationship);
   final out = <String>[];
   var unconditional = false;
@@ -287,31 +239,18 @@ List<String> renderInterviewQuestions(
     if (!q.isConditional) unconditional = true;
     out.add(text);
   }
-  // Decided after blanks are dropped: a blank custom row must not keep the
-  // two conditional questions alive on their own.
   return unconditional ? out : const [];
 }
 
-/// Whether [rows] would ask nothing: no unconditional row with text, which
-/// the editors show as "no interview" in place of the remove-them-all hint.
 bool interviewAsksNothing(
   List<InterviewQuestion> rows, {
   required NarrativeVoice voice,
   required NarrativePronouns pronouns,
-}) => !rows.any(
-  (q) =>
-      !q.isConditional &&
-      interviewQuestionText(
-        q,
-        voice: voice,
-        pronouns: pronouns,
-      ).trim().isNotEmpty,
-);
+}) =>
+    !rows.any((q) => !q.isConditional && interviewQuestionText(q, voice: voice, pronouns: pronouns).trim().isNotEmpty);
 
 String _clip(String s, int max) => s.length > max ? s.substring(0, max) : s;
 
-/// The system seed every interview prompt starts with. First person present
-/// is the seed the creator always used, byte for byte.
 String interviewSeed({
   required String name,
   required String personality,
@@ -358,26 +297,14 @@ String interviewSeed({
       'quoted lines.$charLine';
 }
 
-/// What each interview prompt ends with, so the model answers in the voice.
-String interviewAnswerLead(String name, NarrativeVoice voice) =>
-    voice.isFirst ? '$name: ' : 'Answer: ';
+String interviewAnswerLead(String name, NarrativeVoice voice) => voice.isFirst ? '$name: ' : 'Answer: ';
 
-/// The standard set rendered for display (slot kept), for the phone's
-/// editor: `{cap, pronouns: {subject, possessive}, rows: [{key, condition,
-/// text}]}`.
-Map<String, dynamic> standardInterviewView({
-  String? perspective,
-  String? tense,
-  String? sex,
-}) {
+Map<String, dynamic> standardInterviewView({String? perspective, String? tense, String? sex}) {
   final voice = NarrativeVoice.parse(perspective: perspective, tense: tense);
   final pronouns = resolveNarrativePronouns(sex ?? '');
   return {
     'cap': kInterviewQuestionCap,
-    'pronouns': {
-      'subject': pronouns.subject,
-      'possessive': pronouns.possessive,
-    },
+    'pronouns': {'subject': pronouns.subject, 'possessive': pronouns.possessive},
     'rows': [
       for (final q in standardInterviewQuestions())
         {

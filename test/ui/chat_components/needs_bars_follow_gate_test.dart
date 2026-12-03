@@ -26,22 +26,10 @@ FakeChatService _chat({required bool realism, required bool needs}) {
   final chat = FakeChatService(
     realismEnabled: realism,
     needsSimEnabled: needs,
-    activeCharacter: CharacterCard(
-      name: 'Carmen',
-      frontPorchExtensions: FrontPorchExtensions(needsSimEnabled: true),
-    ),
+    activeCharacter: CharacterCard(name: 'Carmen', frontPorchExtensions: FrontPorchExtensions(needsSimEnabled: true)),
   );
-  // Hide is not erase: the vector stays whatever the switches say.
   chat.needsSimulation.restoreFromSnapshot({
-    'vector': {
-      'hunger': 80,
-      'bladder': 80,
-      'energy': 80,
-      'social': 80,
-      'fun': 80,
-      'hygiene': 80,
-      'comfort': 80,
-    },
+    'vector': {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80},
   });
   return chat;
 }
@@ -61,11 +49,7 @@ Future<void> _pumpSidebar(WidgetTester tester, FakeChatService chat) async {
           body: SingleChildScrollView(
             child: SizedBox(
               width: 340,
-              child: CharacterStateGroup(
-                chat: chat,
-                isGroup: false,
-                initiallyExpanded: true,
-              ),
+              child: CharacterStateGroup(chat: chat, isGroup: false, initiallyExpanded: true),
             ),
           ),
         ),
@@ -85,9 +69,7 @@ void main() {
   ];
 
   for (final c in cases) {
-    testWidgets('sidebar: ${c.label} → bars ${c.shows ? 'show' : 'hidden'}', (
-      tester,
-    ) async {
+    testWidgets('sidebar: ${c.label} → bars ${c.shows ? 'show' : 'hidden'}', (tester) async {
       final chat = _chat(realism: c.realism, needs: c.needs);
       await _pumpSidebar(tester, chat);
       expect(chat.needsSimulation.vector, isNotEmpty);

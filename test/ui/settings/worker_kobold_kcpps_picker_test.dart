@@ -29,9 +29,7 @@ void main() {
     expect(find.textContaining('mouth.kcpps'), findsWidgets);
   });
 
-  testWidgets('different GGUF does not keep the mouth .kcpps label', (
-    tester,
-  ) async {
+  testWidgets('different GGUF does not keep the mouth .kcpps label', (tester) async {
     final tmp = Directory.systemTemp.createTempSync('fpai_wkc_');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final file = File('${tmp.path}/worker.kcpps')..writeAsStringSync('{}');
@@ -50,17 +48,12 @@ void main() {
       ),
     );
 
-    expect(
-      find.textContaining('Chat speech keeps its own preset'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Chat speech keeps its own preset'), findsOneWidget);
     expect(find.textContaining('worker.kcpps'), findsWidgets);
     expect(find.textContaining('Same as chat speech'), findsNothing);
   });
 
-  testWidgets('empty inherit on a second GGUF is model-file only', (
-    tester,
-  ) async {
+  testWidgets('empty inherit on a second GGUF is model-file only', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -78,10 +71,7 @@ void main() {
     expect(find.byKey(const Key('side-jobs-kobold-kcpps')), findsOneWidget);
     expect(find.textContaining('None (model file only)'), findsOneWidget);
     expect(find.textContaining('Same as chat speech'), findsNothing);
-    expect(
-      find.textContaining('Chat speech keeps its own preset'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Chat speech keeps its own preset'), findsOneWidget);
   });
 }
 

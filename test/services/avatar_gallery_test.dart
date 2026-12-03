@@ -35,7 +35,6 @@ void main() {
       expect(_look('a').subfolder, 'looks');
       expect(_expr('b', 'joy').isLook, isFalse);
       expect(_expr('b', 'joy').subfolder, 'avatars');
-      // A null-label (legacy) avatar is NOT a look — the sentinel is required.
       final legacy = AvatarImage(
         id: 'x',
         characterId: 'c1',
@@ -48,14 +47,8 @@ void main() {
     });
 
     test('resolveFile picks looks/ vs avatars/ off the character base folder', () {
-      expect(
-        _look('a').resolveFile('/chars/Carly').path,
-        '/chars/Carly/looks/a.png',
-      );
-      expect(
-        _expr('b', 'joy').resolveFile('/chars/Carly').path,
-        '/chars/Carly/avatars/b.png',
-      );
+      expect(_look('a').resolveFile('/chars/Carly').path, '/chars/Carly/looks/a.png');
+      expect(_expr('b', 'joy').resolveFile('/chars/Carly').path, '/chars/Carly/avatars/b.png');
     });
   });
 
@@ -88,56 +81,32 @@ void main() {
     final looks = [_look('l1', order: 0), _look('l2', order: 1)];
 
     test('portrait leads, then looks, when no favorite', () {
-      final ring = buildFaceRing(
-        looks: looks,
-        hasImagePath: true,
-        favorite: null,
-      );
+      final ring = buildFaceRing(looks: looks, hasImagePath: true, favorite: null);
       expect(ring, [kPortraitFaceId, 'l1', 'l2']);
     });
 
     test('no imagePath → just the looks', () {
-      final ring = buildFaceRing(
-        looks: looks,
-        hasImagePath: false,
-        favorite: null,
-      );
+      final ring = buildFaceRing(looks: looks, hasImagePath: false, favorite: null);
       expect(ring, ['l1', 'l2']);
     });
 
     test('favorite look leads, deduped, portrait next', () {
-      final ring = buildFaceRing(
-        looks: looks,
-        hasImagePath: true,
-        favorite: _look('l2', order: 1),
-      );
+      final ring = buildFaceRing(looks: looks, hasImagePath: true, favorite: _look('l2', order: 1));
       expect(ring, ['l2', kPortraitFaceId, 'l1']);
     });
 
     test('favorite EXPRESSION joins the ring at slot 0 (reachable + default)', () {
-      final ring = buildFaceRing(
-        looks: looks,
-        hasImagePath: true,
-        favorite: _expr('joy1', 'joy'),
-      );
+      final ring = buildFaceRing(looks: looks, hasImagePath: true, favorite: _expr('joy1', 'joy'));
       expect(ring, ['joy1', kPortraitFaceId, 'l1', 'l2']);
     });
 
     test('single look + portrait → ring of 2', () {
-      final ring = buildFaceRing(
-        looks: [_look('only')],
-        hasImagePath: true,
-        favorite: null,
-      );
+      final ring = buildFaceRing(looks: [_look('only')], hasImagePath: true, favorite: null);
       expect(ring, [kPortraitFaceId, 'only']);
     });
 
     test('single look, no portrait, no favorite → ring of 1', () {
-      final ring = buildFaceRing(
-        looks: [_look('only')],
-        hasImagePath: false,
-        favorite: null,
-      );
+      final ring = buildFaceRing(looks: [_look('only')], hasImagePath: false, favorite: null);
       expect(ring, ['only']);
     });
   });
@@ -145,14 +114,9 @@ void main() {
   group('resolveFaceDisplay (plain-chat face resolution)', () {
     final looks = [_look('l1', order: 0), _look('l2', order: 1)];
     final ring = buildFaceRing(looks: looks, hasImagePath: true, favorite: null);
-    // ring == [portrait, l1, l2]
 
     test('valid selection → that image; chevrons when ring > 1', () {
-      final d = resolveFaceDisplay(
-        ring: ring,
-        allImages: looks,
-        selectedFaceId: 'l2',
-      );
+      final d = resolveFaceDisplay(ring: ring, allImages: looks, selectedFaceId: 'l2');
       expect(d.image?.id, 'l2');
       expect(d.position, 3);
       expect(d.total, 3);
@@ -160,32 +124,20 @@ void main() {
     });
 
     test('portrait sentinel → null image (caller shows imagePath)', () {
-      final d = resolveFaceDisplay(
-        ring: ring,
-        allImages: looks,
-        selectedFaceId: kPortraitFaceId,
-      );
+      final d = resolveFaceDisplay(ring: ring, allImages: looks, selectedFaceId: kPortraitFaceId);
       expect(d.image, isNull);
       expect(d.position, 1);
     });
 
     test('null / stale selection → ring.first (default), not blank', () {
-      final d = resolveFaceDisplay(
-        ring: ring,
-        allImages: looks,
-        selectedFaceId: 'deleted-id',
-      );
+      final d = resolveFaceDisplay(ring: ring, allImages: looks, selectedFaceId: 'deleted-id');
       expect(d.image, isNull); // ring.first is the portrait
       expect(d.position, 1);
     });
 
     test('resolves a starred EXPRESSION face too', () {
       final joy = _expr('joy1', 'joy');
-      final exprRing = buildFaceRing(
-        looks: looks,
-        hasImagePath: true,
-        favorite: joy,
-      );
+      final exprRing = buildFaceRing(looks: looks, hasImagePath: true, favorite: joy);
       final d = resolveFaceDisplay(
         ring: exprRing,
         allImages: [joy, ...looks],
@@ -228,11 +180,7 @@ void main() {
     });
 
     test('drops malformed entries (non-string / empty keys or values)', () {
-      // Mixed value types + empty strings — only the clean entry survives.
-      expect(
-        decodeSelectedLooks('{"charA":"look1","charB":5,"":"x","charC":""}'),
-        {'charA': 'look1'},
-      );
+      expect(decodeSelectedLooks('{"charA":"look1","charB":5,"":"x","charC":""}'), {'charA': 'look1'});
     });
   });
 

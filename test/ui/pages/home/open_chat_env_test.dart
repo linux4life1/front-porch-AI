@@ -11,10 +11,7 @@ void main() {
   test('OPEN_CHAT omit/default is a no-op', () {
     expect(OpenChatEnv.name, isEmpty);
     expect(OpenChatEnv.enabled, isFalse);
-    expect(
-      OpenChatEnv.findOneToOneCard([card('Flora')], name: OpenChatEnv.name),
-      isNull,
-    );
+    expect(OpenChatEnv.findOneToOneCard([card('Flora')], name: OpenChatEnv.name), isNull);
   });
 
   test('exact 1:1 name match is case-sensitive and not a substring', () {
@@ -22,14 +19,8 @@ void main() {
     final misty = card('Misty Flora');
     final cards = [misty, flora, card('flora')];
     expect(OpenChatEnv.findOneToOneCard(cards, name: 'Flora'), same(flora));
-    expect(
-      OpenChatEnv.findOneToOneCard(cards, name: 'Misty Flora'),
-      same(misty),
-    );
-    expect(
-      OpenChatEnv.findOneToOneCard(cards, name: 'flora'),
-      isNot(same(flora)),
-    );
+    expect(OpenChatEnv.findOneToOneCard(cards, name: 'Misty Flora'), same(misty));
+    expect(OpenChatEnv.findOneToOneCard(cards, name: 'flora'), isNot(same(flora)));
     expect(OpenChatEnv.findOneToOneCard(cards, name: 'Flo'), isNull);
   });
 

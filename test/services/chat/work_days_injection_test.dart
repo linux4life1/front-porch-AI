@@ -79,10 +79,7 @@ void main() {
   test('Saturday afternoon does not suppress the today plan', () {
     final clerk = CharacterCard(
       name: 'Ada',
-      frontPorchExtensions: FrontPorchExtensions(
-        occupation: 'clerk',
-        hours: '9am–5pm',
-      ),
+      frontPorchExtensions: FrontPorchExtensions(occupation: 'clerk', hours: '9am–5pm'),
     );
     final text = PlanInjection(
       getTodayLine: () => 'Finish the log.',

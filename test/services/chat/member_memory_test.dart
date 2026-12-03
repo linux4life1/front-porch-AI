@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// PR 4 of docs/design/one-chat-ux.md: group memory is per member. A character
-// recalls only what they were there for, never a scene they were Away for.
-// A real group chat writes its windows through the live reply path; reads go
-// through a real turn. Embeddings are constant fake vectors, so every window
-// scores alike: these tests prove WHICH windows are filed and read, and say
-// nothing about how a model ranks text.
-
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,22 +37,15 @@ void main() {
   group('keys and masks', () {
     test('a member is keyed by library identity, not tier or roster id', () {
       final lib = CharacterCard(name: 'Ada', imagePath: '/lib/Ada_lib.png');
-      final member = CharacterCard(name: 'Ada', imagePath: '/g/mem-ada.png')
-        ..originStableId = 'Ada_lib';
+      final member = CharacterCard(name: 'Ada', imagePath: '/g/mem-ada.png')..originStableId = 'Ada_lib';
       expect(memoryKeyFor(member, [lib]), 'Ada_lib');
-      // Promotion from a lite guest changes the tier, never the identity.
       final promoted = CharacterCard(
         name: 'Ada',
         imagePath: '/g/mem-ada.png',
         frontPorchExtensions: FrontPorchExtensions(tier: 'lite'),
       )..originStableId = 'Ada_lib';
       expect(memoryKeyFor(promoted, [lib]), 'Ada_lib');
-      // No origin and no library match: the member's own store id.
-      final stranger = CharacterCard(
-        name: 'Zed',
-        imagePath: '/g/zed.png',
-        dbId: 'mem-zed',
-      );
+      final stranger = CharacterCard(name: 'Zed', imagePath: '/g/zed.png', dbId: 'mem-zed');
       expect(memoryKeyFor(stranger, const []), 'mem-zed');
     });
 
@@ -85,28 +71,21 @@ void main() {
     });
   });
 
-  test(
-    'who was present is not exported: another library\'s ids mean nothing',
-    () {
-      final m = ChatMessage(
-        text: 'hi',
-        sender: 'Ada',
-        isUser: false,
-        metadata: {
-          kMemoryPresentMeta: ['Ada_lib'],
-          'keep': 1,
-        },
-      );
-      final out = messagesExtraEntry(0, m);
-      expect(out['metadata'], {'keep': 1});
-      expect((out['swipe_metadata'] as List).single, {'keep': 1});
-      expect(
-        m.metadata,
-        contains(kMemoryPresentMeta),
-        reason: 'live untouched',
-      );
-    },
-  );
+  test('who was present is not exported: another library\'s ids mean nothing', () {
+    final m = ChatMessage(
+      text: 'hi',
+      sender: 'Ada',
+      isUser: false,
+      metadata: {
+        kMemoryPresentMeta: ['Ada_lib'],
+        'keep': 1,
+      },
+    );
+    final out = messagesExtraEntry(0, m);
+    expect(out['metadata'], {'keep': 1});
+    expect((out['swipe_metadata'] as List).single, {'keep': 1});
+    expect(m.metadata, contains(kMemoryPresentMeta), reason: 'live untouched');
+  });
 
   group('a real group chat', () {
     setUp(() async {
@@ -132,8 +111,7 @@ void main() {
       final bea = await h.rows(beaKey);
       expect(ada, isNotEmpty);
       expect(bea, isNotEmpty);
-      bool has(List<MessageEmbedding> rs, String m) =>
-          rs.any((r) => r.content.contains(m));
+      bool has(List<MessageEmbedding> rs, String m) => rs.any((r) => r.content.contains(m));
       expect(has(ada, 'BRAVO'), isTrue, reason: 'Ada was there');
       expect(has(bea, 'BRAVO'), isFalse, reason: 'Bea was Away');
       expect(has(bea, 'ALPHA'), isTrue, reason: 'before she left');
@@ -144,16 +122,12 @@ void main() {
         reason: 'new windows are never filed under the old shared id',
       );
 
-      // Reopening the chat keeps who was there: the stamps ride the messages.
       await h.chat.loadSession(h.chat.currentSessionId!);
-      final bravo = h.chat.messages.firstWhere(
-        (m) => m.isUser && m.text.contains('BRAVO one'),
-      );
+      final bravo = h.chat.messages.firstWhere((m) => m.isUser && m.text.contains('BRAVO one'));
       final seen = bravo.activeMetadata?[kMemoryPresentMeta] as List?;
       expect(seen, contains(GroupMemoryHarness.adaKey));
       expect(seen, isNot(contains(beaKey)));
 
-      // And the read side, on those same rows.
       Future<List<RetrievedMemory>> recall(String key) => h.memory.retrieve(
         queryText: 'the porch',
         sourceCharacterIds: [key],
@@ -162,16 +136,8 @@ void main() {
         limit: 99,
         sessionScopedCharacterIds: {key},
       );
-      expect(
-        (await recall(beaKey)).any((m) => m.content.contains('BRAVO')),
-        isFalse,
-      );
-      expect(
-        (await recall(
-          GroupMemoryHarness.adaKey,
-        )).any((m) => m.content.contains('BRAVO')),
-        isTrue,
-      );
+      expect((await recall(beaKey)).any((m) => m.content.contains('BRAVO')), isFalse);
+      expect((await recall(GroupMemoryHarness.adaKey)).any((m) => m.content.contains('BRAVO')), isTrue);
     }, timeout: const Timeout(Duration(minutes: 3)));
 
     test('a window is filed once, and a swipe or regen never files it '
@@ -180,10 +146,7 @@ void main() {
         await h.say('Ada', 'DELTA $i');
       }
       final before = {
-        for (final k in [
-          GroupMemoryHarness.adaKey,
-          memoryKeyFor(h.member('Bea'), const []),
-        ])
+        for (final k in [GroupMemoryHarness.adaKey, memoryKeyFor(h.member('Bea'), const [])])
           k: (await h.rows(k)).map((r) => (r.positionStart, r.positionEnd)),
       };
       for (final e in before.entries) {
@@ -191,8 +154,6 @@ void main() {
       }
       await h.chat.regenerateLastMessage();
       await h.settle();
-      // Continue extends a reply that already carries its stamp, and the Next
-      // button's reply is stamped with its own speaker.
       final last = h.chat.messages.last;
       final stamp = List.of(last.activeMetadata![kMemoryPresentMeta] as List);
       await h.chat.continueGeneration();
@@ -207,9 +168,7 @@ void main() {
         contains(memoryKeyFor(h.member('Bea'), const [])),
       );
       for (final e in before.entries) {
-        final now = (await h.rows(
-          e.key,
-        )).map((r) => (r.positionStart, r.positionEnd)).toList();
+        final now = (await h.rows(e.key)).map((r) => (r.positionStart, r.positionEnd)).toList();
         expect(now.toSet(), hasLength(now.length), reason: 'no double filing');
       }
     }, timeout: const Timeout(Duration(minutes: 3)));
@@ -219,9 +178,6 @@ void main() {
     setUp(() async {
       h = await GroupMemoryHarness.open();
       await h.seedLongChat();
-      // A chat from before per-member memory has every window under the one
-      // shared id. Only OLDPOOL matches the fake query; the rest is filler a
-      // real search would score low, so the top hits are the marked windows.
       final pool = 'group_${GroupMemoryHarness.groupId}';
       for (var at = 0; at + 2 < 70; at += 3) {
         await h.window(pool, 'filler $at', at, matches: false);
@@ -259,7 +215,6 @@ void main() {
       await h.seedLongChat();
       await h.window(GroupMemoryHarness.adaKey, 'ADAONLY window', 3);
       await h.window('mem-bea', 'BEAONLY window', 6);
-      // Bea's memory of a DIFFERENT chat, e.g. their 1:1 together.
       await h.db.insertEmbedding(
         MessageEmbeddingsCompanion(
           sessionId: const Value('some-other-chat'),
@@ -271,12 +226,9 @@ void main() {
           dimensions: const Value(4),
         ),
       );
-      // Ada's card links Bea's memories.
       await (h.db.update(
         h.db.characters,
-      )..where((c) => c.id.equals('lib-ada'))).write(
-        const CharactersCompanion(memorySources: Value('["mem-bea"]')),
-      );
+      )..where((c) => c.id.equals('lib-ada'))).write(const CharactersCompanion(memorySources: Value('["mem-bea"]')));
       await h.openGroup();
       await h.chat.loadSession(GroupMemoryHarness.sessionId);
     });
@@ -292,63 +244,55 @@ void main() {
       expect(
         body,
         isNot(contains('BEAONLY')),
-        reason:
-            'a scene of this chat filed only under Bea may be one Ada missed',
+        reason: 'a scene of this chat filed only under Bea may be one Ada missed',
       );
     }, timeout: const Timeout(Duration(minutes: 3)));
   });
 
-  group(
-    'the memory gate in a group is the global setting AND the group\'s',
-    () {
-      setUp(() async {
-        h = await GroupMemoryHarness.open();
-        await h.seedLongChat();
-        await h.window(GroupMemoryHarness.adaKey, 'ADAONLY window', 3);
-        await h.openGroup();
-        await h.chat.loadSession(GroupMemoryHarness.sessionId);
-      });
-      tearDown(() => h.close());
+  group('the memory gate in a group is the global setting AND the group\'s', () {
+    setUp(() async {
+      h = await GroupMemoryHarness.open();
+      await h.seedLongChat();
+      await h.window(GroupMemoryHarness.adaKey, 'ADAONLY window', 3);
+      await h.openGroup();
+      await h.chat.loadSession(GroupMemoryHarness.sessionId);
+    });
+    tearDown(() => h.close());
 
-      /// One reply on the long chat: did it search, did it recall, did it file?
-      Future<({bool searched, bool recalled, int filed})> turn({
-        required bool global,
-        required bool group,
-      }) async {
-        await h.storage.memorySettings.setRagEnabled(global);
-        h.chat.setGroupRAGEnabled(group);
-        final before = (await h.db.select(h.db.messageEmbeddings).get()).length;
-        await h.say('Ada', 'Ada, remember what you said?');
-        final after = (await h.db.select(h.db.messageEmbeddings).get()).length;
-        return (
-          searched: h.memory.asked.isNotEmpty,
-          recalled: h.backend.lastChatBody.contains('ADAONLY'),
-          filed: after - before,
-        );
-      }
+    Future<({bool searched, bool recalled, int filed})> turn({required bool global, required bool group}) async {
+      await h.storage.memorySettings.setRagEnabled(global);
+      h.chat.setGroupRAGEnabled(group);
+      final before = (await h.db.select(h.db.messageEmbeddings).get()).length;
+      await h.say('Ada', 'Ada, remember what you said?');
+      final after = (await h.db.select(h.db.messageEmbeddings).get()).length;
+      return (
+        searched: h.memory.asked.isNotEmpty,
+        recalled: h.backend.lastChatBody.contains('ADAONLY'),
+        filed: after - before,
+      );
+    }
 
-      test('global off, group on: nothing is filed or recalled', () async {
-        final r = await turn(global: false, group: true);
-        expect(r.searched, isFalse);
-        expect(r.recalled, isFalse);
-        expect(r.filed, 0);
-      }, timeout: const Timeout(Duration(minutes: 2)));
+    test('global off, group on: nothing is filed or recalled', () async {
+      final r = await turn(global: false, group: true);
+      expect(r.searched, isFalse);
+      expect(r.recalled, isFalse);
+      expect(r.filed, 0);
+    }, timeout: const Timeout(Duration(minutes: 2)));
 
-      test('global on, group off: nothing is filed or recalled', () async {
-        final r = await turn(global: true, group: false);
-        expect(r.searched, isFalse);
-        expect(r.recalled, isFalse);
-        expect(r.filed, 0);
-      }, timeout: const Timeout(Duration(minutes: 2)));
+    test('global on, group off: nothing is filed or recalled', () async {
+      final r = await turn(global: true, group: false);
+      expect(r.searched, isFalse);
+      expect(r.recalled, isFalse);
+      expect(r.filed, 0);
+    }, timeout: const Timeout(Duration(minutes: 2)));
 
-      test('both on: it searches, recalls and files', () async {
-        final r = await turn(global: true, group: true);
-        expect(r.searched, isTrue);
-        expect(r.recalled, isTrue);
-        expect(r.filed, greaterThan(0));
-      }, timeout: const Timeout(Duration(minutes: 2)));
-    },
-  );
+    test('both on: it searches, recalls and files', () async {
+      final r = await turn(global: true, group: true);
+      expect(r.searched, isTrue);
+      expect(r.recalled, isTrue);
+      expect(r.filed, greaterThan(0));
+    }, timeout: const Timeout(Duration(minutes: 2)));
+  });
 
   group('rewrites', () {
     setUp(() async {
@@ -363,19 +307,14 @@ void main() {
     });
     tearDown(() => h.close());
 
-    test(
-      'a delete purges every member\'s windows citing it, and only those',
-      () async {
-        h.chat.deleteMessage(61);
-        for (var i = 0; i < 30; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 20));
-        }
-        Future<List<String>> corpus(String key) async => [
-          for (final r in await h.rows(key)) r.content,
-        ];
-        expect(await corpus(GroupMemoryHarness.adaKey), ['ADA early']);
-        expect(await corpus('mem-bea'), ['BEA early']);
-      },
-    );
+    test('a delete purges every member\'s windows citing it, and only those', () async {
+      h.chat.deleteMessage(61);
+      for (var i = 0; i < 30; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      Future<List<String>> corpus(String key) async => [for (final r in await h.rows(key)) r.content];
+      expect(await corpus(GroupMemoryHarness.adaKey), ['ADA early']);
+      expect(await corpus('mem-bea'), ['BEA early']);
+    });
   });
 }

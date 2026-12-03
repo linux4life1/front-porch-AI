@@ -1,15 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Settings -> Backend opens its model dropdown on the model the Local model
-// card names: the last-used one. It used to open on the first file in the
-// folder, so Start Backend loaded a model the card above it did not mention
-// and made it the last-used one, and the model the user had been running was
-// forgotten.
-//
-// The real Settings page and the real launch; only the engine start is
-// recorded (see settings_page_harness.dart).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -19,10 +10,8 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import '../../helpers/settings_page_harness.dart';
 
 void main() {
-  Finder modelDropdown() => find.descendant(
-    of: find.byType(ModelSelector),
-    matching: find.byType(DropdownButton<String>),
-  );
+  Finder modelDropdown() =>
+      find.descendant(of: find.byType(ModelSelector), matching: find.byType(DropdownButton<String>));
 
   testWidgets('the dropdown opens on the last-used model, and Start loads '
       'that one', (tester) async {
@@ -51,11 +40,7 @@ void main() {
     await settle(tester, () => rig.kobold.starts.isNotEmpty);
 
     final started = rig.kobold.starts.single.model;
-    expect(
-      started,
-      rig.b,
-      reason: 'Start loaded ${p.basename(started)}, not what the dropdown said',
-    );
+    expect(started, rig.b, reason: 'Start loaded ${p.basename(started)}, not what the dropdown said');
     expect(
       rig.store.backendSettings.lastUsedModelPath,
       rig.b,
@@ -64,15 +49,11 @@ void main() {
   });
 
   testWidgets('a last-used model that is not in the folder leaves the '
-      'dropdown on no model, and Start works once one is picked', (
-    tester,
-  ) async {
+      'dropdown on no model, and Start works once one is picked', (tester) async {
     final rig = await mountSettings(
       tester,
       lastUsedIsB: false,
-      before: (rig) => rig.store.backendSettings.setLastUsedModelPath(
-        p.join(rig.dir.path, 'moved-away.gguf'),
-      ),
+      before: (rig) => rig.store.backendSettings.setLastUsedModelPath(p.join(rig.dir.path, 'moved-away.gguf')),
     );
     await openTab(tester, 'Backend');
     await settle(tester);
@@ -86,10 +67,7 @@ void main() {
 
     await pickFromDropdown(tester, modelDropdown(), p.basename(rig.a));
     final start = tester.widget<ElevatedButton>(
-      find.ancestor(
-        of: find.text('Start Backend'),
-        matching: find.byType(ElevatedButton),
-      ),
+      find.ancestor(of: find.text('Start Backend'), matching: find.byType(ElevatedButton)),
     );
     expect(start.onPressed, isNotNull, reason: 'Start must not be disabled');
 

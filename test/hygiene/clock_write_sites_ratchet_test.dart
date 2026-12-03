@@ -8,26 +8,12 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// One writer for the story clock. writeSlotClockPair runs only inside
-// backfillSlotClocks and writeSlotClock; applySlotClock only inside
-// applyTipClock, exactly one applyDay1Clock and exactly one
-// rewindLiveToSlotBefore. Empty-pre-user Day 1 and the fork share that
-// Day-1 helper. Abort goes through writeSlotClock then applyTipClock.
-// Any identifier reference counts (calls, tear-offs, assignments,
-// arguments), not only `name(`. Comments, strings and the definitions
-// themselves do not. The helpers are methods of StoryClockReader /
-// StoryClockWriter (lib/services/chat/story_clock_*.dart).
-
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/source_ratchet.dart';
 
 const _writeAllowed = {'writeSlotClock', 'backfillSlotClocks'};
-const _applyAllowed = {
-  'applyTipClock',
-  'applyDay1Clock',
-  'rewindLiveToSlotBefore',
-};
+const _applyAllowed = {'applyTipClock', 'applyDay1Clock', 'rewindLiveToSlotBefore'};
 const _helpers = {..._writeAllowed, ..._applyAllowed};
 
 final _reference = RegExp(r'\b(writeSlotClockPair|applySlotClock)\b');
@@ -38,7 +24,6 @@ class _Site {
   final String file;
   final int line;
 
-  /// Enclosing function names, outermost first; empty at top level.
   final List<String> enclosing;
 
   String get innermost => enclosing.isEmpty ? '<top>' : enclosing.last;
@@ -46,8 +31,7 @@ class _Site {
   bool allowedBy(Set<String> allowed) => enclosing.any(allowed.contains);
 
   @override
-  String toString() =>
-      '$file:$line ${enclosing.isEmpty ? '<top>' : enclosing.join('>')}';
+  String toString() => '$file:$line ${enclosing.isEmpty ? '<top>' : enclosing.join('>')}';
 }
 
 class _Scan {
@@ -62,24 +46,18 @@ class _Scan {
     }
     for (final m in _reference.allMatches(src.code)) {
       if (declared.contains(m.start)) continue;
-      final site = _Site(src.path, src.lineOf(m.start) + 1, [
-        for (final f in src.enclosingFunctions(m.start)) f.name,
-      ]);
+      final site = _Site(src.path, src.lineOf(m.start) + 1, [for (final f in src.enclosingFunctions(m.start)) f.name]);
       (m[1] == 'writeSlotClockPair' ? writes : applies).add(site);
     }
   }
 
-  List<_Site> get writeOffenders =>
-      writes.where((s) => !s.allowedBy(_writeAllowed)).toList();
+  List<_Site> get writeOffenders => writes.where((s) => !s.allowedBy(_writeAllowed)).toList();
 
-  List<_Site> get applyOffenders =>
-      applies.where((s) => !s.allowedBy(_applyAllowed)).toList();
+  List<_Site> get applyOffenders => applies.where((s) => !s.allowedBy(_applyAllowed)).toList();
 
-  List<_Site> get day1Applies =>
-      applies.where((s) => s.innermost == 'applyDay1Clock').toList();
+  List<_Site> get day1Applies => applies.where((s) => s.innermost == 'applyDay1Clock').toList();
 
-  List<_Site> get rewindApplies =>
-      applies.where((s) => s.innermost == 'rewindLiveToSlotBefore').toList();
+  List<_Site> get rewindApplies => applies.where((s) => s.innermost == 'rewindLiveToSlotBefore').toList();
 }
 
 _Scan _scanInline(String src) => _Scan()..add(DartSource('inline.dart', src));
@@ -109,10 +87,7 @@ void _stampOpeningClockPair() {
     expect(scan.writeOffenders, hasLength(1));
     expect(scan.writeOffenders.single.innermost, '_stampOpeningClockPair');
     expect(scan.writeOffenders.single.file, 'inline.dart');
-    expect(
-      scan.writeOffenders.single.line,
-      greaterThan(scan.writes.first.line),
-    );
+    expect(scan.writeOffenders.single.line, greaterThan(scan.writes.first.line));
     expect(scan.defs['writeSlotClock'], 1);
   });
 
@@ -124,15 +99,9 @@ void abortSlotClockIfThisTurnTicked() {
 }
 ''');
     expect(scan.writeOffenders, hasLength(1));
-    expect(
-      scan.writeOffenders.single.innermost,
-      'abortSlotClockIfThisTurnTicked',
-    );
+    expect(scan.writeOffenders.single.innermost, 'abortSlotClockIfThisTurnTicked');
     expect(scan.applyOffenders, hasLength(1));
-    expect(
-      scan.applyOffenders.single.innermost,
-      'abortSlotClockIfThisTurnTicked',
-    );
+    expect(scan.applyOffenders.single.innermost, 'abortSlotClockIfThisTurnTicked');
   });
 
   test('scanner self-test: tear-off passed as an argument is flagged', () {
@@ -165,8 +134,7 @@ void applyTipClock() {
     final scan = _scanLib();
     final missing = <String>[
       for (final name in _helpers)
-        if (scan.defs[name] != 1)
-          '$name definitions=${scan.defs[name]} (want 1)',
+        if (scan.defs[name] != 1) '$name definitions=${scan.defs[name]} (want 1)',
       if (scan.day1Applies.length != 1)
         'Day-1 applySlotClock sites=${scan.day1Applies.length} '
             '(want 1 inside applyDay1Clock); '
@@ -177,8 +145,7 @@ void applyTipClock() {
     ];
     final writeHits = scan.writeOffenders.map((s) => '$s').toList();
     final applyHits = scan.applyOffenders.map((s) => '$s').toList();
-    String listed(List<String> hits) =>
-        hits.isEmpty ? '(none)' : hits.join(', ');
+    String listed(List<String> hits) => hits.isEmpty ? '(none)' : hits.join(', ');
     expect(
       {'write': writeHits, 'apply': applyHits, 'helpers': missing},
       {'write': <String>[], 'apply': <String>[], 'helpers': <String>[]},

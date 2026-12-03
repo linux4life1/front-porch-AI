@@ -1,15 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The character creator's Context Size box shows the context that is saved.
-// It was filled once, when the creator opened, so choosing a preset there
-// (which sets the preset's context) left the box, locked under the preset,
-// showing the number from before; and clearing the preset, which puts the
-// user's own back, did not show that either.
-//
-// The real setup step over the Settings page harness's models and engine
-// folder (settings_page_harness.dart).
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -33,9 +24,7 @@ void main() {
       tester,
       lastUsedIsB: false,
       before: (rig) async {
-        File(
-          p.join(rig.store.binDir.path, 'long.kcpps'),
-        ).writeAsStringSync(jsonEncode({'contextsize': 32768}));
+        File(p.join(rig.store.binDir.path, 'long.kcpps')).writeAsStringSync(jsonEncode({'contextsize': 32768}));
       },
     );
     final own = rig.store.backendSettings.contextSize;
@@ -58,14 +47,8 @@ void main() {
       ),
     );
     await settle(tester);
-    final presets = find.descendant(
-      of: find.byType(KcppsSelector),
-      matching: find.byType(DropdownButton<String>),
-    );
-    String box() => tester
-        .widget<TextField>(find.widgetWithText(TextField, 'Context Size'))
-        .controller!
-        .text;
+    final presets = find.descendant(of: find.byType(KcppsSelector), matching: find.byType(DropdownButton<String>));
+    String box() => tester.widget<TextField>(find.widgetWithText(TextField, 'Context Size')).controller!.text;
     expect(box(), '$own');
 
     await pickFromDropdown(tester, presets, 'long.kcpps');

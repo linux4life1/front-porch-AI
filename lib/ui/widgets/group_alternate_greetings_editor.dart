@@ -9,13 +9,10 @@ import 'package:front_porch_ai/ui/widgets/app_text_field.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
 import 'package:front_porch_ai/ui/widgets/styled_text_controller.dart';
 
-/// Alternate greetings + Realism/Needs opening seeds for a **custom group
-/// first_message**. Same picker the 1:1 bubble uses, stored on the group blob.
 class GroupAlternateGreetingsEditor extends StatefulWidget {
   final List<String> greetings;
   final List<GreetingRealismSeed?> seeds;
-  final void Function(List<String> greetings, List<GreetingRealismSeed?> seeds)
-  onChanged;
+  final void Function(List<String> greetings, List<GreetingRealismSeed?> seeds) onChanged;
   final bool showNeeds;
 
   const GroupAlternateGreetingsEditor({
@@ -27,12 +24,10 @@ class GroupAlternateGreetingsEditor extends StatefulWidget {
   });
 
   @override
-  State<GroupAlternateGreetingsEditor> createState() =>
-      _GroupAlternateGreetingsEditorState();
+  State<GroupAlternateGreetingsEditor> createState() => _GroupAlternateGreetingsEditorState();
 }
 
-class _GroupAlternateGreetingsEditorState
-    extends State<GroupAlternateGreetingsEditor> {
+class _GroupAlternateGreetingsEditorState extends State<GroupAlternateGreetingsEditor> {
   late List<StyledTextController> _controllers;
   late List<GreetingRealismSeed?> _seeds;
 
@@ -43,10 +38,7 @@ class _GroupAlternateGreetingsEditorState
   }
 
   void _syncFromWidget() {
-    _controllers = [
-      for (final g in widget.greetings)
-        StyledTextController(preset: StyledTextPreset.prose, text: g),
-    ];
+    _controllers = [for (final g in widget.greetings) StyledTextController(preset: StyledTextPreset.prose, text: g)];
     _seeds = alignGreetingSeeds(widget.seeds, _controllers.length);
   }
 
@@ -59,9 +51,7 @@ class _GroupAlternateGreetingsEditorState
   }
 
   void _emit() {
-    widget.onChanged([
-      for (final c in _controllers) c.text,
-    ], List<GreetingRealismSeed?>.from(_seeds));
+    widget.onChanged([for (final c in _controllers) c.text], List<GreetingRealismSeed?>.from(_seeds));
   }
 
   @override
@@ -71,27 +61,17 @@ class _GroupAlternateGreetingsEditorState
       children: [
         Row(
           children: [
-            Icon(
-              Icons.swap_horiz,
-              color: AppColors.porchHoneyOf(context),
-              size: 18,
-            ),
+            Icon(Icons.swap_horiz, color: AppColors.porchHoneyOf(context), size: 18),
             const SizedBox(width: 6),
             Text(
               'Alternate Greetings',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
             ),
             const Spacer(),
             TextButton.icon(
               onPressed: () {
                 setState(() {
-                  _controllers.add(
-                    StyledTextController(preset: StyledTextPreset.prose),
-                  );
+                  _controllers.add(StyledTextController(preset: StyledTextPreset.prose));
                   _seeds.add(null);
                 });
                 _emit();
@@ -104,20 +84,14 @@ class _GroupAlternateGreetingsEditorState
         Text(
           'Used when this group has its own opening line. Leave the first '
           'message blank to use the first member\'s greetings instead.',
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
         ),
         if (_controllers.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               'No alternate greetings yet',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 13,
-              ),
+              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
             ),
           ),
         for (var i = 0; i < _controllers.length; i++) ...[
@@ -145,11 +119,7 @@ class _GroupAlternateGreetingsEditorState
                   });
                   _emit();
                 },
-                icon: Icon(
-                  Icons.remove_circle_outline,
-                  color: AppColors.negativeAccentOf(context),
-                  size: 20,
-                ),
+                icon: Icon(Icons.remove_circle_outline, color: AppColors.negativeAccentOf(context), size: 20),
                 tooltip: 'Remove greeting',
               ),
             ],

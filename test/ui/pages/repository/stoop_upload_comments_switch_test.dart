@@ -40,7 +40,6 @@ Future<void> _openContentStep(WidgetTester tester) async {
   );
   await tester.pumpAndSettle();
 
-  // Update mode opens on Details. Advance to the real Content step.
   expect(find.text("Next"), findsOneWidget);
   await tester.tap(find.text("Next"));
   await tester.pumpAndSettle();
@@ -49,9 +48,7 @@ Future<void> _openContentStep(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets("Content step: Adult switch, then Comments switch, default OFF", (
-    tester,
-  ) async {
+  testWidgets("Content step: Adult switch, then Comments switch, default OFF", (tester) async {
     await _openContentStep(tester);
 
     expect(find.byType(StoopAdultSwitch), findsOneWidget);
@@ -59,20 +56,15 @@ void main() {
     expect(find.text("This content is NSFW (18+)"), findsOneWidget);
     expect(find.text("Allow discussion on this card"), findsOneWidget);
 
-    final comments = tester.widget<StoopCommentsSwitch>(
-      find.byType(StoopCommentsSwitch),
-    );
+    final comments = tester.widget<StoopCommentsSwitch>(find.byType(StoopCommentsSwitch));
     expect(comments.value, isFalse);
 
-    final tiles = tester
-        .widgetList<SwitchListTile>(find.byType(SwitchListTile))
-        .toList();
+    final tiles = tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).toList();
     expect(tiles.length, greaterThanOrEqualTo(2));
     expect((tiles[0].title as Text).data, "This content is NSFW (18+)");
     expect((tiles[1].title as Text).data, "Allow discussion on this card");
     expect(tiles[1].value, isFalse);
 
-    // Order in the tree: Comments is the next section widget after Adult.
     final sections = <Type>[];
     void walk(Element e) {
       final w = e.widget;

@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Settings > Chat Appearance "Select Color" opened as a stock white dialog
-// with blue buttons. It now opens in the warm-porch dialog, and the picker
-// itself still hands back what the user chose.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,10 +65,7 @@ void main() {
     final emerald = AppColors.presetColors[1];
     await tester.tap(
       find.byWidgetPredicate(
-        (w) =>
-            w is Container &&
-            w.decoration is BoxDecoration &&
-            (w.decoration! as BoxDecoration).color == emerald,
+        (w) => w is Container && w.decoration is BoxDecoration && (w.decoration! as BoxDecoration).color == emerald,
       ),
     );
     await tester.pumpAndSettle();
@@ -80,9 +73,7 @@ void main() {
     expect(find.text('Select Color'), findsNothing);
   });
 
-  testWidgets('OK keeps the current color, Cancel changes nothing', (
-    tester,
-  ) async {
+  testWidgets('OK keeps the current color, Cancel changes nothing', (tester) async {
     final picked = await openPicker(tester);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();

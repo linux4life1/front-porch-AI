@@ -49,11 +49,7 @@ void main() {
         createdAt: now,
       );
 
-      final copied = original.copyWith(
-        filename: 'new.png',
-        label: const drift.Value('new label'),
-        displayOrder: 5,
-      );
+      final copied = original.copyWith(filename: 'new.png', label: const drift.Value('new label'), displayOrder: 5);
 
       expect(copied.filename, 'new.png');
       expect(copied.label, 'new label');

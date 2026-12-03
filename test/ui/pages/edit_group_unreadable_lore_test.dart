@@ -27,8 +27,7 @@ class _RecordingGroups extends FakeGroupChatRepository {
   }
 
   @override
-  Future<List<GroupMember>> getMembersForGroup(String groupId) async =>
-      const [];
+  Future<List<GroupMember>> getMembersForGroup(String groupId) async => const [];
 }
 
 const _broken = '{"entries": [ {"keys": ["well"], "content": "dry';
@@ -39,18 +38,12 @@ void main() {
   Future<_RecordingGroups> openLoreTab(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 1100));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final group = GroupChat(
-      id: 'g1',
-      name: 'Porch Duet',
-      firstMessage: 'Evening.',
-      groupLorebook: _broken,
-    );
+    final group = GroupChat(id: 'g1', name: 'Porch Duet', firstMessage: 'Evening.', groupLorebook: _broken);
     final groups = _RecordingGroups();
     final chat = FakeChatService();
     final storage = FakeStorageService();
     final worlds = FakeWorldRepository();
     final characters = FakeCharacterRepository([]);
-    // Never opened (only a member edit touches it); see the interaction net.
     final database = db.AppDatabase.forTesting();
     for (final s in [groups, chat, storage, worlds, characters]) {
       addTearDown(s.dispose);
@@ -80,10 +73,7 @@ void main() {
     await tester.ensureVisible(find.text('Add Entry'));
     await tester.tap(find.text('Add Entry'));
     await tester.pump(const Duration(milliseconds: 300));
-    final fields = find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.byType(EditableText),
-    );
+    final fields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(EditableText));
     await tester.enterText(fields.at(0), 'Old Oak');
     await tester.enterText(fields.at(1), 'oak, tree');
     await tester.enterText(fields.at(2), 'Three hundred years old.');
@@ -101,9 +91,7 @@ void main() {
     expect(find.text(kEditGroupUnreadableLoreNote), findsOneWidget);
   });
 
-  testWidgets('adding an entry and saving does not quietly wipe the book', (
-    tester,
-  ) async {
+  testWidgets('adding an entry and saving does not quietly wipe the book', (tester) async {
     final groups = await openLoreTab(tester);
     await addOak(tester);
     await save(tester);

@@ -30,7 +30,6 @@ void main() {
 
   tearDown(() => lib.dispose());
 
-  /// Mouse press on [name], held past the drag delay.
   Future<TestGesture> hold(WidgetTester tester, String name) async {
     final mouse = await tester.startGesture(
       centerOf(tester, name),
@@ -42,13 +41,8 @@ void main() {
     return mouse;
   }
 
-  double opacityAbove(WidgetTester tester, String name) => tester
-      .widget<Opacity>(
-        find
-            .ancestor(of: find.text(name).first, matching: find.byType(Opacity))
-            .first,
-      )
-      .opacity;
+  double opacityAbove(WidgetTester tester, String name) =>
+      tester.widget<Opacity>(find.ancestor(of: find.text(name).first, matching: find.byType(Opacity)).first).opacity;
 
   testWidgets('holding a picked card drags every pick onto a folder tile, '
       'as one move', (tester) async {
@@ -60,13 +54,7 @@ void main() {
 
     final mouse = await hold(tester, 'Bo');
     expect(find.byKey(const Key('library-drag-ghost')), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('library-drag-ghost')),
-        matching: find.text('3'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: find.byKey(const Key('library-drag-ghost')), matching: find.text('3')), findsOneWidget);
     expect(opacityAbove(tester, 'Ann'), 0.4, reason: 'picks dim while dragged');
     expect(opacityAbove(tester, 'Cy'), 1.0);
     expect(find.text('Drop on a folder'), findsOneWidget);
@@ -81,34 +69,22 @@ void main() {
     expect(lib.folders.moves.single.folderId, attic.id);
     expect(lib.folders.moves.single.files, {'Ann.png', 'Bo.png'});
     expect(lib.folders.moves.single.groups, {'group_crew'});
-    expect(lib.folders.getCharactersInFolder(attic.id).toSet(), {
-      'Ann.png',
-      'Bo.png',
-    });
+    expect(lib.folders.getCharactersInFolder(attic.id).toSet(), {'Ann.png', 'Bo.png'});
     expect(lib.selection.picking, isFalse, reason: 'a move ends the picks');
     expect(find.byKey(const Key('library-drag-ghost')), findsNothing);
   });
 
-  testWidgets('every level of the path takes the drop while a drag is live', (
-    tester,
-  ) async {
+  testWidgets('every level of the path takes the drop while a drag is live', (tester) async {
     final outer = await lib.folders.createFolder('Outer');
     final inner = await lib.folders.createFolder('Inner', parentId: outer.id);
-    await lib.folders.moveMany(
-      folderId: inner.id,
-      characterPaths: ['/library/Ann.png', '/library/Bo.png'],
-    );
+    await lib.folders.moveMany(folderId: inner.id, characterPaths: ['/library/Ann.png', '/library/Bo.png']);
     lib.folders.moves.clear();
     await lib.pump(tester, folderId: inner.id);
     lib.selection.replace({'Ann', 'Bo'}, const {});
     await tester.pump();
 
     final mouse = await hold(tester, 'Ann');
-    expect(
-      find.text('Drop on a folder, or on a level of the path'),
-      findsOneWidget,
-    );
-    // Both levels above are targets; the folder you stand in is not.
+    expect(find.text('Drop on a folder, or on a level of the path'), findsOneWidget);
     expect(find.text('My Characters'), findsOneWidget);
     expect(find.text('Outer'), findsOneWidget);
 
@@ -122,9 +98,7 @@ void main() {
     expect(lib.folders.getCharactersInFolder(inner.id), isEmpty);
   });
 
-  testWidgets('holding an unpicked card keeps the one-card drag', (
-    tester,
-  ) async {
+  testWidgets('holding an unpicked card keeps the one-card drag', (tester) async {
     final attic = await lib.folders.createFolder('Attic');
     await lib.folders.reload();
     await lib.pump(tester);
@@ -159,11 +133,7 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
-    expect(
-      find.text('Drop to move 2 here'),
-      findsNothing,
-      reason: 'the folder no longer offers to take the drop',
-    );
+    expect(find.text('Drop to move 2 here'), findsNothing, reason: 'the folder no longer offers to take the drop');
     expect(find.text('Drop on a folder'), findsNothing);
     expect(opacityAbove(tester, 'Ann'), 1.0, reason: 'picks no longer dimmed');
 
@@ -184,13 +154,7 @@ void main() {
     await tester.pump();
 
     final mouse = await hold(tester, 'Bo');
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('library-drag-ghost')),
-        matching: find.text('2'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: find.byKey(const Key('library-drag-ghost')), matching: find.text('2')), findsOneWidget);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);

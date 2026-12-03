@@ -26,15 +26,14 @@ String get _key => isPreRelease ? 'beta_search_api_key' : 'search_api_key';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(pathProvider, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp
-              .createTempSync('fpai_web_search_key_')
-              .path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
+    call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_web_search_key_').path;
+    }
+    return null;
+  });
 
   late StorageService storage;
 
@@ -66,14 +65,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(storage.webSearchSettings.hasApiKey, isTrue);
-    expect(
-      await const FlutterSecureStorage().read(key: _key),
-      'tavily-desktop-secret',
-    );
-    expect(
-      (await SharedPreferences.getInstance()).getString(_key),
-      'tavily-desktop-secret',
-    );
+    expect(await const FlutterSecureStorage().read(key: _key), 'tavily-desktop-secret');
+    expect((await SharedPreferences.getInstance()).getString(_key), 'tavily-desktop-secret');
     expect(find.text('Tavily key saved securely.'), findsOneWidget);
 
     await tester.tap(find.text('Remove key'));
@@ -85,17 +78,13 @@ void main() {
     expect(find.text('Key removed — searches use Wikipedia.'), findsOneWidget);
   });
 
-  testWidgets('Tavily field stays on MCP and Web with search off', (
-    tester,
-  ) async {
+  testWidgets('Tavily field stays on MCP and Web with search off', (tester) async {
     expect(storage.webSearchSettings.webSearchDefault, isFalse);
     await tester.pumpWidget(
       ChangeNotifierProvider<StorageService>.value(
         value: storage,
         child: const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(child: PorchLifeMcpWebCard()),
-          ),
+          home: Scaffold(body: SingleChildScrollView(child: PorchLifeMcpWebCard())),
         ),
       ),
     );

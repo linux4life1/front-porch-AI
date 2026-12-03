@@ -21,9 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Compact Plan/Build/Yolo or Jail/Disk receipt. Display only — mode
-/// and Jail/Disk chips live on [WaifuModeBar]. The AppBar badge is not
-/// a control.
 class WaifuChromeBadge extends StatelessWidget {
   const WaifuChromeBadge({
     super.key,
@@ -72,10 +69,7 @@ class WaifuModeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return WaifuChromeBadge(
-      label: waifuModeLabel(mode),
-      tooltip: waifuModeTooltip(mode),
-    );
+    return WaifuChromeBadge(label: waifuModeLabel(mode), tooltip: waifuModeTooltip(mode));
   }
 }
 

@@ -46,9 +46,7 @@ void main() {
       processes: () async {
         scans++;
         await Future<void>.delayed(const Duration(milliseconds: 100));
-        return [
-          ComfyProcessSnapshot(command: 'python main.py --port ${live.port}'),
-        ];
+        return [ComfyProcessSnapshot(command: 'python main.py --port ${live.port}')];
       },
       desktopPort: () async => null,
       fallbackPorts: const [],

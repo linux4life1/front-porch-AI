@@ -7,31 +7,17 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/weather_biomes.dart';
 
-/// The inherit/own tag for a place (null for a top-level world, whose
-/// climate story is its own chip). [hasWeatherToInherit] is false when
-/// nothing in the chain authors weather — none owns one, or the top-level
-/// world has weather off — so an owned climate there reads as paused.
-String? placeWeatherTag(
-  World place, {
-  required bool isPlace,
-  required bool hasWeatherToInherit,
-}) {
+String? placeWeatherTag(World place, {required bool isPlace, required bool hasWeatherToInherit}) {
   if (!isPlace) return null;
   final tag = place.climateEnabled
       ? (hasWeatherToInherit ? 'Own climate' : 'Own climate · paused')
       : hasWeatherToInherit
       ? 'Inherits weather'
       : 'Weather off';
-  // A place that owns its climate names the biome, so a continent's row
-  // tells its weather at a glance.
-  final biome = (place.climateEnabled && hasWeatherToInherit)
-      ? Biome.builtInById(place.biomeId)?.displayName
-      : null;
+  final biome = (place.climateEnabled && hasWeatherToInherit) ? Biome.builtInById(place.biomeId)?.displayName : null;
   return biome == null ? tag : '$tag · $biome';
 }
 
-/// One line for a top-level world's weather. A custom-biome world
-/// (biomeJson set, no built-in id) must not read as a bland "temperate".
 String worldClimateLine(World world) {
   if (!world.climateEnabled) return 'Weather off for the whole world';
   final id = world.biomeId;

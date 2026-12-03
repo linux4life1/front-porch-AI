@@ -1,19 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The ROCm flash attention fallback is for the first reply only (maintainer
-// ruling K, 2026-10-05, design decision 10). When the ROCm build dies in the
-// middle of a reply with flash attention on, and no reply has finished since
-// that KoboldCpp process started, the machine is marked, Flash Attention is
-// switched off in Settings and the engine is started again without it. Once
-// a reply has finished (KoboldCpp's "CtxLimit:" line), flash attention works
-// on this machine, so a later crash is something else: it only stops, with
-// its reason, and nothing is marked or switched off. Each process starts
-// with no reply finished.
-//
-// The engine here is a real process, a shell script that prints what
-// KoboldCpp prints, run by the real KoboldCpp service.
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -23,10 +10,8 @@ import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:path/path.dart' as p;
 
-import '../kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
-/// A finished reply, as KoboldCpp prints it.
 const _replyDone =
     '[09:59:50] CtxLimit:290/16384, Init:0.15s, Processed:240 in 34.03s '
     '(7.05T/s), Generated:50/64 in 2.10s (23.81T/s), Total:36.13s';
@@ -50,9 +35,6 @@ void main() {
       kobold = KoboldService(storage);
       dir = Directory.systemTemp.createTempSync('fpai_rocm_first_reply_');
       engine = p.join(dir.path, 'koboldcpp');
-      // Loads, says it is ready, says it finished a reply when told to (in
-      // one write, or in two with a pause, so the line arrives in two
-      // reads), and dies in the middle of the next prompt once told to.
       File(engine).writeAsStringSync('''
 #!/bin/sh
 trap 'exit 0' TERM
@@ -82,9 +64,7 @@ exit 1
       dir.deleteSync(recursive: true);
     });
 
-    final skipOnWindows = Platform.isWindows
-        ? 'the engine here is a shell script'
-        : false;
+    final skipOnWindows = Platform.isWindows ? 'the engine here is a shell script' : false;
 
     int count(String text) => kobold.logs.where((l) => l.contains(text)).length;
 
@@ -95,13 +75,8 @@ exit 1
       expect(done(), isTrue, reason: 'waited for: $what');
     }
 
-    /// Starts the engine and waits until it has said it is ready.
     Future<void> start() async {
-      final started = await kobold.launch(
-        engine,
-        pickedModel: model,
-        port: 5999,
-      );
+      final started = await kobold.launch(engine, pickedModel: model, port: 5999);
       expect(started.started, isTrue, reason: started.message);
       await until(() => kobold.modelReady, 'the engine to be ready');
     }
@@ -113,14 +88,8 @@ exit 1
       await start();
 
       crash();
-      await until(
-        () => storage.backendSettings.rocmFlashAttentionFailed,
-        'the machine to be marked',
-      );
-      await until(
-        () => count('Process exited with code') == 2,
-        'the second start to end too',
-      );
+      await until(() => storage.backendSettings.rocmFlashAttentionFailed, 'the machine to be marked');
+      await until(() => count('Process exited with code') == 2, 'the second start to end too');
 
       expect(storage.backendSettings.flashAttentionEnabled, isFalse);
       expect(count('Starting Koboldcpp (PID'), 2, reason: 'started again once');
@@ -132,11 +101,7 @@ exit 1
       await start();
 
       crash();
-      await until(
-        () => count('Process exited with code') == 1,
-        'the engine to end',
-      );
-      // The retry, had there been one, waits a second before it starts.
+      await until(() => count('Process exited with code') == 1, 'the engine to end');
       await Future<void>.delayed(const Duration(seconds: 2));
 
       expect(kobold.lastFailure?.kind, KoboldFailureKind.diedWhileAnswering);
@@ -152,11 +117,7 @@ exit 1
       await start();
 
       crash();
-      await until(
-        () => count('Process exited with code') == 1,
-        'the engine to end',
-      );
-      // The retry, had there been one, waits a second before it starts.
+      await until(() => count('Process exited with code') == 1, 'the engine to end');
       await Future<void>.delayed(const Duration(seconds: 2));
 
       expect(storage.backendSettings.rocmFlashAttentionFailed, isFalse);
@@ -174,14 +135,8 @@ exit 1
 
       await start();
       crash();
-      await until(
-        () => storage.backendSettings.rocmFlashAttentionFailed,
-        'the machine to be marked',
-      );
-      await until(
-        () => count('Process exited with code') == 3,
-        'the start after the fallback to end too',
-      );
+      await until(() => storage.backendSettings.rocmFlashAttentionFailed, 'the machine to be marked');
+      await until(() => count('Process exited with code') == 3, 'the start after the fallback to end too');
 
       expect(storage.backendSettings.flashAttentionEnabled, isFalse);
     }, skip: skipOnWindows);

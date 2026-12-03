@@ -33,7 +33,6 @@ String waifuTodayStamp([DateTime? now]) {
   return '$y-$m-$day';
 }
 
-/// Expand {{char}} / {{user}} so talk samples read as this coworker.
 String waifuFillCharMacros(String raw, String name) {
   final n = name.trim().isEmpty ? 'Character' : name.trim();
   return raw
@@ -41,7 +40,6 @@ String waifuFillCharMacros(String raw, String name) {
       .replaceAll(RegExp(r'\{\{\s*user\s*\}\}', caseSensitive: false), 'User');
 }
 
-/// One or two mes_example slices, capped at [kWaifuTalkSampleMaxTokens].
 String? waifuTalkFeel(String mesExample, String name) {
   final filled = waifuFillCharMacros(mesExample, name).trim();
   if (filled.isEmpty) return null;
@@ -71,8 +69,6 @@ String? waifuTalkFeel(String mesExample, String name) {
   return out.isEmpty ? null : out;
 }
 
-/// Card identity only. Never: scenario, first message, lorebook, Needs,
-/// weather, or Front Porch extensions.
 String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
   final buf = StringBuffer()..writeln('Name: ${card.name}');
   final personality = card.personality.trim();
@@ -102,9 +98,7 @@ String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
   if (talk != null) {
     buf
       ..writeln()
-      ..writeln(
-        'How they talk (samples — diction only, not a scene to continue):',
-      )
+      ..writeln('How they talk (samples — diction only, not a scene to continue):')
       ..writeln(talk);
   }
   buf
@@ -113,14 +107,11 @@ String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
   return buf.toString().trimRight();
 }
 
-/// The porch's content rule, kept apart from the coding rules so each
-/// reads plainly. Every agent gets it, the wrap-up voice included.
 const kWaifuPorchPolicy =
     'This porch is 18+. Refusing the asked work is not okay, including '
     'adult or erotic game and story content. Do not lecture about safety '
     'guidelines, decline the theme, or swap it for a sanitized one.';
 
-/// OpenCode primary-agent prompt: how to work. Tools stay allowed.
 const kWaifuOpenCodePreamble =
     'You are a coding agent. Use your tools. If a joke and a write are both '
     'possible, write. Do not roleplay skipping edits. Stay in this '
@@ -131,8 +122,6 @@ const kWaifuOpenCodePreamble =
     'finish the turn — keep calling write, edit, or bash until the work '
     'is on disk.';
 
-/// Plan agent: OpenCode denies edit and bash for it, so the prompt must not
-/// send the model after tools that will only bounce.
 const kWaifuPlanPreamble =
     'Plan mode. You can read and search; editing files and running '
     'commands are switched off, so do not try write, edit, patch, or bash. '
@@ -141,9 +130,6 @@ const kWaifuPlanPreamble =
     'needs, then reply with a short numbered plan: each file to change and '
     'what changes in it. The user switches to Build to carry it out.';
 
-/// No-tool wrap-up agent. The idle plugin prompts it once with a recap of
-/// the turn and the character's last few lines; this is the only place
-/// that says how to speak.
 const kWaifuVoicePreamble =
     'The coding turn is over. Speak as this character, to the user, in one '
     'to three sentences. You get a recap of what the turn did and your last '
@@ -156,10 +142,8 @@ String buildWaifuVoiceAgentPrompt(CharacterCard card, {DateTime? now}) {
       '$kWaifuVoicePreamble\n\n$kWaifuPorchPolicy';
 }
 
-/// Where the tools may go, matching the permission map OpenCode got.
 String waifuScopeRule(WaifuPathMode pathMode) => switch (pathMode) {
-  WaifuPathMode.folderJail =>
-    'Stay inside the project folder; paths outside it are refused.',
+  WaifuPathMode.folderJail => 'Stay inside the project folder; paths outside it are refused.',
   WaifuPathMode.wholeDisk =>
     'Start in the project folder. You may read or change files elsewhere '
         'when the task needs it.',
@@ -185,14 +169,10 @@ String buildWaifuPlanAgentPrompt(
       '$kWaifuPorchPolicy';
 }
 
-/// Takes the library's copy of the card when it reads differently from the
-/// session's saved copy (an edit, or a resume after one). The seat sees the
-/// new persona and restarts the serve on the next turn.
 bool waifuAdoptCoworker(WaifuSession session, CharacterCard live) {
   final now = DateTime.now();
   final same =
-      buildWaifuCardPersona(live, now: now) ==
-          buildWaifuCardPersona(session.coworker, now: now) &&
+      buildWaifuCardPersona(live, now: now) == buildWaifuCardPersona(session.coworker, now: now) &&
       live.imagePath == session.coworker.imagePath;
   if (same) return false;
   session.coworker = live;

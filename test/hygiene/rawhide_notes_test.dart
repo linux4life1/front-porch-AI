@@ -15,19 +15,13 @@ import 'package:flutter_test/flutter_test.dart';
 const String kNotesPath = 'docs/Rawhide.md';
 const String kHeading = '## Unreleased';
 
-/// A nightly ships most days, so more than this many unshipped bullets means
-/// the rotation step is not running, not that a lot landed.
 const int kMaxUnreleasedBullets = 40;
 
-final RegExp _lastShipped = RegExp(
-  r'^Last shipped nightly: `nightly-rawhide\.\d{8}\.[0-9a-f]{7,40}`$',
-);
+final RegExp _lastShipped = RegExp(r'^Last shipped nightly: `nightly-rawhide\.\d{8}\.[0-9a-f]{7,40}`$');
 final RegExp _boldTitle = RegExp(r'\*\*(.+?)\*\*');
 
-String _normalize(String s) =>
-    s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+String _normalize(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 
-/// The start of a bullet, for a failure message that stays readable.
 String _clip(String s) => s.length > 80 ? '${s.substring(0, 80)}…' : s;
 
 void main() {
@@ -40,9 +34,7 @@ void main() {
     expect(file.existsSync(), isTrue, reason: '$kNotesPath is missing');
     lines = file.readAsLinesSync();
     headingIndex = lines.indexWhere((l) => l.startsWith('## '));
-    bullets = headingIndex < 0
-        ? const []
-        : lines.skip(headingIndex + 1).where((l) => l.trim().isNotEmpty).toList();
+    bullets = headingIndex < 0 ? const [] : lines.skip(headingIndex + 1).where((l) => l.trim().isNotEmpty).toList();
   });
 
   test('one heading, and it is "$kHeading"', () {
@@ -103,11 +95,7 @@ void main() {
             'note is mentioned once and only once.',
       );
       seenTitles[title] = l;
-      expect(
-        seenBodies.add(_normalize(l)),
-        isTrue,
-        reason: 'Duplicate bullet: "${_clip(l)}"',
-      );
+      expect(seenBodies.add(_normalize(l)), isTrue, reason: 'Duplicate bullet: "${_clip(l)}"');
     }
   });
 

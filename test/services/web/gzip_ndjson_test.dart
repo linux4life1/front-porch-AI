@@ -19,25 +19,13 @@ void main() {
   test('compresses application/x-ndjson (chat JSONL export)', () async {
     final body = '{"mes":"x"}\n' * 400;
     final handler = middleware(
-      (_) async => shelf.Response.ok(
-        body,
-        headers: {'Content-Type': 'application/x-ndjson; charset=utf-8'},
-      ),
+      (_) async => shelf.Response.ok(body, headers: {'Content-Type': 'application/x-ndjson; charset=utf-8'}),
     );
     final res = await handler(
-      shelf.Request(
-        'GET',
-        Uri.parse('http://localhost/api/chat/export.jsonl'),
-        headers: {'Accept-Encoding': 'gzip'},
-      ),
+      shelf.Request('GET', Uri.parse('http://localhost/api/chat/export.jsonl'), headers: {'Accept-Encoding': 'gzip'}),
     );
 
     expect(res.headers[HttpHeaders.contentEncodingHeader], 'gzip');
-    expect(
-      utf8.decode(gzip.decode(
-        (await res.read().toList()).expand((c) => c).toList(),
-      )),
-      body,
-    );
+    expect(utf8.decode(gzip.decode((await res.read().toList()).expand((c) => c).toList())), body);
   });
 }

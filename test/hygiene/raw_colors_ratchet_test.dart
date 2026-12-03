@@ -8,42 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// Colours go through AppColors. lib/ui/theme/ owns the palette; anywhere else
-// in UI code a raw colour ignores light mode and the warm-porch palette. CI's
-// theme-lint stops only new Colors.blueAccent lines; this counts every raw
-// form: Colors.<name>, Color(0x…) (split across lines or not),
-// Color.fromARGB / fromRGBO / from, CupertinoColors, HSLColor / HSVColor.
-//
-// UI code is lib/ui/** and the startup screens in lib/main*.dart. Colours in
-// lib/models, lib/utils and lib/services are data (saved theme presets,
-// persona palettes), not chrome.
-//
-// Allowed without a marker:
-//   * Colors.transparent. It paints nothing, so it cannot clash with the
-//     palette or vanish in light mode, and AppColors has no token for it.
-//   * Colors.black / blackNN, alpha or not, as a shadow or a modal barrier:
-//     inside BoxShadow( or Shadow(, or as shadowColor, barrierColor and the
-//     scrim colours. A shadow darkens in both themes, AppColors has no shadow
-//     token, and the latest approved UI (#384, the lore export dialogs) uses
-//     exactly this.
-// Not allowed: Colors.white / black with an alpha anywhere else.
-// AppColors.hairlineOf(context, alpha) replaced those in the approved preset
-// editor (#359), because white-on-dark vanishes on light paper.
-//
-// A deliberate status or data hue carries `// theme-keep: <reason>`, the
-// marker theme-lint already honours; the comment must open with it. It covers
-// the colour on its own line (a colour split across lines counts as on each),
-// or, alone on a line, the single line directly below it. Never a statement,
-// never a body: a palette is marked line by line, or moves into
-// lib/ui/theme/. When dart format moves a long trailing marker onto a closing
-// `),` line, put the marker alone on the line above the colour instead.
-//
-// When this guard landed UI code had well over a thousand raw colours, so it
-// is a ratchet over test/baselines/raw_colors.json (file -> count). A file may
-// never go above its count; a file not listed must have none. Converting a
-// colour fails nothing. To lock the progress in, run this test with
-// FPAI_TIGHTEN_BASELINES=1: it lowers the counts and can never raise them.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/source_ratchet.dart';
@@ -60,13 +24,7 @@ final _rawColour = RegExp(
 );
 final _shade = RegExp(r'^black\d*$');
 const _shadowCalls = {'BoxShadow', 'Shadow'};
-const _barrierArguments = {
-  'shadowColor',
-  'barrierColor',
-  'modalBarrierColor',
-  'scrimColor',
-  'drawerScrimColor',
-};
+const _barrierArguments = {'shadowColor', 'barrierColor', 'modalBarrierColor', 'scrimColor', 'drawerScrimColor'};
 
 bool _isUiCode(String path) =>
     !path.endsWith('.g.dart') &&
@@ -96,49 +54,31 @@ List<RatchetHit> _rawColours(DartSource source) {
   );
 }
 
-Map<String, List<RatchetHit>> _census() => {
-  for (final path in dartFiles('lib').where(_isUiCode))
-    path: _rawColours(DartSource.read(path)),
-}..removeWhere((_, hits) => hits.isEmpty);
+Map<String, List<RatchetHit>> _census() =>
+    {for (final path in dartFiles('lib').where(_isUiCode)) path: _rawColours(DartSource.read(path))}
+      ..removeWhere((_, hits) => hits.isEmpty);
 
-/// AppColors' hex constants by name, and the names with an `*Of(context)`
-/// pair, read from the palette so the advice never goes stale.
 final ({Map<String, int> hex, Set<String> pairs}) _palette = () {
   final code = DartSource.read(_palettePath).code;
   return (
     hex: {
-      for (final m in RegExp(
-        r'static\s+const\s+Color\s+(\w+)\s*=\s*Color\(\s*0[xX]([0-9A-Fa-f]{8})',
-      ).allMatches(code))
+      for (final m in RegExp(r'static\s+const\s+Color\s+(\w+)\s*=\s*Color\(\s*0[xX]([0-9A-Fa-f]{8})').allMatches(code))
         m[1]!: int.parse(m[2]!, radix: 16),
     },
-    pairs: {
-      for (final m in RegExp(r'static\s+Color\s+(\w+)Of\(').allMatches(code))
-        m[1]!,
-    },
+    pairs: {for (final m in RegExp(r'static\s+Color\s+(\w+)Of\(').allMatches(code)) m[1]!},
   );
 }();
 
 String _token(String name) {
-  final base = name.endsWith('Light')
-      ? name.substring(0, name.length - 5)
-      : name;
-  return _palette.pairs.contains(base)
-      ? 'AppColors.${base}Of(context)'
-      : 'AppColors.$name';
+  final base = name.endsWith('Light') ? name.substring(0, name.length - 5) : name;
+  return _palette.pairs.contains(base) ? 'AppColors.${base}Of(context)' : 'AppColors.$name';
 }
 
-/// The AppColors entry nearest to a `Color(0x…)` literal, by channel.
 String _closest(int value) {
-  int gap(int other) => [0, 8, 16, 24]
-      .map((s) => ((value >> s) & 0xFF) - ((other >> s) & 0xFF))
-      .fold(0, (sum, d) => sum + d * d);
-  final best = _palette.hex.entries.reduce(
-    (a, b) => gap(a.value) <= gap(b.value) ? a : b,
-  );
-  return gap(best.value) == 0
-      ? 'this is ${_token(best.key)}'
-      : 'closest palette entry: ${_token(best.key)}';
+  int gap(int other) =>
+      [0, 8, 16, 24].map((s) => ((value >> s) & 0xFF) - ((other >> s) & 0xFF)).fold(0, (sum, d) => sum + d * d);
+  final best = _palette.hex.entries.reduce((a, b) => gap(a.value) <= gap(b.value) ? a : b);
+  return gap(best.value) == 0 ? 'this is ${_token(best.key)}' : 'closest palette entry: ${_token(best.key)}';
 }
 
 String _advice(RatchetHit hit) {
@@ -178,17 +118,11 @@ void main() {
   });
 
   test('the pattern sees every literal in the palette, split or not', () {
-    // AppColors is exempt from the census, which makes it a fixed sample: a
-    // pattern that missed a form would miss it here too.
     final palette = DartSource.read(_palettePath);
     final hits = palette.hits(_rawColour);
     final missed = [
       for (final m in RegExp(r'0[xX][0-9A-Fa-f]{8}').allMatches(palette.code))
-        if (!hits.any(
-          (h) =>
-              h.line <= palette.lineOf(m.start) + 1 &&
-              palette.lineOf(m.start) + 1 <= h.lastLine,
-        ))
+        if (!hits.any((h) => h.line <= palette.lineOf(m.start) + 1 && palette.lineOf(m.start) + 1 <= h.lastLine))
           '$_palettePath:${palette.lineOf(m.start) + 1}',
     ];
     expect(missed, isEmpty);
@@ -199,8 +133,6 @@ void main() {
       'the allowances stay narrow', () {
     final source = DartSource('layouts.dart', _layouts);
     final counted = _rawColours(source).map((h) => h.line).toList();
-    // Each fixture line marked `// counted` holds exactly one raw colour the
-    // guard must count; no other line may be counted.
     final expected = [
       for (final (i, line) in _layouts.split('\n').indexed)
         if (line.contains('// counted')) i + 1,

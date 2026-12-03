@@ -21,11 +21,6 @@ import 'package:front_porch_ai/models/lorebook_analysis.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-// A standalone library at its old part path: test/models/lorebook_import_test
-// reads this file's source.
-
-/// World / lorebook import for the web. CRUD and chat places stay on the
-/// world facade.
 class WorldImporter {
   WorldImporter(this._worlds, this._characters, this._chat, this._groups);
 
@@ -34,12 +29,7 @@ class WorldImporter {
   final ChatService? _chat;
   final GroupChatRepository? _groups;
 
-  /// Import .fpworld or bare lorebook JSON as a place. Routes through
-  /// WorldRepository.importWorldJson — the same path desktop file import
-  /// uses — so climate, place traits, lore, provenance, and name
-  /// uniquifying behave identically on both surfaces.
   Future<bool> importWorld(Map<String, dynamic> json) async {
-    // Reject payloads that are neither a package envelope nor a lorebook.
     final isEnvelope =
         json.containsKey('formatVersion') ||
         (json.containsKey('id') &&
@@ -59,27 +49,14 @@ class WorldImporter {
     }
   }
 
-  /// The bundled starter worlds (assets/worlds/starter). Held here so
-  /// the web's add joins an add already in flight, as desktop's does.
   late final StarterWorlds starters = StarterWorlds(_worlds);
 
-  /// GET `/api/worlds/starter`: the index rows plus whether a root added
-  /// from each is in the library now.
   Future<List<Map<String, dynamic>>> starterIndex() async => [
-    for (final w in await starters.index())
-      {...w.toJson(), 'added': starters.isAdded(w.id)},
+    for (final w in await starters.index()) {...w.toJson(), 'added': starters.isAdded(w.id)},
   ];
 
-  /// Add starter [id] through [WorldRepository.importWorldJson], the
-  /// same path as [importWorld]; null when [id] is not a bundled starter.
-  Future<World?> importStarter(String id) async =>
-      await starters.has(id) ? starters.add(id) : null;
+  Future<World?> importStarter(String id) async => await starters.has(id) ? starters.add(id) : null;
 
-  /// Import a lorebook with a chosen destination — the web twin of the
-  /// desktop Import Lorebook wizard. `dryRun` returns the review summary +
-  /// destination availability without writing anything; a commit clones the
-  /// decoded entries into exactly one home. Additive API; the plain
-  /// [importWorld] endpoint is untouched for older clients.
   Future<Map<String, dynamic>?> importLorebook(
     Map<String, dynamic> json, {
     bool dryRun = false,
@@ -88,14 +65,10 @@ class WorldImporter {
     String? description,
     List<String> characterIds = const [],
   }) async {
-    if (json['entries'] == null &&
-        json['lorebook'] == null &&
-        detectLorebookFormat(json) == LorebookFormat.fpaiOrSt) {
+    if (json['entries'] == null && json['lorebook'] == null && detectLorebookFormat(json) == LorebookFormat.fpaiOrSt) {
       return null; // unrecognized shape → 400
     }
-    final source = json['lorebook'] is Map
-        ? Map<String, dynamic>.from(json['lorebook'] as Map)
-        : json;
+    final source = json['lorebook'] is Map ? Map<String, dynamic>.from(json['lorebook'] as Map) : json;
     final book = Lorebook.fromJson(source);
     final summary = LorebookImportSummary.analyze(json, book);
 
@@ -147,9 +120,7 @@ class WorldImporter {
           await chars.updateCharacter(c);
           count++;
         }
-        return count > 0
-            ? {'ok': true, 'where': 'characters', 'count': count}
-            : null;
+        return count > 0 ? {'ok': true, 'where': 'characters', 'count': count} : null;
       case 'group':
         final g = _chat?.activeGroup;
         final groups = _groups;

@@ -12,36 +12,19 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/world_chain.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Star [place] as where chats attached to [world] start. The starred place
-/// stays starred when tapped again: every world keeps a starting place, so
-/// the star only ever moves. A refusal (the place moved out of the world
-/// meanwhile) or a failed save is reported, never swallowed.
-Future<void> starStartingPlace(
-  BuildContext context,
-  WorldRepository repo,
-  World world,
-  World place,
-) async {
+Future<void> starStartingPlace(BuildContext context, WorldRepository repo, World world, World place) async {
   if (startingPlaceOf(world, repo.worldById).id == place.id) return;
   try {
     await repo.setDefaultPlace(world, place.id);
   } catch (e) {
     if (!context.mounted) return;
     final why = e is StateError ? e.message : '$e';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Could not star ${place.name}: $why')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not star ${place.name}: $why')));
   }
 }
 
-/// Round star button for a place card's cover. Filled with the accent when
-/// [starred]; a scrim circle otherwise, so it reads on any cover photo.
 class PlaceStarButton extends StatelessWidget {
-  const PlaceStarButton({
-    super.key,
-    required this.starred,
-    required this.onTap,
-  });
+  const PlaceStarButton({super.key, required this.starred, required this.onTap});
 
   final bool starred;
   final VoidCallback onTap;
@@ -49,9 +32,7 @@ class PlaceStarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: starred
-          ? 'Chats in this world start here'
-          : 'Start chats in this world here',
+      message: starred ? 'Chats in this world start here' : 'Start chats in this world here',
       child: Material(
         color: starred ? AppColors.formAccentOf(context) : InkColors.dim(0.35),
         shape: const CircleBorder(),

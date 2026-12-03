@@ -20,57 +20,33 @@ import 'dart:convert';
 
 import 'package:shelf/shelf.dart' as shelf;
 
-/// Small JSON response helpers shared by every route group in the rewritten
-/// web server. Replaces the ad-hoc `shelf.Response(...jsonEncode...)` and the
-/// old `_errorResponse` scattered through the legacy god file.
 class JsonResponse {
   const JsonResponse._();
 
-  static const Map<String, String> _jsonHeaders = {
-    'Content-Type': 'application/json; charset=utf-8',
-  };
+  static const Map<String, String> _jsonHeaders = {'Content-Type': 'application/json; charset=utf-8'};
 
-  /// 200 OK with a JSON body. [extraHeaders] are merged in (e.g. Set-Cookie).
-  static shelf.Response ok(
-    Object? data, {
-    Map<String, String>? extraHeaders,
-  }) {
-    return shelf.Response.ok(
-      jsonEncode(data),
-      headers: _merge(extraHeaders),
-    );
+  static shelf.Response ok(Object? data, {Map<String, String>? extraHeaders}) {
+    return shelf.Response.ok(jsonEncode(data), headers: _merge(extraHeaders));
   }
 
-  /// Arbitrary status code with `{ "error": message }` plus optional fields.
   static shelf.Response error(
     int status,
     String message, {
     Map<String, Object?> extra = const {},
     Map<String, String>? extraHeaders,
   }) {
-    return shelf.Response(
-      status,
-      body: jsonEncode({'error': message, ...extra}),
-      headers: _merge(extraHeaders),
-    );
+    return shelf.Response(status, body: jsonEncode({'error': message, ...extra}), headers: _merge(extraHeaders));
   }
 
   static shelf.Response unauthorized(String message) => error(401, message);
   static shelf.Response forbidden(String message) => error(403, message);
   static shelf.Response badRequest(String message) => error(400, message);
-  static shelf.Response tooManyRequests(
-    String message, {
-    int? retryAfterSeconds,
-  }) {
+  static shelf.Response tooManyRequests(String message, {int? retryAfterSeconds}) {
     return error(
       429,
       message,
-      extra: retryAfterSeconds != null
-          ? {'retryAfter': retryAfterSeconds}
-          : const {},
-      extraHeaders: retryAfterSeconds != null
-          ? {'Retry-After': '$retryAfterSeconds'}
-          : null,
+      extra: retryAfterSeconds != null ? {'retryAfter': retryAfterSeconds} : const {},
+      extraHeaders: retryAfterSeconds != null ? {'Retry-After': '$retryAfterSeconds'} : null,
     );
   }
 

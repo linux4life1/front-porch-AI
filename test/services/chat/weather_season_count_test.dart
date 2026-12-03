@@ -20,24 +20,13 @@ Biome _five() {
     weights: weights,
     baseTemp: base,
     seasonLabels: const {'monsoon': 'Monsoon'},
-    seasonStarts: {
-      'winter': 335,
-      'spring': 60,
-      'summer': 152,
-      'monsoon': 180,
-      'autumn': 244,
-    },
+    seasonStarts: {'winter': 335, 'spring': 60, 'summer': 152, 'monsoon': 180, 'autumn': 244},
   );
 }
 
 void main() {
   test('five seasons: July 15 is monsoon, not summer', () {
-    final w = WeatherEngine.weatherFor(
-      sessionSeed: 's',
-      dayCount: 1,
-      date: DateTime(2026, 7, 15),
-      biome: _five(),
-    );
+    final w = WeatherEngine.weatherFor(sessionSeed: 's', dayCount: 1, date: DateTime(2026, 7, 15), biome: _five());
     expect(w.season, 'monsoon');
   });
 
@@ -56,10 +45,7 @@ void main() {
 
   test('nine seasons cannot save', () {
     final starts = {for (var i = 1; i <= 9; i++) 's$i': i * 10};
-    expect(
-      validateSeasonStarts(starts).any((e) => e.contains('at most')),
-      isTrue,
-    );
+    expect(validateSeasonStarts(starts).any((e) => e.contains('at most')), isTrue);
   });
 
   test('new season start lands in a gap, not on an existing day', () {
@@ -77,10 +63,7 @@ void main() {
       id: 'custom',
       displayName: 'Binary',
       description: '',
-      weights: {
-        'hot': Biome.temperate.weights['summer']!,
-        'cold': Biome.temperate.weights['winter']!,
-      },
+      weights: {'hot': Biome.temperate.weights['summer']!, 'cold': Biome.temperate.weights['winter']!},
       baseTemp: {'hot': 3, 'cold': 0},
       seasonStarts: {'hot': 1, 'cold': 183},
     );

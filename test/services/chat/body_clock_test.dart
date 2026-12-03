@@ -8,10 +8,7 @@ void main() {
   test('a need that is off is neither worn nor shown', () {
     const keys = ['hunger', 'bladder', 'energy'];
     expect(needsThatAreOn(keys, const ['bladder']), ['hunger', 'energy']);
-    expect(
-      visibleNeeds(const {'hunger': 40, 'bladder': 10}, const ['bladder']),
-      {'hunger': 40},
-    );
+    expect(visibleNeeds(const {'hunger': 40, 'bladder': 10}, const ['bladder']), {'hunger': 40});
   });
 
   test('a bath plus is the same at every pace', () {
@@ -33,29 +30,11 @@ void main() {
   });
 
   test('the time chip names the minutes and hides a skip', () {
-    expect(
-      timePassedLabel(minutes: 12, nextMorning: false, isSkip: false),
-      '12 min',
-    );
-    expect(
-      timePassedLabel(minutes: 60, nextMorning: false, isSkip: false),
-      '1 hr',
-    );
-    expect(
-      timePassedLabel(minutes: 150, nextMorning: false, isSkip: false),
-      '2 hr 30 min',
-    );
-    expect(
-      timePassedLabel(minutes: 30, nextMorning: true, isSkip: false),
-      'Next morning',
-    );
-    expect(
-      timePassedLabel(minutes: 180, nextMorning: false, isSkip: true),
-      isNull,
-    );
-    expect(
-      timePassedLabel(minutes: 0, nextMorning: false, isSkip: false),
-      'same moment',
-    );
+    expect(timePassedLabel(minutes: 12, nextMorning: false, isSkip: false), '12 min');
+    expect(timePassedLabel(minutes: 60, nextMorning: false, isSkip: false), '1 hr');
+    expect(timePassedLabel(minutes: 150, nextMorning: false, isSkip: false), '2 hr 30 min');
+    expect(timePassedLabel(minutes: 30, nextMorning: true, isSkip: false), 'Next morning');
+    expect(timePassedLabel(minutes: 180, nextMorning: false, isSkip: true), isNull);
+    expect(timePassedLabel(minutes: 0, nextMorning: false, isSkip: false), 'same moment');
   });
 }

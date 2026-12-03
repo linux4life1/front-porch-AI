@@ -11,10 +11,7 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 
 void main() {
   test('encode omits tier for full, writes lite for guests', () {
-    expect(encodeFpchatCastMember(id: 'Aria', name: 'Aria', lite: false), {
-      'id': 'Aria',
-      'name': 'Aria',
-    });
+    expect(encodeFpchatCastMember(id: 'Aria', name: 'Aria', lite: false), {'id': 'Aria', 'name': 'Aria'});
     expect(encodeFpchatCastMember(id: 'Mara', name: 'Mara', lite: true), {
       'id': 'Mara',
       'name': 'Mara',
@@ -43,32 +40,9 @@ void main() {
   test('match prefers portable stable id, then name', () {
     final mara = CharacterCard(name: 'Mara')..dbId = 'uuid-mara';
     final aria = CharacterCard(name: 'Aria');
-    expect(
-      matchFpchatCastMember([
-        mara,
-        aria,
-      ], const FpchatCastMember(id: 'Mara', name: 'Nope')),
-      mara,
-    );
-    expect(
-      matchFpchatCastMember([
-        mara,
-        aria,
-      ], const FpchatCastMember(id: 'uuid-mara', name: 'Nope')),
-      mara,
-    );
-    expect(
-      matchFpchatCastMember([
-        mara,
-        aria,
-      ], const FpchatCastMember(id: '', name: 'Aria')),
-      aria,
-    );
-    expect(
-      matchFpchatCastMember([
-        mara,
-      ], const FpchatCastMember(id: 'ghost', name: 'Ghost')),
-      isNull,
-    );
+    expect(matchFpchatCastMember([mara, aria], const FpchatCastMember(id: 'Mara', name: 'Nope')), mara);
+    expect(matchFpchatCastMember([mara, aria], const FpchatCastMember(id: 'uuid-mara', name: 'Nope')), mara);
+    expect(matchFpchatCastMember([mara, aria], const FpchatCastMember(id: '', name: 'Aria')), aria);
+    expect(matchFpchatCastMember([mara], const FpchatCastMember(id: 'ghost', name: 'Ghost')), isNull);
   });
 }

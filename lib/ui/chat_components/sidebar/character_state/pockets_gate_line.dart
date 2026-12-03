@@ -20,23 +20,9 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
-import 'package:front_porch_ai/ui/widgets/identity_chip_lists.dart'
-    show pocketsEnabledOf;
+import 'package:front_porch_ai/ui/widgets/identity_chip_lists.dart' show pocketsEnabledOf;
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
-/// The Pockets & Wardrobe on/off line for one tracked character of this
-/// chat — the 1:1 leaf header and each group member card's pockets block
-/// (docs/design/pockets-wardrobe-chat-toggle.md). NeedsLine's shape: the
-/// switch sits on the line it controls, greys with an explanatory note
-/// while Porch Life vetoes, and keeps the chat's own choice meanwhile.
-///
-/// Turning OFF is the only guarded direction: there is no catch-up
-/// mechanic, so the user confirms the freeze first (same popup in groups
-/// as 1:1, with the member's name in it) and the switch flips only on
-/// Yes. The Switch is value-bound, so a dismissed dialog needs no
-/// rollback. Turning ON is instant: enabling seeds the card's starting kit
-/// once when the chat holds no record (the setter's rule), and never
-/// retro-scan the history.
 class PocketsGateLine extends StatelessWidget {
   const PocketsGateLine({
     super.key,
@@ -50,7 +36,6 @@ class PocketsGateLine extends StatelessWidget {
   final String characterId;
   final String characterName;
 
-  /// Member-card spacing (the roster card keeps its rows tight).
   final bool compact;
 
   Future<void> _confirmOff(BuildContext context) async {
@@ -58,9 +43,7 @@ class PocketsGateLine extends StatelessWidget {
     final whose = named.isEmpty ? 'your character' : "$named’s";
     final confirmed = await showWarmDialog<bool>(
       context,
-      title: named.isEmpty
-          ? 'Turn off Pockets & Wardrobe?'
-          : 'Turn off Pockets & Wardrobe for $named?',
+      title: named.isEmpty ? 'Turn off Pockets & Wardrobe?' : 'Turn off Pockets & Wardrobe for $named?',
       icon: Icons.inventory_2_outlined,
       destructive: true,
       content: WarmDialogText(
@@ -70,16 +53,10 @@ class PocketsGateLine extends StatelessWidget {
         'you turn it back on. Are you sure you want to do this?',
       ),
       actions: [
+        Builder(builder: (ctx) => warmDialogCancel(ctx, label: 'No, keep on', value: false)),
         Builder(
           builder: (ctx) =>
-              warmDialogCancel(ctx, label: 'No, keep on', value: false),
-        ),
-        Builder(
-          builder: (ctx) => warmDialogConfirm(
-            ctx,
-            label: 'Yes, turn off',
-            onPressed: () => Navigator.of(ctx).pop(true),
-          ),
+              warmDialogConfirm(ctx, label: 'Yes, turn off', onPressed: () => Navigator.of(ctx).pop(true)),
         ),
       ],
     );
@@ -88,9 +65,6 @@ class PocketsGateLine extends StatelessWidget {
   }
 
   Future<void> _write(bool on) async {
-    // The instance the parent mounted this line with (it watches the
-    // provider); Provider.of here would throw on the provider-less pumps
-    // this card survives, for nothing — `chat` is the live service.
     if (chat.isGroupMode) {
       await chat.setMemberPocketsEnabled(characterId, on);
     } else {
@@ -100,8 +74,6 @@ class PocketsGateLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Shared forgiving read (bare member-card pumps have no
-    // StorageService above them; identity_chip_lists.pocketsEnabledOf).
     final allowed = pocketsEnabledOf(context);
     final accent = AppColors.porchTerracottaOf(context);
     final on = chat.pocketsSwitchFor(characterId);
@@ -110,11 +82,7 @@ class PocketsGateLine extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(
-              Icons.inventory_2_outlined,
-              size: 14,
-              color: allowed ? accent : AppColors.textTertiary(context),
-            ),
+            Icon(Icons.inventory_2_outlined, size: 14, color: allowed ? accent : AppColors.textTertiary(context)),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
@@ -122,9 +90,7 @@ class PocketsGateLine extends StatelessWidget {
                 style: TextStyle(
                   fontSize: compact ? 11 : 12,
                   fontWeight: FontWeight.w600,
-                  color: allowed
-                      ? AppColors.textPrimary(context)
-                      : AppColors.textTertiary(context),
+                  color: allowed ? AppColors.textPrimary(context) : AppColors.textTertiary(context),
                 ),
               ),
             ),
@@ -132,15 +98,9 @@ class PocketsGateLine extends StatelessWidget {
               height: 24,
               child: FittedBox(
                 child: Switch(
-                  // The STORED switch, not the live gate: under a Porch
-                  // Life veto the checkbox shows the chat's own choice,
-                  // greyed, exactly like Needs.
                   value: on,
                   activeThumbColor: accent,
-                  onChanged: !allowed || chat.isGenerating
-                      ? null
-                      : (val) =>
-                            val ? _write(true) : _confirmOff(context),
+                  onChanged: !allowed || chat.isGenerating ? null : (val) => val ? _write(true) : _confirmOff(context),
                 ),
               ),
             ),
@@ -152,10 +112,7 @@ class PocketsGateLine extends StatelessWidget {
             child: Text(
               'Pockets & Wardrobe is off in Porch Life. This chat keeps its '
               'own choice for when it comes back.',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
             ),
           )
         else if (!on)
@@ -167,10 +124,7 @@ class PocketsGateLine extends StatelessWidget {
                         'follow the story again.'
                   : '$characterName\'s inventory is retained, not tracked. '
                         'Turn it back on to follow the story again.',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
             ),
           ),
       ],

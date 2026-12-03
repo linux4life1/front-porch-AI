@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The phone's .porch relay (issue #348): /api/porch/export hands back the
-// file the desktop would save, named by the server, and /api/porch/import
-// reads it into another library and answers in the desktop's words. The
-// real routes, facade, exporter and importer run in process.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -52,7 +47,7 @@ void main() {
     await b.close();
     try {
       tmp.deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
   });
 
   Router routerFor(PorchTestLibrary lib) {
@@ -62,11 +57,7 @@ void main() {
   }
 
   Future<shelf.Response> post(Router r, String path, Object body) => r.call(
-    shelf.Request(
-      'POST',
-      Uri.parse('http://localhost$path'),
-      body: body is String ? body : body as List<int>,
-    ),
+    shelf.Request('POST', Uri.parse('http://localhost$path'), body: body is String ? body : body as List<int>),
   );
 
   test('two characters export as one .porchpack named by the server, and the '
@@ -86,13 +77,11 @@ void main() {
       out.headers['content-disposition'],
       "attachment; filename*=UTF-8''Front%20Porch%20characters%20(2).porchpack",
     );
-    // The phone says "Groups were left out." from these, as the desktop does.
     expect(out.headers['x-porch-count'], '2');
     expect(out.headers['x-porch-groups-left-out'], '1');
     final bytes = await out.read().expand((c) => c).toList();
 
-    final url =
-        '/api/porch/import?filename=Front%20Porch%20characters.porchpack';
+    final url = '/api/porch/import?filename=Front%20Porch%20characters.porchpack';
     final first = await post(routerFor(b), url, bytes);
     expect(first.statusCode, 200);
     final report = jsonDecode(await first.readAsString()) as Map;
@@ -101,10 +90,7 @@ void main() {
 
     final again = await post(routerFor(b), url, bytes);
     final second = jsonDecode(await again.readAsString()) as Map;
-    expect(
-      second['message'],
-      'Skipped 2 you already have: Aria Vale, Bram Elder.',
-    );
+    expect(second['message'], 'Skipped 2 you already have: Aria Vale, Bram Elder.');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('a selection with no character, and a file that is not a .porch, are '
@@ -122,25 +108,17 @@ void main() {
       startsWith('Pick at least one character to export.'),
     );
 
-    final png = await post(
-      routerFor(a),
-      '/api/porch/import?filename=card.png',
-      porchTestPicture(3),
-    );
+    final png = await post(routerFor(a), '/api/porch/import?filename=card.png', porchTestPicture(3));
     expect(png.statusCode, 200);
     final report = jsonDecode(await png.readAsString()) as Map;
     expect(report['imported'], isEmpty);
-    expect(
-      report['message'],
-      startsWith('“card.png” isn’t a .porch or .porchpack file'),
-    );
+    expect(report['message'], startsWith('“card.png” isn’t a .porch or .porchpack file'));
     expect(kPorchExtension, 'porch');
   });
 
   test('a phone export while a desktop export runs is refused with 409 in '
       'plain words; the desktop one finishes and the phone can go again', () {
     return a.seed('Aria Vale', 1).then((aria) async {
-      // The desktop job, started and not awaited: it holds the shared chat.
       final desktop = a.exporter.exportCards([aria]);
       final phone = await post(
         routerFor(a),
@@ -150,10 +128,7 @@ void main() {
         }),
       );
       expect(phone.statusCode, 409);
-      expect(
-        (jsonDecode(await phone.readAsString()) as Map)['error'],
-        kPorchJobRunningWords,
-      );
+      expect((jsonDecode(await phone.readAsString()) as Map)['error'], kPorchJobRunningWords);
 
       expect((await desktop).fileName, 'Aria Vale.porch');
       final retry = await post(

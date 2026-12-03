@@ -24,7 +24,6 @@ import 'create_character_draft.dart';
 import 'creator_form_fields.dart';
 import 'creator_review_summary.dart';
 
-/// Step 5: Review & Create. The card is SAVED when [onCreate] succeeds.
 class CreatorReviewStep extends StatelessWidget {
   const CreatorReviewStep({
     super.key,
@@ -47,85 +46,40 @@ class CreatorReviewStep extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CreatorReviewSummary(
-            draft: d,
-            onCreate: onCreate,
-            onBackToEdit: onBackToEdit,
-          ),
+          CreatorReviewSummary(draft: d, onCreate: onCreate, onBackToEdit: onBackToEdit),
           const SizedBox(width: 32),
 
-          // Right column — editable fields review
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Review & Edit',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Review your character card. All fields are still editable before saving.',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
                 ),
                 const SizedBox(height: 24),
-                CreatorReviewField(
-                  'Description',
-                  d.descriptionController,
-                  maxLines: 4,
-                ),
-                CreatorReviewField(
-                  'Personality',
-                  d.personalityController,
-                  maxLines: 3,
-                ),
-                CreatorReviewField(
-                  'Scenario',
-                  d.scenarioController,
-                  maxLines: 3,
-                ),
-                CreatorReviewField(
-                  'First Message',
-                  d.firstMessageController,
-                  maxLines: 5,
-                ),
+                CreatorReviewField('Description', d.descriptionController, maxLines: 4),
+                CreatorReviewField('Personality', d.personalityController, maxLines: 3),
+                CreatorReviewField('Scenario', d.scenarioController, maxLines: 3),
+                CreatorReviewField('First Message', d.firstMessageController, maxLines: 5),
                 if (d.exampleDialogueController.text.isNotEmpty)
-                  CreatorReviewField(
-                    'Example Dialogue',
-                    d.exampleDialogueController,
-                    maxLines: 4,
-                  ),
+                  CreatorReviewField('Example Dialogue', d.exampleDialogueController, maxLines: 4),
                 if (d.systemPromptController.text.isNotEmpty)
-                  CreatorReviewField(
-                    'System Prompt',
-                    d.systemPromptController,
-                    maxLines: 3,
-                  ),
+                  CreatorReviewField('System Prompt', d.systemPromptController, maxLines: 3),
                 if (d.postHistoryController.text.isNotEmpty)
-                  CreatorReviewField(
-                    'Post-History Instructions',
-                    d.postHistoryController,
-                    maxLines: 3,
-                  ),
+                  CreatorReviewField('Post-History Instructions', d.postHistoryController, maxLines: 3),
 
-                // Alt greetings
                 ...d.altGreetingControllers.asMap().entries.map((entry) {
                   final idx = entry.key;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CreatorReviewField(
-                        'Alt Greeting ${idx + 1}',
-                        entry.value,
-                        maxLines: 3,
-                      ),
+                      CreatorReviewField('Alt Greeting ${idx + 1}', entry.value, maxLines: 3),
                       GreetingSeedForm(
                         seed: d.altGreetingSeedAt(idx),
                         showNeeds: true,
@@ -139,16 +93,11 @@ class CreatorReviewStep extends StatelessWidget {
                   );
                 }),
 
-                // Lorebook
                 if (d.lorebookEntries.isNotEmpty) ...[
                   Divider(color: AppColors.borderOf(context), height: 32),
                   Row(
                     children: [
-                      Icon(
-                        Icons.menu_book,
-                        color: AppColors.formAccentOf(context),
-                        size: 18,
-                      ),
+                      Icon(Icons.menu_book, color: AppColors.formAccentOf(context), size: 18),
                       const SizedBox(width: 8),
                       Text(
                         'Lorebook Entries',
@@ -161,10 +110,7 @@ class CreatorReviewStep extends StatelessWidget {
                       const Spacer(),
                       Text(
                         '${d.lorebookEntries.length} entries',
-                        style: TextStyle(
-                          color: AppColors.textTertiary(context),
-                          fontSize: 11,
-                        ),
+                        style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                       ),
                     ],
                   ),
@@ -176,11 +122,7 @@ class CreatorReviewStep extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: AppColors.cardOf(context),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: AppColors.formAccentOf(
-                            context,
-                          ).withValues(alpha: 0.2),
-                        ),
+                        border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.2)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,21 +139,14 @@ class CreatorReviewStep extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               'Keys: ${entry.key}',
-                              style: TextStyle(
-                                color: AppColors.formAccentOf(context),
-                                fontSize: 11,
-                              ),
+                              style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 11),
                             ),
                           ],
                           if (entry.content.isNotEmpty) ...[
                             const SizedBox(height: 4),
                             Text(
                               entry.content,
-                              style: TextStyle(
-                                color: AppColors.textSecondary(context),
-                                fontSize: 12,
-                                height: 1.4,
-                              ),
+                              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, height: 1.4),
                             ),
                           ],
                         ],

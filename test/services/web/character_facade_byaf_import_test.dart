@@ -33,14 +33,14 @@ import 'package:front_porch_ai/services/user_persona_service.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory' ||
-            call.method == 'getTemporaryDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_byaf_web_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory' || call.method == 'getTemporaryDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_byaf_web_').path;
+    }
+    return null;
+  });
 }
 
 Uint8List _png(int r, int g, int b) {
@@ -67,11 +67,7 @@ List<int> _byafBytes({required String name, required List<Uint8List> images}) {
     ..addFile(
       ArchiveFile.string(
         'characters/char1/character.json',
-        jsonEncode({
-          'displayName': name,
-          'persona': '{character} keeps the porch light on.',
-          'images': listed,
-        }),
+        jsonEncode({'displayName': name, 'persona': '{character} keeps the porch light on.', 'images': listed}),
       ),
     )
     ..addFile(
@@ -87,9 +83,7 @@ List<int> _byafBytes({required String name, required List<Uint8List> images}) {
       ),
     );
   for (var i = 0; i < images.length; i++) {
-    archive.addFile(
-      ArchiveFile('characters/char1/img_$i.png', images[i].length, images[i]),
-    );
+    archive.addFile(ArchiveFile('characters/char1/img_$i.png', images[i].length, images[i]));
   }
   return ZipEncoder().encode(archive);
 }
@@ -122,7 +116,7 @@ void main() {
           'label TEXT, display_order INTEGER NOT NULL DEFAULT 0, '
           'created_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (id))',
         );
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
       storage = StorageService();
       await storage.initialized;
       repo = CharacterRepository(db, storage);
@@ -134,10 +128,7 @@ void main() {
     tearDown(() async => db.close());
 
     test('imports every extra image as a gallery look', () async {
-      final bytes = _byafBytes(
-        name: 'Byaf Gallery',
-        images: [_png(10, 20, 30), _png(40, 50, 60), _png(70, 80, 90)],
-      );
+      final bytes = _byafBytes(name: 'Byaf Gallery', images: [_png(10, 20, 30), _png(40, 50, 60), _png(70, 80, 90)]);
 
       final result = await facade.importBytes(bytes, 'gallery.byaf');
       expect(result, isNotNull);
@@ -150,17 +141,12 @@ void main() {
     });
 
     test('rejects a zip that is not a .byaf archive', () async {
-      final junk = ZipEncoder().encode(
-        Archive()..addFile(ArchiveFile.string('readme.txt', 'nope')),
-      );
+      final junk = ZipEncoder().encode(Archive()..addFile(ArchiveFile.string('readme.txt', 'nope')));
       expect(await facade.importBytes(junk, 'fake.byaf'), isNull);
     });
 
     test('returns name_collision without writing looks when ask', () async {
-      final first = await facade.importBytes(
-        _byafBytes(name: 'Twin', images: [_png(1, 2, 3)]),
-        'one.byaf',
-      );
+      final first = await facade.importBytes(_byafBytes(name: 'Twin', images: [_png(1, 2, 3)]), 'one.byaf');
       expect(first, isNotNull);
 
       final second = await facade.importBytes(
@@ -241,8 +227,7 @@ void main() {
       }
       await personas.createPersona('', 'Sam', '', null);
       rowanId = await personas.createPersona('', 'Rowan', '', null);
-      facade = CharacterFacade(db, storage, null, null, repo)
-        ..importPersonas = personas;
+      facade = CharacterFacade(db, storage, null, null, repo)..importPersonas = personas;
     });
 
     tearDown(() async {
@@ -252,25 +237,15 @@ void main() {
 
     test('ask returns persona_pick with the named persona and writes '
         'nothing', () async {
-      final result = await facade.importBytes(
-        chatByaf('Juniper'),
-        'juniper.byaf',
-        persona: 'ask',
-      );
+      final result = await facade.importBytes(chatByaf('Juniper'), 'juniper.byaf', persona: 'ask');
       expect(result?['status'], 'persona_pick');
       expect(result?['recommendedPersonaId'], rowanId);
       expect(repo.characters.where((c) => c.name == 'Juniper'), isEmpty);
     });
 
     test('a picked persona is who the imported chat speaks as', () async {
-      final result = await facade.importBytes(
-        chatByaf('Juniper'),
-        'juniper.byaf',
-        persona: rowanId,
-      );
-      final sessions = await db.getSessionsForCharacter(
-        result!['id'] as String,
-      );
+      final result = await facade.importBytes(chatByaf('Juniper'), 'juniper.byaf', persona: rowanId);
+      final sessions = await db.getSessionsForCharacter(result!['id'] as String);
       expect(sessions.single.userPersonaId, rowanId);
       final rows = await db.getMessagesForSession(sessions.single.id);
       expect(rows.first.swipes, contains('Hi Rowan.'));
@@ -279,13 +254,8 @@ void main() {
     });
 
     test('an older app that never asks gets the default persona', () async {
-      final result = await facade.importBytes(
-        chatByaf('Juniper'),
-        'juniper.byaf',
-      );
-      final sessions = await db.getSessionsForCharacter(
-        result!['id'] as String,
-      );
+      final result = await facade.importBytes(chatByaf('Juniper'), 'juniper.byaf');
+      final sessions = await db.getSessionsForCharacter(result!['id'] as String);
       expect(sessions.single.userPersonaId, personas.defaultPersonaId);
     });
     test('every chat in the archive comes across, under the pick', () async {
@@ -315,28 +285,12 @@ void main() {
             jsonEncode({'displayName': 'Juniper', 'persona': 'A painter.'}),
           ),
         )
-        ..addFile(
-          ArchiveFile.string(
-            'scenarios/a.json',
-            jsonEncode(chat('Harbour', 'rowan waves.')),
-          ),
-        )
-        ..addFile(
-          ArchiveFile.string(
-            'scenarios/b.json',
-            jsonEncode(chat('Rain', 'rowan sits.')),
-          ),
-        );
+        ..addFile(ArchiveFile.string('scenarios/a.json', jsonEncode(chat('Harbour', 'rowan waves.'))))
+        ..addFile(ArchiveFile.string('scenarios/b.json', jsonEncode(chat('Rain', 'rowan sits.'))));
 
-      final result = await facade.importBytes(
-        ZipEncoder().encode(archive),
-        'juniper.byaf',
-        persona: rowanId,
-      );
+      final result = await facade.importBytes(ZipEncoder().encode(archive), 'juniper.byaf', persona: rowanId);
       expect(result?['chats'], 2);
-      final sessions = await db.getSessionsForCharacter(
-        result!['id'] as String,
-      );
+      final sessions = await db.getSessionsForCharacter(result!['id'] as String);
       expect(sessions.map((x) => x.name).toSet(), {'Harbour', 'Rain'});
       for (final x in sessions) {
         expect(x.userPersonaId, rowanId);

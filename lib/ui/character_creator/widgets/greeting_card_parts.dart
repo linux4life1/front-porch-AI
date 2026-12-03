@@ -23,10 +23,8 @@ import 'package:front_porch_ai/ui/character_creator/widgets/streamed_text.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// The Greetings sketch shows a waiting button at 45% instead of greyed out.
 const double _kWaitingOpacity = 0.45;
 
-/// The text coming in while a greeting is written, with an amber caret.
 class GreetingWritingBox extends StatelessWidget {
   const GreetingWritingBox({super.key, required this.text});
 
@@ -45,17 +43,12 @@ class GreetingWritingBox extends StatelessWidget {
       ),
       child: StreamedText(
         text: text,
-        style: TextStyle(
-          fontSize: 15,
-          height: 1.55,
-          color: StudioColors.inkOf(context),
-        ),
+        style: TextStyle(fontSize: 15, height: 1.55, color: StudioColors.inkOf(context)),
       ),
     );
   }
 }
 
-/// What went wrong with a greeting, in plain words, under its text.
 class GreetingErrorLine extends StatelessWidget {
   const GreetingErrorLine({super.key, required this.text});
 
@@ -70,17 +63,13 @@ class GreetingErrorLine extends StatelessWidget {
       children: [
         Icon(Icons.error_outline, size: 18, color: red),
         Expanded(
-          child: Text(
-            text,
-            style: TextStyle(fontSize: 13, height: 1.4, color: red),
-          ),
+          child: Text(text, style: TextStyle(fontSize: 13, height: 1.4, color: red)),
         ),
       ],
     );
   }
 }
 
-/// A round 40px icon button in the card header (expand, delete).
 class GreetingIconButton extends StatelessWidget {
   const GreetingIconButton({
     super.key,
@@ -112,10 +101,6 @@ class GreetingIconButton extends StatelessWidget {
   }
 }
 
-/// The spec's steer field: `raise` fill, no border, radius 12, 14px ink,
-/// a faint placeholder. One line at 44px ("start at the harbor at dawn"),
-/// or, when [grows], a box that grows with its text from 44px (the
-/// profile rewrite).
 class GreetingSteerField extends StatelessWidget {
   const GreetingSteerField({
     super.key,
@@ -144,64 +129,43 @@ class GreetingSteerField extends StatelessWidget {
       style: TextStyle(
         fontSize: 14,
         height: grows ? 1.4 : null,
-        color: enabled
-            ? StudioColors.inkOf(context)
-            : StudioColors.proseOf(context),
+        color: enabled ? StudioColors.inkOf(context) : StudioColors.proseOf(context),
       ),
       decoration: InputDecoration(
         isDense: true,
         hintText: hint,
-        hintStyle: TextStyle(
-          fontSize: 14,
-          color: StudioColors.faintOf(context),
-        ),
+        hintStyle: TextStyle(fontSize: 14, color: StudioColors.faintOf(context)),
         filled: true,
         fillColor: StudioColors.raiseOf(context),
         contentPadding: grows
             ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
             : const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       ),
     );
     if (grows) {
-      return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: field,
-      );
+      return ConstrainedBox(constraints: const BoxConstraints(minHeight: 44), child: field);
     }
     return SizedBox(height: 44, child: field);
   }
 }
 
-ButtonStyle _outlined(BuildContext context, Color fg, Color line) =>
-    OutlinedButton.styleFrom(
-      foregroundColor: fg,
-      disabledForegroundColor: fg,
-      side: BorderSide(color: line, width: 1.5),
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      minimumSize: const Size(0, 44),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    );
+ButtonStyle _outlined(BuildContext context, Color fg, Color line) => OutlinedButton.styleFrom(
+  foregroundColor: fg,
+  disabledForegroundColor: fg,
+  side: BorderSide(color: line, width: 1.5),
+  padding: const EdgeInsets.symmetric(horizontal: 18),
+  minimumSize: const Size(0, 44),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+);
 
-/// Button words: set on the Text so they keep the theme's font (a
-/// ButtonStyle textStyle replaces the theme's style instead of merging).
 const _label = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
 
-/// Rewrite this greeting (with the steer, when there is one).
 class GreetingRegenerateButton extends StatelessWidget {
-  const GreetingRegenerateButton({
-    super.key,
-    required this.onPressed,
-    this.label = 'Regenerate',
-  });
+  const GreetingRegenerateButton({super.key, required this.onPressed, this.label = 'Regenerate'});
 
   final VoidCallback? onPressed;
 
-  /// The outlined action's words ("Rewrite the profile", "Rewrite the
-  /// lorebook").
   final String label;
 
   @override
@@ -222,7 +186,6 @@ class GreetingRegenerateButton extends StatelessWidget {
   }
 }
 
-/// Stop the greeting being written; its old text stays.
 class GreetingStopButton extends StatelessWidget {
   const GreetingStopButton({super.key, required this.onPressed});
 
@@ -236,18 +199,12 @@ class GreetingStopButton extends StatelessWidget {
         onPressed: onPressed,
         icon: const Icon(Icons.stop, size: 18),
         label: const Text('Stop', style: _label),
-        // The outlined action's shape in `bad` (creator-ui-spec.md).
-        style: _outlined(
-          context,
-          StudioColors.badOf(context),
-          StudioColors.badOf(context),
-        ),
+        style: _outlined(context, StudioColors.badOf(context), StudioColors.badOf(context)),
       ),
     );
   }
 }
 
-/// "Add another greeting": writes one right away. Dashed, per the sketch.
 class GreetingAddButton extends StatelessWidget {
   const GreetingAddButton({super.key, required this.onPressed});
 
@@ -270,9 +227,7 @@ class GreetingAddButton extends StatelessWidget {
               foregroundColor: amber,
               disabledForegroundColor: amber,
               padding: const EdgeInsets.symmetric(horizontal: 18),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
           ),
         ),

@@ -26,9 +26,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _channel = MethodChannel('front_porch_ai/launch_window');
 
-/// The saved theme's window background at the current brightness, read
-/// from [prefs] before the first frame. A mistyped saved value falls back
-/// to Porch dark rather than stopping the launch.
 Color launchBackground(SharedPreferences prefs) {
   try {
     final appearance = AppearanceSettings()
@@ -41,10 +38,6 @@ Color launchBackground(SharedPreferences prefs) {
   }
 }
 
-/// Paints the native view behind Flutter in [color] before the window is
-/// shown, so nothing seen before the first frame is in another theme's
-/// colour. macOS and Linux only: the Windows runner stays hidden until the
-/// first frame has painted.
 Future<void> paintLaunchBackground(Color color) async {
   if (!Platform.isMacOS && !Platform.isLinux) return;
   try {

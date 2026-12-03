@@ -15,9 +15,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('fpai-comfy-portable-');
     addTearDown(() => root.delete(recursive: true));
     final main = File(p.join(root.path, 'ComfyUI', 'main.py'));
-    final loader = File(
-      p.join(root.path, 'ComfyUI', 'custom_nodes', 'ComfyUI-GGUF', 'loader.py'),
-    );
+    final loader = File(p.join(root.path, 'ComfyUI', 'custom_nodes', 'ComfyUI-GGUF', 'loader.py'));
     await main.create(recursive: true);
     await loader.create(recursive: true);
     await loader.writeAsString('portable loader');
@@ -26,12 +24,7 @@ void main() {
     final result = await city96TargetForUrl(
       'http://127.0.0.1:8188',
       processes: [
-        ComfyProcessSnapshot(
-          command: r'python ComfyUI\main.py --port 8188',
-          executable: exe.path,
-          pid: 42,
-          uid: 1000,
-        ),
+        ComfyProcessSnapshot(command: r'python ComfyUI\main.py --port 8188', executable: exe.path, pid: 42, uid: 1000),
       ],
       probe: const FakeProbe(byPort: {8188: 42}),
     );

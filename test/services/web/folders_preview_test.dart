@@ -33,22 +33,17 @@ void main() {
 
   setUp(() async {
     root = Directory.systemTemp.createTempSync('fpai_folder_preview_');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? root.path : null,
+    );
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting();
     storage = StorageService();
     await storage.initialized;
     ids = [
       for (final name in ['Ann', 'Bo', 'Cy', 'Dee', 'Eve', 'Fay'])
-        await db.insertCharacterReturningId(
-          CharactersCompanion(name: Value(name), imagePath: Value('$name.png')),
-        ),
+        await db.insertCharacterReturningId(CharactersCompanion(name: Value(name), imagePath: Value('$name.png'))),
     ];
     repo = CharacterRepository(db, storage);
     while (repo.isLoading) {
@@ -85,7 +80,6 @@ void main() {
       expect(p['placeholderPortrait'], isA<bool>());
       expect(p['avatarVersion'], isA<int>());
     }
-    // The pre-existing contract rides on untouched.
     expect(row['name'], 'Porch');
     expect(row['characterCount'], 2);
     expect(row['groupCount'], 0);
@@ -103,29 +97,16 @@ void main() {
       'drops out of the walk', () async {
     final porch = await folders.createFolder('Porch');
     await library.bulkMove([ids[0]], porch.id);
-    final ghost = await db.insertCharacterReturningId(
-      CharactersCompanion(name: const Value('Ghost')),
-    );
+    final ghost = await db.insertCharacterReturningId(CharactersCompanion(name: const Value('Ghost')));
     await library.bulkMove([ghost], porch.id);
 
-    final preview =
-        (await rowOf(porch.id))['preview'] as List<Map<String, dynamic>>;
-    // Ghost has no imagePath, so no filename key resolves it — the tile
-    // shows Ann plus the folder glyph fillers, like the desktop walk that
-    // skips cards it cannot resolve.
+    final preview = (await rowOf(porch.id))['preview'] as List<Map<String, dynamic>>;
     expect(preview.map((p) => p['name']), ['Ann']);
-    expect(
-      (await rowOf((await folders.createFolder('Empty')).id))['preview'],
-      isEmpty,
-    );
+    expect((await rowOf((await folders.createFolder('Empty')).id))['preview'], isEmpty);
   });
 
   test('the tile counts direct members; the recursive counts stay the '
       'delete dialog\'s', () async {
-    // folder_grid_card.dart:91-92 reads the folder's own lists (direct
-    // membership; FolderService._load buckets by folderId only), while
-    // home_folder_dialogs.dart:121 counts recursively. A nested library
-    // must show both numbers distinctly or the tile drifts again.
     final porch = await folders.createFolder('Porch');
     final attic = await folders.createFolder('Attic', parentId: porch.id);
     await library.bulkMove([ids[0]], porch.id);

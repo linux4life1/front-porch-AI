@@ -26,7 +26,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Waifu-only note. Creates `skills/` on first copy, not during build.
 class SkillsFolderNote extends StatefulWidget {
   const SkillsFolderNote({super.key, this.expandDetailsSignal});
 
@@ -96,9 +95,7 @@ class _SkillsFolderNoteState extends State<SkillsFolderNote> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final storage = context.watch<StorageService>();
-    final skillsPath = storage.rootPath == null
-        ? 'skills'
-        : '${storage.rootPath}/skills';
+    final skillsPath = storage.rootPath == null ? 'skills' : '${storage.rootPath}/skills';
     return Padding(
       key: const Key('user-skills-folder-note'),
       padding: const EdgeInsets.only(top: 10, bottom: 8),
@@ -113,23 +110,14 @@ class _SkillsFolderNoteState extends State<SkillsFolderNote> {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Icon(
-                    Icons.menu_book_outlined,
-                    size: 18,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  child: Icon(Icons.menu_book_outlined, size: 18, color: AppColors.iconSecondary(context)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Agent Skills',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      Text('Agent Skills', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 2),
                       Text(
                         'OpenCode SKILL.md folders used by Waifu Coder only.',
@@ -137,9 +125,7 @@ class _SkillsFolderNoteState extends State<SkillsFolderNote> {
                           fontSize: 12.5,
                           height: 1.35,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary(
-                            context,
-                          ).withValues(alpha: 0.86),
+                          color: AppColors.textPrimary(context).withValues(alpha: 0.86),
                         ),
                       ),
                     ],

@@ -23,14 +23,8 @@ import 'package:front_porch_ai/services/storage/storage.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The preset store and the model follower of one [StorageService].
-typedef GenPresetHandles = ({
-  GenPresetSettings presets,
-  GenPresetFollower follower,
-});
+typedef GenPresetHandles = ({GenPresetSettings presets, GenPresetFollower follower});
 
-/// [storage]'s presets, or null on a test double that has none; every
-/// preset control hides then, so older screens render as they did.
 GenPresetHandles? genPresetsOf(StorageService storage) {
   try {
     return (presets: storage.genPresets, follower: storage.genPresetFollower);
@@ -39,33 +33,18 @@ GenPresetHandles? genPresetsOf(StorageService storage) {
   }
 }
 
-/// What a per-value reset puts back for one field, and where it comes from.
 typedef ResetTarget = ({double value, String source});
 
-/// The ↺ target for the field [pick] reads: the model's recommended value
-/// when it has one, else the app default.
-ResetTarget? resetTargetFor(
-  RecommendedSamplers? rec,
-  num? Function(SamplerValues v) pick,
-) {
+ResetTarget? resetTargetFor(RecommendedSamplers? rec, num? Function(SamplerValues v) pick) {
   if (rec == null) return null;
   final value = pick(rec.resetValues);
   if (value == null) return null;
   final fromModel = pick(rec.values) != null;
-  return (
-    value: value.toDouble(),
-    source: fromModel ? rec.sourceWords : 'app default',
-  );
+  return (value: value.toDouble(), source: fromModel ? rec.sourceWords : 'app default');
 }
 
-/// Builds [builder] with the current model's recommended samplers, rebuilt
-/// when they change; null when [storage] has no presets.
 class RecommendedSamplersBuilder extends StatelessWidget {
-  const RecommendedSamplersBuilder({
-    super.key,
-    required this.storage,
-    required this.builder,
-  });
+  const RecommendedSamplersBuilder({super.key, required this.storage, required this.builder});
 
   final StorageService storage;
   final Widget Function(BuildContext context, RecommendedSamplers? rec) builder;
@@ -81,13 +60,8 @@ class RecommendedSamplersBuilder extends StatelessWidget {
   }
 }
 
-/// The small ↺ beside a value.
 class ValueResetButton extends StatelessWidget {
-  const ValueResetButton({
-    super.key,
-    required this.tooltip,
-    required this.onPressed,
-  });
+  const ValueResetButton({super.key, required this.tooltip, required this.onPressed});
 
   final String tooltip;
   final VoidCallback onPressed;

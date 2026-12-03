@@ -11,10 +11,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: RemoteProviderBar(
-            selected: RemoteProviderKind.openRouter,
-            onSelected: _noop,
-          ),
+          body: RemoteProviderBar(selected: RemoteProviderKind.openRouter, onSelected: _noop),
         ),
       ),
     );
@@ -31,11 +28,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: RemoteProviderBar(
-            selected: RemoteProviderKind.omlx,
-            showOmlx: true,
-            onSelected: _noop,
-          ),
+          body: RemoteProviderBar(selected: RemoteProviderKind.omlx, showOmlx: true, onSelected: _noop),
         ),
       ),
     );

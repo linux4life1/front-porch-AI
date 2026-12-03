@@ -7,8 +7,7 @@
 // time_skip_to). The 05700072 writer-pair skip must go.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show resolveSlotAfter, slotClockBefore;
+import 'package:front_porch_ai/services/chat/chat.dart' show resolveSlotAfter, slotClockBefore;
 
 const _beforeIso = '2026-06-28T16:00:00.000Z';
 const _afterIso = '2026-06-28T09:00:00.000Z';

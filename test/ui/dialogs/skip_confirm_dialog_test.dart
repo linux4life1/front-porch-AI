@@ -15,8 +15,7 @@ import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 
 void main() {
   final night = DateTime.utc(2026, 8, 22, 1, 40);
-  const line =
-      '*We fell asleep on the couch and slept eight hours before we woke up.*';
+  const line = '*We fell asleep on the couch and slept eight hours before we woke up.*';
 
   PendingSkip disagrees() => PendingSkip.build(
     line: line,
@@ -25,7 +24,6 @@ void main() {
     guess: const SkipVerdict(until: 'morning', slept: true),
   );
 
-  /// Opens the dialog for [question]; the answer lands in [answers].
   Future<void> open(
     WidgetTester tester,
     PendingSkip question,
@@ -43,12 +41,7 @@ void main() {
           body: Builder(
             builder: (context) => TextButton(
               onPressed: () async => answers.add(
-                await showSkipConfirmDialog(
-                  context,
-                  question: question,
-                  changes: changes,
-                  isLive: () => changes.value,
-                ),
+                await showSkipConfirmDialog(context, question: question, changes: changes, isLive: () => changes.value),
               ),
               child: const Text('open'),
             ),
@@ -61,17 +54,11 @@ void main() {
   }
 
   String button(WidgetTester tester) {
-    final b = tester.widget<ElevatedButton>(
-      find.byKey(const Key('skip-confirm')),
-    );
+    final b = tester.widget<ElevatedButton>(find.byKey(const Key('skip-confirm')));
     return (b.child! as Text).data!;
   }
 
-  for (final size in const [
-    Size(1920, 1080),
-    Size(1440, 900),
-    Size(1440, 420),
-  ]) {
+  for (final size in const [Size(1920, 1080), Size(1440, 900), Size(1440, 420)]) {
     testWidgets('the guess is picked, the player picks 8 hours '
         '(${size.width.toInt()}×${size.height.toInt()})', (tester) async {
       final answers = <SkipVerdict?>[];
@@ -106,9 +93,7 @@ void main() {
     expect(answers, [SkipVerdict.none]);
   });
 
-  testWidgets('"Other…" reads like /skip and says how when it cannot', (
-    tester,
-  ) async {
+  testWidgets('"Other…" reads like /skip and says how when it cannot', (tester) async {
     final answers = <SkipVerdict?>[];
     await open(tester, disagrees(), answers, size: const Size(1440, 900));
     await tester.tap(find.text('Other…'));
@@ -129,25 +114,13 @@ void main() {
 
   testWidgets('a failed reading picks nothing for the player', (tester) async {
     final answers = <SkipVerdict?>[];
-    await open(
-      tester,
-      PendingSkip.build(
-        line: 'We sleep.',
-        reason: SkipAskReason.noReading,
-        clock: night,
-      ),
-      answers,
-    );
+    await open(tester, PendingSkip.build(line: 'We sleep.', reason: SkipAskReason.noReading, clock: night), answers);
     expect(button(tester), 'Pick one');
-    final confirm = tester.widget<ElevatedButton>(
-      find.byKey(const Key('skip-confirm')),
-    );
+    final confirm = tester.widget<ElevatedButton>(find.byKey(const Key('skip-confirm')));
     expect(confirm.onPressed, isNull);
   });
 
-  testWidgets('answered elsewhere, the dialog closes with no answer', (
-    tester,
-  ) async {
+  testWidgets('answered elsewhere, the dialog closes with no answer', (tester) async {
     final answers = <SkipVerdict?>[];
     final live = ValueNotifier(true);
     await open(tester, disagrees(), answers, live: live);

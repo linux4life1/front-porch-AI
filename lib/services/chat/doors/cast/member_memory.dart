@@ -22,32 +22,21 @@ import 'package:front_porch_ai/services/chat/doors/cast/away_pulse_runner.dart';
 import 'package:front_porch_ai/services/chat/group_memory.dart';
 import 'package:front_porch_ai/services/chat/presence_derive.dart';
 
-/// Who a group's memories belong to: each member's memory key, and who was
-/// present for a line when it was written. Memory is per member (ruling 8:
-/// a character recalls only what they were there for), so the writer files a
-/// window under each member who was present, and the reader reads the
-/// speaker's own key.
 class MemberMemory {
   MemberMemory(this._away, this._d);
 
   final AwayPulseRunner _away;
   final CastDeps _d;
 
-  List<CharacterCard> get _library =>
-      _d.characters()?.characters ?? const <CharacterCard>[];
+  List<CharacterCard> get _library => _d.characters()?.characters ?? const <CharacterCard>[];
 
-  /// [card]'s memory key (see [memoryKeyFor]).
   String keyFor(CharacterCard card) => memoryKeyFor(card, _library);
 
-  /// The open group's members by memory key; empty outside a group.
   Set<String> rosterKeys() => {
     if (_d.session.activeGroup != null)
       for (final c in _d.session.groupCharacters) keyFor(c),
   };
 
-  /// Keys of the members in the scene now: not Away and not At work (the
-  /// same read the turn picker skips on), plus [speaker], who is there by
-  /// speaking.
   Set<String> presentKeys({CharacterCard? speaker}) {
     final out = <String>{};
     for (final c in _d.session.groupCharacters) {
@@ -58,7 +47,6 @@ class MemberMemory {
     return out;
   }
 
-  /// Stamps [msg] with who is present now, in a group. A no-op in a 1:1.
   void stamp(ChatMessage msg, {CharacterCard? speaker}) {
     if (_d.session.activeGroup == null) return;
     final meta = msg.activeMetadata ?? <String, dynamic>{};

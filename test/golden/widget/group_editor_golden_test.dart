@@ -20,14 +20,6 @@
 @TestOn('linux')
 library;
 
-// The Edit group Details tab and the member editor (top, with the notice;
-// bottom, with Time & Day and Realism Verification greyed and the group
-// section — Chaos Mode joined the editable pile in PR 5b, docs/design/
-// chaos-per-character.md), under Porch and one non-Porch theme, light and
-// dark (docs/design/group-editor.md E). The images are generated on the
-// Linux CI image by the Update Goldens workflow (label `update-goldens`)
-// — the member_bottom goldens show the un-greyed Chaos row.
-
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -39,8 +31,7 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
-import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart'
-    show GroupMemberMode;
+import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart' show GroupMemberMode;
 import 'package:front_porch_ai/ui/pages/edit_group_page.dart';
 import 'package:front_porch_ai/ui/theme/app_palette.dart';
 import 'package:front_porch_ai/ui/theme/app_theme.dart';
@@ -68,10 +59,7 @@ const _key = Key('group-editor-golden');
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final themes = <(String, AppThemePalettes)>[
-    ('porch', AppThemePalettes.porch),
-    ('midnight', midnightTheme),
-  ];
+  final themes = <(String, AppThemePalettes)>[('porch', AppThemePalettes.porch), ('midnight', midnightTheme)];
 
   Future<void> shoot(
     WidgetTester tester,
@@ -97,9 +85,7 @@ void main() {
           ),
         );
         for (final n in ['Ana', 'Bea']) {
-          await db.insertGroupMember(
-            GroupMembersCompanion.insert(id: 'mem-$n', groupId: 'g', name: n),
-          );
+          await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-$n', groupId: 'g', name: n));
         }
         final chat = FakeChatService();
         final worlds = FakeWorldRepository();
@@ -108,17 +94,11 @@ void main() {
             providers: [
               Provider<AppDatabase>.value(value: db),
               ChangeNotifierProvider<StorageService>.value(value: storage),
-              ChangeNotifierProvider<GroupChatRepository>.value(
-                value: GroupChatRepository(storage, db),
-              ),
-              ChangeNotifierProvider<CharacterRepository>.value(
-                value: _Library(),
-              ),
+              ChangeNotifierProvider<GroupChatRepository>.value(value: GroupChatRepository(storage, db)),
+              ChangeNotifierProvider<CharacterRepository>.value(value: _Library()),
               ChangeNotifierProvider<ChatService>.value(value: chat),
               ChangeNotifierProvider<WorldRepository>.value(value: worlds),
-              ChangeNotifierProvider<FolderService>.value(
-                value: FakeFolderService(),
-              ),
+              ChangeNotifierProvider<FolderService>.value(value: FakeFolderService()),
             ],
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
@@ -129,8 +109,6 @@ void main() {
         );
         await tester.pumpAndSettle();
         if (scrollTo > 0) {
-          // The page's own vertical scroll, never the tab pager (a
-          // horizontal Scrollable), which would switch tabs.
           final position = tester
               .stateList<ScrollableState>(find.byType(Scrollable))
               .map((s) => s.position)
@@ -139,10 +117,7 @@ void main() {
           position.jumpTo(scrollTo.clamp(0, position.maxScrollExtent));
           await tester.pumpAndSettle();
         }
-        await expectLater(
-          find.byKey(_key),
-          matchesGoldenFile('_goldens/group_editor/$name.$themeName.$mode.png'),
-        );
+        await expectLater(find.byKey(_key), matchesGoldenFile('_goldens/group_editor/$name.$themeName.$mode.png'));
         await tester.pumpWidget(const SizedBox());
         chat.dispose();
         worlds.dispose();
@@ -161,39 +136,25 @@ void main() {
     saveValues: (_) async {},
   );
 
-  CharacterCard ana() =>
-      CharacterCard(
-          name: 'Ana',
-          description: 'Runs the hardware store on Main Street.',
-        )
-        ..dbId = 'mem-Ana'
-        ..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true);
+  CharacterCard ana() => CharacterCard(name: 'Ana', description: 'Runs the hardware store on Main Street.')
+    ..dbId = 'mem-Ana'
+    ..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true);
 
   testWidgets('Edit group, Details tab', (tester) async {
     await shoot(
       tester,
       'edit_group_details',
       (db, root) => EditGroupPage(
-        group: GroupChat(
-          id: 'g',
-          name: 'The Porch Trio',
-          personality: 'Close, teasing and loyal.',
-        ),
+        group: GroupChat(id: 'g', name: 'The Porch Trio', personality: 'Close, teasing and loyal.'),
       ),
     );
   });
 
   testWidgets('member editor, top (the notice)', (tester) async {
-    await shoot(
-      tester,
-      'member_top',
-      (db, root) => EditCharacterPage(character: ana(), member: mode()),
-    );
+    await shoot(tester, 'member_top', (db, root) => EditCharacterPage(character: ana(), member: mode()));
   });
 
-  testWidgets('member editor, bottom (greyed controls, the group section)', (
-    tester,
-  ) async {
+  testWidgets('member editor, bottom (greyed controls, the group section)', (tester) async {
     await shoot(
       tester,
       'member_bottom',

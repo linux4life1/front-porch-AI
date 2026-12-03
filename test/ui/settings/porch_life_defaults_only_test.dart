@@ -30,66 +30,51 @@ class _PorchLifeStorage extends FakeStorageService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets(
-    'Porch Life Needs flips the default without a live ChatService write',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(900, 2800));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets('Porch Life Needs flips the default without a live ChatService write', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 2800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final storage = _PorchLifeStorage();
-      final chat = FakeChatService(needsSimEnabled: true);
-      addTearDown(() {
-        storage.dispose();
-        chat.dispose();
-      });
+    final storage = _PorchLifeStorage();
+    final chat = FakeChatService(needsSimEnabled: true);
+    addTearDown(() {
+      storage.dispose();
+      chat.dispose();
+    });
 
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            ChangeNotifierProvider<StorageService>.value(value: storage),
-            ChangeNotifierProvider<ChatService>.value(value: chat),
-          ],
-          child: const MaterialApp(home: Scaffold(body: PorchLifeTab())),
-        ),
-      );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<StorageService>.value(value: storage),
+          ChangeNotifierProvider<ChatService>.value(value: chat),
+        ],
+        child: const MaterialApp(home: Scaffold(body: PorchLifeTab())),
+      ),
+    );
+    await tester.pump();
+
+    Finder rowFor(String label) => find.ancestor(of: find.text(label), matching: find.byType(Row)).first;
+    final scrollable = find.byType(Scrollable).first;
+
+    Future<void> tapRow(String label) async {
+      final labelFinder = find.text(label);
+      await tester.scrollUntilVisible(labelFinder, 300, scrollable: scrollable);
+      final sw = find.descendant(of: rowFor(label), matching: find.byType(Switch));
+      await tester.ensureVisible(sw);
       await tester.pump();
+      await tester.tap(sw);
+      await tester.pump();
+    }
 
-      Finder rowFor(String label) =>
-          find.ancestor(of: find.text(label), matching: find.byType(Row)).first;
-      final scrollable = find.byType(Scrollable).first;
+    expect(storage.realismSettings.realismDefault, isFalse);
+    expect(storage.realismSettings.needsSimDefault, isTrue);
+    expect(chat.needsSimEnabled, isTrue);
 
-      Future<void> tapRow(String label) async {
-        final labelFinder = find.text(label);
-        await tester.scrollUntilVisible(
-          labelFinder,
-          300,
-          scrollable: scrollable,
-        );
-        final sw = find.descendant(
-          of: rowFor(label),
-          matching: find.byType(Switch),
-        );
-        await tester.ensureVisible(sw);
-        await tester.pump();
-        await tester.tap(sw);
-        await tester.pump();
-      }
+    await tapRow('Start every new chat with Realism');
+    expect(storage.realismSettings.realismDefault, isTrue);
+    expect(chat.realismEnabled, isTrue, reason: 'fake is unchanged');
 
-      expect(storage.realismSettings.realismDefault, isFalse);
-      expect(storage.realismSettings.needsSimDefault, isTrue);
-      expect(chat.needsSimEnabled, isTrue);
-
-      await tapRow('Start every new chat with Realism');
-      expect(storage.realismSettings.realismDefault, isTrue);
-      expect(chat.realismEnabled, isTrue, reason: 'fake is unchanged');
-
-      await tapRow('Needs');
-      expect(storage.realismSettings.needsSimDefault, isFalse);
-      expect(
-        chat.needsSimEnabled,
-        isTrue,
-        reason: 'the open chat must keep its own switch and meters',
-      );
-    },
-  );
+    await tapRow('Needs');
+    expect(storage.realismSettings.needsSimDefault, isFalse);
+    expect(chat.needsSimEnabled, isTrue, reason: 'the open chat must keep its own switch and meters');
+  });
 }

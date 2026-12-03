@@ -25,9 +25,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
 void main() {
-  /// A card whose author set a story anchor and starred a gallery look, plus
-  /// one unrelated field so a failure can be read as "only these were lost"
-  /// rather than "nothing was carried at all".
   FrontPorchExtensions seeded() => FrontPorchExtensions(
     ambitions: ['finish the porch swing'],
     storyStartDate: '1987-06-02',
@@ -37,25 +34,17 @@ void main() {
 
   group('a web save must not erase the story anchor or the starred look', () {
     test('a payload that never mentions them keeps the base values', () {
-      // The exact shape of the bug: the React editor has no control for any of
-      // these, so a save with the keys entirely absent is EVERY web edit today,
-      // not an edge case.
-      final back = frontPorchFromFields(const {
-        'realismEnabled': true,
-        'trustLevel': 5,
-      }, base: seeded());
+      final back = frontPorchFromFields(const {'realismEnabled': true, 'trustLevel': 5}, base: seeded());
 
       expect(back.storyStartDate, '1987-06-02');
       expect(back.storyStartTime, '06:00');
       expect(back.favoriteAvatarId, 'avatar-row-42');
-      // The edit itself must still land, and unrelated state must survive.
       expect(back.realismEnabled, isTrue);
       expect(back.trustLevel, 5);
       expect(back.ambitions, ['finish the porch swing']);
     });
 
-    test('an author who never set them still gets nulls, not invented values',
-        () {
+    test('an author who never set them still gets nulls, not invented values', () {
       final back = frontPorchFromFields(const {'trustLevel': 1});
 
       expect(back.storyStartDate, isNull);
@@ -64,8 +53,6 @@ void main() {
     });
 
     test('they survive a full round-trip of repeated web edits', () {
-      // A phone user editing the same card three times in a row is where the
-      // silent loss actually happened.
       var ext = seeded();
       for (var i = 0; i < 3; i++) {
         ext = frontPorchFromFields({'trustLevel': i}, base: ext);

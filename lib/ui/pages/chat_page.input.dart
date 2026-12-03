@@ -33,11 +33,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/capability/capability.dart';
 
-/// The photo riding on the next user message (bytes already downscaled + PNG
-/// re-encoded by pickChatImageAttachment). [visionOk] is null while the
-/// capability resolver is still checking the active model; [blindReason]
-/// carries the backend-specific "why" for the chip's last-resort explanation
-/// when the check fails. [update] is the owning page's setState.
 class PendingImageSlot {
   PendingImageSlot({required this.update});
 
@@ -47,26 +42,18 @@ class PendingImageSlot {
   bool? visionOk;
   String? blindReason;
 
-  /// Drop the attachment (the chip's ✕, or after a send consumed it).
   void clear() => update(() {
     bytes = null;
     visionOk = null;
     blindReason = null;
   });
 
-  /// Pick a photo for the next message and resolve (non-blocking) whether the
-  /// active model can actually see it — a blind verdict makes the preview
-  /// chip explain why and offer the last-resort Photo Understanding
-  /// workaround, but never prevents sending (capability detection can't
-  /// interrogate externally-started servers).
   Future<void> pick(BuildContext context) async {
     final picked = await pickChatImageAttachment(context);
     if (picked == null || !context.mounted) return;
     await accept(context, picked);
   }
 
-  /// Picker and desktop-drop both land here so vision-check + chip stay one
-  /// path. [context] is the chat page's own.
   Future<void> accept(BuildContext context, Uint8List picked) async {
     final llmProvider = Provider.of<LLMProvider>(context, listen: false);
     final storage = Provider.of<StorageService>(context, listen: false);
@@ -98,14 +85,6 @@ class PendingImageSlot {
   }
 }
 
-/// Shared send path for the Enter key and the send button. Hands text +
-/// photo BYTES to ChatService, which saves the photo only after its own
-/// guards pass — so we never save a file for a turn ChatService will drop.
-/// While [ChatService.sendBusyReason] says the service would drop the send
-/// (a reply or the narrator running, a load, a guest joining…) the pending
-/// photo and typed text stay for retry rather than being consumed into the
-/// void. In observer mode the photo is NOT consumed — director notes are
-/// pure instructions and would drop it.
 void sendComposerMessage(
   ChatService chatService, {
   required TextEditingController controller,
@@ -113,14 +92,9 @@ void sendComposerMessage(
 }) {
   final pending = chatService.observerMode ? null : pendingImage.bytes;
   final text = controller.text;
-  // The service's own guard set, so this cannot drift narrower than it.
-  // Note sendMessage deliberately guards on isGenerating (streaming) and NOT
-  // on isSettlingTurn — see the comment there.
-  if ((text.trim().isEmpty && pending == null) ||
-      chatService.sendBusyReason != null) {
+  if ((text.trim().isEmpty && pending == null) || chatService.sendBusyReason != null) {
     return;
   }
-  // Refused while the speed test runs: said under the chat, text kept.
   final testing = chatService.sendRefusal(text, withImage: pending != null);
   if (testing != null) {
     chatService.announceLookupForce(testing);
@@ -138,8 +112,6 @@ void sendComposerMessage(
   controller.clear();
 }
 
-/// Everything under the transcript: status banners, the slash and @-mention
-/// helpers for [controller], then [inputBar].
 class ChatInputArea extends StatelessWidget {
   const ChatInputArea({
     super.key,
@@ -159,9 +131,6 @@ class ChatInputArea extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // ── Trust repair warning banner ──────────────────────────────────
-        // Shown when a severe trust drop has armed the one-shot repair window.
-        // Disappears automatically after the user sends their next message.
         if (chatService.pendingTrustRepair)
           Container(
             width: double.infinity,
@@ -169,34 +138,20 @@ class ChatInputArea extends StatelessWidget {
             color: StatusColors.warningPanelOf(context),
             child: Row(
               children: [
-                Icon(
-                  Icons.warning_amber_rounded,
-                  size: 14,
-                  color: StatusColors.warningOf(context),
-                ),
+                Icon(Icons.warning_amber_rounded, size: 14, color: StatusColors.warningOf(context)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Trust is on the line — your next message is your only chance to explain yourself.',
-                    style: TextStyle(
-                      color: StatusColors.warningOf(context),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(color: StatusColors.warningOf(context), fontSize: 12, fontWeight: FontWeight.w500),
                   ),
                 ),
               ],
             ),
           ),
 
-        // A reply the user stopped from the Realism overlay: stays put.
         StoppedReplyNotice(chatService: chatService),
 
-        // ── Scene Guest activity banner ──────────────────────────────────
-        // One inline status line for the /create · /join · detection flow that
-        // updates in place (Creating → Entering → ✓ joined) and auto-clears.
-        // Replaces the old per-step 'System' chat messages so the scene stays
-        // clean and nothing is persisted into history.
         if (chatService.guestActivityStatus != null)
           Container(
             width: double.infinity,
@@ -210,14 +165,9 @@ class ChatInputArea extends StatelessWidget {
                   width: 14,
                   height: 14,
                   child: chatService.isGuestBusy
-                      ? CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.relationshipAccentOf(context),
-                        )
+                      ? CircularProgressIndicator(strokeWidth: 2, color: AppColors.relationshipAccentOf(context))
                       : Icon(
-                          chatService.guestActivityIsError
-                              ? Icons.warning_amber_rounded
-                              : Icons.info_outline,
+                          chatService.guestActivityIsError ? Icons.warning_amber_rounded : Icons.info_outline,
                           size: 14,
                           color: chatService.guestActivityIsError
                               ? StatusColors.warningOf(context)
@@ -241,10 +191,6 @@ class ChatInputArea extends StatelessWidget {
             ),
           ),
 
-        // ── Send held behind post-gen evals ──────────────────────────────
-        // Composer already cleared; the bubble is added after settle. This
-        // strip sits on the input (bottom of the chat) so the wait does not
-        // look like a lost message.
         if (chatService.isSendWaitingOnSettle)
           Container(
             width: double.infinity,
@@ -255,10 +201,7 @@ class ChatInputArea extends StatelessWidget {
                 SizedBox(
                   width: 14,
                   height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.porchAmberOf(context),
-                  ),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchAmberOf(context)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -275,34 +218,18 @@ class ChatInputArea extends StatelessWidget {
             ),
           ),
 
-        // ── Slash-command helper ─────────────────────────────────────────
-        // When the input is a command-in-progress ("/", "/cr", …) show the
-        // matching commands above the bar; tap one to fill it in. Rendered in
-        // the input column (no overlay), and scoped to the controller via a
-        // ValueListenableBuilder so only this panel rebuilds per keystroke.
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: controller,
           builder: (context, value, _) {
             final m = RegExp(r'^/(\w*)$').firstMatch(value.text);
             if (m == null) return const SizedBox.shrink();
             final prefix = m.group(1)!.toLowerCase();
-            final matches = ChatCommandHandler.commands
-                .where((c) => c.command.startsWith(prefix))
-                .toList();
+            final matches = ChatCommandHandler.commands.where((c) => c.command.startsWith(prefix)).toList();
             if (matches.isEmpty) return const SizedBox.shrink();
-            return _SlashCommandHelper(
-              matches: matches,
-              controller: controller,
-              focusNode: focusNode,
-            );
+            return _SlashCommandHelper(matches: matches, controller: controller, focusNode: focusNode);
           },
         ),
 
-        // ── @-mention helper ─────────────────────────────────────────────
-        // The cast-name twin of the slash helper: while the cursor token is
-        // "@…", lists who can be addressed (host + guests, or group
-        // members); tapping fills in "@Name " and that character answers
-        // the turn (the sendMessage direct-address router).
         MentionAutocomplete(controller: controller, focusNode: focusNode),
 
         inputBar,
@@ -311,13 +238,8 @@ class ChatInputArea extends StatelessWidget {
   }
 }
 
-/// Matching slash commands above the bar; tapping one fills it in.
 class _SlashCommandHelper extends StatelessWidget {
-  const _SlashCommandHelper({
-    required this.matches,
-    required this.controller,
-    required this.focusNode,
-  });
+  const _SlashCommandHelper({required this.matches, required this.controller, required this.focusNode});
 
   final List<SlashCommandInfo> matches;
   final TextEditingController controller;
@@ -338,11 +260,8 @@ class _SlashCommandHelper extends StatelessWidget {
         shrinkWrap: true,
         padding: const EdgeInsets.symmetric(vertical: 4),
         itemCount: matches.length,
-        separatorBuilder: (_, _) => Divider(
-          height: 1,
-          thickness: 1,
-          color: AppColors.borderOf(context).withValues(alpha: 0.4),
-        ),
+        separatorBuilder: (_, _) =>
+            Divider(height: 1, thickness: 1, color: AppColors.borderOf(context).withValues(alpha: 0.4)),
         itemBuilder: (context, i) {
           final c = matches[i];
           return InkWell(
@@ -378,10 +297,7 @@ class _SlashCommandHelper extends StatelessWidget {
                       c.description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                     ),
                   ),
                 ],
@@ -394,21 +310,13 @@ class _SlashCommandHelper extends StatelessWidget {
   }
 }
 
-/// Explains a missing or refused microphone (mic and call buttons).
 void showNoMicDialog(BuildContext context) {
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: AppColors.cardOf(context),
-      icon: Icon(
-        Icons.mic_off,
-        color: StatusColors.dangerOf(context),
-        size: 40,
-      ),
-      title: Text(
-        'No Microphone Detected',
-        style: TextStyle(color: AppColors.textPrimary(context)),
-      ),
+      icon: Icon(Icons.mic_off, color: StatusColors.dangerOf(context), size: 40),
+      title: Text('No Microphone Detected', style: TextStyle(color: AppColors.textPrimary(context))),
       content: Text(
         'No microphone was found or microphone permission was denied.\n\n'
         '• Check that a microphone is connected\n'
@@ -416,12 +324,7 @@ void showNoMicDialog(BuildContext context) {
         '• Select a specific microphone in Settings → Voice Input',
         style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('OK'),
-        ),
-      ],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
     ),
   );
 }

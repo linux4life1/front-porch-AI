@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// State-machine tests for the voice-call rewrite. Each test pins one of
-// the failure modes the original implementation actually shipped: the
-// early-resume race, the mic-hears-the-speaker feedback loop, and stale
-// timers acting after the call moved on.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/stt/call_session.dart';
 
@@ -48,10 +44,8 @@ class _Harness {
     session.onTranscription = delivered.add;
   }
 
-  /// Calibration samples + first listen.
   Future<void> startAndSettle() async {
     final f = session.start();
-    // Feed calibration amplitude while the window is open.
     for (var i = 0; i < 5; i++) {
       await Future.delayed(const Duration(milliseconds: 2));
       session.onAmplitude(0.10);
@@ -59,7 +53,6 @@ class _Harness {
     await f;
   }
 
-  /// Simulates speech followed by silence long enough to auto-send.
   Future<void> speakThenSilence() async {
     session.onAmplitude(0.9); // above threshold → speech
     session.onAmplitude(0.01); // below → arms the silence countdown
@@ -73,7 +66,6 @@ void main() {
     await h.startAndSettle();
     expect(h.session.isInCall, isTrue);
     expect(h.session.status, CallStatus.listening);
-    // One calibration recording (cancelled) + one live listening recording.
     expect(h.recordingsStarted, 2);
     expect(h.recordingsCancelled, 1);
     expect(h.session.noiseFloor, closeTo(0.10, 0.011));
@@ -87,7 +79,6 @@ void main() {
     expect(h.transcriptions, 1);
     expect(h.delivered, ['hello there']);
     expect(h.session.status, CallStatus.thinking);
-    // No listening restart until resumeAfterTts — the overlay owns that.
     expect(h.recordingsStarted, 2);
     await h.session.end();
   });
@@ -102,34 +93,29 @@ void main() {
     await h.session.end();
   });
 
-  test(
-    'resumeAfterTts is the single resume point and respects end()',
-    () async {
-      final h = _Harness();
-      await h.startAndSettle();
-      await h.speakThenSilence();
-      expect(h.session.status, CallStatus.thinking);
-      h.session.notifySpeaking();
-      expect(h.session.status, CallStatus.speaking);
+  test('resumeAfterTts is the single resume point and respects end()', () async {
+    final h = _Harness();
+    await h.startAndSettle();
+    await h.speakThenSilence();
+    expect(h.session.status, CallStatus.thinking);
+    h.session.notifySpeaking();
+    expect(h.session.status, CallStatus.speaking);
 
-      await h.session.resumeAfterTts();
-      expect(h.session.status, CallStatus.listening);
-      expect(h.recordingsStarted, 3);
+    await h.session.resumeAfterTts();
+    expect(h.session.status, CallStatus.listening);
+    expect(h.recordingsStarted, 3);
 
-      // After the call ends, a late resume must be a no-op.
-      await h.session.end();
-      await h.session.resumeAfterTts();
-      expect(h.session.status, CallStatus.idle);
-      expect(h.recordingsStarted, 3);
-    },
-  );
+    await h.session.end();
+    await h.session.resumeAfterTts();
+    expect(h.session.status, CallStatus.idle);
+    expect(h.recordingsStarted, 3);
+  });
 
   test('amplitude is ignored while TTS is busy (no feedback loop)', () async {
     final h = _Harness();
     await h.startAndSettle();
     h.ttsBusy = true;
     await h.speakThenSilence();
-    // The character's own voice must never trigger an auto-send.
     expect(h.transcriptions, 0);
     expect(h.delivered, isEmpty);
     h.ttsBusy = false;
@@ -156,7 +142,6 @@ void main() {
     h.session.toggleMute();
     expect(h.session.isMuted, isTrue);
     expect(h.session.status, CallStatus.idle);
-    // Muted: resume attempts and amplitude do nothing.
     await h.session.resumeAfterTts();
     expect(h.session.status, CallStatus.idle);
     h.session.toggleMute();
@@ -171,7 +156,6 @@ void main() {
     await h.session.sendNow();
     expect(h.delivered, ['hello there']);
     expect(h.session.status, CallStatus.thinking);
-    // Not listening anymore — a second sendNow is a no-op.
     await h.session.sendNow();
     expect(h.delivered, ['hello there']);
     await h.session.end();

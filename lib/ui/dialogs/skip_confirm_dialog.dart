@@ -10,22 +10,17 @@
 
 import 'package:flutter/material.dart';
 
-import 'package:front_porch_ai/services/chat/body_clock.dart'
-    show kLongSkipMinutes;
+import 'package:front_porch_ai/services/chat/body_clock.dart' show kLongSkipMinutes;
 import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/services/chat/time_skip/time_skip.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
-/// What the primary button says for [verdict] at [clock].
 String skipConfirmAction(SkipVerdict verdict, DateTime clock) {
   final at = verdict.landing(clock);
-  return at == null
-      ? 'Send without a skip'
-      : 'Skip to ${StoryClock.formatClock(at)}';
+  return at == null ? 'Send without a skip' : 'Skip to ${StoryClock.formatClock(at)}';
 }
 
-/// The line under the chips for [verdict] at [clock], or null.
 String? skipConfirmNote(SkipVerdict verdict, DateTime clock) {
   final at = verdict.landing(clock);
   if (at == null) return null;
@@ -35,8 +30,6 @@ String? skipConfirmNote(SkipVerdict verdict, DateTime clock) {
   return verdict.slept ? 'Everyone wakes rested.' : null;
 }
 
-/// Opens the question for [question] while [isLive] holds; [changes]
-/// fires when it may not.
 Future<SkipVerdict?> showSkipConfirmDialog(
   BuildContext context, {
   required PendingSkip question,
@@ -44,17 +37,11 @@ Future<SkipVerdict?> showSkipConfirmDialog(
   required bool Function() isLive,
 }) => showWarmDialogOf<SkipVerdict>(
   context,
-  builder: (_) =>
-      SkipConfirmDialog(question: question, changes: changes, isLive: isLive),
+  builder: (_) => SkipConfirmDialog(question: question, changes: changes, isLive: isLive),
 );
 
 class SkipConfirmDialog extends StatefulWidget {
-  const SkipConfirmDialog({
-    super.key,
-    required this.question,
-    required this.changes,
-    required this.isLive,
-  });
+  const SkipConfirmDialog({super.key, required this.question, required this.changes, required this.isLive});
 
   final PendingSkip question;
   final Listenable changes;
@@ -64,7 +51,6 @@ class SkipConfirmDialog extends StatefulWidget {
   State<SkipConfirmDialog> createState() => _SkipConfirmDialogState();
 }
 
-/// A chip: an offered skip by index, no skip, or other.
 const int _none = -1;
 const int _other = -2;
 
@@ -78,7 +64,6 @@ class _SkipConfirmDialogState extends State<SkipConfirmDialog> {
   @override
   void initState() {
     super.initState();
-    // Pick B: with no reading there is no guess to preselect.
     if (_q.reason != SkipAskReason.noReading && _q.choices.isNotEmpty) {
       _picked = 0;
     }
@@ -116,10 +101,7 @@ class _SkipConfirmDialogState extends State<SkipConfirmDialog> {
   Widget build(BuildContext context) {
     final verdict = _verdict;
     final note = verdict == null ? null : skipConfirmNote(verdict, _q.clock);
-    final otherBad =
-        _picked == _other &&
-        _otherText.text.trim().isNotEmpty &&
-        verdict == null;
+    final otherBad = _picked == _other && _otherText.text.trim().isNotEmpty && verdict == null;
     return WarmDialog(
       title: 'Did time pass?',
       icon: Icons.schedule,
@@ -145,8 +127,7 @@ class _SkipConfirmDialogState extends State<SkipConfirmDialog> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (var i = 0; i < _q.choices.length; i++)
-                  _chip(context, i, _q.choices[i].label),
+                for (var i = 0; i < _q.choices.length; i++) _chip(context, i, _q.choices[i].label),
                 _chip(context, _none, 'No skip'),
                 _chip(context, _other, 'Other…'),
               ],
@@ -169,13 +150,7 @@ class _SkipConfirmDialogState extends State<SkipConfirmDialog> {
             ],
             if (note != null) ...[
               const SizedBox(height: 10),
-              Text(
-                note,
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 12,
-                ),
-              ),
+              Text(note, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
             ],
           ],
         ),
@@ -188,9 +163,7 @@ class _SkipConfirmDialogState extends State<SkipConfirmDialog> {
             foregroundColor: AppColors.onAccentOf(context),
           ),
           onPressed: verdict == null ? null : _answer,
-          child: Text(
-            verdict == null ? 'Pick one' : skipConfirmAction(verdict, _q.clock),
-          ),
+          child: Text(verdict == null ? 'Pick one' : skipConfirmAction(verdict, _q.clock)),
         ),
       ],
     );
@@ -202,12 +175,7 @@ class _SkipConfirmDialogState extends State<SkipConfirmDialog> {
       key: Key('skip-choice-$value'),
       label: Text(
         label,
-        style: TextStyle(
-          fontSize: 12,
-          color: on
-              ? AppColors.onAccentOf(context)
-              : AppColors.textSecondary(context),
-        ),
+        style: TextStyle(fontSize: 12, color: on ? AppColors.onAccentOf(context) : AppColors.textSecondary(context)),
       ),
       selected: on,
       showCheckmark: false,

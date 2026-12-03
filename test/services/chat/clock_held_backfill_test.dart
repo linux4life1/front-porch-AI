@@ -17,23 +17,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart'
-    show
-        SessionHistoryWindow,
-        backfillSlotClocks,
-        kSessionOpenWindow,
-        slotClockAfter;
+    show SessionHistoryWindow, backfillSlotClocks, kSessionOpenWindow, slotClockAfter;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_held_bf_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_held_bf_').path;
+    }
+    return null;
+  });
 }
 
 const _start = '2026-06-28';
@@ -65,10 +62,7 @@ List<ChatMessage> _v14Window() {
     for (var i = 0; i < 28; i++)
       i.isEven
           ? ChatMessage(text: 'pad $i', sender: 'You', isUser: true)
-          : _bot('pad $i', {
-              'story_clock_before': _tail,
-              'story_clock_after': _tail,
-            }),
+          : _bot('pad $i', {'story_clock_before': _tail, 'story_clock_after': _tail}),
   ];
 }
 
@@ -87,90 +81,68 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   _setupPathProviderMock();
 
-  test(
-    'held backfill does not apply; complete writes pos 2 = 09:30 once',
-    () async {
-      final history = SessionHistoryWindow();
-      final held = Completer<void>();
-      history.hasMore = true;
-      history.backfill = held.future;
-      expect(history.isBackfilling, isTrue);
+  test('held backfill does not apply; complete writes pos 2 = 09:30 once', () async {
+    final history = SessionHistoryWindow();
+    final held = Completer<void>();
+    history.hasMore = true;
+    history.backfill = held.future;
+    expect(history.isBackfilling, isTrue);
 
-      final messages = _v14Window();
-      var saves = 0;
-      bool gated() => history.hasMore || history.isBackfilling;
-      if (!gated()) {
-        if (backfillSlotClocks(
-          messages,
-          liveClock: _tailClock,
-          startDate: DateTime.utc(2026, 6, 28),
-        )) {
-          saves++;
-        }
-      }
-      expect(saves, 0, reason: 'held backfill must not apply');
-      expect(slotClockAfter(messages[2].activeMetadata), isNull);
-
-      held.complete();
-      await held.future;
-      history.backfill = null;
-      history.hasMore = false;
-      if (backfillSlotClocks(
-        messages,
-        liveClock: _tailClock,
-        startDate: DateTime.utc(2026, 6, 28),
-      )) {
+    final messages = _v14Window();
+    var saves = 0;
+    bool gated() => history.hasMore || history.isBackfilling;
+    if (!gated()) {
+      if (backfillSlotClocks(messages, liveClock: _tailClock, startDate: DateTime.utc(2026, 6, 28))) {
         saves++;
       }
-      expect(saves, 1, reason: 'session is saved exactly once after complete');
-      expect(
-        slotClockAfter(messages[2].activeMetadata),
-        _at0930,
-        reason: 'v1.4 pos 2 snap later than own before is 09:30',
-      );
-    },
-  );
+    }
+    expect(saves, 0, reason: 'held backfill must not apply');
+    expect(slotClockAfter(messages[2].activeMetadata), isNull);
 
-  test(
-    'completing the old backfill after a switch does not write the new list',
-    () async {
-      final oldHistory = SessionHistoryWindow();
-      final held = Completer<void>();
-      final epochAtHold = oldHistory.epoch;
-      oldHistory.hasMore = true;
-      oldHistory.backfill = held.future;
-      final oldMessages = _v14Window();
-      var oldLive = _tailClock;
-      final newMessages = [_bot('Other.', {})];
-      final newLive = DateTime.utc(2026, 7, 2, 12, 0);
+    held.complete();
+    await held.future;
+    history.backfill = null;
+    history.hasMore = false;
+    if (backfillSlotClocks(messages, liveClock: _tailClock, startDate: DateTime.utc(2026, 6, 28))) {
+      saves++;
+    }
+    expect(saves, 1, reason: 'session is saved exactly once after complete');
+    expect(
+      slotClockAfter(messages[2].activeMetadata),
+      _at0930,
+      reason: 'v1.4 pos 2 snap later than own before is 09:30',
+    );
+  });
 
-      oldHistory.reset();
-      expect(oldHistory.epoch, isNot(epochAtHold));
+  test('completing the old backfill after a switch does not write the new list', () async {
+    final oldHistory = SessionHistoryWindow();
+    final held = Completer<void>();
+    final epochAtHold = oldHistory.epoch;
+    oldHistory.hasMore = true;
+    oldHistory.backfill = held.future;
+    final oldMessages = _v14Window();
+    var oldLive = _tailClock;
+    final newMessages = [_bot('Other.', {})];
+    final newLive = DateTime.utc(2026, 7, 2, 12, 0);
 
-      held.complete();
-      await held.future;
-      if (oldHistory.epoch == epochAtHold) {
-        backfillSlotClocks(
-          newMessages,
-          liveClock: oldLive,
-          startDate: DateTime.utc(2026, 6, 28),
-        );
-        oldLive = DateTime.utc(2026, 7, 3, 1, 0);
-      }
-      expect(
-        slotClockAfter(newMessages[0].activeMetadata),
-        isNull,
-        reason: 'stale backfill must not stamp the new session',
-      );
-      expect(
-        oldLive,
-        _tailClock,
-        reason: 'old live stays where the switch left it',
-      );
-      expect(oldMessages[2].activeMetadata?['story_clock_after'], isNull);
-      expect(newLive, DateTime.utc(2026, 7, 2, 12, 0));
-    },
-  );
+    oldHistory.reset();
+    expect(oldHistory.epoch, isNot(epochAtHold));
+
+    held.complete();
+    await held.future;
+    if (oldHistory.epoch == epochAtHold) {
+      backfillSlotClocks(newMessages, liveClock: oldLive, startDate: DateTime.utc(2026, 6, 28));
+      oldLive = DateTime.utc(2026, 7, 3, 1, 0);
+    }
+    expect(
+      slotClockAfter(newMessages[0].activeMetadata),
+      isNull,
+      reason: 'stale backfill must not stamp the new session',
+    );
+    expect(oldLive, _tailClock, reason: 'old live stays where the switch left it');
+    expect(oldMessages[2].activeMetadata?['story_clock_after'], isNull);
+    expect(newLive, DateTime.utc(2026, 7, 2, 12, 0));
+  });
 
   group('ChatService loadSession', () {
     AppDatabase? db;
@@ -197,25 +169,16 @@ void main() {
       db = AppDatabase.forTesting();
       final storage = StorageService();
       final repo = CharacterRepository(db!, storage);
-      chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(db!),
-              storage,
-              WorldRepository(storage, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo)
-            ..testLlmServiceOverride = _SilentLlm();
+      chat = ChatService(KoboldService(storage), UserPersonaService(db!), storage, WorldRepository(storage, db!))
+        ..setDatabase(db!)
+        ..setCharacterRepository(repo)
+        ..testLlmServiceOverride = _SilentLlm();
       await storage.initialized;
       final nia = CharacterCard(
         name: 'Nia',
         firstMessage: 'Hi.',
         imagePath: '/tmp/nia-held-bf.png',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          passageOfTimeEnabled: true,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, passageOfTimeEnabled: true),
       );
       await repo.addCharacter(nia);
       await chat!.setActiveCharacter(nia);
@@ -224,12 +187,7 @@ void main() {
       final sid = chat!.currentSessionId!;
       await db!.deleteMessagesForSession(sid);
       final rows = <Map<String, Object?>>[
-        {
-          'sender': 'Nia',
-          'user': false,
-          'text': 'Hi.',
-          'meta': <String, dynamic>{},
-        },
+        {'sender': 'Nia', 'user': false, 'text': 'Hi.', 'meta': <String, dynamic>{}},
         {'sender': 'You', 'user': true, 'text': 'ok'},
         {
           'sender': 'Nia',
@@ -237,10 +195,7 @@ void main() {
           'text': 'Later.',
           'meta': {
             'story_clock_before': _nine,
-            'realism_state': {
-              'storyClock': _nineThirty,
-              'storyStartDate': _start,
-            },
+            'realism_state': {'storyClock': _nineThirty, 'storyStartDate': _start},
           },
         },
         for (var i = 0; i < 28; i++)
@@ -248,8 +203,7 @@ void main() {
             'sender': i.isEven ? 'You' : 'Nia',
             'user': i.isEven,
             'text': 'pad $i',
-            if (!i.isEven)
-              'meta': {'story_clock_before': _tail, 'story_clock_after': _tail},
+            if (!i.isEven) 'meta': {'story_clock_before': _tail, 'story_clock_after': _tail},
           },
       ];
       for (var i = 0; i < rows.length; i++) {
@@ -286,12 +240,7 @@ void main() {
       await chat!.loadSession(sid);
       expect(chat!.isLoadingSession, isFalse);
       expect(chat!.timeService.clock, _tailClock);
-      expect(
-        slotClockAfter(
-          chat!.messages.lastWhere((m) => !m.isUser).activeMetadata,
-        ),
-        _tailClock,
-      );
+      expect(slotClockAfter(chat!.messages.lastWhere((m) => !m.isUser).activeMetadata), _tailClock);
       expect(chat!.messages.length, greaterThan(kSessionOpenWindow));
       expect(slotClockAfter(chat!.messages[2].activeMetadata), _at0930);
     });

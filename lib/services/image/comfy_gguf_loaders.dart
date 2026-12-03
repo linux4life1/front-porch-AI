@@ -10,15 +10,9 @@ class FileRetarget {
   final String? missingClass;
   final bool unreachable;
 
-  /// The graph is a checkpoint starter. GGUF needs the family's unet starter.
   final bool useUnetStarter;
 
-  const FileRetarget({
-    required this.graph,
-    this.missingClass,
-    this.unreachable = false,
-    this.useUnetStarter = false,
-  });
+  const FileRetarget({required this.graph, this.missingClass, this.unreachable = false, this.useUnetStarter = false});
 }
 
 bool _hasInput(Map<String, dynamic> info, String className, String input) {
@@ -38,7 +32,6 @@ bool _isGgufUnet(Map<String, dynamic>? info, String className) {
   return className.toLowerCase().contains('unet');
 }
 
-/// Installed GGUF unet loader, or null when this ComfyUI has none.
 String? ggufUnetClass(Map<String, dynamic>? objectInfo) {
   if (objectInfo == null) return null;
   const preferred = ['UnetLoaderGGUF', 'UnetLoaderGGUFAdvanced'];
@@ -63,8 +56,7 @@ const _clipSwap = {
   'QuadrupleCLIPLoader': 'QuadrupleCLIPLoaderGGUF',
 };
 
-bool _isTextClipClass(String type) =>
-    _clipSwap.containsKey(type) || _clipSwap.containsValue(type);
+bool _isTextClipClass(String type) => _clipSwap.containsKey(type) || _clipSwap.containsValue(type);
 
 String? _clipGgufClass(String current, Map<String, dynamic> info) {
   final next = _clipSwap[current];
@@ -113,8 +105,6 @@ Map<String, dynamic> _asInputMap(Object? value) {
   return value.map((key, item) => MapEntry(key.toString(), item));
 }
 
-/// Null when this class has no input schema. An empty schema is not a
-/// reason to drop the node's existing inputs.
 ({Map<String, dynamic> required, Map<String, dynamic> optional})? _loaderInputs(
   Map<String, dynamic> info,
   String className,
@@ -123,13 +113,9 @@ Map<String, dynamic> _asInputMap(Object? value) {
   if (node is! Map) return null;
   final input = node['input'];
   if (input is! Map) return null;
-  return (
-    required: _asInputMap(input['required']),
-    optional: _asInputMap(input['optional']),
-  );
+  return (required: _asInputMap(input['required']), optional: _asInputMap(input['optional']));
 }
 
-/// A combo's first option, or the metadata default. Null when neither exists.
 Object? _requiredDefault(Object? spec) {
   if (spec is! List || spec.isEmpty) return null;
   Map? meta;
@@ -144,13 +130,9 @@ Object? _requiredDefault(Object? spec) {
 
 bool _isModelToken(String value) {
   final trimmed = value.trim();
-  return trimmed.length >= 2 &&
-      trimmed.startsWith('%') &&
-      trimmed.endsWith('%');
+  return trimmed.length >= 2 && trimmed.startsWith('%') && trimmed.endsWith('%');
 }
 
-/// A concrete `unet_name` decides. An empty value or a `%MODEL_…%` token
-/// follows [primaryFile].
 bool _nodeWantsGguf(Map node, String primaryFile) {
   final inputs = node['inputs'];
   if (inputs is Map) {
@@ -165,21 +147,13 @@ bool _nodeWantsGguf(Map node, String primaryFile) {
   return isGgufFile(primaryFile);
 }
 
-String? _installPlainUnet(
-  Map node,
-  Map<String, dynamic> info,
-  String primaryFile,
-) {
+String? _installPlainUnet(Map node, Map<String, dynamic> info, String primaryFile) {
   final schema = _loaderInputs(info, 'UNETLoader');
   if (!_installLoader(node, 'UNETLoader', info, primaryFile)) {
     return 'UNETLoader';
   }
-  final bare =
-      schema == null || (schema.required.isEmpty && schema.optional.isEmpty);
-  final takesDtype =
-      bare ||
-      schema.required.containsKey('weight_dtype') ||
-      schema.optional.containsKey('weight_dtype');
+  final bare = schema == null || (schema.required.isEmpty && schema.optional.isEmpty);
+  final takesDtype = bare || schema.required.containsKey('weight_dtype') || schema.optional.containsKey('weight_dtype');
   if (takesDtype) {
     final slot = node['inputs'];
     if (slot is Map) slot.putIfAbsent('weight_dtype', () => 'default');
@@ -187,22 +161,15 @@ String? _installPlainUnet(
   return null;
 }
 
-/// Null when the node is already on a loader its file can use.
-String? _retargetDiffusion(
-  Map node,
-  Map<String, dynamic> info,
-  String primaryFile,
-) {
+String? _retargetDiffusion(Map node, Map<String, dynamic> info, String primaryFile) {
   final type = node['class_type']?.toString() ?? '';
   if (type == 'CheckpointLoaderSimple') return null;
   final inputs = node['inputs'];
-  final named =
-      inputs is Map && inputs.containsKey('unet_name') && type.contains('GGUF');
+  final named = inputs is Map && inputs.containsKey('unet_name') && type.contains('GGUF');
   final diffusion = type == 'UNETLoader' || _isGgufUnet(info, type) || named;
   if (!diffusion) return null;
   if (_nodeWantsGguf(node, primaryFile)) {
-    final missing =
-        !info.containsKey(type) && (_isGgufUnet(info, type) || named);
+    final missing = !info.containsKey(type) && (_isGgufUnet(info, type) || named);
     if (type != 'UNETLoader' && !missing) return null;
     final loader = ggufUnetClass(info);
     if (loader == null) return 'UnetLoaderGGUF';
@@ -214,23 +181,14 @@ String? _retargetDiffusion(
   return _installPlainUnet(node, info, primaryFile);
 }
 
-/// Points [node] at [loader] and fills required inputs it does not have.
-/// Leaves the node unchanged when a required input has no usable value.
-bool _installLoader(
-  Map node,
-  String loader,
-  Map<String, dynamic> info,
-  String primaryFile,
-) {
+bool _installLoader(Map node, String loader, Map<String, dynamic> info, String primaryFile) {
   final schema = _loaderInputs(info, loader);
   if (schema == null || (schema.required.isEmpty && schema.optional.isEmpty)) {
     node['class_type'] = loader;
     return true;
   }
   final raw = node['inputs'];
-  final slot = raw is Map
-      ? Map<String, dynamic>.from(raw)
-      : <String, dynamic>{};
+  final slot = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
   final allowed = {...schema.required.keys, ...schema.optional.keys};
   final next = <String, dynamic>{
     for (final entry in slot.entries)
@@ -251,15 +209,6 @@ bool _installLoader(
   return true;
 }
 
-/// Rewrites loader classes to match the files already written into the graph.
-///
-/// Call this after model tokens are filled. A placeholder such as
-/// `%MODEL_CLIP%` is not a GGUF name, so a GGUF encoder would be switched
-/// back to a plain loader. Each diffusion node's own `unet_name` picks its
-/// loader; a `%MODEL_…%` token or an empty name follows [primaryFile].
-/// An uploaded graph is copied and not rewritten.
-/// A null [objectInfo] is unreachable, not a missing class. A checkpoint
-/// node is never turned into a GGUF unet loader.
 FileRetarget retargetForFile({
   required Map<String, dynamic> graph,
   required String primaryFile,
@@ -281,10 +230,7 @@ FileRetarget retargetForFile({
     final type = node['class_type']?.toString() ?? '';
     if (type == 'CheckpointLoaderSimple') sawCheckpoint = true;
     final inputs = node['inputs'];
-    final namedGguf =
-        inputs is Map &&
-        inputs.containsKey('unet_name') &&
-        type.contains('GGUF');
+    final namedGguf = inputs is Map && inputs.containsKey('unet_name') && type.contains('GGUF');
     if (type == 'UNETLoader' || _isGgufUnet(objectInfo, type) || namedGguf) {
       sawUnet = true;
     }
@@ -299,15 +245,13 @@ FileRetarget retargetForFile({
           }
         } else {
           final next = _clipGgufClass(type, objectInfo);
-          if (next == null ||
-              !_installLoader(node, next, objectInfo, primaryFile)) {
+          if (next == null || !_installLoader(node, next, objectInfo, primaryFile)) {
             missingClip ??= _expectedClipGguf(type);
           }
         }
       } else if (_anyClip(map)) {
         final back = _clipPlainClass(type);
-        if (back != null &&
-            !_installLoader(node, back, objectInfo, primaryFile)) {
+        if (back != null && !_installLoader(node, back, objectInfo, primaryFile)) {
           missingClip ??= back;
         }
       }
@@ -330,7 +274,6 @@ FileRetarget retargetForFile({
   return FileRetarget(graph: copy);
 }
 
-/// A filled diffusion or checkpoint name already written into [graph].
 String primaryFileInGraph(Map<String, dynamic> graph) {
   String? checkpoint;
   for (final node in graph.values.whereType<Map>()) {
@@ -350,8 +293,6 @@ String primaryFileInGraph(Map<String, dynamic> graph) {
   return checkpoint ?? '';
 }
 
-/// Why [graphToPost] refused to post. The post path retries a cached
-/// node list only for [missingLoader].
 enum ComfyGraphBlock { missingLoader, needsUnetGraph, unread }
 
 class ComfyGraphNotReady implements Exception {
@@ -364,32 +305,18 @@ class ComfyGraphNotReady implements Exception {
   String toString() => message;
 }
 
-/// The graph [ComfyUiService] posts. Loaders match the file after tokens
-/// are filled. An uploaded graph is not rewritten.
 Map<String, dynamic> graphToPost({
   required Map<String, dynamic> graph,
   required String primaryFile,
   required bool uploaded,
   required Map<String, dynamic>? objectInfo,
 }) {
-  final named = primaryFile.trim().isNotEmpty
-      ? primaryFile.trim()
-      : primaryFileInGraph(graph);
-  final ready = retargetForFile(
-    graph: graph,
-    primaryFile: named,
-    uploaded: uploaded,
-    objectInfo: objectInfo,
-  );
+  final named = primaryFile.trim().isNotEmpty ? primaryFile.trim() : primaryFileInGraph(graph);
+  final ready = retargetForFile(graph: graph, primaryFile: named, uploaded: uploaded, objectInfo: objectInfo);
   if (uploaded || named.isEmpty) return ready.graph;
   if (ready.unreachable) {
-    // A plain checkpoint still runs when the node list times out. A GGUF
-    // file cannot, because the posted loader would be the wrong class.
     if (_postNeedsNodeList(graph, named)) {
-      throw const ComfyGraphNotReady(
-        ComfyGraphBlock.unread,
-        'ComfyUI node list could not be read.',
-      );
+      throw const ComfyGraphNotReady(ComfyGraphBlock.unread, 'ComfyUI node list could not be read.');
     }
     return ready.graph;
   }
@@ -401,15 +328,11 @@ Map<String, dynamic> graphToPost({
   }
   final missing = ready.missingClass;
   if (missing != null && missing.isNotEmpty) {
-    throw ComfyGraphNotReady(
-      ComfyGraphBlock.missingLoader,
-      'ComfyUI is missing the $missing node.',
-    );
+    throw ComfyGraphNotReady(ComfyGraphBlock.missingLoader, 'ComfyUI is missing the $missing node.');
   }
   return ready.graph;
 }
 
-/// True when posting [graph] has to know which GGUF loader this Comfy has.
 bool _postNeedsNodeList(Map<String, dynamic> graph, String primaryFile) {
   if (isGgufFile(primaryFile)) return true;
   for (final node in graph.values.whereType<Map>()) {
@@ -417,9 +340,7 @@ bool _postNeedsNodeList(Map<String, dynamic> graph, String primaryFile) {
     if (inputs is! Map) continue;
     for (final entry in inputs.entries) {
       final key = entry.key.toString();
-      if (key != 'unet_name' &&
-          key != 'ckpt_name' &&
-          !key.startsWith('clip_name')) {
+      if (key != 'unet_name' && key != 'ckpt_name' && !key.startsWith('clip_name')) {
         continue;
       }
       final value = entry.value;

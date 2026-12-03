@@ -17,11 +17,6 @@ export 'package:front_porch_ai/ui/widgets/library_view.dart' show SearchScope;
 
 enum FolderDialogAction { create, rename, delete }
 
-/// How long a press must be held before a home-grid card starts dragging to a
-/// folder. HALF Flutter's `kLongPressTimeout` (500 ms) — the stock delay made
-/// organising a library feel unresponsive, as if the drag hadn't registered.
-/// Shared by every draggable card (characters AND group casts) so the two
-/// can't drift apart.
 const Duration kFolderDragHoldDelay = Duration(milliseconds: 250);
 
 class CharacterCardGrid extends StatelessWidget {
@@ -100,32 +95,19 @@ class CharacterCardGrid extends StatelessWidget {
   final void Function(GroupChat group) onToggleSelectGroup;
   final VoidCallback? onToggleSelectMode;
   final VoidCallback? onToggleOrganizeMode;
-  final void Function(String action, CharacterCard character)
-  onContextMenuAction;
+  final void Function(String action, CharacterCard character) onContextMenuAction;
   final void Function(String source) onImport;
 
-  /// A card was dropped on a folder — [item] is a [CharacterCard] or a
-  /// [GroupChat] (both drag into folders).
   final void Function(Object item, CharacterFolder folder) onAcceptFolderDrop;
-  final void Function(
-    FolderDialogAction action, {
-    CharacterFolder? folder,
-    String? parentId,
-  })
-  onFolderDialogAction;
+  final void Function(FolderDialogAction action, {CharacterFolder? folder, String? parentId}) onFolderDialogAction;
   final void Function(CharacterFolder folder) onFolderTap;
   final VoidCallback onFolderNavigateBack;
 
-  /// Breadcrumb jump to an ancestor folder (null = the library top level).
   final void Function(String? folderId) onFolderJump;
   final VoidCallback onCancelSelection;
-  // onCreateGroup removed — group creation is now exclusively via the sidebar "Create Group Chat" button.
-  /// Mass delete of the selected characters (severe typed-DELETE confirm
-  /// lives with the handler — this just hands over the selection).
   final void Function(Set<String> selectedIds) onDeleteSelected;
   final void Function(Set<String> selectedIds) onMoveToFolder;
 
-  /// Save the selected characters as a `.porch` (one) or `.porchpack`.
   final void Function(Set<String> selectedIds)? onExportSelected;
   final void Function(String mode) onSortChanged;
   final void Function(double scale) onGridScaleChanged;
@@ -136,25 +118,14 @@ class CharacterCardGrid extends StatelessWidget {
   final void Function(GroupChat group) onDeleteGroup;
   final VoidCallback onAfterNavigateBack;
 
-  /// Called when the user right-clicks (secondary tap) a group card on the home grid.
-  /// Mirrors the existing `onContextMenuAction` pattern used for CharacterCard.
   final void Function(String action, GroupChat group)? onGroupContextMenuAction;
 
-  /// Select all (#347): hands over the selection keys of every character
-  /// and group chat on screen, so a search or "Top level only" limits it.
-  /// Also Ctrl/Cmd+A on the grid. Null hides Select all / Select none.
-  final void Function(Set<String> characterIds, Set<String> groupIds)?
-  onSelectAll;
+  final void Function(Set<String> characterIds, Set<String> groupIds)? onSelectAll;
 
-  /// Select none: clears every pick, hidden ones too.
   final VoidCallback? onSelectNone;
 
-  /// The picks as one controller. With it the grid takes a box drag,
-  /// Shift-, Ctrl- and Cmd-clicks, and drags of the whole selection (library
-  /// phases 2–3); without it, the plain callbacks above as before.
   final LibrarySelection? selection;
 
-  /// A drop on a level of the path in the toolbar; null is the top level.
   final void Function(Object item, String? folderId)? onDropOnLevel;
 
   LibraryView _view() => libraryViewOf(
@@ -172,7 +143,6 @@ class CharacterCardGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final view = _view();
-    // Picks stay selected when a search or folder change hides them (#347).
     final picks = tallySelection(
       view,
       characterIds: selectedCharacterIds,
@@ -183,12 +153,9 @@ class CharacterCardGrid extends StatelessWidget {
     final selectedCount = picks.total;
     final picking = isSelecting || isOrganizing;
     final selectAll = onSelectAll;
-    final addShown = selectAll == null
-        ? null
-        : () => selectAll(view.characterIds, view.groupIds);
+    final addShown = selectAll == null ? null : () => selectAll(view.characterIds, view.groupIds);
     final moreToAdd =
-        !selectedCharacterIds.containsAll(view.characterIds) ||
-        !selectedGroupIds.containsAll(view.groupIds);
+        !selectedCharacterIds.containsAll(view.characterIds) || !selectedGroupIds.containsAll(view.groupIds);
 
     return Stack(
       children: [
@@ -237,9 +204,7 @@ class CharacterCardGrid extends StatelessWidget {
               child: LibraryGridKeys(
                 selecting: picking,
                 onSelectAll: addShown,
-                // Esc calls off a drag in flight first, then the picks.
-                onEscape:
-                    selection != null && (picking || selection!.dragCount > 0)
+                onEscape: selection != null && (picking || selection!.dragCount > 0)
                     ? selection!.escape
                     : (picking ? onCancelSelection : null),
                 child: CharacterLibraryGrid(
@@ -280,14 +245,10 @@ class CharacterCardGrid extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerOf(context),
-                border: Border(
-                  top: BorderSide(color: AppColors.borderOf(context)),
-                ),
+                border: Border(top: BorderSide(color: AppColors.borderOf(context))),
                 boxShadow: [
                   BoxShadow(
-                    color: InkColors.dim(
-                      AppColors.isLight(context) ? 0.1 : 0.3,
-                    ),
+                    color: InkColors.dim(AppColors.isLight(context) ? 0.1 : 0.3),
                     blurRadius: 8,
                     offset: const Offset(0, -2),
                   ),
@@ -295,33 +256,15 @@ class CharacterCardGrid extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.checklist,
-                    color: AppColors.porchHoneyOf(
-                      context,
-                    ).withValues(alpha: 0.8),
-                  ),
+                  Icon(Icons.checklist, color: AppColors.porchHoneyOf(context).withValues(alpha: 0.8)),
                   const SizedBox(width: 12),
-                  Text(
-                    picks.label,
-                    style: TextStyle(
-                      color: AppColors.textSecondary(context),
-                      fontSize: 14,
-                    ),
-                  ),
+                  Text(picks.label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
                   const Spacer(),
                   TextButton(
                     onPressed: onCancelSelection,
-                    child: Text(
-                      'Cancel',
-                      style: TextStyle(color: AppColors.textSecondary(context)),
-                    ),
+                    child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
                   ),
                   const SizedBox(width: 8),
-                  // Multi-select is one gesture — moving lives beside
-                  // deleting (users kept finding only the delete toolbar and
-                  // never the separate organize mode, which remains for the
-                  // folder-first workflow).
                   ElevatedButton.icon(
                     onPressed: () => onMoveToFolder(selectedCharacterIds),
                     icon: const Icon(Icons.drive_file_move, size: 18),
@@ -339,9 +282,7 @@ class CharacterCardGrid extends StatelessWidget {
                       label: const Text('Export'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.porchHoneyOf(context),
-                        side: BorderSide(
-                          color: AppColors.porchHoneyOf(context),
-                        ),
+                        side: BorderSide(color: AppColors.porchHoneyOf(context)),
                       ),
                     ),
                   ],
@@ -368,14 +309,10 @@ class CharacterCardGrid extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerOf(context),
-                border: Border(
-                  top: BorderSide(color: AppColors.borderOf(context)),
-                ),
+                border: Border(top: BorderSide(color: AppColors.borderOf(context))),
                 boxShadow: [
                   BoxShadow(
-                    color: InkColors.dim(
-                      AppColors.isLight(context) ? 0.1 : 0.3,
-                    ),
+                    color: InkColors.dim(AppColors.isLight(context) ? 0.1 : 0.3),
                     blurRadius: 8,
                     offset: const Offset(0, -2),
                   ),
@@ -383,41 +320,23 @@ class CharacterCardGrid extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.drive_file_move,
-                    color: AppColors.formAccentOf(
-                      context,
-                    ).withValues(alpha: 0.7),
-                  ),
+                  Icon(Icons.drive_file_move, color: AppColors.formAccentOf(context).withValues(alpha: 0.7)),
                   const SizedBox(width: 12),
-                  Text(
-                    picks.label,
-                    style: TextStyle(
-                      color: AppColors.textSecondary(context),
-                      fontSize: 14,
-                    ),
-                  ),
+                  Text(picks.label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
                   const Spacer(),
                   TextButton(
                     onPressed: onCancelSelection,
-                    child: Text(
-                      'Cancel',
-                      style: TextStyle(color: AppColors.textSecondary(context)),
-                    ),
+                    child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton.icon(
-                    onPressed: selectedCount > 0
-                        ? () => onMoveToFolder(selectedCharacterIds)
-                        : null,
+                    onPressed: selectedCount > 0 ? () => onMoveToFolder(selectedCharacterIds) : null,
                     icon: const Icon(Icons.drive_file_move, size: 18),
                     label: const Text('Move to Folder'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.formAccentOf(context),
                       foregroundColor: AppColors.onAccentOf(context),
-                      disabledBackgroundColor: InkColors.disabledFillOf(
-                        context,
-                      ),
+                      disabledBackgroundColor: InkColors.disabledFillOf(context),
                     ),
                   ),
                 ],

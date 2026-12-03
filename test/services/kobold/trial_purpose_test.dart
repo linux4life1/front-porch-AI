@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The preset editor's "Time both on this card" loads each way of the preset
-// as a trial. The status line says what a model is being loaded for; for a
-// trial it said "for the story", which is not what the person who pressed
-// the button is doing.
-//
-// The engine is a real HTTP server on loopback (see loopback_kobold.dart).
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -39,10 +32,7 @@ void main() {
     });
 
     expect(ran, isTrue);
-    expect(
-      statuses,
-      contains('Loading trial-model.gguf for the speed test...'),
-    );
+    expect(statuses, contains('Loading trial-model.gguf for the speed test...'));
     expect(statuses.where((s) => s.contains('for the story')), isEmpty);
   });
 }

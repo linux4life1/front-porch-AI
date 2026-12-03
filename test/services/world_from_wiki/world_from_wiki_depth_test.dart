@@ -20,9 +20,6 @@ void main() {
       expect(WorldWikiDepth.quick.fillRounds, 0);
       expect(WorldWikiDepth.quick.tries, 1);
       expect(WorldWikiDepth.full.reviews, isTrue);
-      // Changed 2026-10-23: Full gets one rewrite per entry, not two. The
-      // first Kimi loops run sent nearly every batch round three times and
-      // ran past four hours without finishing; Deep keeps three tries.
       expect(WorldWikiDepth.full.tries, 2);
       expect(WorldWikiDepth.full.cardTarget, 60);
       expect(WorldWikiDepth.full.memberCards, isFalse);
@@ -30,33 +27,18 @@ void main() {
       expect(WorldWikiDepth.deep.memberCards, isTrue);
     });
 
-    test(
-      'budgets grow with depth and the card target bounds the scout range',
-      () {
-        for (final d in WorldWikiDepth.values) {
-          final (lo, hi) = d.scoutRange;
-          expect(lo, lessThan(hi));
-          expect(hi, lessThanOrEqualTo(d.cardTarget));
-          expect(d.cardTarget, greaterThanOrEqualTo(kWorldScoutCardMax));
-        }
-        expect(
-          WorldWikiDepth.quick.cardTarget,
-          lessThan(WorldWikiDepth.full.cardTarget),
-        );
-        expect(
-          WorldWikiDepth.full.cardTarget,
-          lessThan(WorldWikiDepth.deep.cardTarget),
-        );
-        expect(
-          WorldWikiDepth.deep.perPlaceMin,
-          greaterThan(WorldWikiDepth.quick.perPlaceMin),
-        );
-        expect(
-          WorldWikiDepth.deep.topPeople,
-          greaterThan(WorldWikiDepth.full.topPeople),
-        );
-      },
-    );
+    test('budgets grow with depth and the card target bounds the scout range', () {
+      for (final d in WorldWikiDepth.values) {
+        final (lo, hi) = d.scoutRange;
+        expect(lo, lessThan(hi));
+        expect(hi, lessThanOrEqualTo(d.cardTarget));
+        expect(d.cardTarget, greaterThanOrEqualTo(kWorldScoutCardMax));
+      }
+      expect(WorldWikiDepth.quick.cardTarget, lessThan(WorldWikiDepth.full.cardTarget));
+      expect(WorldWikiDepth.full.cardTarget, lessThan(WorldWikiDepth.deep.cardTarget));
+      expect(WorldWikiDepth.deep.perPlaceMin, greaterThan(WorldWikiDepth.quick.perPlaceMin));
+      expect(WorldWikiDepth.deep.topPeople, greaterThan(WorldWikiDepth.full.topPeople));
+    });
   });
 
   group('moment', () {
@@ -71,24 +53,14 @@ void main() {
   });
 
   group('entry keys', () {
-    test(
-      "keys that are other entries' names and common words are dropped; the name leads",
-      () {
-        final keys = polishWorldKeys(
-          'Soul Society',
-          [
-            'afterlife',
-            'Seireitei',
-            'Gotei 13',
-            'Spirit World',
-            'soul society',
-            'East Branch',
-          ],
-          otherNamesLower: {'seireitei', 'gotei 13'},
-        );
-        expect(keys, ['Soul Society', 'Spirit World', 'East Branch']);
-      },
-    );
+    test("keys that are other entries' names and common words are dropped; the name leads", () {
+      final keys = polishWorldKeys(
+        'Soul Society',
+        ['afterlife', 'Seireitei', 'Gotei 13', 'Spirit World', 'soul society', 'East Branch'],
+        otherNamesLower: {'seireitei', 'gotei 13'},
+      );
+      expect(keys, ['Soul Society', 'Spirit World', 'East Branch']);
+    });
 
     test('a term of art survives: capitalized, hyphenated or multiword', () {
       final keys = polishWorldKeys('Auswählen', [
@@ -99,24 +71,14 @@ void main() {
         'linchpin',
         "Ichibe'e",
       ], otherNamesLower: {});
-      expect(keys, [
-        'Auswählen',
-        'Still Silver',
-        'Bankai',
-        'Quincy-King',
-        "Ichibe'e",
-      ]);
+      expect(keys, ['Auswählen', 'Still Silver', 'Bankai', 'Quincy-King', "Ichibe'e"]);
     });
 
     test('at most eight keys, never none', () {
-      final many = polishWorldKeys('Gotei 13', [
-        for (var i = 0; i < 12; i++) 'Alias $i',
-      ], otherNamesLower: {});
+      final many = polishWorldKeys('Gotei 13', [for (var i = 0; i < 12; i++) 'Alias $i'], otherNamesLower: {});
       expect(many, hasLength(kWorldLoreKeysMax));
       expect(many.first, 'Gotei 13');
-      expect(polishWorldKeys('Lone', ['lone', 'word'], otherNamesLower: {}), [
-        'Lone',
-      ]);
+      expect(polishWorldKeys('Lone', ['lone', 'word'], otherNamesLower: {}), ['Lone']);
     });
 
     test('the gate names a short entry', () {
@@ -130,8 +92,7 @@ void main() {
       final fine = WorldCraftDraft(
         name: 'Rukongai',
         keys: const ['Rukongai'],
-        content:
-            'The districts ring the Seireitei in widening rings of want. ' * 4,
+        content: 'The districts ring the Seireitei in widening rings of want. ' * 4,
         role: WorldCraftRole.hub,
       );
       expect(worldEntryGate(fine), isEmpty);

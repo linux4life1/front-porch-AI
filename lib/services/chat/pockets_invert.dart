@@ -83,17 +83,8 @@ void _collectNames(Pockets p, List<String> into) {
   }
 }
 
-/// Shared `pockets_before` can exist on a later no-op swipe that never
-/// wrote swipe-scoped `pockets_after`. [Pockets.fromJson] treats null as
-/// empty, which invert would read as "everything in before left the world".
 Pockets? pocketsStamp(Object? raw) => raw is Map ? Pockets.fromJson(raw) : null;
 
-/// Mutates [live]. Unique items whose owner or section changed on the
-/// deleted turn are pulled off whoever holds them now and put back where
-/// they were before that turn. Later ops on other items are kept.
-///
-/// [speakerAfter] null means the active swipe has no after-stamp — unknown,
-/// not empty. No-op so a nod-over-a-give cannot steal later holdings.
 void invertDeletedPocketTurn({
   required String speakerId,
   required Pockets speakerBefore,

@@ -16,33 +16,20 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Metadata for a remote model, including pricing.
-/// (Extracted from open_router_service.dart, which re-exports it — existing
-/// importers are untouched.)
 class RemoteModelInfo {
   final String id;
   final String name;
   final double? promptCostPerMillion; // USD per 1M input tokens
   final double? completionCostPerMillion; // USD per 1M output tokens
 
-  const RemoteModelInfo({
-    required this.id,
-    this.name = '',
-    this.promptCostPerMillion,
-    this.completionCostPerMillion,
-  });
+  const RemoteModelInfo({required this.id, this.name = '', this.promptCostPerMillion, this.completionCostPerMillion});
 
-  /// Human-readable pricing string, e.g. "$0.50 / $1.50"
   String get pricingLabel {
     if (promptCostPerMillion == null && completionCostPerMillion == null) {
       return 'Pricing unavailable';
     }
-    final input = promptCostPerMillion != null
-        ? '\$${promptCostPerMillion!.toStringAsFixed(2)}'
-        : '?';
-    final output = completionCostPerMillion != null
-        ? '\$${completionCostPerMillion!.toStringAsFixed(2)}'
-        : '?';
+    final input = promptCostPerMillion != null ? '\$${promptCostPerMillion!.toStringAsFixed(2)}' : '?';
+    final output = completionCostPerMillion != null ? '\$${completionCostPerMillion!.toStringAsFixed(2)}' : '?';
     return '$input in / $output out per 1M tokens';
   }
 

@@ -14,70 +14,34 @@ import 'package:front_porch_ai/models/character_card.dart';
 void main() {
   group('PromiseDebtService.warrantsEval', () {
     test('open promises always warrant a pass', () {
-      expect(
-        PromiseDebtService.warrantsEval('hello there', hasOpen: true),
-        isTrue,
-      );
+      expect(PromiseDebtService.warrantsEval('hello there', hasOpen: true), isTrue);
     });
 
     test('keyword hits without open still warrant', () {
-      expect(
-        PromiseDebtService.warrantsEval(
-          'I promise I will tell you tomorrow',
-          hasOpen: false,
-        ),
-        isTrue,
-      );
-      expect(
-        PromiseDebtService.warrantsEval(
-          "You said you'd be honest with me",
-          hasOpen: false,
-        ),
-        isTrue,
-      );
+      expect(PromiseDebtService.warrantsEval('I promise I will tell you tomorrow', hasOpen: false), isTrue);
+      expect(PromiseDebtService.warrantsEval("You said you'd be honest with me", hasOpen: false), isTrue);
     });
 
     test('ordinary chat does not warrant', () {
-      expect(
-        PromiseDebtService.warrantsEval(
-          'We walked to the market and bought bread.',
-          hasOpen: false,
-        ),
-        isFalse,
-      );
+      expect(PromiseDebtService.warrantsEval('We walked to the market and bought bread.', hasOpen: false), isFalse);
     });
   });
 
   group('PromiseDebtService.parseVerdict', () {
     test('NONE / garbage → PromiseNone', () {
-      expect(
-        PromiseDebtService.parseVerdict('NONE', openCount: 2),
-        isA<PromiseNone>(),
-      );
-      expect(
-        PromiseDebtService.parseVerdict('maybe something', openCount: 2),
-        isA<PromiseNone>(),
-      );
-      expect(
-        PromiseDebtService.parseVerdict(null, openCount: 0),
-        isA<PromiseNone>(),
-      );
+      expect(PromiseDebtService.parseVerdict('NONE', openCount: 2), isA<PromiseNone>());
+      expect(PromiseDebtService.parseVerdict('maybe something', openCount: 2), isA<PromiseNone>());
+      expect(PromiseDebtService.parseVerdict(null, openCount: 0), isA<PromiseNone>());
     });
 
     test('NEW user/char with description', () {
-      final u = PromiseDebtService.parseVerdict(
-        'NEW user tell the truth about the letter',
-        openCount: 0,
-      );
+      final u = PromiseDebtService.parseVerdict('NEW user tell the truth about the letter', openCount: 0);
       expect(u, isA<PromiseNew>());
       u as PromiseNew;
       expect(u.party, 'user');
       expect(u.text, contains('letter'));
 
-      final c = PromiseDebtService.parseVerdict(
-        'NEW char: protect them from the guild',
-        openCount: 0,
-      );
+      final c = PromiseDebtService.parseVerdict('NEW char: protect them from the guild', openCount: 0);
       expect(c, isA<PromiseNew>());
       expect((c as PromiseNew).party, 'char');
     });
@@ -92,10 +56,7 @@ void main() {
       expect(b, isA<PromiseResolved>());
       expect((b as PromiseResolved).kept, isFalse);
 
-      expect(
-        PromiseDebtService.parseVerdict('KEPT 9', openCount: 2),
-        isA<PromiseNone>(),
-      );
+      expect(PromiseDebtService.parseVerdict('KEPT 9', openCount: 2), isA<PromiseNone>());
     });
   });
 
@@ -116,14 +77,13 @@ void main() {
       await db.close();
     });
 
-    PromiseDebtService svc(Future<String?> Function(String) fire) =>
-        PromiseDebtService(
-          journalStore: store,
-          fireEval: fire,
-          getMaxCards: () => 50,
-          applyTrustDelta: trustDeltas.add,
-          applyBondDelta: bondDeltas.add,
-        );
+    PromiseDebtService svc(Future<String?> Function(String) fire) => PromiseDebtService(
+      journalStore: store,
+      fireEval: fire,
+      getMaxCards: () => 50,
+      applyTrustDelta: trustDeltas.add,
+      applyBondDelta: bondDeltas.add,
+    );
 
     test('NEW user plants open promise card', () async {
       final s = svc((_) async => 'NEW user tell her about the letter');
@@ -156,7 +116,6 @@ void main() {
         recentExchange: 'Ben: I promise to keep the secret.',
       );
       final s = svc((_) async => 'BROKEN 1');
-      // Warm from same store — re-list open
       await s.evaluateTurn(
         sessionId: 's1',
         characterId: 'mara',
@@ -170,9 +129,7 @@ void main() {
       final open = await s.listOpen('s1', 'mara');
       expect(open, isEmpty);
       final cards = await store.cardsFor('s1', 'mara');
-      final kinds = cards
-          .map((c) => PromiseDebtService.metaOf(c.metadata)['kind'])
-          .toList();
+      final kinds = cards.map((c) => PromiseDebtService.metaOf(c.metadata)['kind']).toList();
       expect(kinds, contains('promise'));
       expect(kinds, contains('milestone'));
       final resolved = cards.where((c) {
@@ -277,7 +234,6 @@ void main() {
         getCharacterIdFromCard: (c) => 'mara',
         getUserName: () => 'Ben',
       );
-      // Cache may still be warming — force list into cache.
       expect(service.cachedOpen('s1', 'mara'), isNotNull);
       final line = inj.buildPromiseDebtInjection();
       expect(line, contains('Open commitments'));

@@ -26,67 +26,51 @@ Future<(AppearanceSettings, UiSettings)> _settings() async {
 }
 
 void main() {
-  test(
-    'the wire carries the desktop picks and the catalogs to render',
-    () async {
-      final (appearance, ui) = await _settings();
-      final w = appearanceWire(appearance, ui);
+  test('the wire carries the desktop picks and the catalogs to render', () async {
+    final (appearance, ui) = await _settings();
+    final w = appearanceWire(appearance, ui);
 
-      expect(w['themeId'], 'porch');
-      expect(w['accent'], isNull);
-      expect(w['accentAdjusted'], isFalse);
-      expect(w['uiFont'], 'inter');
-      expect(w['uiFontFamily'], 'Inter');
-      expect(w['corners'], 'default');
-      expect(w['cornerScale'], 1);
-      expect(w['chatFont'], '');
-      expect(w['accentSwatches'], [
-        for (final c in kAccentSwatches) accentHex(c),
-      ]);
+    expect(w['themeId'], 'porch');
+    expect(w['accent'], isNull);
+    expect(w['accentAdjusted'], isFalse);
+    expect(w['uiFont'], 'inter');
+    expect(w['uiFontFamily'], 'Inter');
+    expect(w['corners'], 'default');
+    expect(w['cornerScale'], 1);
+    expect(w['chatFont'], '');
+    expect(w['accentSwatches'], [for (final c in kAccentSwatches) accentHex(c)]);
 
-      final choices = w['chatFontChoices']! as List;
-      expect(choices, hasLength(kChatFontChoices.length));
-      expect((choices.first as Map)['label'], 'Same as the UI font');
-      expect((choices.first as Map)['family'], '');
+    final choices = w['chatFontChoices']! as List;
+    expect(choices, hasLength(kChatFontChoices.length));
+    expect((choices.first as Map)['label'], 'Same as the UI font');
+    expect((choices.first as Map)['family'], '');
 
-      final gallery = w['gallery']! as List;
-      expect(gallery, hasLength(AppThemeId.values.length));
-      expect(gallery.map((g) => (g as Map)['key']), [
-        for (final t in AppThemeId.values) t.key,
-      ]);
-    },
-  );
+    final gallery = w['gallery']! as List;
+    expect(gallery, hasLength(AppThemeId.values.length));
+    expect(gallery.map((g) => (g as Map)['key']), [for (final t in AppThemeId.values) t.key]);
+  });
 
-  test(
-    'each gallery card previews its own theme, not the active one',
-    () async {
-      final (appearance, ui) = await _settings();
-      await appearance.setTheme(AppThemeId.harbor);
-      final gallery = appearanceWire(appearance, ui)['gallery']! as List;
-      for (final card in gallery.cast<Map<String, Object>>()) {
-        final theme = AppThemeId.fromKey(card['key'] as String?);
-        for (final (brightness, map) in [
-          (Brightness.dark, card['dark']! as Map),
-          (Brightness.light, card['light']! as Map),
-        ]) {
-          expect(
-            map.keys.toSet(),
-            kWebThemePreviewTokens.toSet(),
-            reason: '${theme.key} ${brightness.name}',
-          );
-          expect(
-            map['bg'],
-            WebThemeTokens.css(
-              brightness == Brightness.dark
-                  ? theme.palettes.dark.background
-                  : theme.palettes.light.background,
-            ),
-            reason: '${theme.key} ${brightness.name} bg',
-          );
-        }
+  test('each gallery card previews its own theme, not the active one', () async {
+    final (appearance, ui) = await _settings();
+    await appearance.setTheme(AppThemeId.harbor);
+    final gallery = appearanceWire(appearance, ui)['gallery']! as List;
+    for (final card in gallery.cast<Map<String, Object>>()) {
+      final theme = AppThemeId.fromKey(card['key'] as String?);
+      for (final (brightness, map) in [
+        (Brightness.dark, card['dark']! as Map),
+        (Brightness.light, card['light']! as Map),
+      ]) {
+        expect(map.keys.toSet(), kWebThemePreviewTokens.toSet(), reason: '${theme.key} ${brightness.name}');
+        expect(
+          map['bg'],
+          WebThemeTokens.css(
+            brightness == Brightness.dark ? theme.palettes.dark.background : theme.palettes.light.background,
+          ),
+          reason: '${theme.key} ${brightness.name} bg',
+        );
       }
-    },
-  );
+    }
+  });
 
   test('a custom accent reaches the picks and every card', () async {
     final (appearance, ui) = await _settings();
@@ -128,7 +112,6 @@ void main() {
 
   test('a faint accent is reported as adjusted for readability', () async {
     final (appearance, ui) = await _settings();
-    // Near-black on a dark theme cannot read; the desktop nudges it.
     await appearance.setAccentOverride(const Color(0xFF111111));
     expect(appearance.accentAdjusted, isTrue);
     expect(appearanceWire(appearance, ui)['accentAdjusted'], isTrue);
@@ -142,17 +125,10 @@ void main() {
     await ui.setGlobalAiBubbleColor(const Color(0xFF101010));
     w = appearanceWire(appearance, ui);
     expect((w['chatColors']! as Map)['aiBubble'], '#101010');
-    expect(
-      (w['chatColorDefaults']! as Map)['aiBubble'],
-      accentHex(appearance.chatDefaults.aiBubble),
-    );
+    expect((w['chatColorDefaults']! as Map)['aiBubble'], accentHex(appearance.chatDefaults.aiBubble));
 
-    // The picks are per brightness, as the desktop's own controls are.
     await appearance.setMode(AppThemeMode.light);
     w = appearanceWire(appearance, ui);
-    expect(
-      (w['chatColors']! as Map)['aiBubble'],
-      accentHex(appearance.chatDefaults.aiBubble),
-    );
+    expect((w['chatColors']! as Map)['aiBubble'], accentHex(appearance.chatDefaults.aiBubble));
   });
 }

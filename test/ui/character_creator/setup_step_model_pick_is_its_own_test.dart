@@ -1,16 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The model picked on the creator's Setup step (oMLX, Remote API) is that
-// step's own choice. It used to be written as chat's model: that switch made
-// chat test the new model at once, which on oMLX or LM Studio loads it, and
-// a verdict from a test run mid-load locked World from Wiki's Next. The pick
-// was also replaced by chat's model whenever the model list failed to load,
-// which during a load it does.
-//
-// The real step over the Settings harness's store, on oMLX, with a provider
-// whose model list cannot be fetched.
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -26,15 +16,11 @@ import 'package:front_porch_ai/ui/character_creator/steps/setup_step.dart';
 import '../../golden/support/fakes.dart';
 import '../../helpers/settings_page_harness.dart';
 
-/// oMLX with 'chat-model' in use, whose server refuses every connection
-/// (the shape of a server busy loading a model).
 class _OmlxLlm extends FakeLLMProvider {
   _OmlxLlm() : super(activeBackend: BackendType.omlx);
 
-  final OpenRouterService remote = OpenRouterService(
-    apiUrl: kOmlxApiUrl,
-    modelName: 'chat-model',
-  )..httpClientFactory = _RefusingClient.new;
+  final OpenRouterService remote = OpenRouterService(apiUrl: kOmlxApiUrl, modelName: 'chat-model')
+    ..httpClientFactory = _RefusingClient.new;
 
   @override
   OpenRouterService get openRouterService => remote;
@@ -53,9 +39,7 @@ const _models = [
 ];
 
 void main() {
-  Future<({SettingsPageRig rig, CreatorState creator})> mountStep(
-    WidgetTester tester,
-  ) async {
+  Future<({SettingsPageRig rig, CreatorState creator})> mountStep(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(1400, 2600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final rig = await buildRig(tester, lastUsedIsB: false);
@@ -117,18 +101,10 @@ void main() {
     await creator.loadAvailableModels(llm);
 
     expect(creator.isLoadingModels, isFalse);
-    expect(
-      creator.selectedModelId,
-      'other-model',
-      reason: 'a failed fetch is not a reason to show another model',
-    );
+    expect(creator.selectedModelId, 'other-model', reason: 'a failed fetch is not a reason to show another model');
 
     creator.selectedModelId = '';
     await creator.loadAvailableModels(llm);
-    expect(
-      creator.selectedModelId,
-      'chat-model',
-      reason: 'an empty step still falls back to chat\'s model',
-    );
+    expect(creator.selectedModelId, 'chat-model', reason: 'an empty step still falls back to chat\'s model');
   });
 }

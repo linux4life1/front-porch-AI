@@ -24,7 +24,6 @@ void main() {
     });
     expect(card.isWorld, isTrue);
     expect(card.isGroup, isFalse);
-    // Live-stat patches must keep the type (worlds tick counters too).
     final patched = card.withStats(score: 9, downloadCount: 8);
     expect(patched.isWorld, isTrue);
     expect(patched.score, 9);

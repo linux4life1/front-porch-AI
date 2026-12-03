@@ -1,18 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// `hordeconfig` is the name KoboldCpp's launcher used for its AI Horde
-// settings before `hordemodelname`, `hordekey` and the rest. KoboldCpp turns
-// it into them on every load (`convert_invalid_args`), over whatever the file
-// says under the current names, and takes the Horde key from its fourth entry
-// when it has more than four. A preset with a key in it lends the graphics
-// card to strangers exactly as one with `hordekey` does, so it is refused the
-// same way (kcpps_risky_preset_test), naming the old setting, even beside the
-// current name of the model, which would otherwise let it through as an
-// up-to-date preset (kcpps_old_names_test). Without a key it is only the old
-// form of a display name. KoboldCpp's own export carries `hordeconfig` as
-// null and passes.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -35,9 +23,8 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('fpai_horde_'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  String write(Map<String, dynamic> preset) => (File(
-    p.join(dir.path, 'Theirs.kcpps'),
-  )..writeAsStringSync(jsonEncode(preset))).path;
+  String write(Map<String, dynamic> preset) =>
+      (File(p.join(dir.path, 'Theirs.kcpps'))..writeAsStringSync(jsonEncode(preset))).path;
 
   test('the old Horde settings with a key are refused, naming them, '
       'wherever a preset reaches the engine', () async {
@@ -46,8 +33,6 @@ void main() {
         'contextsize': 8192,
         'hordeconfig': ['My model', 80, 1024, 'abc123', 'my-worker'],
       },
-      // The current name of the model beside it changes nothing: KoboldCpp
-      // still takes the key from the old setting.
       {
         'hordemodelname': 'My model',
         'hordekey': '',
@@ -55,16 +40,7 @@ void main() {
       },
     ]) {
       expect(await koboldPresetProblem(write(preset)), _risky);
-      expect(
-        () => _launch(preset),
-        throwsA(
-          isA<KoboldPresetProblem>().having(
-            (e) => e.message,
-            'message',
-            _risky,
-          ),
-        ),
-      );
+      expect(() => _launch(preset), throwsA(isA<KoboldPresetProblem>().having((e) => e.message, 'message', _risky)));
     }
   });
 
@@ -81,18 +57,12 @@ void main() {
       0,
       '',
       <Object>[],
-      // No model name: KoboldCpp reads none of it.
       ['', 0, 0, 'abc123', 'my-worker'],
-      // A display name, and lengths, but no key.
       ['My model'],
       ['My model', 80, 1024, '', 'my-worker'],
       ['My model', 80, 1024, 'abc123'],
     ]) {
-      expect(
-        kcppsRiskyPresetProblem({'hordeconfig': nothing}),
-        isNull,
-        reason: '$nothing',
-      );
+      expect(kcppsRiskyPresetProblem({'hordeconfig': nothing}), isNull, reason: '$nothing');
     }
   });
 
@@ -109,9 +79,7 @@ void main() {
   });
 
   test('a config saved by KoboldCpp 1.117.1 itself passes', () async {
-    final text = File(
-      'test/fixtures/kcpps/koboldcpp_1_117_1_export.kcpps',
-    ).readAsStringSync();
+    final text = File('test/fixtures/kcpps/koboldcpp_1_117_1_export.kcpps').readAsStringSync();
     final raw = (readKcpps(text) as KcppsOk).raw;
     expect(raw.containsKey('hordeconfig'), isTrue);
 

@@ -21,11 +21,6 @@ import 'package:flutter/material.dart';
 
 import 'app_palette.dart';
 
-/// The story reader's printed page: paper and ink for one app theme.
-///
-/// The page is a prop, so it does not follow light/dark mode within a theme;
-/// each theme picks one page. Porch keeps cream paper and sepia ink; darker
-/// themes may print light ink on a dark page. Read it with [of].
 @immutable
 class BookPageColors {
   const BookPageColors({
@@ -41,33 +36,24 @@ class BookPageColors {
     required this.inkFaint,
   });
 
-  /// The paper gradient: outer edge, middle, and the edge by the spine.
   final Color paperEdge;
   final Color paper;
   final Color paperInner;
 
-  /// The back cover after the last page.
   final Color cover;
 
-  /// The faint shade along the page's outer edge.
   final Color edgeShade;
 
-  /// Titles.
   final Color inkStrong;
 
-  /// Prose.
   final Color ink;
 
-  /// Drop caps and chapter ornaments.
   final Color inkWarm;
 
-  /// Subtitles and summaries.
   final Color inkMuted;
 
-  /// Flourishes, rules, page numbers and running heads.
   final Color inkFaint;
 
-  /// Cream paper and sepia ink: the page every theme had before themes.
   static const BookPageColors cream = BookPageColors(
     paperEdge: Color(0xFFF0E5CC),
     paper: Color(0xFFFAF3E8),
@@ -81,7 +67,6 @@ class BookPageColors {
     inkFaint: Color(0xFF8B7355),
   );
 
-  /// The active theme's page.
   static BookPageColors of(BuildContext context) => AppPalette.of(context).page;
 
   List<Color> get _roles => [
@@ -98,8 +83,7 @@ class BookPageColors {
   ];
 
   static BookPageColors lerp(BookPageColors a, BookPageColors b, double t) {
-    Color c(Color Function(BookPageColors p) role) =>
-        Color.lerp(role(a), role(b), t)!;
+    Color c(Color Function(BookPageColors p) role) => Color.lerp(role(a), role(b), t)!;
     return BookPageColors(
       paperEdge: c((p) => p.paperEdge),
       paper: c((p) => p.paper),
@@ -115,8 +99,7 @@ class BookPageColors {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is BookPageColors && listEquals(_roles, other._roles);
+  bool operator ==(Object other) => other is BookPageColors && listEquals(_roles, other._roles);
 
   @override
   int get hashCode => Object.hashAll(_roles);

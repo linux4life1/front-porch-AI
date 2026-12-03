@@ -21,21 +21,11 @@ CharacterCard _card({List<String>? off, bool withExt = true}) => CharacterCard(
   firstMessage: 'Evening.',
   personality: 'calm',
   imagePath: '/tmp/rn-mara.png',
-  frontPorchExtensions: withExt
-      ? FrontPorchExtensions(needsSimEnabled: true, needsOff: off ?? [])
-      : null,
+  frontPorchExtensions: withExt ? FrontPorchExtensions(needsSimEnabled: true, needsOff: off ?? []) : null,
 );
 
 void main() {
-  const canonical = [
-    'hunger',
-    'bladder',
-    'energy',
-    'social',
-    'fun',
-    'hygiene',
-    'comfort',
-  ];
+  const canonical = ['hunger', 'bladder', 'energy', 'social', 'fun', 'hygiene', 'comfort'];
 
   test('canonical order is NeedsSimulation.needKeys', () {
     expect(NeedsSimulation.needKeys, canonical);
@@ -51,20 +41,11 @@ void main() {
     });
 
     test('Hygiene+Fun off -> the other 5, canonical order', () {
-      expect(enabledNeedKeys(_card(off: ['hygiene', 'fun'])), [
-        'hunger',
-        'bladder',
-        'energy',
-        'social',
-        'comfort',
-      ]);
+      expect(enabledNeedKeys(_card(off: ['hygiene', 'fun'])), ['hunger', 'bladder', 'energy', 'social', 'comfort']);
     });
 
     test('off list order does not change output order', () {
-      expect(
-        enabledNeedKeys(_card(off: ['fun', 'hygiene'])),
-        enabledNeedKeys(_card(off: ['hygiene', 'fun'])),
-      );
+      expect(enabledNeedKeys(_card(off: ['fun', 'hygiene'])), enabledNeedKeys(_card(off: ['hygiene', 'fun'])));
     });
 
     test('all 7 off -> empty', () {
@@ -87,18 +68,9 @@ void main() {
   });
 
   group('visibleNeedsFor matches today\'s visibleNeeds exactly', () {
-    final vector = {
-      'hunger': 58,
-      'bladder': 70,
-      'energy': 40,
-      'social': 65,
-      'fun': 50,
-      'hygiene': 30,
-      'comfort': 90,
-    };
+    final vector = {'hunger': 58, 'bladder': 70, 'energy': 40, 'social': 65, 'fun': 50, 'hygiene': 30, 'comfort': 90};
 
     test('empty off -> the vector as-is', () {
-      // Same instance, like visibleNeeds (folded from the PR's own pin).
       expect(visibleNeedsFor(vector, _card()), same(vector));
       expect(visibleNeedsFor(vector, null), same(vector));
     });
@@ -110,10 +82,7 @@ void main() {
     });
 
     test('all off -> empty map, same as visibleNeeds', () {
-      expect(
-        visibleNeedsFor(vector, _card(off: List.of(canonical))),
-        visibleNeeds(vector, canonical),
-      );
+      expect(visibleNeedsFor(vector, _card(off: List.of(canonical))), visibleNeeds(vector, canonical));
     });
   });
 }

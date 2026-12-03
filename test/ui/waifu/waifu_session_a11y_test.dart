@@ -8,8 +8,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/waifu/waifu.dart';
 
-/// The session screen tells outcomes by shape and words, not colour, and
-/// Enter waits for an input method to finish.
 void main() {
   testWidgets('a failed tool reads as a cross and says failed', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -64,21 +62,13 @@ void main() {
       timeStamp: Duration.zero,
     );
     expect(
-      waifuComposerKeyEvent(
-        enter,
-        shiftPressed: false,
-        enabled: true,
-        composing: true,
-        onSend: () => sent++,
-      ),
+      waifuComposerKeyEvent(enter, shiftPressed: false, enabled: true, composing: true, onSend: () => sent++),
       KeyEventResult.ignored,
     );
     expect(sent, 0);
   });
 
-  testWidgets('the composer box passes the composing state through', (
-    tester,
-  ) async {
+  testWidgets('the composer box passes the composing state through', (tester) async {
     final session = WaifuSession(
       folderRoot: '/tmp/throwaway-waifu',
       coworker: CharacterCard(name: 'Iris'),

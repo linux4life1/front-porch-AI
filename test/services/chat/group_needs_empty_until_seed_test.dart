@@ -20,13 +20,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_gneeds_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_gneeds_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -60,10 +61,7 @@ void main() {
       isNot(NeedsSimulation.needDefaults['hunger']),
       reason: 'card hunger 40 must not be rewritten as needDefaults 75',
     );
-    expect(
-      NeedsSimulation.baselinesFromExtensions(null),
-      NeedsSimulation.needDefaults,
-    );
+    expect(NeedsSimulation.baselinesFromExtensions(null), NeedsSimulation.needDefaults);
   });
 
   group('ChatService group slot', () {
@@ -75,15 +73,9 @@ void main() {
       SharedPreferences.setMockInitialValues({'update_auto_check': false});
       db = AppDatabase.forTesting(sameIsolate: true);
       storage = StorageService();
-      chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(db),
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setCharacterRepository(CharacterRepository(db, storage));
+      chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setCharacterRepository(CharacterRepository(db, storage));
       await storage.initialized;
     });
 
@@ -91,10 +83,7 @@ void main() {
 
     Future<void> seedGroup({required bool needsEnabled}) async {
       final blobs = buildGroupRealismBlobs(
-        seeds: {
-          'mem-ana': defaultGroupMemberRealismSeed(),
-          'mem-bea': defaultGroupMemberRealismSeed(),
-        },
+        seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()},
         needsEnabled: needsEnabled,
         timeOfDay: 'morning',
         dayCount: 1,
@@ -137,8 +126,7 @@ void main() {
       await seedGroup(needsEnabled: true);
       final seeded = chat.debugGroupNeeds('mem-ana');
       expect(seeded, isNotEmpty);
-      final wizard =
-          defaultGroupMemberRealismSeed()['needs'] as Map<String, int>;
+      final wizard = defaultGroupMemberRealismSeed()['needs'] as Map<String, int>;
       expect(seeded['hunger'], wizard['hunger']);
       expect(seeded['social'], wizard['social']);
     });

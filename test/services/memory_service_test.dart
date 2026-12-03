@@ -9,13 +9,12 @@ void main() {
     group('isWindowEligible (retrieval boundary + min-age gate)', () {
       const gate = MemoryService.kRagMinAgeMessages;
 
-      bool eligible(String session, int positionEnd, {int boundary = 100}) =>
-          MemoryService.isWindowEligible(
-            candidateSessionId: session,
-            currentSessionId: 's1',
-            positionEnd: positionEnd,
-            inContextStart: boundary,
-          );
+      bool eligible(String session, int positionEnd, {int boundary = 100}) => MemoryService.isWindowEligible(
+        candidateSessionId: session,
+        currentSessionId: 's1',
+        positionEnd: positionEnd,
+        inContextStart: boundary,
+      );
 
       test('window fully inside visible context is excluded', () {
         expect(eligible('s1', 120), isFalse);
@@ -23,13 +22,10 @@ void main() {
 
       test('window straddling the context boundary is excluded '
           '(the old start-only check let these through)', () {
-        // start 97, end 101 with boundary 100: tail lines are ALSO in the
-        // visible transcript — injecting it is literal self-repetition.
         expect(eligible('s1', 101), isFalse);
       });
 
-      test('window just below the boundary is excluded by the min-age gate',
-          () {
+      test('window just below the boundary is excluded by the min-age gate', () {
         expect(eligible('s1', 100 - gate), isFalse); // exactly at the gate
         expect(eligible('s1', 100 - gate + 5), isFalse); // inside the gate
       });
@@ -81,14 +77,8 @@ void main() {
       });
 
       test('handles single-element vectors', () {
-        expect(
-          MemoryService.cosineSimilarity([5.0], [5.0]),
-          closeTo(1.0, 0.0001),
-        );
-        expect(
-          MemoryService.cosineSimilarity([5.0], [-5.0]),
-          closeTo(-1.0, 0.0001),
-        );
+        expect(MemoryService.cosineSimilarity([5.0], [5.0]), closeTo(1.0, 0.0001));
+        expect(MemoryService.cosineSimilarity([5.0], [-5.0]), closeTo(-1.0, 0.0001));
         expect(MemoryService.cosineSimilarity([0.0], [0.0]), 0.0);
       });
 
@@ -135,51 +125,26 @@ void main() {
       });
 
       test('score is bounded between 0 and 1 for typical results', () {
-        // cosineSimilarity returns -1 to 1, but retrieval filters by minScore
-        const mem1 = RetrievedMemory(
-          content: 'a',
-          sessionId: 's',
-          positionStart: 0,
-          positionEnd: 1,
-          score: 1.0,
-        );
-        const mem2 = RetrievedMemory(
-          content: 'b',
-          sessionId: 's',
-          positionStart: 0,
-          positionEnd: 1,
-          score: 0.0,
-        );
+        const mem1 = RetrievedMemory(content: 'a', sessionId: 's', positionStart: 0, positionEnd: 1, score: 1.0);
+        const mem2 = RetrievedMemory(content: 'b', sessionId: 's', positionStart: 0, positionEnd: 1, score: 0.0);
         expect(mem1.score, 1.0);
         expect(mem2.score, 0.0);
       });
     });
 
     group('MemoryService — isOperational logic', () {
-      // isOperational depends on StorageService.ragEnabled and EmbeddingService.isAvailable
-      // We test the logic pattern without needing real service instances.
+      test('isOperational requires both RAG enabled and embeddings available', () {
+        bool isOperational(bool ragEnabled, bool embeddingAvailable) {
+          return ragEnabled && embeddingAvailable;
+        }
 
-      test(
-        'isOperational requires both RAG enabled and embeddings available',
-        () {
-          // When ragEnabled=true AND isAvailable=true => operational
-          // When ragEnabled=false AND isAvailable=true => NOT operational
-          // When ragEnabled=true AND isAvailable=false => NOT operational
-          // When ragEnabled=false AND isAvailable=false => NOT operational
-
-          bool isOperational(bool ragEnabled, bool embeddingAvailable) {
-            return ragEnabled && embeddingAvailable;
-          }
-
-          expect(isOperational(true, true), true);
-          expect(isOperational(false, true), false);
-          expect(isOperational(true, false), false);
-          expect(isOperational(false, false), false);
-        },
-      );
+        expect(isOperational(true, true), true);
+        expect(isOperational(false, true), false);
+        expect(isOperational(true, false), false);
+        expect(isOperational(false, false), false);
+      });
 
       test('isEmbedding reflects embedding state', () {
-        // isEmbedding is a simple boolean that tracks whether an embedding operation is in progress
         bool isEmbedding = false;
         expect(isEmbedding, false);
 

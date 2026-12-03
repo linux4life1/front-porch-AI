@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/image/civitai_bases.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Progress or the download error, pinned under the sheet title.
 PreferredSizeWidget? studioCivitaiStatus({
   required String? progressName,
   required String? error,
@@ -16,37 +15,25 @@ PreferredSizeWidget? studioCivitaiStatus({
 }) {
   final progress = progressName;
   if (progress == null && (error == null || error.isEmpty)) return null;
-  final percent = total != null && total > 0
-      ? ((got / total) * 100).round().clamp(0, 100)
-      : null;
+  final percent = total != null && total > 0 ? ((got / total) * 100).round().clamp(0, 100) : null;
   final line = progress == null
       ? error!
       : percent == null
       ? 'Downloading $progress'
       : 'Downloading $progress · $percent%';
   return PreferredSize(
-    preferredSize: Size.fromHeight(
-      progress != null && onCancel != null ? 68 : 56,
-    ),
+    preferredSize: Size.fromHeight(progress != null && onCancel != null ? 68 : 56),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (progress != null)
-            LinearProgressIndicator(
-              value: percent == null ? null : percent / 100,
-            ),
+          if (progress != null) LinearProgressIndicator(value: percent == null ? null : percent / 100),
           Row(
             children: [
-              Expanded(
-                child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis),
-              ),
+              Expanded(child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis)),
               if (progress != null && onCancel != null)
-                TextButton(
-                  onPressed: onCancel,
-                  child: const Text('Cancel download'),
-                ),
+                TextButton(onPressed: onCancel, child: const Text('Cancel download')),
             ],
           ),
         ],
@@ -55,9 +42,6 @@ PreferredSizeWidget? studioCivitaiStatus({
   );
 }
 
-/// One searchable base picker. The sheet holds its state: typing into
-/// [text] narrows the menu ([query]) without dropping [base], and the field
-/// shows [base]'s label once it is left.
 class StudioCivitaiBasePicker extends StatelessWidget {
   const StudioCivitaiBasePicker({
     super.key,
@@ -83,7 +67,6 @@ class StudioCivitaiBasePicker extends StatelessWidget {
   final ValueChanged<String> onBase;
   final ValueChanged<bool> onInstalledOnly;
 
-  /// Why the pick was dropped, when it was.
   final String? note;
 
   Widget _option(BuildContext context, String api, String label) {
@@ -109,21 +92,14 @@ class StudioCivitaiBasePicker extends StatelessWidget {
             for (final group in groups) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
-                child: Text(
-                  group.title,
-                  style: TextStyle(color: secondary, fontSize: 12),
-                ),
+                child: Text(group.title, style: TextStyle(color: secondary, fontSize: 12)),
               ),
-              for (final choice in group.choices)
-                _option(context, choice.api, choice.label),
+              for (final choice in group.choices) _option(context, choice.api, choice.label),
             ],
             if (groups.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(
-                  'No base matches that.',
-                  style: TextStyle(color: secondary),
-                ),
+                child: Text('No base matches that.', style: TextStyle(color: secondary)),
               ),
           ],
         ),
@@ -134,11 +110,7 @@ class StudioCivitaiBasePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final only = installedOnly ? civitaiBasesForFiles(modelFiles) : null;
-    final groups = filterCivitaiBaseGroups(
-      kCivitaiBaseGroups,
-      query: query,
-      onlyApis: only,
-    );
+    final groups = filterCivitaiBaseGroups(kCivitaiBaseGroups, query: query, onlyApis: only);
     final open = focus.hasFocus;
     final secondary = AppColors.textSecondary(context);
     return Padding(
@@ -146,8 +118,6 @@ class StudioCivitaiBasePicker extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Taps on the menu count as inside the field, so the field keeps
-          // focus until a base is picked.
           TextFieldTapRegion(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,11 +130,7 @@ class StudioCivitaiBasePicker extends StatelessWidget {
                     labelText: 'Base model',
                     hintText: 'Type to narrow: Qwen, Flux, SDXL',
                     suffixIcon: open && text.text.isNotEmpty
-                        ? IconButton(
-                            tooltip: 'Clear',
-                            icon: const Icon(Icons.clear),
-                            onPressed: text.clear,
-                          )
+                        ? IconButton(tooltip: 'Clear', icon: const Icon(Icons.clear), onPressed: text.clear)
                         : const Icon(Icons.arrow_drop_down),
                   ),
                 ),
@@ -192,10 +158,7 @@ class StudioCivitaiBasePicker extends StatelessWidget {
             },
           ),
           if (installedOnly && !scanning && query.isEmpty && groups.isEmpty)
-            Text(
-              'No installed model matches a CivitAI base.',
-              style: TextStyle(color: secondary),
-            ),
+            Text('No installed model matches a CivitAI base.', style: TextStyle(color: secondary)),
         ],
       ),
     );

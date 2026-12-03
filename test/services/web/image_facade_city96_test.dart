@@ -52,54 +52,47 @@ Future<HttpServer> _comfy() async {
 }
 
 void main() {
-  test(
-    'a web generate that needs the loader update is answered at once',
-    () async {
-      HttpOverrides.global = null;
-      final server = await _comfy();
-      addTearDown(() => server.close(force: true));
-      final dir = realTempDir('facade-city96');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final loader = File('${dir.path}/loader.py')
-        ..writeAsStringSync(kStockCity96Loader);
-      var asked = 0;
-      final saved = City96Gate.instance;
-      City96Gate.instance = City96Gate(
-        locate: (_) async => loader,
-        probe: const FakeProbe(me: 1000),
-        pidFor: (_) async => 100,
-        // The desktop window: a question that nobody answers.
-        ask: (_) {
-          asked++;
-          return Completer<bool>().future;
-        },
-      );
-      addTearDown(() => City96Gate.instance = saved);
+  test('a web generate that needs the loader update is answered at once', () async {
+    HttpOverrides.global = null;
+    final server = await _comfy();
+    addTearDown(() => server.close(force: true));
+    final dir = realTempDir('facade-city96');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final loader = File('${dir.path}/loader.py')..writeAsStringSync(kStockCity96Loader);
+    var asked = 0;
+    final saved = City96Gate.instance;
+    City96Gate.instance = City96Gate(
+      locate: (_) async => loader,
+      probe: const FakeProbe(me: 1000),
+      pidFor: (_) async => 100,
+      ask: (_) {
+        asked++;
+        return Completer<bool>().future;
+      },
+    );
+    addTearDown(() => City96Gate.instance = saved);
 
-      final storage = StorageService.sandbox(dir.path);
-      final s = storage.imageGenSettings;
-      await s.setImageGenBackend('comfyui');
-      await s.setComfyUiUrl('http://127.0.0.1:${server.port}');
-      await s.setComfyCreateWorkflowId('qwen_image_21');
-      for (final e in {
-        '%MODEL_DIFFUSION%': 'qwen-image-2.1-Q2_K.gguf',
-        '%MODEL_CLIP%': 'Qwen3-VL-8B-Instruct-Q4_K_M.gguf',
-        '%MODEL_VAE%': 'qwen_image_2.1_vae_bf16.safetensors',
-      }.entries) {
-        await s.setComfyCreateModelChoice('qwen_image_21', e.key, e.value);
-      }
-      final image = ImageGenService(storage);
-      final facade = ImageFacade(image, storage);
+    final storage = StorageService.sandbox(dir.path);
+    final s = storage.imageGenSettings;
+    await s.setImageGenBackend('comfyui');
+    await s.setComfyUiUrl('http://127.0.0.1:${server.port}');
+    await s.setComfyCreateWorkflowId('qwen_image_21');
+    for (final e in {
+      '%MODEL_DIFFUSION%': 'qwen-image-2.1-Q2_K.gguf',
+      '%MODEL_CLIP%': 'Qwen3-VL-8B-Instruct-Q4_K_M.gguf',
+      '%MODEL_VAE%': 'qwen_image_2.1_vae_bf16.safetensors',
+    }.entries) {
+      await s.setComfyCreateModelChoice('qwen_image_21', e.key, e.value);
+    }
+    final image = ImageGenService(storage);
+    final facade = ImageFacade(image, storage);
 
-      final result = await facade
-          .generate({'prompt': 'a porch at dusk'})
-          .timeout(const Duration(seconds: 10));
+    final result = await facade.generate({'prompt': 'a porch at dusk'}).timeout(const Duration(seconds: 10));
 
-      expect(result, isNull);
-      expect(asked, 0);
-      expect(image.statusMessage, startsWith(kCity96NeedsUpdate));
-      expect(image.statusMessage, contains(kCity96ConfirmOnDesktop));
-      expect(loader.readAsStringSync(), kStockCity96Loader);
-    },
-  );
+    expect(result, isNull);
+    expect(asked, 0);
+    expect(image.statusMessage, startsWith(kCity96NeedsUpdate));
+    expect(image.statusMessage, contains(kCity96ConfirmOnDesktop));
+    expect(loader.readAsStringSync(), kStockCity96Loader);
+  });
 }

@@ -25,9 +25,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// ONNX expression classification for [ExpressionService]: owns the
-/// classifier service, the cached ONNX label, and the debounce that keeps
-/// re-classification off the per-frame path. Chat-scoped like its owner.
 class OnnxExpressionClassifier {
   OnnxExpressionClassifier({
     required this.onNotify,
@@ -56,28 +53,14 @@ class OnnxExpressionClassifier {
   bool _classifying = false;
   Timer? _debounce;
 
-  /// The ONNX-mode label for [lower] (the active emotion, lowercased).
-  /// Triggers a debounced classification when the message tip or emotion
-  /// moved since the cached result.
-  String? currentLabel(
-    String lower, {
-    required int messageCount,
-    required String lastAiMsgText,
-  }) {
-    // ── STABILITY: Keep previous expression while generating ───────────────
-    // As requested, we don't want "live" updates. We keep the current
-    // face until the message is complete.
+  String? currentLabel(String lower, {required int messageCount, required String lastAiMsgText}) {
     if (getIsGenerating()) {
       return _label ?? EmotionLabels.nuancedToStandard[lower] ?? 'neutral';
     }
 
-    // Trigger async ONNX classification if a new message arrived, text changed, or emotion changed
-    if ((_cachedForEmotion != lower ||
-            messageCount != _lastMessageCount ||
-            lastAiMsgText != _lastMessageText) &&
+    if ((_cachedForEmotion != lower || messageCount != _lastMessageCount || lastAiMsgText != _lastMessageText) &&
         !_classifying &&
         _debounce == null) {
-      // Use a small debounce to avoid rapid re-triggering during UI transitions
       _debounce = Timer(const Duration(milliseconds: 500), () {
         _debounce = null;
         classify(lower);
@@ -90,18 +73,14 @@ class OnnxExpressionClassifier {
     return _label ?? EmotionLabels.nuancedToStandard[lower] ?? 'neutral';
   }
 
-  /// Initialize the ONNX expression classifier service.
   void init() {
     _service ??= ExpressionClassifierService(getStorageService());
   }
 
-  /// Set the ExpressionClassifierService (for ONNX).
   void setService(ExpressionClassifierService service) {
     _service = service;
   }
 
-  /// The reply the current label was classified from; null while the label
-  /// is a fallback, so it is nobody's own reading.
   ChatMessage? get labelSource => _label == null ? null : _labelSource;
 
   void reset() {
@@ -122,8 +101,6 @@ class OnnxExpressionClassifier {
     _lastMessageText = null;
   }
 
-  /// Fire-and-forget: classify emotion using ONNX model.
-  /// Uses the last AI message text as classification input.
   Future<void> classify(String emotion) async {
     if (_service == null) {
       init();
@@ -132,14 +109,11 @@ class OnnxExpressionClassifier {
 
     _classifying = true;
     _lastMessageCount = getMessages().length;
-    _lastMessageText = getMessages().isNotEmpty && !getMessages().last.isUser
-        ? getMessages().last.text
-        : '';
+    _lastMessageText = getMessages().isNotEmpty && !getMessages().last.isUser ? getMessages().last.text : '';
     stdout.writeln(
       '>>> [CHAT:ONNX] Starting classification for message count: $_lastMessageCount',
     ); // verbatim from original (for >>> marker visibility in logs; dart:io import for this only; no change for mechanical fidelity)
     try {
-      // Initialize classifier with current mode
       await _service!.ensureInitialized(
         getCurrentEmotion: getCharacterEmotion,
         reclassify: (unknown) async {
@@ -147,7 +121,6 @@ class OnnxExpressionClassifier {
         },
       );
 
-      // Use last AI message text for classification
       String text = '';
       ChatMessage? source;
       for (int i = getMessages().length - 1; i >= 0; i--) {
@@ -157,8 +130,6 @@ class OnnxExpressionClassifier {
           break;
         }
       }
-      // Reasoning models leave their <think> block in the stored message
-      // text — classify the character's prose, not the meta-reasoning.
       text = stripThinkTags(text);
       if (text.isEmpty) text = emotion;
 
@@ -166,9 +137,7 @@ class OnnxExpressionClassifier {
       if (result != null) {
         final label = result.emotion.toLowerCase();
         if (EmotionLabels.all.contains(label)) {
-          debugPrint(
-            '[Expression:ONNX] emotion=$emotion -> label=$label (confidence: ${result.confidence})',
-          );
+          debugPrint('[Expression:ONNX] emotion=$emotion -> label=$label (confidence: ${result.confidence})');
           _label = label;
           _labelSource = source;
           _cachedForEmotion = emotion;
@@ -176,12 +145,10 @@ class OnnxExpressionClassifier {
           return;
         }
       }
-      // Fallback
       _label = 'neutral';
       _labelSource = null;
       _cachedForEmotion = emotion;
       onNotify();
-      // cancel check only reached on fallback path due to early return on valid ONNX result (preserves original try/early-return/fallback placement); finally only clears classifying flag
       if (getRealismEvalCancelled()) {
         await onHandleRealismEvalCancelledDuringOnnx();
         return;

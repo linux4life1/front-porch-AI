@@ -37,10 +37,7 @@ void main() {
     if (await folder.exists()) await folder.delete(recursive: true);
   });
 
-  final mira = CharacterCard(
-    name: 'Mira',
-    personality: 'tsundere, does the work anyway',
-  );
+  final mira = CharacterCard(name: 'Mira', personality: 'tsundere, does the work anyway');
 
   Future<void> pumpWizard(
     WidgetTester tester, {
@@ -87,9 +84,7 @@ void main() {
     expect(find.text('Use this folder'), findsOneWidget);
   });
 
-  testWidgets('Confirm is dead until the honesty checkbox is ticked', (
-    tester,
-  ) async {
+  testWidgets('Confirm is dead until the honesty checkbox is ticked', (tester) async {
     WaifuSession? sat;
     await pumpWizard(tester, onSatDown: (s) => sat = s);
     await reachSitDown(tester);
@@ -120,9 +115,7 @@ void main() {
     expect(sat!.pathMode, WaifuPathMode.folderJail);
   });
 
-  testWidgets('Whole-disk choice changes disclosure and saved session scope', (
-    tester,
-  ) async {
+  testWidgets('Whole-disk choice changes disclosure and saved session scope', (tester) async {
     WaifuSession? sat;
     await pumpWizard(tester, onSatDown: (session) => sat = session);
     await reachSitDown(tester);
@@ -132,10 +125,7 @@ void main() {
     await tester.tap(whole);
     await tester.pumpAndSettle();
     expect(find.textContaining('starting point, not a fence'), findsOneWidget);
-    expect(
-      find.textContaining('can read or change files elsewhere'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('can read or change files elsewhere'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('waifu-honesty-checkbox')));
     await tester.tap(find.byKey(const Key('waifu-honesty-checkbox')));
@@ -149,9 +139,7 @@ void main() {
     expect(sat!.pathMode, WaifuPathMode.wholeDisk);
   });
 
-  testWidgets('tools-unsupported blocks Sit down even after the checkbox', (
-    tester,
-  ) async {
+  testWidgets('tools-unsupported blocks Sit down even after the checkbox', (tester) async {
     await pumpWizard(tester, toolsSupported: false);
     await reachSitDown(tester);
     expect(find.textContaining('cannot do Waifu Coder'), findsOneWidget);
@@ -162,9 +150,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.byKey(const Key('waifu-sit-down-confirm')));
-    final confirm = tester.widget<ElevatedButton>(
-      find.byKey(const Key('waifu-sit-down-confirm')),
-    );
+    final confirm = tester.widget<ElevatedButton>(find.byKey(const Key('waifu-sit-down-confirm')));
     expect(confirm.onPressed, isNull);
   });
 }

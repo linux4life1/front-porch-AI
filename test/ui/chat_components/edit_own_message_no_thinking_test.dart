@@ -33,9 +33,7 @@ Future<void> _openEditor(WidgetTester tester, ChatMessage message) async {
             ChangeNotifierProvider<StorageService>.value(value: storage),
             ChangeNotifierProvider<TtsService>.value(value: tts),
             ChangeNotifierProvider<ChatService>.value(value: chat),
-            ChangeNotifierProvider<UserPersonaService>.value(
-              value: FakeUserPersonaService(),
-            ),
+            ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
           ],
           child: SizedBox(
             width: 680,
@@ -50,34 +48,20 @@ Future<void> _openEditor(WidgetTester tester, ChatMessage message) async {
   expect(find.text('Edit Message'), findsOneWidget);
 }
 
-Finder _inEditor(Finder f) =>
-    find.descendant(of: find.byType(Dialog), matching: f);
+Finder _inEditor(Finder f) => find.descendant(of: find.byType(Dialog), matching: f);
 
 void main() {
   setupPathProviderMock();
 
-  testWidgets('editing your own message shows no Thinking section', (
-    tester,
-  ) async {
-    await _openEditor(
-      tester,
-      ChatMessage(text: 'I brought peaches.', sender: 'You', isUser: true),
-    );
+  testWidgets('editing your own message shows no Thinking section', (tester) async {
+    await _openEditor(tester, ChatMessage(text: 'I brought peaches.', sender: 'You', isUser: true));
     expect(_inEditor(find.text('Thinking')), findsNothing);
-    expect(
-      _inEditor(find.text('Edit model reasoning (no tags needed)')),
-      findsNothing,
-    );
+    expect(_inEditor(find.text('Edit model reasoning (no tags needed)')), findsNothing);
     expect(_inEditor(find.text('Message')), findsOneWidget);
   });
 
-  testWidgets('editing a character message keeps the Thinking section', (
-    tester,
-  ) async {
-    await _openEditor(
-      tester,
-      ChatMessage(text: 'Evening, neighbor.', sender: 'Carmen', isUser: false),
-    );
+  testWidgets('editing a character message keeps the Thinking section', (tester) async {
+    await _openEditor(tester, ChatMessage(text: 'Evening, neighbor.', sender: 'Carmen', isUser: false));
     expect(_inEditor(find.text('Thinking')), findsOneWidget);
   });
 }

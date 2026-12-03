@@ -34,8 +34,6 @@ import 'message_bubble.dialogs.dart';
 import 'message_bubble.header.dart';
 import 'theme_border_resolver.dart';
 
-/// Message bubble widget (extracted from chat_page god file).
-/// Preserves all original behavior for 1:1 + group, swipes, TTS, realism indicators, thoughts, actions, Chance Time, etc.
 class MessageBubble extends StatefulWidget {
   final ChatMessage message;
   final File? characterImage;
@@ -46,23 +44,12 @@ class MessageBubble extends StatefulWidget {
   final CharacterCard? character;
   final ChatService? chatService;
 
-  /// When set, drives live Thought expand (Waifu `generatingAt`) and the
-  /// live Thought timer. Chat leaves this null so [_thoughtOpen] stays
-  /// collapsed until the chevron is tapped — never
-  /// [ChatService.isGenerating] (that opens every historical Thought
-  /// while any turn is running).
   final bool? isGenerating;
 
-  /// Thought-box stick-if-at-end. Chat passes the General setting
-  /// (default ON). Direct [MessageBubble] tests keep the off default.
   final bool followStreamingReplies;
 
-  /// Waifu Coder session theme. Chat leaves this null and reads
-  /// [ChatService.sessionThemeOverrides] instead.
   final ChatThemeOverrides? themeOverrides;
 
-  /// Appearance → Mood on the character, and whether this bubble is the
-  /// speaker's latest reply, which wears the mood at the full level.
   final MoodLook moodLook;
   final bool moodFramed;
 
@@ -96,10 +83,6 @@ class _MessageBubbleState extends State<MessageBubble> {
   int get index => widget.index;
   CharacterCard? get character => widget.character;
 
-  /// Chat Thought stays collapsed until the chevron is tapped (the
-  /// pre-Waifu default). Waifu passes [isGenerating] so the live
-  /// tool-loop step can be watched. A tap pins the user's choice so
-  /// [isGenerating] cannot keep the body open (or shut).
   bool get _thoughtOpen {
     if (_thoughtPinned) return _thoughtExpanded;
     if (widget.isGenerating == true && message.hasThinking) return true;
@@ -114,18 +97,9 @@ class _MessageBubbleState extends State<MessageBubble> {
     });
   }
 
-  /// Variant picker for this message. The pick applies only while this
-  /// bubble is still mounted.
-  Future<void> _openVariantPicker({
-    required String title,
-    required Future<void> Function(int) onSelect,
-  }) async {
+  Future<void> _openVariantPicker({required String title, required Future<void> Function(int) onSelect}) async {
     final chat = context.read<ChatService>();
-    final chosen = await showVariantPickerDialog(
-      context,
-      title: title,
-      variants: chat.variantsForMessage(index),
-    );
+    final chosen = await showVariantPickerDialog(context, title: title, variants: chat.variantsForMessage(index));
     if (chosen != null && mounted) await onSelect(chosen);
   }
 
@@ -144,15 +118,9 @@ class _MessageBubbleState extends State<MessageBubble> {
   Widget build(BuildContext context) {
     final isDirectorNote = message.characterId == '__director__';
     final moodFrame = widget.moodFramed && !isDirectorNote
-        ? moodBubbleFrame(
-            message: message,
-            character: character,
-            chat: widget.chatService,
-            look: widget.moodLook,
-          )
+        ? moodBubbleFrame(message: message, character: character, chat: widget.chatService, look: widget.moodLook)
         : null;
-    final isChanceTimeNarration =
-        message.activeMetadata?['is_chance_time_narration'] == true;
+    final isChanceTimeNarration = message.activeMetadata?['is_chance_time_narration'] == true;
     StorageService? storage;
     try {
       storage = Provider.of<StorageService>(context);
@@ -179,24 +147,15 @@ class _MessageBubbleState extends State<MessageBubble> {
           );
     final boundToChat = widget.chatService != null;
 
-    // Centered narration banners: Chance Time and Dreams share ONE builder
-    // (the chance-time banner was inlined here before dreams arrived; the
-    // extraction deletes that duplication rather than adding a parallel copy).
     if (isChanceTimeNarration) {
       return MessageNarrationBanner(
         emoji: '🎰',
-        text: message.text
-            .replaceAll('[🎰 CHANCE TIME! ', '')
-            .replaceAll(']', ''),
+        text: message.text.replaceAll('[🎰 CHANCE TIME! ', '').replaceAll(']', ''),
         onDelete: _confirmDelete,
       );
     }
     if (message.isDirectorNarration) {
-      return MessageNarrationBanner(
-        emoji: '📜',
-        text: message.text,
-        onDelete: _confirmDelete,
-      );
+      return MessageNarrationBanner(emoji: '📜', text: message.text, onDelete: _confirmDelete);
     }
     if (message.activeMetadata?['is_dream'] == true) {
       return MessageNarrationBanner(
@@ -206,21 +165,13 @@ class _MessageBubbleState extends State<MessageBubble> {
       );
     }
 
-    // Settings "My messages on the right": the user's row is mirrored.
-    final mirrored =
-        message.isUser &&
-        !isDirectorNote &&
-        (storage?.realismSettings.userMessagesOnRight ?? false);
+    final mirrored = message.isUser && !isDirectorNote && (storage?.realismSettings.userMessagesOnRight ?? false);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        // Laying the row out right to left puts the avatar on the right
-        // and the bubble against it; the bubble's own text is unaffected.
         textDirection: mirrored ? TextDirection.rtl : null,
-        mainAxisAlignment: isDirectorNote
-            ? MainAxisAlignment.center
-            : MainAxisAlignment.start,
+        mainAxisAlignment: isDirectorNote ? MainAxisAlignment.center : MainAxisAlignment.start,
         children: [
           if (!isDirectorNote) ...[
             MessageBubbleAvatar(
@@ -239,11 +190,9 @@ class _MessageBubbleState extends State<MessageBubble> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: isDirectorNote
-                        ? ChatColors.directorOf(context).withValues(
-                            alpha:
-                                (AppColors.isLight(context) ? 0.12 : 0.1) *
-                                bubbleOpacity,
-                          )
+                        ? ChatColors.directorOf(
+                            context,
+                          ).withValues(alpha: (AppColors.isLight(context) ? 0.12 : 0.1) * bubbleOpacity)
                         : message.isUser
                         ? (storage?.uiSettings
                                   .getUserBubbleColor(
@@ -252,9 +201,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                                     themeOverrides: theme.overrides,
                                   )
                                   .withValues(alpha: bubbleOpacity) ??
-                              AppColors.porchAmberOf(
-                                context,
-                              ).withValues(alpha: 0.2))
+                              AppColors.porchAmberOf(context).withValues(alpha: 0.2))
                         : (storage?.uiSettings
                                   .getAiBubbleColor(
                                     character,
@@ -266,9 +213,9 @@ class _MessageBubbleState extends State<MessageBubble> {
                     borderRadius: theme.borderRadius,
                     border: isDirectorNote
                         ? Border.all(
-                            color: ChatColors.directorOf(context).withValues(
-                              alpha: AppColors.isLight(context) ? 0.35 : 0.3,
-                            ),
+                            color: ChatColors.directorOf(
+                              context,
+                            ).withValues(alpha: AppColors.isLight(context) ? 0.35 : 0.3),
                           )
                         : moodFrame?.border,
                     boxShadow: moodFrame?.shadow,
@@ -285,22 +232,15 @@ class _MessageBubbleState extends State<MessageBubble> {
                         theme: theme,
                         storage: storage,
                         isDirectorNote: isDirectorNote,
-                        onInspectPrompt: () => showMessageReplyContext(
-                          context,
-                          chat: widget.chatService,
-                          message: message,
-                        ),
+                        onInspectPrompt: () =>
+                            showMessageReplyContext(context, chat: widget.chatService, message: message),
                         onOtherWords: () => showMessageTokenAlternatives(
                           context,
                           chat: widget.chatService,
                           message: message,
                           index: index,
                         ),
-                        onEdit: () => editMessageViaDialog(
-                          context,
-                          message: message,
-                          index: index,
-                        ),
+                        onEdit: () => editMessageViaDialog(context, message: message, index: index),
                         onFork: () => confirmForkMessage(context, index),
                         onDelete: _confirmDelete,
                       ),
@@ -310,24 +250,16 @@ class _MessageBubbleState extends State<MessageBubble> {
                         theme: theme,
                         thoughtOpen: _thoughtOpen,
                         onToggleThought: _toggleThought,
-                        onReprocess: () =>
-                            showReprocessNeedsDialog(context, index),
+                        onReprocess: () => showReprocessNeedsDialog(context, index),
                         hasStorage: hasStorage,
                       ),
                       if (boundToChat && index == 0 && !message.isUser)
-                        GreetingSwipeRow(
-                          index: index,
-                          openVariantPicker: _openVariantPicker,
-                        ),
+                        GreetingSwipeRow(index: index, openVariantPicker: _openVariantPicker),
                       if (boundToChat &&
                           !message.isUser &&
                           message.sender != 'System' &&
                           message.activeMetadata?['is_generated_image'] != true)
-                        MessageActionRow(
-                          message: message,
-                          index: index,
-                          openVariantPicker: _openVariantPicker,
-                        ),
+                        MessageActionRow(message: message, index: index, openVariantPicker: _openVariantPicker),
                       if (boundToChat &&
                           !message.isUser &&
                           message.sender != 'System' &&
@@ -337,12 +269,6 @@ class _MessageBubbleState extends State<MessageBubble> {
                   ),
                 ),
 
-                // Decorative only — MUST stay IgnorePointer. A CustomPaint
-                // with a background painter is hit-test OPAQUE by default, so
-                // without this the invisible border layer swallows every tap
-                // on the bubble (edit/fork/delete, TTS, thought chips, …) for
-                // all 10 theme presets. Same convention as the chat-page
-                // background layers.
                 if (theme.borderPainter != null)
                   Positioned.fill(
                     child: IgnorePointer(

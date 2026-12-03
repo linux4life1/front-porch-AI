@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Cross-language goldens for the in-process emotion classifier (phase 2 of
-// docs/design/sidecar-retirement.md). Every expected value below was
-// generated from the EXACT Python stack the sentiment sidecar used:
-// transformers AutoTokenizer on the model's own vocab/tokenizer files for
-// token ids, and onnxruntime + numpy float64 softmax on the real
-// Cohee/distilbert-base-uncased-go-emotions-onnx model for logits/scores
-// (generated 2026-07-16; see the phase-2 record in the design doc).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -52,7 +45,6 @@ void main() {
       'wait... what just happened?': [
         101, 3524, 1012, 1012, 1012, 2054, 2074, 3047, 1029, 102, //
       ],
-      // Accent stripping (é è û é ï ç ñ) + em-dash punctuation split.
       'She glanced at the café menu — crème brûlée, naïve façade, El Niño.': [
         101, 2016, 3887, 2012, 1996, 7668, 12183, 1517, 13675, 21382, 7987,
         9307, 2063, 1010, 15743, 8508, 1010, 3449, 20801, 1012, 102, //
@@ -61,34 +53,28 @@ void main() {
         101, 2053, 999, 999, 999, 2123, 1005, 1056, 3543, 2008, 999, 999,
         102, //
       ],
-      // Curly quotes (Pi/Pf) + horizontal ellipsis (Po).
       "he said “it's fine” but it wasn't fine…": [
         101, 2002, 2056, 1523, 2009, 1005, 1055, 2986, 1524, 2021, 2009,
         2347, 1005, 1056, 2986, 1529, 102, //
       ],
-      "I guess that's an OK plan, whatever works for everyone else I suppose.":
-          [
-            101, 1045, 3984, 2008, 1005, 1055, 2019, 7929, 2933, 1010, 3649,
-            2573, 2005, 3071, 2842, 1045, 6814, 1012, 102, //
-          ],
-      // Deep greedy subword splitting of unknown long words.
+      "I guess that's an OK plan, whatever works for everyone else I suppose.": [
+        101, 1045, 3984, 2008, 1005, 1055, 2019, 7929, 2933, 1010, 3649,
+        2573, 2005, 3071, 2842, 1045, 6814, 1012, 102, //
+      ],
       'supercalifragilisticexpialidocious floccinaucinihilipilification': [
         101, 3565, 9289, 10128, 29181, 24411, 4588, 10288, 19312, 21273,
         10085, 6313, 13109, 10085, 28748, 14194, 5498, 19466, 11514, 18622,
         10803, 102, //
       ],
-      // Emoji word → single [UNK]; CJK chars isolated (some in vocab, some
-      // [UNK]).
       '\u{1F60A}\u{1F62D} emojis and 中文字符 mixed with english text': [
         101, 100, 7861, 29147, 2483, 1998, 1746, 1861, 100, 100, 3816,
         2007, 2394, 3793, 102, //
       ],
-      "You did WHAT?! I can't believe you would betray me like that after everything we've been through together.":
-          [
-            101, 2017, 2106, 2054, 1029, 999, 1045, 2064, 1005, 1056, 2903,
-            2017, 2052, 20895, 2033, 2066, 2008, 2044, 2673, 2057, 1005, 2310,
-            2042, 2083, 2362, 1012, 102, //
-          ],
+      "You did WHAT?! I can't believe you would betray me like that after everything we've been through together.": [
+        101, 2017, 2106, 2054, 1029, 999, 1045, 2064, 1005, 1056, 2903,
+        2017, 2052, 20895, 2033, 2066, 2008, 2044, 2673, 2057, 1005, 2310,
+        2042, 2083, 2362, 1012, 102, //
+      ],
       "*sighs softly* It's been a long day on the porch, hasn't it?": [
         101, 1008, 19906, 5238, 1008, 2009, 1005, 1055, 2042, 1037, 2146,
         2154, 2006, 1996, 7424, 1010, 8440, 1005, 1056, 2009, 1029, 102, //
@@ -102,9 +88,7 @@ void main() {
     });
 
     test('truncates to 512 total tokens keeping [CLS]/[SEP]', () {
-      final ids = tok.encode(
-        'the porch light flickers every single evening ' * 70,
-      );
+      final ids = tok.encode('the porch light flickers every single evening ' * 70);
       expect(ids.length, 512);
       expect(ids.sublist(0, 10), [
         101, 1996, 7424, 2422, 17909, 2015, 2296, 2309, 3944, 1996, //
@@ -116,10 +100,6 @@ void main() {
   });
 
   group('softmax + 28-label mapping matches the Python model output', () {
-    // Raw logits captured from the real ONNX model in Python; expected
-    // top-3 from numpy float64 softmax. These also pin the label ORDER —
-    // e.g. index 11 must be 'disgust' (the sidecar's 26-entry list shifted
-    // it to index 10 and would have called it 'disapproval').
     const happyLogits = [
       0.840766, 0.346659, -2.509898, -2.371778, 1.460946, 1.146209,
       -1.802147, -0.498464, 0.205169, -3.008710, -2.437463, -2.813764,
@@ -151,27 +131,15 @@ void main() {
     }
 
     test("happy text → excitement/joy/optimism", () {
-      check(happyLogits, [
-        ('excitement', 0.2153),
-        ('joy', 0.1915),
-        ('optimism', 0.1553),
-      ]);
+      check(happyLogits, [('excitement', 0.2153), ('joy', 0.1915), ('optimism', 0.1553)]);
     });
 
     test('disgust text → disgust/disapproval/embarrassment', () {
-      check(disgustLogits, [
-        ('disgust', 0.5247),
-        ('disapproval', 0.1663),
-        ('embarrassment', 0.0755),
-      ]);
+      check(disgustLogits, [('disgust', 0.5247), ('disapproval', 0.1663), ('embarrassment', 0.0755)]);
     });
 
     test('gratitude text → gratitude/realization/caring', () {
-      check(gratitudeLogits, [
-        ('gratitude', 0.3434),
-        ('realization', 0.1508),
-        ('caring', 0.0864),
-      ]);
+      check(gratitudeLogits, [('gratitude', 0.3434), ('realization', 0.1508), ('caring', 0.0864)]);
     });
 
     test('label list has exactly 28 entries in model order', () {
@@ -192,9 +160,7 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('emo_vocab');
     try {
       final json = File('${dir.path}/tokenizer.json');
-      json.writeAsStringSync(
-        '{"model":{"vocab":{"[UNK]":100,"[CLS]":101,"hello":7592}}}',
-      );
+      json.writeAsStringSync('{"model":{"vocab":{"[UNK]":100,"[CLS]":101,"hello":7592}}}');
       final jsonVocab = OnnxEmotionEngine.loadVocab(json);
       expect(jsonVocab['hello'], 7592);
       expect(jsonVocab['[CLS]'], 101);

@@ -27,13 +27,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_replyctx_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_replyctx_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -64,13 +65,7 @@ ChatMessage _stamped(int n, {bool withText = true}) {
       'source': 'lastSend',
     },
   };
-  return ChatMessage(
-    text: 'reply $n',
-    sender: 'Nia',
-    isUser: false,
-    metadata: meta,
-    swipeMetadata: [meta],
-  );
+  return ChatMessage(text: 'reply $n', sender: 'Nia', isUser: false, metadata: meta, swipeMetadata: [meta]);
 }
 
 void main() {
@@ -93,27 +88,17 @@ void main() {
       db = AppDatabase.forTesting();
       storage = StorageService();
       llm = _ScriptedLlm();
-      chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(db),
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setCharacterRepository(CharacterRepository(db, storage))
-            ..testLlmServiceOverride = llm;
+      chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setCharacterRepository(CharacterRepository(db, storage))
+        ..testLlmServiceOverride = llm;
       await storage.initialized;
     });
 
     tearDown(() => disposeChatThenCloseDb(chat, db));
 
     Future<void> drainTurn() async {
-      for (
-        var i = 0;
-        i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-        i++
-      ) {
+      for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
         await Future<void>.delayed(Duration.zero);
       }
       for (var i = 0; i < 50; i++) {
@@ -139,11 +124,7 @@ void main() {
       final first = chat.replyContextSnapshot(replyIndex);
       expect(first, isNotNull, reason: 'the reply must carry its prompt');
       expect(allText(first!), contains('Tell me about the garden.'));
-      expect(
-        chat.replyContextSnapshot(replyIndex - 1),
-        isNull,
-        reason: 'user messages have no prompt record',
-      );
+      expect(chat.replyContextSnapshot(replyIndex - 1), isNull, reason: 'user messages have no prompt record');
 
       await chat.regenerateLastMessage();
       await drainTurn();
@@ -151,9 +132,7 @@ void main() {
       expect(reply.swipes, hasLength(2));
       expect(replyContextOf(reply), isNotNull, reason: 'regen swipe');
       expect(
-        ContextViewerSnapshot.tryParse(
-          reply.swipeMetadata[0]?[kReplyContextKey],
-        ),
+        ContextViewerSnapshot.tryParse(reply.swipeMetadata[0]?[kReplyContextKey]),
         isNotNull,
         reason: 'the first swipe keeps its own record',
       );
@@ -162,12 +141,7 @@ void main() {
       await chat.continueGeneration();
       await drainTurn();
       expect(
-        allText(
-          ContextViewerSnapshot(
-            budget: chat.lastPromptBudget,
-            sections: chat.lastPromptSections,
-          ),
-        ),
+        allText(ContextViewerSnapshot(budget: chat.lastPromptBudget, sections: chat.lastPromptSections)),
         isNot(allText(ContextViewerSnapshot.tryParse(beforeContinue)!)),
         reason: 'precondition: Continue sends a different prompt',
       );

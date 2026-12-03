@@ -21,7 +21,7 @@ void main() {
   tearDown(() {
     try {
       Directory(tempDir).deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
   });
 
   group('V2CardService - PNG Round-Trip', () {
@@ -95,16 +95,8 @@ void main() {
         personality: 'Knows things',
         lorebook: Lorebook(
           entries: [
-            LorebookEntry(
-              name: 'World Lore',
-              key: 'magic',
-              content: 'Magic exists',
-            ),
-            LorebookEntry(
-              name: 'Character Lore',
-              key: 'sword',
-              content: 'Wields a sword',
-            ),
+            LorebookEntry(name: 'World Lore', key: 'magic', content: 'Magic exists'),
+            LorebookEntry(name: 'Character Lore', key: 'sword', content: 'Wields a sword'),
           ],
         ),
       );
@@ -197,7 +189,6 @@ void main() {
     });
 
     test('saveCardAsPng uses source image when provided', () async {
-      // Create a source image
       final sourceImg = img.Image(width: 100, height: 100);
       img.fill(sourceImg, color: img.ColorRgb8(255, 0, 0));
       final sourcePath = '$tempDir/source.png';
@@ -213,10 +204,7 @@ void main() {
     });
 
     test('readCard throws for non-existent file', () async {
-      expect(
-        () => service.readCard('$tempDir/nonexistent.png'),
-        throwsA(isA<PathNotFoundException>()),
-      );
+      expect(() => service.readCard('$tempDir/nonexistent.png'), throwsA(isA<PathNotFoundException>()));
     });
 
     test('readCard returns null for invalid PNG', () async {
@@ -239,28 +227,17 @@ void main() {
     test('full round-trip with all fields', () async {
       final card = CharacterCard(
         name: 'Full Test Character',
-        description:
-            'A comprehensive test character with all possible fields populated',
+        description: 'A comprehensive test character with all possible fields populated',
         personality: 'Brave, clever, and slightly mischievous',
         scenario: 'During a grand festival in a medieval city',
-        firstMessage:
-            'The festival lights dance across the square as you approach.',
+        firstMessage: 'The festival lights dance across the square as you approach.',
         mesExample: '{{char}}: Welcome to the festival!\n{{user}}: Thank you!',
         systemPrompt: 'You are a festival guide.',
         postHistoryInstructions: 'Describe the atmosphere.',
-        alternateGreetings: [
-          'The festival is lively tonight!',
-          'Care to join the celebration?',
-        ],
+        alternateGreetings: ['The festival is lively tonight!', 'Care to join the celebration?'],
         tags: ['fantasy', 'festival', 'guide'],
         lorebook: Lorebook(
-          entries: [
-            LorebookEntry(
-              name: 'Festival Lore',
-              key: 'festival',
-              content: 'Annual celebration',
-            ),
-          ],
+          entries: [LorebookEntry(name: 'Festival Lore', key: 'festival', content: 'Annual celebration')],
         ),
         worldNames: ['Festival City'],
         ttsVoice: 'en_us',
@@ -311,12 +288,10 @@ void main() {
       final outputPath = '$tempDir/envelope.json';
       await service.saveCardAsJson(card, outputPath);
 
-      final raw = jsonDecode(await File(outputPath).readAsString())
-          as Map<String, dynamic>;
+      final raw = jsonDecode(await File(outputPath).readAsString()) as Map<String, dynamic>;
       expect(raw['spec'], 'chara_card_v2');
       expect(raw['spec_version'], '2.0');
       expect(raw['data'], isA<Map<String, dynamic>>());
-      // Canonical V2 snake_case field names live under `data`.
       final data = raw['data'] as Map<String, dynamic>;
       expect(data['name'], 'JSON Character');
       expect(data['first_mes'], 'Hi from JSON');
@@ -335,13 +310,7 @@ void main() {
         alternateGreetings: ['Hey!', 'Greetings!'],
         tags: ['fantasy', 'festival'],
         lorebook: Lorebook(
-          entries: [
-            LorebookEntry(
-              name: 'Festival Lore',
-              key: 'festival',
-              content: 'Annual celebration',
-            ),
-          ],
+          entries: [LorebookEntry(name: 'Festival Lore', key: 'festival', content: 'Annual celebration')],
         ),
         worldNames: ['Festival City'],
         ttsVoice: 'en_us',
@@ -379,7 +348,6 @@ void main() {
       expect(loaded.frontPorchExtensions!.shortTermBond, 30);
       expect(loaded.rawExtensions, isNotNull);
       expect(loaded.rawExtensions!['third_party'], 'some_data');
-      // No avatar is associated when importing standalone JSON.
       expect(loaded.imagePath, isNull);
     });
 
@@ -408,10 +376,7 @@ void main() {
         personality: 'Consistent',
         firstMessage: 'Greetings',
         tags: ['a', 'b'],
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          trustLevel: 25,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, trustLevel: 25),
       );
 
       final pngPath = '$tempDir/parity.png';
@@ -429,10 +394,7 @@ void main() {
       expect(fromJson.personality, fromPng.personality);
       expect(fromJson.firstMessage, fromPng.firstMessage);
       expect(fromJson.tags, fromPng.tags);
-      expect(
-        fromJson.frontPorchExtensions!.trustLevel,
-        fromPng.frontPorchExtensions!.trustLevel,
-      );
+      expect(fromJson.frontPorchExtensions!.trustLevel, fromPng.frontPorchExtensions!.trustLevel);
     });
   });
 }

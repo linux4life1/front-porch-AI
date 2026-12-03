@@ -21,22 +21,14 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 
 void main() {
   test('closed ** pairs become bold runs without leftover markers', () {
-    final spans = waifuEmphasisSpans(
-      '**Folder jail is the safer default.** Paths stay put.',
-    );
+    final spans = waifuEmphasisSpans('**Folder jail is the safer default.** Paths stay put.');
     expect(spans, hasLength(2));
     expect(spans[0].text, 'Folder jail is the safer default.');
     expect(spans[0].bold, isTrue);
     expect(spans[1].text, ' Paths stay put.');
     expect(spans[1].bold, isFalse);
-    expect(
-      waifuEmphasisPlain(waifuHonestyBody(WaifuPathMode.folderJail)),
-      isNot(contains('**')),
-    );
-    expect(
-      waifuEmphasisPlain(waifuHonestyBody(WaifuPathMode.wholeDisk)),
-      isNot(contains('**')),
-    );
+    expect(waifuEmphasisPlain(waifuHonestyBody(WaifuPathMode.folderJail)), isNot(contains('**')));
+    expect(waifuEmphasisPlain(waifuHonestyBody(WaifuPathMode.wholeDisk)), isNot(contains('**')));
   });
 
   test('unclosed ** stays visible so we do not invent emphasis', () {

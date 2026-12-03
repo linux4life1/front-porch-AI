@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The speed line KoboldCpp prints after each request, as the speed test
-// reads it: KoboldCpp starts the line with its line break and ends it only
-// when it next prints, and a pipe hands the output over in pieces. Each
-// request's line is counted once, whole. The lines are copied from a real
-// KoboldCpp 1.122.1 log.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 
@@ -54,7 +48,6 @@ void main() {
       lines.add(_line(300, '0.10', 16, '0.40'));
       final mark = lines.seen;
       final next = lines.after(mark);
-      // The earlier line ends when the next request starts printing.
       lines.add('\nProcessing Prompt [BATCH] (512 / 2181 tokens)');
       lines.add(_line(2181, '0.68', 200, '5.31'));
       expect((await next)!.read, 2181);
@@ -63,10 +56,7 @@ void main() {
 
     test('a wait with nothing printed gives up with nothing', () async {
       final lines = KoboldSpeedLines();
-      expect(
-        await lines.after(0, timeout: const Duration(milliseconds: 20)),
-        isNull,
-      );
+      expect(await lines.after(0, timeout: const Duration(milliseconds: 20)), isNull);
     });
   });
 
@@ -77,10 +67,7 @@ void main() {
     });
 
     test('a reply too short to time says nothing', () {
-      expect(
-        koboldTurnSecondsOf(parseKoboldSpeed(_line(52, '0.00', 1, '0.06'))!),
-        isNull,
-      );
+      expect(koboldTurnSecondsOf(parseKoboldSpeed(_line(52, '0.00', 1, '0.06'))!), isNull);
     });
   });
 
@@ -89,10 +76,7 @@ void main() {
       final clock = KoboldLoadClock()..started();
       await Future<void>.delayed(const Duration(milliseconds: 30));
       clock.ready('/m/a.gguf');
-      expect(
-        clock.lastFor('/m/a.gguf')!.inMilliseconds,
-        greaterThanOrEqualTo(30),
-      );
+      expect(clock.lastFor('/m/a.gguf')!.inMilliseconds, greaterThanOrEqualTo(30));
     });
 
     test('a ready with no load begun says nothing', () {

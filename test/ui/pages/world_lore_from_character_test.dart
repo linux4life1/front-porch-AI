@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Create World → From character copies only the ticked entries into the
-// place draft. The header glow ticker is repeating, so pumps stay bounded.
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -37,18 +34,8 @@ CharacterCard _keeper() {
     name: 'Pier Keeper',
     lorebook: Lorebook(
       entries: [
-        LorebookEntry(
-          name: 'Harbor bell',
-          keys: const ['harbor'],
-          content: 'Rings at dusk.',
-          stickyDepth: 4,
-        ),
-        LorebookEntry(
-          name: 'Market day',
-          keys: const ['market'],
-          content: 'Stalls at dawn.',
-          stickyDepth: 2,
-        ),
+        LorebookEntry(name: 'Harbor bell', keys: const ['harbor'], content: 'Rings at dusk.', stickyDepth: 4),
+        LorebookEntry(name: 'Market day', keys: const ['market'], content: 'Stalls at dawn.', stickyDepth: 2),
       ],
     ),
   );
@@ -59,8 +46,6 @@ Future<void> _pump(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 50));
 }
 
-/// Scroll the Create World body until [finder] is on screen. Never
-/// pumpAndSettle: the page header ticker repeats forever.
 Future<void> _bringIntoView(WidgetTester tester, Finder finder) async {
   for (var i = 0; i < 12; i++) {
     if (finder.evaluate().isNotEmpty) {
@@ -68,10 +53,7 @@ Future<void> _bringIntoView(WidgetTester tester, Finder finder) async {
       final size = tester.view.physicalSize / tester.view.devicePixelRatio;
       if (rect.top >= 0 && rect.bottom <= size.height) return;
     }
-    await tester.drag(
-      find.byType(SingleChildScrollView),
-      const Offset(0, -280),
-    );
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -280));
     await _pump(tester);
   }
 }
@@ -128,10 +110,7 @@ void main() {
   });
 
   testWidgets('a character row shows that card\'s portrait', (tester) async {
-    final portrait = File(
-      '${Directory.systemTemp.path}${Platform.pathSeparator}fp_lore_pick_avatar.png',
-    );
-    // 1×1 PNG. The row paints this file beside the name.
+    final portrait = File('${Directory.systemTemp.path}${Platform.pathSeparator}fp_lore_pick_avatar.png');
     portrait.writeAsBytesSync(const [
       0x89,
       0x50,
@@ -218,9 +197,7 @@ void main() {
                       name: 'Pier Keeper',
                       imagePath: portrait.path,
                       lorebook: Lorebook(
-                        entries: [
-                          LorebookEntry(name: 'Harbor bell', content: 'Rings.'),
-                        ],
+                        entries: [LorebookEntry(name: 'Harbor bell', content: 'Rings.')],
                       ),
                     ),
                   ],
@@ -244,19 +221,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Create World keeps only the entries that were ticked', (
-    tester,
-  ) async {
+  testWidgets('Create World keeps only the entries that were ticked', (tester) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final worlds = FakeWorldRepository();
-    final characters = FakeCharacterRepository([
-      _keeper(),
-      CharacterCard(name: 'Quiet Extra'),
-    ]);
+    final characters = FakeCharacterRepository([_keeper(), CharacterCard(name: 'Quiet Extra')]);
     addTearDown(worlds.dispose);
     addTearDown(characters.dispose);
 

@@ -18,9 +18,7 @@ Widget _harness() => MaterialApp(
       appBar: AppBar(
         title: const Text('Edit Character'),
         bottom: const TabBar(
-          tabs: [
-            Tab(icon: Icon(Icons.person_outline, size: 18), text: 'Details'),
-          ],
+          tabs: [Tab(icon: Icon(Icons.person_outline, size: 18), text: 'Details')],
         ),
       ),
       body: SingleChildScrollView(
@@ -28,8 +26,6 @@ Widget _harness() => MaterialApp(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Push Relationship below the fold at ~1280x720 dialog height
-            // so ensureVisible actually scrolls.
             const SizedBox(height: 400, width: double.infinity),
             RealismFormSection(
               enabled: true,
@@ -71,18 +67,14 @@ Widget _harness() => MaterialApp(
 );
 
 void main() {
-  testWidgets('edit scroll parks Relationship gap below the Details tab', (
-    tester,
-  ) async {
+  testWidgets('edit scroll parks Relationship gap below the Details tab', (tester) async {
     await tester.binding.setSurfaceSize(const Size(780, 624));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(_harness());
     await tester.pumpAndSettle();
 
-    OpenSectionEnv.ensureRelationshipHeaderVisible(
-      tester.element(find.byType(Scaffold)),
-    );
+    OpenSectionEnv.ensureRelationshipHeaderVisible(tester.element(find.byType(Scaffold)));
     await tester.pump();
 
     final relationshipTop = tester.getRect(find.text('Relationship')).top;
@@ -91,9 +83,7 @@ void main() {
     expect(relationshipTop, greaterThan(detailsBottom));
     expect(relationshipTop, greaterThan(tabBarBottom));
 
-    final cardBottom = tester
-        .getRect(find.byKey(const Key('relationship-card')))
-        .bottom;
+    final cardBottom = tester.getRect(find.byKey(const Key('relationship-card'))).bottom;
     final emotionTop = tester.getRect(find.text('Starting Emotion')).top;
     expect(emotionTop - cardBottom, RealismFormSection.sectionHeaderGap);
   });

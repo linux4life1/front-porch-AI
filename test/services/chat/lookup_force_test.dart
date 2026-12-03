@@ -24,9 +24,7 @@ void main() {
   });
 
   test('words after -- are the only query', () {
-    final parsed = parseLookupForce(
-      '*I smile softly at you* /search -- Wandenreich',
-    );
+    final parsed = parseLookupForce('*I smile softly at you* /search -- Wandenreich');
     expect(parsed.accepted, isTrue);
     expect(parsed.body, '*I smile softly at you*');
     expect(parsed.webQuery, 'Wandenreich');
@@ -41,9 +39,7 @@ void main() {
   });
 
   test('both commands keep their own words', () {
-    final parsed = parseLookupForce(
-      'what was that /wiki -- the rite /search -- Wandenreich',
-    );
+    final parsed = parseLookupForce('what was that /wiki -- the rite /search -- Wandenreich');
     expect(parsed.accepted, isTrue);
     expect(parsed.body, 'what was that');
     expect(parsed.wikiQuery, 'the rite');
@@ -62,66 +58,40 @@ void main() {
   });
 
   test('web search that is off blocks /search and leaves /wiki alone', () {
-    final blocked = lookupForceUnavailable(
-      webQuery: 'Wandenreich',
-      wikiQuery: null,
-      webEnabled: false,
-      hasWiki: true,
-    );
+    final blocked = lookupForceUnavailable(webQuery: 'Wandenreich', wikiQuery: null, webEnabled: false, hasWiki: true);
     expect(blocked, contains('Web Search'));
-    expect(
-      lookupForceUnavailable(
-        webQuery: null,
-        wikiQuery: 'the rite',
-        webEnabled: false,
-        hasWiki: true,
-      ),
-      isNull,
-    );
+    expect(lookupForceUnavailable(webQuery: null, wikiQuery: 'the rite', webEnabled: false, hasWiki: true), isNull);
   });
 
   test('no wiki blocks /wiki', () {
-    final blocked = lookupForceUnavailable(
-      webQuery: null,
-      wikiQuery: 'the rite',
-      webEnabled: true,
-      hasWiki: false,
-    );
+    final blocked = lookupForceUnavailable(webQuery: null, wikiQuery: 'the rite', webEnabled: true, hasWiki: false);
     expect(blocked, contains('wiki'));
   });
 
-  test(
-    'a forced web lookup fetches the named words, not the roleplay',
-    () async {
-      final uris = <Uri>[];
-      final web = WebSearchService(
-        getApiKey: () => '',
-        sendRequest: (request) async {
-          uris.add(request.url);
-          return http.Response(
-            jsonEncode({
-              'pages': [
-                {'title': 'Wandenreich', 'excerpt': 'An army in Bleach.'},
-              ],
-            }),
-            200,
-          );
-        },
-      );
-      final wiki = WikiSearchService(getBaseUrl: () => '');
-      final outcome = await runForcedLookups(
-        web: web,
-        wiki: wiki,
-        webQuery: 'Wandenreich',
-        wikiQuery: null,
-      );
-      expect(uris, isNotEmpty);
-      expect(uris.single.query, contains('Wandenreich'));
-      expect(uris.single.toString(), isNot(contains('smile')));
-      expect(outcome.searchReceipt?['query'], 'Wandenreich');
-      expect(outcome.searchReceipt?['ok'], isTrue);
-      expect(outcome.injection, contains('Wandenreich'));
-      expect(web.httpCalls, 1);
-    },
-  );
+  test('a forced web lookup fetches the named words, not the roleplay', () async {
+    final uris = <Uri>[];
+    final web = WebSearchService(
+      getApiKey: () => '',
+      sendRequest: (request) async {
+        uris.add(request.url);
+        return http.Response(
+          jsonEncode({
+            'pages': [
+              {'title': 'Wandenreich', 'excerpt': 'An army in Bleach.'},
+            ],
+          }),
+          200,
+        );
+      },
+    );
+    final wiki = WikiSearchService(getBaseUrl: () => '');
+    final outcome = await runForcedLookups(web: web, wiki: wiki, webQuery: 'Wandenreich', wikiQuery: null);
+    expect(uris, isNotEmpty);
+    expect(uris.single.query, contains('Wandenreich'));
+    expect(uris.single.toString(), isNot(contains('smile')));
+    expect(outcome.searchReceipt?['query'], 'Wandenreich');
+    expect(outcome.searchReceipt?['ok'], isTrue);
+    expect(outcome.injection, contains('Wandenreich'));
+    expect(web.httpCalls, 1);
+  });
 }

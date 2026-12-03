@@ -24,23 +24,12 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import '../sidebar_tokens.dart';
 import 'summary_recap_field.dart';
 
-/// "Where we are" sidebar panel — the Journal's per-chat recap.
-/// Shows the Journal enable toggle, the editable recap text, pause/regenerate
-/// controls, and the maintenance-pass interval. Lives inside the
-/// Journal & Memory accordion (the accordion provides collapse — this panel's
-/// old chevron header is gone). The full Journal card UI lands in phase 3 —
-/// docs/design/journal-memory.md §8.
 class SummarySection extends StatefulWidget {
   final ChatService chatService;
 
-  /// The reorder grip when this leaf sits in the reorderable accordion body.
   final Widget? dragHandle;
 
-  const SummarySection({
-    super.key,
-    required this.chatService,
-    this.dragHandle,
-  });
+  const SummarySection({super.key, required this.chatService, this.dragHandle});
 
   @override
   State<SummarySection> createState() => SummarySectionState();
@@ -59,11 +48,6 @@ class SummarySectionState extends State<SummarySection> {
     widget.chatService.addListener(_onChatChanged);
   }
 
-  // ChatService notifies constantly during streaming (every token batch);
-  // this section only renders the recap + a few journal scalars, so rebuild
-  // ONLY when one of them actually changed — the unconditional setState here
-  // used to re-render the whole section at the full streaming rate. (Same
-  // guarded-listener pattern as journal_panel.dart next door.)
   String _lastSummary = '';
   bool _lastGenerating = false;
   bool _lastPaused = false;
@@ -104,7 +88,6 @@ class SummarySectionState extends State<SummarySection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header with spinner + enable toggle
         SidebarSubHeader(
           icon: Icons.auto_stories,
           label: 'Where we are',
@@ -119,10 +102,7 @@ class SummarySectionState extends State<SummarySection> {
                   child: SizedBox(
                     width: 14,
                     height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: accent,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: accent),
                   ),
                 ),
               SizedBox(
@@ -135,10 +115,7 @@ class SummarySectionState extends State<SummarySection> {
                         'remembers what still fits in the context window.',
                     child: Switch(
                       value: enabled,
-                      onChanged: (val) =>
-                          storage.memorySettings.setJournalEnabled(val),
-                      // Switches are porch amber app-wide; the sage accent
-                      // stays on the section chrome.
+                      onChanged: (val) => storage.memorySettings.setJournalEnabled(val),
                       activeTrackColor: AppColors.porchAmberOf(context),
                     ),
                   ),
@@ -156,10 +133,7 @@ class SummarySectionState extends State<SummarySection> {
               'so the character only remembers what still fits in the '
               'context window. Turn it back on to resume the diary of what '
               'happened and how it felt.',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
             ),
           ),
 
@@ -175,29 +149,20 @@ class SummarySectionState extends State<SummarySection> {
             onStopEditing: () => setState(() => _editingRecap = false),
           ),
           const SizedBox(height: 6),
-          // Controls row
           Padding(
             padding: const EdgeInsets.only(left: 20),
             child: Row(
               children: [
-                // Pause/Resume toggle
                 InkWell(
-                  onTap: () => widget.chatService.setSummaryPaused(
-                    !widget.chatService.summaryPaused,
-                  ),
+                  onTap: () => widget.chatService.setSummaryPaused(!widget.chatService.summaryPaused),
                   borderRadius: BorderRadius.circular(4),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          widget.chatService.summaryPaused
-                              ? Icons.play_arrow
-                              : Icons.pause,
+                          widget.chatService.summaryPaused ? Icons.play_arrow : Icons.pause,
                           size: 14,
                           color: widget.chatService.summaryPaused
                               ? AppColors.taskAccentOf(context)
@@ -223,70 +188,45 @@ class SummarySectionState extends State<SummarySection> {
                     onTap: () => setState(() => _editingRecap = !_editingRecap),
                     borderRadius: BorderRadius.circular(4),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                       child: Text(
                         _editingRecap ? 'Done' : 'Edit',
                         style: TextStyle(
                           fontSize: 10,
-                          color: _editingRecap
-                              ? accent
-                              : AppColors.textSecondary(context),
+                          color: _editingRecap ? accent : AppColors.textSecondary(context),
                         ),
                       ),
                     ),
                   ),
                 const SizedBox(width: 8),
-                // Settings gear toggle
                 InkWell(
                   onTap: () => setState(() => _showSettings = !_showSettings),
                   borderRadius: BorderRadius.circular(4),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
-                    ),
-                    child: Icon(
-                      Icons.tune,
-                      size: 14,
-                      color: _showSettings
-                          ? accent
-                          : AppColors.iconSecondary(context),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Icon(Icons.tune, size: 14, color: _showSettings ? accent : AppColors.iconSecondary(context)),
                   ),
                 ),
                 const Spacer(),
-                // Regenerate button (runs a full Journal pass: cards + recap)
                 InkWell(
-                  onTap: widget.chatService.isSummaryGenerating
-                      ? null
-                      : () => widget.chatService.forceSummaryUpdate(),
+                  onTap: widget.chatService.isSummaryGenerating ? null : () => widget.chatService.forceSummaryUpdate(),
                   borderRadius: BorderRadius.circular(4),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           Icons.refresh,
                           size: 14,
-                          color: widget.chatService.isSummaryGenerating
-                              ? AppColors.textTertiary(context)
-                              : accent,
+                          color: widget.chatService.isSummaryGenerating ? AppColors.textTertiary(context) : accent,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           'Regen',
                           style: TextStyle(
                             fontSize: 10,
-                            color: widget.chatService.isSummaryGenerating
-                                ? AppColors.textTertiary(context)
-                                : accent,
+                            color: widget.chatService.isSummaryGenerating ? AppColors.textTertiary(context) : accent,
                           ),
                         ),
                       ],
@@ -296,25 +236,16 @@ class SummarySectionState extends State<SummarySection> {
               ],
             ),
           ),
-          // summaryLastIndex is the Journal pass cursor: it moves on any
-          // pass that comes back, even one where the model skipped the
-          // recap. So it says how far the Journal has read, never that the
-          // recap was updated, and stays hidden while there is no recap.
-          if (widget.chatService.summaryLastIndex > 0 &&
-              widget.chatService.summary.trim().isNotEmpty)
+          if (widget.chatService.summaryLastIndex > 0 && widget.chatService.summary.trim().isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4, left: 24),
               child: Text(
                 'Journal has read up to message '
                 '#${widget.chatService.summaryLastIndex}',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
               ),
             ),
 
-          // Expandable settings panel
           if (_showSettings) ...[
             const SizedBox(height: 10),
             Padding(
@@ -329,65 +260,41 @@ class SummarySectionState extends State<SummarySection> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Update Interval
                     Row(
                       children: [
-                        Text(
-                          'Update every',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary(context),
-                          ),
-                        ),
+                        Text('Update every', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                         const Spacer(),
                         Text(
                           '${(_dragJournalInterval ?? storage.memorySettings.journalInterval.toDouble()).round()} messages',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: accent,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(fontSize: 11, color: accent, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
                     SliderTheme(
-                      data: SliderTheme.of(context).copyWith(
-                        trackHeight: 3,
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 6,
-                        ),
-                      ),
+                      data: SliderTheme.of(
+                        context,
+                      ).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
                       child: Slider(
-                        value:
-                            _dragJournalInterval ??
-                            storage.memorySettings.journalInterval.toDouble(),
+                        value: _dragJournalInterval ?? storage.memorySettings.journalInterval.toDouble(),
                         min: 3,
                         max: 50,
                         divisions: 47,
                         activeColor: accent,
                         inactiveColor: AppColors.borderOf(context),
-                        onChanged: (val) =>
-                            setState(() => _dragJournalInterval = val),
+                        onChanged: (val) => setState(() => _dragJournalInterval = val),
                         onChangeEnd: (val) {
                           _dragJournalInterval = null;
-                          storage.memorySettings.setJournalInterval(
-                            val.toInt(),
-                          );
+                          storage.memorySettings.setJournalInterval(val.toInt());
                         },
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // Review-first mode (phase 4): proposed journal changes
-                    // wait in the sidebar for approval instead of applying.
                     Row(
                       children: [
                         Expanded(
                           child: Text(
                             'Review updates first',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textSecondary(context),
-                            ),
+                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                           ),
                         ),
                         SizedBox(
@@ -396,8 +303,7 @@ class SummarySectionState extends State<SummarySection> {
                             child: Switch(
                               value: storage.memorySettings.journalReviewFirst,
                               activeTrackColor: AppColors.porchAmberOf(context),
-                              onChanged: (val) => storage.memorySettings
-                                  .setJournalReviewFirst(val),
+                              onChanged: (val) => storage.memorySettings.setJournalReviewFirst(val),
                             ),
                           ),
                         ),
@@ -406,34 +312,24 @@ class SummarySectionState extends State<SummarySection> {
                     Text(
                       'Proposed journal changes wait below for your approval '
                       'instead of saving automatically.',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textTertiary(context),
-                      ),
+                      style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
                     ),
                     const SizedBox(height: 8),
-                    // LLMerta Mafia nights → Journal (docs/design/llmerta-porch-memories.md)
                     Row(
                       children: [
                         Expanded(
                           child: Text(
                             'Import Mafia game nights',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textSecondary(context),
-                            ),
+                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                           ),
                         ),
                         SizedBox(
                           height: 24,
                           child: FittedBox(
                             child: Switch(
-                              value: storage
-                                  .memorySettings
-                                  .importLlmertaPorchMemories,
+                              value: storage.memorySettings.importLlmertaPorchMemories,
                               activeTrackColor: AppColors.porchAmberOf(context),
-                              onChanged: (val) => storage.memorySettings
-                                  .setImportLlmertaPorchMemories(val),
+                              onChanged: (val) => storage.memorySettings.setImportLlmertaPorchMemories(val),
                             ),
                           ),
                         ),
@@ -443,27 +339,17 @@ class SummarySectionState extends State<SummarySection> {
                       'When you open a chat, plant diary cards from finished '
                       'LLMerta games (matching persona + character) and have '
                       'the character bring up the night on their next reply.',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textTertiary(context),
-                      ),
+                      style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
                     ),
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        Icon(
-                          Icons.info_outline,
-                          size: 12,
-                          color: AppColors.porchAmberOf(context),
-                        ),
+                        Icon(Icons.info_outline, size: 12, color: AppColors.porchAmberOf(context)),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             'Uses your active LLM — consumes tokens on paid APIs.',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: AppColors.porchAmberOf(context),
-                            ),
+                            style: TextStyle(fontSize: 10, color: AppColors.porchAmberOf(context)),
                           ),
                         ),
                       ],

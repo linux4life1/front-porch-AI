@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/image/civitai_client.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// `4321` becomes `4,321 downloads`.
 String studioDownloadCount(int count) {
   final digits = count.toString();
   final out = StringBuffer();
@@ -17,7 +16,6 @@ String studioDownloadCount(int count) {
   return '$out downloads';
 }
 
-/// One CivitAI hit: a result picture, the download count, and Download.
 class StudioCivitaiCard extends StatelessWidget {
   const StudioCivitaiCard({
     super.key,
@@ -62,24 +60,15 @@ class StudioCivitaiCard extends StatelessWidget {
                           child: preview == null
                               ? ColoredBox(
                                   color: AppColors.surfaceOf(context),
-                                  child: Icon(
-                                    Icons.image_outlined,
-                                    color: AppColors.iconSecondary(context),
-                                  ),
+                                  child: Icon(Icons.image_outlined, color: AppColors.iconSecondary(context)),
                                 )
                               : Image.network(
                                   preview,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stack) =>
-                                      ColoredBox(
-                                        color: AppColors.surfaceOf(context),
-                                        child: Icon(
-                                          Icons.image_outlined,
-                                          color: AppColors.iconSecondary(
-                                            context,
-                                          ),
-                                        ),
-                                      ),
+                                  errorBuilder: (context, error, stack) => ColoredBox(
+                                    color: AppColors.surfaceOf(context),
+                                    child: Icon(Icons.image_outlined, color: AppColors.iconSecondary(context)),
+                                  ),
                                 ),
                         ),
                       ),
@@ -92,28 +81,19 @@ class StudioCivitaiCard extends StatelessWidget {
                               row.name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: AppColors.textPrimary(context),
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               studioDownloadCount(row.downloads),
-                              style: TextStyle(
-                                color: AppColors.textSecondary(context),
-                                fontSize: 12,
-                              ),
+                              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
                             ),
                             if (row.filename != null)
                               Text(
                                 row.filename!,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: AppColors.textSecondary(context),
-                                  fontSize: 11,
-                                ),
+                                style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11),
                               ),
                           ],
                         ),
@@ -123,10 +103,7 @@ class StudioCivitaiCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              FilledButton(
-                onPressed: busy ? null : onDownload,
-                child: Text(installed ? 'Installed' : 'Download'),
-              ),
+              FilledButton(onPressed: busy ? null : onDownload, child: Text(installed ? 'Installed' : 'Download')),
             ],
           ),
         ),

@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Settings → Porch Life: "Temperatures in °F" hangs off Story Weather, which
-// hangs off Passage of Time. With the clock off, Story Weather greys out even
-// while its own switch is on, so °F must grey out with it.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -31,8 +27,6 @@ import 'package:front_porch_ai/ui/settings/tabs/porch_life_tab.dart';
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// A [StorageService] double over a REAL [RealismSettings] (no prefs), so the
-/// tab reads production defaults and setters notify like the app does.
 class _PorchLifeStorage extends FakeStorageService {
   _PorchLifeStorage() {
     _realism.initializeBase(null, notifyListeners);
@@ -47,10 +41,7 @@ class _PorchLifeStorage extends FakeStorageService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('°F greys out with the clock off, and comes back with it', (
-    tester,
-  ) async {
-    // Tall enough that the Time & World card is on screen without scrolling.
+  testWidgets('°F greys out with the clock off, and comes back with it', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 2800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -78,28 +69,18 @@ void main() {
     Switch switchOf(String label) => tester.widget<Switch>(
       find
           .descendant(
-            of: find
-                .ancestor(of: find.text(label), matching: find.byType(Row))
-                .first,
+            of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
             matching: find.byType(Switch),
           )
           .first,
     );
 
     bool unitEnabled(String unit) {
-      final ink = tester.widget<InkWell>(
-        find
-            .ancestor(of: find.text(unit), matching: find.byType(InkWell))
-            .first,
-      );
+      final ink = tester.widget<InkWell>(find.ancestor(of: find.text(unit), matching: find.byType(InkWell)).first);
       return ink.onTap != null;
     }
 
-    expect(
-      switchOf('Story Weather').onChanged,
-      isNull,
-      reason: 'Story Weather is gated on the clock',
-    );
+    expect(switchOf('Story Weather').onChanged, isNull, reason: 'Story Weather is gated on the clock');
     expect(
       unitEnabled('°C'),
       isFalse,
@@ -111,11 +92,7 @@ void main() {
 
     await storage.realismSettings.setPassageOfTimeDefault(true);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(
-      unitEnabled('°C'),
-      isTrue,
-      reason: 'clock and weather both on: temperature unit picker is live',
-    );
+    expect(unitEnabled('°C'), isTrue, reason: 'clock and weather both on: temperature unit picker is live');
     expect(unitEnabled('°F'), isTrue);
 
     expect(storage.realismSettings.weatherFahrenheit, isFalse);

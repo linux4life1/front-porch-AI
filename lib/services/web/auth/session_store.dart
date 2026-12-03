@@ -25,7 +25,6 @@ import 'package:uuid/uuid.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 
-/// One signed-in web device.
 class WebSessionInfo {
   WebSessionInfo({
     required this.id,
@@ -53,24 +52,15 @@ class WebSessionInfo {
   };
 }
 
-/// Persisted web-login sessions backed by the `web_auth_sessions` table.
-///
-/// The raw cookie token never touches the database — only its SHA-256 — so a DB
-/// leak cannot be replayed as a live session. Uses raw SQL (the dominant style
-/// for service-level DB access in this codebase).
 class SessionStore {
-  SessionStore(this._db, {int Function()? nowMs})
-    : _nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch);
+  SessionStore(this._db, {int Function()? nowMs}) : _nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch);
 
   final AppDatabase _db;
   final int Function() _nowMs;
   static const _uuid = Uuid();
 
-  /// Absolute session lifetime. Long enough for a phone PWA to stay signed in.
   static const Duration sessionTtl = Duration(days: 30);
 
-  /// Create a session for [userId] and return the RAW token to put in the
-  /// cookie (only the hash is stored).
   Future<String> create(String userId, {String? userAgent, String? ip}) async {
     final rawToken = _generateToken();
     final now = _nowMs();
@@ -92,8 +82,6 @@ class SessionStore {
     return rawToken;
   }
 
-  /// Return the userId for a valid [rawToken], bumping last-seen; null if the
-  /// session is unknown, revoked, or expired (expired rows are pruned).
   Future<String?> validate(String rawToken) async {
     if (rawToken.isEmpty) return null;
     final hash = _hashToken(rawToken);
@@ -108,47 +96,26 @@ class SessionStore {
     final row = rows.first.data;
     if ((row['revoked'] as int? ?? 0) != 0) return null;
     if ((row['expires_at'] as int? ?? 0) <= now) {
-      await _db.customStatement(
-        'DELETE FROM web_auth_sessions WHERE token_hash = ?',
-        [hash],
-      );
+      await _db.customStatement('DELETE FROM web_auth_sessions WHERE token_hash = ?', [hash]);
       return null;
     }
-    await _db.customStatement(
-      'UPDATE web_auth_sessions SET last_seen_at = ? WHERE token_hash = ?',
-      [now, hash],
-    );
+    await _db.customStatement('UPDATE web_auth_sessions SET last_seen_at = ? WHERE token_hash = ?', [now, hash]);
     return row['user_id'] as String?;
   }
 
-  /// Revoke a single session by its raw cookie token.
   Future<void> revoke(String rawToken) async {
     if (rawToken.isEmpty) return;
-    await _db.customStatement(
-      'UPDATE web_auth_sessions SET revoked = 1 WHERE token_hash = ?',
-      [_hashToken(rawToken)],
-    );
+    await _db.customStatement('UPDATE web_auth_sessions SET revoked = 1 WHERE token_hash = ?', [_hashToken(rawToken)]);
   }
 
-  /// Revoke a single session by its internal row id (for "this device" UIs).
   Future<void> revokeById(String sessionId) async {
-    await _db.customStatement(
-      'UPDATE web_auth_sessions SET revoked = 1 WHERE id = ?',
-      [sessionId],
-    );
+    await _db.customStatement('UPDATE web_auth_sessions SET revoked = 1 WHERE id = ?', [sessionId]);
   }
 
-  /// Log out everywhere for [userId].
   Future<void> revokeAllFor(String userId) async {
-    await _db.customStatement(
-      'UPDATE web_auth_sessions SET revoked = 1 WHERE user_id = ?',
-      [userId],
-    );
+    await _db.customStatement('UPDATE web_auth_sessions SET revoked = 1 WHERE user_id = ?', [userId]);
   }
 
-  /// Log out every device for [userId] EXCEPT the session holding
-  /// [keepRawToken] — used after a password change so the device that made
-  /// the change stays signed in while any stolen/stale session dies.
   Future<void> revokeOthers(String userId, String keepRawToken) async {
     await _db.customStatement(
       'UPDATE web_auth_sessions SET revoked = 1 '
@@ -157,15 +124,10 @@ class SessionStore {
     );
   }
 
-  /// Delete expired or revoked rows. Cheap; safe to call periodically/at start.
   Future<void> sweep() async {
-    await _db.customStatement(
-      'DELETE FROM web_auth_sessions WHERE revoked = 1 OR expires_at <= ?',
-      [_nowMs()],
-    );
+    await _db.customStatement('DELETE FROM web_auth_sessions WHERE revoked = 1 OR expires_at <= ?', [_nowMs()]);
   }
 
-  /// Active (non-revoked, non-expired) sessions for [userId].
   Future<List<WebSessionInfo>> listActive(String userId) async {
     final rows = await _db
         .customSelect(
@@ -195,6 +157,5 @@ class SessionStore {
     return base64Url.encode(bytes).replaceAll('=', '');
   }
 
-  String _hashToken(String rawToken) =>
-      hashlib.sha256.convert(utf8.encode(rawToken)).hex();
+  String _hashToken(String rawToken) => hashlib.sha256.convert(utf8.encode(rawToken)).hex();
 }

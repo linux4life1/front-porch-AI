@@ -46,17 +46,11 @@ Future<void> _pumpTile(WidgetTester tester, StoopCard card) async {
   await tester.pump();
 }
 
-Future<void> _pumpSections(
-  WidgetTester tester,
-  Map<String, dynamic> envelope,
-) async {
+Future<void> _pumpSections(WidgetTester tester, Map<String, dynamic> envelope) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: Builder(
-          builder: (context) =>
-              ListView(children: stoopWorldSections(context, envelope)),
-        ),
+        body: Builder(builder: (context) => ListView(children: stoopWorldSections(context, envelope))),
       ),
     ),
   );
@@ -64,67 +58,49 @@ Future<void> _pumpSections(
 }
 
 void main() {
-  testWidgets('WORLD tile with climate_enabled true shows WORLD+CLIMATE', (
-    tester,
-  ) async {
+  testWidgets('WORLD tile with climate_enabled true shows WORLD+CLIMATE', (tester) async {
     await _pumpTile(tester, _world(envelope: {'climate_enabled': true}));
     expect(find.text('WORLD'), findsOneWidget);
     expect(find.text('CLIMATE'), findsOneWidget);
     expect(find.text('LORE'), findsNothing);
   });
 
-  testWidgets('WORLD tile with climate_enabled false shows WORLD+LORE', (
-    tester,
-  ) async {
+  testWidgets('WORLD tile with climate_enabled false shows WORLD+LORE', (tester) async {
     await _pumpTile(tester, _world(envelope: {'climate_enabled': false}));
     expect(find.text('WORLD'), findsOneWidget);
     expect(find.text('LORE'), findsOneWidget);
     expect(find.text('CLIMATE'), findsNothing);
   });
 
-  testWidgets('WORLD tile missing climate key defaults to CLIMATE', (
-    tester,
-  ) async {
+  testWidgets('WORLD tile missing climate key defaults to CLIMATE', (tester) async {
     await _pumpTile(tester, _world(envelope: {'name': 'Old Place'}));
     expect(find.text('WORLD'), findsOneWidget);
     expect(find.text('CLIMATE'), findsOneWidget);
     expect(find.text('LORE'), findsNothing);
   });
 
-  testWidgets(
-    'stoopWorldSections climate off: lore-only line, no Climate/Traits',
-    (tester) async {
-      await _pumpSections(tester, {
-        'name': 'Soul Society',
-        'description': 'The afterlife realm.',
-        'climate_enabled': false,
-        'biome': {'displayName': 'leftover'},
-        'place_traits': {'gravity': 'normal'},
-      });
-      expect(
-        find.text('Lore only -- no climate, weather, or place traits.'),
-        findsOneWidget,
-      );
-      expect(find.text('Climate'), findsNothing);
-      expect(find.text('Traits'), findsNothing);
-      expect(find.text('About this place'), findsOneWidget);
-    },
-  );
+  testWidgets('stoopWorldSections climate off: lore-only line, no Climate/Traits', (tester) async {
+    await _pumpSections(tester, {
+      'name': 'Soul Society',
+      'description': 'The afterlife realm.',
+      'climate_enabled': false,
+      'biome': {'displayName': 'leftover'},
+      'place_traits': {'gravity': 'normal'},
+    });
+    expect(find.text('Lore only -- no climate, weather, or place traits.'), findsOneWidget);
+    expect(find.text('Climate'), findsNothing);
+    expect(find.text('Traits'), findsNothing);
+    expect(find.text('About this place'), findsOneWidget);
+  });
 
-  testWidgets(
-    'stoopWorldSections climate on: Climate present when biome has displayName',
-    (tester) async {
-      await _pumpSections(tester, {
-        'name': 'Mars Colony',
-        'description': 'Thin air, heavy dust.',
-        'climate_enabled': true,
-        'biome': {'displayName': 'Arid highland'},
-      });
-      expect(
-        find.text('Lore only -- no climate, weather, or place traits.'),
-        findsNothing,
-      );
-      expect(find.text('Climate'), findsOneWidget);
-    },
-  );
+  testWidgets('stoopWorldSections climate on: Climate present when biome has displayName', (tester) async {
+    await _pumpSections(tester, {
+      'name': 'Mars Colony',
+      'description': 'Thin air, heavy dust.',
+      'climate_enabled': true,
+      'biome': {'displayName': 'Arid highland'},
+    });
+    expect(find.text('Lore only -- no climate, weather, or place traits.'), findsNothing);
+    expect(find.text('Climate'), findsOneWidget);
+  });
 }

@@ -9,8 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/image_gen_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// Loopback ComfyUI. [serveGgufLoader] can flip on after the first read,
-/// the way the loader exists only after ComfyUI is restarted.
 Future<HttpServer> _comfy({
   required bool Function() serveGgufLoader,
   required void Function() onObjectInfo,
@@ -69,8 +67,7 @@ Future<HttpServer> _comfy({
 Set<String> _classes(Map<String, dynamic> graph) {
   return {
     for (final node in graph.values)
-      if (node is Map && node['class_type'] is String)
-        node['class_type'] as String,
+      if (node is Map && node['class_type'] is String) node['class_type'] as String,
   };
 }
 
@@ -94,11 +91,7 @@ Future<ImageGenService> _studio(
         '%MODEL_VAE%': 'ae.safetensors',
       };
   for (final entry in picked.entries) {
-    await settings.setComfyCreateModelChoice(
-      workflowId,
-      entry.key,
-      entry.value,
-    );
+    await settings.setComfyCreateModelChoice(workflowId, entry.key, entry.value);
   }
   return ImageGenService(storage);
 }
@@ -106,53 +99,47 @@ Future<ImageGenService> _studio(
 void main() {
   setUp(() => HttpOverrides.global = null);
 
-  test(
-    'a gguf create uses a loader that appeared after the list was cached',
-    () async {
-      var serveGguf = false;
-      var hits = 0;
-      Map<String, dynamic>? posted;
-      final server = await _comfy(
-        serveGgufLoader: () => serveGguf,
-        onObjectInfo: () => hits++,
-        onPrompt: (graph) => posted = graph,
-      );
-      addTearDown(server.close);
-      final image = await _studio(server);
+  test('a gguf create uses a loader that appeared after the list was cached', () async {
+    var serveGguf = false;
+    var hits = 0;
+    Map<String, dynamic>? posted;
+    final server = await _comfy(
+      serveGgufLoader: () => serveGguf,
+      onObjectInfo: () => hits++,
+      onPrompt: (graph) => posted = graph,
+    );
+    addTearDown(server.close);
+    final image = await _studio(server);
 
-      await image.fetchComfySamplers('');
-      expect(hits, 1);
-      serveGguf = true;
-      await image.generateImage(prompt: 'a porch at dusk');
+    await image.fetchComfySamplers('');
+    expect(hits, 1);
+    serveGguf = true;
+    await image.generateImage(prompt: 'a porch at dusk');
 
-      expect(hits, 2, reason: image.statusMessage);
-      expect(posted, isNotNull, reason: image.statusMessage);
-      expect(_classes(posted!), contains('UnetLoaderGGUF'));
-      expect(_classes(posted!), isNot(contains('UNETLoader')));
-    },
-  );
+    expect(hits, 2, reason: image.statusMessage);
+    expect(posted, isNotNull, reason: image.statusMessage);
+    expect(_classes(posted!), contains('UnetLoaderGGUF'));
+    expect(_classes(posted!), isNot(contains('UNETLoader')));
+  });
 
-  test(
-    'a gguf create still refuses when the fresh list has no loader',
-    () async {
-      var hits = 0;
-      Map<String, dynamic>? posted;
-      final server = await _comfy(
-        serveGgufLoader: () => false,
-        onObjectInfo: () => hits++,
-        onPrompt: (graph) => posted = graph,
-      );
-      addTearDown(server.close);
-      final image = await _studio(server);
+  test('a gguf create still refuses when the fresh list has no loader', () async {
+    var hits = 0;
+    Map<String, dynamic>? posted;
+    final server = await _comfy(
+      serveGgufLoader: () => false,
+      onObjectInfo: () => hits++,
+      onPrompt: (graph) => posted = graph,
+    );
+    addTearDown(server.close);
+    final image = await _studio(server);
 
-      await image.fetchComfySamplers('');
-      await image.generateImage(prompt: 'a porch at dusk');
+    await image.fetchComfySamplers('');
+    await image.generateImage(prompt: 'a porch at dusk');
 
-      expect(hits, 2);
-      expect(posted, isNull);
-      expect(image.statusMessage, contains('missing the UnetLoaderGGUF'));
-    },
-  );
+    expect(hits, 2);
+    expect(posted, isNull);
+    expect(image.statusMessage, contains('missing the UnetLoaderGGUF'));
+  });
 
   test('a gguf checkpoint graph does not reread the node list', () async {
     var hits = 0;
@@ -163,11 +150,7 @@ void main() {
       onPrompt: (graph) => posted = graph,
     );
     addTearDown(server.close);
-    final image = await _studio(
-      server,
-      workflowId: 'sd',
-      choices: const {'%MODEL_CHECKPOINT%': 'pony.gguf'},
-    );
+    final image = await _studio(server, workflowId: 'sd', choices: const {'%MODEL_CHECKPOINT%': 'pony.gguf'});
 
     await image.fetchComfySamplers('');
     expect(hits, 1);

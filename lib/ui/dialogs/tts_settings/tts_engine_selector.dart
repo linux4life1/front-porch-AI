@@ -19,14 +19,8 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// TTS engine selector — the segmented control (Kokoro/OpenAI/ElevenLabs/
-/// Piper) shown at the top of the TTS settings dialog.
 class TtsEngineSelector extends StatelessWidget {
-  const TtsEngineSelector({
-    super.key,
-    required this.selectedEngine,
-    required this.onSelected,
-  });
+  const TtsEngineSelector({super.key, required this.selectedEngine, required this.onSelected});
 
   final String selectedEngine;
   final ValueChanged<String> onSelected;
@@ -34,10 +28,7 @@ class TtsEngineSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(context),
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
       child: Row(
         children: [
           _engineTab(context, 'kokoro', '🔊 Kokoro', 'Local'),
@@ -49,12 +40,7 @@ class TtsEngineSelector extends StatelessWidget {
     );
   }
 
-  Widget _engineTab(
-    BuildContext context,
-    String id,
-    String label,
-    String subtitle,
-  ) {
+  Widget _engineTab(BuildContext context, String id, String label, String subtitle) {
     final selected = selectedEngine == id;
     return Expanded(
       child: GestureDetector(
@@ -62,22 +48,16 @@ class TtsEngineSelector extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected
-                ? AppColors.formAccentOf(context).withValues(alpha: 0.3)
-                : Colors.transparent,
+            color: selected ? AppColors.formAccentOf(context).withValues(alpha: 0.3) : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
-            border: selected
-                ? Border.all(color: AppColors.formAccentOf(context), width: 1)
-                : null,
+            border: selected ? Border.all(color: AppColors.formAccentOf(context), width: 1) : null,
           ),
           child: Column(
             children: [
               Text(
                 label,
                 style: TextStyle(
-                  color: selected
-                      ? AppColors.formAccentOf(context)
-                      : AppColors.textSecondary(context),
+                  color: selected ? AppColors.formAccentOf(context) : AppColors.textSecondary(context),
                   fontSize: 12,
                   fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                 ),
@@ -86,11 +66,7 @@ class TtsEngineSelector extends StatelessWidget {
               Text(
                 subtitle,
                 style: TextStyle(
-                  // Slightly brighter when selected, matching the original
-                  // white38-vs-white24 hierarchy but on the AppColors scale.
-                  color: selected
-                      ? AppColors.textSecondary(context)
-                      : AppColors.textTertiary(context),
+                  color: selected ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
                   fontSize: 9,
                 ),
               ),

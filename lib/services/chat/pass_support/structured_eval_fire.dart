@@ -26,28 +26,7 @@ import 'package:front_porch_ai/services/chat/tool_eval_spec.dart';
 import 'package:front_porch_ai/services/services.dart'
     show LlmRequestCancel, LlmToolCall, LlmToolResponse, isToolTransportFailure;
 
-/// Schema salvage and the ONE tools-vs-text fire.
-/// Owner loop and [ToolTransportProbe] stay on pass_support.dart.
-
-/// The ONE tools-vs-text negotiation for structured evals whose downstream
-/// consumes TEXT (realism evals, needs impact, scene time, expression
-/// reclassify, cast detection — everything except the Journal/Growth passes,
-/// which consume the call list directly).
-///
-/// Flow: unless [probe] already marked the backend text-only, fire the
-/// tools-mode prompt; a matching call is converted by [callToText] into the
-/// canonical text the downstream parser expects. A tool-less reply is
-/// salvaged only when its text is valid JSON containing the selected tool's
-/// required fields. Prose or partial JSON falls through to [fireTextEval].
-/// Call-less replies, transport failures, cancellations ([isCancelled]), and
-/// EMPTY answers (the shape a server-side abort produces as a clean 200) stay
-/// inconclusive here; provider metadata and ToolSupportTester own the durable
-/// capability verdict.
-bool _matchesEvalSchema(
-  Object? value,
-  Map<dynamic, dynamic> schema, {
-  String? field,
-}) {
+bool _matchesEvalSchema(Object? value, Map<dynamic, dynamic> schema, {String? field}) {
   if (value == null) return false;
   final allowed = schema['enum'];
   if (allowed is List && !allowed.contains(value)) return false;
@@ -58,8 +37,7 @@ bool _matchesEvalSchema(
       final properties = schema['properties'];
       if (properties is! Map) return false;
       final required = schema['required'];
-      if (required is List &&
-          required.any((key) => !value.containsKey(key.toString()))) {
+      if (required is List && required.any((key) => !value.containsKey(key.toString()))) {
         return false;
       }
       var recognized = value.isEmpty;
@@ -67,11 +45,7 @@ bool _matchesEvalSchema(
         final child = properties[entry.key];
         if (child is! Map) continue;
         recognized = true;
-        if (!_matchesEvalSchema(
-          entry.value,
-          child,
-          field: entry.key.toString(),
-        )) {
+        if (!_matchesEvalSchema(entry.value, child, field: entry.key.toString())) {
           return false;
         }
       }
@@ -79,20 +53,12 @@ bool _matchesEvalSchema(
     case 'array':
       if (value is! List) return false;
       final items = schema['items'];
-      return items is Map &&
-          value.every((item) => _matchesEvalSchema(item, items));
+      return items is Map && value.every((item) => _matchesEvalSchema(item, items));
     case 'integer':
       return value is num || int.tryParse(value.toString().trim()) != null;
     case 'boolean':
-      return value is bool ||
-          const {
-            'true',
-            'false',
-          }.contains(value.toString().trim().toLowerCase());
+      return value is bool || const {'true', 'false'}.contains(value.toString().trim().toLowerCase());
     case 'string':
-      // 'today_sentence' (its "empty abandons" law) and 'scene_place'
-      // (slice 6: absent or empty means "same", never a move) accept the
-      // empty string; every other field must carry a non-empty value.
       return value is String &&
           (value.isNotEmpty ||
               field == 'today_sentence' ||
@@ -120,8 +86,7 @@ String? usableEvalJsonText(
     final function = tool['function'];
     if (function is! Map) continue;
     final name = function['name']?.toString() ?? '';
-    if (name == toolChoice ||
-        ((toolChoice == null || toolChoice.isEmpty) && tools.length == 1)) {
+    if (name == toolChoice || ((toolChoice == null || toolChoice.isEmpty) && tools.length == 1)) {
       selectedName = name;
       final rawParameters = function['parameters'];
       if (rawParameters is Map) parameters = rawParameters;
@@ -131,19 +96,12 @@ String? usableEvalJsonText(
   if (selectedName == null || parameters == null) return null;
   if (!_matchesEvalSchema(decoded, parameters)) return null;
   final requiredRaw = parameters['required'];
-  final required = requiredRaw is List
-      ? requiredRaw.map((field) => field.toString())
-      : const <String>[];
+  final required = requiredRaw is List ? requiredRaw.map((field) => field.toString()) : const <String>[];
   if (required.isEmpty && decoded.isEmpty) return text.trim();
 
   final normalized = callToText(
     LlmToolResponse(
-      calls: [
-        LlmToolCall(
-          name: selectedName,
-          arguments: Map<String, dynamic>.from(decoded),
-        ),
-      ],
+      calls: [LlmToolCall(name: selectedName, arguments: Map<String, dynamic>.from(decoded))],
       text: '',
     ),
   );
@@ -160,9 +118,7 @@ String? usableEvalJsonText(
   }
   if (required.isEmpty &&
       decoded.isNotEmpty &&
-      !normalizedJson.values.any(
-        (value) => value != null && (value is! String || value.isNotEmpty),
-      )) {
+      !normalizedJson.values.any((value) => value != null && (value is! String || value.isNotEmpty))) {
     return null;
   }
   return normalized;
@@ -176,11 +132,7 @@ Future<String?> fireStructuredEval({
   required String Function({required bool toolsMode}) buildPrompt,
   required String? Function(LlmToolResponse resp) callToText,
   required Object fireToolEval,
-  required Future<String?> Function(
-    String prompt, {
-    void Function(String)? onChunk,
-  })
-  fireTextEval,
+  required Future<String?> Function(String prompt, {void Function(String)? onChunk}) fireTextEval,
   bool Function()? isCancelled,
   LlmRequestCancel? cancel,
   void Function(String)? onChunk,
@@ -211,24 +163,12 @@ Future<String?> fireStructuredEval({
         final text = callToText(resp);
         if (text != null) {
           probe.markSupported(backendIdentity);
-          // The overlay/raw-eval trace shows the synthesized text (the tools
-          // lane doesn't stream tokens).
           onChunk?.call('$text\n');
           return text;
         }
         final salvaged =
-            usableEvalJsonText(
-              resp.text,
-              tools: tools,
-              toolChoice: toolChoice,
-              callToText: callToText,
-            ) ??
-            usableEvalJsonText(
-              resp.reasoning,
-              tools: tools,
-              toolChoice: toolChoice,
-              callToText: callToText,
-            );
+            usableEvalJsonText(resp.text, tools: tools, toolChoice: toolChoice, callToText: callToText) ??
+            usableEvalJsonText(resp.reasoning, tools: tools, toolChoice: toolChoice, callToText: callToText);
         if (salvaged != null) {
           onChunk?.call('$salvaged\n');
           return salvaged;
@@ -249,34 +189,14 @@ Future<String?> fireStructuredEval({
         }
       }
       inconclusive = true;
-      // Null resp, or a resp with no usable call AND no text: an EMPTY
-      // answer is never a capability verdict. A KoboldCpp server-side abort
-      // (/api/extra/abort — fired by stopGeneration, the eval-timeout
-      // teardown, or LlmEvalEngine's ensureServerIdle retry hygiene)
-      // completes the in-flight call NORMALLY: HTTP 200, zero tokens, no
-      // tool_calls — indistinguishable here from "model can't speak tools",
-      // and exactly how the tool-calling pill kept falling to
-      // "not supported" after a Scene Guest join (the guest flow stacks a
-      // long mint generation + a burst of concurrent evals + abort/idle
-      // traffic on the single-slot backend). Models that genuinely can't
-      // speak tools answer with prose; the ToolSupportTester owns that durable
-      // verdict. This pass falls back for THIS round and retries next pass.
     } catch (e) {
       debugPrint('[Eval:Tools] $debugLabel attempt failed: $e');
       if (isCancelled?.call() ?? false) return null;
-      // A transport failure (unreachable backend, client torn down by an
-      // app-side abortGeneration — the "visiting character creation resets
-      // tool calling to not-supported" bug — a whole-call timeout, or a
-      // busy/5xx server) is a network event, not a verdict on the MODEL's
-      // tool support. generateWithTools rethrows those, so they land here
-      // and are filtered instead of branding the backend XML-only.
       inconclusive = isToolTransportFailure(e);
     }
     if (inconclusive) {
       probe.noteInconclusive(backendIdentity);
-      debugPrint(
-        '[Eval:Tools] skipping (this-send) on $backendIdentity ($debugLabel)',
-      );
+      debugPrint('[Eval:Tools] skipping (this-send) on $backendIdentity ($debugLabel)');
     } else {
       probe.markXmlOnly(backendIdentity);
       debugPrint(

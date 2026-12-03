@@ -16,7 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Tool names (also referenced by the prompts' tools-mode instruction).
 const String kRelationshipTool = 'report_relationship';
 const String kEmotionalTool = 'report_emotional_state';
 const String kNarrativeTool = 'report_narrative';

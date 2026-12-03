@@ -39,14 +39,9 @@ class WorldFromWikiWriteStep extends StatelessWidget {
                 )
               else
                 Text(
-                  state.status.isEmpty
-                      ? 'Writing lorebook cards…'
-                      : state.status,
+                  state.status.isEmpty ? 'Writing lorebook cards…' : state.status,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: StudioColors.inkOf(context),
-                  ),
+                  style: TextStyle(fontSize: 16, color: StudioColors.inkOf(context)),
                 ),
               const SizedBox(height: 12),
               Text(
@@ -56,37 +51,22 @@ class WorldFromWikiWriteStep extends StatelessWidget {
               ),
               if (state.error != null) ...[
                 const SizedBox(height: 16),
-                Text(
-                  state.error!,
-                  style: TextStyle(color: StudioColors.honeyOf(context)),
-                ),
+                Text(state.error!, style: TextStyle(color: StudioColors.honeyOf(context))),
               ],
               if (state.writing || state.engine?.aborted == true) ...[
                 const SizedBox(height: 24),
-                // Stop: the outlined action's shape in `bad`.
                 SizedBox(
                   height: 44,
                   child: OutlinedButton.icon(
                     key: const Key('world-from-wiki-stop'),
                     onPressed: state.writing ? state.abortWrite : null,
                     icon: const Icon(Icons.stop, size: 18),
-                    label: const Text(
-                      'Stop',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    label: const Text('Stop', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: StudioColors.badOf(context),
-                      side: BorderSide(
-                        color: StudioColors.badOf(context),
-                        width: 1.5,
-                      ),
+                      side: BorderSide(color: StudioColors.badOf(context), width: 1.5),
                       padding: const EdgeInsets.symmetric(horizontal: 18),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
                 ),

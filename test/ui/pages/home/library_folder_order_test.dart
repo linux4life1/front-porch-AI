@@ -18,8 +18,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/home/cards/folder_grid_card.dart';
 import 'package:front_porch_ai/ui/pages/home/cards/group_grid_card.dart';
-import 'package:front_porch_ai/ui/widgets/widgets.dart'
-    show CharacterCardGrid, FolderDialogAction, SearchScope;
+import 'package:front_porch_ai/ui/widgets/widgets.dart' show CharacterCardGrid, FolderDialogAction, SearchScope;
 
 import '../../../golden/support/fakes.dart';
 
@@ -41,20 +40,15 @@ void main() {
   setUp(() async {
     db = AppDatabase.forTesting(sameIsolate: true);
     folders = FolderService(db);
-    // Made in the order Cedar, Birch, Aspen — the issue's C, B, A.
     final cedar = await folders.createFolder('Cedar');
     final birch = await folders.createFolder('Birch');
     final aspen = await folders.createFolder('Aspen');
     expect(cedar.id, isNotEmpty);
 
-    newest = CharacterCard(name: 'Newest', imagePath: '/library/Newest.png')
-      ..createdAt = DateTime(2026, 10, 1);
-    older = CharacterCard(name: 'Older', imagePath: '/library/Older.png')
-      ..createdAt = DateTime(2026, 1, 1);
+    newest = CharacterCard(name: 'Newest', imagePath: '/library/Newest.png')..createdAt = DateTime(2026, 10, 1);
+    older = CharacterCard(name: 'Older', imagePath: '/library/Older.png')..createdAt = DateTime(2026, 1, 1);
     for (final c in [newest, older]) {
-      await db.insertCharacterReturningId(
-        CharactersCompanion(name: Value(c.name), imagePath: Value(c.imagePath)),
-      );
+      await db.insertCharacterReturningId(CharactersCompanion(name: Value(c.name), imagePath: Value(c.imagePath)));
     }
     await folders.addToFolder(birch.id, newest.imagePath!);
     await folders.addToFolder(aspen.id, older.imagePath!);
@@ -73,10 +67,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final repo = FakeCharacterRepository([newest, older]);
     addTearDown(repo.dispose);
-    final groups = _Groups([
-      GroupChat(id: 'group_z', name: 'Zeta Crew'),
-      GroupChat(id: 'group_a', name: 'Alpha Crew'),
-    ]);
+    final groups = _Groups([GroupChat(id: 'group_z', name: 'Zeta Crew'), GroupChat(id: 'group_a', name: 'Alpha Crew')]);
     addTearDown(groups.dispose);
     await tester.pumpWidget(
       ChangeNotifierProvider<CharacterRepository>.value(
@@ -108,8 +99,7 @@ void main() {
               onContextMenuAction: (_, _) {},
               onImport: (_) {},
               onAcceptFolderDrop: (_, _) {},
-              onFolderDialogAction:
-                  (FolderDialogAction _, {folder, parentId}) {},
+              onFolderDialogAction: (FolderDialogAction _, {folder, parentId}) {},
               onFolderTap: (_) {},
               onFolderNavigateBack: () {},
               onFolderJump: (_) {},
@@ -131,27 +121,17 @@ void main() {
     await tester.pump();
   }
 
-  List<String> folderTiles(WidgetTester tester) => tester
-      .widgetList<FolderGridCard>(find.byType(FolderGridCard))
-      .map((w) => w.folder.name)
-      .toList();
+  List<String> folderTiles(WidgetTester tester) =>
+      tester.widgetList<FolderGridCard>(find.byType(FolderGridCard)).map((w) => w.folder.name).toList();
 
-  List<String> groupTiles(WidgetTester tester) => tester
-      .widgetList<GroupGridCard>(find.byType(GroupGridCard))
-      .map((w) => w.group.name)
-      .toList();
+  List<String> groupTiles(WidgetTester tester) =>
+      tester.widgetList<GroupGridCard>(find.byType(GroupGridCard)).map((w) => w.group.name).toList();
 
-  testWidgets('Name (A→Z) puts folders and group chats in name order', (
-    tester,
-  ) async {
+  testWidgets('Name (A→Z) puts folders and group chats in name order', (tester) async {
     await pumpGrid(tester, sortMode: 'name');
     expect(folderTiles(tester), ['Aspen', 'Birch', 'Cedar']);
     expect(groupTiles(tester), ['Alpha Crew', 'Zeta Crew']);
-    // On screen, too: the first tile is the one furthest left.
-    expect(
-      tester.getTopLeft(find.text('Aspen')).dx,
-      lessThan(tester.getTopLeft(find.text('Cedar')).dx),
-    );
+    expect(tester.getTopLeft(find.text('Aspen')).dx, lessThan(tester.getTopLeft(find.text('Cedar')).dx));
   });
 
   testWidgets('Import Date puts the folder with the newest card first and '

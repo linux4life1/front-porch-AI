@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Stories set in Worlds, slice 3 (docs/design/stories-in-worlds.md §5): the
-// Idea step's "Where does it happen?" card and its picker, against the
-// shipped Greenhollow Estate and a fake world library.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -37,16 +33,10 @@ import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import '../../golden/support/fakes.dart';
 
 List<World> greenhollow() {
-  final raw = jsonDecode(
-    File('assets/worlds/starter/greenhollow.fpworld').readAsStringSync(),
-  );
+  final raw = jsonDecode(File('assets/worlds/starter/greenhollow.fpworld').readAsStringSync());
   final pkg = decodeFpWorld(Map<String, dynamic>.from(raw as Map));
   final root = pkg.world..biomeId = pkg.biome?['id']?.toString();
-  return [
-    root,
-    for (final child in pkg.locations)
-      decodeFpWorld(child).world..parentWorldId = root.id,
-  ];
+  return [root, for (final child in pkg.locations) decodeFpWorld(child).world..parentWorldId = root.id];
 }
 
 void main() {
@@ -91,9 +81,7 @@ void main() {
 
   final choose = find.byKey(const ValueKey('story-choose-world'));
 
-  testWidgets('picking a world starts the story at its starred place', (
-    tester,
-  ) async {
+  testWidgets('picking a world starts the story at its starred place', (tester) async {
     await pump(tester);
     expect(find.byKey(const ValueKey('story-world-card')), findsOneWidget);
     expect(find.text('WHERE DOES IT HAPPEN?'), findsOneWidget);
@@ -140,9 +128,7 @@ void main() {
     expect(draft.world!.detail, startsWith('at The Kitchens'));
   });
 
-  testWidgets('an empty library says so instead of offering nothing', (
-    tester,
-  ) async {
+  testWidgets('an empty library says so instead of offering nothing', (tester) async {
     await pump(tester, library: const []);
     await tester.tap(choose);
     await tester.pumpAndSettle();
@@ -162,22 +148,17 @@ void main() {
     expect(p.worldId, root.defaultPlaceId);
     expect(p.worldName, 'Greenhollow Estate');
 
-    final again = StorySetupDraft()
-      ..loadFrom(p, FakeCharacterRepository(), worlds: repo);
+    final again = StorySetupDraft()..loadFrom(p, FakeCharacterRepository(), worlds: repo);
     expect(again.world!.placeId, root.defaultPlaceId);
     expect(again.world!.detail, contains('starts at The Conservatory'));
 
-    // Without a library the name survives and the detail stays quiet.
     final blind = StorySetupDraft()..loadFrom(p, FakeCharacterRepository());
     expect(blind.world!.worldName, 'Greenhollow Estate');
     expect(blind.world!.detail, '');
 
-    // A world that left the library.
-    final gone = StorySetupDraft()
-      ..loadFrom(p, FakeCharacterRepository(), worlds: FakeWorldRepository());
+    final gone = StorySetupDraft()..loadFrom(p, FakeCharacterRepository(), worlds: FakeWorldRepository());
     expect(gone.world!.detail, 'no longer in the library');
 
-    // Removing the pick clears both fields on save.
     d.world = null;
     d.applyTo(p, FakeCharacterRepository(), FakeUserPersonaService());
     expect(p.worldId, isNull);
@@ -213,12 +194,7 @@ void main() {
     e.dispose();
   });
 
-  // Found in the live review of 2026-10-28: a world with no places (a bare
-  // lorebook world) starts at itself, and its picker row wore a
-  // "starts at <itself>" chip. Only a place inside earns the chip.
-  testWidgets('a world with no places gets no "starts at" chip', (
-    tester,
-  ) async {
+  testWidgets('a world with no places gets no "starts at" chip', (tester) async {
     final bare = greenhollow().first;
     await pump(tester, library: [bare]);
     await tester.tap(choose);
@@ -233,10 +209,6 @@ void main() {
     expect(draft.world!.detail, startsWith('the world at large'));
   });
 
-  // Stories from group chats (docs/design/stories-from-group-chats.md §4,
-  // §5): Choose a chat… lists a group chat with its roster; picking it
-  // adopts every member, led by the first, and a group chat with a Setting
-  // puts the story there, as a 1:1 chat does.
   testWidgets('a group chat picked on the Idea step brings its roster and '
       'its world', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1000, 1200));
@@ -285,11 +257,7 @@ void main() {
     expect(find.text('The Crew'), findsOneWidget);
     expect(find.textContaining('Mira, Dov & Ash'), findsOneWidget);
     expect(find.text('group'), findsOneWidget);
-    // Search finds the group by a member's name.
-    await tester.enterText(
-      find.byKey(const ValueKey('story-chat-search')),
-      'dov',
-    );
+    await tester.enterText(find.byKey(const ValueKey('story-chat-search')), 'dov');
     await tester.pump();
     expect(find.byKey(const ValueKey('story-chat-s-crew')), findsOneWidget);
     expect(find.byKey(const ValueKey('story-chat-s-solo')), findsNothing);
@@ -304,16 +272,11 @@ void main() {
     expect(source.members.map((m) => m.name), ['Mira', 'Dov', 'Ash']);
     expect(source.members.first.description, 'A keeper.');
     expect(d.selectedCharacterIds, {'m-mira', 'm-dov', 'm-ash'});
-    expect(d.characterRoles, {
-      'm-mira': 'Protagonist',
-      'm-dov': 'Supporting',
-      'm-ash': 'Supporting',
-    });
+    expect(d.characterRoles, {'m-mira': 'Protagonist', 'm-dov': 'Supporting', 'm-ash': 'Supporting'});
     expect(d.conceptController.text, contains('Mira, Dov & Ash and'));
     expect(find.text('Mira, Dov & Ash · 40 messages'), findsOneWidget);
     expect(find.textContaining('all join the cast'), findsOneWidget);
 
-    // The group chat's Setting is the story's world, marked from the chat.
     expect(d.world, isNotNull);
     expect(d.world!.placeId, kitchens.id);
     expect(d.world!.worldName, 'Greenhollow Estate');
@@ -323,18 +286,15 @@ void main() {
   });
 }
 
-/// A world library whose chats have Settings.
 class _WorldsWithChat extends FakeWorldRepository {
   _WorldsWithChat(super.worlds, this._settings);
 
   final Map<String, String> _settings;
 
   @override
-  Future<ChatPlaceSlots> getChatWorldAttachments(String chatId) async =>
-      ChatPlaceSlots(primaryId: _settings[chatId]);
+  Future<ChatPlaceSlots> getChatWorldAttachments(String chatId) async => ChatPlaceSlots(primaryId: _settings[chatId]);
 }
 
-/// The picker's two chats: a group of three and a 1:1.
 class _GroupPipeline extends ChangeNotifier implements StoryPipelineService {
   static const _roster = [
     StoryChatMember(id: 'm-mira', name: 'Mira', description: 'A keeper.'),
@@ -367,10 +327,8 @@ class _GroupPipeline extends ChangeNotifier implements StoryPipelineService {
   ];
 
   @override
-  Future<List<StoryChatMember>> groupRoster(
-    String groupId, {
-    String? groupsDir,
-  }) async => groupId == 'g-crew' ? _roster : const [];
+  Future<List<StoryChatMember>> groupRoster(String groupId, {String? groupsDir}) async =>
+      groupId == 'g-crew' ? _roster : const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

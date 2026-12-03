@@ -35,12 +35,7 @@ class _OneOnOne extends FakeChatService {
 void main() {
   testWidgets('a 1:1 chat header shows the name without a cut of the '
       'description', (tester) async {
-    final chat = _OneOnOne(
-      CharacterCard(
-        name: 'Mabel',
-        description: '{{char}} lives next door to {{user}}.',
-      ),
-    );
+    final chat = _OneOnOne(CharacterCard(name: 'Mabel', description: '{{char}} lives next door to {{user}}.'));
     addTearDown(chat.dispose);
     await tester.pumpWidget(
       MaterialApp(

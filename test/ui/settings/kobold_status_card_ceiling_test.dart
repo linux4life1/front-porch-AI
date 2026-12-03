@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The desktop "Local model" card in auto mode offers context up to the
-// length the model was made for: an 8k model no longer gets 32k to 131k as
-// if they were fine (it gets 8,192 and the size in use, with a plain
-// warning), and a model made for 262,144 tokens is offered all of it. Real
-// model files: Llama 3.2's header saying 8,192, and Qwen3.6 35B.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -45,11 +39,7 @@ class _Hardware extends FakeHardwareService {
 void main() {
   late Directory dir;
 
-  /// The card in auto mode on the model [write] puts in the folder.
-  Future<void> mount(
-    WidgetTester tester,
-    Future<String> Function(Directory dir) write,
-  ) async {
+  Future<void> mount(WidgetTester tester, Future<String> Function(Directory dir) write) async {
     await tester.binding.setSurfaceSize(const Size(900, 1100));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final storage = FakeStorageService();
@@ -63,39 +53,29 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
-          ChangeNotifierProvider<KoboldService>.value(
-            value: FakeKoboldService(),
-          ),
+          ChangeNotifierProvider<KoboldService>.value(value: FakeKoboldService()),
           ChangeNotifierProvider<HardwareService>.value(value: _Hardware()),
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: KoboldStatusCard(unified: false, reloadChat: () async {}),
-            ),
+            body: SingleChildScrollView(child: KoboldStatusCard(unified: false, reloadChat: () async {})),
           ),
         ),
       ),
     );
     for (var i = 0; i < 40; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump(const Duration(milliseconds: 10));
     }
     expect(find.byKey(const ValueKey('local-model-context')), findsOneWidget);
   }
 
-  Finder chip(String label) => find.descendant(
-    of: find.byKey(const ValueKey('local-model-context')),
-    matching: find.text(label),
-  );
+  Finder chip(String label) =>
+      find.descendant(of: find.byKey(const ValueKey('local-model-context')), matching: find.text(label));
 
   Finder warning() => find.byKey(const ValueKey('local-model-short-model'));
 
-  testWidgets('an 8k model: 8,192 and the size in use, and a plain warning', (
-    tester,
-  ) async {
+  testWidgets('an 8k model: 8,192 and the size in use, and a plain warning', (tester) async {
     await mount(tester, (dir) => writeShortModel(dir, contextLength: 8192));
 
     expect(chip('8,192'), findsOneWidget);
@@ -105,10 +85,7 @@ void main() {
     }
     expect(warning(), findsOneWidget);
     expect(
-      find.descendant(
-        of: warning(),
-        matching: find.textContaining('This model was made for 8,192 tokens'),
-      ),
+      find.descendant(of: warning(), matching: find.textContaining('This model was made for 8,192 tokens')),
       findsOneWidget,
     );
   });

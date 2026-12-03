@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The web chat plays the scene sound from /audio/scene/<file>, served from
-// the desktop's own bundled assets/audio/scene (docs/design/ambient-stage.md
-// §5), not a second copy in the Vite bundle: the file comes back as MP3,
-// byte ranges work (an <audio> element asks for them), a revisit
-// revalidates with a 304, a missing file is a 404 rather than the SPA's
-// index.html, only MP3s are served, and a path cannot climb out.
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -39,13 +32,9 @@ void main() {
     root = Directory.systemTemp.createTempSync('fpa_scene_audio');
     final webApp = Directory(p.join(root.path, 'web_app'))..createSync();
     File(p.join(webApp.path, 'index.html')).writeAsStringSync('<html>');
-    final scene = Directory(p.join(root.path, 'audio', 'scene'))
-      ..createSync(recursive: true);
-    File(
-      p.join(scene.path, 'rain.mp3'),
-    ).writeAsBytesSync(List<int>.generate(100, (i) => i));
+    final scene = Directory(p.join(root.path, 'audio', 'scene'))..createSync(recursive: true);
+    File(p.join(scene.path, 'rain.mp3')).writeAsBytesSync(List<int>.generate(100, (i) => i));
     File(p.join(scene.path, 'LICENSE.md')).writeAsStringSync('CC0');
-    // A decoy one level up, where `..` out of the scene folder would land.
     File(p.join(root.path, 'audio', 'secret.mp3')).writeAsStringSync('no');
     routes = StaticRoutes.at(webApp.path);
   });
@@ -53,17 +42,11 @@ void main() {
   tearDown(() => root.deleteSync(recursive: true));
 
   shelf.Request get(String path, {Map<String, String> headers = const {}}) =>
-      shelf.Request(
-        'GET',
-        Uri.parse('http://localhost/$path'),
-        headers: headers,
-      );
+      shelf.Request('GET', Uri.parse('http://localhost/$path'), headers: headers);
 
-  shelf.Response ranged(String range) =>
-      routes.handle(get('audio/scene/rain.mp3', headers: {'range': range}));
+  shelf.Response ranged(String range) => routes.handle(get('audio/scene/rain.mp3', headers: {'range': range}));
 
-  Future<List<int>> body(shelf.Response r) =>
-      r.read().expand((c) => c).toList();
+  Future<List<int>> body(shelf.Response r) => r.read().expand((c) => c).toList();
 
   test('a scene sound is served whole as MP3', () async {
     final res = routes.handle(get('audio/scene/rain.mp3'));
@@ -103,15 +86,11 @@ void main() {
     expect(tag, matches(RegExp(r'^"64-[0-9a-f]+"$')));
     expect(first.headers['last-modified'], isNotNull);
 
-    final again = routes.handle(
-      get('audio/scene/rain.mp3', headers: {'if-none-match': tag}),
-    );
+    final again = routes.handle(get('audio/scene/rain.mp3', headers: {'if-none-match': tag}));
     expect(again.statusCode, 304);
     expect(await body(again), isEmpty);
 
-    final stale = routes.handle(
-      get('audio/scene/rain.mp3', headers: {'if-none-match': '"1-1"'}),
-    );
+    final stale = routes.handle(get('audio/scene/rain.mp3', headers: {'if-none-match': '"1-1"'}));
     expect(stale.statusCode, 200);
   });
 
@@ -122,15 +101,8 @@ void main() {
       404,
       reason: 'the licence record is not served as a sound',
     );
-    // An encoded slash survives URI parsing, so the guard itself is what
-    // stops this one (a literal `../` is collapsed before the handler).
     expect(routes.handle(get('audio/scene/..%2Fsecret.mp3')).statusCode, 404);
-    // A NUL would cut the path at `LICENSE.md`, past the `.mp3` check.
     expect(routes.handle(get('audio/scene/LICENSE.md%00.mp3')).statusCode, 404);
-    // Bad UTF-8 after the escapes (`%FF`, overlong forms) never reaches the
-    // route: shelf refuses to build the request (shelf_io answers 400), so
-    // the handler's own FormatException catch is a second line, not the
-    // first. Pin where the refusal happens.
     for (final bad in ['%FF.mp3', '%C0%AF.mp3', '%E0%80%AFsecret.mp3']) {
       expect(() => get('audio/scene/$bad'), throwsArgumentError, reason: bad);
     }

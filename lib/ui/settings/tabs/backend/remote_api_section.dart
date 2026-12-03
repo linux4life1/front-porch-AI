@@ -31,11 +31,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/settings/tabs/backend/super_grok_card.dart';
 
-/// Remote OpenAI-compatible API configuration (OpenRouter / Nano-GPT / any
-/// local server). Extracted from settings_page's Backend tab. Owns its own
-/// transient fetch/check spinners; the fetched model list is lifted to the
-/// page (shared with the Voice tab) via [onModelsFetched]. AppColors +
-/// warm-porch accents.
 class RemoteApiSection extends StatefulWidget {
   const RemoteApiSection({
     super.key,
@@ -72,16 +67,11 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
     final showUrl = remoteProviderShowsUrlField(kind);
     final needsKey = remoteProviderNeedsApiKey(kind);
     final isXai = kind == RemoteProviderKind.xai;
-    final superGrok = isXai
-        ? Provider.of<LLMProvider>(context).superGrok
-        : null;
-    // xAI: sign-in first; the key box only once asked for or already saved.
+    final superGrok = isXai ? Provider.of<LLMProvider>(context).superGrok : null;
     final showKey =
         needsKey &&
         (superGrok == null ||
-            (!superGrok.isSignedIn &&
-                (_xaiKeyOpen ||
-                    storageService.backendSettings.remoteApiKey.isNotEmpty)));
+            (!superGrok.isSignedIn && (_xaiKeyOpen || storageService.backendSettings.remoteApiKey.isNotEmpty)));
 
     final fields = <Widget>[
       RemoteReadyBadge(service: remote),
@@ -96,30 +86,18 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
             filled: true,
             fillColor: theme.scaffoldBackgroundColor,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
-          onChanged: (val) =>
-              storageService.backendSettings.setRemoteApiUrl(val.trim()),
+          onChanged: (val) => storageService.backendSettings.setRemoteApiUrl(val.trim()),
         ),
         const SizedBox(height: 16),
       ],
       if (superGrok != null) ...[
-        SuperGrokCard(
-          auth: superGrok,
-          onUseApiKey: showKey
-              ? null
-              : () => setState(() => _xaiKeyOpen = true),
-        ),
+        SuperGrokCard(auth: superGrok, onUseApiKey: showKey ? null : () => setState(() => _xaiKeyOpen = true)),
         const SizedBox(height: 16),
       ],
       if (showKey) ...[
-        Text(
-          isXai ? 'xAI API Key' : 'API Key',
-          style: theme.textTheme.bodySmall,
-        ),
+        Text(isXai ? 'xAI API Key' : 'API Key', style: theme.textTheme.bodySmall),
         const SizedBox(height: 4),
         TextFormField(
           controller: widget.apiKeyController,
@@ -131,10 +109,7 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
             filled: true,
             fillColor: theme.scaffoldBackgroundColor,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             suffixIcon: const Icon(Icons.key, size: 18),
           ),
           onChanged: (val) {
@@ -150,15 +125,9 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
         child: ElevatedButton.icon(
           onPressed: _isCheckingConnection ? null : () => _check(context),
           icon: _isCheckingConnection
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.wifi_tethering, size: 18),
-          label: Text(
-            _isCheckingConnection ? 'Checking...' : 'Check Connection',
-          ),
+          label: Text(_isCheckingConnection ? 'Checking...' : 'Check Connection'),
           style: ElevatedButton.styleFrom(
             backgroundColor: accent.withValues(alpha: 0.85),
             foregroundColor: AppColors.textPrimary(context),
@@ -167,8 +136,6 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
         ),
       ),
       const SizedBox(height: 20),
-      // Re-keyed per host: the typed field keeps its first value, so a
-      // same-layout switch would show the last host's model.
       KeyedSubtree(
         key: ValueKey(
           remoteModelSlot(
@@ -181,8 +148,7 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
           selectedId: storageService.backendSettings.remoteModelName,
           fetching: _isFetchingModels,
           onRefresh: () => _refreshModels(context),
-          onSelected: (m) =>
-              storageService.backendSettings.setRemoteModelName(m.id),
+          onSelected: (m) => storageService.backendSettings.setRemoteModelName(m.id),
           onTyped: storageService.backendSettings.setRemoteModelName,
         ),
       ),
@@ -230,11 +196,7 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
       ),
     ];
 
-    return Column(
-      key: const Key('chat-api-section'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: fields,
-    );
+    return Column(key: const Key('chat-api-section'), crossAxisAlignment: CrossAxisAlignment.start, children: fields);
   }
 
   Future<void> _check(BuildContext context) async {
@@ -254,9 +216,7 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
           children: [
             Icon(
               isSuccess ? Icons.check_circle : Icons.error,
-              color: isSuccess
-                  ? AppColors.bondHighOf(context)
-                  : AppColors.negativeAccentOf(context),
+              color: isSuccess ? AppColors.bondHighOf(context) : AppColors.negativeAccentOf(context),
               size: 18,
             ),
             const SizedBox(width: 8),
@@ -278,7 +238,6 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
     if (!mounted) return;
     setState(() => _isFetchingModels = false);
     widget.onModelsFetched(models);
-    // A provider list can carry the model's recommended samplers.
     unawaited(genPresetsOf(storageService)?.follower.refreshRecommended());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

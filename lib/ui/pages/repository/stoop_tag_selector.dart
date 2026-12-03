@@ -13,14 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Tag picker for the Stoop upload flow. The card's tags (plus any the creator
-/// adds) are shown as toggle chips; the creator chooses up to [max] to publish.
-/// When a card carries more than [max] tags this is how they pick which ones
-/// appear on the Stoop. The parent owns the [pool]/[selected] lists and applies
-/// the cap inside [onToggle]/[onAdd]; this widget is pure presentation.
-///
-/// Typing is comma-driven: every time the creator types a comma (or presses
-/// enter) the text before it becomes a tag pill and bumps the N/[max] counter.
 class StoopTagSelector extends StatelessWidget {
   final List<String> pool;
   final List<String> selected;
@@ -28,12 +20,8 @@ class StoopTagSelector extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onToggle;
 
-  /// Commit a single finished tag (already split out of any comma list). The
-  /// parent dedupes (case-insensitively) and enforces the [max] cap.
   final ValueChanged<String> onAdd;
 
-  /// The upload page's shared input decoration, so the add-tag field matches the
-  /// name/summary fields above it.
   final InputDecoration Function(String hint) decorate;
 
   const StoopTagSelector({
@@ -47,8 +35,6 @@ class StoopTagSelector extends StatelessWidget {
     required this.decorate,
   });
 
-  /// Live comma handling: commit every complete token (everything before the
-  /// last comma) and leave the in-progress fragment in the field.
   void _handleChanged(String value) {
     if (!value.contains(',')) return;
     final parts = value.split(',');
@@ -63,7 +49,6 @@ class StoopTagSelector extends StatelessWidget {
     );
   }
 
-  /// Enter commits whatever's left (also splitting a pasted comma list).
   void _handleSubmitted(String value) {
     for (final part in value.split(',')) {
       final t = part.trim();
@@ -83,20 +68,12 @@ class StoopTagSelector extends StatelessWidget {
           children: [
             Text(
               'Tags',
-              style: TextStyle(
-                color: stoopCream2(context),
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
+              style: TextStyle(color: stoopCream2(context), fontSize: 13, fontWeight: FontWeight.w500),
             ),
             const SizedBox(width: 8),
             Text(
               '${selected.length}/$max',
-              style: TextStyle(
-                color: atCap ? accent : stoopFaint(context),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: atCap ? accent : stoopFaint(context), fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -119,25 +96,15 @@ class StoopTagSelector extends StatelessWidget {
                   label: Text(t),
                   selected: selected.contains(t),
                   showCheckmark: false,
-                  // At the cap, only already-selected chips stay tappable (to
-                  // deselect); unselected ones are disabled so you can't exceed.
-                  onSelected: (selected.contains(t) || !atCap)
-                      ? (_) => onToggle(t)
-                      : null,
+                  onSelected: (selected.contains(t) || !atCap) ? (_) => onToggle(t) : null,
                   backgroundColor: stoopBg1(context),
                   selectedColor: stoopTealSoft(context),
                   labelStyle: TextStyle(
-                    color: selected.contains(t)
-                        ? stoopTealText(context)
-                        : stoopMute(context),
-                    fontWeight: selected.contains(t)
-                        ? FontWeight.w600
-                        : FontWeight.normal,
+                    color: selected.contains(t) ? stoopTealText(context) : stoopMute(context),
+                    fontWeight: selected.contains(t) ? FontWeight.w600 : FontWeight.normal,
                   ),
                   side: BorderSide(
-                    color: selected.contains(t)
-                        ? AppColors.stoopTeal.withValues(alpha: 0.45)
-                        : stoopBorderHi(context),
+                    color: selected.contains(t) ? AppColors.stoopTeal.withValues(alpha: 0.45) : stoopBorderHi(context),
                   ),
                 ),
             ],
@@ -147,11 +114,7 @@ class StoopTagSelector extends StatelessWidget {
           controller: controller,
           enabled: !atCap,
           style: TextStyle(color: stoopCream(context)),
-          decoration: decorate(
-            atCap
-                ? 'Tag limit reached ($max)'
-                : 'Type tags, separated by commas',
-          ),
+          decoration: decorate(atCap ? 'Tag limit reached ($max)' : 'Type tags, separated by commas'),
           onChanged: _handleChanged,
           onSubmitted: _handleSubmitted,
         ),

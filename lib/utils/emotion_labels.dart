@@ -20,13 +20,7 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/utils/emotion/nuanced_emotion_map.dart';
 
-/// Standard emotion labels for character expression images.
-///
-/// Based on the 28-class go-emotions ONNX model
-/// (Cohee/distilbert-base-uncased-go-emotions-onnx) with two additions:
-/// 'affection' and 'anticipation' for richer expression variety.
 class EmotionLabels {
-  /// All 28 standard go-emotions labels plus 2 additions.
   static const List<String> all = [
     'admiration',
     'affection',
@@ -60,7 +54,6 @@ class EmotionLabels {
     'neutral',
   ];
 
-  /// Emoji representation for each standard emotion label.
   static const Map<String, String> emoji = {
     'admiration': '🤩',
     'affection': '💕',
@@ -94,22 +87,8 @@ class EmotionLabels {
     'neutral': '😐',
   };
 
-  /// Maps nuanced LLM-generated emotion words to standard expression labels.
-  ///
-  /// The Realism Engine LLM produces nuanced words like "elated", "wistful",
-  /// "starstruck", etc. This mapping translates them to one of the standard
-  /// labels so the correct expression sprite can be shown.
-  ///
-  /// If an emotion word is not found in this map, the caller should trigger
-  /// an LLM re-classification to pick from [all] labels.
-  static const Map<String, String> nuancedToStandard =
-      kNuancedEmotionToStandard;
+  static const Map<String, String> nuancedToStandard = kNuancedEmotionToStandard;
 
-  /// Prompt template for LLM re-classification when the emotion is unmapped.
-  ///
-  /// Use this to ask the LLM to classify an unknown emotion word into one of
-  /// the standard labels. Send this as a quick single-call prompt and parse
-  /// the response for a word from [all].
   static String buildReclassifyPrompt(String unknownEmotion) {
     final labels = all.join(', ');
     return 'Classify the emotion "$unknownEmotion" into exactly ONE of these labels: '
@@ -117,9 +96,6 @@ class EmotionLabels {
         'Respond with ONLY the label name, nothing else.';
   }
 
-  /// Returns a suitable accent color for a thin ring around a character's avatar
-  /// based on their current emotion label. Used for visual state in group UIs
-  /// (app bar stacked avatars, member cards, etc.).
   static Color ringColor(String? emotion) {
     if (emotion == null) return Colors.grey;
     switch (emotion.toLowerCase()) {

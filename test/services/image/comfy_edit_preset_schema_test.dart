@@ -20,12 +20,8 @@ void main() {
   final raw = File('test/fixtures/comfy_object_info_subset.json').readAsStringSync();
   final schema = (jsonDecode(raw) as Map).cast<String, dynamic>();
 
-  Set<String> inputsOf(String node) => ((schema[node] as Map)['inputs'] as List)
-      .map((e) => e as String)
-      .toSet();
+  Set<String> inputsOf(String node) => ((schema[node] as Map)['inputs'] as List).map((e) => e as String).toSet();
 
-  // Fill values that produce a fully-resolved graph (values are placeholders;
-  // only the STRUCTURE is validated here).
   final values = <String, Object?>{
     ComfyEditTokens.image: 'ref.png',
     ComfyEditTokens.prompt: 'x',
@@ -50,9 +46,13 @@ void main() {
       test('every node class_type exists on ComfyUI', () {
         for (final entry in filled.entries) {
           final ct = (entry.value as Map)['class_type'] as String;
-          expect(schema.containsKey(ct), isTrue,
-              reason: 'node "${entry.key}" uses class_type "$ct" which is not a '
-                  'known ComfyUI node (fixture)');
+          expect(
+            schema.containsKey(ct),
+            isTrue,
+            reason:
+                'node "${entry.key}" uses class_type "$ct" which is not a '
+                'known ComfyUI node (fixture)',
+          );
         }
       });
 
@@ -63,9 +63,13 @@ void main() {
           final valid = inputsOf(ct);
           final inputs = (node['inputs'] as Map).keys.cast<String>();
           for (final k in inputs) {
-            expect(valid.contains(k), isTrue,
-                reason: '$ct.$k is not a valid input for $ct '
-                    '(valid: ${valid.toList()..sort()})');
+            expect(
+              valid.contains(k),
+              isTrue,
+              reason:
+                  '$ct.$k is not a valid input for $ct '
+                  '(valid: ${valid.toList()..sort()})',
+            );
           }
         }
       });
@@ -74,19 +78,15 @@ void main() {
         for (final entry in filled.entries) {
           final inputs = ((entry.value as Map)['inputs'] as Map);
           for (final v in inputs.values) {
-            // A link is [ "nodeId", outputIndex ].
             if (v is List && v.length == 2 && v[0] is String) {
-              expect(nodeIds.contains(v[0]), isTrue,
-                  reason: 'link to missing node "${v[0]}" in ${entry.key}');
+              expect(nodeIds.contains(v[0]), isTrue, reason: 'link to missing node "${v[0]}" in ${entry.key}');
             }
           }
         }
       });
 
       test('required-node list contains exactly the graph\'s class_types', () {
-        final used = filled.values
-            .map((n) => (n as Map)['class_type'] as String)
-            .toSet();
+        final used = filled.values.map((n) => (n as Map)['class_type'] as String).toSet();
         expect(preset.requiredNodes.toSet(), used);
       });
     });

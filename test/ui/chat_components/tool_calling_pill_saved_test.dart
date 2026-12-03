@@ -44,14 +44,12 @@ const _calls = LlmToolResponse(
 );
 const _prose = LlmToolResponse(calls: [], text: 'Sure, here you go.');
 
-/// The model that answers the tool-calling question.
 class _Answering extends LLMService {
   int asked = 0;
   LlmToolResponse reply = _calls;
 
   @override
-  Stream<String> generateStream(GenerationParams params) =>
-      const Stream.empty();
+  Stream<String> generateStream(GenerationParams params) => const Stream.empty();
 
   @override
   bool get isReady => true;
@@ -60,10 +58,7 @@ class _Answering extends LLMService {
   String get backendName => 'Scripted';
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     asked++;
     return reply;
   }
@@ -80,30 +75,20 @@ void main() {
   late ChatService chat;
   late _Answering answering;
 
-  /// A chat service on a local model whose earlier answer is on file: the
-  /// one [reply] says, which is also what the model will say when asked.
-  Future<void> open(
-    WidgetTester tester, {
-    required LlmToolResponse reply,
-  }) async {
+  Future<void> open(WidgetTester tester, {required LlmToolResponse reply}) async {
     await tester.runAsync(() async {
       dir = await Directory.systemTemp.createTemp('fpai pill saved');
       const channel = MethodChannel('plugins.flutter.io/path_provider');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            channel,
-            (call) async => call.method == 'getApplicationDocumentsDirectory'
-                ? dir.path
-                : null,
-          );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+      );
       SharedPreferences.setMockInitialValues({'update_auto_check': false});
       db = AppDatabase.forTesting(sameIsolate: true);
       storage = StorageService();
       await storage.initialized;
-      kobold = KoboldService(
-        storage,
-        systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero),
-      )..setBaseUrl('http://127.0.0.1:1');
+      kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))
+        ..setBaseUrl('http://127.0.0.1:1');
       provider = LLMProvider(
         kobold,
         OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
@@ -111,19 +96,12 @@ void main() {
         BackendManager(storage),
       );
       answering = _Answering()..reply = reply;
-      chat =
-          ChatService(
-              kobold,
-              UserPersonaService(db),
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setLLMProvider(provider)
-            ..testLlmServiceOverride = answering
-            ..testIsLocalOverride = true;
-      final file = File(p.join(dir.path, 'gemma.gguf'))
-        ..writeAsBytesSync(List.filled(2048, 1));
+      chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setLLMProvider(provider)
+        ..testLlmServiceOverride = answering
+        ..testIsLocalOverride = true;
+      final file = File(p.join(dir.path, 'gemma.gguf'))..writeAsBytesSync(List.filled(2048, 1));
       storage.toolVerdictSettings.remember(
         'Scripted|||${localModelKey(file.path)}',
         reply.calls.isNotEmpty,
@@ -154,9 +132,7 @@ void main() {
 
   Future<void> tapThePill(WidgetTester tester) async {
     await tester.tap(find.byType(ToolCallingPill));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
     await tester.pump();
   }

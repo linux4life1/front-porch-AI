@@ -36,9 +36,7 @@ class _WikiStorage extends FakeStorageService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('hidden when nothing is saved and this chat has no URL', (
-    tester,
-  ) async {
+  testWidgets('hidden when nothing is saved and this chat has no URL', (tester) async {
     final storage = _WikiStorage();
     final chat = _PickChat();
     addTearDown(() {
@@ -52,9 +50,7 @@ void main() {
           ChangeNotifierProvider<ChatService>.value(value: chat),
         ],
         child: MaterialApp(
-          home: Scaffold(
-            body: WikiPanel(chatService: chat, initiallyExpanded: true),
-          ),
+          home: Scaffold(body: WikiPanel(chatService: chat, initiallyExpanded: true)),
         ),
       ),
     );
@@ -68,9 +64,7 @@ void main() {
       storage.dispose();
       chat.dispose();
     });
-    await storage.webSearchSettings.addSavedWikiUrl(
-      'https://bleach.fandom.com/',
-    );
+    await storage.webSearchSettings.addSavedWikiUrl('https://bleach.fandom.com/');
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -78,17 +72,12 @@ void main() {
           ChangeNotifierProvider<ChatService>.value(value: chat),
         ],
         child: MaterialApp(
-          home: Scaffold(
-            body: WikiPanel(chatService: chat, initiallyExpanded: true),
-          ),
+          home: Scaffold(body: WikiPanel(chatService: chat, initiallyExpanded: true)),
         ),
       ),
     );
     expect(find.byKey(const Key('wiki-picker')), findsOneWidget);
-    expect(
-      find.text('Looks up this wiki only (MediaWiki / Fandom). Not Google.'),
-      findsOneWidget,
-    );
+    expect(find.text('Looks up this wiki only (MediaWiki / Fandom). Not Google.'), findsOneWidget);
 
     await tester.tap(find.text('bleach.fandom.com'));
     await tester.pump();

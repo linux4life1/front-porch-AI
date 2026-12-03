@@ -29,42 +29,23 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/character_facade.dart';
 import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 
-/// Where a creator-made card records which first message its outfit
-/// (Wearing / Carrying) was read from: the desktop keeps this in the
-/// wizard's memory (`CreatorGreetings.outfitReadFrom`); the web wizard
-/// reloads, so it rides on the card, as the greeting recipe does.
 const kOutfitSourceExtensionKey = 'outfit_read_from';
 
-/// A fingerprint of [firstMessage], the same whether [name] is written out
-/// or as `{{char}}`.
-String outfitSourceOf(String firstMessage, {String name = ''}) => sha1
-    .convert(utf8.encode(applyCharMacro(firstMessage, name).trim()))
-    .toString();
+String outfitSourceOf(String firstMessage, {String name = ''}) =>
+    sha1.convert(utf8.encode(applyCharMacro(firstMessage, name).trim())).toString();
 
-/// The outfit on [card] now stands for its first message as it reads today.
 void stampOutfitSource(CharacterCard card) {
   final raw = Map<String, dynamic>.from(card.rawExtensions ?? {});
-  raw[kOutfitSourceExtensionKey] = outfitSourceOf(
-    card.firstMessage,
-    name: card.name,
-  );
+  raw[kOutfitSourceExtensionKey] = outfitSourceOf(card.firstMessage, name: card.name);
   card.rawExtensions = raw;
 }
 
-/// The first message changed since the outfit was read (#370). A card with
-/// no record (not made by the creator here) never asks.
 bool outfitSourceChanged(CharacterCard card) {
   final from = card.rawExtensions?[kOutfitSourceExtensionKey];
   if (from is! String || from.isEmpty) return false;
   return from != outfitSourceOf(card.firstMessage, name: card.name);
 }
 
-/// The Realism step's outfit hint on the web: whether the first message
-/// changed since the outfit was read, a re-read with the extraction the
-/// creator ran (`CharacterGenService.rereadOpeningWardrobe`, the desktop's
-/// own call), and Keep. The re-read answers at once; its end arrives over
-/// the hub as `chargen_outfit_done` (the outfit saved) or
-/// `chargen_outfit_error`. On no answer nothing is changed.
 class ChargenOutfit {
   ChargenOutfit(
     this._llm,
@@ -81,11 +62,8 @@ class ChargenOutfit {
   final String? Function() _busyReason;
   final GreetingRecipe Function(String id, CharacterCard card) _recipeFor;
 
-  /// The character whose outfit is being read, and its run.
   ({String id, CharacterGenService gen})? _job;
 
-  /// The last re-read that came back empty, by character, until the next
-  /// try or Keep (the desktop's `outfitError`).
   final Map<String, String> _errors = {};
 
   bool get busy => _job != null;
@@ -94,20 +72,12 @@ class ChargenOutfit {
       'The outfit could not be read from the new first message. Nothing '
       'was changed. Try again, or edit it below.';
 
-  /// `{changed, reading, error}` for [id], or null when there is no such
-  /// character.
   Map<String, dynamic>? status(String id) {
     final card = _characters.cardByDbId(id);
     if (card == null) return null;
-    return {
-      'changed': outfitSourceChanged(card),
-      'reading': _job?.id == id,
-      'error': _errors[id],
-    };
+    return {'changed': outfitSourceChanged(card), 'reading': _job?.id == id, 'error': _errors[id]};
   }
 
-  /// Start the re-read for `characterId`. `{ok: true}`, or `{ok: false,
-  /// status, error}` to refuse at once (one model call at a time).
   Map<String, dynamic> startReread(Map<String, dynamic> body) {
     final id = body['characterId']?.toString().trim() ?? '';
     if (id.isEmpty) return _refuse(400, 'characterId is required');
@@ -125,7 +95,6 @@ class ChargenOutfit {
     return {'ok': true};
   }
 
-  /// "Keep this outfit": it now stands for the first message as it reads.
   Future<Map<String, dynamic>> keep(Map<String, dynamic> body) async {
     final id = body['characterId']?.toString().trim() ?? '';
     if (id.isEmpty) return _refuse(400, 'characterId is required');
@@ -139,18 +108,10 @@ class ChargenOutfit {
     return {'ok': true, ...?status(id)};
   }
 
-  Future<void> _read(
-    ({String id, CharacterGenService gen}) job,
-    CharacterCard card,
-  ) async {
+  Future<void> _read(({String id, CharacterGenService gen}) job, CharacterCard card) async {
     PorchLifeIdentity? read;
     try {
-      read = await job.gen.rereadOpeningWardrobe(
-        card: card,
-        recipe: _recipeFor(job.id, card),
-        // Never kill evals a live chat may have in flight (the chargen rule).
-        abortInFlight: false,
-      );
+      read = await job.gen.rereadOpeningWardrobe(card: card, recipe: _recipeFor(job.id, card), abortInFlight: false);
     } catch (e) {
       debugPrint('[chargen] outfit re-read failed: $e');
     }
@@ -158,11 +119,7 @@ class ChargenOutfit {
     _job = null;
     if (read == null) {
       _errors[job.id] = _noAnswer;
-      _hub?.broadcast({
-        'event': 'chargen_outfit_error',
-        'characterId': job.id,
-        'error': _noAnswer,
-      });
+      _hub?.broadcast({'event': 'chargen_outfit_error', 'characterId': job.id, 'error': _noAnswer});
       return;
     }
     final ext = card.frontPorchExtensions ?? FrontPorchExtensions();
@@ -182,9 +139,5 @@ class ChargenOutfit {
     );
   }
 
-  Map<String, dynamic> _refuse(int status, String error) => {
-    'ok': false,
-    'status': status,
-    'error': error,
-  };
+  Map<String, dynamic> _refuse(int status, String error) => {'ok': false, 'status': status, 'error': error};
 }

@@ -25,48 +25,25 @@ import 'package:front_porch_ai/services/world_chain.dart';
 import 'package:front_porch_ai/services/world_store/group_world_choice.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 
-/// What the 1:1 chat a group was made from had switched on, so Edit Group
-/// and web Group Settings can offer to fill in settings that groups forked
-/// before the fix were saved without.
 class ForkedGroupSource {
-  const ForkedGroupSource({
-    required this.realismOn,
-    required this.needsOn,
-    required this.worlds,
-    this.hostName,
-  });
+  const ForkedGroupSource({required this.realismOn, required this.needsOn, required this.worlds, this.hostName});
 
   final bool realismOn;
   final bool needsOn;
 
-  /// Where that chat is; null when it has no worlds.
   final GroupWorldChoice? worlds;
 
-  /// The character the 1:1 was with; null when the card is gone.
   final String? hostName;
 
-  /// The chat had realism on, but [group] saves no member seeds, so a new
-  /// chat would start with realism off.
   bool realismMissingFrom(GroupChat group) =>
-      realismOn &&
-      parseGroupRealismSeeds(group.defaultMemberRealismState).isEmpty;
+      realismOn && parseGroupRealismSeeds(group.defaultMemberRealismState).isEmpty;
 
-  /// The chat is somewhere, but [group] starts new chats nowhere.
   bool worldMissingFrom(GroupChat group) =>
-      worlds != null &&
-      group.worldIds.isEmpty &&
-      (group.loreWorldIds?.isEmpty ?? true);
+      worlds != null && group.worldIds.isEmpty && (group.loreWorldIds?.isEmpty ?? true);
 
-  /// Whether [group]'s settings for new chats are missing something the
-  /// chat had. Inherit alone does not count: it is a choice the user can
-  /// make either way, and counting it kept the notice up for good.
-  bool differsFrom(GroupChat group) =>
-      realismMissingFrom(group) || worldMissingFrom(group);
+  bool differsFrom(GroupChat group) => realismMissingFrom(group) || worldMissingFrom(group);
 }
 
-/// The first chat of [group] when the group was made from a 1:1 (its
-/// parent session has no group), read as a [ForkedGroupSource]. Null for a
-/// group made any other way.
 Future<ForkedGroupSource?> findForkedGroupSource(
   AppDatabase db,
   GroupChat group, {
@@ -83,11 +60,7 @@ Future<ForkedGroupSource?> findForkedGroupSource(
   return ForkedGroupSource(
     realismOn: first.realismEnabled,
     needsOn: first.needsSimEnabled,
-    worlds: groupWorldChoiceFromChat(
-      primaryId: slots.primaryId,
-      loreIds: slots.loreIds,
-      lookup: lookup,
-    ),
+    worlds: groupWorldChoiceFromChat(primaryId: slots.primaryId, loreIds: slots.loreIds, lookup: lookup),
     hostName: await _cardName(db, parent.characterId),
   );
 }
@@ -98,25 +71,16 @@ Future<String?> _cardName(AppDatabase db, String? characterId) async {
     final name = (await db.getCharacterById(characterId)).name.trim();
     return name.isEmpty ? null : name;
   } catch (e) {
-    // A deleted card: the notice says "a 1:1 chat" instead of a name.
     debugPrint('[groups] no card for the chat a group came from: $e');
     return null;
   }
 }
 
-/// "Hollow Creek, starting at The Mill Kitchen" for where [choice] starts
-/// new chats, or just the world when it has no starred place. Null with no
-/// Setting.
-String? groupMeetLine(
-  GroupWorldChoice choice,
-  World? Function(String id) lookup,
-) {
+String? groupMeetLine(GroupWorldChoice choice, World? Function(String id) lookup) {
   final id = choice.settingId;
   final setting = id == null ? null : lookup(id);
   if (setting == null) return null;
   final root = topWorldOf(setting, lookup);
   final start = setting.id == root.id ? startingPlaceOf(root, lookup) : setting;
-  return start.id == root.id
-      ? root.name
-      : '${root.name}, starting at ${start.name}';
+  return start.id == root.id ? root.name : '${root.name}, starting at ${start.name}';
 }

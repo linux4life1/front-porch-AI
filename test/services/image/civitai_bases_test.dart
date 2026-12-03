@@ -24,9 +24,7 @@ void main() {
     expect(apis, isNot(contains('Hunyuan Video')));
     expect(apis, isNot(contains('Flux 3 Video')));
     expect(apis, isNot(contains('SVD')));
-    final qwen = kCivitaiBaseGroups
-        .expand((group) => group.choices)
-        .firstWhere((choice) => choice.api == 'Qwen');
+    final qwen = kCivitaiBaseGroups.expand((group) => group.choices).firstWhere((choice) => choice.api == 'Qwen');
     expect(qwen.label, contains('2512'));
     expect(qwen.label, contains('Image Edit'));
     expect(apis.toSet().length, apis.length);

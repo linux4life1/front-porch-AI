@@ -21,13 +21,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_lite_wu_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_lite_wu_').path;
+    }
+    return null;
+  });
 }
 
 const _off = '{"realism_engine":{"realism_enabled":false}}';
@@ -64,9 +65,7 @@ class _ScriptedLlm extends LLMService {
       return;
     }
     if (params.systemPrompt != null) {
-      yield softWithUser
-          ? '*Misty stays on the porch with you.*'
-          : '*Misty walks down the lane and is gone.*';
+      yield softWithUser ? '*Misty stays on the porch with you.*' : '*Misty walks down the lane and is gone.*';
       return;
     }
     if (p.contains('minutes_elapsed')) {
@@ -93,11 +92,7 @@ void main() {
   _ScriptedLlm? llm;
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -115,22 +110,14 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm(softWithUser: softWithUser);
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(CharacterRepository(db!, storage!))
-          ..setGroupChatRepository(GroupChatRepository(storage!, db!))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(CharacterRepository(db!, storage!))
+      ..setGroupChatRepository(GroupChatRepository(storage!, db!))
+      ..testLlmServiceOverride = llm;
     await storage!.initialized;
 
-    await db!.insertGroup(
-      GroupsCompanion.insert(id: 'grp-lite-wu', name: 'The Porch'),
-    );
+    await db!.insertGroup(GroupsCompanion.insert(id: 'grp-lite-wu', name: 'The Porch'));
     await db!.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-full-0',
@@ -159,8 +146,7 @@ void main() {
     await chat!.setNeedsSimEnabled(false);
   }
 
-  CharacterCard named(String name) =>
-      chat!.groupCharacters.firstWhere((c) => c.name == name);
+  CharacterCard named(String name) => chat!.groupCharacters.firstWhere((c) => c.name == name);
 
   PresenceWhere glance(CharacterCard card) => derivePresence(
     occupation: '',
@@ -193,31 +179,27 @@ void main() {
     final targets = AwayPulse.quietPulseTargets(
       roster: [flora, misty],
       userText: 'anyone there?',
-      presenceOf: (c) =>
-          c.name == 'Misty' ? PresenceWhere.away : PresenceWhere.withYou,
+      presenceOf: (c) => c.name == 'Misty' ? PresenceWhere.away : PresenceWhere.withYou,
     );
     expect(targets.map((c) => c.name), ['Misty']);
   });
 
-  test(
-    'soft leave-scene reply sets Away without Needs/Realism dance',
-    () async {
-      await boot(softWithUser: false);
-      chat!.debugSetGroupWithUser(named('Flora').stableGroupId, true);
-      chat!.setNextCharacter(named('Misty'));
-      await chat!.sendMessage('Go check the mailbox.');
-      await drainTurn();
+  test('soft leave-scene reply sets Away without Needs/Realism dance', () async {
+    await boot(softWithUser: false);
+    chat!.debugSetGroupWithUser(named('Flora').stableGroupId, true);
+    chat!.setNextCharacter(named('Misty'));
+    await chat!.sendMessage('Go check the mailbox.');
+    await drainTurn();
 
-      expect(chat!.withUserForGroupCharacter(named('Misty')), isFalse);
-      expect(glance(named('Misty')), PresenceWhere.away);
-      expect(
-        chat!.withUserForGroupCharacter(named('Flora')),
-        isTrue,
-        reason: 'full-member glance must not move on a soft turn',
-      );
-      expectNoRealismDance();
-    },
-  );
+    expect(chat!.withUserForGroupCharacter(named('Misty')), isFalse);
+    expect(glance(named('Misty')), PresenceWhere.away);
+    expect(
+      chat!.withUserForGroupCharacter(named('Flora')),
+      isTrue,
+      reason: 'full-member glance must not move on a soft turn',
+    );
+    expectNoRealismDance();
+  });
 
   test('soft stay-scene reply keeps With you', () async {
     await boot(softWithUser: true);
@@ -230,9 +212,6 @@ void main() {
     expectNoRealismDance();
   });
 
-  // A group has no active character between turns. The glance pass lends the
-  // pointer to the soft member and used to give it back only when it had
-  // held someone, so the soft member stayed active after answering.
   test('a soft member who answers is not left active', () async {
     await boot(softWithUser: true);
     chat!.setNextCharacter(named('Misty'));

@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Unload when idle, on a REAL KoboldCpp the app started: after the idle time
-// (shortened through the service's test hook; Settings turns it on), the
-// engine reports no model loaded and the app says so, and the next reply,
-// and the next tool call, load the model back by the staged config's name
-// and are answered. Run:
-//   KOBOLD_LIVE_BIN=… KOBOLD_LIVE_MODEL=… flutter test --tags kobold_live \
-//     test/live/kobold_idle_unload_live_test.dart
-
 @Tags(['kobold_live'])
 library;
 
@@ -39,12 +31,9 @@ void main() {
     root = Directory(temp.resolveSymbolicLinksSync());
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     await storage.initialized;
@@ -82,7 +71,6 @@ void main() {
     expect(kobold.modelReady, isTrue);
   }
 
-  /// Waits, with nothing asked of it, until the engine has unloaded.
   Future<void> idleUntilUnloaded() async {
     await waitForLiveUnload(port);
     for (var i = 0; i < 100 && kobold.phase != KoboldPhase.unloaded; i++) {
@@ -107,20 +95,13 @@ void main() {
         'memory. It loads again with your next message.',
       );
       expect(kobold.isProcessRunning, isTrue, reason: 'the engine stays up');
-      // The engine's empty model process says "Please connect…" like a
-      // model that came up. It is not one.
       await Future<void>.delayed(const Duration(seconds: 3));
       expect(await liveLoadedModel(port), 'inactive');
       expect(kobold.modelReady, isFalse);
       expect(kobold.phase, KoboldPhase.unloaded);
 
       final reply = await kobold
-          .generateStream(
-            GenerationParams(
-              prompt: 'Say hello in one short sentence.',
-              maxLength: 24,
-            ),
-          )
+          .generateStream(GenerationParams(prompt: 'Say hello in one short sentence.', maxLength: 24))
           .join();
 
       expect(reply.trim(), isNotEmpty);
@@ -128,16 +109,10 @@ void main() {
       expect(kobold.modelReady, isTrue);
       expect(kobold.phase, KoboldPhase.ready);
       expect(kobold.loadedModelPath, liveEngineModel);
-      final staged = File(
-        p.join(koboldAdminDirFor(storage), kStagedChatConfig),
-      ).readAsStringSync();
+      final staged = File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync();
       expect(kobold.isResident(staged), isTrue);
-      expect(
-        kobold.logs.join('\n'),
-        contains('Reloading new model/config: $kStagedChatConfig'),
-      );
+      expect(kobold.logs.join('\n'), contains('Reloading new model/config: $kStagedChatConfig'));
 
-      // Idle again: a tool call (how Realism checks ask) loads it back too.
       await idleUntilUnloaded();
       expect(kobold.modelReady, isFalse);
       final answer = await kobold.generateWithTools(

@@ -42,11 +42,7 @@ void main() {
 
     final card = CharacterCard(
       name: 'Flora',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        needsSimEnabled: true,
-        needsOff: const [],
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true, needsOff: const []),
     );
 
     await tester.pumpWidget(
@@ -58,10 +54,7 @@ void main() {
           ChangeNotifierProvider<WorldRepository>.value(value: worlds),
         ],
         child: MaterialApp(
-          home: EditCharacterPage(
-            character: card,
-            onSaveOverride: (c) async => saved = c,
-          ),
+          home: EditCharacterPage(character: card, onSaveOverride: (c) async => saved = c),
         ),
       ),
     );
@@ -69,22 +62,14 @@ void main() {
     return () => saved;
   }
 
-  Finder needSwitch(String label) => find.descendant(
-    of: find.widgetWithText(Column, label).first,
-    matching: find.byType(Switch),
-  );
+  Finder needSwitch(String label) =>
+      find.descendant(of: find.widgetWithText(Column, label).first, matching: find.byType(Switch));
 
-  testWidgets('turning Hunger and Bladder back on then Save does not throw', (
-    tester,
-  ) async {
+  testWidgets('turning Hunger and Bladder back on then Save does not throw', (tester) async {
     final captured = await pumpEditor(tester);
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Hunger'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.scrollUntilVisible(find.text('Hunger'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
 
     final hunger = needSwitch('Hunger');
@@ -106,10 +91,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Cannot modify an unmodifiable list'),
-      findsNothing,
-    );
+    expect(find.textContaining('Cannot modify an unmodifiable list'), findsNothing);
     final ext = captured()?.frontPorchExtensions;
     expect(ext, isNotNull);
     expect(ext!.needsOff, isEmpty);

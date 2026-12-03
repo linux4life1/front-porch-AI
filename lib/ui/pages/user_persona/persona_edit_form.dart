@@ -22,9 +22,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'persona_text_expand_dialog.dart';
 
-/// The create/edit persona form: avatar picker + title/name/persona fields,
-/// birthday row, and Cancel / Save Persona. The page owns the controllers
-/// and draft values; this widget only renders them and reports intents.
 class PersonaEditForm extends StatelessWidget {
   const PersonaEditForm({
     super.key,
@@ -63,13 +60,7 @@ class PersonaEditForm extends StatelessWidget {
             color: AppColors.cardOf(context).withValues(alpha: 0.85),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.borderOf(context)),
-            boxShadow: [
-              BoxShadow(
-                color: InkColors.dimOf(context, 0.2, 0.08),
-                blurRadius: 24,
-                spreadRadius: -4,
-              ),
-            ],
+            boxShadow: [BoxShadow(color: InkColors.dimOf(context, 0.2, 0.08), blurRadius: 24, spreadRadius: -4)],
           ),
           child: Form(
             key: formKey,
@@ -80,7 +71,6 @@ class PersonaEditForm extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Avatar picker
                     MouseRegion(
                       cursor: SystemMouseCursors.click,
                       child: GestureDetector(
@@ -92,22 +82,15 @@ class PersonaEditForm extends StatelessWidget {
                             color: InkColors.washOf(context, 0.04, 0.03),
                             shape: BoxShape.circle,
                             image: avatarPath != null
-                                ? DecorationImage(
-                                    image: FileImage(File(avatarPath!)),
-                                    fit: BoxFit.cover,
-                                  )
+                                ? DecorationImage(image: FileImage(File(avatarPath!)), fit: BoxFit.cover)
                                 : null,
                             border: Border.all(
-                              color: AppColors.porchAmberOf(
-                                context,
-                              ).withValues(alpha: 0.25),
+                              color: AppColors.porchAmberOf(context).withValues(alpha: 0.25),
                               width: 2,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.porchAmberOf(
-                                  context,
-                                ).withValues(alpha: 0.08),
+                                color: AppColors.porchAmberOf(context).withValues(alpha: 0.08),
                                 blurRadius: 16,
                                 spreadRadius: -2,
                               ),
@@ -117,18 +100,11 @@ class PersonaEditForm extends StatelessWidget {
                               ? Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(
-                                      Icons.add_a_photo,
-                                      size: 28,
-                                      color: AppColors.textTertiary(context),
-                                    ),
+                                    Icon(Icons.add_a_photo, size: 28, color: AppColors.textTertiary(context)),
                                     const SizedBox(height: 4),
                                     Text(
                                       'Avatar',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: AppColors.textTertiary(context),
-                                      ),
+                                      style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
                                     ),
                                   ],
                                 )
@@ -144,8 +120,7 @@ class PersonaEditForm extends StatelessWidget {
                             context: context,
                             controller: titleController,
                             label: 'Title',
-                            hint:
-                                'Label to distinguish this persona (optional)',
+                            hint: 'Label to distinguish this persona (optional)',
                           ),
                           const SizedBox(height: 14),
                           _buildFormField(
@@ -153,8 +128,7 @@ class PersonaEditForm extends StatelessWidget {
                             controller: nameController,
                             label: 'Name',
                             hint: 'Name sent to the AI',
-                            validator: (v) =>
-                                v?.isEmpty ?? true ? 'Name is required' : null,
+                            validator: (v) => v?.isEmpty ?? true ? 'Name is required' : null,
                           ),
                         ],
                       ),
@@ -172,7 +146,6 @@ class PersonaEditForm extends StatelessWidget {
                       'not allowed.',
                 ),
                 const SizedBox(height: 18),
-                // Persona text — expandable
                 _buildExpandableFormField(
                   context: context,
                   controller: personaController,
@@ -190,12 +163,7 @@ class PersonaEditForm extends StatelessWidget {
                   children: [
                     TextButton(
                       onPressed: onCancel,
-                      child: Text(
-                        'Cancel',
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
+                      child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
                     ),
                     const SizedBox(width: 16),
                     ElevatedButton.icon(
@@ -205,13 +173,8 @@ class PersonaEditForm extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.porchAmberOf(context),
                         foregroundColor: AppColors.onAccentOf(context),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 28,
-                          vertical: 14,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                     ),
                   ],
@@ -241,16 +204,10 @@ class PersonaEditForm extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        hintStyle: TextStyle(
-          color: AppColors.textTertiary(context),
-          fontSize: 13,
-        ),
+        hintStyle: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
         labelStyle: TextStyle(color: AppColors.textSecondary(context)),
         helperText: helperText,
-        helperStyle: TextStyle(
-          color: AppColors.textTertiary(context),
-          fontSize: 11,
-        ),
+        helperStyle: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
         helperMaxLines: 2,
         filled: true,
         fillColor: AppColors.surfaceContainerOf(context),
@@ -264,15 +221,9 @@ class PersonaEditForm extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(
-            color: AppColors.porchAmberOf(context),
-            width: 1.5,
-          ),
+          borderSide: BorderSide(color: AppColors.porchAmberOf(context), width: 1.5),
         ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       ),
     );
   }
@@ -305,16 +256,10 @@ class PersonaEditForm extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: AppColors.porchAmberOf(
-                    context,
-                  ).withValues(alpha: 0.15),
+                  color: AppColors.porchAmberOf(context).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Icon(
-                  Icons.open_in_full,
-                  size: 16,
-                  color: AppColors.porchAmberOf(context),
-                ),
+                child: Icon(Icons.open_in_full, size: 16, color: AppColors.porchAmberOf(context)),
               ),
             ),
           ),

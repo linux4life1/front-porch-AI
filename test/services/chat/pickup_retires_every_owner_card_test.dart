@@ -55,13 +55,12 @@ class _ScriptedLlm extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_pickup_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_pickup_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late StorageService storage;
@@ -79,16 +78,10 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.realismSettings.setPocketsEnabled(true);
   });
@@ -113,19 +106,11 @@ void main() {
 
   Future<List<JournalMemoryData>> keyCards() async {
     final cards = await db.getJournalCardsForSession(chat.currentSessionId!);
-    return cards
-        .where(
-          (c) =>
-              JournalPhysics.isItemCard(c) &&
-              JournalPhysics.itemOf(c) == 'car keys',
-        )
-        .toList();
+    return cards.where((c) => JournalPhysics.isItemCard(c) && JournalPhysics.itemOf(c) == 'car keys').toList();
   }
 
   test('a pickup retires every member\'s card about that item', () async {
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'grp-keys', name: 'The Porch'),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-keys', name: 'The Porch'));
     await insertMember('mem-ana', 'Ana');
     await insertMember('mem-bea', 'Bea');
     await chat.setActiveGroup(
@@ -148,13 +133,10 @@ void main() {
     }
     expect(await keyCards(), hasLength(2), reason: 'precondition');
 
-    llm.inventoryJson =
-        '{"inventory_ops": [{"op": "pickup", "item": "car keys"}]}';
+    llm.inventoryJson = '{"inventory_ops": [{"op": "pickup", "item": "car keys"}]}';
     await chat.sendMessage('Grab the keys, would you?');
     for (var i = 0; i < 600; i++) {
-      if (!chat.isGenerating &&
-          !chat.isSettlingTurn &&
-          (await keyCards()).length < 2) {
+      if (!chat.isGenerating && !chat.isSettlingTurn && (await keyCards()).length < 2) {
         break;
       }
       await Future<void>.delayed(const Duration(milliseconds: 5));
@@ -164,10 +146,7 @@ void main() {
     final speaker = chat.messages.last.sender;
     final carrier = chat.groupCharacters.firstWhere((c) => c.name == speaker);
     expect(
-      chat
-          .pocketsFor(chat.characterIdFor(carrier))
-          ?.carrying
-          .map((i) => i.name),
+      chat.pocketsFor(chat.characterIdFor(carrier))?.carrying.map((i) => i.name),
       contains('car keys'),
       reason: 'the pickup applied to the speaker',
     );

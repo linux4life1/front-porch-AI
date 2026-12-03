@@ -21,13 +21,14 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_jlock_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_jlock_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late JournalStore store;
@@ -52,11 +53,7 @@ void main() {
     await db.close();
   });
 
-  Future<String> plant({
-    required String content,
-    required String kind,
-    String category = 'moment',
-  }) async {
+  Future<String> plant({required String content, required String kind, String category = 'moment'}) async {
     await store.addCard(
       sessionId: 's1',
       characterId: 'mira',
@@ -66,26 +63,13 @@ void main() {
       extraMetadata: kind == 'item' ? {'item': 'keys'} : null,
       maxCards: 200,
     );
-    return (await store.cardsFor(
-      's1',
-      'mira',
-    )).firstWhere((c) => c.content == content).id;
+    return (await store.cardsFor('s1', 'mira')).firstWhere((c) => c.content == content).id;
   }
 
   test('the pass applier refuses to retire item and ledger cards', () async {
-    final itemId = await plant(
-      content: 'I set my keys on the hallway table.',
-      kind: 'item',
-    );
-    final ledgerId = await plant(
-      content: 'I promised to bring lemonade.',
-      kind: 'promise',
-      category: 'promise',
-    );
-    final momentId = await plant(
-      content: 'We sat out past midnight.',
-      kind: 'moment',
-    );
+    final itemId = await plant(content: 'I set my keys on the hallway table.', kind: 'item');
+    final ledgerId = await plant(content: 'I promised to bring lemonade.', kind: 'promise', category: 'promise');
+    final momentId = await plant(content: 'We sat out past midnight.', kind: 'moment');
 
     await review.applyOwnerProposals(
       's1',
@@ -107,11 +91,7 @@ void main() {
       reason: 'pockets still hold the keys; the diary must too',
     );
     expect(left, contains('I promised to bring lemonade.'));
-    expect(
-      left,
-      isNot(contains('We sat out past midnight.')),
-      reason: 'ordinary moments are still retireable',
-    );
+    expect(left, isNot(contains('We sat out past midnight.')), reason: 'ordinary moments are still retireable');
   });
 
   test('cap trim cannot evict an item card to make room', () async {

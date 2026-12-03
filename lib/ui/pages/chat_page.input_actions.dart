@@ -34,8 +34,6 @@ import 'package:front_porch_ai/ui/pages/chat_page.input.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.session_dialogs.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.regen_shortcut.dart';
 
-/// The folder-icon chat-management popup. Import, export and add-character
-/// are the page's own flows; the rest open from this menu's context.
 class ChatManagementMenu extends StatelessWidget {
   const ChatManagementMenu({
     super.key,
@@ -63,11 +61,7 @@ class ChatManagementMenu extends StatelessWidget {
         } else if (value == 'history') {
           showManageChats(context);
         } else if (value == 'import') {
-          // itemBuilder runs once when the menu opens. A turn can start
-          // while the menu is still up, leaving a stale-enabled item.
-          if (!chatService.isGenerating &&
-              !chatService.isSettlingTurn &&
-              !chatService.isImporting) {
+          if (!chatService.isGenerating && !chatService.isSettlingTurn && !chatService.isImporting) {
             onImport();
           }
         } else if (value == 'export') {
@@ -90,53 +84,25 @@ class ChatManagementMenu extends StatelessWidget {
         return [
           const PopupMenuItem(
             value: 'new_chat',
-            child: Row(
-              children: [
-                Icon(Icons.chat_bubble_outline, size: 20),
-                SizedBox(width: 12),
-                Text('New Chat'),
-              ],
-            ),
+            child: Row(children: [Icon(Icons.chat_bubble_outline, size: 20), SizedBox(width: 12), Text('New Chat')]),
           ),
           const PopupMenuItem(
             value: 'history',
-            child: Row(
-              children: [
-                Icon(Icons.history, size: 20),
-                SizedBox(width: 12),
-                Text('Manage Chats'),
-              ],
-            ),
+            child: Row(children: [Icon(Icons.history, size: 20), SizedBox(width: 12), Text('Manage Chats')]),
           ),
           PopupMenuItem(
             value: 'import',
-            enabled:
-                !chatService.isGenerating &&
-                !chatService.isSettlingTurn &&
-                !chatService.isImporting,
+            enabled: !chatService.isGenerating && !chatService.isSettlingTurn && !chatService.isImporting,
             child: Tooltip(
-              message:
-                  (!chatService.isGenerating && !chatService.isSettlingTurn)
+              message: (!chatService.isGenerating && !chatService.isSettlingTurn)
                   ? 'Import a chat file'
                   : 'Wait until the current reply finishes, then import',
-              child: const Row(
-                children: [
-                  Icon(Icons.file_upload, size: 20),
-                  SizedBox(width: 12),
-                  Text('Import Chat'),
-                ],
-              ),
+              child: const Row(children: [Icon(Icons.file_upload, size: 20), SizedBox(width: 12), Text('Import Chat')]),
             ),
           ),
           const PopupMenuItem(
             value: 'export',
-            child: Row(
-              children: [
-                Icon(Icons.file_download, size: 20),
-                SizedBox(width: 12),
-                Text('Export Chat'),
-              ],
-            ),
+            child: Row(children: [Icon(Icons.file_download, size: 20), SizedBox(width: 12), Text('Export Chat')]),
           ),
           PopupMenuItem(
             value: 'context',
@@ -148,10 +114,7 @@ class ChatManagementMenu extends StatelessWidget {
               ],
             ),
           ),
-          // Living Time §4: chat → novella, from a 1:1 or a group
-          // (docs/design/stories-from-group-chats.md).
-          if (chatService.activeCharacter != null ||
-              chatService.activeGroup != null)
+          if (chatService.activeCharacter != null || chatService.activeGroup != null)
             const PopupMenuItem(
               value: 'to_story',
               child: Row(
@@ -162,11 +125,7 @@ class ChatManagementMenu extends StatelessWidget {
                 ],
               ),
             ),
-          // (The old Character Evolution dialog was replaced by the
-          // Growth panel in the sidebar — Journal & Memory group —
-          // which hosts the toggle, timeline, and all actions.)
-          if (chatService.activeCharacter != null &&
-              chatService.activeGroup == null)
+          if (chatService.activeCharacter != null && chatService.activeGroup == null)
             PopupMenuItem(
               value: 'fork_group',
               child: Row(
@@ -194,7 +153,6 @@ class ChatManagementMenu extends StatelessWidget {
   }
 }
 
-/// Every action button to the right of the menu, in Row order.
 class ChatInputActionStrip {
   const ChatInputActionStrip({
     required this.chatService,
@@ -210,7 +168,6 @@ class ChatInputActionStrip {
 
   final ChatService chatService;
 
-  /// The chat page's message box. It dies with the page, not with this bar.
   final TextEditingController controller;
   final FocusNode focusNode;
   final int minLines;
@@ -220,18 +177,11 @@ class ChatInputActionStrip {
   final VoidCallback onStartCall;
   final VoidCallback onSend;
 
-  /// Whether the page that owns [controller] is still alive. Async results
-  /// (Impersonate tokens, Whisper transcripts) land after it may have closed.
   bool get mounted => isPageMounted();
 
-  /// The buttons, spread into the bar's Row (a spread of the same widgets in
-  /// the same order is an identical child list).
   List<Widget> build(BuildContext context) {
     final danger = StatusColors.dangerOf(context);
     return <Widget>[
-      // Image Generation: the magic-wand button opens the Image
-      // Studio, where the user picks a Subject (Freeform / Character
-      // / Persona) and crafts the prompt.
       Consumer<StorageService>(
         builder: (context, storage, _) {
           if (!storage.imageGenSettings.imageGenEnabled) {
@@ -240,11 +190,7 @@ class ChatInputActionStrip {
           return IconButton(
             icon: Icon(
               Icons.auto_awesome,
-              color: AppColors.resolve(
-                context,
-                AppColors.formAccentOf(context),
-                AppColors.formAccentOf(context),
-              ),
+              color: AppColors.resolve(context, AppColors.formAccentOf(context), AppColors.formAccentOf(context)),
             ),
             padding: EdgeInsets.zero,
             tooltip: 'Image Studio',
@@ -253,15 +199,9 @@ class ChatInputActionStrip {
         },
       ),
 
-      // Attach a photo to the next message (vision-capable models
-      // see the pixels; others get the history marker). Hidden in
-      // observer mode — director notes carry no images.
       if (!chatService.observerMode)
         IconButton(
-          icon: Icon(
-            Icons.add_photo_alternate_outlined,
-            color: AppColors.iconSecondary(context),
-          ),
+          icon: Icon(Icons.add_photo_alternate_outlined, color: AppColors.iconSecondary(context)),
           padding: EdgeInsets.zero,
           tooltip: 'Attach photo',
           onPressed: onAttachImage,
@@ -288,9 +228,7 @@ class ChatInputActionStrip {
                 maxLines: 10,
                 minLines: minLines,
                 textInputAction: TextInputAction.newline,
-                style: readingSurfaceStyle(
-                  color: AppColors.textPrimary(context),
-                ),
+                style: readingSurfaceStyle(color: AppColors.textPrimary(context)),
                 spellCheckConfiguration: SpellCheckConfiguration.disabled(),
                 decoration: InputDecoration(
                   hintText: hint,
@@ -308,10 +246,7 @@ class ChatInputActionStrip {
                     borderRadius: AppCorners.of(context).circular(20),
                     borderSide: BorderSide.none,
                   ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
               ),
             );
@@ -319,7 +254,6 @@ class ChatInputActionStrip {
         ),
       ),
       const SizedBox(width: 4),
-      // Impersonate button (magic wand — AI writes your next message)
       Tooltip(
         message: 'Impersonate (AI writes your message)',
         child: IconButton(
@@ -332,20 +266,14 @@ class ChatInputActionStrip {
                   chatService.impersonateUser(
                     prefix: prefix,
                     onToken: (accumulated) {
-                      // ChatService is app-scoped and impersonation keeps
-                      // streaming after the page pops — writing a disposed
-                      // controller here throws inside the stream loop.
                       if (!mounted) return;
                       controller.text = accumulated;
-                      controller.selection = TextSelection.fromPosition(
-                        TextPosition(offset: accumulated.length),
-                      );
+                      controller.selection = TextSelection.fromPosition(TextPosition(offset: accumulated.length));
                     },
                   );
                 },
         ),
       ),
-      // Mic button (push-to-talk STT)
       Consumer2<SttService, StorageService>(
         builder: (context, sttService, storage, _) {
           if (!storage.sttSettings.sttEnabled) {
@@ -357,10 +285,7 @@ class ChatInputActionStrip {
               child: SizedBox(
                 width: 24,
                 height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.formAccentOf(context),
-                ),
+                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context)),
               ),
             );
           }
@@ -369,25 +294,19 @@ class ChatInputActionStrip {
             child: IconButton(
               icon: Icon(
                 sttService.isRecording ? Icons.stop_circle : Icons.mic,
-                color: sttService.isRecording
-                    ? danger
-                    : AppColors.iconSecondary(context),
+                color: sttService.isRecording ? danger : AppColors.iconSecondary(context),
               ),
               onPressed: chatService.isGenerating
                   ? null
                   : () async {
                       if (sttService.isRecording) {
-                        final text = await sttService
-                            .stopRecordingAndTranscribe();
+                        final text = await sttService.stopRecordingAndTranscribe();
                         if (!mounted) return;
                         if (text != null && text.isNotEmpty) {
-                          if (storage.sttSettings.autoSendTranscription &&
-                              controller.text.isEmpty) {
+                          if (storage.sttSettings.autoSendTranscription && controller.text.isEmpty) {
                             chatService.sendMessage(text);
                           } else {
-                            controller.text = controller.text.isEmpty
-                                ? text
-                                : '${controller.text} $text';
+                            controller.text = controller.text.isEmpty ? text : '${controller.text} $text';
                             controller.selection = TextSelection.fromPosition(
                               TextPosition(offset: controller.text.length),
                             );
@@ -406,13 +325,8 @@ class ChatInputActionStrip {
           );
         },
       ),
-      // Call button (voice call mode; greyed in a group)
       ChatCallButton(chatService: chatService, onStartCall: onStartCall),
-      // Auto-play (Director Mode) + Next Character; Next stays greyed out
-      // while auto-play runs so Pause lands where Play was. Pause stays up
-      // through an auto-chat reply: it lets that reply finish.
-      if (chatService.isGroupMode &&
-          (!chatService.isGenerating || chatService.autoPlayActive))
+      if (chatService.isGroupMode && (!chatService.isGenerating || chatService.autoPlayActive))
         DirectorTurnButtons(
           showAutoPlay: chatService.observerMode,
           autoPlayActive: chatService.autoPlayActive,
@@ -422,19 +336,12 @@ class ChatInputActionStrip {
           nextTooltip: chatService.nextCharacter != null
               ? 'Next: ${chatService.nextCharacter!.name}'
               : 'Trigger next character',
-          onToggleAutoPlay: chatService.autoPlayActive
-              ? chatService.pauseAutoPlay
-              : chatService.startAutoPlay,
+          onToggleAutoPlay: chatService.autoPlayActive ? chatService.pauseAutoPlay : chatService.startAutoPlay,
           onNextCharacter: chatService.triggerNextCharacter,
           playColor: AppColors.porchAmberOf(context),
           pauseColor: StatusColors.warningOf(context),
           nextColor: Colors.purpleAccent, // theme-keep: director Next, not Play
         ),
-      // Generate reply button (1:1 only) — shown when the AI is
-      // "up next", i.e. the last message is the user's (e.g. the
-      // previous reply was deleted). Gives a visible way to
-      // (re)generate without retyping. Group mode already covers
-      // this via the Next Character button above.
       if (!chatService.isGroupMode &&
           !chatService.isGenerating &&
           !chatService.autoPlayActive &&
@@ -450,24 +357,18 @@ class ChatInputActionStrip {
       chatService.isGenerating
           ? IconButton(
               icon: Icon(Icons.stop_circle, color: danger),
-              tooltip: chatService.autoPlayActive
-                  ? 'Stop Auto-Chat'
-                  : 'Stop Generation',
+              tooltip: chatService.autoPlayActive ? 'Stop Auto-Chat' : 'Stop Generation',
               onPressed: () {
                 chatService.stopAutoPlay();
                 chatService.stopGeneration();
               },
             )
           : Tooltip(
-              message: chatService.observerMode
-                  ? 'Send director note'
-                  : 'Send message',
+              message: chatService.observerMode ? 'Send director note' : 'Send message',
               child: IconButton(
                 icon: Icon(
                   chatService.observerMode ? Icons.movie_creation : Icons.send,
-                  color: chatService.isGuestBusy
-                      ? AppColors.iconSecondary(context)
-                      : AppColors.porchAmberOf(context),
+                  color: chatService.isGuestBusy ? AppColors.iconSecondary(context) : AppColors.porchAmberOf(context),
                 ),
                 onPressed: chatService.isLoadingSession ? null : onSend,
               ),

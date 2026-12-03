@@ -22,20 +22,12 @@ import 'package:front_porch_ai/models/world.dart';
 import 'package:front_porch_ai/services/world_chain.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 
-/// Where a group's new chats meet: one Setting and any lore-only worlds.
-///
-/// [settingId] is a top-level world (new chats start at its starred place)
-/// or a place inside one (they start there); null is no world at all.
-/// [loreIds] add their lorebooks as Lore slots and never the weather.
 class GroupWorldChoice {
   const GroupWorldChoice({this.settingId, this.loreIds = const []});
 
   final String? settingId;
   final List<String> loreIds;
 
-  /// The group fields this choice writes. Writing `loreWorldIds` (even
-  /// empty) marks the group as split, so new chats seed Setting and Lore
-  /// apart instead of letting climate pick.
   ({List<String> worldIds, List<String> loreWorldIds}) get fields => (
     worldIds: [?settingId],
     loreWorldIds: [
@@ -46,9 +38,7 @@ class GroupWorldChoice {
 
   @override
   bool operator ==(Object other) {
-    if (other is! GroupWorldChoice ||
-        other.settingId != settingId ||
-        other.loreIds.length != loreIds.length) {
+    if (other is! GroupWorldChoice || other.settingId != settingId || other.loreIds.length != loreIds.length) {
       return false;
     }
     for (var i = 0; i < loreIds.length; i++) {
@@ -61,8 +51,6 @@ class GroupWorldChoice {
   int get hashCode => Object.hash(settingId, Object.hashAll(loreIds));
 }
 
-/// What [group]'s new chats get today, as a choice an editor can show.
-/// See [worldChoiceOfRefs].
 GroupWorldChoice groupWorldChoiceOf(
   GroupChat group, {
   required World? Function(String idOrName) resolve,
@@ -76,15 +64,6 @@ GroupWorldChoice groupWorldChoiceOf(
   climateAuthorFor: climateAuthorFor,
 );
 
-/// What a template's new chats get today, as a choice an editor can show.
-/// The template is a group's `worldIds`/`loreWorldIds` or a character's
-/// `worldNames`/`loreWorldNames`.
-///
-/// A split template ([loreRefs] non-null) reads its own fields. An unsplit
-/// one is read the way the flat seed treats it: each ref takes its starred
-/// place, the first that starts at a place or has a climate becomes the
-/// Setting, and the rest are Lore. Saving that choice unchanged therefore
-/// seeds the same slots the template seeded before.
 GroupWorldChoice worldChoiceOfRefs({
   required List<String> worldRefs,
   required List<String>? loreRefs,
@@ -122,20 +101,14 @@ GroupWorldChoice worldChoiceOfRefs({
   return GroupWorldChoice(settingId: setting, loreIds: rest);
 }
 
-/// [groupWorldChoiceOf] against the library in [repo].
-GroupWorldChoice groupWorldChoiceIn(GroupChat group, WorldRepository repo) =>
-    groupWorldChoiceOf(
-      group,
-      resolve: (ref) => repo.worldById(ref) ?? repo.worldByName(ref),
-      lookup: repo.worldById,
-      climateAuthorFor: repo.climateAuthorFor,
-    );
+GroupWorldChoice groupWorldChoiceIn(GroupChat group, WorldRepository repo) => groupWorldChoiceOf(
+  group,
+  resolve: (ref) => repo.worldById(ref) ?? repo.worldByName(ref),
+  lookup: repo.worldById,
+  climateAuthorFor: repo.climateAuthorFor,
+);
 
-/// [worldChoiceOfRefs] for a 1:1 [card] against the library in [repo].
-GroupWorldChoice characterWorldChoiceIn(
-  CharacterCard card,
-  WorldRepository repo,
-) => worldChoiceOfRefs(
+GroupWorldChoice characterWorldChoiceIn(CharacterCard card, WorldRepository repo) => worldChoiceOfRefs(
   worldRefs: card.worldNames,
   loreRefs: card.loreWorldNames,
   resolve: (ref) => repo.worldById(ref) ?? repo.worldByName(ref),
@@ -143,9 +116,6 @@ GroupWorldChoice characterWorldChoiceIn(
   climateAuthorFor: repo.climateAuthorFor,
 );
 
-/// The choice that starts new chats where a chat already is: its Setting's
-/// world at that world's starred place, and the worlds of its Lore slots as
-/// lore-only. Null when the chat has no worlds at all.
 GroupWorldChoice? groupWorldChoiceFromChat({
   required String? primaryId,
   required List<String> loreIds,
@@ -166,11 +136,6 @@ GroupWorldChoice? groupWorldChoiceFromChat({
   return GroupWorldChoice(settingId: setting, loreIds: lore);
 }
 
-/// The world fields an editor saves. A choice still equal to [asLoaded]
-/// (what the editor opened with) keeps the fields as they were stored then
-/// ([storedWorldIds], [storedLoreWorldIds]), so an unsplit group saved for
-/// some other edit stays unsplit and seeds new chats exactly as before.
-/// Any change writes the split.
 ({List<String> worldIds, List<String>? loreWorldIds}) groupWorldFieldsToSave({
   required List<String> storedWorldIds,
   required List<String>? storedLoreWorldIds,
@@ -180,20 +145,13 @@ GroupWorldChoice? groupWorldChoiceFromChat({
   if (chosen == asLoaded) {
     return (
       worldIds: List.of(storedWorldIds),
-      loreWorldIds: storedLoreWorldIds == null
-          ? null
-          : List.of(storedLoreWorldIds),
+      loreWorldIds: storedLoreWorldIds == null ? null : List.of(storedLoreWorldIds),
     );
   }
   final f = chosen.fields;
   return (worldIds: f.worldIds, loreWorldIds: f.loreWorldIds);
 }
 
-/// An unsplit group that links more than one world: its editor explains
-/// that worlds now have two roles, with today's split already filled in.
-bool groupNeedsWorldSplitNotice(GroupChat group) =>
-    group.loreWorldIds == null && group.worldIds.length > 1;
+bool groupNeedsWorldSplitNotice(GroupChat group) => group.loreWorldIds == null && group.worldIds.length > 1;
 
-/// The same notice for a 1:1 card that links more than one world.
-bool characterNeedsWorldSplitNotice(CharacterCard card) =>
-    card.loreWorldNames == null && card.worldNames.length > 1;
+bool characterNeedsWorldSplitNotice(CharacterCard card) => card.loreWorldNames == null && card.worldNames.length > 1;

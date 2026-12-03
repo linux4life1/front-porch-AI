@@ -16,24 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Belongings cards in the journal UI (maintainer-found gap, 2026-08-11).
-// Item cards are ordinary journal cards, and the whole point of riding the
-// existing Journal is that its surfaces show them — but the diary dialog
-// grouped by a FIXED category list that omitted 'item', so every placement
-// memory was silently invisible in exactly the view named "the diary". And
-// the editor's category dropdown, built from the authoring enum, would have
-// CRASHED on an item card (a Dropdown whose value is not among its items is
-// an assertion failure, not a fallback).
-//
-// Guards proven to fail before passing: dropping 'item' from
-// kJournalDisplayCategories sends the display-list test red; reverting the
-// dropdown's conditional entry sends the editor pump test red.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kJournalCategories;
+import 'package:front_porch_ai/services/chat/chat.dart' show kJournalCategories;
 import 'package:front_porch_ai/ui/dialogs/dialogs.dart'
     show JournalCardEditorDialog, journalCategoryLabel, kJournalDisplayCategories;
 
@@ -42,8 +28,7 @@ void main() {
     expect(
       kJournalDisplayCategories,
       containsAll([...kJournalCategories, 'item']),
-      reason:
-          'a category missing here is a card silently invisible in the diary',
+      reason: 'a category missing here is a card silently invisible in the diary',
     );
     expect(
       kJournalCategories,
@@ -71,10 +56,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(
-      find.text('Belongings'),
-      findsOneWidget,
-      reason: 'the dropdown must show the card\'s real category',
-    );
+    expect(find.text('Belongings'), findsOneWidget, reason: 'the dropdown must show the card\'s real category');
   });
 }

@@ -7,8 +7,6 @@ import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/services/image/comfy_process_probe.dart';
 
-/// `false` when this machine can make symbolic links; otherwise the reason to
-/// give `skip:`. Windows makes them only with developer mode or elevation.
 Object city96LinkSkip() {
   if (!Platform.isWindows) return false;
   final probe = Directory.systemTemp.createTempSync('fpai-symlink-probe');
@@ -22,9 +20,6 @@ Object city96LinkSkip() {
   }
 }
 
-/// What the OS would say about ports, users, file owners and process starts,
-/// without asking it, so a test can describe another user's process or file,
-/// or an OS that cannot answer (every answer can be null).
 class FakeProbe implements ComfyProcessProbe {
   const FakeProbe({
     this.byPort = const {},
@@ -40,42 +35,30 @@ class FakeProbe implements ComfyProcessProbe {
     this.linkedAnywhere = false,
   });
 
-  /// Which process id listens on which port.
   final Map<int, int> byPort;
 
-  /// The user this app runs as. Null means the OS could not say.
   final int? me;
 
-  /// The owner of a path, by its end. Anything else is owned by [me].
   final Map<String, int> owners;
 
-  /// The permission bits of a path, by its end. Anything else is 0755.
   final Map<String, int> permissions;
 
-  /// Paths, by their end, whose owner the OS cannot say.
   final Set<String> unknownOwners;
 
-  /// True when there is no `lsof` or `ss`, so who listens cannot be said.
   final bool portsUnknown;
 
-  /// True when permissions cannot be read.
   final bool permissionsUnknown;
 
-  /// When each process started. A process not listed has no known start.
   final Map<int, DateTime> starts;
 
-  /// A reason the OS layer would refuse a path (a NULL DACL, say), by its end.
   final Map<String, String> problems;
 
-  /// The user that owns each process. One not listed has no known owner.
   final Map<int, int> processOwners;
 
-  /// Every path is reported as a link, as a Windows junction would be.
   final bool linkedAnywhere;
 
   @override
-  Future<Set<int>?> listeningPids(int port) async =>
-      portsUnknown ? null : {if (byPort[port] != null) byPort[port]!};
+  Future<Set<int>?> listeningPids(int port) async => portsUnknown ? null : {if (byPort[port] != null) byPort[port]!};
 
   @override
   bool get tools => true;
@@ -103,8 +86,7 @@ class FakeProbe implements ComfyProcessProbe {
     return PathFacts(
       owner: owner?.toString(),
       ownerIsAdmin: owner == 0,
-      isLink:
-          linkedAnywhere || ComfyProcessProbe.linkedPath(path, folder: folder),
+      isLink: linkedAnywhere || ComfyProcessProbe.linkedPath(path, folder: folder),
       othersCanWrite: mode == null ? null : mode & 0x12 != 0,
       problem: problem,
     );

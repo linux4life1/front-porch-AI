@@ -26,13 +26,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -44,9 +45,6 @@ void main() {
   late CharacterFacade chars;
   late String id;
 
-  // Lived-in chats switched off: each holds the Needs it had. (A row that
-  // never saved a vector is a chat Needs never seeded, which follows its card
-  // and Porch Life when it opens; needsSimAfterHydrate.)
   Future<void> addSession(String sid) => db.insertSession(
     SessionsCompanion.insert(
       id: sid,
@@ -56,34 +54,22 @@ void main() {
     ),
   );
 
-  Future<bool> storedNeeds(String sid) async =>
-      (await db.getSessionById(sid))!.needsSimEnabled;
+  Future<bool> storedNeeds(String sid) async => (await db.getSessionById(sid))!.needsSimEnabled;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting();
     final storage = StorageService();
-    await storage.setRootPath(
-      Directory.systemTemp.createTempSync('fpai_needs_card_').path,
-    );
+    await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_needs_card_').path);
     final repo = CharacterRepository(db, storage);
-    chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db);
     chars = CharacterFacade(db, storage, null, chat, repo);
-    final made = await chars.create({
-      'name': 'Misty',
-      'needsSimEnabled': false,
-    });
+    final made = await chars.create({'name': 'Misty', 'needsSimEnabled': false});
     id = made!['id'] as String;
     await addSession('open');
     await addSession('closed');
-    await chat.setActiveCharacter(
-      repo.characters.firstWhere((c) => c.dbId == id),
-    );
+    await chat.setActiveCharacter(repo.characters.firstWhere((c) => c.dbId == id));
     await chat.loadSession('open');
   });
 
@@ -102,47 +88,33 @@ void main() {
     expect(chat.needsSimEnabled, isFalse, reason: 'the closed chat opens off');
   });
 
-  test(
-    'a chat started from a card with Needs off keeps it off after the '
-    'card is switched on, and turning that chat on later seeds its bars',
-    () async {
-      final made = await chars.create({
-        'name': 'Wren',
-        'firstMessage': 'The porch light hums.',
-        'needsSimEnabled': false,
-      });
-      final wren = made!['id'] as String;
-      final card = chars.cardByDbId(wren)!;
-      await chat.setActiveCharacter(card);
-      final started = chat.currentSessionId!;
-      expect(chat.needsSimEnabled, isFalse, reason: 'the card starts it off');
-      await chat.flushPendingSaves();
-      // Another of Wren's chats, to leave and come back to this one.
-      await db.insertSession(
-        SessionsCompanion.insert(id: 'wren-other', characterId: Value(wren)),
-      );
-      Future<void> reopen() async {
-        await chat.loadSession('wren-other');
-        await chat.loadSession(started);
-      }
-
-      expect(await chars.update(wren, {'needsSimEnabled': true}), isTrue);
-      await reopen();
-      expect(chat.needsSimEnabled, isFalse, reason: 'it kept its own choice');
-
-      // Switched on while closed, as the existing-chats question does.
+  test('a chat started from a card with Needs off keeps it off after the '
+      'card is switched on, and turning that chat on later seeds its bars', () async {
+    final made = await chars.create({
+      'name': 'Wren',
+      'firstMessage': 'The porch light hums.',
+      'needsSimEnabled': false,
+    });
+    final wren = made!['id'] as String;
+    final card = chars.cardByDbId(wren)!;
+    await chat.setActiveCharacter(card);
+    final started = chat.currentSessionId!;
+    expect(chat.needsSimEnabled, isFalse, reason: 'the card starts it off');
+    await chat.flushPendingSaves();
+    await db.insertSession(SessionsCompanion.insert(id: 'wren-other', characterId: Value(wren)));
+    Future<void> reopen() async {
       await chat.loadSession('wren-other');
-      await db.customUpdate(
-        'UPDATE sessions SET needs_sim_enabled = 1 WHERE id = ?',
-        variables: [Variable(started)],
-      );
       await chat.loadSession(started);
-      expect(chat.needsSimEnabled, isTrue);
-      expect(
-        chat.needsSimulation.vector,
-        isNotEmpty,
-        reason: 'bars, not blank',
-      );
-    },
-  );
+    }
+
+    expect(await chars.update(wren, {'needsSimEnabled': true}), isTrue);
+    await reopen();
+    expect(chat.needsSimEnabled, isFalse, reason: 'it kept its own choice');
+
+    await chat.loadSession('wren-other');
+    await db.customUpdate('UPDATE sessions SET needs_sim_enabled = 1 WHERE id = ?', variables: [Variable(started)]);
+    await chat.loadSession(started);
+    expect(chat.needsSimEnabled, isTrue);
+    expect(chat.needsSimulation.vector, isNotEmpty, reason: 'bars, not blank');
+  });
 }

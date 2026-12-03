@@ -15,8 +15,9 @@ import 'package:front_porch_ai/services/web/facade/character_facade.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_test_').path;
     }
@@ -36,7 +37,6 @@ void main() {
     setUp(() async {
       db = AppDatabase.forTesting();
       await db.select(db.characters).get(); // warm up / create schema
-      // No folders/chat/repo: list+detail must not depend on them.
       facade = CharacterFacade(db, StorageService(), null, null, null);
       await db.insertCharacter(
         CharactersCompanion(
@@ -48,11 +48,7 @@ void main() {
         ),
       );
       await db.insertCharacter(
-        CharactersCompanion(
-          id: const Value('c2'),
-          name: const Value('Bob'),
-          tags: Value(jsonEncode(['gruff'])),
-        ),
+        CharactersCompanion(id: const Value('c2'), name: const Value('Bob'), tags: Value(jsonEncode(['gruff']))),
       );
     });
 
@@ -78,8 +74,6 @@ void main() {
       expect(d!['name'], 'Alice');
       expect(d['description'], 'A friendly guide');
       expect(d['tags'], ['mentor', 'kind']);
-      // Growth replaced evolution: rings are served per-participant by
-      // /api/chat/tools/growth, so the card payload carries no evolved fields.
       expect(d.containsKey('evolutionCount'), isFalse);
     });
 

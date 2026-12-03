@@ -6,26 +6,12 @@
 
 import 'dart:convert';
 
-/// Budget key older saves used for the dropped-message count.
 const kLegacyDroppedMessagesKey = 'Dropped Messages';
 
-/// First line of a trimmed Chat History, in the prompt and in the estimate.
-const kHistoryTruncatedMarker =
-    '[Earlier messages truncated — see the recap below for context]';
+const kHistoryTruncatedMarker = '[Earlier messages truncated — see the recap below for context]';
 
-/// Where the numbers currently shown in the Context Viewer came from.
-enum ContextBudgetSource {
-  /// Nothing loaded yet.
-  none,
+enum ContextBudgetSource { none, lastSend, estimate }
 
-  /// Last real model send for this chat (saved with the session).
-  lastSend,
-
-  /// Built on demand from the chat as it sits right now.
-  estimate,
-}
-
-/// Serializable Context Budget payload (token rows + section texts).
 class ContextViewerSnapshot {
   final Map<String, int> budget;
   final Map<String, String> sections;
@@ -33,8 +19,6 @@ class ContextViewerSnapshot {
   final DateTime? assembledAt;
   final int? contextLimit;
 
-  /// Oldest messages left out of Chat History to fit [contextLimit]. A
-  /// message count, never tokens, so it stays out of [budget].
   final int droppedMessages;
 
   const ContextViewerSnapshot({
@@ -71,14 +55,10 @@ class ContextViewerSnapshot {
       final n = v is num ? v.toInt() : int.tryParse('$v');
       if (n != null && n > 0) budget['$k'] = n;
     });
-    // Saves before droppedMessages had its own field kept the count as a
-    // budget row, where it read as tokens and inflated the total.
     final legacyDropped = budget.remove(kLegacyDroppedMessagesKey) ?? 0;
     if (budget.isEmpty) return null;
     final droppedRaw = map['droppedMessages'];
-    final dropped = droppedRaw is num
-        ? droppedRaw.toInt()
-        : int.tryParse('${droppedRaw ?? ''}') ?? legacyDropped;
+    final dropped = droppedRaw is num ? droppedRaw.toInt() : int.tryParse('${droppedRaw ?? ''}') ?? legacyDropped;
 
     final sections = <String, String>{};
     if (sectionsRaw is Map) {
@@ -101,9 +81,7 @@ class ContextViewerSnapshot {
     if (atRaw != null && atRaw.isNotEmpty) at = DateTime.tryParse(atRaw);
 
     final limitRaw = map['contextLimit'];
-    final limit = limitRaw is num
-        ? limitRaw.toInt()
-        : int.tryParse('${limitRaw ?? ''}');
+    final limit = limitRaw is num ? limitRaw.toInt() : int.tryParse('${limitRaw ?? ''}');
 
     return ContextViewerSnapshot(
       budget: budget,
@@ -124,7 +102,6 @@ class ContextViewerSnapshot {
     }
   }
 
-  /// chars/4 token estimate used everywhere in the Context Viewer.
   static int estimateTokens(String text) {
     if (text.isEmpty) return 0;
     return (text.length / 4).ceil();
@@ -142,49 +119,30 @@ class ContextViewerSnapshot {
   }
 }
 
-/// The viewer's rows at the tokenizer's count. [rows] are the chars/4
-/// estimates per label; [totalTokens] is what the backend counted for the
-/// same text, so each row keeps its share and the rows sum to the real
-/// number. Largest-remainder rounding keeps that sum exact, except that a
-/// row the estimate saw keeps at least one token (the viewer drops zero
-/// rows). A total of zero or less, or empty rows, returns the rows
-/// unchanged (the estimate stays when there is nothing better).
 Map<String, int> scaleBudgetRows(Map<String, int> rows, int totalTokens) {
   if (rows.isEmpty || totalTokens <= 0) return rows;
   final estimated = rows.values.fold<int>(0, (a, b) => a + b);
   if (estimated <= 0) return rows;
-  final exact = <String, double>{
-    for (final e in rows.entries) e.key: e.value * totalTokens / estimated,
-  };
-  final scaled = <String, int>{
-    for (final e in exact.entries) e.key: e.value.floor(),
-  };
+  final exact = <String, double>{for (final e in rows.entries) e.key: e.value * totalTokens / estimated};
+  final scaled = <String, int>{for (final e in exact.entries) e.key: e.value.floor()};
   var remainder = totalTokens - scaled.values.fold<int>(0, (a, b) => a + b);
   final byFraction = exact.keys.toList()
-    ..sort(
-      (a, b) => (exact[b]! - exact[b]!.floor()).compareTo(
-        exact[a]! - exact[a]!.floor(),
-      ),
-    );
+    ..sort((a, b) => (exact[b]! - exact[b]!.floor()).compareTo(exact[a]! - exact[a]!.floor()));
   for (final key in byFraction) {
     if (remainder <= 0) break;
     scaled[key] = scaled[key]! + 1;
     remainder--;
   }
-  // A row the estimate saw cannot read as nothing; the viewer drops zero
-  // rows and its text would lose its count.
   for (final key in scaled.keys.toList()) {
     if (scaled[key]! <= 0 && rows[key]! > 0) scaled[key] = 1;
   }
   return scaled;
 }
 
-/// The viewer's line for [count] oldest messages left out of Chat History.
 String droppedMessagesNote(int count) =>
     '$count older message${count == 1 ? '' : 's'} not sent — trimmed to fit '
     'the context.';
 
-/// Live Context Budget state for the open chat.
 class ContextBudgetStore {
   Map<String, int> budget = {};
   Map<String, String> sections = const {};
@@ -192,13 +150,10 @@ class ContextBudgetStore {
   DateTime? assembledAt;
   int droppedMessages = 0;
 
-  /// Last real send kept even while the UI shows a live estimate, so save
-  /// still writes the real send.
   ContextViewerSnapshot? _lastSendSticky;
 
   bool get isEmpty => budget.isEmpty;
 
-  /// The last real send, even while the view shows a live estimate.
   ContextViewerSnapshot? get lastSend => _lastSendSticky;
 
   void clear() {
@@ -246,7 +201,6 @@ class ContextBudgetStore {
     );
   }
 
-  /// JSON to persist (last real send only — never an estimate).
   String? persistJson({int? contextLimit}) {
     final sticky = source == ContextBudgetSource.lastSend && budget.isNotEmpty
         ? ContextViewerSnapshot(
@@ -281,8 +235,6 @@ class ContextBudgetStore {
   }
 }
 
-/// Inputs for a live estimate (no model call). Built by ChatService from
-/// the open chat; kept free of god-file types where practical.
 class ContextBudgetEstimateInput {
   final String userName;
   final String userPersonaText;
@@ -295,18 +247,13 @@ class ContextBudgetEstimateInput {
   final String postHistory;
   final String authorNote;
 
-  /// One prompt line per message, oldest first; blank lines stay so the
-  /// dropped count is in messages, as on a real send.
   final List<String> historyLines;
   final int contextLimit;
 
-  /// Tokens a send holds back for the reply (max length plus its margin).
   final int reserveTokens;
 
-  /// A send's drop point is rounded up to this many messages.
   final int trimChunk;
 
-  /// First message a send keeps when nothing but the fixed sections fit.
   final int overflowStart;
 
   const ContextBudgetEstimateInput({
@@ -328,10 +275,6 @@ class ContextBudgetEstimateInput {
   });
 }
 
-/// The history a send would carry: the real walk (newest first, the oldest
-/// dropped once the budget is spent, the drop point rounded up to
-/// [trimChunk]) at the viewer's chars/4 count. A [budget] of zero or less
-/// keeps only the lines from [overflowStart] on, like a send does.
 ({List<String> kept, int dropped}) fitHistoryEstimate(
   List<String> lines, {
   required int budget,
@@ -362,27 +305,16 @@ class ContextBudgetEstimateInput {
   return (kept: lines.sublist(dropped), dropped: dropped);
 }
 
-/// Pure estimate builder for the Context Viewer refresh button.
-ContextViewerSnapshot buildContextBudgetEstimate(
-  ContextBudgetEstimateInput input,
-) {
+ContextViewerSnapshot buildContextBudgetEstimate(ContextBudgetEstimateInput input) {
   final budget = <String, int>{};
   final sections = <String, String>{};
 
   void add(String label, String text) {
-    ContextViewerSnapshot.addLabeled(
-      budget: budget,
-      sections: sections,
-      label: label,
-      text: text,
-    );
+    ContextViewerSnapshot.addLabeled(budget: budget, sections: sections, label: label, text: text);
   }
 
   if (input.userPersonaText.trim().isNotEmpty) {
-    add(
-      'Persona',
-      'User (${input.userName}): ${input.userPersonaText.trim()}\n',
-    );
+    add('Persona', 'User (${input.userName}): ${input.userPersonaText.trim()}\n');
   }
   if (input.systemPrompt.trim().isNotEmpty) {
     add('System Prompt', input.systemPrompt);
@@ -419,13 +351,9 @@ ContextViewerSnapshot buildContextBudgetEstimate(
     );
     history = fit.kept;
     dropped = fit.dropped;
-    // A send marks a budget trim; the overflow floor goes out unmarked.
     marked = room > 0 && dropped > 0;
   }
-  final shown = [
-    if (marked) kHistoryTruncatedMarker,
-    ...history.where((l) => l.isNotEmpty),
-  ];
+  final shown = [if (marked) kHistoryTruncatedMarker, ...history.where((l) => l.isNotEmpty)];
   if (shown.isNotEmpty) add('Chat History', '${shown.join('\n')}\n');
 
   return ContextViewerSnapshot(

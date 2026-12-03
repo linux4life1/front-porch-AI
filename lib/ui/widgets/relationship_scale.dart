@@ -12,10 +12,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Hidden intragroup relationship tier name for a raw -300..+300 feeling score.
-/// Aligned with the Long-Term Bond tiers used in the 1:1 Realism creator and
-/// runtime evaluations. Shared by the group creator's Dynamics step and the
-/// post-creation group editor so both label the same score identically.
 String relationshipTierName(int value) {
   if (value >= 80) return 'Soulbound';
   if (value >= 50) return 'Deep Bond';
@@ -28,8 +24,4 @@ String relationshipTierName(int value) {
   return 'Nemesis';
 }
 
-/// Granular valence color (green = positive, red = negative) for an intragroup
-/// feeling score. Shared with the group creator so the two surfaces color the
-/// same value identically (thresholds match the tier boundaries).
-Color relationshipScaleColor(BuildContext context, int value) =>
-    RealismColors.feelingScaleOf(context, value);
+Color relationshipScaleColor(BuildContext context, int value) => RealismColors.feelingScaleOf(context, value);

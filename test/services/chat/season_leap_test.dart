@@ -23,10 +23,7 @@ void main() {
   });
 
   test('a Feb 29 start is live on a leap day and rolls to Mar 1 otherwise', () {
-    final starts = {
-      'thaw': doyFromMonthDay(2, 29),
-      'freeze': doyFromMonthDay(12, 1),
-    };
+    final starts = {'thaw': doyFromMonthDay(2, 29), 'freeze': doyFromMonthDay(12, 1)};
     expect(seasonOnDate(DateTime(2024, 2, 29), starts), 'thaw');
     expect(seasonOnDate(DateTime(2023, 2, 28), starts), 'freeze');
     expect(seasonOnDate(DateTime(2023, 3, 1), starts), 'thaw');

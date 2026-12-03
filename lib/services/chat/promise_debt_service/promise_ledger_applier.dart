@@ -23,10 +23,6 @@ import 'package:front_porch_ai/services/chat/journal_store.dart';
 
 import '../promise_debt_service.dart';
 
-/// Plant / resolve apply path for [PromiseDebtService].
-///
-/// Owned by the service; [refreshOpen] and [markLedgerActivity] are the
-/// service's open-list cache refresh and injection-cadence reset.
 class PromiseLedgerApplier {
   PromiseLedgerApplier({
     required this.journalStore,
@@ -43,8 +39,7 @@ class PromiseLedgerApplier {
   final int Function() getMaxCards;
   final void Function(int delta) applyTrustDelta;
   final void Function(int delta) applyBondDelta;
-  final Future<List<OpenPromise>> Function(String sessionId, String characterId)
-  refreshOpen;
+  final Future<List<OpenPromise>> Function(String sessionId, String characterId) refreshOpen;
   final void Function(String sessionId, String characterId) markLedgerActivity;
   final VoidCallback? onSalienceKick;
   final VoidCallback? onCacheWarmed;
@@ -60,9 +55,7 @@ class PromiseLedgerApplier {
     int? storyDay,
     String? storyClock,
   }) async {
-    final content = party == 'user'
-        ? '$userName gave their word: $text'
-        : 'I promised $userName: $text';
+    final content = party == 'user' ? '$userName gave their word: $text' : 'I promised $userName: $text';
     await journalStore.addCard(
       sessionId: sessionId,
       characterId: characterId,
@@ -71,22 +64,15 @@ class PromiseLedgerApplier {
       kind: 'promise',
       emotionLabel: party == 'user' ? 'hopeful' : 'determined',
       emotionIntensity: 'moderate',
-      sourcePositions: receiptPosition == null
-          ? const <int>[]
-          : <int>[receiptPosition],
+      sourcePositions: receiptPosition == null ? const <int>[] : <int>[receiptPosition],
       storyDay: storyDay,
       storyClock: storyClock,
       maxCards: getMaxCards(),
     );
-    // Stamp party + status + short description (addCard only writes kind/story).
     for (final card in await journalStore.cardsFor(sessionId, characterId)) {
       final meta = PromiseDebtService.metaOf(card.metadata);
       if (meta['kind'] == 'promise' && meta['status'] == null) {
-        await journalStore.updateCardMetadata(card, {
-          'party': party,
-          'status': 'open',
-          'description': text,
-        });
+        await journalStore.updateCardMetadata(card, {'party': party, 'status': 'open', 'description': text});
         break;
       }
     }
@@ -116,47 +102,32 @@ class PromiseLedgerApplier {
 
     final status = kept ? 'kept' : 'broken';
     final past = kept
-        ? (item.party == 'user'
-              ? 'They kept their word: ${item.text}'
-              : 'I kept my word: ${item.text}')
-        : (item.party == 'user'
-              ? 'They broke their word: ${item.text}'
-              : 'I broke my word: ${item.text}');
+        ? (item.party == 'user' ? 'They kept their word: ${item.text}' : 'I kept my word: ${item.text}')
+        : (item.party == 'user' ? 'They broke their word: ${item.text}' : 'I broke my word: ${item.text}');
 
     await journalStore.reviseCard(card, content: past);
-    // re-fetch after revise (heat re-warmed; id stable)
     for (final c in await journalStore.cardsFor(sessionId, characterId)) {
       if (c.id == item.cardId) {
         card = c;
         break;
       }
     }
-    await journalStore.updateCardMetadata(card!, {
-      'status': status,
-      'party': item.party,
-      'kind': 'promise',
-    });
+    await journalStore.updateCardMetadata(card!, {'status': status, 'party': item.party, 'kind': 'promise'});
 
-    // Outcome milestone for Our Story (timeline-salient, never cools).
     await journalStore.addCard(
       sessionId: sessionId,
       characterId: characterId,
       content: past,
       category: 'moment',
       kind: 'milestone',
-      emotionLabel: kept
-          ? (item.party == 'user' ? 'relieved' : 'proud')
-          : (item.party == 'user' ? 'hurt' : 'ashamed'),
+      emotionLabel: kept ? (item.party == 'user' ? 'relieved' : 'proud') : (item.party == 'user' ? 'hurt' : 'ashamed'),
       emotionIntensity: kept ? 'moderate' : 'strong',
-      sourcePositions: receiptPosition == null
-          ? const <int>[]
-          : <int>[receiptPosition],
+      sourcePositions: receiptPosition == null ? const <int>[] : <int>[receiptPosition],
       storyDay: storyDay,
       storyClock: storyClock,
       maxCards: getMaxCards(),
     );
 
-    // Simulation pressure — user party only moves trust.
     if (item.party == 'user') {
       if (kept) {
         applyTrustDelta(PromiseDebtService.kKeptUserTrust);
@@ -166,11 +137,7 @@ class PromiseLedgerApplier {
         applyBondDelta(PromiseDebtService.kBrokenUserBond);
       }
     } else {
-      applyBondDelta(
-        kept
-            ? PromiseDebtService.kKeptCharBond
-            : PromiseDebtService.kBrokenCharBond,
-      );
+      applyBondDelta(kept ? PromiseDebtService.kKeptCharBond : PromiseDebtService.kBrokenCharBond);
     }
 
     await refreshOpen(sessionId, characterId);

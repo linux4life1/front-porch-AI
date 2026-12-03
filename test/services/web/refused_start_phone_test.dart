@@ -1,16 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The phone's Restart and model switch start the app's KoboldCpp when it is
-// stopped. A start that is refused (the model file is not a GGUF, say) used
-// to be dropped: the engine stayed stopped and the phone was told nothing.
-// The answer now carries why in `refused` (additive: a phone that does not
-// know the field ignores it), the same field a refused reload uses.
-//
-// The real facade and routes run on the real LLM provider and the real
-// KoboldCpp service, whose start refuses a model that is not a GGUF before
-// anything is spawned.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,36 +34,20 @@ void main() {
   late AppDatabase db;
   late Router router;
 
-  LocalModelInfo info(String path) => LocalModelInfo(
-    path: path,
-    filename: p.basename(path),
-    sizeBytes: 36,
-    modified: DateTime(2026),
-  );
+  LocalModelInfo info(String path) =>
+      LocalModelInfo(path: path, filename: p.basename(path), sizeBytes: 36, modified: DateTime(2026));
 
-  /// The phone's backend routes over [provider], which knows [models].
-  void routesOver(
-    StorageService storage,
-    LLMProvider provider,
-    List<String> models,
-  ) {
+  void routesOver(StorageService storage, LLMProvider provider, List<String> models) {
     db = AppDatabase.forTesting();
     router = Router();
     WebBackendRoutes(
       WebServerDeps(storage: storage, db: db, auth: AuthService(db)),
       router,
-      backend: BackendFacade(
-        provider,
-        storage,
-        FakeModelManager(localModels: [for (final m in models) info(m)]),
-      ),
+      backend: BackendFacade(provider, storage, FakeModelManager(localModels: [for (final m in models) info(m)])),
     );
   }
 
-  Future<Map<String, dynamic>> post(
-    String path, [
-    Map<String, dynamic>? body,
-  ]) async {
+  Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body]) async {
     final res = await router.call(
       shelf.Request(
         'POST',
@@ -98,21 +72,15 @@ void main() {
       HttpOverrides.global = null;
       root = Directory.systemTemp.createTempSync('fpai refused start');
       const channel = MethodChannel('plugins.flutter.io/path_provider');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async {
-            return call.method == 'getApplicationDocumentsDirectory'
-                ? root.path
-                : null;
-          });
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+      });
       SharedPreferences.setMockInitialValues({});
       storage = StorageService();
       await storage.initialized;
       await storage.backendSettings.setBackendType('kobold');
       await storage.binDir.create(recursive: true);
-      // Not a GGUF: the start refuses it before anything is spawned.
-      broken = (File(
-        p.join(root.path, 'broken.gguf'),
-      )..writeAsBytesSync('XXXX'.codeUnits + List.filled(32, 0))).path;
+      broken = (File(p.join(root.path, 'broken.gguf'))..writeAsBytesSync('XXXX'.codeUnits + List.filled(32, 0))).path;
       await storage.backendSettings.setLastUsedModelPath(broken);
       kobold = KoboldService(storage);
       provider = LLMProvider(
@@ -137,11 +105,7 @@ void main() {
 
       expect(body['refused'], contains('Not a valid GGUF'));
       expect(body['running'], isFalse);
-      expect(
-        body.containsKey('phase'),
-        isTrue,
-        reason: 'the status is as before',
-      );
+      expect(body.containsKey('phase'), isTrue, reason: 'the status is as before');
     });
 
     test('a model switch with KoboldCpp stopped, to a model that cannot be '
@@ -160,9 +124,7 @@ void main() {
     setUp(() async {
       root = Directory.systemTemp.createTempSync('fpai started');
       rig = await KoboldRig.start(root);
-      await rig.storage.backendSettings.setLastUsedModelPath(
-        rig.gguf('m.gguf'),
-      );
+      await rig.storage.backendSettings.setLastUsedModelPath(rig.gguf('m.gguf'));
       routesOver(rig.storage, rig.provider, [rig.gguf('m.gguf')]);
     });
 

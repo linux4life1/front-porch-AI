@@ -22,11 +22,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-/// Detects and drives an installed ngrok agent (binary NOT bundled).
-///
-/// Starts `ngrok http <port>` and reads the public https URL from the local
-/// agent API at 127.0.0.1:4040 (robust across versions, unlike stdout scraping).
-/// The user supplies the authtoken; we configure it before spawning.
 class NgrokProvider {
   NgrokProvider({String? executable}) : _exe = executable ?? _findExe();
 
@@ -38,15 +33,10 @@ class NgrokProvider {
   bool get isRunning => _process != null;
   String? get publicUrl => _publicUrl;
 
-  /// Where to download ngrok (shown when it isn't installed).
   static const String installUrl = 'https://ngrok.com/download';
 
-  /// Where the user finds their authtoken (shown in the token field help).
-  static const String authTokenUrl =
-      'https://dashboard.ngrok.com/get-started/your-authtoken';
+  static const String authTokenUrl = 'https://dashboard.ngrok.com/get-started/your-authtoken';
 
-  /// Start a tunnel to [port]. Returns the public https URL, or null on
-  /// failure (bad token, tunnel limit, etc. — surfaced via debug logs).
   Future<String?> start(int port, {String? authToken}) async {
     if (_exe.isEmpty) {
       try {
@@ -54,23 +44,15 @@ class NgrokProvider {
         if (r.exitCode == 0) {
           _exe = _cachedExe = 'ngrok';
         }
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
     }
     if (!isInstalled) return null;
     if (isRunning) return _publicUrl;
     try {
       if (authToken != null && authToken.isNotEmpty) {
-        await Process.run(_exe, [
-          'config',
-          'add-authtoken',
-          authToken,
-        ]).timeout(const Duration(seconds: 10));
+        await Process.run(_exe, ['config', 'add-authtoken', authToken]).timeout(const Duration(seconds: 10));
       }
-      _process = await Process.start(
-        _exe,
-        ['http', '$port', '--log=stdout'],
-        includeParentEnvironment: true,
-      );
+      _process = await Process.start(_exe, ['http', '$port', '--log=stdout'], includeParentEnvironment: true);
       _process!.exitCode.then((code) {
         debugPrint('[ngrok] agent exited with code $code');
         _process = null;
@@ -96,27 +78,20 @@ class NgrokProvider {
     proc?.kill();
   }
 
-  /// Poll the local agent API until a public https URL appears (or timeout).
   Future<String?> _awaitPublicUrl() async {
     for (var attempt = 0; attempt < 20; attempt++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
       try {
-        final res = await http
-            .get(Uri.parse('http://127.0.0.1:4040/api/tunnels'))
-            .timeout(const Duration(seconds: 2));
+        final res = await http.get(Uri.parse('http://127.0.0.1:4040/api/tunnels')).timeout(const Duration(seconds: 2));
         if (res.statusCode == 200) {
           final url = parseTunnels(res.body);
           if (url != null) return url;
         }
-      } catch (_) {
-        // Agent web API not up yet — keep polling.
-      }
+      } catch (_) { /* no-op */ }
     }
     return null;
   }
 
-  /// Pure parse of the `/api/tunnels` payload; prefers the https tunnel.
-  /// Exposed for testing.
   static String? parseTunnels(String jsonStr) {
     try {
       final data = jsonDecode(jsonStr);
@@ -137,9 +112,6 @@ class NgrokProvider {
     }
   }
 
-  // Cached for the same reason as TailscaleProvider: the sync PATH probe can
-  // take seconds on Windows under antivirus, and this ctor runs on every
-  // server start (via TunnelManager).
   static String? _cachedExe;
 
   static String _findExe() {

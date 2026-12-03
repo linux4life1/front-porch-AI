@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Edit Group page interaction net — required by the provability rule BEFORE
-// edit_group_page.dart is split. NOTHING covered this page: no golden (not
-// even an empty state), no E2E (group suites drive group CHAT; the create
-// wizard is a separate page). Walks all four real tabs, edits real fields,
-// flips the inherit switch, and saves — asserting the round-trip through
-// the repo (name + stableId + the flipped flag).
-
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -39,8 +32,6 @@ import 'package:front_porch_ai/utils/utils.dart' show parseGroupRealismSeeds;
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// The shared fake throws on unknown members; the save path calls
-/// [save] — record it so the round-trip is assertable.
 class _RecordingGroups extends FakeGroupChatRepository {
   GroupChat? saved;
   @override
@@ -49,16 +40,13 @@ class _RecordingGroups extends FakeGroupChatRepository {
   }
 
   @override
-  Future<List<GroupMember>> getMembersForGroup(String groupId) async =>
-      const [];
+  Future<List<GroupMember>> getMembersForGroup(String groupId) async => const [];
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('all four tabs render, take edits, and Save round-trips', (
-    tester,
-  ) async {
+  testWidgets('all four tabs render, take edits, and Save round-trips', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 1100));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -68,8 +56,6 @@ void main() {
       stableId: 'Porch_Regulars_123',
       systemPrompt: 'Keep it cozy.',
       firstMessage: 'Evening, all.',
-      // Starts on so the tab's flip below is a real change (new groups
-      // default to off).
       inheritCharacterLorebooks: true,
     );
 
@@ -82,10 +68,6 @@ void main() {
     for (final s in [groups, chat, storage, worlds, characters]) {
       addTearDown(s.dispose);
     }
-    // Deliberately NOT closed: drift's close wall-hangs under testWidgets
-    // (same class of hang as seeding — see story_reader net history), and
-    // the handle is never opened (only _editMember touches it, on tap).
-    // An unopened in-memory db leaking at process exit is harmless.
 
     await tester.pumpWidget(
       MultiProvider(
@@ -103,47 +85,27 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
-    // ── Details tab (details part): edit the name ─────────────────────────
-    expect(
-      find.text('Porch Regulars'),
-      findsWidgets,
-      reason: 'Details tab must show the seeded group name',
-    );
-    // The name field is the Details tab's first text input.
-    await tester.enterText(
-      find.byType(EditableText).first,
-      'Porch Regulars (Renamed)',
-    );
+    expect(find.text('Porch Regulars'), findsWidgets, reason: 'Details tab must show the seeded group name');
+    await tester.enterText(find.byType(EditableText).first, 'Porch Regulars (Renamed)');
     await tester.pump(const Duration(milliseconds: 200));
 
-    // ── Dialogue tab (dialogue part) ──────────────────────────────────────
     await tester.tap(find.text('Dialogue'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(
-      find.textContaining('First Message'),
-      findsWidgets,
-      reason: 'Dialogue tab landmark did not render',
-    );
+    expect(find.textContaining('First Message'), findsWidgets, reason: 'Dialogue tab landmark did not render');
 
-    // ── Lore & Worlds tab (lore_worlds part): add an entry + flip inherit ─
     await tester.tap(find.text('Lorebook'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.ensureVisible(find.text('Add Entry'));
-    expect(
-      find.text('Add Entry'),
-      findsWidgets,
-      reason: 'Lorebook landmark did not render',
-    );
+    expect(find.text('Add Entry'), findsWidgets, reason: 'Lorebook landmark did not render');
 
     final inherit = find.byKey(const Key('group-inherit-lore'));
     await tester.ensureVisible(inherit);
     await tester.tap(inherit);
     await tester.pump(const Duration(milliseconds: 200));
 
-    // ── Save: the repo must receive the edited group, stableId intact ─────
     await tester.tap(find.text('Save'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(groups.saved, isNotNull, reason: 'Save must reach the repository');
@@ -162,20 +124,10 @@ void main() {
     );
   });
 
-  // A group made from a 1:1 before forks saved honest settings: the group
-  // stores no world while the chat it came from is in Bletchfield. Edit
-  // Group finds that chat and offers to fill the gap. Proven to fail:
-  // count `!group.inheritCharacterLorebooks` in ForkedGroupSource.differsFrom
-  // again and the last test goes red (the notice never goes away for a
-  // user who keeps Inherit off); drop the notice from EditGroupPage and the
-  // first two go red.
   group('a group forked before the fix', () {
     const town = 'town';
 
-    Future<({_RecordingGroups groups, db.AppDatabase database})> pumpEdit(
-      WidgetTester tester,
-      GroupChat group,
-    ) async {
+    Future<({_RecordingGroups groups, db.AppDatabase database})> pumpEdit(WidgetTester tester, GroupChat group) async {
       await tester.binding.setSurfaceSize(const Size(1280, 1100));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final groups = _RecordingGroups();
@@ -193,24 +145,12 @@ void main() {
       for (final s in [groups, chat, storage, worlds, characters]) {
         addTearDown(s.dispose);
       }
-      // Same isolate: a background-isolate database deadlocks under
-      // testWidgets. Its queries still only complete on the real event
-      // loop, so seed and pump inside runAsync.
       final database = db.AppDatabase.forTesting(sameIsolate: true);
       addTearDown(database.close);
       await tester.runAsync(() async {
+        await database.insertSession(db.SessionsCompanion.insert(id: 'one', characterId: const Value('char-host')));
         await database.insertSession(
-          db.SessionsCompanion.insert(
-            id: 'one',
-            characterId: const Value('char-host'),
-          ),
-        );
-        await database.insertSession(
-          db.SessionsCompanion.insert(
-            id: 'forked',
-            groupId: Value(group.id),
-            parentSession: const Value('one'),
-          ),
+          db.SessionsCompanion.insert(id: 'forked', groupId: Value(group.id), parentSession: const Value('one')),
         );
         await database.setChatWorldAttachments('forked', primaryId: town);
         await tester.pumpWidget(
@@ -220,9 +160,7 @@ void main() {
               ChangeNotifierProvider<ChatService>.value(value: chat),
               ChangeNotifierProvider<StorageService>.value(value: storage),
               ChangeNotifierProvider<WorldRepository>.value(value: worlds),
-              ChangeNotifierProvider<CharacterRepository>.value(
-                value: characters,
-              ),
+              ChangeNotifierProvider<CharacterRepository>.value(value: characters),
               Provider<db.AppDatabase>.value(value: database),
             ],
             child: MaterialApp(home: EditGroupPage(group: group)),
@@ -237,9 +175,7 @@ void main() {
 
     final blank = GroupChat(id: 'g-forked', name: 'Nia and Marisol');
 
-    testWidgets('opening it shows the notice and changes nothing', (
-      tester,
-    ) async {
+    testWidgets('opening it shows the notice and changes nothing', (tester) async {
       final r = await pumpEdit(tester, blank);
       expect(
         find.byKey(const ValueKey('edit-group-fork-notice')),
@@ -250,28 +186,17 @@ void main() {
       expect(r.groups.saved, isNull, reason: 'loading must not write');
     });
 
-    testWidgets('"Use the chat\'s settings" fills the editor; Save writes it', (
-      tester,
-    ) async {
+    testWidgets('"Use the chat\'s settings" fills the editor; Save writes it', (tester) async {
       final r = await pumpEdit(tester, blank);
       await tester.tap(find.byKey(const ValueKey('edit-group-fork-use')));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(
-        find.text('Filled in from that chat. Press Save to keep it.'),
-        findsOneWidget,
-      );
-      expect(
-        r.groups.saved,
-        isNull,
-        reason: 'filling the editor in is not a save',
-      );
+      expect(find.text('Filled in from that chat. Press Save to keep it.'), findsOneWidget);
+      expect(r.groups.saved, isNull, reason: 'filling the editor in is not a save');
 
       await tester.tap(find.text('Save'));
       await tester.pump(const Duration(milliseconds: 400));
       expect(r.groups.saved, isNotNull);
-      expect(r.groups.saved!.worldIds, [
-        town,
-      ], reason: 'new chats now start in the world the chat is in');
+      expect(r.groups.saved!.worldIds, [town], reason: 'new chats now start in the world the chat is in');
       expect(
         r.groups.saved!.inheritCharacterLorebooks,
         isFalse,
@@ -279,31 +204,14 @@ void main() {
             'Inherit reaches open chats, so only its own switch '
             'turns it on',
       );
-      final forked = await tester.runAsync(
-        () => r.database.getSessionById('forked'),
-      );
-      final slots = await tester.runAsync(
-        () => r.database.getChatWorldAttachments('forked'),
-      );
+      final forked = await tester.runAsync(() => r.database.getSessionById('forked'));
+      final slots = await tester.runAsync(() => r.database.getChatWorldAttachments('forked'));
       expect(forked!.groupId, blank.id);
-      expect(
-        slots!.primaryId,
-        town,
-        reason: 'the open chat keeps its own place',
-      );
+      expect(slots!.primaryId, town, reason: 'the open chat keeps its own place');
     });
 
-    testWidgets('once filled in, keeping Inherit off does not bring it back', (
-      tester,
-    ) async {
-      await pumpEdit(
-        tester,
-        GroupChat(
-          id: 'g-forked',
-          name: 'Nia and Marisol',
-          worldIds: const [town],
-        ),
-      );
+    testWidgets('once filled in, keeping Inherit off does not bring it back', (tester) async {
+      await pumpEdit(tester, GroupChat(id: 'g-forked', name: 'Nia and Marisol', worldIds: const [town]));
       expect(
         find.byKey(const ValueKey('edit-group-fork-notice')),
         findsNothing,
@@ -312,10 +220,6 @@ void main() {
     });
   });
 
-  // The notice as the overhaul drew it: it names the character the 1:1 was
-  // with, lists what it would fill in, and offers "Leave as is". Proven to
-  // fail: drop hostName from findForkedGroupSource and the first test goes
-  // red; drop the "Leave as is" button and the second does.
   group('the forked-group notice names its chat and can be left', () {
     Future<_RecordingGroups> pumpForked(WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 1100));
@@ -338,15 +242,8 @@ void main() {
       final database = db.AppDatabase.forTesting(sameIsolate: true);
       addTearDown(database.close);
       await tester.runAsync(() async {
-        await database
-            .into(database.characters)
-            .insert(db.CharactersCompanion.insert(id: 'c-j', name: 'Juniper'));
-        await database.insertSession(
-          db.SessionsCompanion.insert(
-            id: 'one',
-            characterId: const Value('c-j'),
-          ),
-        );
+        await database.into(database.characters).insert(db.CharactersCompanion.insert(id: 'c-j', name: 'Juniper'));
+        await database.insertSession(db.SessionsCompanion.insert(id: 'one', characterId: const Value('c-j')));
         await database.insertSession(
           db.SessionsCompanion.insert(
             id: 'forked',
@@ -364,9 +261,7 @@ void main() {
               ChangeNotifierProvider<ChatService>.value(value: chat),
               ChangeNotifierProvider<StorageService>.value(value: storage),
               ChangeNotifierProvider<WorldRepository>.value(value: worlds),
-              ChangeNotifierProvider<CharacterRepository>.value(
-                value: characters,
-              ),
+              ChangeNotifierProvider<CharacterRepository>.value(value: characters),
               Provider<db.AppDatabase>.value(value: database),
             ],
             child: MaterialApp(
@@ -383,14 +278,9 @@ void main() {
       return groups;
     }
 
-    testWidgets('it names Juniper and lists what it would fill in', (
-      tester,
-    ) async {
+    testWidgets('it names Juniper and lists what it would fill in', (tester) async {
       await pumpForked(tester);
-      expect(
-        find.text('This group started from your chat with Juniper.'),
-        findsOneWidget,
-      );
+      expect(find.text('This group started from your chat with Juniper.'), findsOneWidget);
       expect(find.text('Realism on · Needs on'), findsOneWidget);
       expect(find.text('Hollow Creek'), findsWidgets);
       expect(find.text("Read Juniper's lorebook"), findsOneWidget);
@@ -400,20 +290,12 @@ void main() {
       final groups = await pumpForked(tester);
       await tester.tap(find.byKey(const ValueKey('edit-group-fork-leave')));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(
-        find.byKey(const ValueKey('edit-group-fork-notice')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('edit-group-fork-notice')), findsNothing);
       expect(groups.saved, isNull);
     });
   });
 
-  // A group made from a 1:1 with Realism on, before forks saved it: "Use
-  // the chat's settings" turned Realism on with every member at the neutral
-  // 35 / 40. Each member now starts from their own row's card.
-  testWidgets('"Use the chat\'s settings" starts each member from their card', (
-    tester,
-  ) async {
+  testWidgets('"Use the chat\'s settings" starts each member from their card', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 1100));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final root = Directory.systemTemp.createTempSync('fpai_edit_cards_');
@@ -442,15 +324,9 @@ void main() {
     final database = db.AppDatabase.forTesting(sameIsolate: true);
     addTearDown(database.close);
     await tester.runAsync(() async {
-      final avatars = Directory('${root.path}/groups/g-carded/avatars')
-        ..createSync(recursive: true);
+      final avatars = Directory('${root.path}/groups/g-carded/avatars')..createSync(recursive: true);
       File('${avatars.path}/mem-nia.png').writeAsBytesSync(const [0]);
-      await database.insertSession(
-        db.SessionsCompanion.insert(
-          id: 'one',
-          characterId: const Value('char-nia'),
-        ),
-      );
+      await database.insertSession(db.SessionsCompanion.insert(id: 'one', characterId: const Value('char-nia')));
       await database.insertSession(
         db.SessionsCompanion.insert(
           id: 'forked',
@@ -467,9 +343,7 @@ void main() {
             ChangeNotifierProvider<ChatService>.value(value: chat),
             ChangeNotifierProvider<StorageService>.value(value: storage),
             ChangeNotifierProvider<WorldRepository>.value(value: worlds),
-            ChangeNotifierProvider<CharacterRepository>.value(
-              value: characters,
-            ),
+            ChangeNotifierProvider<CharacterRepository>.value(value: characters),
             Provider<db.AppDatabase>.value(value: database),
           ],
           child: MaterialApp(
@@ -489,9 +363,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pump(const Duration(milliseconds: 400));
 
-    final nia = parseGroupRealismSeeds(
-      groups.saved!.defaultMemberRealismState,
-    )['mem-nia']!;
+    final nia = parseGroupRealismSeeds(groups.saved!.defaultMemberRealismState)['mem-nia']!;
     expect(
       [nia['affection'], nia['longTermScore'], nia['trust'], nia['emotion']],
       [90, 150, -30, 'wary'],
@@ -501,7 +373,6 @@ void main() {
   });
 }
 
-/// Group avatars under [root], so the roster finds each member's picture.
 class _GroupsAt extends FakeStorageService {
   _GroupsAt(this.root);
 
@@ -511,7 +382,6 @@ class _GroupsAt extends FakeStorageService {
   Directory get groupsDir => Directory('${root.path}/groups');
 }
 
-/// A recording repository whose group has [members].
 class _MemberGroups extends _RecordingGroups {
   _MemberGroups(this.members);
 

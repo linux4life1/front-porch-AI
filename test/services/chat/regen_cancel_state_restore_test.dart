@@ -16,26 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// CANCELLING A REGENERATE HAS TO PUT BACK THE STATE, NOT JUST THE TEXT.
-//
-// A regenerate un-applies the reply it is about to replace before it asks the
-// model for a new one: bond and trust deltas reverted, needs restored from the
-// message's own pre-turn vector, the baseline pulled from the PREVIOUS
-// accepted message, the stance rewound, pockets rolled back — and then a fresh
-// decay tick charged, because a regen replays the turn.
-//
-// Press Cancel on the realism overlay at that moment and the old code put the
-// MESSAGE back and returned. The message came back displaying its chips while
-// the sidebar and the session row held the pre-turn numbers minus one extra
-// decay tick, and the `_saveChat()` on the way out persisted the disagreement.
-// Every later turn then evaluated and decayed from the wrong baseline. The two
-// success paths of the same method have always ended with
-// `_restoreRealismStateForSpeaker(lastMsg)` for exactly this reason; the
-// cancel path never learned it.
-//
-// Proven to fail first: removing the two restore calls from the cancel bails
-// makes the bond assertion below read 0 instead of 8.
-
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -49,34 +29,23 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_rgcancel_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_rgcancel_').path;
+    }
+    return null;
+  });
 }
 
-/// Scores the first turn as a warm one (+8 bond), then — on the regenerate —
-/// presses Cancel from inside the relationship eval, which is exactly where a
-/// user pressing the overlay's Cancel button lands.
-///
-/// Once cancelled it yields NOTHING for the rest of the run, because that is
-/// what really happens: `cancelRealismEval` calls `abortGeneration` on the
-/// backend and the eval streams come back empty. (A fake that kept answering
-/// would re-apply the same +8 the revert had just removed and mask the bug
-/// entirely — which is exactly what the first draft of this guard did.)
 class _ScriptedLlm extends LLMService {
   _ScriptedLlm();
 
-  /// Set once the chat exists; called to cancel the regen's eval run.
   Future<void> Function()? cancel;
 
-  /// Flipped by the test right before it presses Regenerate.
   bool cancelNextEval = false;
 
-  /// Every conversational (reply) call — one per accepted turn.
   int chatCalls = 0;
 
   bool _aborted = false;
@@ -143,16 +112,10 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     llm.cancel = () => chat.cancelRealismEval();
     await storage.initialized;
   });
@@ -160,11 +123,7 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 50; i++) {
@@ -178,11 +137,7 @@ void main() {
       name: 'Nia',
       description: 'Exists only inside the regen-cancel test.',
       firstMessage: 'The screen door bangs shut behind you.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
     )..dbId = 'char-rgcancel-1';
     await chat.setActiveCharacter(card);
 
@@ -198,11 +153,7 @@ void main() {
     await chat.regenerateLastMessage();
     await drainTurn();
 
-    expect(
-      chat.messages,
-      hasLength(messageCount),
-      reason: 'the popped reply must come back — nothing is destroyed',
-    );
+    expect(chat.messages, hasLength(messageCount), reason: 'the popped reply must come back — nothing is destroyed');
     expect(chat.messages.last.text, acceptedText);
     expect(
       llm.chatCalls,
@@ -221,7 +172,6 @@ void main() {
           'describe a turn the engine no longer believes happened',
     );
 
-    // And the disagreement must not be what got written to disk.
     final row = await db.getSessionById(chat.currentSessionId!);
     expect(row!.affectionScore, acceptedBond);
   }, timeout: const Timeout(Duration(minutes: 2)));

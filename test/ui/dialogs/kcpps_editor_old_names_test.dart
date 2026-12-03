@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A preset an older KoboldCpp saved, with old setting names and not the
-// current ones, is refused wherever it would reach the engine (see
-// kcpps_old_names_test), and the refusal says the fix: open it in the preset
-// editor and press Save. This is that fix. The editor reads the old names
-// (the form shows what the file says) and a Save writes the current ones,
-// whether or not anything was edited, so the file the app will then launch
-// from runs exactly as it did.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -53,8 +45,6 @@ void main() {
         ),
       ),
       kobold: FakeKoboldService(),
-      // What the running engine's reload asks first: the same check every
-      // reload is built behind, over the file as it is on disk.
       reloadChat: () async {
         final problem = await koboldPresetProblem(c.path);
         reloadAnswers.add(problem);
@@ -72,7 +62,6 @@ void main() {
     await bin.delete(recursive: true);
   });
 
-  /// An old-style file as KoboldCpp's launcher once wrote it, opened.
   Future<File> openOld([Map<String, dynamic> extra = const {}]) async {
     final file = File(p.join(bin.path, 'Old.kcpps'));
     await file.writeAsString(
@@ -91,8 +80,7 @@ void main() {
     return file;
   }
 
-  Future<Map<String, dynamic>> read(File file) async =>
-      jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> read(File file) async => jsonDecode(await file.readAsString()) as Map<String, dynamic>;
 
   test('the form shows what the old names say', () async {
     final file = await openOld();
@@ -153,11 +141,7 @@ void main() {
   });
 
   group('timing MMQ', () {
-    /// What the timing says for the old file with [extra], and the configs
-    /// it loaded into the running KoboldCpp.
-    Future<({String? status, List<Map<String, dynamic>> loaded})> timed(
-      Map<String, dynamic> extra,
-    ) async {
+    Future<({String? status, List<Map<String, dynamic>> loaded})> timed(Map<String, dynamic> extra) async {
       final loaded = <Map<String, dynamic>>[];
       final timer = KcppsEditorController(
         storage: _Storage(bin),

@@ -10,29 +10,20 @@ import 'package:front_porch_ai/services/image/image.dart';
 void main() {
   test('adapt tokenizes prompt, seed, size, and model drawers', () {
     final adapted = adaptComfyApiWorkflow(kComfyStarterZit);
-    expect(
-      adapted.slots.map((s) => s.folderHint).toSet(),
-      containsAll(['diffusion_models', 'text_encoders', 'vae']),
-    );
+    expect(adapted.slots.map((s) => s.folderHint).toSet(), containsAll(['diffusion_models', 'text_encoders', 'vae']));
     expect(adapted.template.toString(), contains('%PROMPT%'));
     expect(adapted.template.toString(), contains('%SEED%'));
     expect(adapted.template.toString(), contains('%WIDTH%'));
     expect(adapted.requiredNodes, contains('UNETLoader'));
-    final clip = adapted.template.values.cast<Map>().firstWhere(
-      (n) => n['class_type'] == 'CLIPLoader',
-    );
+    final clip = adapted.template.values.cast<Map>().firstWhere((n) => n['class_type'] == 'CLIPLoader');
     expect(clip['inputs']['type'], 'lumina2');
   });
 
   test('Flux keeps KSampler cfg at 1 and maps %CFG% onto FluxGuidance', () {
     final adapted = adaptComfyApiWorkflow(kComfyStarterFlux);
-    final sampler = adapted.template.values.cast<Map>().firstWhere(
-      (n) => n['class_type'] == 'KSampler',
-    );
+    final sampler = adapted.template.values.cast<Map>().firstWhere((n) => n['class_type'] == 'KSampler');
     expect(sampler['inputs']['cfg'], 1.0);
-    final guide = adapted.template.values.cast<Map>().firstWhere(
-      (n) => n['class_type'] == 'FluxGuidance',
-    );
+    final guide = adapted.template.values.cast<Map>().firstWhere((n) => n['class_type'] == 'FluxGuidance');
     expect(guide['inputs']['guidance'], '%CFG%');
   });
 
@@ -78,11 +69,7 @@ void main() {
         ],
       },
     ]);
-    expect(comfyCreateTemplates(all).map((e) => e.name), [
-      'image_z_image_turbo',
-    ]);
-    expect(comfyEditTemplates(all).map((e) => e.name), [
-      'image_qwen_image_edit',
-    ]);
+    expect(comfyCreateTemplates(all).map((e) => e.name), ['image_z_image_turbo']);
+    expect(comfyEditTemplates(all).map((e) => e.name), ['image_qwen_image_edit']);
   });
 }

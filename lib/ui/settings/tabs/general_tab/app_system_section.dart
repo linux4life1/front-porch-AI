@@ -26,10 +26,6 @@ import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'porch_life_pointer_card.dart';
 
-/// Settings → General → Application & System.
-///
-/// Houses app-level settings: software update checks, spell-check language,
-/// and the 18+ themes master switch.
 class AppSystemSection extends StatelessWidget {
   const AppSystemSection({super.key});
 
@@ -67,8 +63,7 @@ class AppSystemSection extends StatelessWidget {
                         Consumer<UpdateService>(
                           builder: (context, updateService, _) => Switch(
                             value: updateService.autoCheckEnabled,
-                            onChanged: (val) =>
-                                updateService.setAutoCheckEnabled(val),
+                            onChanged: (val) => updateService.setAutoCheckEnabled(val),
                           ),
                         ),
                       ],
@@ -83,8 +78,7 @@ class AppSystemSection extends StatelessWidget {
                             onPressed: isBusy
                                 ? null
                                 : () async {
-                                    final hasUpdate = await updateService
-                                        .checkForUpdate();
+                                    final hasUpdate = await updateService.checkForUpdate();
                                     if (!context.mounted) return;
                                     if (hasUpdate) {
                                       await UpdateDialog.show(context);
@@ -99,9 +93,7 @@ class AppSystemSection extends StatelessWidget {
                                               : 'Update check failed ($error). '
                                                     'Try again later.',
                                         ),
-                                        duration: Duration(
-                                          seconds: error == null ? 2 : 4,
-                                        ),
+                                        duration: Duration(seconds: error == null ? 2 : 4),
                                       ),
                                     );
                                   },
@@ -109,9 +101,7 @@ class AppSystemSection extends StatelessWidget {
                                 ? const SizedBox(
                                     width: 16,
                                     height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
+                                    child: CircularProgressIndicator(strokeWidth: 2),
                                   )
                                 : const Icon(Icons.refresh, size: 18),
                             label: Text(
@@ -123,12 +113,8 @@ class AppSystemSection extends StatelessWidget {
                             ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.textSecondary(context),
-                              side: BorderSide(
-                                color: AppColors.textTertiary(context),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 10,
-                              ),
+                              side: BorderSide(color: AppColors.textTertiary(context)),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
                           ),
                         );
@@ -139,28 +125,18 @@ class AppSystemSection extends StatelessWidget {
               ),
             ],
             const SpellCheckLanguageRow(),
-            // The 18+ master switch lives here rather than in the Porch Life
-            // tab so users can re-enable adult features after disabling them.
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(
                 '18+ themes',
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
                 'Shows the adult features — the After Dark group in Porch Life, '
                 'and intimate preferences in the character editor. Off means '
                 'they are simply not there. Turning this off never erases what '
                 'you already set; it only hides the switches.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary(context),
-                  height: 1.45,
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context), height: 1.45),
               ),
               value: storageService.realismSettings.adultThemesEnabled,
               onChanged: (v) async {

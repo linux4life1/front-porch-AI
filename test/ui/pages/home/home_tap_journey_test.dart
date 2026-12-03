@@ -22,13 +22,7 @@ import 'package:front_porch_ai/ui/pages/chat_page.dart';
 import 'home_page_harness.dart';
 
 Future<void> _session(AppDatabase db, String charId, String id, String name) =>
-    db.insertSession(
-      SessionsCompanion.insert(
-        id: id,
-        characterId: Value(charId),
-        name: Value(name),
-      ),
-    );
+    db.insertSession(SessionsCompanion.insert(id: id, characterId: Value(charId), name: Value(name)));
 
 void main() {
   late HomeRig rig;
@@ -39,37 +33,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  /// Lets the chat's real file and database work finish.
   Future<void> finishLoad(WidgetTester tester) async {
     for (var i = 0; i < 300 && rig.chat.isLoadingSession; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump();
     }
     await tester.pump(const Duration(milliseconds: 400));
   }
 
   void expectChatUpWhileLoading(String what) {
-    expect(
-      find.byType(ChatPage),
-      findsOneWidget,
-      reason: '$what must push the chat screen before the load finishes',
-    );
-    expect(
-      rig.chat.isLoadingSession,
-      isTrue,
-      reason: 'the load is still running under the chat screen overlay',
-    );
+    expect(find.byType(ChatPage), findsOneWidget, reason: '$what must push the chat screen before the load finishes');
+    expect(rig.chat.isLoadingSession, isTrue, reason: 'the load is still running under the chat screen overlay');
   }
 
-  testWidgets('a card tap opens the chat screen first, then loads the chat', (
-    tester,
-  ) async {
-    rig = await HomeRig.build(
-      tester,
-      seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'),
-    );
+  testWidgets('a card tap opens the chat screen first, then loads the chat', (tester) async {
+    rig = await HomeRig.build(tester, seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'));
     await rig.pump(tester);
 
     await open(tester, 'Ada');
@@ -81,16 +59,12 @@ void main() {
     expect(find.byType(ChatPage), findsOneWidget);
   });
 
-  testWidgets('a group tap opens the chat screen first, then loads the cast', (
-    tester,
-  ) async {
+  testWidgets('a group tap opens the chat screen first, then loads the cast', (tester) async {
     rig = await HomeRig.build(
       tester,
       seed: (db) async {
         await seedCharacter(db, 'Ada', 'Ada.png');
-        await db.insertGroup(
-          GroupsCompanion.insert(id: 'crew', name: 'Porch Crew'),
-        );
+        await db.insertGroup(GroupsCompanion.insert(id: 'crew', name: 'Porch Crew'));
       },
     );
     await rig.pump(tester);
@@ -102,13 +76,8 @@ void main() {
     expect(rig.chat.activeGroup?.name, 'Porch Crew');
   });
 
-  testWidgets('Start New Chat opens the chat screen first, then the new chat', (
-    tester,
-  ) async {
-    rig = await HomeRig.build(
-      tester,
-      seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'),
-    );
+  testWidgets('Start New Chat opens the chat screen first, then the new chat', (tester) async {
+    rig = await HomeRig.build(tester, seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'));
     await rig.pump(tester);
 
     await tester.tap(find.text('Ada').first, buttons: kSecondaryButton);
@@ -126,9 +95,7 @@ void main() {
     expect(rig.chat.currentSessionId, isNotNull);
   });
 
-  testWidgets('a character with two saved chats asks which one to open', (
-    tester,
-  ) async {
+  testWidgets('a character with two saved chats asks which one to open', (tester) async {
     rig = await HomeRig.build(
       tester,
       seed: (db) async {
@@ -140,11 +107,7 @@ void main() {
     await rig.pump(tester);
 
     await open(tester, 'Bo');
-    expect(
-      find.text('Continue a chat with Bo?'),
-      findsOneWidget,
-      reason: 'two saved chats must open the picker',
-    );
+    expect(find.text('Continue a chat with Bo?'), findsOneWidget, reason: 'two saved chats must open the picker');
     expect(find.byType(ChatPage), findsNothing);
 
     await tester.tap(find.text('Porch at dusk'));
@@ -156,14 +119,11 @@ void main() {
     expect(rig.chat.currentSessionId, '1700000000000');
   });
 
-  testWidgets('a chat that fails to load closes the screen and says so', (
-    tester,
-  ) async {
+  testWidgets('a chat that fails to load closes the screen and says so', (tester) async {
     rig = await HomeRig.build(
       tester,
       seed: (db) async {
         final id = await seedCharacter(db, 'Cy', 'Cy.png');
-        // A damaged row: the stored timestamp is not a date.
         await db.customStatement(
           'INSERT INTO sessions (id, character_id, updated_at) '
           "VALUES ('1700000000000', '$id', 'not a date')",
@@ -177,11 +137,7 @@ void main() {
 
     await finishLoad(tester);
     await tester.pumpAndSettle();
-    expect(
-      find.byType(ChatPage),
-      findsNothing,
-      reason: 'a failed load must not leave a half-loaded chat screen up',
-    );
+    expect(find.byType(ChatPage), findsNothing, reason: 'a failed load must not leave a half-loaded chat screen up');
     expect(find.textContaining('Could not open chat'), findsOneWidget);
     expect(find.text('Cy'), findsWidgets, reason: 'back on the library');
   });

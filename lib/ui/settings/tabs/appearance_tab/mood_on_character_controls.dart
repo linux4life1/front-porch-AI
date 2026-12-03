@@ -23,12 +23,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'appearance_choice.dart';
 
-/// Settings → Appearance → Chat Appearance → Mood on the character: each
-/// character's mood, bond, trust and needs painted on their portrait,
-/// needs bars and bubbles, with a Drama slider that only moves while the
-/// row is on (as the volume does with Scene sound). Shown only while Porch
-/// Life's Realism Engine is on: with it off there is no mood to paint, so
-/// the row goes away and keeps its values for when it comes back.
 class MoodOnCharacterControls extends StatelessWidget {
   const MoodOnCharacterControls({super.key});
 
@@ -122,13 +116,7 @@ class MoodOnCharacterControls extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            caption,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary(context),
-            ),
-          ),
+          Text(caption, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
         ],
       ),
     );

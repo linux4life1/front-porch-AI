@@ -20,22 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for five app pages that have been deferred until their
-// service fakes were ready.
-//
-// Pages:
-//   CreateCharacterPage  — 7-step manual wizard; step 0 (Identity) shown at rest.
-//                          All Provider.of calls are inside onPressed lambdas so
-//                          no providers are required for a static golden.
-//   UserPersonaPage      — empty persona list; renders the "Add your first
-//                          persona" empty state via FakeUserPersonaService.
-//   ModelManagerPage     — My Models tab, empty local list; FakeModelManager +
-//                          FakeHardwareService + FakeStorageService wire the three
-//                          build-time Provider.of reads.
-//   WorldManagementPage  — empty world list; FakeWorldRepository.
-//
-// Light + dark for each.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -60,17 +44,12 @@ void main() {
   setupPathProviderMock();
 
   testWidgets('CreateCharacterPage — step 0 Identity at rest', (tester) async {
-    // All Provider.of calls (AppState, CharacterRepository, StorageService) are
-    // inside onPressed callbacks and _saveCharacter — never evaluated at build
-    // time. No provider tree needed.
     await expectThemedGoldens(
       tester,
       child: const CreateCharacterPage(),
       group: 'pages',
       name: 'create_character',
       surface: const Size(1280, 900),
-      // TextEditingControllers (name, tags) and StyledTextControllers (description
-      // etc.) start cursor tickers when pumped — pumpAndSettle never returns.
       settle: false,
     );
   });
@@ -81,15 +60,10 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: ChangeNotifierProvider<UserPersonaService>.value(
-        value: personaService,
-        child: const UserPersonaPage(),
-      ),
+      child: ChangeNotifierProvider<UserPersonaService>.value(value: personaService, child: const UserPersonaPage()),
       group: 'pages',
       name: 'user_persona',
       surface: const Size(1280, 900),
-      // AnimationController.repeat() drives the header glow — pumpAndSettle
-      // blocks on the perpetual ticker.
       settle: false,
     );
   });
@@ -124,15 +98,10 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: ChangeNotifierProvider<WorldRepository>.value(
-        value: worldRepo,
-        child: const WorldManagementPage(),
-      ),
+      child: ChangeNotifierProvider<WorldRepository>.value(value: worldRepo, child: const WorldManagementPage()),
       group: 'pages',
       name: 'world_management',
       surface: const Size(1280, 900),
-      // AnimationController.repeat() drives the header glow — pumpAndSettle
-      // blocks on the perpetual ticker.
       settle: false,
     );
   });

@@ -61,11 +61,7 @@ StoopCommentReply _r({
   deleted: deleted,
 );
 
-Widget _block({
-  BackporchUser? user,
-  List<StoopComment> seed = const [],
-  String? cardOwnerId,
-}) => SizedBox(
+Widget _block({BackporchUser? user, List<StoopComment> seed = const [], String? cardOwnerId}) => SizedBox(
   width: 400,
   child: StoopCardComments(
     cardId: "card1",
@@ -138,9 +134,7 @@ void main() {
     );
   });
 
-  testWidgets("Discussion — owner thread (delete others, no report on own)", (
-    tester,
-  ) async {
+  testWidgets("Discussion — owner thread (delete others, no report on own)", (tester) async {
     final owner = _user();
     await expectThemedGoldens(
       tester,

@@ -20,31 +20,21 @@ import 'package:front_porch_ai/models/chat_generation_settings.dart';
 import 'package:front_porch_ai/services/gen_presets/sampler_values.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// Whether the Generation values match the preset the bar last loaded.
 enum GenPresetState { notSaved, saved, edited }
 
-/// What the Generation bar, the model cards, Chat Settings and the web relay
-/// do with presets. One place, so desktop and web behave alike.
 class GenPresetActions {
   const GenPresetActions(this.storage);
   final StorageService storage;
 
-  SamplerValues get live => SamplerValues.capture(
-    storage.generationSettings,
-    storage.backendSettings,
-  );
+  SamplerValues get live => SamplerValues.capture(storage.generationSettings, storage.backendSettings);
 
   GenPresetState get state {
     final slot = storage.genPresets.slot;
     final values = slot == null ? null : storage.genPresets.presets[slot];
     if (values == null) return GenPresetState.notSaved;
-    return values.matchedBy(live)
-        ? GenPresetState.saved
-        : GenPresetState.edited;
+    return values.matchedBy(live) ? GenPresetState.saved : GenPresetState.edited;
   }
 
-  /// Saves the live values as [name] (replacing one of that name) and makes
-  /// it the bar's preset.
   Future<void> saveAs(String name) async {
     final clean = name.trim();
     if (clean.isEmpty) return;
@@ -61,8 +51,6 @@ class GenPresetActions {
 
   Future<void> delete(String name) => storage.genPresets.deletePreset(name);
 
-  /// Links [modelKey] (the current chat model when null) to [name], or
-  /// unlinks it. Linking the model in use loads the preset now.
   Future<void> link(String? name, {String? modelKey}) async {
     final current = storage.genPresetFollower.model.key;
     final key = modelKey ?? current;
@@ -73,22 +61,12 @@ class GenPresetActions {
     }
   }
 
-  /// Puts every sampler back to the current model's recommended value, or
-  /// the app default where it has none. Thinking and stop sequences stay.
-  Future<void> resetAll() => storage
-      .genPresetFollower
-      .recommended
-      .value
-      .resetValues
-      .applyTo(storage.generationSettings, storage.backendSettings);
+  Future<void> resetAll() => storage.genPresetFollower.recommended.value.resetValues.applyTo(
+    storage.generationSettings,
+    storage.backendSettings,
+  );
 
-  /// Copies [name] into one chat's own values, or clears them (back to the
-  /// global ones) when [name] is null. Prompt choices are kept.
-  static ChatGenerationSettings loadIntoChat(
-    ChatGenerationSettings chat,
-    SamplerValues? preset,
-    String? name,
-  ) {
+  static ChatGenerationSettings loadIntoChat(ChatGenerationSettings chat, SamplerValues? preset, String? name) {
     final v = preset ?? const SamplerValues();
     return ChatGenerationSettings.fromJson(chat.toJson())
       ..temperature = v.temperature
@@ -105,9 +83,7 @@ class GenPresetActions {
       ..maxLength = v.maxLength
       ..reasoningEnabled = v.reasoningEnabled
       ..reasoningEffort = v.reasoningEffort
-      ..stopSequences = v.stopSequences == null
-          ? null
-          : List.of(v.stopSequences!)
+      ..stopSequences = v.stopSequences == null ? null : List.of(v.stopSequences!)
       ..genPresetName = preset == null ? null : name;
   }
 }

@@ -39,18 +39,10 @@ void main() {
 
   String versionJson() {
     final raw =
-        jsonDecode(
-              File(
-                'test/fixtures/civitai/version_$fixtureId.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+        jsonDecode(File('test/fixtures/civitai/version_$fixtureId.json').readAsStringSync()) as Map<String, dynamic>;
     final f = (raw['files'] as List).first as Map<String, dynamic>;
     f['sizeKB'] = payload.length / 1024;
-    (f['hashes'] as Map)['SHA256'] = sha256
-        .convert(payload)
-        .toString()
-        .toUpperCase();
+    (f['hashes'] as Map)['SHA256'] = sha256.convert(payload).toString().toUpperCase();
     return jsonEncode(raw);
   }
 
@@ -64,16 +56,10 @@ void main() {
       return CivitaiVersionLookup(lookupKind);
     }
     expect(authorization, 'Bearer the-key');
-    return CivitaiVersionLookup(
-      CivitaiLookupKind.ok,
-      parseCivitaiVersion(versionJson()),
-    );
+    return CivitaiVersionLookup(CivitaiLookupKind.ok, parseCivitaiVersion(versionJson()));
   }
 
-  Future<CivitaiRoutes> build({
-    String? Function(String)? rootFor,
-    Future<bool> Function(String)? rootGone,
-  }) async {
+  Future<CivitaiRoutes> build({String? Function(String)? rootFor, Future<bool> Function(String)? rootGone}) async {
     final harness = await CivitaiAuthHarness.create();
     return CivitaiRoutes(
       Router(),
@@ -117,25 +103,11 @@ void main() {
   };
 
   Future<Response> post(Map<String, Object?> b, {String? account = 'local'}) =>
-      routes.download(
-        civitaiRequest(
-          'POST',
-          '/api/image/civitai/download',
-          body: b,
-          account: account,
-        ),
-      );
+      routes.download(civitaiRequest('POST', '/api/image/civitai/download', body: b, account: account));
 
-  Future<Map<String, dynamic>> status(
-    String id, {
-    String account = 'local',
-  }) async {
+  Future<Map<String, dynamic>> status(String id, {String account = 'local'}) async {
     final res = await routes.downloadStatus(
-      civitaiRequest(
-        'GET',
-        '/api/image/civitai/download/status?job=$id',
-        account: account,
-      ),
+      civitaiRequest('GET', '/api/image/civitai/download/status?job=$id', account: account),
     );
     return {'status': res.statusCode, ...await civitaiJson(res)};
   }
@@ -173,21 +145,18 @@ void main() {
   });
 
   group('starting a download', () {
-    test(
-      'answers at once with a job, and never says where the file is',
-      () async {
-        final res = await post(body());
-        expect(res.statusCode, 202);
-        final text = await res.readAsString();
-        final json = jsonDecode(text) as Map<String, dynamic>;
-        expect(json['jobId'], isA<String>());
-        expect(json['name'], file);
-        expect(json['state'], 'running');
-        expect(json.containsKey('path'), isFalse);
-        expect(text.contains(root.path), isFalse);
-        expect(text.contains('the-key'), isFalse);
-      },
-    );
+    test('answers at once with a job, and never says where the file is', () async {
+      final res = await post(body());
+      expect(res.statusCode, 202);
+      final text = await res.readAsString();
+      final json = jsonDecode(text) as Map<String, dynamic>;
+      expect(json['jobId'], isA<String>());
+      expect(json['name'], file);
+      expect(json['state'], 'running');
+      expect(json.containsKey('path'), isFalse);
+      expect(text.contains(root.path), isFalse);
+      expect(text.contains('the-key'), isFalse);
+    });
 
     test('finishes with the listed file in the saved folder', () async {
       final id = await started(body());
@@ -200,14 +169,11 @@ void main() {
       expect(done.containsKey('path'), isFalse);
     });
 
-    test(
-      'a request that names no file gets the version\'s own primary file',
-      () async {
-        final id = await started(body(extra: {'filename': ''}));
-        expect((await settle(id))['state'], 'done');
-        expect(File(dest()).existsSync(), isTrue);
-      },
-    );
+    test('a request that names no file gets the version\'s own primary file', () async {
+      final id = await started(body(extra: {'filename': ''}));
+      expect((await settle(id))['state'], 'done');
+      expect(File(dest()).existsSync(), isTrue);
+    });
 
     test('the phone cannot pick the type, the folder or the file', () async {
       final res = await post(
@@ -232,43 +198,34 @@ void main() {
       expect(planned, isEmpty);
     });
 
-    test(
-      'a LoRA cannot be sent to the model folders by naming another sheet',
-      () async {
-        final res = await post(body(extra: {'lora': false}));
-        expect(res.statusCode, 400);
-        expect(planned, isEmpty);
-      },
-    );
+    test('a LoRA cannot be sent to the model folders by naming another sheet', () async {
+      final res = await post(body(extra: {'lora': false}));
+      expect(res.statusCode, 400);
+      expect(planned, isEmpty);
+    });
 
-    test(
-      'the plan handed to the downloader uses the server-side folder',
-      () async {
-        final id = await started(body(extra: {'root': '/tmp/evil'}));
-        await settle(id);
-        expect(planned.single.path, dest());
-        expect(planned.single.root, root.path);
-        expect(planned.single.expectedBytes, payload.length);
-      },
-    );
+    test('the plan handed to the downloader uses the server-side folder', () async {
+      final id = await started(body(extra: {'root': '/tmp/evil'}));
+      await settle(id);
+      expect(planned.single.path, dest());
+      expect(planned.single.root, root.path);
+      expect(planned.single.expectedBytes, payload.length);
+    });
   });
 
   group('a model rated adult follows the app setting', () {
     const adultFile = 'animeoutlineV4_16.safetensors';
 
-    test(
-      'with adult off, a plain POST for a live nsfwLevel 23 model is refused',
-      () async {
-        fixtureId = 28907;
-        final res = await post(body(extra: {'filename': adultFile}));
-        expect(res.statusCode, 403);
-        final json = await civitaiJson(res);
-        expect(json['code'], 'adult_disabled');
-        expect(planned, isEmpty);
-        expect(root.listSync(), isEmpty);
-        expect(host.requests, isEmpty);
-      },
-    );
+    test('with adult off, a plain POST for a live nsfwLevel 23 model is refused', () async {
+      fixtureId = 28907;
+      final res = await post(body(extra: {'filename': adultFile}));
+      expect(res.statusCode, 403);
+      final json = await civitaiJson(res);
+      expect(json['code'], 'adult_disabled');
+      expect(planned, isEmpty);
+      expect(root.listSync(), isEmpty);
+      expect(host.requests, isEmpty);
+    });
 
     test('without a file name it is refused the same way', () async {
       fixtureId = 28907;
@@ -277,22 +234,12 @@ void main() {
       expect((await civitaiJson(res))['code'], 'adult_disabled');
     });
 
-    test(
-      'a popular checkpoint that only has the X bit downloads with adult off',
-      () async {
-        fixtureId = 128713;
-        final id = await started(
-          body(extra: {'filename': 'dreamshaper_8.safetensors', 'lora': false}),
-        );
-        expect((await settle(id))['state'], 'done');
-        expect(
-          File(
-            p.join(root.path, 'checkpoints', 'dreamshaper_8.safetensors'),
-          ).existsSync(),
-          isTrue,
-        );
-      },
-    );
+    test('a popular checkpoint that only has the X bit downloads with adult off', () async {
+      fixtureId = 128713;
+      final id = await started(body(extra: {'filename': 'dreamshaper_8.safetensors', 'lora': false}));
+      expect((await settle(id))['state'], 'done');
+      expect(File(p.join(root.path, 'checkpoints', 'dreamshaper_8.safetensors')).existsSync(), isTrue);
+    });
 
     test('with adult on it downloads', () async {
       fixtureId = 28907;
@@ -339,11 +286,7 @@ void main() {
     });
 
     test('no versionId', () async {
-      await expectRefused(
-        await post({'backend': 'comfyui'}),
-        400,
-        'bad_request',
-      );
+      await expectRefused(await post({'backend': 'comfyui'}), 400, 'bad_request');
     });
 
     test('not signed in', () async {
@@ -352,42 +295,29 @@ void main() {
     });
 
     test('an adult download while adult themes are off', () async {
-      await expectRefused(
-        await post(body(extra: {'adult': true})),
-        403,
-        'adult_disabled',
-      );
+      await expectRefused(await post(body(extra: {'adult': true})), 403, 'adult_disabled');
       expect(lookups, 0);
     });
 
     test('a backend with no models folder', () async {
       routes = await build(rootFor: (_) => null);
-      await expectRefused(
-        await post(body(extra: {'backend': 'a1111'})),
-        400,
-        'no_folder',
-      );
+      await expectRefused(await post(body(extra: {'backend': 'a1111'})), 400, 'no_folder');
     });
 
-    test(
-      'a saved models folder that is gone says so, without its path',
-      () async {
-        routes = await build(rootFor: (_) => null, rootGone: (_) async => true);
-        final res = await post(body());
-        expect(res.statusCode, 400);
-        final text = await res.readAsString();
-        final json = jsonDecode(text) as Map<String, dynamic>;
-        expect(json['code'], 'folder_missing');
-        expect(json['error'], kStudioSavedFolderGone);
-        expect(text.contains(root.path), isFalse);
-        expect(lookups, 0);
-      },
-    );
+    test('a saved models folder that is gone says so, without its path', () async {
+      routes = await build(rootFor: (_) => null, rootGone: (_) async => true);
+      final res = await post(body());
+      expect(res.statusCode, 400);
+      final text = await res.readAsString();
+      final json = jsonDecode(text) as Map<String, dynamic>;
+      expect(json['code'], 'folder_missing');
+      expect(json['error'], kStudioSavedFolderGone);
+      expect(text.contains(root.path), isFalse);
+      expect(lookups, 0);
+    });
 
     test('a ComfyUI on another computer', () async {
-      SharedPreferences.setMockInitialValues({
-        'comfy_ui_url': 'http://192.0.2.9:8188',
-      });
+      SharedPreferences.setMockInitialValues({'comfy_ui_url': 'http://192.0.2.9:8188'});
       routes = await build(rootFor: (_) => null);
       await expectRefused(await post(body()), 400, 'remote_comfy');
     });
@@ -396,12 +326,7 @@ void main() {
   group('the same file twice', () {
     test('while it is downloading is a 409 "busy"', () async {
       final release = Completer<void>();
-      host.serveThenHold(
-        '/file',
-        payload.sublist(0, 8),
-        hold: release.future,
-        rest: payload.sublist(8),
-      );
+      host.serveThenHold('/file', payload.sublist(0, 8), hold: release.future, rest: payload.sublist(8));
       await started(body());
       await Future<void>.delayed(const Duration(milliseconds: 100));
       final second = await post(body());
@@ -412,18 +337,15 @@ void main() {
       release.complete();
     });
 
-    test(
-      'when a different file has that name is a 409 "name_taken" and it is kept',
-      () async {
-        File(dest())
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(const [9, 9]);
-        final res = await post(body());
-        expect(res.statusCode, 409);
-        expect((await civitaiJson(res))['code'], 'name_taken');
-        expect(File(dest()).readAsBytesSync(), const [9, 9]);
-      },
-    );
+    test('when a different file has that name is a 409 "name_taken" and it is kept', () async {
+      File(dest())
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(const [9, 9]);
+      final res = await post(body());
+      expect(res.statusCode, 409);
+      expect((await civitaiJson(res))['code'], 'name_taken');
+      expect(File(dest()).readAsBytesSync(), const [9, 9]);
+    });
 
     test('when it is already installed is a 409 that says so', () async {
       File(dest())
@@ -439,36 +361,16 @@ void main() {
 
   test('a third download at once is a 429 with a wait', () async {
     final release = Completer<void>();
-    host.serveThenHold(
-      '/file',
-      payload.sublist(0, 8),
-      hold: release.future,
-      rest: payload.sublist(8),
-    );
+    host.serveThenHold('/file', payload.sublist(0, 8), hold: release.future, rest: payload.sublist(8));
     File(p.join(root.path, 'seed')).createSync();
-    Future<Response> other(String name) => routes.download(
-      civitaiRequest(
-        'POST',
-        '/api/image/civitai/download',
-        body: body(),
-        account: 'local',
-      ),
-    );
-    // Two different files: hold two real downloads open by hand.
+    Future<Response> other(String name) =>
+        routes.download(civitaiRequest('POST', '/api/image/civitai/download', body: body(), account: 'local'));
     final slot1 = downloadCivitaiPlan(
-      civitaiTestPlan(
-        host.uri('/file'),
-        p.join(root.path, 'loras', 'one.safetensors'),
-        root: root.path,
-      ),
+      civitaiTestPlan(host.uri('/file'), p.join(root.path, 'loras', 'one.safetensors'), root: root.path),
       idle: const Duration(seconds: 5),
     ).then<Object?>((v) => v, onError: (_) => null);
     final slot2 = downloadCivitaiPlan(
-      civitaiTestPlan(
-        host.uri('/file'),
-        p.join(root.path, 'loras', 'two.safetensors'),
-        root: root.path,
-      ),
+      civitaiTestPlan(host.uri('/file'), p.join(root.path, 'loras', 'two.safetensors'), root: root.path),
       idle: const Duration(seconds: 5),
     ).then<Object?>((v) => v, onError: (_) => null);
     await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -508,41 +410,26 @@ void main() {
     });
 
     test('a body that ends early', () async {
-      final done = await failing(
-        () => host.serveChunked('/file', payload.sublist(0, 5)),
-      );
+      final done = await failing(() => host.serveChunked('/file', payload.sublist(0, 5)));
       expect(done['code'], 'short');
     });
 
     test('a file that is not what CivitAI listed', () async {
-      final done = await failing(
-        () => host.serve('/file', List<int>.filled(payload.length, 0)),
-      );
+      final done = await failing(() => host.serve('/file', List<int>.filled(payload.length, 0)));
       expect(done['code'], 'hash_mismatch');
     });
 
     test('a stall', () async {
-      final done = await failing(
-        () => host.serveThenHold('/file', const [1, 2]),
-      );
+      final done = await failing(() => host.serveThenHold('/file', const [1, 2]));
       expect(done['code'], 'stalled');
     });
   });
 
   group('stopping a download', () {
     Future<String> holdOpen(Completer<void> release) async {
-      host.serveThenHold(
-        '/file',
-        payload.sublist(0, 8),
-        hold: release.future,
-        rest: payload.sublist(8),
-      );
+      host.serveThenHold('/file', payload.sublist(0, 8), hold: release.future, rest: payload.sublist(8));
       final id = await started(body());
-      for (
-        var i = 0;
-        i < 100 && File(civitaiPartPath(dest())).existsSync() == false;
-        i++
-      ) {
+      for (var i = 0; i < 100 && File(civitaiPartPath(dest())).existsSync() == false; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 30));
       }
       expect((await status(id))['state'], 'running');
@@ -552,9 +439,7 @@ void main() {
     test('DELETE cancels it, removes the part and frees the name', () async {
       final release = Completer<void>();
       final id = await holdOpen(release);
-      final res = await routes.cancelDownload(
-        civitaiRequest('DELETE', '/api/image/civitai/download?job=$id'),
-      );
+      final res = await routes.cancelDownload(civitaiRequest('DELETE', '/api/image/civitai/download?job=$id'));
       expect(res.statusCode, 200);
       final done = await settle(id);
       expect(done['state'], 'cancelled');
@@ -570,11 +455,7 @@ void main() {
       final release = Completer<void>();
       final id = await holdOpen(release);
       final res = await routes.cancelDownload(
-        civitaiRequest(
-          'POST',
-          '/api/image/civitai/download/cancel',
-          body: {'job': id},
-        ),
+        civitaiRequest('POST', '/api/image/civitai/download/cancel', body: {'job': id}),
       );
       expect(res.statusCode, 200);
       expect((await settle(id))['state'], 'cancelled');
@@ -586,11 +467,7 @@ void main() {
       final id = await holdOpen(release);
       expect((await status(id, account: 'other'))['status'], 404);
       final res = await routes.cancelDownload(
-        civitaiRequest(
-          'DELETE',
-          '/api/image/civitai/download?job=$id',
-          account: 'other',
-        ),
+        civitaiRequest('DELETE', '/api/image/civitai/download?job=$id', account: 'other'),
       );
       expect(res.statusCode, 404);
       expect((await status(id))['state'], 'running');
@@ -599,36 +476,22 @@ void main() {
 
     test('an unknown job is a 404', () async {
       expect((await status('nope'))['status'], 404);
-      final res = await routes.cancelDownload(
-        civitaiRequest('DELETE', '/api/image/civitai/download?job=nope'),
-      );
+      final res = await routes.cancelDownload(civitaiRequest('DELETE', '/api/image/civitai/download?job=nope'));
       expect(res.statusCode, 404);
     });
   });
 
-  test(
-    'starting a download clears our stale partial files in that folder',
-    () async {
-      final stale = File(
-        civitaiPartPath(p.join(root.path, 'loras', 'old.safetensors')),
-      )..createSync(recursive: true);
-      stale.setLastModifiedSync(
-        DateTime.now().subtract(const Duration(hours: 3)),
-      );
-      final id = await started(body());
-      await settle(id);
-      expect(stale.existsSync(), isFalse);
-    },
-  );
+  test('starting a download clears our stale partial files in that folder', () async {
+    final stale = File(civitaiPartPath(p.join(root.path, 'loras', 'old.safetensors')))..createSync(recursive: true);
+    stale.setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 3)));
+    final id = await started(body());
+    await settle(id);
+    expect(stale.existsSync(), isFalse);
+  });
 
   test('progress carries a percent the phone can draw', () async {
     final release = Completer<void>();
-    host.serveThenHold(
-      '/file',
-      payload.sublist(0, 24),
-      hold: release.future,
-      rest: payload.sublist(24),
-    );
+    host.serveThenHold('/file', payload.sublist(0, 24), hold: release.future, rest: payload.sublist(24));
     final id = await started(body());
     Map<String, dynamic> now = {};
     for (var i = 0; i < 100; i++) {

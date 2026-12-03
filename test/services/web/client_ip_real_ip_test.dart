@@ -23,10 +23,7 @@ class _Peer implements HttpConnectionInfo {
   int get remotePort => 54321;
 }
 
-shelf.Request _req({
-  required InternetAddress peer,
-  Map<String, String> headers = const {},
-}) {
+shelf.Request _req({required InternetAddress peer, Map<String, String> headers = const {}}) {
   return shelf.Request(
     'GET',
     Uri.parse('http://127.0.0.1:8085/api/auth/login'),
@@ -38,33 +35,24 @@ shelf.Request _req({
 void main() {
   final loopback = InternetAddress.loopbackIPv4;
 
-  test(
-    'unique X-Real-IP with no usable XFF does not mint a new ipAllowed bucket',
-    () {
-      final a = requestClientIp(
-        _req(peer: loopback, headers: {'x-real-ip': '203.0.113.1'}),
-      );
-      final b = requestClientIp(
-        _req(peer: loopback, headers: {'x-real-ip': '198.51.100.7'}),
-      );
-      expect(a, isNot('203.0.113.1'));
-      expect(b, isNot('198.51.100.7'));
+  test('unique X-Real-IP with no usable XFF does not mint a new ipAllowed bucket', () {
+    final a = requestClientIp(_req(peer: loopback, headers: {'x-real-ip': '203.0.113.1'}));
+    final b = requestClientIp(_req(peer: loopback, headers: {'x-real-ip': '198.51.100.7'}));
+    expect(a, isNot('203.0.113.1'));
+    expect(b, isNot('198.51.100.7'));
 
-      var now = DateTime(2026, 1, 1, 12);
-      final rl = RateLimiter(now: () => now);
-      for (var i = 0; i < 50; i++) {
-        rl.recordFailure('u$i', a);
-      }
-      expect(rl.ipAllowed(b), isFalse);
-      expect(rl.ipAllowed('203.0.113.1'), isTrue);
-      expect(rl.ipAllowed('198.51.100.7'), isTrue);
-    },
-  );
+    var now = DateTime(2026, 1, 1, 12);
+    final rl = RateLimiter(now: () => now);
+    for (var i = 0; i < 50; i++) {
+      rl.recordFailure('u$i', a);
+    }
+    expect(rl.ipAllowed(b), isFalse);
+    expect(rl.ipAllowed('203.0.113.1'), isTrue);
+    expect(rl.ipAllowed('198.51.100.7'), isTrue);
+  });
 
   test('unparsed XFF hop is not a unique limiter key', () {
-    final ip = requestClientIp(
-      _req(peer: loopback, headers: {'x-forwarded-for': 'not-an-ip'}),
-    );
+    final ip = requestClientIp(_req(peer: loopback, headers: {'x-forwarded-for': 'not-an-ip'}));
     expect(ip, isNot('not-an-ip'));
 
     var now = DateTime(2026, 1, 1, 12);
@@ -72,8 +60,6 @@ void main() {
     for (var i = 0; i < 50; i++) {
       rl.recordFailure('u$i', ip);
     }
-    // Fail-closed: the helper returned null (shared _unknown), not the
-    // unparsed token. That bucket is full; a never-seen public IP is not.
     expect(rl.ipAllowed(ip), isFalse);
     expect(rl.ipAllowed(null), isFalse);
     expect(rl.ipAllowed(''), isFalse);
@@ -81,9 +67,7 @@ void main() {
   });
 
   test('loopback-only XFF is not a unique limiter key', () {
-    final ip = requestClientIp(
-      _req(peer: loopback, headers: {'x-forwarded-for': '127.0.0.1, ::1'}),
-    );
+    final ip = requestClientIp(_req(peer: loopback, headers: {'x-forwarded-for': '127.0.0.1, ::1'}));
     expect(ip, isNot('127.0.0.1'));
     expect(ip, isNot('::1'));
 
@@ -92,7 +76,6 @@ void main() {
     for (var i = 0; i < 50; i++) {
       rl.recordFailure('u$i', ip);
     }
-    // Same shared _unknown / null bucket — not a key named 127.0.0.1.
     expect(rl.ipAllowed(ip), isFalse);
     expect(rl.ipAllowed(null), isFalse);
     expect(rl.ipAllowed(''), isFalse);

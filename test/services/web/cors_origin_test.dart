@@ -29,25 +29,15 @@ void main() {
     late shelf.Handler handler;
 
     setUp(() {
-      handler = const CorsMiddleware().middleware(
-        (request) async => shelf.Response.ok('ok'),
-      );
+      handler = const CorsMiddleware().middleware((request) async => shelf.Response.ok('ok'));
     });
 
-    Future<shelf.Response> get(String origin) async => handler(
-      shelf.Request(
-        'GET',
-        Uri.parse('http://127.0.0.1:8085/api/x'),
-        headers: {'origin': origin},
-      ),
-    );
+    Future<shelf.Response> get(String origin) async =>
+        handler(shelf.Request('GET', Uri.parse('http://127.0.0.1:8085/api/x'), headers: {'origin': origin}));
 
     test('reflects Vite origin with credentials', () async {
       final res = await get('http://localhost:5173');
-      expect(
-        res.headers['access-control-allow-origin'],
-        'http://localhost:5173',
-      );
+      expect(res.headers['access-control-allow-origin'], 'http://localhost:5173');
       expect(res.headers['access-control-allow-credentials'], 'true');
     });
 
@@ -59,8 +49,7 @@ void main() {
   });
 
   group('wsOriginAllowed', () {
-    shelf.Request req() =>
-        shelf.Request('GET', Uri.parse('http://host.ts.net:8085/api/ws'));
+    shelf.Request req() => shelf.Request('GET', Uri.parse('http://host.ts.net:8085/api/ws'));
 
     test('same-origin host+port is allowed', () {
       expect(wsOriginAllowed(req(), 'http://host.ts.net:8085'), isTrue);

@@ -26,23 +26,11 @@ import 'package:front_porch_ai/ui/pages/home/enhance/enhance_review_porch_life.d
 import 'package:front_porch_ai/ui/pages/home/enhance/review/enhance_review_sections.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Compact accepted Review greet texts against seeds authored with the
-/// enhance rewrite. Leftover source `ext.greetingSeeds` on the duplicate
-/// must not be passed — that loads furious onto Get out.
-({List<String> greetings, List<GreetingRealismSeed?> seeds})
-compactAcceptedEnhanceGreetings(
+({List<String> greetings, List<GreetingRealismSeed?> seeds}) compactAcceptedEnhanceGreetings(
   List<String> acceptedAlts,
   List<GreetingRealismSeed?>? authoredSeeds,
 ) => compactRewrittenGreetingAlts(acceptedAlts, authoredSeeds);
 
-/// Old-vs-new review of an AI Enhance run — the Review step's body inside
-/// [EnhanceWizardPage] (reworked from the old standalone EnhanceReviewPage;
-/// the wizard owns the chrome and the nav buttons now). Every rewritten
-/// field is shown beside the original, editable, with a per-field "use this"
-/// switch. [EnhanceReviewBodyState.save] creates a NEW `<Name> (Enhanced)`
-/// character (via the same duplicate machinery as the context menu's
-/// Duplicate action) and returns it — the original is never written, and
-/// backing out writes nothing at all.
 class EnhanceReviewBody extends StatefulWidget {
   const EnhanceReviewBody({
     super.key,
@@ -56,14 +44,12 @@ class EnhanceReviewBody extends StatefulWidget {
   final CharacterCard enhanced;
   final EnhanceSelection selection;
 
-  /// Wizard's 18+ toggle — intimate lists stay hidden on an SFW run.
   final bool showIntimate;
 
   @override
   State<EnhanceReviewBody> createState() => EnhanceReviewBodyState();
 }
 
-/// Public so the wizard can drive [save] through a page-owned GlobalKey.
 class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
   final _controllers = <String, TextEditingController>{};
   final _use = <String, bool>{};
@@ -83,25 +69,12 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
     void field(String key, bool selected, String newValue) {
       if (!selected) return;
       _controllers[key] = TextEditingController(text: newValue);
-      // Empty proposal must not default ON — same rule as porchLife.
       _use[key] = newValue.trim().isNotEmpty;
     }
 
-    field(
-      'description',
-      widget.selection.description,
-      widget.enhanced.description,
-    );
-    field(
-      'personality',
-      widget.selection.personality,
-      widget.enhanced.personality,
-    );
-    field(
-      'exampleDialogue',
-      widget.selection.exampleDialogue,
-      widget.enhanced.mesExample,
-    );
+    field('description', widget.selection.description, widget.enhanced.description);
+    field('personality', widget.selection.personality, widget.enhanced.personality);
+    field('exampleDialogue', widget.selection.exampleDialogue, widget.enhanced.mesExample);
     field('scenario', widget.selection.scenario, widget.enhanced.scenario);
     if (widget.selection.greetings) {
       field('firstMessage', true, widget.enhanced.firstMessage);
@@ -112,10 +85,7 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
           widget.enhanced.firstMessage.trim().isNotEmpty ||
           widget.enhanced.alternateGreetings.any((g) => g.trim().isNotEmpty);
     }
-    _useLoreEntry = List.filled(
-      widget.enhanced.lorebook?.entries.length ?? 0,
-      true,
-    );
+    _useLoreEntry = List.filled(widget.enhanced.lorebook?.entries.length ?? 0, true);
     final proposed = porchLifeIdentityOf(widget.enhanced.frontPorchExtensions);
     _porchAmbitions = List<String>.from(proposed.ambitions);
     _porchLikes = List<String>.from(proposed.likes);
@@ -125,8 +95,6 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
     _porchIntimateInto = List<String>.from(proposed.intimateInto);
     _porchIntimateNotInto = List<String>.from(proposed.intimateNotInto);
     if (widget.selection.porchLife) {
-      // Empty proposal must not default ON — that would wipe an authored
-      // wardrobe if the model said nothing.
       _use['porchLife'] = !proposed.isEmpty;
     }
   }
@@ -139,9 +107,6 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
     super.dispose();
   }
 
-  /// Create the "(Enhanced)" duplicate, apply the accepted fields, and
-  /// return the saved copy — or null on failure (surfaced via SnackBar).
-  /// Re-entrant-safe: a second call while saving returns null immediately.
   Future<CharacterCard?> save() async {
     if (_saving) return null;
     setState(() => _saving = true);
@@ -155,12 +120,9 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
       if (copy == null) {
         throw Exception('could not create the new character');
       }
-      // The enhanced copy belongs wherever the original lives (same rule as
-      // the plain Duplicate action).
       await folders.inheritFolder(widget.original.imagePath, copy.imagePath);
 
-      String accepted(String key, String fallback) =>
-          (_use[key] ?? false) ? _controllers[key]!.text.trim() : fallback;
+      String accepted(String key, String fallback) => (_use[key] ?? false) ? _controllers[key]!.text.trim() : fallback;
 
       copy.description = accepted('description', copy.description);
       copy.personality = accepted('personality', copy.personality);
@@ -169,26 +131,16 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
       if (widget.selection.greetings && (_use['greetings'] ?? false)) {
         copy.firstMessage = _controllers['firstMessage']!.text.trim();
         final ext = copy.frontPorchExtensions;
-        // Compact against seeds the enhance step authored — not leftover
-        // source ext.greetingSeeds on the duplicate (furious on Get out).
         final greetingPairs = compactAcceptedEnhanceGreetings([
-          for (var i = 0; i < widget.enhanced.alternateGreetings.length; i++)
-            _controllers['alt$i']!.text,
+          for (var i = 0; i < widget.enhanced.alternateGreetings.length; i++) _controllers['alt$i']!.text,
         ], widget.enhanced.frontPorchExtensions?.greetingSeeds);
         copy.alternateGreetings = greetingPairs.greetings;
         if (ext != null) {
           ext.greetingSeeds = greetingPairs.seeds;
         } else if (greetingPairs.seeds.isNotEmpty) {
-          copy.frontPorchExtensions = FrontPorchExtensions(
-            greetingSeeds: greetingPairs.seeds,
-          );
+          copy.frontPorchExtensions = FrontPorchExtensions(greetingSeeds: greetingPairs.seeds);
         }
-        // The duplicate brought the original creation's greeting recipe;
-        // these greetings are Enhance's, so a later rewrite follows Enhance.
-        stampGreetingRecipe(
-          copy,
-          readGreetingRecipe(widget.enhanced) ?? const GreetingRecipe(),
-        );
+        stampGreetingRecipe(copy, readGreetingRecipe(widget.enhanced) ?? const GreetingRecipe());
       }
       final loreEntries = widget.enhanced.lorebook?.entries ?? [];
       final keptLore = [
@@ -224,9 +176,7 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
     } catch (e) {
       if (!mounted) return null;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save the enhanced character: $e')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save the enhanced character: $e')));
       return null;
     }
   }
@@ -244,39 +194,20 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
   @override
   Widget build(BuildContext context) {
     final sections = <Widget>[
-      if (widget.selection.description)
-        _fieldSection(
-          'Description',
-          'description',
-          widget.original.description,
-        ),
-      if (widget.selection.personality)
-        _fieldSection(
-          'Personality',
-          'personality',
-          widget.original.personality,
-        ),
+      if (widget.selection.description) _fieldSection('Description', 'description', widget.original.description),
+      if (widget.selection.personality) _fieldSection('Personality', 'personality', widget.original.personality),
       if (widget.selection.exampleDialogue)
-        _fieldSection(
-          'Example dialogue',
-          'exampleDialogue',
-          widget.original.mesExample,
-        ),
-      if (widget.selection.scenario)
-        _fieldSection('Scenario', 'scenario', widget.original.scenario),
+        _fieldSection('Example dialogue', 'exampleDialogue', widget.original.mesExample),
+      if (widget.selection.scenario) _fieldSection('Scenario', 'scenario', widget.original.scenario),
       if (widget.selection.greetings)
         EnhanceReviewGreetingsSection(
           use: _use['greetings'] ?? false,
           onUseChanged: (v) => setState(() => _use['greetings'] = v),
           originalFirstMessage: widget.original.firstMessage,
           firstMessageController: _controllers['firstMessage']!,
-          altControllers: [
-            for (var i = 0; i < widget.enhanced.alternateGreetings.length; i++)
-              _controllers['alt$i']!,
-          ],
+          altControllers: [for (var i = 0; i < widget.enhanced.alternateGreetings.length; i++) _controllers['alt$i']!],
         ),
-      if (widget.selection.lorebook &&
-          (widget.enhanced.lorebook?.entries.isNotEmpty ?? false))
+      if (widget.selection.lorebook && (widget.enhanced.lorebook?.entries.isNotEmpty ?? false))
         EnhanceReviewLorebookSection(
           entries: widget.enhanced.lorebook!.entries,
           useEntry: _useLoreEntry,
@@ -312,10 +243,7 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
           'Nothing is saved yet. Edit anything below, untick what you don\'t '
           'want, then save to add the enhanced copy to your library. Your '
           'original ${widget.original.name} stays exactly as-is either way.',
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
         ),
         const SizedBox(height: 12),
         ...sections,

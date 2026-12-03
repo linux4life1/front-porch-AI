@@ -21,19 +21,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show Pockets, PocketSection;
+import 'package:front_porch_ai/services/chat/chat.dart' show Pockets, PocketSection;
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_midgive_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_midgive_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -80,16 +80,10 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.realismSettings.setPocketsEnabled(true);
     await storage.realismSettings.setPocketTransfersEnabled(true);
@@ -104,9 +98,7 @@ void main() {
   }
 
   test('middle-delete of a group give restores giver AND recipient', () async {
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'grp-mid', name: 'Porch Duo'),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-mid', name: 'Porch Duo'));
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-mara',
@@ -115,10 +107,7 @@ void main() {
         frontPorchExtensions: Value(
           jsonEncode({
             'realism_engine': {
-              'inventory': Pockets.cardJsonFrom(
-                worn: const [],
-                carrying: const ['car keys'],
-              ),
+              'inventory': Pockets.cardJsonFrom(worn: const [], carrying: const ['car keys']),
             },
           }),
         ),
@@ -131,12 +120,7 @@ void main() {
         name: 'Sam',
         frontPorchExtensions: Value(
           jsonEncode({
-            'realism_engine': {
-              'inventory': Pockets.cardJsonFrom(
-                worn: const [],
-                carrying: const [],
-              ),
-            },
+            'realism_engine': {'inventory': Pockets.cardJsonFrom(worn: const [], carrying: const [])},
           }),
         ),
       ),
@@ -155,31 +139,24 @@ void main() {
 
     expect(kit('Mara')?.carrying.single.name, 'car keys');
 
-    llm.inventoryJson =
-        '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Sam"}]}';
+    llm.inventoryJson = '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Sam"}]}';
     await chat.sendMessage('Say goodnight to Sam.');
     await drainUntil(
       () =>
-          (kit('Mara')?.carrying.isEmpty ?? false) &&
-          (kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false),
+          (kit('Mara')?.carrying.isEmpty ?? false) && (kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false),
     );
     expect(kit('Sam')!.carrying.single.name, 'car keys');
 
-    final giveIndex = chat.messages.lastIndexWhere(
-      (m) => !m.isUser && m.sender != 'System',
-    );
+    final giveIndex = chat.messages.lastIndexWhere((m) => !m.isUser && m.sender != 'System');
     expect(giveIndex, greaterThanOrEqualTo(0));
 
-    // Bury the give under a later no-op turn so delete is NOT a tail delete.
     llm.inventoryJson = '{"inventory_ops": []}';
     await chat.sendMessage('Just checking.');
     await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
     expect(chat.messages.length - 1, greaterThan(giveIndex));
 
     chat.deleteMessage(giveIndex);
-    await drainUntil(
-      () => kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false,
-    );
+    await drainUntil(() => kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false);
 
     expect(
       kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false,
@@ -194,9 +171,7 @@ void main() {
   });
 
   test('middle-delete of a give keeps a later unrelated pickup', () async {
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'grp-mid2', name: 'Porch Duo'),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-mid2', name: 'Porch Duo'));
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-mara2',
@@ -205,10 +180,7 @@ void main() {
         frontPorchExtensions: Value(
           jsonEncode({
             'realism_engine': {
-              'inventory': Pockets.cardJsonFrom(
-                worn: const [],
-                carrying: const ['car keys'],
-              ),
+              'inventory': Pockets.cardJsonFrom(worn: const [], carrying: const ['car keys']),
             },
           }),
         ),
@@ -221,12 +193,7 @@ void main() {
         name: 'Sam',
         frontPorchExtensions: Value(
           jsonEncode({
-            'realism_engine': {
-              'inventory': Pockets.cardJsonFrom(
-                worn: const [],
-                carrying: const [],
-              ),
-            },
+            'realism_engine': {'inventory': Pockets.cardJsonFrom(worn: const [], carrying: const [])},
           }),
         ),
       ),
@@ -243,21 +210,12 @@ void main() {
 
     Pockets? kit(String name) => chat.pocketsFor(idOf(name));
 
-    llm.inventoryJson =
-        '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Sam"}]}';
+    llm.inventoryJson = '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Sam"}]}';
     await chat.sendMessage('Say goodnight to Sam.');
-    await drainUntil(
-      () => kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false,
-    );
-    final giveIndex = chat.messages.lastIndexWhere(
-      (m) => !m.isUser && m.sender != 'System',
-    );
+    await drainUntil(() => kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false);
+    final giveIndex = chat.messages.lastIndexWhere((m) => !m.isUser && m.sender != 'System');
 
-    await chat.addPocketItem(
-      idOf('Sam'),
-      section: PocketSection.carrying,
-      name: 'sandwich',
-    );
+    await chat.addPocketItem(idOf('Sam'), section: PocketSection.carrying, name: 'sandwich');
     expect(
       kit('Sam')!.carrying.any((i) => i.name == 'sandwich'),
       isTrue,
@@ -269,18 +227,10 @@ void main() {
     await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
 
     chat.deleteMessage(giveIndex);
-    await drainUntil(
-      () => kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false,
-    );
+    await drainUntil(() => kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false);
 
-    expect(
-      kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false,
-      isTrue,
-    );
-    expect(
-      kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false,
-      isFalse,
-    );
+    expect(kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false, isTrue);
+    expect(kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false, isFalse);
     expect(
       kit('Sam')?.carrying.any((i) => i.name == 'sandwich') ?? false,
       isTrue,

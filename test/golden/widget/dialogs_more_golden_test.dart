@@ -20,27 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for six provider-backed dialogs that were deferred
-// until their service fakes were ready.
-//
-// Dialogs:
-//   ExportPersonaDialog    — 2 seeded personas; no providers (data injected).
-//   ContextViewerDialog    — empty prompt budget (contextSize=8192, budget={});
-//                            FakeChatService injected directly.
-//   BackgroundSettingsDialog — "none" background selected; FakeStorageService
-//                              wires the build-time Provider.of<StorageService>.
-//   UiSettingsDialog       — global defaults (no character override);
-//                            FakeStorageService.
-//   ChatSettingsDialog     — local default settings (all nil overrides, local
-//                            backend); FakeStorageService + FakeLLMProvider +
-//                            FakeChatService (didChangeDependencies reads
-//                            chatService.sessionGenSettings).
-//   GroupObjectivesDialog  — 2 characters, empty objective list returned by
-//                            FakeChatService.getActiveObjectivesFor; loading
-//                            resolves to empty state after async pump.
-//
-// Light + dark for each (12 PNGs total).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -68,18 +47,8 @@ void main() {
 
   testWidgets('ExportPersonaDialog — 2 seeded personas', (tester) async {
     final personas = [
-      UserPersona(
-        id: 'p1',
-        title: 'Casual',
-        name: 'Alex',
-        persona: 'Friendly and relaxed.',
-      ),
-      UserPersona(
-        id: 'p2',
-        title: 'Professional',
-        name: 'Alex (Work)',
-        persona: 'Formal and precise.',
-      ),
+      UserPersona(id: 'p1', title: 'Casual', name: 'Alex', persona: 'Friendly and relaxed.'),
+      UserPersona(id: 'p2', title: 'Professional', name: 'Alex (Work)', persona: 'Formal and precise.'),
     ];
 
     await expectThemedGoldens(
@@ -104,25 +73,20 @@ void main() {
     );
   });
 
-  testWidgets('BackgroundSettingsDialog — no background selected',
-      (tester) async {
+  testWidgets('BackgroundSettingsDialog — no background selected', (tester) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
 
     await expectThemedGoldens(
       tester,
-      child: ChangeNotifierProvider<StorageService>.value(
-        value: storage,
-        child: const BackgroundSettingsDialog(),
-      ),
+      child: ChangeNotifierProvider<StorageService>.value(value: storage, child: const BackgroundSettingsDialog()),
       group: 'dialogs_more',
       name: 'background_settings',
       surface: const Size(600, 680),
     );
   });
 
-  testWidgets('UiSettingsDialog — global defaults (no character)',
-      (tester) async {
+  testWidgets('UiSettingsDialog — global defaults (no character)', (tester) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
     final chat = FakeChatService();
@@ -147,8 +111,7 @@ void main() {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
     final chat = FakeChatService();
-    chat.sessionThemeOverrides =
-        ChatThemeOverrides(themeId: 'fantasy');
+    chat.sessionThemeOverrides = ChatThemeOverrides(themeId: 'fantasy');
     addTearDown(chat.dispose);
 
     await expectThemedGoldens(
@@ -166,8 +129,7 @@ void main() {
     );
   });
 
-  testWidgets('ChatSettingsDialog — local backend, default gen settings',
-      (tester) async {
+  testWidgets('ChatSettingsDialog — local backend, default gen settings', (tester) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
     final llm = FakeLLMProvider();
@@ -188,14 +150,11 @@ void main() {
       group: 'dialogs_more',
       name: 'chat_settings',
       surface: const Size(580, 800),
-      // didChangeDependencies creates TextEditingControllers for stop-sequences
-      // and banned-phrases — cursor tickers block pumpAndSettle.
       settle: false,
     );
   });
 
-  testWidgets('GroupObjectivesDialog — 2 characters, empty objectives',
-      (tester) async {
+  testWidgets('GroupObjectivesDialog — 2 characters, empty objectives', (tester) async {
     final chat = FakeChatService();
     addTearDown(chat.dispose);
     final characters = [
@@ -203,10 +162,6 @@ void main() {
       CharacterCard(name: 'Dex Marlowe', description: 'A retired detective.'),
     ];
 
-    // The character-selector row has a pre-existing layout overflow: the Column
-    // (CircleAvatar 44px + gap 4px + Text 10sp ≈ 62px) exceeds the 56px that
-    // SizedBox(72) - ListView.padding(v:8+8) provides. Suppress overflow errors
-    // so the golden captures the real rendered state rather than failing.
     final prevOnError = FlutterError.onError;
     FlutterError.onError = (details) {
       if (details.exceptionAsString().contains('overflowed')) return;
@@ -216,15 +171,10 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: GroupObjectivesDialog(
-        chatService: chat,
-        groupCharacters: characters,
-        initialCharacter: characters.first,
-      ),
+      child: GroupObjectivesDialog(chatService: chat, groupCharacters: characters, initialCharacter: characters.first),
       group: 'dialogs_more',
       name: 'group_objectives',
       surface: const Size(640, 700),
-      // _goalController (TextEditingController) cursor ticker prevents settle.
       settle: false,
     );
   });

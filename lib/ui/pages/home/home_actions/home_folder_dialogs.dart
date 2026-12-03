@@ -25,14 +25,7 @@ import 'package:front_porch_ai/ui/pages/home/home_actions/home_delete_actions.da
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-// Create / rename / delete folder dialogs. [onLeaveFolder] steps the grid
-// out of a deleted folder when the user is standing inside it.
-
-void showHomeCreateFolderDialog(
-  BuildContext context,
-  FolderService folderService, {
-  String? parentId,
-}) {
+void showHomeCreateFolderDialog(BuildContext context, FolderService folderService, {String? parentId}) {
   final controller = TextEditingController();
   showWarmDialog(
     context,
@@ -61,10 +54,7 @@ void showHomeCreateFolderDialog(
         label: 'Create',
         onPressed: () {
           if (controller.text.trim().isNotEmpty) {
-            folderService.createFolder(
-              controller.text.trim(),
-              parentId: parentId,
-            );
+            folderService.createFolder(controller.text.trim(), parentId: parentId);
             Navigator.pop(context);
           }
         },
@@ -73,11 +63,7 @@ void showHomeCreateFolderDialog(
   );
 }
 
-void showHomeRenameFolderDialog(
-  BuildContext context,
-  CharacterFolder folder,
-  FolderService folderService,
-) {
+void showHomeRenameFolderDialog(BuildContext context, CharacterFolder folder, FolderService folderService) {
   final controller = TextEditingController(text: folder.name);
   showWarmDialog(
     context,
@@ -117,9 +103,7 @@ void showHomeDeleteFolderDialog(
   FolderService folderService, {
   required void Function(CharacterFolder folder) onLeaveFolder,
 }) {
-  final charCount = folderService
-      .getCharactersInFolderRecursive(folder.id)
-      .length;
+  final charCount = folderService.getCharactersInFolderRecursive(folder.id).length;
   final groupCount = folderService.groupIdsInFolderRecursive(folder.id).length;
   showWarmDialog(
     context,
@@ -153,21 +137,13 @@ void showHomeDeleteFolderDialog(
           destructive: true,
           onPressed: () {
             Navigator.pop(context);
-            _deleteFolderWithCharacters(
-              context,
-              folder,
-              folderService,
-              onLeaveFolder: onLeaveFolder,
-            );
+            _deleteFolderWithCharacters(context, folder, folderService, onLeaveFolder: onLeaveFolder);
           },
         ),
     ],
   );
 }
 
-/// The nuclear option: PERMANENTLY delete a folder, its subfolders, and
-/// every character inside them — gated by the typed-DELETE dialog and run
-/// through the same shared purge pipeline as mass select-delete.
 Future<void> _deleteFolderWithCharacters(
   BuildContext context,
   CharacterFolder folder,
@@ -175,16 +151,9 @@ Future<void> _deleteFolderWithCharacters(
   required void Function(CharacterFolder folder) onLeaveFolder,
 }) async {
   final repo = Provider.of<CharacterRepository>(context, listen: false);
-  // Folder membership is stored as image basenames (with extension).
-  final filenames = folderService
-      .getCharactersInFolderRecursive(folder.id)
-      .toSet();
+  final filenames = folderService.getCharactersInFolderRecursive(folder.id).toSet();
   final cards = repo.characters
-      .where(
-        (c) =>
-            c.imagePath != null &&
-            filenames.contains(path.basename(c.imagePath!)),
-      )
+      .where((c) => c.imagePath != null && filenames.contains(path.basename(c.imagePath!)))
       .toList();
   final subfolders = folderService.getSubfolders(folder.id).length;
 
@@ -205,7 +174,6 @@ Future<void> _deleteFolderWithCharacters(
   );
 }
 
-/// The grid's folder create / rename / delete requests.
 void runHomeFolderDialogAction(
   BuildContext context,
   FolderDialogAction action, {
@@ -225,12 +193,7 @@ void runHomeFolderDialogAction(
       break;
     case FolderDialogAction.delete:
       if (folder != null) {
-        showHomeDeleteFolderDialog(
-          context,
-          folder,
-          folderService,
-          onLeaveFolder: onLeaveFolder,
-        );
+        showHomeDeleteFolderDialog(context, folder, folderService, onLeaveFolder: onLeaveFolder);
       }
       break;
   }

@@ -21,24 +21,20 @@ import 'package:front_porch_ai/services/services.dart'
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // Real sockets: the test binding's HttpOverrides answers every request 400.
   final savedOverrides = HttpOverrides.current;
   setUp(() => HttpOverrides.global = null);
   tearDown(() => HttpOverrides.global = savedOverrides);
 
   final tmp = Directory.systemTemp.createTempSync('fpai_kobold_cancel_');
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') return tmp.path;
-        return null;
-      });
-
-  /// Loopback server holding every chat completion open; [opened] gets each
-  /// request's prompt marker and response as it arrives.
-  Future<HttpServer> holdingServer(
-    void Function(String marker, HttpResponse res) opened,
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
   ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') return tmp.path;
+    return null;
+  });
+
+  Future<HttpServer> holdingServer(void Function(String marker, HttpResponse res) opened) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((req) async {
       final body = await utf8.decoder.bind(req).join();
@@ -57,12 +53,10 @@ void main() {
   }
 
   Future<KoboldService> kobold(HttpServer server) async {
-    // Remote backend selected: never touch a real KoboldCpp on :5001.
     SharedPreferences.setMockInitialValues({'backend_type': 'openRouter'});
     final storage = StorageService();
     await storage.initialized;
-    final k = KoboldService(storage)
-      ..setBaseUrl('http://127.0.0.1:${server.port}');
+    final k = KoboldService(storage)..setBaseUrl('http://127.0.0.1:${server.port}');
     addTearDown(k.dispose);
     return k;
   }
@@ -82,11 +76,7 @@ void main() {
     final aheadDone = Completer<void>();
     k
         .generateStream(const GenerationParams(prompt: 'PASS-AHEAD'))
-        .listen(
-          (_) {},
-          onError: (_) => aheadCut = true,
-          onDone: aheadDone.complete,
-        );
+        .listen((_) {}, onError: (_) => aheadCut = true, onDone: aheadDone.complete);
     while (aheadRes == null) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
@@ -122,9 +112,7 @@ void main() {
       if (!mineEnded.isCompleted) mineEnded.complete();
     }
 
-    k
-        .generateStream(GenerationParams(prompt: 'MINE', cancel: cancel))
-        .listen((_) {}, onError: end, onDone: end);
+    k.generateStream(GenerationParams(prompt: 'MINE', cancel: cancel)).listen((_) {}, onError: end, onDone: end);
     await mineOpen.future.timeout(const Duration(seconds: 8));
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(mineEnded.isCompleted, isFalse, reason: 'held open by the server');
@@ -136,9 +124,7 @@ void main() {
   test('calling off a request that already finished leaves the next caller\'s '
       'call alone', () async {
     final responses = <String, HttpResponse>{};
-    final server = await holdingServer(
-      (marker, res) => responses[marker] = res,
-    );
+    final server = await holdingServer((marker, res) => responses[marker] = res);
     addTearDown(() => server.close(force: true));
     final k = await kobold(server);
 
@@ -155,9 +141,7 @@ void main() {
     await mineDone.future.timeout(const Duration(seconds: 8));
 
     var aheadCut = false;
-    k
-        .generateStream(const GenerationParams(prompt: 'PASS-AHEAD'))
-        .listen((_) {}, onError: (_) => aheadCut = true);
+    k.generateStream(const GenerationParams(prompt: 'PASS-AHEAD')).listen((_) {}, onError: (_) => aheadCut = true);
     while (responses['PASS-AHEAD'] == null) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }

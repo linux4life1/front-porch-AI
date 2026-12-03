@@ -15,17 +15,10 @@ import 'package:front_porch_ai/providers/auth_state.dart';
 import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 
-/// Open the change-email dialog (from the account sheet).
 Future<void> showStoopChangeEmail(BuildContext context) {
-  return showDialog<void>(
-    context: context,
-    builder: (_) => const _ChangeEmailDialog(),
-  );
+  return showDialog<void>(context: context, builder: (_) => const _ChangeEmailDialog());
 }
 
-/// Change the sign-in email. The server re-authenticates (current password,
-/// plus the 2FA code when enabled — revealed only when it asks) and mails a
-/// confirmation link to the NEW address; nothing changes until it's clicked.
 class _ChangeEmailDialog extends StatefulWidget {
   const _ChangeEmailDialog();
 
@@ -91,12 +84,10 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
             'disposable_email' =>
               'Please use a permanent email address — throwaway addresses '
                   "aren't accepted.",
-            'undeliverable_email' =>
-              "That domain can't receive email. Check the address.",
+            'undeliverable_email' => "That domain can't receive email. Check the address.",
             'same_email' => 'That’s already your sign-in email.',
             'wrong_password' => 'That password didn’t match.',
-            'resend_too_soon' =>
-              'A confirmation just went out — give it a couple of minutes.',
+            'resend_too_soon' => 'A confirmation just went out — give it a couple of minutes.',
             _ => 'Couldn’t start the change. Try again.',
           };
         }
@@ -181,13 +172,7 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
             ],
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(
-                _error!,
-                style: TextStyle(
-                  color: stoopEmberText(context),
-                  fontSize: 12.5,
-                ),
-              ),
+              Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 12.5)),
             ],
           ],
         ),
@@ -196,19 +181,10 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
         if (pending != null)
           TextButton(
             onPressed: _busy ? null : _cancelPending,
-            child: Text(
-              'Cancel pending change',
-              style: TextStyle(color: stoopEmberText(context)),
-            ),
+            child: Text('Cancel pending change', style: TextStyle(color: stoopEmberText(context))),
           ),
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Close'),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : _submit,
-          child: const Text('Send confirmation'),
-        ),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Close')),
+        FilledButton(onPressed: _busy ? null : _submit, child: const Text('Send confirmation')),
       ],
     );
   }

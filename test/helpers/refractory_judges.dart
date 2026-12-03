@@ -11,18 +11,15 @@ import 'package:front_porch_ai/services/services.dart';
 import 'skip_reader_answers.dart';
 
 class RefractoryJudges extends LLMService {
-  /// Story minutes the scene-time judge reports; 0 is the same moment.
   int minutes = 5;
   bool climax = false;
   int refractoryTurns = 5;
 
-  /// Every reply prompt (system + body) and every judge prompt, in order.
   final replyPrompts = <String>[];
   final judgePrompts = <String>[];
 
   bool get lastReplyWasOpening =>
-      replyPrompts.isNotEmpty &&
-      replyPrompts.last.contains('just climaxed — still trembling');
+      replyPrompts.isNotEmpty && replyPrompts.last.contains('just climaxed — still trembling');
 
   @override
   Stream<String> generateStream(GenerationParams params) async* {
@@ -34,25 +31,16 @@ class RefractoryJudges extends LLMService {
     final p = params.prompt;
     if (params.systemPrompt != null) {
       replyPrompts.add('${params.systemPrompt}\n$p');
-      // Never names a time, so the clock moves only by [minutes] or a skip.
       yield '*She settles against the porch rail, unhurried.*';
       return;
     }
     judgePrompts.add(p);
     if (p.contains('"is_climax"')) {
-      yield jsonEncode({
-        'is_climax': climax,
-        'refractory_turns': climax ? refractoryTurns : 0,
-        'posture': 'none',
-      });
+      yield jsonEncode({'is_climax': climax, 'refractory_turns': climax ? refractoryTurns : 0, 'posture': 'none'});
       return;
     }
     if (p.contains('minutes_elapsed')) {
-      yield jsonEncode({
-        'minutes_elapsed': minutes,
-        'continuous_instant': minutes == 0,
-        'new_day': false,
-      });
+      yield jsonEncode({'minutes_elapsed': minutes, 'continuous_instant': minutes == 0, 'new_day': false});
       return;
     }
     if (p.contains('relationship_delta')) {

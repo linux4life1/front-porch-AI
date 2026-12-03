@@ -13,16 +13,12 @@ import 'package:front_porch_ai/ui/dialogs/kcpps_editor/kcpps_editor.dart';
 import '../../helpers/gguf_vocab_file.dart';
 
 void main() {
-  testWidgets('choose and clear the template with restart guidance', (
-    tester,
-  ) async {
+  testWidgets('choose and clear the template with restart guidance', (tester) async {
     var selected = '';
     late Directory directory;
     late File source;
     await tester.runAsync(() async {
-      directory = await Directory.systemTemp.createTemp(
-        'fpai-template-widget-',
-      );
+      directory = await Directory.systemTemp.createTemp('fpai-template-widget-');
       source = File('${directory.path}/example-chat-template.jinja');
       await source.writeAsString('{{ messages }}');
     });
@@ -32,11 +28,7 @@ void main() {
     if (capture != null && Platform.isWindows) {
       await tester.runAsync(() async {
         final font = FontLoader('Segoe UI')
-          ..addFont(
-            File(
-              'C:/Windows/Fonts/segoeui.ttf',
-            ).readAsBytes().then(ByteData.sublistView),
-          );
+          ..addFont(File('C:/Windows/Fonts/segoeui.ttf').readAsBytes().then(ByteData.sublistView));
         await font.load();
       });
     }
@@ -85,10 +77,9 @@ void main() {
     expect(find.text('Use embedded template'), findsOneWidget);
     if (capture != null) {
       await tester.runAsync(() async {
-        final image =
-            await (repaint.currentContext!.findRenderObject()
-                    as RenderRepaintBoundary)
-                .toImage(pixelRatio: 2);
+        final image = await (repaint.currentContext!.findRenderObject() as RenderRepaintBoundary).toImage(
+          pixelRatio: 2,
+        );
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
         await File(capture).writeAsBytes(bytes!.buffer.asUint8List());
         image.dispose();
@@ -100,9 +91,7 @@ void main() {
     expect(find.text('Choose .jinja file…'), findsOneWidget);
   });
 
-  testWidgets('a template the model cannot read warns until kept anyway', (
-    tester,
-  ) async {
+  testWidgets('a template the model cannot read warns until kept anyway', (tester) async {
     late Directory directory;
     late String model;
     late String template;
@@ -122,17 +111,10 @@ void main() {
     Widget field() => MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
-          child: KcppsChatTemplateField(
-            engineDir: directory.path,
-            path: template,
-            modelPath: model,
-            onChanged: (_) {},
-          ),
+          child: KcppsChatTemplateField(engineDir: directory.path, path: template, modelPath: model, onChanged: (_) {}),
         ),
       ),
     );
-    // The check reads real files: start it and let it finish outside the
-    // fake clock, then show what it found.
     Future<void> real(Future<void> Function() act) async {
       await tester.runAsync(() async {
         await act();
@@ -148,7 +130,6 @@ void main() {
     await real(() => tester.tap(find.text('Use anyway')));
     expect(find.textContaining('may not fit'), findsNothing);
 
-    // Opening the editor again does not ask about the same pair.
     await tester.pumpWidget(const SizedBox());
     await real(() => tester.pumpWidget(field()));
     expect(find.textContaining('may not fit'), findsNothing);

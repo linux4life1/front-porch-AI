@@ -122,9 +122,7 @@ Future<void> _pumpHost(
 }
 
 void main() {
-  testWidgets("1. guest: Sign in to comment, no TextField / Post", (
-    tester,
-  ) async {
+  testWidgets("1. guest: Sign in to comment, no TextField / Post", (tester) async {
     await _pump(tester, user: null);
     expect(find.text("Sign in to comment."), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
@@ -133,18 +131,14 @@ void main() {
     expect(find.text("Discussion"), findsOneWidget);
   });
 
-  testWidgets("2a. unverified false: Confirm email, no composer", (
-    tester,
-  ) async {
+  testWidgets("2a. unverified false: Confirm email, no composer", (tester) async {
     await _pump(tester, user: _user(verified: false));
     expect(find.text("Confirm email to comment."), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     expect(find.text("Post"), findsNothing);
   });
 
-  testWidgets("2b. omitted emailVerified: Confirm email, no composer", (
-    tester,
-  ) async {
+  testWidgets("2b. omitted emailVerified: Confirm email, no composer", (tester) async {
     final omitted = BackporchUser.fromJson({
       "id": "u1",
       "email": "a@b.c",
@@ -176,10 +170,7 @@ void main() {
     expect(find.text("0/1000"), findsNothing);
     await tester.enterText(find.byType(TextField), "x" * 1005);
     await tester.pump();
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text.length,
-      1000,
-    );
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text.length, 1000);
     expect(find.text("1000/1000"), findsOneWidget);
   });
 
@@ -228,10 +219,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text("Post"));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      "hello porch",
-    );
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, "hello porch");
     expect(find.text("You already posted that."), findsOneWidget);
   });
 
@@ -243,16 +231,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.text("Post"));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      "keep me",
-    );
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, "keep me");
     expect(find.textContaining("commenting too fast"), findsOneWidget);
   });
 
-  testWidgets("8. delete to tombstone row still present, body gone", (
-    tester,
-  ) async {
+  testWidgets("8. delete to tombstone row still present, body gone", (tester) async {
     final me = _user();
     final client = MemoryStoopCommentsClient(
       now: () => _now,
@@ -278,9 +261,7 @@ void main() {
     expect(find.text("@Tester"), findsOneWidget);
   });
 
-  testWidgets("9. Report hidden on own comment (Delete shown instead)", (
-    tester,
-  ) async {
+  testWidgets("9. Report hidden on own comment (Delete shown instead)", (tester) async {
     final me = _user();
     final other = _comment(
       id: "theirs",
@@ -296,17 +277,11 @@ void main() {
       body: "my row",
       createdAt: _now.subtract(const Duration(minutes: 1)),
     );
-    final client = MemoryStoopCommentsClient(
-      now: () => _now,
-      seed: [other, mine],
-    );
+    final client = MemoryStoopCommentsClient(now: () => _now, seed: [other, mine]);
     await _pump(tester, user: me, client: client);
     expect(find.byKey(const Key("stoop-comment-delete-mine")), findsOneWidget);
     expect(find.byKey(const Key("stoop-comment-report-mine")), findsNothing);
-    expect(
-      find.byKey(const Key("stoop-comment-report-theirs")),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key("stoop-comment-report-theirs")), findsOneWidget);
     expect(find.byKey(const Key("stoop-comment-delete-theirs")), findsNothing);
   });
 
@@ -411,60 +386,41 @@ void main() {
     expect(find.text("Discussion"), findsOneWidget);
   });
 
-  testWidgets(
-    "owner kill switch hides block but keeps comments in the fake store",
-    (tester) async {
-      final me = _user();
-      final store = StoopCommentsOptIn()..setPublished("card1", true);
-      final kept = _comment(
-        id: "keep",
-        authorId: "u2",
-        name: "Ada",
-        body: "please keep me",
-        createdAt: _now.subtract(const Duration(minutes: 2)),
-      );
-      final client = MemoryStoopCommentsClient(now: () => _now, seed: [kept]);
-      await _pumpHost(
-        tester,
-        user: me,
-        cardOwnerId: me.id,
-        commentsEnabled: true,
-        store: store,
-        client: client,
-      );
-      expect(find.text("Discussion"), findsOneWidget);
-      expect(find.text("please keep me"), findsOneWidget);
-      expect(
-        find.byKey(const Key("stoop-comments-kill-switch")),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key("stoop-comments-kill-switch")));
-      await tester.pumpAndSettle();
-      expect(find.text("Discussion"), findsNothing);
-      expect(find.byType(TextField), findsNothing);
-      expect(find.text("please keep me"), findsNothing);
-      expect(client.items, hasLength(1));
-      expect(client.items.single.body, "please keep me");
-      expect(store.live("card1", fromCard: true), isFalse);
-      expect(store.published("card1", fromCard: true), isTrue);
-    },
-  );
+  testWidgets("owner kill switch hides block but keeps comments in the fake store", (tester) async {
+    final me = _user();
+    final store = StoopCommentsOptIn()..setPublished("card1", true);
+    final kept = _comment(
+      id: "keep",
+      authorId: "u2",
+      name: "Ada",
+      body: "please keep me",
+      createdAt: _now.subtract(const Duration(minutes: 2)),
+    );
+    final client = MemoryStoopCommentsClient(now: () => _now, seed: [kept]);
+    await _pumpHost(tester, user: me, cardOwnerId: me.id, commentsEnabled: true, store: store, client: client);
+    expect(find.text("Discussion"), findsOneWidget);
+    expect(find.text("please keep me"), findsOneWidget);
+    expect(find.byKey(const Key("stoop-comments-kill-switch")), findsOneWidget);
+    await tester.tap(find.byKey(const Key("stoop-comments-kill-switch")));
+    await tester.pumpAndSettle();
+    expect(find.text("Discussion"), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text("please keep me"), findsNothing);
+    expect(client.items, hasLength(1));
+    expect(client.items.single.body, "please keep me");
+    expect(store.live("card1", fromCard: true), isFalse);
+    expect(store.published("card1", fromCard: true), isTrue);
+  });
 
   testWidgets("visitor never sees the owner kill switch", (tester) async {
-    await _pumpHost(
-      tester,
-      user: _user(),
-      cardOwnerId: "someone-else",
-      commentsEnabled: true,
-    );
+    await _pumpHost(tester, user: _user(), cardOwnerId: "someone-else", commentsEnabled: true);
     expect(find.byKey(const Key("stoop-comments-kill-switch")), findsNothing);
     expect(find.text("Discussion"), findsOneWidget);
   });
 
   testWidgets("403 email_not_verified closes composer", (tester) async {
-    final client = MemoryStoopCommentsClient(
-      now: () => _now,
-    )..nextCreateError = const BackporchApiException(403, "email_not_verified");
+    final client = MemoryStoopCommentsClient(now: () => _now)
+      ..nextCreateError = const BackporchApiException(403, "email_not_verified");
     await _pump(tester, user: _user(), client: client);
     await tester.enterText(find.byType(TextField), "should not send cleanly");
     await tester.pump();
@@ -492,20 +448,14 @@ void main() {
     expect(find.byKey(const Key("stoop-comment-reply-theirs")), findsOneWidget);
     await tester.tap(find.byKey(const Key("stoop-comment-reply-theirs")));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key("stoop-comment-reply-field-theirs")),
-      "Thank you Ada",
-    );
+    await tester.enterText(find.byKey(const Key("stoop-comment-reply-field-theirs")), "Thank you Ada");
     await tester.pump();
     await tester.tap(find.byKey(const Key("stoop-comment-reply-post-theirs")));
     await tester.pumpAndSettle();
     expect(find.text("Thank you Ada"), findsOneWidget);
     expect(find.text("Creator"), findsOneWidget);
     expect(find.byKey(const Key("stoop-comment-reply-theirs")), findsNothing);
-    expect(
-      find.byKey(const Key("stoop-comment-reply-row-theirs")),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key("stoop-comment-reply-row-theirs")), findsOneWidget);
     final parent = tester.getTopLeft(find.text("Love this card."));
     final reply = tester.getTopLeft(find.text("Thank you Ada"));
     expect(reply.dx, greaterThan(parent.dx));
@@ -552,13 +502,7 @@ void main() {
     expect(find.text("Creator"), findsOneWidget);
     expect(find.text("Reply"), findsNothing);
     await expectLater(
-      full.createReply(
-        cardId: "card1",
-        commentId: "theirs",
-        body: "second try",
-        author: owner,
-        cardOwnerId: owner.id,
-      ),
+      full.createReply(cardId: "card1", commentId: "theirs", body: "second try", author: owner, cardOwnerId: owner.id),
       throwsA(
         isA<BackporchApiException>()
             .having((e) => e.statusCode, "status", 409)
@@ -584,20 +528,12 @@ void main() {
     await _pump(tester, user: owner, cardOwnerId: owner.id, client: open);
     await tester.tap(find.byKey(const Key("stoop-comment-reply-open")));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key("stoop-comment-reply-field-open")),
-      "keep this draft",
-    );
+    await tester.enterText(find.byKey(const Key("stoop-comment-reply-field-open")), "keep this draft");
     await tester.pump();
     await tester.tap(find.byKey(const Key("stoop-comment-reply-post-open")));
     await tester.pumpAndSettle();
     expect(
-      tester
-          .widget<TextField>(
-            find.byKey(const Key("stoop-comment-reply-field-open")),
-          )
-          .controller!
-          .text,
+      tester.widget<TextField>(find.byKey(const Key("stoop-comment-reply-field-open"))).controller!.text,
       "keep this draft",
     );
     expect(find.text("You already posted that."), findsOneWidget);
@@ -606,12 +542,7 @@ void main() {
     await tester.tap(find.byKey(const Key("stoop-comment-reply-post-open")));
     await tester.pumpAndSettle();
     expect(
-      tester
-          .widget<TextField>(
-            find.byKey(const Key("stoop-comment-reply-field-open")),
-          )
-          .controller!
-          .text,
+      tester.widget<TextField>(find.byKey(const Key("stoop-comment-reply-field-open"))).controller!.text,
       "keep this draft",
     );
     expect(find.textContaining("commenting too fast"), findsOneWidget);
@@ -639,9 +570,7 @@ void main() {
     );
     await _pump(tester, user: owner, cardOwnerId: owner.id, client: client);
     expect(find.text("Thank you Ada"), findsOneWidget);
-    await tester.tap(
-      find.byKey(const Key("stoop-comment-reply-delete-theirs")),
-    );
+    await tester.tap(find.byKey(const Key("stoop-comment-reply-delete-theirs")));
     await tester.pumpAndSettle();
     expect(find.text("Delete reply?"), findsOneWidget);
     await tester.tap(find.byKey(const Key("stoop-comment-delete-confirm")));
@@ -649,82 +578,63 @@ void main() {
     expect(find.text("Thank you Ada"), findsNothing);
     expect(find.text("deleted"), findsOneWidget);
     expect(find.text("Love this card."), findsOneWidget);
-    expect(
-      find.byKey(const Key("stoop-comment-reply-row-theirs")),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key("stoop-comment-reply-row-theirs")), findsOneWidget);
     expect(find.text("Creator"), findsOneWidget);
     expect(find.byKey(const Key("stoop-comment-reply-theirs")), findsOneWidget);
   });
 
-  testWidgets(
-    "R4b. owner sees Reply on a tombstone; after post Reply is gone; 409 on second live",
-    (tester) async {
-      final owner = _user(id: "owner", name: "Tester");
-      final client = MemoryStoopCommentsClient(
-        now: () => _now,
-        seed: [
-          _comment(
-            id: "theirs",
-            authorId: "ada",
-            name: "Ada",
-            body: "Love this card.",
-            createdAt: _now.subtract(const Duration(minutes: 5)),
-            reply: _reply(
-              authorId: owner.id,
-              name: owner.displayName,
-              body: "old",
-              createdAt: _now.subtract(const Duration(minutes: 1)),
-              deleted: true,
-            ),
+  testWidgets("R4b. owner sees Reply on a tombstone; after post Reply is gone; 409 on second live", (tester) async {
+    final owner = _user(id: "owner", name: "Tester");
+    final client = MemoryStoopCommentsClient(
+      now: () => _now,
+      seed: [
+        _comment(
+          id: "theirs",
+          authorId: "ada",
+          name: "Ada",
+          body: "Love this card.",
+          createdAt: _now.subtract(const Duration(minutes: 5)),
+          reply: _reply(
+            authorId: owner.id,
+            name: owner.displayName,
+            body: "old",
+            createdAt: _now.subtract(const Duration(minutes: 1)),
+            deleted: true,
           ),
-        ],
-      );
-      await _pump(tester, user: owner, cardOwnerId: owner.id, client: client);
-      expect(find.text("deleted"), findsOneWidget);
-      expect(
-        find.byKey(const Key("stoop-comment-reply-row-theirs")),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key("stoop-comment-reply-theirs")),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key("stoop-comment-reply-theirs")));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key("stoop-comment-reply-field-theirs")),
-        "New reply after hide",
-      );
-      await tester.pump();
-      await tester.tap(
-        find.byKey(const Key("stoop-comment-reply-post-theirs")),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text("New reply after hide"), findsOneWidget);
-      expect(find.text("deleted"), findsNothing);
-      expect(find.byKey(const Key("stoop-comment-reply-theirs")), findsNothing);
-      expect(find.text("Reply"), findsNothing);
-      await expectLater(
-        client.createReply(
-          cardId: "card1",
-          commentId: "theirs",
-          body: "second live",
-          author: owner,
-          cardOwnerId: owner.id,
         ),
-        throwsA(
-          isA<BackporchApiException>()
-              .having((e) => e.statusCode, "status", 409)
-              .having((e) => e.code, "code", "reply_exists"),
-        ),
-      );
-    },
-  );
+      ],
+    );
+    await _pump(tester, user: owner, cardOwnerId: owner.id, client: client);
+    expect(find.text("deleted"), findsOneWidget);
+    expect(find.byKey(const Key("stoop-comment-reply-row-theirs")), findsOneWidget);
+    expect(find.byKey(const Key("stoop-comment-reply-theirs")), findsOneWidget);
+    await tester.tap(find.byKey(const Key("stoop-comment-reply-theirs")));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key("stoop-comment-reply-field-theirs")), "New reply after hide");
+    await tester.pump();
+    await tester.tap(find.byKey(const Key("stoop-comment-reply-post-theirs")));
+    await tester.pumpAndSettle();
+    expect(find.text("New reply after hide"), findsOneWidget);
+    expect(find.text("deleted"), findsNothing);
+    expect(find.byKey(const Key("stoop-comment-reply-theirs")), findsNothing);
+    expect(find.text("Reply"), findsNothing);
+    await expectLater(
+      client.createReply(
+        cardId: "card1",
+        commentId: "theirs",
+        body: "second live",
+        author: owner,
+        cardOwnerId: owner.id,
+      ),
+      throwsA(
+        isA<BackporchApiException>()
+            .having((e) => e.statusCode, "status", 409)
+            .having((e) => e.code, "code", "reply_exists"),
+      ),
+    );
+  });
 
-  testWidgets("R5. Report hidden on own reply; visitor can report it", (
-    tester,
-  ) async {
+  testWidgets("R5. Report hidden on own reply; visitor can report it", (tester) async {
     final owner = _user(id: "owner", name: "Tester");
     final visitor = _user(id: "vis", name: "Visitor");
     final seed = [
@@ -748,14 +658,8 @@ void main() {
       cardOwnerId: owner.id,
       client: MemoryStoopCommentsClient(now: () => _now, seed: seed),
     );
-    expect(
-      find.byKey(const Key("stoop-comment-reply-delete-theirs")),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key("stoop-comment-reply-report-theirs")),
-      findsNothing,
-    );
+    expect(find.byKey(const Key("stoop-comment-reply-delete-theirs")), findsOneWidget);
+    expect(find.byKey(const Key("stoop-comment-reply-report-theirs")), findsNothing);
 
     await _pump(
       tester,
@@ -763,20 +667,12 @@ void main() {
       cardOwnerId: owner.id,
       client: MemoryStoopCommentsClient(now: () => _now, seed: seed),
     );
-    expect(
-      find.byKey(const Key("stoop-comment-reply-report-theirs")),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key("stoop-comment-reply-delete-theirs")),
-      findsNothing,
-    );
+    expect(find.byKey(const Key("stoop-comment-reply-report-theirs")), findsOneWidget);
+    expect(find.byKey(const Key("stoop-comment-reply-delete-theirs")), findsNothing);
     expect(find.text("Reply"), findsNothing);
   });
 
-  testWidgets("R6. top-level author who is not the owner cannot reply", (
-    tester,
-  ) async {
+  testWidgets("R6. top-level author who is not the owner cannot reply", (tester) async {
     final author = _user(id: "ada", name: "Ada");
     final client = MemoryStoopCommentsClient(
       now: () => _now,

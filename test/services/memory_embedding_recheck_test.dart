@@ -19,13 +19,14 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_embedre_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_embedre_').path;
+    }
+    return null;
+  });
 }
 
 class _FakeEmbed extends EmbeddingService {
@@ -90,7 +91,6 @@ void main() {
     expect(embed.checks, 1);
     expect(embed.embeds, 0, reason: 'still down after the first check');
 
-    // Files landed on disk. Old latch skipped checkAvailability forever.
     embed.filesLandNextCheck = true;
     final second = await memory.retrieve(
       queryText: 'where did we leave the keys',
@@ -105,25 +105,22 @@ void main() {
     expect(memory.lastRetrieveError, isNull);
   });
 
-  test(
-    'a failed query embed stamps lastRetrieveError, not a silent empty',
-    () async {
-      embed.live = true;
-      embed.filesLandNextCheck = false;
-      final failing = _FailingEmbed(storage);
-      final mem = MemoryService(failing, storage, db);
-      addTearDown(mem.dispose);
+  test('a failed query embed stamps lastRetrieveError, not a silent empty', () async {
+    embed.live = true;
+    embed.filesLandNextCheck = false;
+    final failing = _FailingEmbed(storage);
+    final mem = MemoryService(failing, storage, db);
+    addTearDown(mem.dispose);
 
-      final got = await mem.retrieve(
-        queryText: 'porch swing',
-        sourceCharacterIds: const ['c1'],
-        currentSessionId: 's1',
-        inContextStart: 50,
-      );
-      expect(got, isEmpty);
-      expect(mem.lastRetrieveError, 'query embed failed');
-    },
-  );
+    final got = await mem.retrieve(
+      queryText: 'porch swing',
+      sourceCharacterIds: const ['c1'],
+      currentSessionId: 's1',
+      inContextStart: 50,
+    );
+    expect(got, isEmpty);
+    expect(mem.lastRetrieveError, 'query embed failed');
+  });
 }
 
 class _FailingEmbed extends EmbeddingService {

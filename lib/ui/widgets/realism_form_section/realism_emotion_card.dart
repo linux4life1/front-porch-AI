@@ -23,7 +23,6 @@ import 'package:front_porch_ai/ui/widgets/synced_text_field.dart';
 
 const _intensityOptions = ['mild', 'moderate', 'strong'];
 
-/// Starting emotion text and intensity picker.
 class RealismEmotionCard extends StatelessWidget {
   const RealismEmotionCard({
     super.key,
@@ -47,13 +46,10 @@ class RealismEmotionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.creatorPalette?.card ?? AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: context.creatorPalette?.line ?? AppColors.borderOf(context),
-        ),
+        border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
       ),
       child: Row(
         children: [
-          // Emotion text field
           Expanded(
             flex: 2,
             child: Column(
@@ -63,41 +59,27 @@ class RealismEmotionCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Container(
                   decoration: BoxDecoration(
-                    color:
-                        context.creatorPalette?.raise ??
-                        AppColors.surfaceContainerOf(context),
+                    color: context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color:
-                          context.creatorPalette?.line ??
-                          AppColors.borderOf(context),
-                    ),
+                    border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
                   ),
-                  // See the Day Number field: the controller must be
-                  // owned, or mid-word edits jump to the end of the text.
                   child: SyncedTextField(
                     value: emotion,
                     style: TextStyle(
-                      color:
-                          context.creatorPalette?.ink ??
-                          AppColors.textPrimary(context),
+                      color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
                       fontSize: 14,
                     ),
                     onChanged: onEmotionChanged,
                     decoration: InputDecoration(
                       hintText: 'e.g. curious, guarded, amused',
                       hintStyle: TextStyle(
-                        color:
-                            (context.creatorPalette?.muted ??
-                                    AppColors.textTertiary(context))
-                                .withValues(alpha: 0.6),
+                        color: (context.creatorPalette?.muted ?? AppColors.textTertiary(context)).withValues(
+                          alpha: 0.6,
+                        ),
                         fontSize: 13,
                       ),
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
                   ),
                 ),
@@ -105,7 +87,6 @@ class RealismEmotionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          // Intensity selector
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,36 +96,21 @@ class RealismEmotionCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color:
-                        context.creatorPalette?.raise ??
-                        AppColors.surfaceContainerOf(context),
+                    color: context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color:
-                          context.creatorPalette?.line ??
-                          AppColors.borderOf(context),
-                    ),
+                    border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
                   ),
                   child: DropdownButton<String>(
                     value: emotionIntensity,
                     isExpanded: true,
-                    dropdownColor:
-                        context.creatorPalette?.raise ??
-                        AppColors.surfaceContainerOf(context),
+                    dropdownColor: context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
                     underline: const SizedBox(),
                     style: TextStyle(
-                      color:
-                          context.creatorPalette?.ink ??
-                          AppColors.textPrimary(context),
+                      color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
                       fontSize: 14,
                     ),
                     items: _intensityOptions
-                        .map(
-                          (i) => DropdownMenuItem(
-                            value: i,
-                            child: Text(i[0].toUpperCase() + i.substring(1)),
-                          ),
-                        )
+                        .map((i) => DropdownMenuItem(value: i, child: Text(i[0].toUpperCase() + i.substring(1))))
                         .toList(),
                     onChanged: (v) {
                       if (v != null) onEmotionIntensityChanged(v);

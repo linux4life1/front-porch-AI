@@ -29,7 +29,6 @@ export 'package:front_porch_ai/models/story/story_elements.dart';
 export 'package:front_porch_ai/models/story/story_shape.dart';
 export 'package:front_porch_ai/models/story/story_studio.dart';
 
-/// The top-level story project model.
 class StoryProject {
   String? dbId; // UUID primary key
   String title;
@@ -42,41 +41,21 @@ class StoryProject {
   bool useChatHistory; // Whether to draw from character chat history RAG
   List<String> chatHistoryCharacterIds; // Character embed IDs to pull RAG from
 
-  /// Living Time §4: when non-empty, the distiller and raw-history fallback
-  /// read ONLY these session ids (a single chat) instead of every session for
-  /// the character. Additive — old projects deserialize to empty (= all).
   List<String> chatHistorySessionIds;
 
-  /// Living Time §4: faithful-retelling mode — the architect and scene
-  /// weaver are constrained to follow the distilled chat events in order
-  /// rather than treating them as inspiration.
   bool faithfulMode;
 
-  /// Stories set in Worlds: the id of the place (or top-level world) the
-  /// story is set in, exactly what a chat's Setting slot stores. The world
-  /// is read live; [worldName] keeps the name after the world is deleted.
   String? worldId;
   String worldName;
 
-  /// Stories from group chats (docs/design/stories-from-group-chats.md):
-  /// the group the source chat belongs to, when it is a group chat. The
-  /// member ids are then [chatHistoryCharacterIds] and each member's card is
-  /// snapshotted with its id. Null for a 1:1 source and for every older
-  /// project; [chatGroupName] keeps the name after the group is deleted.
   String? chatGroupId;
   String chatGroupName;
-  List<Map<String, String>>
-  characterCardSnapshots; // Snapshotted character card data
-  bool
-  parallelGeneration; // Whether to run scene generation in parallel (requires compatible backend)
-  bool
-  includeUserPersona; // Whether to include the user's persona as a story character
-  String
-  userPersonaRole; // Role for the user persona: 'Protagonist', 'Supporting', etc.
+  List<Map<String, String>> characterCardSnapshots; // Snapshotted character card data
+  bool parallelGeneration; // Whether to run scene generation in parallel (requires compatible backend)
+  bool includeUserPersona; // Whether to include the user's persona as a story character
+  String userPersonaRole; // Role for the user persona: 'Protagonist', 'Supporting', etc.
 
-  // ── Story Customization Options ──
-  String
-  pov; // 'First Person', 'Third Person Limited', 'Third Person Omniscient'
+  String pov; // 'First Person', 'Third Person Limited', 'Third Person Omniscient'
   int actCount; // 1-5
   List<String> selectedGenres; // Multi-select: Fantasy, Sci-Fi, etc.
   List<String> selectedMoods; // Multi-select: Dark, Light, etc.
@@ -93,16 +72,12 @@ class StoryProject {
   List<StoryLoreEntry> lore;
   List<StoryAct> acts;
 
-  // Scenes indexed by act number (0-based)
   Map<int, List<StoryScene>> scenes;
 
-  // Beats indexed by "actIdx-sceneIdx"
   Map<String, List<StoryBeat>> beats;
 
-  // Prose indexed by "actIdx-sceneIdx-beatIdx"
   Map<String, BeatProse> prose;
 
-  // ── Studio engine ──
   StoryEngineMode engineMode;
   int targetWords;
   StoryFormat storyFormat;
@@ -116,24 +91,17 @@ class StoryProject {
   List<ContinuityFact> continuity;
   String twists;
 
-  /// Phrases the user never wants, and phrases the engine noticed the model
-  /// repeating lately (rolling, rewritten as chapters land).
   List<String> bannedPhrases;
   List<String> autoBannedPhrases;
   List<StoryLens> customLenses;
   DirectorPlan? directorPlan;
   DirectorApplied? directorApplied;
 
-  /// What the Director's box holds and whether written prose is protected,
-  /// remembered when the user leaves the section.
   String directorDraft;
   bool directorProtect;
 
-  /// Reader: 'book' (page flip) or 'scroll', and how far down the scroll is.
   String readerMode;
 
-  /// Which New Story step the writer reached; null once setup is done.
-  /// The shelf shows "Stopped at step 2 · Cast" while it is set.
   int? setupStep;
   double readerScroll;
 
@@ -227,7 +195,6 @@ class StoryProject {
     normalize();
   }
 
-  /// Serialize the entire project to JSON string for database storage.
   String toJsonString() => jsonEncode(toJson());
 
   Map<String, dynamic> toJson() => {
@@ -265,21 +232,13 @@ class StoryProject {
     'threads': threads.map((t) => t.toJson()).toList(),
     'lore': lore.map((l) => l.toJson()).toList(),
     'acts': acts.map((a) => a.toJson()).toList(),
-    'scenes': scenes.map(
-      (k, v) => MapEntry(k.toString(), v.map((s) => s.toJson()).toList()),
-    ),
-    'beats': beats.map(
-      (k, v) => MapEntry(k, v.map((b) => b.toJson()).toList()),
-    ),
+    'scenes': scenes.map((k, v) => MapEntry(k.toString(), v.map((s) => s.toJson()).toList())),
+    'beats': beats.map((k, v) => MapEntry(k, v.map((b) => b.toJson()).toList())),
     'prose': prose.map((k, v) => MapEntry(k, v.toJson())),
     'engine_mode': engineMode.name,
     'target_words': targetWords,
     'story_format': storyFormat.name,
-    'model_lanes': {
-      'planning': planningLane.toJson(),
-      'prose': proseLane.toJson(),
-      'review': reviewLane.toJson(),
-    },
+    'model_lanes': {'planning': planningLane.toJson(), 'prose': proseLane.toJson(), 'review': reviewLane.toJson()},
     'review_enabled': reviewEnabled,
     'lenses_enabled': lensesEnabled,
     'sequences': sequences.map((s) => s.toJson()).toList(),
@@ -300,16 +259,13 @@ class StoryProject {
     'updated_at': updatedAt.toIso8601String(),
   };
 
-  factory StoryProject.fromJsonString(String jsonStr) =>
-      StoryProject.fromJson(jsonDecode(jsonStr));
+  factory StoryProject.fromJsonString(String jsonStr) => StoryProject.fromJson(jsonDecode(jsonStr));
 
   factory StoryProject.fromJson(Map<String, dynamic> json) {
     final scenesMap = <int, List<StoryScene>>{};
     if (json['scenes'] != null) {
       (json['scenes'] as Map<String, dynamic>).forEach((k, v) {
-        scenesMap[int.parse(k)] = (v as List)
-            .map((s) => StoryScene.fromJson(s))
-            .toList();
+        scenesMap[int.parse(k)] = (v as List).map((s) => StoryScene.fromJson(s)).toList();
       });
     }
 
@@ -328,29 +284,14 @@ class StoryProject {
     }
 
     final lanes = json['model_lanes'] as Map<String, dynamic>? ?? const {};
-    StoryLaneChoice lane(String key, StoryLaneChoice fallback) =>
-        StoryLaneChoice.fromJson(lanes[key], fallback);
+    StoryLaneChoice lane(String key, StoryLaneChoice fallback) => StoryLaneChoice.fromJson(lanes[key], fallback);
     List<T> list<T>(String key, T Function(Map<String, dynamic>) parse) =>
-        (json[key] as List?)
-            ?.whereType<Map<String, dynamic>>()
-            .map(parse)
-            .toList() ??
-        [];
+        (json[key] as List?)?.whereType<Map<String, dynamic>>().map(parse).toList() ?? [];
 
     return StoryProject(
-      engineMode: storyEnumByName(
-        StoryEngineMode.values,
-        json['engine_mode'],
-        StoryEngineMode.quick,
-      ),
-      targetWords:
-          (json['target_words'] as num?)?.toInt() ??
-          targetWordsForLength(json['prose_length']?.toString()),
-      storyFormat: storyEnumByName(
-        StoryFormat.values,
-        json['story_format'],
-        StoryFormat.novel,
-      ),
+      engineMode: storyEnumByName(StoryEngineMode.values, json['engine_mode'], StoryEngineMode.quick),
+      targetWords: (json['target_words'] as num?)?.toInt() ?? targetWordsForLength(json['prose_length']?.toString()),
+      storyFormat: storyEnumByName(StoryFormat.values, json['story_format'], StoryFormat.novel),
       planningLane: lane('planning', StoryLaneChoice.chat()),
       proseLane: lane('prose', StoryLaneChoice.chat()),
       reviewLane: lane('review', StoryLaneChoice.worker()),
@@ -363,9 +304,7 @@ class StoryProject {
       bannedPhrases: storyStringList(json['banned_phrases']),
       autoBannedPhrases: storyStringList(json['auto_banned_phrases']),
       customLenses: list('custom_lenses', StoryLens.fromJson),
-      directorPlan: json['director_plan'] is Map<String, dynamic>
-          ? DirectorPlan.fromJson(json['director_plan'])
-          : null,
+      directorPlan: json['director_plan'] is Map<String, dynamic> ? DirectorPlan.fromJson(json['director_plan']) : null,
       directorApplied: json['director_applied'] is Map<String, dynamic>
           ? DirectorApplied.fromJson(json['director_applied'])
           : null,
@@ -373,40 +312,25 @@ class StoryProject {
       directorProtect: json['director_protect'] != false,
       readerMode: json['reader_mode'] == 'scroll' ? 'scroll' : 'book',
       setupStep: (json['setup_step'] as num?)?.toInt(),
-      readerScroll: ((json['reader_scroll'] as num?)?.toDouble() ?? 0)
-          .clamp(0.0, 1.0)
-          .toDouble(),
+      readerScroll: ((json['reader_scroll'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0).toDouble(),
       title: json['title'] ?? 'Untitled Story',
       concept: json['concept'] ?? '',
       statusQuo: json['status_quo'] ?? '',
       incitingIncident: json['inciting_incident'] ?? '',
       themes: json['themes'] ?? '',
       style: json['style'] != null ? StoryStyle.fromJson(json['style']) : null,
-      promptTier: PromptTier.values.firstWhere(
-        (e) => e.name == json['prompt_tier'],
-        orElse: () => PromptTier.frontier,
-      ),
+      promptTier: PromptTier.values.firstWhere((e) => e.name == json['prompt_tier'], orElse: () => PromptTier.frontier),
       useChatHistory: json['use_chat_history'] ?? false,
-      chatHistorySessionIds: List<String>.from(
-        json['chat_history_session_ids'] ?? const [],
-      ),
+      chatHistorySessionIds: List<String>.from(json['chat_history_session_ids'] ?? const []),
       faithfulMode: json['faithful_mode'] ?? false,
       worldId: json['world_id']?.toString(),
       worldName: json['world_name']?.toString() ?? '',
       chatGroupId: json['chat_group_id']?.toString(),
       chatGroupName: json['chat_group_name']?.toString() ?? '',
-      chatHistoryCharacterIds:
-          (json['chat_history_character_ids'] as List?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          [],
+      chatHistoryCharacterIds: (json['chat_history_character_ids'] as List?)?.map((e) => e.toString()).toList() ?? [],
       characterCardSnapshots:
           (json['character_card_snapshots'] as List?)
-              ?.map(
-                (e) => (e as Map<String, dynamic>).map(
-                  (k, v) => MapEntry(k, v.toString()),
-                ),
-              )
+              ?.map((e) => (e as Map<String, dynamic>).map((k, v) => MapEntry(k, v.toString())))
               .toList() ??
           [],
       parallelGeneration: json['parallel_generation'] ?? false,
@@ -414,12 +338,8 @@ class StoryProject {
       userPersonaRole: json['user_persona_role'] ?? 'Protagonist',
       pov: json['pov'] ?? 'Third Person Limited',
       actCount: (json['act_count'] as num?)?.toInt() ?? 3,
-      selectedGenres: (json['selected_genres'] as List?)
-          ?.map((e) => e.toString())
-          .toList(),
-      selectedMoods: (json['selected_moods'] as List?)
-          ?.map((e) => e.toString())
-          .toList(),
+      selectedGenres: (json['selected_genres'] as List?)?.map((e) => e.toString()).toList(),
+      selectedMoods: (json['selected_moods'] as List?)?.map((e) => e.toString()).toList(),
       writingStyle: json['writing_style'] ?? '',
       proseLength: json['prose_length'] ?? 'Standard',
       narrativePace: json['narrative_pace'] ?? 'Balanced',
@@ -427,25 +347,15 @@ class StoryProject {
       maturityRating: json['maturity_rating'] ?? 'Mature',
       distilledTimeline: json['distilled_timeline'] ?? '',
       lastReadPageIndex: (json['last_read_page_index'] as num?)?.toInt() ?? 0,
-      cast: (json['cast'] as List?)
-          ?.map((c) => StoryCastMember.fromJson(c))
-          .toList(),
-      threads: (json['threads'] as List?)
-          ?.map((t) => StoryThread.fromJson(t))
-          .toList(),
-      lore: (json['lore'] as List?)
-          ?.map((l) => StoryLoreEntry.fromJson(l))
-          .toList(),
+      cast: (json['cast'] as List?)?.map((c) => StoryCastMember.fromJson(c)).toList(),
+      threads: (json['threads'] as List?)?.map((t) => StoryThread.fromJson(t)).toList(),
+      lore: (json['lore'] as List?)?.map((l) => StoryLoreEntry.fromJson(l)).toList(),
       acts: (json['acts'] as List?)?.map((a) => StoryAct.fromJson(a)).toList(),
       scenes: scenesMap,
       beats: beatsMap,
       prose: proseMap,
-      createdAt: json['created_at'] != null
-          ? DateTime.parse(json['created_at'])
-          : null,
-      updatedAt: json['updated_at'] != null
-          ? DateTime.parse(json['updated_at'])
-          : null,
+      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : null,
+      updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at']) : null,
     );
   }
 }

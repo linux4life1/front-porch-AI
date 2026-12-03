@@ -20,13 +20,6 @@ import 'dart:convert';
 
 import 'package:front_porch_ai/models/lorebook_entry.dart';
 
-/// Pure key-matching functions with SillyTavern-identical semantics, shared
-/// by the scanner (and by tests directly). Not exported via the services
-/// barrel — direct-import only, like other chat/ leaves.
-
-/// FNV-1a 32-bit. Dart's Object.hash/String.hashCode are not stable across
-/// runs, so persisted identities (timed-effect keys) and deterministic seeds
-/// (inclusion-group winners) need a hand-rolled hash.
 int fnv1a32(String input) {
   var hash = 0x811c9dc5;
   for (final byte in utf8.encode(input)) {
@@ -36,17 +29,10 @@ int fnv1a32(String input) {
   return hash;
 }
 
-/// Stable identity for a lorebook entry: hash of name + keys + content.
-/// Editing any of those intentionally changes the identity (ST behavior:
-/// an edited entry drops its timed-effect state).
-int loreEntryHash(LorebookEntry e) =>
-    fnv1a32('${e.name}\x00${e.keys.join(',')}\x00${e.content}');
+int loreEntryHash(LorebookEntry e) => fnv1a32('${e.name}\x00${e.keys.join(',')}\x00${e.content}');
 
 final RegExp _regexKeyShape = RegExp(r'^/(.+)/([gimsuy]*)$');
 
-/// Parse an ST-style `/pattern/flags` key. Returns null when the key is not
-/// regex-shaped or the pattern fails to compile (caller falls back to
-/// literal matching — same as ST).
 RegExp? tryParseRegexKey(String key) {
   final m = _regexKeyShape.firstMatch(key.trim());
   if (m == null) return null;
@@ -67,16 +53,6 @@ RegExp? _compile(String pattern, String flags) {
   }
 }
 
-/// Match one key against text.
-///
-/// - `/pattern/flags` keys run as regex (their own flags win; the case and
-///   whole-word options are ignored, as in ST).
-/// - [forceRegex] treats the bare key as a regex pattern (V3 `use_regex`);
-///   invalid patterns fall back to literal matching.
-/// - `*` wildcards keep their long-standing FPAI behavior.
-/// - Plaintext follows ST: whole-word mode uses `(?:^|\W)key(?:$|\W)` for
-///   single words (so punctuation counts as a boundary and CJK keys work)
-///   and plain substring for multi-word keys; whole-word off is substring.
 bool keyMatchesText(
   String key,
   String text, {
@@ -106,16 +82,10 @@ bool keyMatchesText(
   if (!wholeWords || needle.contains(' ')) {
     return haystack.contains(needle);
   }
-  return RegExp(r'(?:^|\W)' + RegExp.escape(needle) + r'(?:$|\W)')
-      .hasMatch(haystack);
+  return RegExp(r'(?:^|\W)' + RegExp.escape(needle) + r'(?:$|\W)').hasMatch(haystack);
 }
 
-/// Evaluate the secondary-key condition. [matches] tests one key against the
-/// scanned text with the entry's own options.
-bool secondaryLogicSatisfied(
-  LorebookEntry entry,
-  bool Function(String key) matches,
-) {
+bool secondaryLogicSatisfied(LorebookEntry entry, bool Function(String key) matches) {
   if (!entry.selective || entry.secondaryKeys.isEmpty) return true;
   switch (entry.selectiveLogic) {
     case SelectiveLogic.notAll:

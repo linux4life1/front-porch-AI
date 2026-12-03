@@ -11,8 +11,6 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-/// The wrap-up is spoken from a recap and her own recent lines, and a turn
-/// whose wrap-up never comes still ends with a line in the transcript.
 void main() {
   late Directory root;
 
@@ -24,8 +22,7 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
-  const idle =
-      'data: {"type":"session.idle","properties":{"sessionID":"ses_1"}}\n\n';
+  const idle = 'data: {"type":"session.idle","properties":{"sessionID":"ses_1"}}\n\n';
   String delta(String text) =>
       'data: ${jsonEncode({
         'type': 'message.part.delta',
@@ -71,10 +68,7 @@ void main() {
 
   test('a spoken wrap-up gets no quiet-finish line', () async {
     final session = sessionFor();
-    await harnessFor(
-      session,
-      idle + delta('Score is in. Try to beat ten.') + idle,
-    ).send('add a score');
+    await harnessFor(session, idle + delta('Score is in. Try to beat ten.') + idle).send('add a score');
     expect(session.transcript.last.kind, WaifuMsgKind.assistant);
     expect(session.transcript.last.text, 'Score is in. Try to beat ten.');
   });

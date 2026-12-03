@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE FUSED ONE-SHOT CALL IS NOT THE CLOCK DRIVER.
-//
-// Clock decide is post-generation (time-only eval after the reply). One-shot
-// must not demand minutes_elapsed or it would double-count. The standalone
-// scene-time twin still requires it — that call is the clock.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 
@@ -45,12 +39,7 @@ void main() {
     test('still demands the judge fields it always did', () {
       expect(
         _required(kOneShotEvalTools),
-        containsAll(<String>[
-          'relationship_delta',
-          'trust_delta',
-          'emotion',
-          'emotion_intensity',
-        ]),
+        containsAll(<String>['relationship_delta', 'trust_delta', 'emotion', 'emotion_intensity']),
       );
     });
 
@@ -61,14 +50,8 @@ void main() {
     });
 
     test('continuous_instant is optional on the scene-time lane', () {
-      expect(
-        _required(kSceneTimeOnlyEvalTools),
-        isNot(contains('continuous_instant')),
-      );
-      expect(
-        _properties(kSceneTimeOnlyEvalTools),
-        contains('continuous_instant'),
-      );
+      expect(_required(kSceneTimeOnlyEvalTools), isNot(contains('continuous_instant')));
+      expect(_properties(kSceneTimeOnlyEvalTools), contains('continuous_instant'));
     });
 
     test('every required field is actually declared in the schema', () {
@@ -79,19 +62,10 @@ void main() {
     });
 
     test('planner-on scene-time demands today_sentence; one-shot does not', () {
-      expect(
-        _required(kOneShotEvalToolsWithToday),
-        isNot(contains('today_sentence')),
-      );
-      expect(
-        _required(kSceneTimeOnlyEvalToolsWithToday),
-        contains('today_sentence'),
-      );
+      expect(_required(kOneShotEvalToolsWithToday), isNot(contains('today_sentence')));
+      expect(_required(kSceneTimeOnlyEvalToolsWithToday), contains('today_sentence'));
       expect(_required(kOneShotEvalTools), isNot(contains('today_sentence')));
-      expect(
-        _required(kSceneTimeOnlyEvalTools),
-        isNot(contains('today_sentence')),
-      );
+      expect(_required(kSceneTimeOnlyEvalTools), isNot(contains('today_sentence')));
     });
   });
 }

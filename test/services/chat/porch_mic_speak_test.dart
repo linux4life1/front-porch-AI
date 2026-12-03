@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// `/speak` is the porch mic: with a Scene Guest present, `/speak <host>`
-// generates the host (no guestSpeaker). Bare `/speak` stays last guest.
-// Proven red: drop getHostCharacter wiring and `/speak Zinna` lists guests
-// and never calls generatePrimaryTurn.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -56,11 +51,8 @@ ChatCommandHandler _handler({
     speakGroupMember: (_) async {},
     isGroupTurnOrderRandom: () => false,
     setGroupTurnOrder: (_, _) async {},
-    configureAfk: (enabled, maxMessages, intervalSeconds) => (
-      enabled: enabled,
-      maxMessages: maxMessages ?? 3,
-      intervalSeconds: intervalSeconds ?? 60,
-    ),
+    configureAfk: (enabled, maxMessages, intervalSeconds) =>
+        (enabled: enabled, maxMessages: maxMessages ?? 3, intervalSeconds: intervalSeconds ?? 60),
     generateImage: (_) async {},
     getHostCharacter: () => host,
   );
@@ -68,13 +60,14 @@ ChatCommandHandler _handler({
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_porch_speak_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_porch_speak_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -135,9 +128,7 @@ void main() {
     });
 
     test('slash helper names host, guest, and group member', () {
-      final speak = ChatCommandHandler.commands.firstWhere(
-        (c) => c.command == 'speak',
-      );
+      final speak = ChatCommandHandler.commands.firstWhere((c) => c.command == 'speak');
       expect(speak.example, '/speak [name]');
       expect(speak.description.toLowerCase(), contains('host'));
       expect(speak.description.toLowerCase(), contains('guest'));
@@ -148,75 +139,56 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     _setupPathProviderMock();
 
-    test(
-      '/speak host puts the host on the wire, not SCENE GUEST TURN',
-      () async {
-        HttpOverrides.global = null;
-        SharedPreferences.setMockInitialValues({
-          'update_auto_check': false,
-          'realism_default': false,
-        });
-        final backend = await FakeBackendServer.start(
-          replyPieces: const ['The porch is quiet.'],
-        );
-        final db = AppDatabase.forTesting();
-        final storage = StorageService();
-        final repo = CharacterRepository(db, storage);
-        final chat =
-            ChatService(
-                KoboldService(storage),
-                UserPersonaService(db),
-                storage,
-                WorldRepository(storage, db),
-              )
-              ..setDatabase(db)
-              ..setCharacterRepository(repo)
-              ..testLlmServiceOverride = OpenRouterService(
-                apiUrl: '${backend.baseUrl}/v1',
-                modelName: 'smoke-model',
-              );
-        addTearDown(() async {
-          await disposeChatThenCloseDb(chat, db);
-          await backend.close();
-        });
-        await storage.initialized;
+    test('/speak host puts the host on the wire, not SCENE GUEST TURN', () async {
+      HttpOverrides.global = null;
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
+      final backend = await FakeBackendServer.start(replyPieces: const ['The porch is quiet.']);
+      final db = AppDatabase.forTesting();
+      final storage = StorageService();
+      final repo = CharacterRepository(db, storage);
+      final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setCharacterRepository(repo)
+        ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+      addTearDown(() async {
+        await disposeChatThenCloseDb(chat, db);
+        await backend.close();
+      });
+      await storage.initialized;
 
-        final host = CharacterCard(
-          name: 'Zinna',
-          personality: 'HOST_PERSONA_MARKER',
-          firstMessage: 'The screen door bangs shut.',
-          frontPorchExtensions: FrontPorchExtensions(
-            realismEnabled: false,
-            needsSimEnabled: false,
-            chaosModeEnabled: false,
-          ),
-        );
-        final guest = CharacterCard(
-          name: 'Nora',
-          personality: 'GUEST_PERSONA_MARKER',
-          firstMessage: 'Hi.',
-          frontPorchExtensions: FrontPorchExtensions(
-            realismEnabled: false,
-            needsSimEnabled: false,
-            chaosModeEnabled: false,
-            tier: 'lite',
-          ),
-        );
-        await repo.addCharacter(host);
-        await repo.addCharacter(guest);
-        await chat.setActiveCharacter(host);
-        await chat.joinSceneGuest(guest);
-        await chat.sendMessage('/speak Zinna');
+      final host = CharacterCard(
+        name: 'Zinna',
+        personality: 'HOST_PERSONA_MARKER',
+        firstMessage: 'The screen door bangs shut.',
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: false,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+        ),
+      );
+      final guest = CharacterCard(
+        name: 'Nora',
+        personality: 'GUEST_PERSONA_MARKER',
+        firstMessage: 'Hi.',
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: false,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+          tier: 'lite',
+        ),
+      );
+      await repo.addCharacter(host);
+      await repo.addCharacter(guest);
+      await chat.setActiveCharacter(host);
+      await chat.joinSceneGuest(guest);
+      await chat.sendMessage('/speak Zinna');
 
-        final messages =
-            (jsonDecode(backend.lastChatBody) as Map)['messages'] as List;
-        final system = messages.first['content'] as String;
-        final user = messages.last['content'] as String;
-        expect(user, isNot(contains('SCENE GUEST TURN')));
-        expect(system, contains("Zinna's Persona"));
-        expect(user, contains('\nZinna:'));
-      },
-      timeout: const Timeout(Duration(minutes: 2)),
-    );
+      final messages = (jsonDecode(backend.lastChatBody) as Map)['messages'] as List;
+      final system = messages.first['content'] as String;
+      final user = messages.last['content'] as String;
+      expect(user, isNot(contains('SCENE GUEST TURN')));
+      expect(system, contains("Zinna's Persona"));
+      expect(user, contains('\nZinna:'));
+    }, timeout: const Timeout(Duration(minutes: 2)));
   });
 }

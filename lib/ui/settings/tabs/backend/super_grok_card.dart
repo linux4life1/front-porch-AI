@@ -24,7 +24,6 @@ import 'package:front_porch_ai/services/xai/xai.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Same words on the web card (`web_ui/src/components/SuperGrokCard.tsx`).
 const kSuperGrokUnofficialWarning =
     'Unofficial. This signs in the same way xAI\'s own Grok CLI does, so '
     'the approval screen will say "Grok CLI". xAI has not approved Front '
@@ -32,15 +31,11 @@ const kSuperGrokUnofficialWarning =
     'go against xAI\'s terms for your account. Use it at your own risk — '
     'an xAI API key is the official route.';
 
-/// Backend tab, xAI host: sign in with a SuperGrok subscription instead of
-/// pasting an API key.
 class SuperGrokCard extends StatelessWidget {
   const SuperGrokCard({super.key, required this.auth, this.onUseApiKey});
 
   final SuperGrokAuth auth;
 
-  /// Reveals the xAI API key box. Sign-in is the main path; the key is the
-  /// fallback, so it stays tucked away until asked for.
   final VoidCallback? onUseApiKey;
 
   @override
@@ -76,11 +71,7 @@ class SuperGrokCard extends StatelessWidget {
       children: [
         Text(
           'SuperGrok sign-in',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
         ),
         const SizedBox(width: 8),
         Container(
@@ -92,12 +83,7 @@ class SuperGrokCard extends StatelessWidget {
           ),
           child: Text(
             'UNOFFICIAL',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-              color: warn,
-            ),
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: warn),
           ),
         ),
       ],
@@ -105,11 +91,7 @@ class SuperGrokCard extends StatelessWidget {
   }
 
   List<Widget> _signedOut(BuildContext context) => [
-    _note(
-      context,
-      kSuperGrokUnofficialWarning,
-      AppColors.taskAccentOf(context),
-    ),
+    _note(context, kSuperGrokUnofficialWarning, AppColors.taskAccentOf(context)),
     const SizedBox(height: 10),
     _button(
       context,
@@ -155,15 +137,12 @@ class SuperGrokCard extends StatelessWidget {
       runSpacing: 6,
       children: [
         TextButton.icon(
-          onPressed: () =>
-              Clipboard.setData(ClipboardData(text: auth.userCode ?? '')),
+          onPressed: () => Clipboard.setData(ClipboardData(text: auth.userCode ?? '')),
           icon: const Icon(Icons.copy, size: 16),
           label: const Text('Copy code'),
         ),
         TextButton.icon(
-          onPressed: auth.verificationUri == null
-              ? null
-              : () => _open(auth.verificationUri!),
+          onPressed: auth.verificationUri == null ? null : () => _open(auth.verificationUri!),
           icon: const Icon(Icons.open_in_new, size: 16),
           label: const Text('Open xAI again'),
         ),
@@ -172,19 +151,9 @@ class SuperGrokCard extends StatelessWidget {
     ),
     Row(
       children: [
-        const SizedBox(
-          width: 14,
-          height: 14,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
+        const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
         const SizedBox(width: 8),
-        Text(
-          'Waiting for you to approve…',
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textTertiary(context),
-          ),
-        ),
+        Text('Waiting for you to approve…', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
       ],
     ),
   ];
@@ -192,23 +161,13 @@ class SuperGrokCard extends StatelessWidget {
   List<Widget> _signedIn(BuildContext context) => [
     Row(
       children: [
-        Icon(
-          Icons.check_circle,
-          size: 18,
-          color: AppColors.bondHighOf(context),
-        ),
+        Icon(Icons.check_circle, size: 18, color: AppColors.bondHighOf(context)),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            auth.email == null
-                ? 'Signed in with SuperGrok'
-                : 'Signed in as ${auth.email}',
+            auth.email == null ? 'Signed in with SuperGrok' : 'Signed in as ${auth.email}',
             key: const Key('super-grok-signed-in'),
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
           ),
         ),
       ],
@@ -283,9 +242,7 @@ class SuperGrokCard extends StatelessWidget {
   static void _open(String uri) {
     final parsed = Uri.tryParse(uri);
     if (parsed == null) return;
-    launchUrl(parsed, mode: LaunchMode.externalApplication).catchError((
-      Object e,
-    ) {
+    launchUrl(parsed, mode: LaunchMode.externalApplication).catchError((Object e) {
       debugPrint('[SuperGrok] could not open browser: $e');
       return false;
     });

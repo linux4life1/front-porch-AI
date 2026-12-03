@@ -22,26 +22,10 @@ void main() {
 
   test('setChatWorldAttachments writes primary + lore roles', () async {
     await db.insertWorld(WorldsCompanion.insert(id: 'earth', name: 'Earth'));
-    await db.insertWorld(
-      WorldsCompanion.insert(
-        id: 'mars',
-        name: 'Mars',
-        climateEnabled: const Value(true),
-      ),
-    );
-    await db.insertWorld(
-      WorldsCompanion.insert(
-        id: 'soul',
-        name: 'Soul Society',
-        climateEnabled: const Value(false),
-      ),
-    );
+    await db.insertWorld(WorldsCompanion.insert(id: 'mars', name: 'Mars', climateEnabled: const Value(true)));
+    await db.insertWorld(WorldsCompanion.insert(id: 'soul', name: 'Soul Society', climateEnabled: const Value(false)));
 
-    await db.setChatWorldAttachments(
-      'chat-1',
-      primaryId: 'earth',
-      loreIds: ['mars', 'soul'],
-    );
+    await db.setChatWorldAttachments('chat-1', primaryId: 'earth', loreIds: ['mars', 'soul']);
 
     final slots = await db.getChatWorldAttachments('chat-1');
     expect(slots.primaryId, 'earth');
@@ -62,27 +46,9 @@ void main() {
   });
 
   test('setChatWorlds partitions first climate-enabled as primary', () async {
-    await db.insertWorld(
-      WorldsCompanion.insert(
-        id: 'soul',
-        name: 'Soul Society',
-        climateEnabled: const Value(false),
-      ),
-    );
-    await db.insertWorld(
-      WorldsCompanion.insert(
-        id: 'mars',
-        name: 'Mars',
-        climateEnabled: const Value(true),
-      ),
-    );
-    await db.insertWorld(
-      WorldsCompanion.insert(
-        id: 'venus',
-        name: 'Venus',
-        climateEnabled: const Value(true),
-      ),
-    );
+    await db.insertWorld(WorldsCompanion.insert(id: 'soul', name: 'Soul Society', climateEnabled: const Value(false)));
+    await db.insertWorld(WorldsCompanion.insert(id: 'mars', name: 'Mars', climateEnabled: const Value(true)));
+    await db.insertWorld(WorldsCompanion.insert(id: 'venus', name: 'Venus', climateEnabled: const Value(true)));
 
     await db.setChatWorlds('chat-2', ['soul', 'mars', 'venus']);
     final slots = await db.getChatWorldAttachments('chat-2');
@@ -103,9 +69,7 @@ void main() {
       'id TEXT NOT NULL PRIMARY KEY, '
       'climate_enabled INTEGER NOT NULL DEFAULT 1)',
     );
-    await db.customStatement(
-      "INSERT INTO worlds_v51_sim VALUES ('soul', 0), ('mars', 1), ('venus', 1)",
-    );
+    await db.customStatement("INSERT INTO worlds_v51_sim VALUES ('soul', 0), ('mars', 1), ('venus', 1)");
     await db.customStatement(
       "INSERT INTO chat_worlds_v51_sim VALUES "
       "('r1', 'c', 'soul', 0), ('r2', 'c', 'mars', 1), ('r3', 'c', 'venus', 2)",
@@ -129,15 +93,10 @@ void main() {
       ')',
     );
     final rows = await db
-        .customSelect(
-          'SELECT world_id, is_primary FROM chat_worlds_v51_sim ORDER BY sort_order',
-        )
+        .customSelect('SELECT world_id, is_primary FROM chat_worlds_v51_sim ORDER BY sort_order')
         .get();
     expect(
-      {
-        for (final r in rows)
-          r.read<String>('world_id'): r.read<int>('is_primary'),
-      },
+      {for (final r in rows) r.read<String>('world_id'): r.read<int>('is_primary')},
       {'soul': 0, 'mars': 1, 'venus': 0},
     );
   });

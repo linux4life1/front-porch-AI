@@ -21,8 +21,6 @@ import 'dart:typed_data';
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// Parses a lorebook import file (SillyTavern, Chub.ai or Front Porch JSON).
-/// Throws [FormatException] with a user-facing message for a wrong shape.
 Lorebook parseLorebookImport(List<int> bytes) {
   final content = utf8.decode(bytes);
   final dynamic jsonData = jsonDecode(content);
@@ -43,12 +41,8 @@ Lorebook parseLorebookImport(List<int> bytes) {
   return Lorebook.fromJson(json);
 }
 
-/// World-info JSON bytes, the same shape the importer already accepts.
 Uint8List encodeLorebookExport(List<LorebookEntry> selected, String name) {
-  final payload = encodeStWorldInfo(
-    Lorebook(entries: List<LorebookEntry>.from(selected)),
-    name: name,
-  );
+  final payload = encodeStWorldInfo(Lorebook(entries: List<LorebookEntry>.from(selected)), name: name);
   return utf8.encode(const JsonEncoder.withIndent('  ').convert(payload));
 }
 

@@ -31,7 +31,6 @@ import 'package:front_porch_ai/services/chat/wiki_search_service.dart';
 import 'package:front_porch_ai/services/chat/wiki_search_tools.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
 
-/// Outcome of the catalog tools trip (doorbell plus optional clerk loop).
 class CatalogRound {
   const CatalogRound({
     this.injection,
@@ -47,20 +46,11 @@ class CatalogRound {
   final Map<String, dynamic>? wikiReceipt;
   final Map<String, dynamic>? toolReceipt;
 
-  /// Unwrapped clip for the clerk's tool-result row. Empty on a miss.
   final String scrap;
 
-  /// Advertised tool dispatches this turn. 0 = she never rang.
   final int dispatchRounds;
 }
 
-/// Doorbell `generateWithTools` plus a clerk loop after she rings.
-///
-/// Every trip uses [clerkSideLaneParams] (eval-lane budget, no thinking).
-/// No advertised call → discard doorbell speech; the mouth streams with
-/// full character params. A ring dispatches, then up to
-/// [kClerkMaxDispatchRounds] advertised dispatches. Clerk text never
-/// becomes the bubble: collate one scrap and the mouth streams.
 Future<CatalogRound> runCatalogRound({
   required LLMService llm,
   required GenerationParams params,
@@ -68,11 +58,7 @@ Future<CatalogRound> runCatalogRound({
   required WebSearchService search,
   WikiSearchService? wiki,
   String? backendIdentity,
-  Future<UserToolHttpResult> Function(
-    CatalogTool entry,
-    Map<String, dynamic> arguments,
-  )?
-  executeUserTool,
+  Future<UserToolHttpResult> Function(CatalogTool entry, Map<String, dynamic> arguments)? executeUserTool,
 }) async {
   final tools = catalog.toOpenAiTools();
   debugPrint(
@@ -95,11 +81,7 @@ Future<CatalogRound> runCatalogRound({
   final seenCalls = <String>{};
 
   for (var trip = 0; trip < kClerkMaxDispatchRounds; trip++) {
-    final tripParams = clerkSideLaneParams(
-      params,
-      messages: messages,
-      backendIdentity: backendIdentity,
-    );
+    final tripParams = clerkSideLaneParams(params, messages: messages, backendIdentity: backendIdentity);
     if (trip > 0) {
       debugPrint('[Clerk] follow-up trip=$trip dispatches=$dispatchRounds');
     }
@@ -168,13 +150,9 @@ Future<CatalogRound> runCatalogRound({
       break;
     }
     final id = clerkCallId(call, dispatchRounds);
-    final clip = round.scrap.trim().isNotEmpty
-        ? round.scrap
-        : (round.injection ?? '');
+    final clip = round.scrap.trim().isNotEmpty ? round.scrap : (round.injection ?? '');
     messages
-      ..add(
-        clerkAssistantToolCallMessage(call: call, callId: id, text: resp.text),
-      )
+      ..add(clerkAssistantToolCallMessage(call: call, callId: id, text: resp.text))
       ..add(clerkToolResultMessage(callId: id, clip: clip));
   }
 
@@ -192,55 +170,36 @@ Future<CatalogRound> _dispatchCall({
   required CatalogTool entry,
   required WebSearchService search,
   WikiSearchService? wiki,
-  Future<UserToolHttpResult> Function(
-    CatalogTool entry,
-    Map<String, dynamic> arguments,
-  )?
-  executeUserTool,
+  Future<UserToolHttpResult> Function(CatalogTool entry, Map<String, dynamic> arguments)? executeUserTool,
 }) async {
-  if (entry.source == ToolSource.inProcess &&
-      entry.name == kWebSearchToolName) {
+  if (entry.source == ToolSource.inProcess && entry.name == kWebSearchToolName) {
     return _dispatchSearch(call, search);
   }
-  if (entry.source == ToolSource.inProcess &&
-      entry.name == kWikiSearchToolName) {
+  if (entry.source == ToolSource.inProcess && entry.name == kWikiSearchToolName) {
     return _dispatchWiki(call, wiki);
   }
   if (entry.source == ToolSource.inProcess && entry.name == kWikiPageToolName) {
     return _dispatchWikiPage(call, wiki);
   }
   if (entry.source == ToolSource.userCard) {
-    return _dispatchUserCard(
-      call: call,
-      entry: entry,
-      executeUserTool: executeUserTool,
-    );
+    return _dispatchUserCard(call: call, entry: entry, executeUserTool: executeUserTool);
   }
   debugPrint('[Tools] no-op: catalog entry ${entry.name} has no dispatcher');
   return const CatalogRound();
 }
 
-Future<CatalogRound> _dispatchWiki(
-  LlmToolCall call,
-  WikiSearchService? wiki,
-) async {
+Future<CatalogRound> _dispatchWiki(LlmToolCall call, WikiSearchService? wiki) async {
   if (wiki == null || !wiki.isActive) {
-    final query = WebSearchService.prepareQuery(
-      call.arguments['query']?.toString() ?? '',
-    );
+    final query = WebSearchService.prepareQuery(call.arguments['query']?.toString() ?? '');
     return CatalogRound(
       injection: SearchInjection.emptyResultFragment(query),
       searchReceipt: {'query': query, 'ok': false, 'source': 'wiki'},
       wikiReceipt: {'query': query, 'ok': false, 'source': 'wiki'},
     );
   }
-  final query = WebSearchService.prepareQuery(
-    call.arguments['query']?.toString() ?? '',
-  );
+  final query = WebSearchService.prepareQuery(call.arguments['query']?.toString() ?? '');
   debugPrint('[Tools] dispatch in-process wiki_search query="$query"');
   var outcome = await wiki.lookup(query);
-  // MediaWiki lookup already parses the first hit. Tiddly search is
-  // titles-only — open that tiddler without waiting for wiki_page.
   final base = parseWikiBaseUrl(wiki.getBaseUrl());
   final mediawiki = base != null && looksLikeMediaWikiHost(base.host);
   final title = firstWikiHitTitle(outcome.snippet);
@@ -252,14 +211,9 @@ Future<CatalogRound> _dispatchWiki(
   return _wikiRound(wiki, outcome);
 }
 
-Future<CatalogRound> _dispatchWikiPage(
-  LlmToolCall call,
-  WikiSearchService? wiki,
-) async {
+Future<CatalogRound> _dispatchWikiPage(LlmToolCall call, WikiSearchService? wiki) async {
   final title = WebSearchService.prepareQuery(
-    call.arguments['title']?.toString() ??
-        call.arguments['page']?.toString() ??
-        '',
+    call.arguments['title']?.toString() ?? call.arguments['page']?.toString() ?? '',
   );
   if (wiki == null || !wiki.isActive) {
     return CatalogRound(
@@ -283,10 +237,7 @@ CatalogRound _wikiRound(WikiSearchService wiki, WebSearchResult outcome) {
     'ok': outcome.ok,
     'cached': outcome.fromCache,
     'source': 'wiki',
-    if (base != null)
-      'url': (base.path.isEmpty || base.path == '/')
-          ? base.origin
-          : '${base.origin}${base.path}',
+    if (base != null) 'url': (base.path.isEmpty || base.path == '/') ? base.origin : '${base.origin}${base.path}',
   };
   return CatalogRound(
     injection: injection,
@@ -297,8 +248,6 @@ CatalogRound _wikiRound(WikiSearchService wiki, WebSearchResult outcome) {
   );
 }
 
-/// First catalog title from a wiki_search scrap (`Title — clip`).
-/// Skips drafts, system tiddlers, and image names so we open a real article.
 String? firstWikiHitTitle(String snippet) {
   final line = snippet.trim().split('\n').first.trim();
   if (line.isEmpty) return null;
@@ -319,13 +268,8 @@ String? firstWikiHitTitle(String snippet) {
   return title;
 }
 
-Future<CatalogRound> _dispatchSearch(
-  LlmToolCall call,
-  WebSearchService search,
-) async {
-  final query = WebSearchService.prepareQuery(
-    call.arguments['query']?.toString() ?? '',
-  );
+Future<CatalogRound> _dispatchSearch(LlmToolCall call, WebSearchService search) async {
+  final query = WebSearchService.prepareQuery(call.arguments['query']?.toString() ?? '');
   debugPrint('[Tools] dispatch in-process web_search query="$query"');
   final outcome = await search.lookup(query);
   final injection = outcome.ok
@@ -333,11 +277,7 @@ Future<CatalogRound> _dispatchSearch(
       : SearchInjection.emptyResultFragment(outcome.query);
   return CatalogRound(
     injection: injection,
-    searchReceipt: {
-      'query': outcome.query,
-      'ok': outcome.ok,
-      'cached': outcome.fromCache,
-    },
+    searchReceipt: {'query': outcome.query, 'ok': outcome.ok, 'cached': outcome.fromCache},
     scrap: outcome.ok ? outcome.snippet : '',
     dispatchRounds: 1,
   );
@@ -346,11 +286,7 @@ Future<CatalogRound> _dispatchSearch(
 Future<CatalogRound> _dispatchUserCard({
   required LlmToolCall call,
   required CatalogTool entry,
-  Future<UserToolHttpResult> Function(
-    CatalogTool entry,
-    Map<String, dynamic> arguments,
-  )?
-  executeUserTool,
+  Future<UserToolHttpResult> Function(CatalogTool entry, Map<String, dynamic> arguments)? executeUserTool,
 }) async {
   debugPrint('[Tools] dispatch user card tool=${entry.name}');
   UserToolHttpResult result;
@@ -364,9 +300,7 @@ Future<CatalogRound> _dispatchUserCard({
       result = await executeUserToolCard(card, call.arguments);
     }
   }
-  final injection = result.ok
-      ? UserToolInjection.resultFragment(result.text)
-      : UserToolInjection.emptyResultFragment;
+  final injection = result.ok ? UserToolInjection.resultFragment(result.text) : UserToolInjection.emptyResultFragment;
   return CatalogRound(
     injection: injection,
     toolReceipt: {'tool': entry.name, 'ok': result.ok},

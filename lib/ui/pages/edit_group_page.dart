@@ -32,36 +32,21 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-export 'package:front_porch_ai/ui/pages/edit_group/edit_group_lore_worlds_tab.dart'
-    show kEditGroupUnreadableLoreNote;
+export 'package:front_porch_ai/ui/pages/edit_group/edit_group_lore_worlds_tab.dart' show kEditGroupUnreadableLoreNote;
 
-/// The group editor page: the character editor's four tabs (Details,
-/// Dialogue, Lorebook, Worlds) over a group, in the sections of
-/// docs/design/group-editor.md. It replaces the Group Settings dialog; every
-/// setting here is the group's default for new chats.
 class EditGroupPage extends StatefulWidget {
   final GroupChat group;
 
-  /// Update-flow mode (e.g. the Stoop group Update): label the primary action
-  /// (default 'Save', pass 'Next') and, when [popWithGroupOnSave] is true, pop
-  /// returning the saved [GroupChat] instead of showing a toast + plain pop, so
-  /// the caller can continue to a publish step. Defaults preserve normal editing.
   final String saveLabel;
   final bool popWithGroupOnSave;
 
-  const EditGroupPage({
-    super.key,
-    required this.group,
-    this.saveLabel = 'Save',
-    this.popWithGroupOnSave = false,
-  });
+  const EditGroupPage({super.key, required this.group, this.saveLabel = 'Save', this.popWithGroupOnSave = false});
 
   @override
   State<EditGroupPage> createState() => _EditGroupPageState();
 }
 
-class _EditGroupPageState extends State<EditGroupPage>
-    with SingleTickerProviderStateMixin {
+class _EditGroupPageState extends State<EditGroupPage> with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   late final EditGroupDraft _draft;
   late final EditorLorebookActions _lore;
@@ -71,7 +56,6 @@ class _EditGroupPageState extends State<EditGroupPage>
   String? _startFingerprint;
   bool _saving = false;
 
-  // The fork notice filled the editor in.
   bool _forkApplied = false;
 
   @override
@@ -111,7 +95,6 @@ class _EditGroupPageState extends State<EditGroupPage>
       setState(() => _members.addAll(roster));
       unawaited(_reloadMembers());
     }());
-    // Parse the stored group lorebook (the raw text is kept on failure).
     try {
       final book = parseGroupLorebookJson(g.groupLorebook);
       if (book != null) _draft.loreEntries.addAll(book.entries);
@@ -123,8 +106,7 @@ class _EditGroupPageState extends State<EditGroupPage>
     _startFingerprint = _draft.fingerprint();
   }
 
-  bool _isDirty() =>
-      _startFingerprint != null && _draft.fingerprint() != _startFingerprint;
+  bool _isDirty() => _startFingerprint != null && _draft.fingerprint() != _startFingerprint;
 
   @override
   void dispose() {
@@ -140,10 +122,7 @@ class _EditGroupPageState extends State<EditGroupPage>
           defaultMemberJson: _draft.defaultMemberJson,
           baselineJson: _draft.baselineJson,
           memberIds: [for (final m in _members) m.dbId ?? m.name],
-          memberCards: {
-            for (final m in _members)
-              (m.dbId ?? m.name): m.frontPorchExtensions,
-          },
+          memberCards: {for (final m in _members) (m.dbId ?? m.name): m.frontPorchExtensions},
           realismOn: true,
           needsOn: s.needsOn,
         );
@@ -162,7 +141,6 @@ class _EditGroupPageState extends State<EditGroupPage>
     final chatService = Provider.of<ChatService>(context, listen: false);
     var left = false;
     try {
-      // An unreadable stored book is never replaced without the user saying so.
       final keepRaw = await keepUnreadableGroupLorebook(
         context,
         bookUnreadable: _draft.bookUnreadable,
@@ -178,18 +156,12 @@ class _EditGroupPageState extends State<EditGroupPage>
         chosen: _draft.worldChoice,
         asLoaded: _draft.worldsAsLoaded,
       );
-      final updated = _draft.toGroup(
-        widget.group,
-        worldFields: worldFields,
-        loreJson: loreJson,
-      );
+      final updated = _draft.toGroup(widget.group, worldFields: worldFields, loreJson: loreJson);
       await groupRepo.save(updated);
       if (!mounted) return;
-      // Capture before any pop (snackbar attachment + open-chat notice).
       final messenger = ScaffoldMessenger.of(context);
       final nav = Navigator.of(context);
       left = true;
-      // Update-flow mode: hand the saved group back to the caller.
       if (widget.popWithGroupOnSave) {
         nav.pop(updated);
         return;
@@ -212,9 +184,7 @@ class _EditGroupPageState extends State<EditGroupPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text(
-              'Failed to save group changes. Please try again.',
-            ),
+            content: const Text('Failed to save group changes. Please try again.'),
             backgroundColor: AppColors.logError,
           ),
         );
@@ -224,9 +194,6 @@ class _EditGroupPageState extends State<EditGroupPage>
     }
   }
 
-  /// The open chat holds its own copy of the group: it takes the saved
-  /// defaults so its next New Chat starts from them. Nothing of this chat's
-  /// own state (its switches, notes, clock) is touched.
   void _carryToOpenGroup(GroupChat open, GroupChat saved) {
     open
       ..name = saved.name
@@ -255,8 +222,7 @@ class _EditGroupPageState extends State<EditGroupPage>
       ..storyStartTime = saved.storyStartTime
       ..realismVerificationEnabled = saved.realismVerificationEnabled
       ..realismVerificationStrictness = saved.realismVerificationStrictness
-      ..realismVerificationMaxReprocesses =
-          saved.realismVerificationMaxReprocesses
+      ..realismVerificationMaxReprocesses = saved.realismVerificationMaxReprocesses
       ..needsDirectorAuthority = saved.needsDirectorAuthority;
   }
 
@@ -267,7 +233,6 @@ class _EditGroupPageState extends State<EditGroupPage>
       group: _draft.toGroup(widget.group, worldFields: null, loreJson: null),
       member: member,
       cast: _members,
-      // The values go onto this page and are saved with its Save.
       saveValues: (v) async => setState(() => _draft.takeValues(mid, v)),
     );
     await editGroupMemberCard(context, member, mid, mode: mode);
@@ -288,11 +253,7 @@ class _EditGroupPageState extends State<EditGroupPage>
     if (!mounted) return;
     final groupRepo = Provider.of<GroupChatRepository>(context, listen: false);
     final storage = Provider.of<StorageService>(context, listen: false);
-    final roster = await loadEditGroupRoster(
-      groupRepo,
-      storage,
-      widget.group.id,
-    );
+    final roster = await loadEditGroupRoster(groupRepo, storage, widget.group.id);
     var removed = 0;
     try {
       removed = (await _castOps.editor.removedMembers(widget.group.id)).length;
@@ -328,8 +289,7 @@ class _EditGroupPageState extends State<EditGroupPage>
                 applied: _forkApplied,
                 onUseSettings: _useForkSettings,
                 inheritOn: _draft.inheritCharacterLorebooks,
-                onInheritChanged: (v) =>
-                    setState(() => _draft.inheritCharacterLorebooks = v),
+                onInheritChanged: (v) => setState(() => _draft.inheritCharacterLorebooks = v),
               ),
             ),
           ),
@@ -340,7 +300,6 @@ class _EditGroupPageState extends State<EditGroupPage>
   }
 
   List<Widget> _tabs() {
-    // A LISTENING read, as before: world changes rebuild the page.
     final worlds = Provider.of<WorldRepository>(context);
     return [
       EditGroupDetailsTab(
@@ -357,17 +316,14 @@ class _EditGroupPageState extends State<EditGroupPage>
         entries: _draft.loreEntries,
         bookUnreadable: _draft.bookUnreadable,
         inheritCharacterLorebooks: _draft.inheritCharacterLorebooks,
-        onInheritChanged: (v) =>
-            setState(() => _draft.inheritCharacterLorebooks = v),
+        onInheritChanged: (v) => setState(() => _draft.inheritCharacterLorebooks = v),
         onChanged: _rebuild,
       ),
       EditGroupWorldsTab(
         value: _draft.worldChoice,
         onChanged: (c) => setState(() => _draft.worldChoice = c),
         suggestedBy: worldsLinkedByMembers(_members, worlds),
-        legacyWorldCount: groupNeedsWorldSplitNotice(widget.group)
-            ? widget.group.worldIds.length
-            : 0,
+        legacyWorldCount: groupNeedsWorldSplitNotice(widget.group) ? widget.group.worldIds.length : 0,
       ),
     ];
   }

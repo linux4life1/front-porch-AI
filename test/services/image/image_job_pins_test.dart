@@ -35,8 +35,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 class _RealHttpOverrides extends HttpOverrides {}
 
-Future<T> _withRealHttp<T>(Future<T> Function() body) =>
-    HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
+Future<T> _withRealHttp<T>(Future<T> Function() body) => HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
 
 final Uint8List _png = Uint8List.fromList(<int>[1, 2, 3, 4, 5]);
 
@@ -90,22 +89,19 @@ void main() {
       expect(plan.model.clearEditSlot, isFalse);
     });
 
-    test(
-      'an edit model left in the create slot does not clear the edit slot',
-      () {
-        final plan = planImageJob(
-          backend: ImageGenBackend.remote,
-          intent: StudioIntent.edit,
-          explicitModel: null,
-          createSlot: 'pretty.ckpt',
-          editSlot: 'also-local.safetensors',
-          hostModel: '',
-          attachedRefCount: 1,
-        );
-        expect(plan.model.clearEditSlot, isTrue);
-        expect(plan.model.clearCreateSlot, isFalse);
-      },
-    );
+    test('an edit model left in the create slot does not clear the edit slot', () {
+      final plan = planImageJob(
+        backend: ImageGenBackend.remote,
+        intent: StudioIntent.edit,
+        explicitModel: null,
+        createSlot: 'pretty.ckpt',
+        editSlot: 'also-local.safetensors',
+        hostModel: '',
+        attachedRefCount: 1,
+      );
+      expect(plan.model.clearEditSlot, isTrue);
+      expect(plan.model.clearCreateSlot, isFalse);
+    });
   });
 
   group('drawThingsGenerationKnobs', () {
@@ -157,16 +153,11 @@ void main() {
   });
 
   test('generateImage dispatches every backend from the shared plan', () {
-    final source = File(
-      'lib/services/image_gen/image_gen_job.dart',
-    ).readAsStringSync();
+    final source = File('lib/services/image_gen/image_gen_job.dart').readAsStringSync();
     expect(source.contains('planImageJob'), isTrue);
     expect(source.contains('drawThingsGenerationKnobs'), isTrue);
     expect(source.contains('plan.backend == ImageGenBackend.a1111'), isTrue);
-    expect(
-      source.contains('plan.backend == ImageGenBackend.drawThings'),
-      isTrue,
-    );
+    expect(source.contains('plan.backend == ImageGenBackend.drawThings'), isTrue);
     expect(source.contains('plan.backend == ImageGenBackend.comfyUi'), isTrue);
     expect(source.contains('plan.backend == ImageGenBackend.remote'), isTrue);
   });
@@ -193,16 +184,9 @@ void main() {
 
     test('create loads the create checkpoint, not the edit model', () {
       return _withRealHttp(() async {
-        await storage.imageGenSettings.setImageGenModel(
-          'create-one.safetensors',
-        );
-        await storage.imageGenSettings.setImageGenEditModel(
-          'qwen-image-edit.ckpt',
-        );
-        final bytes = await service.generateImage(
-          prompt: 'a porch',
-          intent: StudioIntent.create,
-        );
+        await storage.imageGenSettings.setImageGenModel('create-one.safetensors');
+        await storage.imageGenSettings.setImageGenEditModel('qwen-image-edit.ckpt');
+        final bytes = await service.generateImage(prompt: 'a porch', intent: StudioIntent.create);
         expect(bytes, _png);
         expect(server.checkpoint, 'create-one.safetensors');
         expect(server.txt2imgCount, 1);
@@ -242,20 +226,17 @@ void main() {
       });
     });
 
-    test(
-      'remote create clears a leftover checkpoint and does not call out',
-      () {
-        return _withRealHttp(() async {
-          await storage.imageGenSettings.setImageGenBackend('remote');
-          await storage.imageGenSettings.setImageGenModel('pretty.ckpt');
-          final bytes = await service.generateImage(prompt: 'a porch');
-          expect(bytes, isNull);
-          expect(service.statusMessage, kRemoteLocalCheckpointMessage);
-          expect(storage.imageGenSettings.imageGenModel, isEmpty);
-          expect(server.requestLog, isEmpty);
-        });
-      },
-    );
+    test('remote create clears a leftover checkpoint and does not call out', () {
+      return _withRealHttp(() async {
+        await storage.imageGenSettings.setImageGenBackend('remote');
+        await storage.imageGenSettings.setImageGenModel('pretty.ckpt');
+        final bytes = await service.generateImage(prompt: 'a porch');
+        expect(bytes, isNull);
+        expect(service.statusMessage, kRemoteLocalCheckpointMessage);
+        expect(storage.imageGenSettings.imageGenModel, isEmpty);
+        expect(server.requestLog, isEmpty);
+      });
+    });
   });
 }
 
@@ -290,9 +271,7 @@ class _HoldServer {
           req.response.statusCode = 200;
         case 'POST /sdapi/v1/options':
           optionsCount++;
-          final decoded = body.isEmpty
-              ? const <String, dynamic>{}
-              : jsonDecode(body) as Map<String, dynamic>;
+          final decoded = body.isEmpty ? const <String, dynamic>{} : jsonDecode(body) as Map<String, dynamic>;
           checkpoint = decoded['sd_model_checkpoint']?.toString() ?? checkpoint;
           req.response.statusCode = 200;
         case 'GET /sdapi/v1/options':
@@ -322,9 +301,7 @@ class _HoldServer {
 }
 
 class _JobStorage extends ChangeNotifier implements StorageService {
-  _JobStorage(String root)
-    : rootPath = root,
-      charactersDir = Directory(p.join(root, 'Characters'));
+  _JobStorage(String root) : rootPath = root, charactersDir = Directory(p.join(root, 'Characters'));
 
   @override
   final String? rootPath;

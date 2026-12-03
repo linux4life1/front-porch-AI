@@ -11,8 +11,6 @@ import 'kcpps_editor_style.dart';
 import 'kcpps_memory_bar.dart';
 import 'kcpps_number_field.dart';
 
-/// "How this loads on your card": where the model goes, what that takes,
-/// and whether it fits, with the one-tap fix when it does not.
 class KcppsFitPanel extends StatelessWidget {
   const KcppsFitPanel({super.key, required this.c});
 
@@ -20,14 +18,10 @@ class KcppsFitPanel extends StatelessWidget {
 
   void _place(bool manual) {
     if (manual && !c.draft.manual) {
-      // Start from where KoboldCpp would put it.
       final load = c.view?.load;
       c.edit(
-        (d) => d.copyWith(
-          manual: true,
-          gpuLayers: load?.gpuLayers ?? c.layerCount,
-          moeCpuLayers: load?.moeCpuBlocks ?? 0,
-        ),
+        (d) =>
+            d.copyWith(manual: true, gpuLayers: load?.gpuLayers ?? c.layerCount, moeCpuLayers: load?.moeCpuBlocks ?? 0),
       );
     } else {
       c.edit((d) => d.copyWith(manual: manual));
@@ -61,14 +55,7 @@ class KcppsFitPanel extends StatelessWidget {
                   style: keText(context, size: 17, weight: FontWeight.w600),
                 ),
               ),
-              Text(
-                c.freeLine,
-                style: keText(
-                  context,
-                  size: 13,
-                  color: AppColors.slateMutedOf(context),
-                ),
-              ),
+              Text(c.freeLine, style: keText(context, size: 13, color: AppColors.slateMutedOf(context))),
             ],
           ),
           const SizedBox(height: 12),
@@ -79,7 +66,6 @@ class KcppsFitPanel extends StatelessWidget {
   }
 
   List<Widget> _body(BuildContext context, KoboldFitView? view) {
-    // What the user can act on comes first, on any machine.
     if (c.modelUnreadable) {
       return [
         _note(
@@ -120,12 +106,7 @@ class KcppsFitPanel extends StatelessWidget {
         children: [
           Text(
             'Placement',
-            style: keText(
-              context,
-              size: 13,
-              weight: FontWeight.w600,
-              color: AppColors.slateMutedOf(context),
-            ),
+            style: keText(context, size: 13, weight: FontWeight.w600, color: AppColors.slateMutedOf(context)),
           ),
           KeChoices<bool>(
             key: const ValueKey('kcpps-placement'),
@@ -133,8 +114,7 @@ class KcppsFitPanel extends StatelessWidget {
             selected: c.draft.manual,
             expand: false,
             height: 40,
-            label: (manual) =>
-                manual ? 'Set it myself' : 'Automatic: KoboldCpp fits it',
+            label: (manual) => manual ? 'Set it myself' : 'Automatic: KoboldCpp fits it',
             onSelected: _place,
           ),
         ],
@@ -179,7 +159,6 @@ class KcppsFitPanel extends StatelessWidget {
     ];
   }
 
-  /// A number of layers, at most [most].
   Widget _field(
     BuildContext context, {
     required String label,
@@ -215,35 +194,19 @@ class KcppsFitPanel extends StatelessWidget {
           children: [
             box,
             const SizedBox(width: 8),
-            Text(
-              trailing,
-              style: keText(
-                context,
-                size: 13,
-                color: AppColors.slateFaintOf(context),
-              ),
-            ),
+            Text(trailing, style: keText(context, size: 13, color: AppColors.slateFaintOf(context))),
           ],
         ),
         if (problem != null) ...[
           const SizedBox(height: 4),
-          Text(
-            problem,
-            style: keText(
-              context,
-              size: 12,
-              color: AppColors.alertRedOf(context),
-            ),
-          ),
+          Text(problem, style: keText(context, size: 12, color: AppColors.alertRedOf(context))),
         ],
       ],
     ),
   );
 
-  Widget _note(BuildContext context, String text) => Text(
-    text,
-    style: keText(context, size: 14, color: AppColors.slateMutedOf(context)),
-  );
+  Widget _note(BuildContext context, String text) =>
+      Text(text, style: keText(context, size: 14, color: AppColors.slateMutedOf(context)));
 
   Widget _verdict(BuildContext context, KoboldFitView view) {
     final over = view.kind == KoboldFitKind.over;
@@ -275,17 +238,12 @@ class KcppsFitPanel extends StatelessWidget {
         border: over ? Border.all(color: tint.withValues(alpha: 0.5)) : null,
       ),
       child: Row(
-        crossAxisAlignment: over
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.start,
+        crossAxisAlignment: over ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
           ExcludeSemantics(
             child: over
                 ? Icon(Icons.warning_rounded, color: tint, size: 18)
-                : Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: KeMark(tint, round: true, size: 12),
-                  ),
+                : Padding(padding: const EdgeInsets.only(top: 4), child: KeMark(tint, round: true, size: 12)),
           ),
           const SizedBox(width: 12),
           Expanded(child: words),

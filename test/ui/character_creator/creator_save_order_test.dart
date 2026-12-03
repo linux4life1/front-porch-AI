@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// #371: creator saves take turns. A save writes only the keys that changed,
-// so a save started while another was still writing skipped the keys the
-// first had already written, got ahead of it, and the first then put its
-// older text back. On Windows the first save of a fresh profile takes long
-// enough for a typing pause to start a second one.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

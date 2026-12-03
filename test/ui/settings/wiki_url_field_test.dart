@@ -33,9 +33,7 @@ class _WikiStorage extends FakeStorageService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Porch Life shows the wiki URL box (ensureVisible)', (
-    tester,
-  ) async {
+  testWidgets('Porch Life shows the wiki URL box (ensureVisible)', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 2800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -58,17 +56,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     final box = find.byKey(const Key('wiki-url-field'));
-    await tester.scrollUntilVisible(
-      box,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.scrollUntilVisible(box, 300, scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(box);
     expect(box, findsOneWidget);
-    expect(
-      find.text('Looks up this wiki only (MediaWiki / Fandom). Not Google.'),
-      findsWidgets,
-    );
+    expect(find.text('Looks up this wiki only (MediaWiki / Fandom). Not Google.'), findsWidgets);
   });
 
   testWidgets('chat-tools WikiUrlField is visible', (tester) async {
@@ -82,9 +73,6 @@ void main() {
       ),
     );
     expect(find.byKey(const Key('wiki-url-tools')), findsOneWidget);
-    expect(
-      find.text('Looks up this wiki only (MediaWiki / Fandom). Not Google.'),
-      findsOneWidget,
-    );
+    expect(find.text('Looks up this wiki only (MediaWiki / Fandom). Not Google.'), findsOneWidget);
   });
 }

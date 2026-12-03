@@ -18,28 +18,19 @@
 
 import 'settings_base.dart';
 
-/// The optional HuggingFace access token: gated repos (official Llama,
-/// Gemma, some tunes) list and download only with one. Kept in app
-/// preferences like the remote API keys; macOS ad-hoc and nightly builds
-/// often have no usable keychain (see WebSearchSettings).
 class HfSettings with SettingsBase {
   String _token = '';
 
   String get token => _token;
   bool get hasToken => _token.isNotEmpty;
 
-  /// `Authorization` for a request to [url] when it goes to [hfHost]; empty
-  /// for any other host, so the token never leaves HuggingFace's own API.
   Map<String, String> headersFor(Uri url, String hfHost) =>
-      hasToken && url.host == hfHost
-      ? {'Authorization': 'Bearer $_token'}
-      : const {};
+      hasToken && url.host == hfHost ? {'Authorization': 'Bearer $_token'} : const {};
 
   void load() {
     _token = prefs?.getString(k('hf_token'))?.trim() ?? '';
   }
 
-  /// Saves the token; blank clears it.
   Future<void> setToken(String value) async {
     _token = value.trim();
     if (_token.isEmpty) {

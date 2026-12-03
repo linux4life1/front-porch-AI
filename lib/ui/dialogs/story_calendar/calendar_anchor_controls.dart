@@ -20,8 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// "Story begins …" and "Set date & time" buttons, disabled unless
-/// [canEdit].
 class CalendarAnchorControls extends StatelessWidget {
   final DateTime startDate;
   final bool canEdit;
@@ -44,19 +42,13 @@ class CalendarAnchorControls extends StatelessWidget {
         Expanded(
           child: TextButton.icon(
             onPressed: canEdit ? onPickStartDate : null,
-            icon: Icon(
-              Icons.flag_outlined,
-              size: 14,
-              color: AppColors.porchAmberOf(context),
-            ),
+            icon: Icon(Icons.flag_outlined, size: 14, color: AppColors.porchAmberOf(context)),
             label: Text(
               'Story begins $startLabel',
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
-                color: canEdit
-                    ? AppColors.textSecondary(context)
-                    : AppColors.textTertiary(context),
+                color: canEdit ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
               ),
             ),
           ),
@@ -64,19 +56,13 @@ class CalendarAnchorControls extends StatelessWidget {
         Expanded(
           child: TextButton.icon(
             onPressed: canEdit ? onPickCurrentDateTime : null,
-            icon: Icon(
-              Icons.schedule,
-              size: 14,
-              color: AppColors.porchAmberOf(context),
-            ),
+            icon: Icon(Icons.schedule, size: 14, color: AppColors.porchAmberOf(context)),
             label: Text(
               'Set date & time',
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
-                color: canEdit
-                    ? AppColors.textSecondary(context)
-                    : AppColors.textTertiary(context),
+                color: canEdit ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
               ),
             ),
           ),

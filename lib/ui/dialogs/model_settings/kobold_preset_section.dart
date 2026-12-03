@@ -28,9 +28,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'local_backend_actions.dart';
 import 'model_settings_text_field.dart';
 
-/// The local backend's preset picker and the launch fields it overrides:
-/// hardware info, GPU layers, context size and KV quantization. The fields
-/// fade and stop taking input while a preset is active.
 class KoboldPresetSection extends StatelessWidget {
   const KoboldPresetSection({
     super.key,
@@ -48,13 +45,10 @@ class KoboldPresetSection extends StatelessWidget {
   final TextEditingController gpuLayersController;
   final TextEditingController contextSizeController;
 
-  /// A preset was chosen from the list, or none when null.
   final Future<void> Function(String? path) onChoosePreset;
 
-  /// A preset file was picked with Browse.
   final Future<void> Function(String path) onBrowsePicked;
 
-  /// Something this section changed needs the dialog to rebuild.
   final VoidCallback onRefresh;
 
   @override
@@ -62,18 +56,11 @@ class KoboldPresetSection extends StatelessWidget {
     return Consumer<StorageService>(
       builder: (context, storage, _) {
         final isPresetActive =
-            storage.backendSettings.activeKcppsPath != null &&
-            storage.backendSettings.activeKcppsPath!.isNotEmpty;
+            storage.backendSettings.activeKcppsPath != null && storage.backendSettings.activeKcppsPath!.isNotEmpty;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Configuration Preset',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
+            Text('Configuration Preset', style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context))),
             const SizedBox(height: 8),
             KcppsSelector(
               storage: storage,
@@ -88,41 +75,24 @@ class KoboldPresetSection extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // When a preset is active, show a clear label instead of just fading
-            // the fields. Users need to know these controls are overridden.
             if (isPresetActive)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  // Retheme: was Colors.amber, matching the oMLX banner's
-                  // formMasterAccent 0.12/0.3 fill+border pattern below.
-                  color: AppColors.formAccentOf(
-                    context,
-                  ).withValues(alpha: 0.12),
-                  border: Border.all(
-                    color: AppColors.formAccentOf(
-                      context,
-                    ).withValues(alpha: 0.3),
-                  ),
+                  color: AppColors.formAccentOf(context).withValues(alpha: 0.12),
+                  border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.3)),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.info_outline,
-                      color: AppColors.formAccentOf(context),
-                      size: 18,
-                    ),
+                    Icon(Icons.info_outline, color: AppColors.formAccentOf(context), size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Controlled by preset: ${path_lib.basename(storage.backendSettings.activeKcppsPath!)}',
-                        style: TextStyle(
-                          color: AppColors.formAccentOf(context),
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 12),
                       ),
                     ),
                   ],
@@ -135,7 +105,6 @@ class KoboldPresetSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Hardware Info
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -153,10 +122,7 @@ class KoboldPresetSection extends StatelessWidget {
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                HardwareInfoRow(
-                                  label: 'GPU',
-                                  value: hardware.hardwareInfo!.gpuName,
-                                ),
+                                HardwareInfoRow(label: 'GPU', value: hardware.hardwareInfo!.gpuName),
                                 HardwareInfoRow(
                                   label: 'VRAM',
                                   value:
@@ -171,18 +137,13 @@ class KoboldPresetSection extends StatelessWidget {
                       dense: true,
                       manual: storage.backendSettings.gpuLayersManual,
                       retiredLayers: storage.backendSettings.retiredGpuLayers,
-                      onDismissRetired:
-                          storage.backendSettings.dismissGpuLayersNote,
+                      onDismissRetired: storage.backendSettings.dismissGpuLayersNote,
                       controller: gpuLayersController,
                       onManualChanged: (v) {
-                        Provider.of<StorageService>(
-                          context,
-                          listen: false,
-                        ).backendSettings.setGpuLayersManual(v);
+                        Provider.of<StorageService>(context, listen: false).backendSettings.setGpuLayersManual(v);
                         onRefresh();
                       },
-                      onLayersChanged: (text) =>
-                          saveGpuLayersText(storage, text),
+                      onLayersChanged: (text) => saveGpuLayersText(storage, text),
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -194,8 +155,7 @@ class KoboldPresetSection extends StatelessWidget {
                               label: 'Context Size',
                               controller: contextSizeController,
                               isNumber: true,
-                              onChanged: (text) =>
-                                  saveContextSizeText(storage, text),
+                              onChanged: (text) => saveContextSizeText(storage, text),
                             ),
                           ),
                         ),
@@ -213,22 +173,14 @@ class KoboldPresetSection extends StatelessWidget {
                       children: [
                         Text(
                           'KV Quantization:',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary(context),
-                          ),
+                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: KvQuantPicker(
-                            value: Provider.of<StorageService>(
-                              context,
-                            ).backendSettings.kvQuant,
+                            value: Provider.of<StorageService>(context).backendSettings.kvQuant,
                             onChanged: (val) {
-                              Provider.of<StorageService>(
-                                context,
-                                listen: false,
-                              ).backendSettings.setKvQuant(val);
+                              Provider.of<StorageService>(context, listen: false).backendSettings.setKvQuant(val);
                               onRefresh();
                             },
                           ),
@@ -246,7 +198,6 @@ class KoboldPresetSection extends StatelessWidget {
   }
 }
 
-/// One label/value line of the hardware info box.
 class HardwareInfoRow extends StatelessWidget {
   const HardwareInfoRow({super.key, required this.label, required this.value});
 
@@ -259,21 +210,12 @@ class HardwareInfoRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 4.0),
       child: Row(
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 12,
-            ),
-          ),
+          Text(label, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               value,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.bold),
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,
             ),

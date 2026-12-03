@@ -38,36 +38,26 @@ void main() {
     await db.close();
     try {
       root.deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
   });
 
-  test(
-    '_migrateWorlds reads climate flags; missing key stays SQL default 1',
-    () async {
-      final worldsDir = Directory('${root.path}/worlds')
-        ..createSync(recursive: true);
-      File('${worldsDir.path}/old_place.json').writeAsStringSync(
-        '{"name":"Old Place"}',
-      );
-      File('${worldsDir.path}/soul_society.json').writeAsStringSync(
-        '{"name":"Soul Society","climate_enabled":false}',
-      );
-      File('${worldsDir.path}/camel.json').writeAsStringSync(
-        '{"name":"Camel","climateEnabled":false}',
-      );
+  test('_migrateWorlds reads climate flags; missing key stays SQL default 1', () async {
+    final worldsDir = Directory('${root.path}/worlds')..createSync(recursive: true);
+    File('${worldsDir.path}/old_place.json').writeAsStringSync('{"name":"Old Place"}');
+    File('${worldsDir.path}/soul_society.json').writeAsStringSync('{"name":"Soul Society","climate_enabled":false}');
+    File('${worldsDir.path}/camel.json').writeAsStringSync('{"name":"Camel","climateEnabled":false}');
 
-      SharedPreferences.setMockInitialValues({'root_path': root.path});
+    SharedPreferences.setMockInitialValues({'root_path': root.path});
 
-      await DataMigrationService(db).migrate();
+    await DataMigrationService(db).migrate();
 
-      Future<int> flag(String name) async {
-        final row = await db.select(db.worlds).get();
-        return row.firstWhere((w) => w.name == name).climateEnabled ? 1 : 0;
-      }
+    Future<int> flag(String name) async {
+      final row = await db.select(db.worlds).get();
+      return row.firstWhere((w) => w.name == name).climateEnabled ? 1 : 0;
+    }
 
-      expect(await flag('Old Place'), 1);
-      expect(await flag('Soul Society'), 0);
-      expect(await flag('Camel'), 0);
-    },
-  );
+    expect(await flag('Old Place'), 1);
+    expect(await flag('Soul Society'), 0);
+    expect(await flag('Camel'), 0);
+  });
 }

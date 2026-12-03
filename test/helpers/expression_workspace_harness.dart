@@ -16,17 +16,14 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/capability/capability.dart';
 
-/// UI-only image producer. No network transport or network response is mocked.
 class WorkspaceImages extends ChangeNotifier implements ImageGenService {
-  WorkspaceImages(this.picture, StorageService storage)
-    : _prompter = ImageGenService(storage);
+  WorkspaceImages(this.picture, StorageService storage) : _prompter = ImageGenService(storage);
   final ImageGenService _prompter;
   final Uint8List picture;
   Completer<Uint8List?>? pending;
   bool paused = false;
   bool busy = false;
-  final List<({StudioIntent intent, Uint8List? source, String prompt})> calls =
-      [];
+  final List<({StudioIntent intent, Uint8List? source, String prompt})> calls = [];
 
   void setBusy(bool value) {
     busy = value;
@@ -44,10 +41,7 @@ class WorkspaceImages extends ChangeNotifier implements ImageGenService {
   @override
   Future<bool> testLocalConnection(String baseUrl) async => true;
   @override
-  Future<List<String>> fetchA1111Models(String baseUrl) async => [
-    'portrait',
-    'alternate',
-  ];
+  Future<List<String>> fetchA1111Models(String baseUrl) async => ['portrait', 'alternate'];
   @override
   Future<List<LoraOption>> fetchA1111Loras(String baseUrl) async => [];
   @override
@@ -79,11 +73,7 @@ class WorkspaceImages extends ChangeNotifier implements ImageGenService {
   @override
   dynamic noSuchMethod(Invocation invocation) {
     if (invocation.memberName == #generateSmartPrompt) {
-      return Function.apply(
-        _prompter.generateSmartPrompt,
-        invocation.positionalArguments,
-        invocation.namedArguments,
-      );
+      return Function.apply(_prompter.generateSmartPrompt, invocation.positionalArguments, invocation.namedArguments);
     }
     return super.noSuchMethod(invocation);
   }
@@ -126,16 +116,8 @@ Future<WorkspaceRig> workspaceRig(WidgetTester tester) async {
     await File(path).writeAsBytes(workspacePicture(100));
     final otherPath = '${storage.charactersDir.path}/second.png';
     await File(otherPath).writeAsBytes(workspacePicture(200));
-    final first = CharacterCard(
-      name: 'First card',
-      description: 'first description',
-      imagePath: path,
-    );
-    final second = CharacterCard(
-      name: 'Second card',
-      description: 'second description',
-      imagePath: otherPath,
-    );
+    final first = CharacterCard(name: 'First card', description: 'first description', imagePath: path);
+    final second = CharacterCard(name: 'Second card', description: 'second description', imagePath: otherPath);
     await repository.addCharacter(first);
     await repository.addCharacter(second);
     rig = (
@@ -158,11 +140,6 @@ Future<WorkspaceRig> workspaceRig(WidgetTester tester) async {
   return rig;
 }
 
-/// Runs [action] to the end on the real event loop, then pumps once.
-///
-/// The action's own `expect` calls run inside this single guarded call.
-/// Pumping while the action was still in flight let one of them land in
-/// the middle of a `pump` and fail as a guarded function conflict.
 Future<void> finishReal(
   WidgetTester tester,
   Future<void> Function() action, {

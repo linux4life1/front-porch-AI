@@ -23,22 +23,12 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// "Our Story" — the milestones timeline tab inside the Journal dialog
-/// (Living Time §7 v1). Riverpod-native: watches the memoizing
-/// [milestoneFeedProvider] family and renders through AsyncValue, grouped by
-/// story day where known. Entries with a message receipt tap-to-jump via the
-/// dialog's existing onJumpToMessage contract (dialog closes, chat scrolls).
 class JournalTimelineTab extends ConsumerWidget {
   final ChatService chat;
   final String ownerId;
   final ValueChanged<int>? onJumpToMessage;
 
-  const JournalTimelineTab({
-    super.key,
-    required this.chat,
-    required this.ownerId,
-    this.onJumpToMessage,
-  });
+  const JournalTimelineTab({super.key, required this.chat, required this.ownerId, this.onJumpToMessage});
 
   static const _kindIcons = {
     'ring': '🌱',
@@ -70,10 +60,7 @@ class JournalTimelineTab extends ConsumerWidget {
       error: (e, _) => Center(
         child: Text(
           'Could not load the timeline: $e',
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
         ),
       ),
       data: (entries) {
@@ -86,17 +73,11 @@ class JournalTimelineTab extends ConsumerWidget {
                 'Chance Time strikes, achieved objectives, and dreams will '
                 'gather here as your story unfolds.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.4,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 12.5, height: 1.4, color: AppColors.textSecondary(context)),
               ),
             ),
           );
         }
-        // Group consecutive runs by known story day; day-less entries ride
-        // with their neighbors (position-sorted upstream, read newest first).
         final children = <Widget>[];
         int? lastDay;
         for (final e in JournalReadingOrder.timeline(entries)) {
@@ -107,11 +88,7 @@ class JournalTimelineTab extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: 12, bottom: 4),
                 child: Text(
                   'Day $lastDay',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: accent,
-                  ),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
                 ),
               ),
             );
@@ -131,19 +108,12 @@ class JournalTimelineTab extends ConsumerWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      _kindIcons[e.kind] ?? '•',
-                      style: const TextStyle(fontSize: 14),
-                    ),
+                    Text(_kindIcons[e.kind] ?? '•', style: const TextStyle(fontSize: 14)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         e.text,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          height: 1.35,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontSize: 12.5, height: 1.35, color: AppColors.textPrimary(context)),
                       ),
                     ),
                     if (e.emotion != null && e.emotion!.isNotEmpty) ...[
@@ -157,22 +127,14 @@ class JournalTimelineTab extends ConsumerWidget {
                         ),
                       ),
                     ],
-                    if (canJump)
-                      Icon(
-                        Icons.arrow_outward,
-                        size: 12,
-                        color: AppColors.iconSecondary(context),
-                      ),
+                    if (canJump) Icon(Icons.arrow_outward, size: 12, color: AppColors.iconSecondary(context)),
                   ],
                 ),
               ),
             ),
           );
         }
-        return ListView(
-          padding: const EdgeInsets.only(top: 4),
-          children: children,
-        );
+        return ListView(padding: const EdgeInsets.only(top: 4), children: children);
       },
     );
   }

@@ -21,10 +21,8 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 class _RealHttpOverrides extends HttpOverrides {}
 
-Future<T> _withRealHttp<T>(Future<T> Function() body) =>
-    HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
+Future<T> _withRealHttp<T>(Future<T> Function() body) => HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
 
-/// 1×1 PNG so Edit/pack can attach a reference without a fixture file.
 final Uint8List _pixel = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
 );
@@ -45,31 +43,19 @@ void main() {
     expect(ImageReferenceResolver.packEditMode(s), isFalse);
   });
 
-  test(
-    'generateImage refuses a leftover ckpt before HTTP and clears the edit pref',
-    () async {
-      final storage = _Store();
-      await storage.imageGenSettings.setImageGenBackend('remote');
-      await storage.imageGenSettings.setImageRemoteApiUrl(kNanoGptApiV1);
-      await storage.imageGenSettings.setImageGenEditModel(
-        'qwen_image_edit_2511_i8x.ckpt',
-      );
-      await storage.backendSettings.setRemoteApiKeyFor(
-        kNanoGptApiV1,
-        'sk-nano',
-      );
+  test('generateImage refuses a leftover ckpt before HTTP and clears the edit pref', () async {
+    final storage = _Store();
+    await storage.imageGenSettings.setImageGenBackend('remote');
+    await storage.imageGenSettings.setImageRemoteApiUrl(kNanoGptApiV1);
+    await storage.imageGenSettings.setImageGenEditModel('qwen_image_edit_2511_i8x.ckpt');
+    await storage.backendSettings.setRemoteApiKeyFor(kNanoGptApiV1, 'sk-nano');
 
-      final svc = ImageGenService(storage);
-      final bytes = await svc.generateImage(
-        prompt: 'make them smile',
-        referenceImage: _pixel,
-        intent: StudioIntent.edit,
-      );
-      expect(bytes, isNull);
-      expect(svc.statusMessage, kRemoteLocalCheckpointMessage);
-      expect(storage.imageGenSettings.imageGenEditModel, isEmpty);
-    },
-  );
+    final svc = ImageGenService(storage);
+    final bytes = await svc.generateImage(prompt: 'make them smile', referenceImage: _pixel, intent: StudioIntent.edit);
+    expect(bytes, isNull);
+    expect(svc.statusMessage, kRemoteLocalCheckpointMessage);
+    expect(storage.imageGenSettings.imageGenEditModel, isEmpty);
+  });
 
   test(
     'generateImage posts a valid Nano edit id to /images/edits',
@@ -78,9 +64,7 @@ void main() {
       final storage = _Store();
       await storage.imageGenSettings.setImageGenBackend('remote');
       await storage.imageGenSettings.setImageRemoteApiUrl(fake.url);
-      await storage.imageGenSettings.setImageGenEditModel(
-        'qwen-image-max-edit',
-      );
+      await storage.imageGenSettings.setImageGenEditModel('qwen-image-max-edit');
       await storage.backendSettings.setRemoteApiKeyFor(fake.url, 'sk-nano');
 
       final svc = ImageGenService(storage);
@@ -100,9 +84,7 @@ void main() {
 class _Store extends ChangeNotifier implements StorageService {
   _Store()
     : rootPath = '/does/not/matter',
-      charactersDir = Directory(
-        p.join('/does/not/matter', 'KoboldManager', 'Characters'),
-      );
+      charactersDir = Directory(p.join('/does/not/matter', 'KoboldManager', 'Characters'));
 
   @override
   final String? rootPath;

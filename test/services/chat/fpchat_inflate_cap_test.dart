@@ -14,14 +14,9 @@ void main() {
           {'name': 'U', 'is_user': true, 'mes': 'hi'},
         ],
       },
-      images: {
-        'pic.png': List<int>.filled(800, 7),
-      },
+      images: {'pic.png': List<int>.filled(800, 7)},
     );
-    expect(
-      () => decodeFpchatBytes(zip, maxUncompressedBytes: 200),
-      throwsA(isA<FormatException>()),
-    );
+    expect(() => decodeFpchatBytes(zip, maxUncompressedBytes: 200), throwsA(isA<FormatException>()));
     final ok = decodeFpchatBytes(zip);
     expect(ok.images['pic.png']!.length, 800);
   });

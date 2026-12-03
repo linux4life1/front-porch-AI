@@ -26,18 +26,8 @@ import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 
 import 'skip_reader_answers.dart';
 
-const kAllNeeds = [
-  'hunger',
-  'bladder',
-  'energy',
-  'social',
-  'fun',
-  'hygiene',
-  'comfort',
-];
+const kAllNeeds = ['hunger', 'bladder', 'energy', 'social', 'fun', 'hygiene', 'comfort'];
 
-/// Every `"<need>_delta"` key the prompt asks for (quoted form only, so
-/// prose like "hygiene +50" in the shared MAGNITUDE guidance is ignored).
 Set<String> askedDeltaKeys(String prompt) => {
   for (final m in RegExp(r'"([a-z]+)_delta"').allMatches(prompt))
     if (kAllNeeds.contains(m.group(1))) m.group(1)!,
@@ -46,19 +36,15 @@ Set<String> askedDeltaKeys(String prompt) => {
 bool isReprocessPrompt(String p) => p.contains('USER CRITIQUE');
 
 class RecordingLlm extends LLMService {
-  /// Prompts of every reprocess (critique) eval, in call order.
   final List<String> reprocessPrompts = [];
 
-  /// Prompts of every live (per-turn) needs eval, in call order.
   final List<String> liveNeedsPrompts = [];
 
-  /// Reply for a reprocess eval. Default: a non-zero delta for all seven.
   String reprocessReply =
       '{"hunger_delta": 9, "bladder_delta": 9, "energy_delta": 9, '
       '"social_delta": 9, "fun_delta": 9, "hygiene_delta": 9, '
       '"comfort_delta": 9, "reason": "per critique"}';
 
-  /// Reply for the live (post-send) needs eval.
   String liveNeedsReply =
       '{"hunger_delta": -5, "bladder_delta": -5, "energy_delta": -5, '
       '"social_delta": -5, "fun_delta": -5, "hygiene_delta": -5, '
@@ -66,11 +52,8 @@ class RecordingLlm extends LLMService {
 
   String mouth = '*She leans on the porch rail and stretches.*';
 
-  /// Prompts the skip reader was sent, in order.
   final List<String> skipReaderPrompts = [];
 
-  /// The skip reader's readings by a piece of the line; null uses
-  /// [kSuiteSkipReadings].
   Map<String, String>? skipReadings;
 
   @override
@@ -125,13 +108,14 @@ class RecordingLlm extends LLMService {
 
 void setupReprocessPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_rn_pins_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_rn_pins_').path;
+    }
+    return null;
+  });
 }
 
 Future<void> drainMicrotasks([int n = 50]) async {
@@ -150,12 +134,7 @@ String realismJson({List<String> needsOff = const []}) => jsonEncode({
   },
 });
 
-CharacterCard needsCard(
-  String name, {
-  List<String> needsOff = const [],
-  String? id,
-  int hungerBaseline = 80,
-}) {
+CharacterCard needsCard(String name, {List<String> needsOff = const [], String? id, int hungerBaseline = 80}) {
   final slug = name.toLowerCase();
   return CharacterCard(
     name: name,
@@ -178,7 +157,6 @@ CharacterCard needsCard(
   )..dbId = id ?? 'rn-$slug';
 }
 
-/// One real ChatService per test.
 class ReprocessHarness {
   late AppDatabase db;
   late StorageService storage;
@@ -205,16 +183,10 @@ class ReprocessHarness {
     storage = StorageService();
     repo = CharacterRepository(db, storage);
     llm = RecordingLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
   }
 
@@ -229,18 +201,12 @@ class ReprocessHarness {
   }
 
   Future<void> settleTurn() async {
-    for (
-      var i = 0;
-      i < 600 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 600 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     await drainMicrotasks(30);
   }
 
-  /// 1:1 chat with [card] and one real send, so the last bot message carries
-  /// a live-stamped realism_state.needs (what the chip keys off today).
   Future<int> oneToOneWithStampedReply(CharacterCard card) async {
     await chat.setActiveCharacter(card);
     await settleTurn();
@@ -249,8 +215,6 @@ class ReprocessHarness {
     return chat.messages.length - 1;
   }
 
-  /// Group with two members (A = [aOff] needs off, B = [bOff]) and one
-  /// real reply from each, A first then B. Returns (aIndex, bIndex).
   Future<(int, int)> groupWithTwoReplies({
     List<String> aOff = const ['social'],
     List<String> bOff = const [],
@@ -259,14 +223,8 @@ class ReprocessHarness {
   }) async {
     final blobs = buildGroupRealismBlobs(
       seeds: {
-        'rn-mem-a': {
-          ...defaultGroupMemberRealismSeed(),
-          'needsOff': List<String>.of(aOff),
-        },
-        'rn-mem-b': {
-          ...defaultGroupMemberRealismSeed(),
-          'needsOff': List<String>.of(bOff),
-        },
+        'rn-mem-a': {...defaultGroupMemberRealismSeed(), 'needsOff': List<String>.of(aOff)},
+        'rn-mem-b': {...defaultGroupMemberRealismSeed(), 'needsOff': List<String>.of(bOff)},
       },
       needsEnabled: true,
       timeOfDay: 'evening',
@@ -280,10 +238,7 @@ class ReprocessHarness {
         baselineRealismState: Value(blobs.baselineJson),
       ),
     );
-    for (final (id, name, off) in [
-      ('rn-mem-a', aName, aOff),
-      ('rn-mem-b', bName, bOff),
-    ]) {
+    for (final (id, name, off) in [('rn-mem-a', aName, aOff), ('rn-mem-b', bName, bOff)]) {
       await db.insertGroupMember(
         GroupMembersCompanion.insert(
           id: id,
@@ -296,8 +251,6 @@ class ReprocessHarness {
         ),
       );
     }
-    // A group's new chats start members from their own copies: move the stored
-    // start onto them, as the v67 upgrade does.
     await moveGroupSeedsOntoMembers(db, 'rn-grp', blobs.defaultMemberJson);
     await chat.setActiveGroup(
       GroupChat(
@@ -310,8 +263,7 @@ class ReprocessHarness {
     );
     await settleTurn();
     if (!chat.needsSimEnabled) await chat.setNeedsSimEnabled(true);
-    CharacterCard member(String n) =>
-        chat.groupCharacters.firstWhere((c) => c.name == n);
+    CharacterCard member(String n) => chat.groupCharacters.firstWhere((c) => c.name == n);
     chat.setNextCharacter(member(aName));
     await chat.sendMessage('Ayla, how was the market?');
     await settleTurn();
@@ -323,8 +275,6 @@ class ReprocessHarness {
     return (aIndex, bIndex);
   }
 
-  /// Canonical JSON of what the message stores for needs, so "wrote
-  /// nothing" can be checked byte-for-byte.
   String storedNeedsFingerprint(int index) {
     final md = chat.messages[index].activeMetadata ?? const {};
     return jsonEncode({

@@ -1,16 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Flash attention and a compressed chat memory: one rule for every config
-// the app writes (maintainer, 2026-10-05). Auto mode always turned flash
-// attention on for a compressed cache, since the cache needs it. The preset
-// editor did the opposite with the same settings: flash attention off meant
-// a full-size cache, so a preset made "from my settings" used more memory
-// than the automatic launch it copied. Now both builders take the pair from
-// koboldFlashAndCache: a compressed cache turns flash attention on wherever
-// it can run, and where it cannot (Gemma 4 on Vulkan, a ROCm machine where
-// it died) flash attention is off and the cache full size.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 
@@ -24,17 +14,12 @@ void main() {
       (true, true, KvQuant.q8_0, true, KvQuant.q8_0),
       (true, false, KvQuant.f16, false, KvQuant.f16),
       (true, true, KvQuant.f16, true, KvQuant.f16),
-      // bf16 is the same size as f16: nothing to turn on.
       (true, false, KvQuant.bf16, false, KvQuant.bf16),
       (false, true, KvQuant.q8_0, false, KvQuant.f16),
       (false, false, KvQuant.q4_0, false, KvQuant.f16),
       (false, true, KvQuant.f16, false, KvQuant.f16),
     ]) {
-      final pair = koboldFlashAndCache(
-        runs: runs,
-        flashAttention: flash,
-        kvQuant: cache,
-      );
+      final pair = koboldFlashAndCache(runs: runs, flashAttention: flash, kvQuant: cache);
       final asked = 'runs $runs, flash $flash, ${cache.wire}';
       expect(pair.flashAttention, wantFlash, reason: asked);
       expect(pair.kvQuant, wantCache, reason: asked);
@@ -92,11 +77,7 @@ void main() {
                 final asked =
                     '${backend.name}${rocm ? ' (ROCm)' : ''}, $arch, '
                     'flash $flash, ${cache.wire}, died before $failed';
-                expect(
-                  preset['noflashattention'],
-                  auto['noflashattention'],
-                  reason: asked,
-                );
+                expect(preset['noflashattention'], auto['noflashattention'], reason: asked);
                 expect(preset['quantkv'], auto['quantkv'], reason: asked);
               }
             }

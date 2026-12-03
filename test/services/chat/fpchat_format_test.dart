@@ -78,18 +78,9 @@ void main() {
         'messages': [
           {'name': 'U', 'is_user': true, 'mes': 'x'},
         ],
-        'fpai': {
-          'version': 1,
-          'stamp_version': kFpchatStampVersion,
-          'messages_extra': [],
-        },
+        'fpai': {'version': 1, 'stamp_version': kFpchatStampVersion, 'messages_extra': []},
       };
-      final zip = encodeFpchatZip(
-        chatJson: root,
-        images: {
-          'pic.png': utf8.encode('fake-png'),
-        },
-      );
+      final zip = encodeFpchatZip(chatJson: root, images: {'pic.png': utf8.encode('fake-png')});
       expect(zip, isA<Uint8List>());
       final decoded = decodeFpchatBytes(zip);
       expect(decoded.chatJson['format'], kFpchatFormatId);
@@ -105,10 +96,7 @@ void main() {
         }),
       );
       final decoded = decodeFpchatBytes(Uint8List.fromList(raw));
-      expect(
-        detectFpchatPayload(decoded.chatJson),
-        FpchatPayloadKind.sillyTavernIsh,
-      );
+      expect(detectFpchatPayload(decoded.chatJson), FpchatPayloadKind.sillyTavernIsh);
       expect(decoded.images, isEmpty);
     });
   });

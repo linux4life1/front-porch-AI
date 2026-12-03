@@ -17,13 +17,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_clk_trust_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_clk_trust_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -81,11 +82,7 @@ void main() {
     late _ScriptedLlm llm;
 
     Future<void> drain() async {
-      for (
-        var i = 0;
-        i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-        i++
-      ) {
+      for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
         await Future<void>.delayed(Duration.zero);
       }
       for (var i = 0; i < 20; i++) {
@@ -105,16 +102,10 @@ void main() {
       storage = StorageService();
       repo = CharacterRepository(db!, storage!);
       llm = _ScriptedLlm();
-      chat =
-          ChatService(
-              KoboldService(storage!),
-              UserPersonaService(db!),
-              storage!,
-              WorldRepository(storage!, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo!)
-            ..testLlmServiceOverride = llm;
+      chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+        ..setDatabase(db!)
+        ..setCharacterRepository(repo!)
+        ..testLlmServiceOverride = llm;
       await storage!.initialized;
       final nia = CharacterCard(
         name: 'Nia',
@@ -134,19 +125,13 @@ void main() {
 
     void pinTrust(int n) {
       final rel = chat!.relationshipService;
-      rel.loadScalars(
-        affectionScore: rel.affectionScore,
-        longTermScore: rel.longTermScore,
-        trustLevel: n,
-      );
+      rel.loadScalars(affectionScore: rel.affectionScore, longTermScore: rel.longTermScore, trustLevel: n);
       for (final m in chat!.messages) {
         if (m.isUser || m.sender == 'System') continue;
         final slot = m.activeMetadata ?? <String, dynamic>{};
         m.activeMetadata ??= slot;
         final raw = slot['realism_state'];
-        final rs = raw is Map
-            ? Map<String, dynamic>.from(raw)
-            : <String, dynamic>{};
+        final rs = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
         rs['trustLevel'] = n;
         slot['realism_state'] = rs;
         m.metadata ??= slot;
@@ -168,80 +153,65 @@ void main() {
 
     tearDown(() => disposeChatThenCloseDb(chat, db));
 
-    test(
-      'trust_delta moves trust off 12 and survives stamp, reload, regen, swipe',
-      () async {
-        await boot();
-        expect(chat!.realismEnabled, isTrue);
-        pinTrust(12);
-        await chat!.flushPendingSaves();
-        expect(
-          chat!.relationshipService.trustLevel,
-          12,
-          reason: 'planted lived-in trust before the send',
-        );
+    test('trust_delta moves trust off 12 and survives stamp, reload, regen, swipe', () async {
+      await boot();
+      expect(chat!.realismEnabled, isTrue);
+      pinTrust(12);
+      await chat!.flushPendingSaves();
+      expect(chat!.relationshipService.trustLevel, 12, reason: 'planted lived-in trust before the send');
 
-        await chat!.sendMessage('Hey.');
-        await drain();
+      await chat!.sendMessage('Hey.');
+      await drain();
 
-        final afterSend = chat!.relationshipService.trustLevel;
-        expect(
-          afterSend,
-          isNot(12),
-          reason:
-              'Realism ON + trust_delta 1 must move trust off 12. '
-              'Clock stamp must not write back the pre-eval snapshot.',
-        );
-        expect(afterSend, 13);
+      final afterSend = chat!.relationshipService.trustLevel;
+      expect(
+        afterSend,
+        isNot(12),
+        reason:
+            'Realism ON + trust_delta 1 must move trust off 12. '
+            'Clock stamp must not write back the pre-eval snapshot.',
+      );
+      expect(afterSend, 13);
 
-        final bot = chat!.messages.lastWhere((m) => !m.isUser);
-        expect(
-          snapTrust(bot),
-          afterSend,
-          reason: 'clock stamp must not replace realism_state trust',
-        );
-        expect(bot.activeMetadata?['story_clock_after'], isNotNull);
-        expect(
-          bot.metadata?['story_clock_after'],
-          isNotNull,
-          reason:
-              'clock writer must mutate the attached slot. Map.from + '
-              'activeMetadata= leaves legacy metadata without after, '
-              'so a later restore can pin pre-eval trust.',
-        );
-        final metaRs = bot.metadata?['realism_state'];
-        expect(
-          metaRs is Map ? (metaRs['trustLevel'] as num?)?.toInt() : null,
-          afterSend,
-          reason: 'legacy metadata must keep post-eval trust, not 12',
-        );
+      final bot = chat!.messages.lastWhere((m) => !m.isUser);
+      expect(snapTrust(bot), afterSend, reason: 'clock stamp must not replace realism_state trust');
+      expect(bot.activeMetadata?['story_clock_after'], isNotNull);
+      expect(
+        bot.metadata?['story_clock_after'],
+        isNotNull,
+        reason:
+            'clock writer must mutate the attached slot. Map.from + '
+            'activeMetadata= leaves legacy metadata without after, '
+            'so a later restore can pin pre-eval trust.',
+      );
+      final metaRs = bot.metadata?['realism_state'];
+      expect(
+        metaRs is Map ? (metaRs['trustLevel'] as num?)?.toInt() : null,
+        afterSend,
+        reason: 'legacy metadata must keep post-eval trust, not 12',
+      );
 
-        await chat!.flushPendingSaves();
-        await chat!.reloadCurrentSession();
-        await drain();
-        expect(
-          chat!.relationshipService.trustLevel,
-          afterSend,
-          reason: 'reloaded live trust must stay off 12',
-        );
+      await chat!.flushPendingSaves();
+      await chat!.reloadCurrentSession();
+      await drain();
+      expect(chat!.relationshipService.trustLevel, afterSend, reason: 'reloaded live trust must stay off 12');
 
-        llm.nextReply = '*Nia stays on the rail.*';
-        await chat!.regenerateLastMessage();
-        await drain();
-        expect(
-          chat!.relationshipService.trustLevel,
-          afterSend,
-          reason: 'regen re-applies the same delta from the planted 12',
-        );
+      llm.nextReply = '*Nia stays on the rail.*';
+      await chat!.regenerateLastMessage();
+      await drain();
+      expect(
+        chat!.relationshipService.trustLevel,
+        afterSend,
+        reason: 'regen re-applies the same delta from the planted 12',
+      );
 
-        final idx = chat!.messages.lastIndexWhere((m) => !m.isUser);
-        await chat!.selectSwipe(idx, 0);
-        expect(
-          chat!.relationshipService.trustLevel,
-          afterSend,
-          reason: 'swipe back must restore the stamped swipe, not trust 12',
-        );
-      },
-    );
+      final idx = chat!.messages.lastIndexWhere((m) => !m.isUser);
+      await chat!.selectSwipe(idx, 0);
+      expect(
+        chat!.relationshipService.trustLevel,
+        afterSend,
+        reason: 'swipe back must restore the stamped swipe, not trust 12',
+      );
+    });
   });
 }

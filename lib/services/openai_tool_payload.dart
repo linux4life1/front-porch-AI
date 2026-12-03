@@ -20,11 +20,6 @@ import 'package:http/http.dart' as http;
 
 import 'package:front_porch_ai/services/tool_choice_style_probe.dart';
 
-/// OpenAI `tool_choice` value.
-///
-/// [functionName] non-null → `{"type":"function","function":{"name": ...}}`
-/// (scalar evals, ping, chargen). Null → `'auto'` (Journal/Growth, where
-/// zero calls is a valid honest empty).
 Object toolChoiceValue({String? functionName}) {
   if (functionName == null || functionName.isEmpty) return 'auto';
   return {
@@ -44,8 +39,6 @@ Object _styleValue(ToolChoiceStyle style, {String? functionName}) {
   }
 }
 
-/// Attach `tools` / `tool_choice` / `stream` onto [payload]. One builder so
-/// the Kobold door and the OpenRouter door cannot drift.
 Map<String, dynamic> attachTools(
   Map<String, dynamic> payload, {
   required List<Map<String, dynamic>> tools,
@@ -62,8 +55,6 @@ Map<String, dynamic> attachTools(
     payload['tools'] = tools;
     payload['tool_choice'] = _styleValue(style, functionName: toolChoice);
   }
-  // Last SSE event then carries `usage` (OpenAI / OpenRouter / llama.cpp).
-  // Local Kobold is not asked: some builds 400 on stream_options.
   if (stream && includeUsage) {
     payload['stream_options'] = {'include_usage': true};
   }
@@ -72,15 +63,8 @@ Map<String, dynamic> attachTools(
 
 final _toolChoiceBody = RegExp(r'tool[_ ]?choice', caseSensitive: false);
 
-/// A 400 whose body mentions `tool_choice` — step named → required → auto.
-bool isToolChoiceStyleRejection(int statusCode, String body) =>
-    statusCode == 400 && _toolChoiceBody.hasMatch(body);
+bool isToolChoiceStyleRejection(int statusCode, String body) => statusCode == 400 && _toolChoiceBody.hasMatch(body);
 
-/// POST [basePayload] with tools attached, stepping named → required → auto
-/// on a 400 whose body mentions `tool_choice`. Returns the last
-/// [http.Response] — **never null**, even on an unrelated 400. The OpenRouter
-/// door must still see `shouldFailoverToMandatoryReasoning`. 429/5xx are returned
-/// as-is; the door throws. Never brands XML-only.
 Future<http.Response> attachToolsWithStyleRetry({
   required String identity,
   required List<Map<String, dynamic>> tools,
@@ -95,13 +79,7 @@ Future<http.Response> attachToolsWithStyleRetry({
 
   Future<http.Response> once(ToolChoiceStyle s) {
     final payload = Map<String, dynamic>.from(basePayload);
-    attachTools(
-      payload,
-      tools: tools,
-      toolChoice: toolChoice,
-      stream: stream,
-      style: s,
-    );
+    attachTools(payload, tools: tools, toolChoice: toolChoice, stream: stream, style: s);
     return post(payload);
   }
 
@@ -120,8 +98,6 @@ Future<http.Response> attachToolsWithStyleRetry({
     style = ToolChoiceStyle.required;
   }
   if (style == ToolChoiceStyle.required) {
-    // One-shot for this request. Do not persist auto — that disarms
-    // the next named overlay judge on this identity.
     return once(ToolChoiceStyle.auto);
   }
   return response;

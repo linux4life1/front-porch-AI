@@ -80,85 +80,70 @@ void main() {
   SetupService build(FakeStorageService storage, FakeBackendManager backend) =>
       SetupService(storage, backend, FakeKoboldService());
 
-  test(
-    'first launch (no engine, no choice) shows the choice — no download',
-    () async {
-      final storage = FakeStorageService();
-      final backend = FakeBackendManager();
-      final setup = build(storage, backend);
+  test('first launch (no engine, no choice) shows the choice — no download', () async {
+    final storage = FakeStorageService();
+    final backend = FakeBackendManager();
+    final setup = build(storage, backend);
 
-      await setup.runAutoSetup();
+    await setup.runAutoSetup();
 
-      expect(setup.currentStep, SetupStep.firstRunChoice);
-      expect(backend.downloadCalls, 0);
-      expect(backend.ensureCalls, 0);
-      expect(storage.backendSettings.backendChoiceDone, isFalse);
-    },
-  );
+    expect(setup.currentStep, SetupStep.firstRunChoice);
+    expect(backend.downloadCalls, 0);
+    expect(backend.ensureCalls, 0);
+    expect(storage.backendSettings.backendChoiceDone, isFalse);
+  });
 
-  test(
-    'choosing the managed engine starts a background fetch and dismisses',
-    () async {
-      final storage = FakeStorageService();
-      final backend = FakeBackendManager();
-      final setup = build(storage, backend);
-      await setup.runAutoSetup();
+  test('choosing the managed engine starts a background fetch and dismisses', () async {
+    final storage = FakeStorageService();
+    final backend = FakeBackendManager();
+    final setup = build(storage, backend);
+    await setup.runAutoSetup();
 
-      await setup.chooseManagedEngine();
+    await setup.chooseManagedEngine();
 
-      expect(setup.currentStep, SetupStep.complete);
-      expect(storage.backendSettings.backendChoiceDone, isTrue);
-      expect(backend.ensureCalls, 1);
-    },
-  );
+    expect(setup.currentStep, SetupStep.complete);
+    expect(storage.backendSettings.backendChoiceDone, isTrue);
+    expect(backend.ensureCalls, 1);
+  });
 
-  test(
-    'choosing an own backend never downloads and flips backendType',
-    () async {
-      final storage = FakeStorageService();
-      final backend = FakeBackendManager();
-      final setup = build(storage, backend);
-      await setup.runAutoSetup();
+  test('choosing an own backend never downloads and flips backendType', () async {
+    final storage = FakeStorageService();
+    final backend = FakeBackendManager();
+    final setup = build(storage, backend);
+    await setup.runAutoSetup();
 
-      await setup.chooseOwnBackend();
+    await setup.chooseOwnBackend();
 
-      expect(setup.currentStep, SetupStep.complete);
-      expect(storage.backendSettings.backendChoiceDone, isTrue);
-      expect(storage.backendSettings.backendType, 'openRouter');
-      expect(backend.ensureCalls, 0);
-      expect(backend.downloadCalls, 0);
-    },
-  );
+    expect(setup.currentStep, SetupStep.complete);
+    expect(storage.backendSettings.backendChoiceDone, isTrue);
+    expect(storage.backendSettings.backendType, 'openRouter');
+    expect(backend.ensureCalls, 0);
+    expect(backend.downloadCalls, 0);
+  });
 
-  test(
-    'choice made but binary missing: background re-acquire, no blocking',
-    () async {
-      final storage = FakeStorageService(choiceDone: true);
-      final backend = FakeBackendManager();
-      final setup = build(storage, backend);
+  test('choice made but binary missing: background re-acquire, no blocking', () async {
+    final storage = FakeStorageService(choiceDone: true);
+    final backend = FakeBackendManager();
+    final setup = build(storage, backend);
 
-      await setup.runAutoSetup();
+    await setup.runAutoSetup();
 
-      expect(setup.currentStep, SetupStep.complete);
-      expect(backend.ensureCalls, 1);
-      expect(backend.downloadCalls, 0); // ensure is the only acquisition path
-    },
-  );
+    expect(setup.currentStep, SetupStep.complete);
+    expect(backend.ensureCalls, 1);
+    expect(backend.downloadCalls, 0); // ensure is the only acquisition path
+  });
 
-  test(
-    'remote backend skips everything and records the implicit choice',
-    () async {
-      final storage = FakeStorageService(type: 'openRouter');
-      final backend = FakeBackendManager();
-      final setup = build(storage, backend);
+  test('remote backend skips everything and records the implicit choice', () async {
+    final storage = FakeStorageService(type: 'openRouter');
+    final backend = FakeBackendManager();
+    final setup = build(storage, backend);
 
-      await setup.runAutoSetup();
+    await setup.runAutoSetup();
 
-      expect(setup.currentStep, SetupStep.complete);
-      expect(storage.backendSettings.backendChoiceDone, isTrue);
-      expect(backend.ensureCalls, 0);
-    },
-  );
+    expect(setup.currentStep, SetupStep.complete);
+    expect(storage.backendSettings.backendChoiceDone, isTrue);
+    expect(backend.ensureCalls, 0);
+  });
 
   test('an installed engine IS the choice — no first-run ask', () async {
     final storage = FakeStorageService();

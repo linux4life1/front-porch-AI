@@ -16,26 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// TWO SILENT MALFORMED-INPUT BUGS IN THE AI CHARACTER CREATOR.
-//
-// 1. World lore was thrown away WHOLESALE on a small local context window.
-//    `_extractWorldLore` reserves 3K tokens for generation
-//    (`contextSize - 3000`); at or below 3000 that limit went negative, the
-//    `> limit` test became unconditionally true, and `clamp(0, len)` made the
-//    kept-character count 0 — so every character of the gathered lore was
-//    dropped and the model was handed the bare "[TRUNCATED…]" marker instead.
-//    2048 is not a contrived number: it was the app's OWN low-VRAM
-//    recommendation (the Auto-Configure button, since removed), applied by a
-//    button in this very wizard.
-//
-// 2. Automated mode built its description by appending fragments to the
-//    concept box unconditionally, so an empty concept box produced a
-//    description that literally opened with a stray period.
-//
-// Both proven to fail first: restoring `freeContextLimit = contextSize - 3000`
-// with no floor reds test 1, and restoring the bare
-// `enriched += '. Physical appearance: …'` reds test 2.
-
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -55,9 +35,6 @@ import 'package:front_porch_ai/ui/character_creator/creator_state_engine.dart';
 
 import '../../golden/support/creator_test_support.dart';
 
-/// Records every prompt it is asked to generate from and always answers with
-/// the same canned card. Same harness shape as `creator_modes_test.dart`'s
-/// `_ScriptedLlm` (private there, so it cannot be imported).
 class _ScriptedLlm extends LLMService {
   _ScriptedLlm(this.response);
   final String response;
@@ -76,9 +53,6 @@ class _ScriptedLlm extends LLMService {
   String get backendName => 'scripted-test';
 }
 
-/// A KoboldCpp handle that reports ready without a process, so the world-lore
-/// budget takes the LOCAL branch (`contextSize - 3000`) rather than the
-/// remote 120K one.
 class _ReadyKobold extends KoboldService {
   _ReadyKobold(super.storage);
 
@@ -87,13 +61,8 @@ class _ReadyKobold extends KoboldService {
 }
 
 class _FakeLLMProvider extends LLMProvider {
-  _FakeLLMProvider(
-    this._svc,
-    KoboldService k,
-    OpenRouterService o,
-    StorageService s,
-    BackendManager b,
-  ) : super(k, o, s, b);
+  _FakeLLMProvider(this._svc, KoboldService k, OpenRouterService o, StorageService s, BackendManager b)
+    : super(k, o, s, b);
   final LLMService _svc;
 
   @override
@@ -105,13 +74,7 @@ class _FakeLLMProvider extends LLMProvider {
 }
 
 _FakeLLMProvider _makeProvider(LLMService svc, StorageService storage) {
-  return _FakeLLMProvider(
-    svc,
-    _ReadyKobold(storage),
-    OpenRouterService(),
-    storage,
-    BackendManager(storage),
-  );
+  return _FakeLLMProvider(svc, _ReadyKobold(storage), OpenRouterService(), storage, BackendManager(storage));
 }
 
 String _cannedCardJson() => jsonEncode({
@@ -141,8 +104,6 @@ void main() {
   test('attached world lore still reaches the prompt when the local context '
       'window is at or under the 3K generation reservation', () async {
     final storage = await makeGoldenStorage();
-    // The app's own low-VRAM recommendation, applied by a button in this
-    // same wizard — the exact value that used to erase all lore.
     await storage.backendSettings.setContextSize(2048);
 
     final llm = _ScriptedLlm(_cannedCardJson());
@@ -162,18 +123,9 @@ void main() {
     state.creatorMode = CreatorMode.automated;
     state.nameController.text = 'Sable Marrow';
     state.conceptController.text = 'A tide-house cartographer.';
-    state.loreFiles = [
-      MemoryPlatformFile(
-        name: 'compact.txt',
-        bytes: Uint8List.fromList(utf8.encode(lore)),
-      ),
-    ];
+    state.loreFiles = [MemoryPlatformFile(name: 'compact.txt', bytes: Uint8List.fromList(utf8.encode(lore)))];
 
-    await state.generateFromMode(
-      llmProvider: provider,
-      storage: storage,
-      personaService: persona,
-    );
+    await state.generateFromMode(llmProvider: provider, storage: storage, personaService: persona);
 
     expect(llm.capturedPrompts, isNotEmpty);
     final basePrompt = llm.capturedPrompts.first;
@@ -191,41 +143,33 @@ void main() {
     );
   });
 
-  test(
-    'automated mode with an empty concept box builds a description that does '
-    'not open with a stray period',
-    () async {
-      final storage = await makeGoldenStorage();
-      final llm = _ScriptedLlm(_cannedCardJson());
-      final provider = _makeProvider(llm, storage);
-      addTearDown(provider.dispose);
-      final persona = await _makePersonaService();
+  test('automated mode with an empty concept box builds a description that does '
+      'not open with a stray period', () async {
+    final storage = await makeGoldenStorage();
+    final llm = _ScriptedLlm(_cannedCardJson());
+    final provider = _makeProvider(llm, storage);
+    addTearDown(provider.dispose);
+    final persona = await _makePersonaService();
 
-      final state = CreatorState();
-      addTearDown(state.dispose);
-      state.creatorMode = CreatorMode.automated;
-      state.nameController.text = 'Sable Marrow';
-      // Nothing in the wizard requires this box to be filled.
-      state.conceptController.text = '';
-      state.race = 'Elf';
-      state.bodyType = 'Athletic';
-      state.nsfwEnabled = false;
+    final state = CreatorState();
+    addTearDown(state.dispose);
+    state.creatorMode = CreatorMode.automated;
+    state.nameController.text = 'Sable Marrow';
+    state.conceptController.text = '';
+    state.race = 'Elf';
+    state.bodyType = 'Athletic';
+    state.nsfwEnabled = false;
 
-      await state.generateFromMode(
-        llmProvider: provider,
-        storage: storage,
-        personaService: persona,
-      );
+    await state.generateFromMode(llmProvider: provider, storage: storage, personaService: persona);
 
-      final card = state.generatedCard;
-      expect(card, isNotNull);
-      expect(
-        card!.description,
-        'Physical appearance: Elf race/species, Athletic build',
-        reason:
-            'the assembled fragments must stand on their own when there '
-            'is no concept in front of them',
-      );
-    },
-  );
+    final card = state.generatedCard;
+    expect(card, isNotNull);
+    expect(
+      card!.description,
+      'Physical appearance: Elf race/species, Athletic build',
+      reason:
+          'the assembled fragments must stand on their own when there '
+          'is no concept in front of them',
+    );
+  });
 }

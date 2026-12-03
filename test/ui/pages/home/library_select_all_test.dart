@@ -18,8 +18,7 @@ import 'package:front_porch_ai/database/database.dart' hide World;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/home/widgets/home_grid_toolbar.dart';
-import 'package:front_porch_ai/ui/widgets/widgets.dart'
-    show CharacterCardGrid, FolderDialogAction, SearchScope;
+import 'package:front_porch_ai/ui/widgets/widgets.dart' show CharacterCardGrid, FolderDialogAction, SearchScope;
 
 import '../../../golden/support/fakes.dart';
 
@@ -42,28 +41,15 @@ void main() {
   late AppDatabase db;
   late FolderService folders;
   final cards = [
-    for (final name in [
-      'Porch Alpha',
-      'Porch Beta',
-      'Quiet Gamma',
-      'Porch Delta',
-    ])
-      CharacterCard(
-        name: name,
-        imagePath: '/library/${name.replaceAll(' ', '_')}.png',
-      ),
+    for (final name in ['Porch Alpha', 'Porch Beta', 'Quiet Gamma', 'Porch Delta'])
+      CharacterCard(name: name, imagePath: '/library/${name.replaceAll(' ', '_')}.png'),
   ];
-  final crews = [
-    GroupChat(id: 'group_porch', name: 'Porch Crew'),
-    GroupChat(id: 'group_quiet', name: 'Quiet Crew'),
-  ];
+  final crews = [GroupChat(id: 'group_porch', name: 'Porch Crew'), GroupChat(id: 'group_quiet', name: 'Quiet Crew')];
 
   setUp(() async {
     db = AppDatabase.forTesting(sameIsolate: true);
     for (final c in cards) {
-      await db.insertCharacterReturningId(
-        CharactersCompanion(name: Value(c.name), imagePath: Value(c.imagePath)),
-      );
+      await db.insertCharacterReturningId(CharactersCompanion(name: Value(c.name), imagePath: Value(c.imagePath)));
     }
     folders = FolderService(db);
     final cedar = await folders.createFolder('Cedar');
@@ -123,8 +109,7 @@ void main() {
               onContextMenuAction: (_, _) {},
               onImport: (_) {},
               onAcceptFolderDrop: (_, _) {},
-              onFolderDialogAction:
-                  (FolderDialogAction _, {folder, parentId}) {},
+              onFolderDialogAction: (FolderDialogAction _, {folder, parentId}) {},
               onFolderTap: (_) {},
               onFolderNavigateBack: () {},
               onFolderJump: (_) {},
@@ -138,8 +123,7 @@ void main() {
               onResolveCharImage: (c) => File(c.imagePath ?? ''),
               onDeleteGroup: (_) {},
               onAfterNavigateBack: () {},
-              onSelectAll: (chars, groups) =>
-                  probe.selectAll.add((chars, groups)),
+              onSelectAll: (chars, groups) => probe.selectAll.add((chars, groups)),
               onSelectNone: () => probe.selectNone++,
             ),
           ),
@@ -152,15 +136,12 @@ void main() {
 
   Finder button(String label) => find.widgetWithText(TextButton, label);
 
-  testWidgets('Select all takes only what the search found, at this level', (
-    tester,
-  ) async {
+  testWidgets('Select all takes only what the search found, at this level', (tester) async {
     final probe = await pumpGrid(tester);
     await tester.tap(button('Select all'));
     await tester.pump();
     expect(probe.selectAll, hasLength(1));
     final (chars, groups) = probe.selectAll.single;
-    // Quiet Gamma does not match; Porch Delta is inside Cedar.
     expect(chars, {'Porch_Alpha', 'Porch_Beta'});
     expect(groups, {'group_porch'});
   });
@@ -169,16 +150,10 @@ void main() {
     final probe = await pumpGrid(tester, scope: SearchScope.allCharacters);
     await tester.tap(button('Select all'));
     await tester.pump();
-    expect(probe.selectAll.single.$1, {
-      'Porch_Alpha',
-      'Porch_Beta',
-      'Porch_Delta',
-    });
+    expect(probe.selectAll.single.$1, {'Porch_Alpha', 'Porch_Beta', 'Porch_Delta'});
   });
 
-  testWidgets('Select none is greyed out at 0 and clears otherwise', (
-    tester,
-  ) async {
+  testWidgets('Select none is greyed out at 0 and clears otherwise', (tester) async {
     await pumpGrid(tester);
     expect(tester.widget<TextButton>(button('Select none')).enabled, isFalse);
 
@@ -188,28 +163,17 @@ void main() {
     expect(probe.selectNone, 1);
   });
 
-  testWidgets('Select all is greyed out once everything shown is picked', (
-    tester,
-  ) async {
+  testWidgets('Select all is greyed out once everything shown is picked', (tester) async {
     await pumpGrid(tester, query: 'quiet', selected: {'Quiet_Gamma'});
-    // Quiet Crew is still unpicked, so there is more to take.
     expect(tester.widget<TextButton>(button('Select all')).enabled, isTrue);
 
-    await pumpGrid(
-      tester,
-      query: 'quiet',
-      selected: {'Quiet_Gamma'},
-      selectedGroups: {'group_quiet'},
-    );
+    await pumpGrid(tester, query: 'quiet', selected: {'Quiet_Gamma'}, selectedGroups: {'group_quiet'});
     expect(tester.widget<TextButton>(button('Select all')).enabled, isFalse);
   });
 
-  testWidgets('Ctrl+A on the grid selects all; in the search box it does not', (
-    tester,
-  ) async {
+  testWidgets('Ctrl+A on the grid selects all; in the search box it does not', (tester) async {
     final probe = await pumpGrid(tester);
 
-    // Typing in the search box: Ctrl+A is the text field's own select-all.
     await tester.tap(find.byType(TextField));
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -218,7 +182,6 @@ void main() {
     await tester.pump();
     expect(probe.selectAll, isEmpty);
 
-    // A click on the grid gives it the keyboard.
     await tester.tap(find.text('Porch Alpha'));
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -228,7 +191,6 @@ void main() {
     expect(probe.selectAll, hasLength(1));
     expect(probe.selectAll.single.$1, {'Porch_Alpha', 'Porch_Beta'});
 
-    // Cmd+A does the same (macOS).
     await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
@@ -266,10 +228,7 @@ void main() {
                 activeFolderId: null,
                 selectedCount: 128,
                 hiddenSelectedCount: 37,
-                selectionActions: LibrarySelectionActions(
-                  selectAll: () {},
-                  selectNone: () {},
-                ),
+                selectionActions: LibrarySelectionActions(selectAll: () {}, selectNone: () {}),
                 sortMode: 'name',
                 gridScale: 240,
                 modeToggle: const SizedBox.shrink(),
@@ -283,8 +242,7 @@ void main() {
                 onGridScaleChangeEnd: (_) {},
                 onToggleSelectMode: () {},
                 onToggleOrganizeMode: () {},
-                onFolderDialogAction:
-                    (FolderDialogAction _, {folder, parentId}) {},
+                onFolderDialogAction: (FolderDialogAction _, {folder, parentId}) {},
                 onImport: (_) {},
               ),
             ),

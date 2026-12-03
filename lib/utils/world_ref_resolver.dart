@@ -4,11 +4,6 @@
 // Pure helpers for Living Worlds Phase 0: resolve legacy name-based world
 // refs to UUIDs, and pick a free name on import collision.
 
-/// Resolve a list of stored group/chat world refs (historically names, now
-/// preferably UUIDs) against a name→id map and an id set.
-///
-/// Returns only resolvable UUIDs, preserving order and dropping duplicates.
-/// Unresolvable entries are listed in [unresolved] when provided.
 List<String> resolveWorldRefsToIds({
   required List<String> refs,
   required Map<String, String> nameToId,
@@ -35,7 +30,6 @@ List<String> resolveWorldRefsToIds({
   return out;
 }
 
-/// Pick "Name", "Name (2)", "Name (3)", … until [isTaken] is false.
 String uniqueWorldName(String desired, bool Function(String name) isTaken) {
   final base = desired.trim().isEmpty ? 'Imported World' : desired.trim();
   if (!isTaken(base)) return base;

@@ -19,11 +19,7 @@ void main() {
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () {
-              showVariantPickerDialog(
-                context,
-                title: 'Select variant',
-                variants: variants,
-              );
+              showVariantPickerDialog(context, title: 'Select variant', variants: variants);
             },
             child: const Text('Open'),
           ),
@@ -50,11 +46,7 @@ void main() {
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () {
-              showVariantPickerDialog(
-                context,
-                title: 'Select greet',
-                variants: variants,
-              );
+              showVariantPickerDialog(context, title: 'Select greet', variants: variants);
             },
             child: const Text('Open'),
           ),

@@ -48,12 +48,10 @@ void main() {
     final e = createTestEvaluator(
       sim: sim,
       activeCharFn: () => CharacterCard(name: 'Pie Baker'),
-      impactCallFn: (r, {onChunk, userCritique, previousDeltas}) async =>
-          _answer,
+      impactCallFn: (r, {onChunk, userCritique, previousDeltas}) async => _answer,
     );
     await e.evaluateAndApply('they share a slice of pie');
-    final fun =
-        sim.computeNeedsDeltasWithReasons(_pre)['fun'] as Map<String, dynamic>;
+    final fun = sim.computeNeedsDeltasWithReasons(_pre)['fun'] as Map<String, dynamic>;
     expect(fun['delta'], 6);
     expect(fun['reason'], _expected);
   });
@@ -62,17 +60,11 @@ void main() {
     final sim = _sim();
     final e = createTestEvaluator(
       sim: sim,
-      impactCallFn: (r, {onChunk, userCritique, previousDeltas}) async =>
-          _answer,
+      impactCallFn: (r, {onChunk, userCritique, previousDeltas}) async => _answer,
     );
-    final ok = await e.reprocessWithUserCritique(
-      'they share a slice of pie',
-      {},
-      'fun should go up',
-    );
+    final ok = await e.reprocessWithUserCritique('they share a slice of pie', {}, 'fun should go up');
     expect(ok, isTrue);
-    final fun =
-        sim.computeNeedsDeltasWithReasons(_pre)['fun'] as Map<String, dynamic>;
+    final fun = sim.computeNeedsDeltasWithReasons(_pre)['fun'] as Map<String, dynamic>;
     expect(fun['reason'], _expected);
   });
 }

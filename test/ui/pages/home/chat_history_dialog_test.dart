@@ -11,11 +11,7 @@ import 'package:front_porch_ai/ui/pages/home/dialogs/chat_history_dialog.dart';
 
 Widget _app(Widget child) => MaterialApp(home: child);
 
-Map<String, dynamic> _session({
-  required String id,
-  required String preview,
-  DateTime? date,
-}) => {
+Map<String, dynamic> _session({required String id, required String preview, DateTime? date}) => {
   'id': id,
   'preview': preview,
   'date': date ?? DateTime(2026, 8, 21, 14, 5),

@@ -25,8 +25,7 @@ import 'package:front_porch_ai/services/group_turn_manager.dart';
 
 CharacterCard _card(String name) => CharacterCard(name: name);
 
-GroupChat _group({TurnOrder order = TurnOrder.roundRobin}) =>
-    GroupChat(id: 'g1', name: 'Test Group', turnOrder: order);
+GroupChat _group({TurnOrder order = TurnOrder.roundRobin}) => GroupChat(id: 'g1', name: 'Test Group', turnOrder: order);
 
 void main() {
   group('per-turn realism speaker resolution', () {
@@ -37,29 +36,28 @@ void main() {
       final mgr = GroupTurnManager()..enterGroup(_group(), members);
       final speaking = mgr.pickNextSpeaker(); // Alice speaks; pointer advances
       expect(speaking.name, 'Alice');
-      expect(mgr.nextSpeaker?.name, 'Bob',
-          reason: 'nextSpeaker is the upcoming speaker — using it as "current" '
-              'mis-keyed realism to the next member');
+      expect(
+        mgr.nextSpeaker?.name,
+        'Bob',
+        reason:
+            'nextSpeaker is the upcoming speaker — using it as "current" '
+            'mis-keyed realism to the next member',
+      );
     });
 
     test('ROOT CAUSE (random): nextSpeaker is null, so the old resolver fell '
         'back to the first/primary member', () {
-      final mgr = GroupTurnManager()
-        ..enterGroup(_group(order: TurnOrder.random), members);
+      final mgr = GroupTurnManager()..enterGroup(_group(order: TurnOrder.random), members);
       expect(mgr.nextSpeaker, isNull);
     });
   });
 
-  // A Chance Time spin in random turn order has to name who reacts before the
-  // turn picks. It makes the next random pick ahead; that pick is not forced,
-  // so an Away member coming back still takes the turn.
   group('a random pick made ahead', () {
     final members = [_card('Alice'), _card('Bob'), _card('Cara')];
 
     test('names the next speaker without forcing them, and the next random '
         'pick takes it', () {
-      final mgr = GroupTurnManager()
-        ..enterGroup(_group(order: TurnOrder.random), members);
+      final mgr = GroupTurnManager()..enterGroup(_group(order: TurnOrder.random), members);
       mgr.previewRandomSpeaker();
       final named = mgr.nextSpeaker;
       expect(named, isNotNull);
@@ -72,8 +70,7 @@ void main() {
     });
 
     test('a hand-picked speaker still wins, and round robin ignores it', () {
-      final mgr = GroupTurnManager()
-        ..enterGroup(_group(order: TurnOrder.random), members);
+      final mgr = GroupTurnManager()..enterGroup(_group(order: TurnOrder.random), members);
       mgr.previewSpeaker(members[2]);
       mgr.setNextSpeaker(members[1]);
       expect(mgr.pickNextSpeaker().name, 'Bob');
@@ -86,8 +83,7 @@ void main() {
     });
 
     test('a turn that wrote no reply puts the held pick back', () {
-      final mgr = GroupTurnManager()
-        ..enterGroup(_group(order: TurnOrder.random), members);
+      final mgr = GroupTurnManager()..enterGroup(_group(order: TurnOrder.random), members);
       mgr.previewSpeaker(members[1]);
       final before = mgr.rotation;
       expect(mgr.pickNextSpeaker().name, 'Bob');
@@ -96,8 +92,7 @@ void main() {
     });
 
     test('a reset drops the held pick', () {
-      final mgr = GroupTurnManager()
-        ..enterGroup(_group(order: TurnOrder.random), members);
+      final mgr = GroupTurnManager()..enterGroup(_group(order: TurnOrder.random), members);
       mgr.previewSpeaker(members[1]);
       mgr.resetTurnState();
       expect(mgr.nextSpeaker, isNull);

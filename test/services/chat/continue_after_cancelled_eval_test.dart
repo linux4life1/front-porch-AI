@@ -24,7 +24,6 @@ class _CancellingLlm extends RecordingLlm {
   Stream<String> generateStream(GenerationParams params) async* {
     if (cancelAtEmotion && params.prompt.contains('emotion_intensity')) {
       cancelAtEmotion = false;
-      // The other judges of the batch land first, as a user's late tap.
       await Future<void>.delayed(const Duration(milliseconds: 20));
       await cancel?.call();
       return;
@@ -49,12 +48,8 @@ void main() {
   });
   tearDown(() => h.dispose());
 
-  Map<String, dynamic> metaOf(int i) =>
-      Map<String, dynamic>.from(h.chat.messages[i].activeMetadata ?? {});
+  Map<String, dynamic> metaOf(int i) => Map<String, dynamic>.from(h.chat.messages[i].activeMetadata ?? {});
 
-  /// Continue on the tip, then: no key the accepted bubble lacked, and every
-  /// accepted key as it was. needs_deltas is Continue's own score of the new
-  /// text, so it may move.
   Future<void> continueKeeps(Map<String, dynamic> accepted) async {
     final tip = h.chat.messages.length - 1;
     await h.chat.continueGeneration();

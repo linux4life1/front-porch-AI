@@ -57,37 +57,26 @@ void main() {
     return (storage, chat);
   }
 
-  testWidgets(
-    'Porch Life Passage of Time is the live clock switch; standalone is gone',
-    (tester) async {
-      final (storage, _) = await pumpTab(tester);
+  testWidgets('Porch Life Passage of Time is the live clock switch; standalone is gone', (tester) async {
+    final (storage, _) = await pumpTab(tester);
 
-      expect(storage.realismSettings.passageOfTimeDefault, isTrue);
-      expect(
-        storage.realismSettings.standaloneClockEnabled,
-        isFalse,
-        reason: 'leftover pref stays off and is no longer a gate',
-      );
+    expect(storage.realismSettings.passageOfTimeDefault, isTrue);
+    expect(
+      storage.realismSettings.standaloneClockEnabled,
+      isFalse,
+      reason: 'leftover pref stays off and is no longer a gate',
+    );
 
-      final scrollable = find.byType(Scrollable).first;
-      final timeRow = find.text('Passage of Time');
-      await tester.scrollUntilVisible(timeRow, 300, scrollable: scrollable);
-      expect(timeRow, findsOneWidget);
-      expect(
-        find.textContaining('every open chat'),
-        findsWidgets,
-        reason: 'Porch Life is the only live clock switch',
-      );
-      expect(
-        find.textContaining('Automatic Passage of Time'),
-        findsNothing,
-        reason: 'chat settings must not offer a second clock switch',
-      );
-      expect(
-        find.text(kRetiredSubLabel),
-        findsNothing,
-        reason: 'the standalone sub-switch is collapsed',
-      );
-    },
-  );
+    final scrollable = find.byType(Scrollable).first;
+    final timeRow = find.text('Passage of Time');
+    await tester.scrollUntilVisible(timeRow, 300, scrollable: scrollable);
+    expect(timeRow, findsOneWidget);
+    expect(find.textContaining('every open chat'), findsWidgets, reason: 'Porch Life is the only live clock switch');
+    expect(
+      find.textContaining('Automatic Passage of Time'),
+      findsNothing,
+      reason: 'chat settings must not offer a second clock switch',
+    );
+    expect(find.text(kRetiredSubLabel), findsNothing, reason: 'the standalone sub-switch is collapsed');
+  });
 }

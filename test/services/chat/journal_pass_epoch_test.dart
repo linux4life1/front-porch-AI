@@ -30,20 +30,11 @@ void main() {
   });
   tearDown(() async => db.close());
 
-  final mara = CharacterCard(
-    name: 'Mara',
-    description: 'd',
-    personality: 'p',
-    scenario: 's',
-  );
+  final mara = CharacterCard(name: 'Mara', description: 'd', personality: 'p', scenario: 's');
 
   JournalMaintenance journal({
     required int Function() getPassEpoch,
-    required Future<LlmToolResponse?> Function(
-      String,
-      List<Map<String, dynamic>>,
-    )
-    fireToolEval,
+    required Future<LlmToolResponse?> Function(String, List<Map<String, dynamic>>) fireToolEval,
     required List<String> xmlPrompts,
   }) {
     var running = false;
@@ -102,12 +93,7 @@ void main() {
       },
     );
     await m.runMaintenancePass();
-    expect(
-      xmlPrompts,
-      isEmpty,
-      reason:
-          'regen tore the tools call down; XML must not apply the rejected window',
-    );
+    expect(xmlPrompts, isEmpty, reason: 'regen tore the tools call down; XML must not apply the rejected window');
     expect(await store.cardsFor('s1', 'mara'), isEmpty);
   });
 }

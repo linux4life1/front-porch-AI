@@ -24,9 +24,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 import 'studio_slider_card.dart';
 
-/// Slider setting widget extracted from settings_page (Stage 5).
-/// Pure lift of _buildSlider with AppColors exclusive; delegates to
-/// [StudioSliderCard] when studio track/card styling is requested.
 class SliderSetting extends StatelessWidget {
   const SliderSetting({
     super.key,
@@ -58,8 +55,6 @@ class SliderSetting extends StatelessWidget {
   final bool isInteger;
   final int decimalPlaces;
 
-  /// Where a ↺ beside the value goes back to; shown only when the value
-  /// differs from it.
   final ResetTarget? reset;
 
   final double? defaultVal;
@@ -67,15 +62,12 @@ class SliderSetting extends StatelessWidget {
   final double? dangerMax;
   final bool studioStyle;
 
-  String _format(double v) =>
-      isInteger ? v.toInt().toString() : v.toStringAsFixed(decimalPlaces);
+  String _format(double v) => isInteger ? v.toInt().toString() : v.toStringAsFixed(decimalPlaces);
 
   Widget? _resetButton() {
     final target = reset;
     if (target == null) return null;
-    final differs = isInteger
-        ? value.round() != target.value.round()
-        : (value - target.value).abs() > 1e-6;
+    final differs = isInteger ? value.round() != target.value.round() : (value - target.value).abs() > 1e-6;
     if (!differs) return null;
     return ValueResetButton(
       tooltip: 'Reset to ${_format(target.value)}, ${target.source}',
@@ -85,10 +77,7 @@ class SliderSetting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (studioStyle ||
-        defaultVal != null ||
-        dangerMin != null ||
-        dangerMax != null) {
+    if (studioStyle || defaultVal != null || dangerMin != null || dangerMax != null) {
       return SliderWithInput(
         label: label,
         value: value,
@@ -129,34 +118,18 @@ class SliderSetting extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: TextStyle(
-                    color: AppColors.textSecondary(
-                      context,
-                    ).withValues(alpha: 0.7),
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.textSecondary(context).withValues(alpha: 0.7), fontSize: 13),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 _format(value),
-                style: TextStyle(
-                  color: AppColors.textSecondary(
-                    context,
-                  ).withValues(alpha: 0.5),
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.textSecondary(context).withValues(alpha: 0.5), fontSize: 12),
               ),
               ?resetButton,
             ],
           ),
-          Slider(
-            value: value,
-            min: min,
-            max: max,
-            divisions: divisions,
-            onChanged: onChanged,
-          ),
+          Slider(value: value, min: min, max: max, divisions: divisions, onChanged: onChanged),
         ],
       );
     }

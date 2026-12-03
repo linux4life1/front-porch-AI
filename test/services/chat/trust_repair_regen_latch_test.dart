@@ -23,13 +23,14 @@ import 'relationship_service_test.dart' show createTestRelationship;
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_trust_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_trust_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -41,20 +42,13 @@ void main() {
     svc.applyTrustDelta(-25);
     expect(svc.pendingTrustRepair, isTrue);
     final trust = svc.trustLevel;
-    final snap = <String, dynamic>{
-      'pendingTrustRepair': true,
-      'trustLevel': trust,
-    };
+    final snap = <String, dynamic>{'pendingTrustRepair': true, 'trustLevel': trust};
 
     svc.consumePendingTrustRepair();
     expect(svc.pendingTrustRepair, isFalse);
 
     svc.restoreFromMessageState(snap);
-    expect(
-      svc.pendingTrustRepair,
-      isTrue,
-      reason: 'regen of the repair turn must re-arm from the drop snapshot',
-    );
+    expect(svc.pendingTrustRepair, isTrue, reason: 'regen of the repair turn must re-arm from the drop snapshot');
     expect(svc.trustLevel, trust);
   });
 
@@ -63,11 +57,7 @@ void main() {
     svc.applyTrustDelta(-25);
     expect(svc.pendingTrustRepair, isTrue);
     svc.restoreFromMessageState({'trustLevel': svc.trustLevel});
-    expect(
-      svc.pendingTrustRepair,
-      isTrue,
-      reason: 'old messages without the key must not wipe a live latch',
-    );
+    expect(svc.pendingTrustRepair, isTrue, reason: 'old messages without the key must not wipe a live latch');
   });
 
   test('false on the snapshot clears a consumed-then-rewound latch', () {
@@ -78,26 +68,16 @@ void main() {
   });
 
   test('live capture stamps pendingTrustRepair onto realism_state', () async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true});
     final db = AppDatabase.forTesting();
     final storage = StorageService();
     final personas = UserPersonaService(db);
-    final chat = ChatService(
-      KoboldService(storage),
-      personas,
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    final chat = ChatService(KoboldService(storage), personas, storage, WorldRepository(storage, db))..setDatabase(db);
     addTearDown(() => disposeChatThenCloseDb(chat, db));
     await storage.initialized;
     await chat.startFreshChatWith(
-      character: CharacterCard(
-        name: 'Misty',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
-      )..dbId = 'char-trust-latch',
+      character: CharacterCard(name: 'Misty', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true))
+        ..dbId = 'char-trust-latch',
       personaId: personas.persona.id,
     );
 
@@ -106,22 +86,15 @@ void main() {
     expect(
       captured['pendingTrustRepair'],
       isTrue,
-      reason:
-          'the drop turn\'s snapshot is what regen of the next reply rewinds to',
+      reason: 'the drop turn\'s snapshot is what regen of the next reply rewinds to',
     );
     expect(kFpchatRealismStateCoreKeys.contains('pendingTrustRepair'), isTrue);
   });
 
   test('1:1 regen and the group dance share pre-gen judge dispatch', () {
-    final dance = File(
-      'lib/services/chat/realism_dance.dart',
-    ).readAsStringSync();
-    final regen = File(
-      'lib/services/chat/doors/turn/regen_replay.dart',
-    ).readAsStringSync();
-    final evals = File(
-      'lib/services/chat/realism_judges.dart',
-    ).readAsStringSync();
+    final dance = File('lib/services/chat/realism_dance.dart').readAsStringSync();
+    final regen = File('lib/services/chat/doors/turn/regen_replay.dart').readAsStringSync();
+    final evals = File('lib/services/chat/realism_judges.dart').readAsStringSync();
     expect(
       evals.contains('Future<void> runPreGenJudges('),
       isTrue,
@@ -129,10 +102,6 @@ void main() {
     );
     expect(dance.contains('.runPreGenJudges('), isTrue);
     expect(regen.contains('_realismJudges.runPreGenJudges('), isTrue);
-    expect(
-      evals.contains('pendingTrustRepair'),
-      isTrue,
-      reason: 'the helper must still consult the latch',
-    );
+    expect(evals.contains('pendingTrustRepair'), isTrue, reason: 'the helper must still consult the latch');
   });
 }

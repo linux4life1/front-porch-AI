@@ -29,8 +29,7 @@ void main() {
       expect(
         recapIsRedundant(dropped: 0, basePosition: 976),
         isFalse,
-        reason:
-            'THE BUG: droppedCount 0 on a tail-open is not "the whole chat"',
+        reason: 'THE BUG: droppedCount 0 on a tail-open is not "the whole chat"',
       );
     });
   });

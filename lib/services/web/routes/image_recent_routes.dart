@@ -7,9 +7,6 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/facades.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Image Studio's Recent shelf for the phone: list it, star, delete, clear
-/// and set how many it keeps. The pictures themselves are served by
-/// `GET /api/image/saved/<name>`.
 class ImageRecentRoutes {
   ImageRecentRoutes(Router router, {required this.image}) {
     router.get('/api/image/recent', _list);
@@ -21,8 +18,7 @@ class ImageRecentRoutes {
 
   final ImageFacade image;
 
-  Future<shelf.Response> _list(shelf.Request request) async =>
-      JsonResponse.ok(await image.recent.view());
+  Future<shelf.Response> _list(shelf.Request request) async => JsonResponse.ok(await image.recent.view());
 
   Future<shelf.Response> _keep(shelf.Request request) async {
     final body = await _json(request);

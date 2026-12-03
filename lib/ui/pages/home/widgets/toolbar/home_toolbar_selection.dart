@@ -21,10 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/pages/home/widgets/toolbar/library_selection_actions.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The header while picking cards: close, "N selected" (with a smaller
-/// "(M hidden)" when a search or folder change hides some picks), then
-/// Select all and Select none when [actions] is given. A list so the caller
-/// spreads it into its row (the count is [Flexible]).
 List<Widget> homeToolbarSelectionChildren(
   BuildContext context, {
   required int selectedCount,
@@ -52,17 +48,13 @@ List<Widget> homeToolbarSelectionChildren(
           text: '$selectedCount selected',
           style: theme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
-            color: isOrganizing
-                ? AppColors.porchHoneyOf(context)
-                : AppColors.porchTerracottaOf(context),
+            color: isOrganizing ? AppColors.porchHoneyOf(context) : AppColors.porchTerracottaOf(context),
           ),
           children: [
             if (hiddenSelectedCount > 0)
               TextSpan(
                 text: ' ($hiddenSelectedCount hidden)',
-                style: theme.titleSmall?.copyWith(
-                  color: AppColors.textSecondary(context),
-                ),
+                style: theme.titleSmall?.copyWith(color: AppColors.textSecondary(context)),
               ),
           ],
         ),
@@ -72,16 +64,8 @@ List<Widget> homeToolbarSelectionChildren(
     ),
     if (actions != null) ...[
       const SizedBox(width: 12),
-      TextButton(
-        onPressed: actions.selectAll,
-        style: accent,
-        child: const Text('Select all'),
-      ),
-      TextButton(
-        onPressed: actions.selectNone,
-        style: accent,
-        child: const Text('Select none'),
-      ),
+      TextButton(onPressed: actions.selectAll, style: accent, child: const Text('Select all')),
+      TextButton(onPressed: actions.selectNone, style: accent, child: const Text('Select none')),
     ],
   ];
 }

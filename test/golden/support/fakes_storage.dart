@@ -16,17 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Fake StorageService for widget-golden tests.
-//
-// Implements only the getters that widget build trees actually read at build
-// time (not those accessed only in event handlers). Everything else delegates
-// to noSuchMethod so the fake stays small and future getters don't break here
-// silently — instead they'll surface as NoSuchMethodError and remind the
-// author to add them here.
-//
-// Callers read the *Settings objects (storage.uiSettings.textScale, etc.).
-// Defaults below match the old flat-shim fake so goldens stay put.
-
 import 'dart:async';
 import 'dart:io';
 
@@ -35,8 +24,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/storage/storage.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// Minimal [StorageService] double. Implements paths plus every *Settings
-/// object widgets now read. All other members fall through to [noSuchMethod].
 class FakeStorageService extends ChangeNotifier implements StorageService {
   FakeStorageService() {
     for (final s in [
@@ -56,7 +43,6 @@ class FakeStorageService extends ChangeNotifier implements StorageService {
     ]) {
       s.initializeBase(null, notifyListeners);
     }
-    // Values the old flat fake returned that differ from Settings defaults.
     unawaited(_backendSettings.setBackendType('openRouter'));
     unawaited(_backendSettings.setRemoteApiUrl(''));
     unawaited(_backendSettings.setContextSize(8192));
@@ -79,17 +65,14 @@ class FakeStorageService extends ChangeNotifier implements StorageService {
     unawaited(_realismSettings.setAdultThemesEnabled(true));
   }
 
-  // Paths / directories
   @override
   String? get rootPath => null;
   @override
   Directory get chatsDir => Directory.systemTemp;
   @override
-  Directory get toolsDir =>
-      Directory('${Directory.systemTemp.path}/fpai_fake_tools');
+  Directory get toolsDir => Directory('${Directory.systemTemp.path}/fpai_fake_tools');
   @override
-  Directory get skillsDir =>
-      Directory('${Directory.systemTemp.path}/fpai_fake_skills');
+  Directory get skillsDir => Directory('${Directory.systemTemp.path}/fpai_fake_skills');
   @override
   Directory get binDir => Directory.systemTemp;
   @override

@@ -32,11 +32,7 @@ void main() {
     }
     final list = await store.listProjects();
     expect(list, hasLength(3));
-    expect(list.map((p) => p.folderName).toList(), [
-      'folder3',
-      'folder2',
-      'folder1',
-    ]);
+    expect(list.map((p) => p.folderName).toList(), ['folder3', 'folder2', 'folder1']);
     expect(list.first.title, 'work in folder3');
   });
 
@@ -58,9 +54,7 @@ void main() {
         title: 'work in B',
       ),
     );
-    final aFile = File(
-      p.join(dir.path, 'sessions', '${waifuSessionSlug(a)}.json'),
-    );
+    final aFile = File(p.join(dir.path, 'sessions', '${waifuSessionSlug(a)}.json'));
     if (await aFile.exists()) await aFile.delete();
     final loaded = await store.loadSession(a);
     expect(loaded?.folderRoot, isNot(b));
@@ -115,16 +109,11 @@ void main() {
     test('a damaged session file is reported, not treated as empty', () async {
       final store = WaifuStore(p.join(root.path, 'waifu'));
       final toy = folder('toy');
-      await Directory(
-        p.join(store.directory, 'sessions'),
-      ).create(recursive: true);
+      await Directory(p.join(store.directory, 'sessions')).create(recursive: true);
       await File(
         p.join(store.directory, 'sessions', '${waifuSessionSlug(toy)}.json'),
       ).writeAsString('{"folderRoot": "$toy", "transcript": [');
-      await expectLater(
-        store.loadSession(toy),
-        throwsA(isA<WaifuSessionUnreadable>()),
-      );
+      await expectLater(store.loadSession(toy), throwsA(isA<WaifuSessionUnreadable>()));
       expect(await store.loadSession(folder('other')), isNull);
     });
 
@@ -157,12 +146,8 @@ void main() {
           ),
       ]);
       final projects = await WaifuStore(dir).listProjects();
-      expect(projects.map((x) => x.folderName).toSet(), {
-        for (var i = 0; i < 12; i++) 'p$i',
-      });
-      final leftovers = Directory(
-        dir,
-      ).listSync(recursive: true).where((e) => e.path.endsWith('.tmp'));
+      expect(projects.map((x) => x.folderName).toSet(), {for (var i = 0; i < 12; i++) 'p$i'});
+      final leftovers = Directory(dir).listSync(recursive: true).where((e) => e.path.endsWith('.tmp'));
       expect(leftovers, isEmpty);
     });
   });

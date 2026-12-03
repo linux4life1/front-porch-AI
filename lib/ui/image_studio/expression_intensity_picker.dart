@@ -24,17 +24,13 @@ class ExpressionIntensityPicker extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Expression intensity',
-          style: TextStyle(color: AppColors.textPrimary(context)),
-        ),
+        Text('Expression intensity', style: TextStyle(color: AppColors.textPrimary(context))),
         DropdownButton<String>(
           value: followsPack && onFollowPack != null ? 'pack' : value.name,
           isExpanded: true,
           style: TextStyle(color: AppColors.textPrimary(context)),
           items: [
-            if (onFollowPack != null)
-              const DropdownMenuItem(value: 'pack', child: Text('Follow pack')),
+            if (onFollowPack != null) const DropdownMenuItem(value: 'pack', child: Text('Follow pack')),
             for (final level in ExpressionIntensity.values)
               DropdownMenuItem(value: level.name, child: Text(level.label)),
           ],

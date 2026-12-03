@@ -22,10 +22,8 @@ import 'package:front_porch_ai/services/web/facade/image_facade.dart';
 import 'package:front_porch_ai/services/web/routes/backend_routes.dart';
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
-/// The web password the harness's account was set up with.
 const String kDeskPassword = 'password123';
 
-/// The node classes the bundled graphs use.
 const List<String> kDeskComfyClasses = [
   'KSampler',
   'VAEDecode',
@@ -39,12 +37,8 @@ const List<String> kDeskComfyClasses = [
   'VAEEncode',
 ];
 
-/// A small real picture, what a finished job's `/view` serves.
 final List<int> kDeskPicture = img.encodePng(img.Image(width: 4, height: 4));
 
-/// A real loopback ComfyUI. It lists these model files and every node class
-/// in [kDeskComfyClasses], answers an upload with [stored], and keeps the
-/// graph a generate posts to `/prompt` (then fails it, so nothing waits).
 class DeskComfy {
   DeskComfy._(this.server);
 
@@ -53,19 +47,14 @@ class DeskComfy {
   final List<int> uploaded = [];
   Map<String, dynamic>? posted;
 
-  /// Every graph posted to `/prompt`, in order (only when it takes jobs).
   final List<Map<String, dynamic>> postedAll = [];
 
-  /// The stops asked of it: `queue <body>` and `interrupt <body>`.
   final List<String> stops = [];
 
-  /// Every path asked of it, with its query, in order.
   final List<String> requests = [];
 
   static const String stored = 'stored_by_comfy_7.png';
 
-  /// [saved] are the workflows in its Desktop `workflows` folder, by file
-  /// name (`my_flow.json`) with the JSON text of each.
   static Future<DeskComfy> start({
     List<String> unet = const [],
     List<String> clip = const [],
@@ -74,11 +63,8 @@ class DeskComfy {
     List<String> loras = const [],
     Map<String, String> saved = const {},
 
-    /// It takes jobs: each posted graph finishes at once with a picture.
     bool finish = false,
 
-    /// It takes jobs and never finishes them; its queue lists them as
-    /// running until they are stopped.
     bool hang = false,
   }) async {
     Map<String, dynamic> loader(String input, List<String> files) => {
@@ -97,21 +83,15 @@ class DeskComfy {
       'LoraLoader': loader('lora_name', loras),
     };
     HttpOverrides.global = null;
-    final comfy = DeskComfy._(
-      await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
-    );
+    final comfy = DeskComfy._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
     comfy.server.listen((request) async {
       final path = Uri.decodeComponent(request.uri.path);
-      comfy.requests.add(
-        request.uri.hasQuery ? '$path?${request.uri.query}' : path,
-      );
+      comfy.requests.add(request.uri.hasQuery ? '$path?${request.uri.query}' : path);
       request.response.headers.contentType = ContentType.json;
       if (path == '/object_info') {
         request.response.write(jsonEncode(info));
       } else if (request.method == 'GET' && path == '/userdata') {
-        request.response.write(
-          jsonEncode([for (final name in saved.keys) 'workflows/$name']),
-        );
+        request.response.write(jsonEncode([for (final name in saved.keys) 'workflows/$name']));
       } else if (request.method == 'GET' &&
           path.startsWith('/userdata/workflows/') &&
           saved.containsKey(path.split('/').last)) {
@@ -128,9 +108,7 @@ class DeskComfy {
         comfy.posted = graph;
         if (finish || hang) {
           comfy.postedAll.add(graph);
-          request.response.write(
-            jsonEncode({'prompt_id': 'job${comfy.postedAll.length}'}),
-          );
+          request.response.write(jsonEncode({'prompt_id': 'job${comfy.postedAll.length}'}));
         } else {
           request.response.statusCode = HttpStatus.internalServerError;
           request.response.write('stop');
@@ -159,16 +137,13 @@ class DeskComfy {
           jsonEncode({
             'queue_running': [
               if (hang && comfy.stops.isEmpty)
-                for (var i = 1; i <= comfy.postedAll.length; i++)
-                  [0, 'job$i', <String, dynamic>{}],
+                for (var i = 1; i <= comfy.postedAll.length; i++) [0, 'job$i', <String, dynamic>{}],
             ],
             'queue_pending': <dynamic>[],
           }),
         );
       } else if (path == '/queue' || path == '/interrupt') {
-        comfy.stops.add(
-          '${path.substring(1)} ${await utf8.decodeStream(request)}',
-        );
+        comfy.stops.add('${path.substring(1)} ${await utf8.decodeStream(request)}');
         request.response.write('{}');
       } else {
         await request.drain<void>();
@@ -183,8 +158,6 @@ class DeskComfy {
   String get url => 'http://127.0.0.1:${server.port}';
 }
 
-/// The phone routes over sandboxed storage and a real account, called the
-/// way the web app calls them.
 class DeskHarness {
   DeskHarness._();
 
@@ -195,28 +168,18 @@ class DeskHarness {
   late final ImageGenService image;
   late final ImageFacade facade;
 
-  /// The character library, when booted with `withCharacters`.
   CharacterRepository? characters;
 
-  /// With [realPrefs] the settings are kept in (mock) shared preferences, as
-  /// in the app, for what is stored there and not in the sandbox.
-  static Future<DeskHarness> boot({
-    DeskComfy? comfy,
-    bool realPrefs = false,
-    bool withCharacters = false,
-  }) async {
+  static Future<DeskHarness> boot({DeskComfy? comfy, bool realPrefs = false, bool withCharacters = false}) async {
     final h = DeskHarness._();
     final dir = Directory.systemTemp.createTempSync('image-desk');
     addTearDown(() => dir.deleteSync(recursive: true));
     if (realPrefs) {
       SharedPreferences.setMockInitialValues({});
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            const MethodChannel('plugins.flutter.io/path_provider'),
-            (call) async => call.method == 'getApplicationDocumentsDirectory'
-                ? dir.path
-                : null,
-          );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+      );
       h.storage = StorageService();
       await h.storage.initialized;
     } else {
@@ -225,14 +188,7 @@ class DeskHarness {
     h.db = AppDatabase.forTesting();
     addTearDown(h.db.close);
     h.auth = AuthService(h.db);
-    expect(
-      await h.auth.setupAccount(
-        'admin',
-        kDeskPassword,
-        isDirectLoopbackClient: true,
-      ),
-      SetupStatus.success,
-    );
+    expect(await h.auth.setupAccount('admin', kDeskPassword, isDirectLoopbackClient: true), SetupStatus.success);
     if (comfy != null) {
       await h.settings.setImageGenBackend('comfyui');
       await h.settings.setComfyUiUrl(comfy.url);
@@ -251,11 +207,8 @@ class DeskHarness {
 
   ImageGenSettings get settings => storage.imageGenSettings;
 
-  /// A character in the library; with [portrait] it has a base avatar picture.
   Future<String> addCharacter(String name, {List<int>? portrait}) async {
-    final id = await db.insertCharacterReturningId(
-      CharactersCompanion(name: Value(name)),
-    );
+    final id = await db.insertCharacterReturningId(CharactersCompanion(name: Value(name)));
     await characters!.loadCharacters();
     if (portrait != null) {
       await characters!.addAvatar(id, name, Uint8List.fromList(portrait), null);
@@ -263,21 +216,13 @@ class DeskHarness {
     return id;
   }
 
-  Map<String, String> choices({bool edit = false}) => edit
-      ? storage.imageGenSettings.comfyEditModelChoices
-      : storage.imageGenSettings.comfyCreateModelChoices;
+  Map<String, String> choices({bool edit = false}) =>
+      edit ? storage.imageGenSettings.comfyEditModelChoices : storage.imageGenSettings.comfyCreateModelChoices;
 
-  /// The raw answer to a request, for what is not JSON.
-  Future<shelf.Response> callRaw(String method, String path) => Future.sync(
-    () =>
-        router.call(shelf.Request(method, Uri.parse('http://localhost$path'))),
-  );
+  Future<shelf.Response> callRaw(String method, String path) =>
+      Future.sync(() => router.call(shelf.Request(method, Uri.parse('http://localhost$path'))));
 
-  Future<(int, Map<String, dynamic>)> call(
-    String method,
-    String path, [
-    Map<String, dynamic>? body,
-  ]) async {
+  Future<(int, Map<String, dynamic>)> call(String method, String path, [Map<String, dynamic>? body]) async {
     final res = await router.call(
       shelf.Request(
         method,
@@ -287,11 +232,6 @@ class DeskHarness {
       ),
     );
     final text = await res.readAsString();
-    return (
-      res.statusCode,
-      text.isEmpty
-          ? <String, dynamic>{}
-          : jsonDecode(text) as Map<String, dynamic>,
-    );
+    return (res.statusCode, text.isEmpty ? <String, dynamic>{} : jsonDecode(text) as Map<String, dynamic>);
   }
 }

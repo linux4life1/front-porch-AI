@@ -8,7 +8,6 @@ import 'package:front_porch_ai/services/backporch/stoop_card_completeness.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Shows required/optional field presence for a card about to be shared.
 class StoopCompletenessPanel extends StatelessWidget {
   final StoopCompleteness completeness;
 
@@ -20,13 +19,9 @@ class StoopCompletenessPanel extends StatelessWidget {
     final border = hot
         ? AppColors.stoopEmber.withValues(alpha: 0.55)
         : AccentColors.mintOf(context).withValues(alpha: 0.4);
-    final bg = hot
-        ? AppColors.stoopEmber.withValues(alpha: 0.1)
-        : AccentColors.mintOf(context).withValues(alpha: 0.08);
+    final bg = hot ? AppColors.stoopEmber.withValues(alpha: 0.1) : AccentColors.mintOf(context).withValues(alpha: 0.08);
     final accent = hot ? AppColors.stoopEmber : AccentColors.mintOf(context);
 
-    // Flutter forbids borderRadius with non-uniform BorderSide colors — use a
-    // full uniform outline + a solid left accent strip instead.
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: DecoratedBox(
@@ -46,14 +41,8 @@ class StoopCompletenessPanel extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        hot
-                            ? 'Incomplete card — can’t submit yet'
-                            : 'Looks complete',
-                        style: TextStyle(
-                          color: stoopCream(context),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
+                        hot ? 'Incomplete card — can’t submit yet' : 'Looks complete',
+                        style: TextStyle(color: stoopCream(context), fontWeight: FontWeight.w700, fontSize: 14),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -64,11 +53,7 @@ class StoopCompletenessPanel extends StatelessWidget {
                                   'save, then come back to share.'
                             : 'Core greeting and identity fields are present. Double-check '
                                   'the text and art before sending.',
-                        style: TextStyle(
-                          color: stoopCream2(context),
-                          fontSize: 12.5,
-                          height: 1.4,
-                        ),
+                        style: TextStyle(color: stoopCream2(context), fontSize: 12.5, height: 1.4),
                       ),
                       const SizedBox(height: 10),
                       ...completeness.fields.map((f) {
@@ -90,10 +75,7 @@ class StoopCompletenessPanel extends StatelessWidget {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                             decoration: BoxDecoration(
                               color: InkColors.dim(0.18),
                               borderRadius: BorderRadius.circular(6),
@@ -104,28 +86,13 @@ class StoopCompletenessPanel extends StatelessWidget {
                                   width: 18,
                                   child: Text(
                                     mark,
-                                    style: TextStyle(
-                                      color: markColor,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                    style: TextStyle(color: markColor, fontWeight: FontWeight.w700),
                                   ),
                                 ),
                                 Expanded(
-                                  child: Text(
-                                    f.label,
-                                    style: TextStyle(
-                                      color: stoopCream2(context),
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
+                                  child: Text(f.label, style: TextStyle(color: stoopCream2(context), fontSize: 12.5)),
                                 ),
-                                Text(
-                                  meta,
-                                  style: TextStyle(
-                                    color: stoopMute(context),
-                                    fontSize: 11.5,
-                                  ),
-                                ),
+                                Text(meta, style: TextStyle(color: stoopMute(context), fontSize: 11.5)),
                               ],
                             ),
                           ),
@@ -134,13 +101,7 @@ class StoopCompletenessPanel extends StatelessWidget {
                       ...completeness.notes.map(
                         (n) => Padding(
                           padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            n,
-                            style: TextStyle(
-                              color: stoopMute(context),
-                              fontSize: 11.5,
-                            ),
-                          ),
+                          child: Text(n, style: TextStyle(color: stoopMute(context), fontSize: 11.5)),
                         ),
                       ),
                     ],

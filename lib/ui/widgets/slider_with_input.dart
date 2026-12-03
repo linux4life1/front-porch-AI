@@ -31,17 +31,12 @@ class SliderWithInput extends StatefulWidget {
   final bool isInteger;
   final int decimalPlaces;
 
-  /// When true the number box stays empty and the slider is a visual rest
-  /// — inherit, not a fake authored 0 / 80.
   final bool unset;
 
-  /// Empty number box writes inherit (null) instead of restoring the last value.
   final VoidCallback? onCleared;
 
-  /// Shown after the number box, such as a per-value reset.
   final Widget? trailing;
 
-  /// Optional custom studio slider body wrapped for [SliderWithInput] finders.
   final Widget? child;
 
   @override
@@ -89,9 +84,7 @@ class _SliderWithInputState extends State<SliderWithInput> {
 
   String _textFor(SliderWithInput w) {
     if (w.unset) return '';
-    return w.isInteger
-        ? w.value.toInt().toString()
-        : w.value.toStringAsFixed(w.decimalPlaces);
+    return w.isInteger ? w.value.toInt().toString() : w.value.toStringAsFixed(w.decimalPlaces);
   }
 
   void _commitValue() {
@@ -105,18 +98,14 @@ class _SliderWithInputState extends State<SliderWithInput> {
       _controller.text = _formattedValue;
       return;
     }
-    final num? parsed = widget.isInteger
-        ? int.tryParse(text)
-        : double.tryParse(text);
+    final num? parsed = widget.isInteger ? int.tryParse(text) : double.tryParse(text);
     if (parsed == null) {
       _controller.text = _formattedValue;
       return;
     }
     final double clamped = parsed.toDouble().clamp(widget.min, widget.max);
     widget.onChanged(clamped);
-    _formattedValue = widget.isInteger
-        ? clamped.toInt().toString()
-        : clamped.toStringAsFixed(widget.decimalPlaces);
+    _formattedValue = widget.isInteger ? clamped.toInt().toString() : clamped.toStringAsFixed(widget.decimalPlaces);
     _controller.text = _formattedValue;
   }
 
@@ -131,39 +120,23 @@ class _SliderWithInputState extends State<SliderWithInput> {
       child: TextField(
         controller: _controller,
         focusNode: _focusNode,
-        keyboardType: widget.isInteger
-            ? TextInputType.number
-            : const TextInputType.numberWithOptions(decimal: true),
+        keyboardType: widget.isInteger ? TextInputType.number : const TextInputType.numberWithOptions(decimal: true),
         textAlign: TextAlign.right,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
+        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
         decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 2,
-          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           isDense: true,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide: BorderSide(
-              color: InkColors.fieldEdgeOf(context),
-              width: 1,
-            ),
+            borderSide: BorderSide(color: InkColors.fieldEdgeOf(context), width: 1),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide: BorderSide(
-              color: InkColors.fieldEdgeOf(context),
-              width: 1,
-            ),
+            borderSide: BorderSide(color: InkColors.fieldEdgeOf(context), width: 1),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide: BorderSide(
-              color: AppColors.formAccentOf(context),
-              width: 1.5,
-            ),
+            borderSide: BorderSide(color: AppColors.formAccentOf(context), width: 1.5),
           ),
           filled: true,
           fillColor: AppColors.hairlineOf(context, 0.05),
@@ -184,20 +157,14 @@ class _SliderWithInputState extends State<SliderWithInput> {
               children: [
                 Text(
                   widget.label,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.textTheme.bodySmall?.color,
-                  ),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.textTheme.bodySmall?.color),
                 ),
                 if (widget.tooltip != null)
                   Tooltip(
                     message: widget.tooltip!,
                     child: Padding(
                       padding: const EdgeInsets.only(left: 4),
-                      child: Icon(
-                        Icons.info_outline,
-                        size: 16,
-                        color: AppColors.textTertiary(context),
-                      ),
+                      child: Icon(Icons.info_outline, size: 16, color: AppColors.textTertiary(context)),
                     ),
                   ),
               ],
@@ -205,10 +172,7 @@ class _SliderWithInputState extends State<SliderWithInput> {
             if (widget.trailing == null)
               box
             else
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [box, widget.trailing!],
-              ),
+              Row(mainAxisSize: MainAxisSize.min, children: [box, widget.trailing!]),
           ],
         ),
         Slider(
@@ -218,9 +182,7 @@ class _SliderWithInputState extends State<SliderWithInput> {
           divisions: widget.divisions,
           onChanged: (v) {
             setState(() => _dragValue = v);
-            _controller.text = widget.isInteger
-                ? v.toInt().toString()
-                : v.toStringAsFixed(widget.decimalPlaces);
+            _controller.text = widget.isInteger ? v.toInt().toString() : v.toStringAsFixed(widget.decimalPlaces);
           },
           onChangeEnd: (v) {
             widget.onChanged(v);

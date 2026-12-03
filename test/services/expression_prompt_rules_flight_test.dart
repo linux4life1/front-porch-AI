@@ -52,9 +52,7 @@ void main() {
       final storage = StorageService.sandbox(root.path);
       final preferences = await SharedPreferences.getInstance();
       storage.expressionSettings.initializeBase(preferences, () {});
-      await storage.expressionSettings.setExpressionPromptRules(
-        ExpressionPromptRules(prefix: 'default'),
-      );
+      await storage.expressionSettings.setExpressionPromptRules(ExpressionPromptRules(prefix: 'default'));
       final image = _RecordingImage();
       final board = ExpressionPackBoard();
       final flight = await beginExpressionPack(
@@ -72,62 +70,41 @@ void main() {
         promptRules: storage.expressionSettings.expressionPromptRules,
       );
       await flight.done;
-      expect(
-        image.prompts.single,
-        'default ${expressionEditInstruction('joy')}',
-      );
-      await storage.expressionSettings.setExpressionPromptRules(
-        ExpressionPromptRules(prefix: 'changed globally'),
-      );
+      expect(image.prompts.single, 'default ${expressionEditInstruction('joy')}');
+      await storage.expressionSettings.setExpressionPromptRules(ExpressionPromptRules(prefix: 'changed globally'));
       expect(flight.session!.promptRules.prefix, 'default');
       final facade = ImageFacade(image, storage, null, board);
-      facade.updatePackPromptRules({
-        'promptRules': ExpressionPromptRules(prefix: 'local').toJson(),
-      });
+      facade.updatePackPromptRules({'promptRules': ExpressionPromptRules(prefix: 'local').toJson()});
       await facade.continuePack({'emotion': 'joy'}, reroll: true);
       await Future<void>.delayed(Duration.zero);
       expect(image.prompts.last, 'local ${expressionEditInstruction('joy')}');
-      expect(
-        storage.expressionSettings.expressionPromptRules.prefix,
-        'changed globally',
-      );
+      expect(storage.expressionSettings.expressionPromptRules.prefix, 'changed globally');
       board.run!.imported = 1;
-      await expectLater(
-        facade.continuePack({'emotion': 'joy'}, reroll: true),
-        throwsA(isA<DeskRefused>()),
-      );
+      await expectLater(facade.continuePack({'emotion': 'joy'}, reroll: true), throwsA(isA<DeskRefused>()));
       board.clear();
     },
   );
-  test(
-    'facade validates bad overrides before checking library and previews trim matching start',
-    () async {
-      final storage = StorageService.sandbox(root.path);
-      final image = _RecordingImage();
-      final facade = ImageFacade(image, storage);
-      await expectLater(
-        facade.startPack({
-          'promptRules': {
-            'replacements': [
-              {'find': '', 'replace': 'x'},
-            ],
-          },
-        }),
-        throwsA(
-          isA<DeskRefused>().having((e) => e.code, 'code', 'bad_prompt_rules'),
-        ),
-      );
-      expect(image.prompts, isEmpty);
-      await storage.imageGenSettings.setImageGenBackend('local');
-      final result = facade.previewPackPrompts({
-        'prompt': '  portrait  ',
-        'promptRules': ExpressionPromptRules().toJson(),
-      });
-      final rows = result['previews'] as List;
-      expect(
-        (rows.first as Map)['original'],
-        '${kExpressionModifiers['neutral']}, portrait, $kExpressionFraming',
-      );
-    },
-  );
+  test('facade validates bad overrides before checking library and previews trim matching start', () async {
+    final storage = StorageService.sandbox(root.path);
+    final image = _RecordingImage();
+    final facade = ImageFacade(image, storage);
+    await expectLater(
+      facade.startPack({
+        'promptRules': {
+          'replacements': [
+            {'find': '', 'replace': 'x'},
+          ],
+        },
+      }),
+      throwsA(isA<DeskRefused>().having((e) => e.code, 'code', 'bad_prompt_rules')),
+    );
+    expect(image.prompts, isEmpty);
+    await storage.imageGenSettings.setImageGenBackend('local');
+    final result = facade.previewPackPrompts({
+      'prompt': '  portrait  ',
+      'promptRules': ExpressionPromptRules().toJson(),
+    });
+    final rows = result['previews'] as List;
+    expect((rows.first as Map)['original'], '${kExpressionModifiers['neutral']}, portrait, $kExpressionFraming');
+  });
 }

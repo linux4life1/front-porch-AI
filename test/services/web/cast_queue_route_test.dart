@@ -32,13 +32,14 @@ import 'package:front_porch_ai/services/world_repository.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_castqueue_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_castqueue_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -50,25 +51,15 @@ void main() {
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
     final storage = StorageService();
-    final chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db);
     addTearDown(chat.dispose);
     final router = Router();
-    WebChatOverlayRoutes(
-      ChatFacade(chat, CharacterRepository(db, storage), null, null, null),
-      router,
-    );
+    WebChatOverlayRoutes(ChatFacade(chat, CharacterRepository(db, storage), null, null, null), router);
     return router;
   }
 
-  Future<shelf.Response> post(
-    Router router,
-    Map<String, Object?> body,
-  ) => router.call(
+  Future<shelf.Response> post(Router router, Map<String, Object?> body) => router.call(
     shelf.Request(
       'POST',
       Uri.parse('http://localhost/api/chat/cast/queue'),
@@ -107,22 +98,13 @@ void main() {
   });
 
   test('1:1: a Scene Guest can be held, the host pill releases', () async {
-    // The bug the maintainer caught: 1:1 was gated out of the pill, but a
-    // host plus Scene Guests has real speaker choices. The route holds the
-    // guest on the same slot as groups; holding the host means "host
-    // answers" — a legitimate release, not a 409.
     SharedPreferences.setMockInitialValues({});
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
     final storage = StorageService();
     await storage.initialized;
     final repo = CharacterRepository(db, storage);
-    final chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
       ..setDatabase(db)
       ..setCharacterRepository(repo);
     addTearDown(chat.dispose);

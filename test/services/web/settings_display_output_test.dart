@@ -22,13 +22,14 @@ class _Llm extends FakeLLMProvider {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_disp_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_disp_').path;
+    }
+    return null;
+  });
 
   test('read/update round-trips Display Output settings', () async {
     SharedPreferences.setMockInitialValues({});
@@ -36,11 +37,7 @@ void main() {
     await storage.initialized;
     final facade = SettingsFacade(storage, _Llm());
 
-    await facade.update({
-      'displayBufferEnabled': true,
-      'targetDisplayTps': 42,
-      'bufferDurationSeconds': 6,
-    });
+    await facade.update({'displayBufferEnabled': true, 'targetDisplayTps': 42, 'bufferDurationSeconds': 6});
 
     final out = facade.read();
     expect(out['displayBufferEnabled'], isTrue);

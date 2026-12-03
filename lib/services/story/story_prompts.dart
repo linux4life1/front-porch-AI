@@ -18,19 +18,7 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// Prompt templates for every Porch Stories pipeline stage. Extracted
-/// verbatim from `story_pipeline_service.dart` (Cluster D of the god-file
-/// split) — pure, static, zero pipeline state; each builder takes only the
-/// [StoryProject]/[PromptTier] data it needs.
-///
-/// **Do not reflow these string literals.** `integration_test/support/
-/// fake_backend.dart` sniffs their exact opening sentences to route stages
-/// to the right canned reply — a reformatted prompt breaks E2E silently.
 abstract final class StoryPrompts {
-  /// Planning stages answer in tags: a small model that drops a comma
-  /// ruins a whole JSON reply, while a tag reply degrades one field at a
-  /// time. A model that answers in JSON anyway is still read
-  /// (StoryQuickXml falls back to the JSON parser).
   static String _jsonInstruction(PromptTier tier) {
     switch (tier) {
       case PromptTier.frontier:
@@ -42,7 +30,6 @@ abstract final class StoryPrompts {
     }
   }
 
-  /// Build a compact block of user preferences to inject into prompts.
   static String _userPrefsBlock(StoryProject project) {
     final parts = <String>[];
     parts.add('POV: ${project.pov}');
@@ -156,8 +143,7 @@ $actExamples
 
     String actGuidance;
     if (actCount == 1) {
-      actGuidance =
-          'Act 1: Complete arc -- setup, confrontation, and resolution in a single act.';
+      actGuidance = 'Act 1: Complete arc -- setup, confrontation, and resolution in a single act.';
     } else if (actCount == 2) {
       actGuidance =
           'Act 1 (Setup): Establish the world and characters, end with the inciting crisis.\nAct 2 (Resolution): Confrontation, climax, and resolution.';
@@ -189,9 +175,7 @@ $actExamples
   }
 
   static String sceneWeaver(int actNumber, PromptTier tier) {
-    final sceneCount = actNumber == 2
-        ? '4-6'
-        : (actNumber == 1 ? '3-5' : '3-4');
+    final sceneCount = actNumber == 2 ? '4-6' : (actNumber == 1 ? '3-5' : '3-4');
 
     if (tier == PromptTier.smallLocal) {
       return '''Create $sceneCount scenes for Act $actNumber. Each scene needs: number, title, description, location, cast, and a valence score (-10 to +10).
@@ -282,9 +266,7 @@ Answer in this shape:
     final tier = project.promptTier;
     final pace = project.narrativePace;
     final dialogue = project.dialogueDensity;
-    final style = project.writingStyle.isNotEmpty
-        ? '\n- Match the "${project.writingStyle}" writing style.'
-        : '';
+    final style = project.writingStyle.isNotEmpty ? '\n- Match the "${project.writingStyle}" writing style.' : '';
     if (tier == PromptTier.smallLocal) {
       return '''Write 400-600 words of prose for the current beat. Use $pov POV consistently. Use short paragraphs (2-4 sentences each). Include dialogue where characters are present. Flow from the previous beat and end naturally before the next beat.''';
     }

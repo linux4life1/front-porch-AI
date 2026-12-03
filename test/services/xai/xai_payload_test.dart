@@ -23,11 +23,8 @@ GenerationParams _params() => GenerationParams(
   reasoningMaxTokens: 0,
 );
 
-Map<String, dynamic> _body(String url) => OpenRouterService(
-  apiUrl: url,
-  apiKey: 'k',
-  modelName: 'grok-4',
-).chatRequestPayload(_params());
+Map<String, dynamic> _body(String url) =>
+    OpenRouterService(apiUrl: url, apiKey: 'k', modelName: 'grok-4').chatRequestPayload(_params());
 
 void main() {
   test('xAI gets only standard fields', () {

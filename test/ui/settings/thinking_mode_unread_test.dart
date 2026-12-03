@@ -22,9 +22,7 @@ import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 
 import '../../golden/support/creator_test_support.dart';
 
-/// llama.cpp server's reply to an unknown route (`GET /api/v0/models`).
-const _llamaCpp404 =
-    '{"error":{"code":404,"message":"File Not Found","type":"not_found_error"}}';
+const _llamaCpp404 = '{"error":{"code":404,"message":"File Not Found","type":"not_found_error"}}';
 
 void main() {
   setUp(() {
@@ -40,11 +38,7 @@ void main() {
     clearReasoningEffortProbes();
   });
 
-  Future<void> pumpBlock(
-    WidgetTester tester,
-    StorageService storage,
-    String model,
-  ) async {
+  Future<void> pumpBlock(WidgetTester tester, StorageService storage, String model) async {
     await tester.pumpWidget(
       ChangeNotifierProvider<StorageService>.value(
         value: storage,
@@ -67,18 +61,12 @@ void main() {
   testWidgets('a Custom server without the model route settles on '
       '"couldn\'t read" instead of reading forever', (tester) async {
     const model = 'qwen3-8b-q4_k_m';
-    // Bound and served on the real clock, so its replies are not held on
-    // the test's fake one.
     var hits = 0;
     void serve404(HttpRequest req) {
       hits++;
       req.response
         ..statusCode = HttpStatus.notFound
-        ..headers.contentType = ContentType(
-          'application',
-          'json',
-          charset: 'utf-8',
-        )
+        ..headers.contentType = ContentType('application', 'json', charset: 'utf-8')
         ..write(_llamaCpp404);
       unawaited(req.response.close());
     }
@@ -92,18 +80,11 @@ void main() {
 
     final storage = (await tester.runAsync(makeGoldenStorage))!;
     final apiUrl = 'http://127.0.0.1:${server.port}/v1';
-    await tester.runAsync(
-      () => storage.backendSettings.setRemoteApiUrl(apiUrl),
-    );
+    await tester.runAsync(() => storage.backendSettings.setRemoteApiUrl(apiUrl));
 
-    // Start the read on the real clock (its socket and timeout must not sit
-    // on the test's fake one); the widget joins the same in-flight read.
     late Future<ThinkingSupport?> read;
     await tester.runAsync(() async {
-      read = ReasoningSupportResolver.instance.resolveLmStudio(
-        apiUrl: apiUrl,
-        modelName: model,
-      );
+      read = ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: apiUrl, modelName: model);
     });
     await pumpBlock(tester, storage, model);
     expect(find.textContaining('Reading this model'), findsOneWidget);
@@ -114,21 +95,15 @@ void main() {
 
     expect(hits, greaterThan(0), reason: 'the real server was asked');
     expect(find.textContaining('Reading this model'), findsNothing);
-    expect(
-      find.textContaining('Couldn\'t read this model\'s thinking mode'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Couldn\'t read this model\'s thinking mode'), findsOneWidget);
   });
 
   testWidgets('a hosted provider that cannot be reached settles on '
       '"couldn\'t read" instead of asking forever', (tester) async {
     const model = 'acme/think-large';
-    // `.invalid` never resolves (RFC 2606), so the real request fails.
     const apiUrl = 'https://fpai-test.invalid/v1';
     final storage = (await tester.runAsync(makeGoldenStorage))!;
-    await tester.runAsync(
-      () => storage.backendSettings.setRemoteApiUrl(apiUrl),
-    );
+    await tester.runAsync(() => storage.backendSettings.setRemoteApiUrl(apiUrl));
 
     late Future<bool> read;
     await tester.runAsync(() async {
@@ -142,17 +117,12 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('Asking this provider'), findsNothing);
-    expect(
-      find.textContaining('Couldn\'t read this model\'s thinking mode'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Couldn\'t read this model\'s thinking mode'), findsOneWidget);
   });
 
   testWidgets('a server that was still starting is asked again, and its '
       'answer replaces "couldn\'t read"', (tester) async {
     const model = 'qwen3-8b';
-    // LM Studio's models folder with the model's GGUF (a Qwen3-style
-    // template: thinking switches on and off).
     final lms = Directory.systemTemp.createTempSync('fpai_lms_retry_');
     addTearDown(() {
       lmStudioModelsRootOverride = null;
@@ -167,7 +137,6 @@ void main() {
     );
     lmStudioModelsRootOverride = lms.path;
 
-    // First ask: not up yet (404). After that: LM Studio's real listing.
     var hits = 0;
     void serve(HttpRequest req) {
       hits++;
@@ -196,16 +165,11 @@ void main() {
     addTearDown(() => tester.runAsync(() => server.close(force: true)));
     final storage = (await tester.runAsync(makeGoldenStorage))!;
     final apiUrl = 'http://127.0.0.1:${server.port}/v1';
-    await tester.runAsync(
-      () => storage.backendSettings.setRemoteApiUrl(apiUrl),
-    );
+    await tester.runAsync(() => storage.backendSettings.setRemoteApiUrl(apiUrl));
 
     late Future<ThinkingSupport?> read;
     await tester.runAsync(() async {
-      read = ReasoningSupportResolver.instance.resolveLmStudio(
-        apiUrl: apiUrl,
-        modelName: model,
-      );
+      read = ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: apiUrl, modelName: model);
     });
     await pumpBlock(tester, storage, model);
     await tester.runAsync(() => read);
@@ -214,14 +178,11 @@ void main() {
     final unread = find.textContaining('Couldn\'t read this model');
     expect(unread, findsOneWidget);
 
-    // The retry comes on its own; while it runs the line stays put.
     await tester.pump(const Duration(seconds: 10));
     expect(find.textContaining('Reading this model'), findsNothing);
     final answer = find.textContaining('thinks on or off only');
     for (var i = 0; i < 300 && answer.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 20));
     }
 
@@ -231,7 +192,6 @@ void main() {
   });
 }
 
-/// A GGUF header carrying only `tokenizer.chat_template` (GGUF v3).
 Uint8List _ggufWithTemplate(String template) {
   Uint8List u32(int v) => Uint8List(4)..buffer.asUint32List()[0] = v;
   Uint8List u64(int v) => Uint8List(8)..buffer.asUint64List()[0] = v;

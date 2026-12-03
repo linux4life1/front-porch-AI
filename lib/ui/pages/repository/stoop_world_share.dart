@@ -25,12 +25,6 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/utils/world_cover.dart';
 
-/// Publish [world] to The Stoop as a `WORLD` card: the .fpworld envelope as
-/// the card payload, the place's cover image as the card avatar (required —
-/// it's what moderators review and what tiles display). Lands in the same
-/// PENDING moderation queue as characters. Returns a user-facing validation
-/// message when the world can't be shared, null on success; server failures
-/// propagate as [BackporchApiException] for the wizard's shared error mapping.
 Future<String?> publishStoopWorld({
   required BackporchApi api,
   required WorldRepository repo,
@@ -49,12 +43,6 @@ Future<String?> publishStoopWorld({
   }
   final isPng = (world.coverImage ?? '').startsWith('data:image/png');
 
-  // Stable identity for re-shares. The server treats (owner + card's source
-  // id) as "the same post" and turns a repeat upload into a new version
-  // instead of a second pending row — but `encodeFpWorld` only stamps
-  // `meta.sourceId` on worlds that were themselves imported. Without this, a
-  // place you authored here has none, and every re-share would pile up another
-  // duplicate in the moderation queue.
   final card = repo.fpWorldJson(world);
   final rawMeta = card['meta'];
   final meta = <String, dynamic>{
@@ -78,8 +66,6 @@ Future<String?> publishStoopWorld({
       'nsfw': nsfw,
       'commentsEnabled': commentsEnabled,
       'tags': tags,
-      // Full place package — lore, resolved climate, traits, and the cover
-      // (as a data URL) so a download restores the world exactly.
       'card': card,
       'changelog': 'Initial upload',
       'originalCreator': originalCreator,
@@ -91,85 +77,45 @@ Future<String?> publishStoopWorld({
   return null;
 }
 
-/// A place's cover image at [size], or an amber landscape glyph when the
-/// world has none / [coverBytes] wasn't resolvable. Shared by the pick tiles
-/// and the wizard's review preview.
-Widget stoopWorldCoverPreview(
-  BuildContext context, {
-  required Uint8List? coverBytes,
-  double size = 96,
-}) {
+Widget stoopWorldCoverPreview(BuildContext context, {required Uint8List? coverBytes, double size = 96}) {
   if (coverBytes != null) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: Image.memory(
-        coverBytes,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-      ),
+      child: Image.memory(coverBytes, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true),
     );
   }
   return Container(
     width: size,
     height: size,
-    decoration: BoxDecoration(
-      color: stoopAmberSoft(context),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Icon(
-      Icons.landscape_rounded,
-      // The tile passes an unbounded size to fill its slot; keep the glyph sane.
-      size: size.isFinite ? size * 0.45 : 44,
-      color: stoopAmberText(context),
-    ),
+    decoration: BoxDecoration(color: stoopAmberSoft(context), borderRadius: BorderRadius.circular(12)),
+    child: Icon(Icons.landscape_rounded, size: size.isFinite ? size * 0.45 : 44, color: stoopAmberText(context)),
   );
 }
 
-/// The upload wizard's Places section: lists the user's shareable places
-/// (those with a cover image) for selection.
 class StoopWorldsPickSection extends StatefulWidget {
   final String query;
   final String? selectedWorldId;
   final ValueChanged<World> onSelect;
-  const StoopWorldsPickSection({
-    super.key,
-    required this.query,
-    required this.selectedWorldId,
-    required this.onSelect,
-  });
+  const StoopWorldsPickSection({super.key, required this.query, required this.selectedWorldId, required this.onSelect});
 
   @override
   State<StoopWorldsPickSection> createState() => _StoopWorldsPickSectionState();
 }
 
 class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
-  // Covers are ≤350 KB base64 data URLs; decode once per world, not on every
-  // rebuild of the wizard (each keystroke in the search field rebuilds us).
   final Map<String, Uint8List?> _coverCache = {};
 
-  Uint8List? _coverFor(World w) =>
-      _coverCache.putIfAbsent(w.id, () => decodeWorldCoverBytes(w.coverImage));
+  Uint8List? _coverFor(World w) => _coverCache.putIfAbsent(w.id, () => decodeWorldCoverBytes(w.coverImage));
 
   @override
   Widget build(BuildContext context) {
     final places = context.read<WorldRepository>().placeWorlds;
-    // A place can only be shared with cover art — it's what moderators review
-    // and what every Stoop tile displays.
     final worlds = places
         .where((w) => w.coverImage != null && w.coverImage!.isNotEmpty)
-        .where(
-          (w) =>
-              widget.query.isEmpty ||
-              w.name.toLowerCase().contains(widget.query),
-        )
+        .where((w) => widget.query.isEmpty || w.name.toLowerCase().contains(widget.query))
         .toList();
     if (worlds.isEmpty) {
-      // Searching: stay quiet, the field filters characters too.
       if (widget.query.isNotEmpty) return const SizedBox.shrink();
-      // Silently rendering nothing here reads as "world sharing doesn't
-      // exist" — say why instead, since the fix is one step away.
       if (places.isNotEmpty) {
         return _noticeBanner(
           context,
@@ -189,11 +135,7 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
           padding: const EdgeInsets.only(bottom: 6),
           child: Text(
             'Places',
-            style: TextStyle(
-              color: stoopCream2(context),
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
+            style: TextStyle(color: stoopCream2(context), fontSize: 13, fontWeight: FontWeight.w500),
           ),
         ),
         GridView.builder(
@@ -212,11 +154,7 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
     );
   }
 
-  Widget _noticeBanner(
-    BuildContext context, {
-    required String badge,
-    required String body,
-  }) {
+  Widget _noticeBanner(BuildContext context, {required String badge, required String body}) {
     final amber = stoopAmberText(context);
     return Container(
       margin: const EdgeInsets.only(top: 16),
@@ -239,21 +177,12 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
                   children: [
                     Text(
                       'Places',
-                      style: TextStyle(
-                        color: stoopCream(context),
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: TextStyle(color: stoopCream(context), fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: stoopAmberGradient,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(gradient: stoopAmberGradient, borderRadius: BorderRadius.circular(10)),
                       child: Text(
                         badge,
                         style: const TextStyle(
@@ -267,14 +196,7 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  body,
-                  style: TextStyle(
-                    color: stoopMute(context),
-                    fontSize: 12,
-                    height: 1.4,
-                  ),
-                ),
+                Text(body, style: TextStyle(color: stoopMute(context), fontSize: 12, height: 1.4)),
               ],
             ),
           ),
@@ -292,10 +214,7 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
         decoration: BoxDecoration(
           gradient: stoopCardGradient(context),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? accent : stoopBorder(context),
-            width: selected ? 2 : 1,
-          ),
+          border: Border.all(color: selected ? accent : stoopBorder(context), width: selected ? 2 : 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -303,16 +222,8 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
           children: [
             Expanded(
               child: _coverFor(world) == null
-                  ? stoopWorldCoverPreview(
-                      context,
-                      coverBytes: null,
-                      size: double.infinity,
-                    )
-                  : Image.memory(
-                      _coverFor(world)!,
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                    ),
+                  ? stoopWorldCoverPreview(context, coverBytes: null, size: double.infinity)
+                  : Image.memory(_coverFor(world)!, fit: BoxFit.cover, gaplessPlayback: true),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -320,11 +231,7 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
                 world.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: stoopCream(context),
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: stoopCream(context), fontWeight: FontWeight.w600, fontSize: 13),
               ),
             ),
           ],

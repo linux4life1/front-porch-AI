@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The "Local model" card in auto mode, used as a person would: on the
-// original author's machine (a 6 GB GTX 1060, 5.1 GB and 11 GB free) with
-// the Qwen3.6 35B MoE model (its real header, grown to its real size).
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -56,9 +52,7 @@ void main() {
 
   Future<void> settle(WidgetTester tester, [bool Function()? done]) async {
     for (var i = 0; i < 200; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump(const Duration(milliseconds: 10));
       if (done == null ? i >= 8 : done()) return;
     }
@@ -107,12 +101,7 @@ void main() {
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: KoboldStatusCard(
-                unified: false,
-                reloadChat: () async => reloads++,
-              ),
-            ),
+            body: SingleChildScrollView(child: KoboldStatusCard(unified: false, reloadChat: () async => reloads++)),
           ),
         ),
       ),
@@ -120,18 +109,13 @@ void main() {
     await settle(
       tester,
       () =>
-          find
-              .textContaining('Set up for this computer')
-              .evaluate()
-              .isNotEmpty ||
+          find.textContaining('Set up for this computer').evaluate().isNotEmpty ||
           (find.textContaining('Uses your preset').evaluate().isNotEmpty &&
               find.text('Reading the preset…').evaluate().isEmpty),
     );
   }
 
-  testWidgets('it says how the model runs here in plain words, no machinery', (
-    tester,
-  ) async {
+  testWidgets('it says how the model runs here in plain words, no machinery', (tester) async {
     await mount(tester);
     expect(
       find.textContaining(
@@ -141,18 +125,13 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Replies on long chats start fast.'), findsOneWidget);
-    expect(
-      find.text('Going back to another chat takes a moment to catch up.'),
-      findsOneWidget,
-    );
+    expect(find.text('Going back to another chat takes a moment to catch up.'), findsOneWidget);
     for (final word in ['batch', 'Batch', 'layer', 'expert', '8-bit', 'MMQ']) {
       expect(find.textContaining(word), findsNothing, reason: word);
     }
   });
 
-  testWidgets('too big: it names the most that works, and one tap uses it', (
-    tester,
-  ) async {
+  testWidgets('too big: it names the most that works, and one tap uses it', (tester) async {
     await mount(tester);
     await tester.tap(find.text('131,072'));
     await tester.pump();
@@ -175,23 +154,15 @@ void main() {
     await settle(tester, () => storage.backendSettings.contextSize == 131072);
   });
 
-  // No chip below 16,384 is offered any more (maintainer ruling): a smaller
-  // size comes from a box elsewhere (the preset editor, Advanced), and the
-  // card still shows it as the size in use, warned about.
   testWidgets('below 16,384 is allowed, and warned about', (tester) async {
     await mount(tester);
     expect(find.text('8,192'), findsNothing);
     await tester.runAsync(() => storage.backendSettings.setContextSize(8192));
     await settle(tester, () => find.text('8,192').evaluate().isNotEmpty);
-    expect(
-      find.textContaining('Not recommended or supported.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Not recommended or supported.'), findsOneWidget);
   });
 
-  testWidgets('with KoboldCpp running, a few quick changes reload it once', (
-    tester,
-  ) async {
+  testWidgets('with KoboldCpp running, a few quick changes reload it once', (tester) async {
     await mount(tester);
     kobold.running = true;
     await tester.tap(find.text('32,768'));
@@ -203,15 +174,10 @@ void main() {
     expect(reloads, 1);
   });
 
-  testWidgets('with a preset in use it says what the preset does', (
-    tester,
-  ) async {
+  testWidgets('with a preset in use it says what the preset does', (tester) async {
     await mount(tester, preset: 'Long chats');
     expect(find.text('Uses your preset "Long chats".'), findsOneWidget);
-    expect(
-      find.textContaining('lets KoboldCpp fit it to your card'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('lets KoboldCpp fit it to your card'), findsOneWidget);
     expect(find.textContaining('32,768 tokens of chat'), findsOneWidget);
   });
 }

@@ -28,9 +28,6 @@ import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/today_sentence.dart';
 import 'package:front_porch_ai/services/chat/planner_today_fate.dart';
 
-/// The planner's today line as a side quest: the one secondary row it
-/// holds, its fate when the day resolves it (done, abandoned, eaten), the
-/// mood that fate moves and the Journal card it leaves.
 class TodayPlanner {
   TodayPlanner(this._g);
 
@@ -40,9 +37,6 @@ class TodayPlanner {
   ObjectivesDoor get _objectives => _g.deps.doors.objectives();
   AppDatabase get _db => _g.deps.services.db();
 
-  /// The planner's today line is the first feature to move the mood through
-  /// the one door (docs/design/mood-with-bite.md): a fresh feeling with the
-  /// line as its cause, stamped on the reply so regen rewinds it.
   void _nudgeMood(PlannerTodayFate fate, String line) {
     switch (fate) {
       case PlannerTodayFate.done:
@@ -57,51 +51,34 @@ class TodayPlanner {
   Future<void> persistTodayObjectiveId(String? id) async {
     final sid = _g.session.currentSessionId;
     if (sid == null) return;
-    await _db.patchSession(
-      SessionsCompanion(
-        id: drift.Value(sid),
-        todayObjectiveId: drift.Value(id),
-      ),
-    );
+    await _db.patchSession(SessionsCompanion(id: drift.Value(sid), todayObjectiveId: drift.Value(id)));
   }
 
-  /// The held today row while it is still active, found by id. The loaded
-  /// list is checked first; in a group the row sits on the member whose
-  /// turn wrote it, which is often not the list on screen, so the chat's
-  /// rows are asked next.
   Future<Objective?> _heldTodayRow() async {
     final id = _today.todayObjectiveId;
     final sid = _g.session.currentSessionId;
     if (id == null) return null;
-    final listed = _objectives.activeObjectives
-        .where((o) => o.id == id)
-        .firstOrNull;
+    final listed = _objectives.activeObjectives.where((o) => o.id == id).firstOrNull;
     if (listed != null || sid == null) return listed;
     try {
-      return await (_db.select(_db.objectives)..where(
-            (o) =>
-                o.id.equals(id) & o.chatId.equals(sid) & o.active.equals(true),
-          ))
-          .getSingleOrNull();
+      return await (_db.select(
+        _db.objectives,
+      )..where((o) => o.id.equals(id) & o.chatId.equals(sid) & o.active.equals(true))).getSingleOrNull();
     } catch (e) {
       debugPrint('[Planner] Could not read the held today row: $e');
       return null;
     }
   }
 
-  /// Rebind by the persisted session id. Never guess among secondaries.
   Future<void> rebindTodayObjectiveFromDb() async {
     final id = _today.todayObjectiveId;
     if (id == null) return;
     final live = await _heldTodayRow();
-    // Not found: keep the pointer so the next upsert/day-ate still sees it.
     if (live == null || _today.todayObjectiveId != id) return;
     _today.todayObjectiveText = live.objective;
     if (_today.todaySentence == null) _today.setTodaySentence(live.objective);
   }
 
-  /// Record where the today line stood before the turn moves it, so the
-  /// rewind can hand the sidebar back the line it showed.
   void recordTodayPointerOp() {
     if (!_objectives.inObjectiveTurn) return;
     _objectives.turnOps.record({
@@ -112,7 +89,6 @@ class TodayPlanner {
     });
   }
 
-  /// A rewound `today` turn op: the line the sidebar showed before it.
   Future<void> revertTodayPointer(Map entry) async {
     _today.todayObjectiveId = entry['id'] as String?;
     _today.todayObjectiveText = entry['text'] as String?;
@@ -120,7 +96,6 @@ class TodayPlanner {
     await persistTodayObjectiveId(_today.todayObjectiveId);
   }
 
-  /// A promoted quest stops being the today line.
   Future<void> releaseHeldToday(String objectiveId) async {
     if (_today.todayObjectiveId != objectiveId) return;
     _today.todayObjectiveId = null;
@@ -136,26 +111,16 @@ class TodayPlanner {
   Future<void> deactivateTodayObjective() async {
     final id = _today.todayObjectiveId;
     if (id == null) return;
-    // Before the first await: the turn window may close behind it.
     if (_objectives.inObjectiveTurn) {
       _objectives.turnOps.record({'op': 'deactivated', 'id': id});
     }
     _today.todayObjectiveId = null;
     _today.todayObjectiveText = null;
     await persistTodayObjectiveId(null);
-    // Update by id even when the row is on another member's list —
-    // day-ate after a speaker switch must still retire Ada's row.
-    await _db.updateObjective(
-      ObjectivesCompanion(
-        id: drift.Value(id),
-        active: const drift.Value(false),
-      ),
-    );
+    await _db.updateObjective(ObjectivesCompanion(id: drift.Value(id), active: const drift.Value(false)));
     await _objectives.loadActiveObjectives();
   }
 
-  /// One secondary today-row. Match/replace by held id. Never primary,
-  /// never tasks, never an ambition, never evicts other secondaries.
   Future<void> upsertTodayObjective(String line) async {
     final trimmed = line.trim();
     if (trimmed.isEmpty || _g.session.currentSessionId == null) return;
@@ -170,9 +135,6 @@ class TodayPlanner {
       if (held != null) {
         await deactivateTodayObjective();
       } else {
-        // The held row is gone (the user cleared the quest, or a rewind
-        // took it). Drop the pointer and write the line again, even when
-        // the sentence matches: _heldTodayRow already asked the database.
         _today.todayObjectiveId = null;
         _today.todayObjectiveText = null;
         await persistTodayObjectiveId(null);
@@ -181,10 +143,7 @@ class TodayPlanner {
     final newId = const Uuid().v4();
     _today.todayObjectiveId = newId;
     _today.todayObjectiveText = trimmed;
-    final inserted = await _objectives.writer.insertTodaySideQuest(
-      trimmed,
-      id: newId,
-    );
+    final inserted = await _objectives.writer.insertTodaySideQuest(trimmed, id: newId);
     if (inserted == null) {
       _today.todayObjectiveId = null;
       _today.todayObjectiveText = null;
@@ -200,29 +159,16 @@ class TodayPlanner {
     _today.todayObjectiveText = null;
     _today.setTodaySentence(null);
     unawaited(() async {
-      await journalResolvedToday(
-        held,
-        fate: PlannerTodayFate.done,
-        ownerId: obj.characterId,
-      );
+      await journalResolvedToday(held, fate: PlannerTodayFate.done, ownerId: obj.characterId);
       await persistTodayObjectiveId(null);
     }());
   }
 
-  /// Journal a finished or day-eaten line. Capture [held] before clearing.
-  /// Abandoned lines sour mood and do not write a card. The card is the
-  /// today row's owner's ([ownerId], else the held row's member): in a
-  /// group that is the member whose reply wrote the line, not the speaker.
-  Future<void> journalResolvedToday(
-    String? held, {
-    required PlannerTodayFate fate,
-    String? ownerId,
-  }) async {
+  Future<void> journalResolvedToday(String? held, {required PlannerTodayFate fate, String? ownerId}) async {
     final line = held?.trim();
     if (line == null || line.isEmpty) return;
     final storage = _g.deps.services.storage;
     if (!storage.realismSettings.plannerEnabled) return;
-    // Taken now, while the turn that resolved the line is still running.
     final cite = _objectives.turnOps.cite();
     _nudgeMood(fate, line);
     if (fate == PlannerTodayFate.abandoned) return;
@@ -230,9 +176,7 @@ class TodayPlanner {
     final card = _g.session.activeCharacter;
     final mood = _g.registers.emotion;
     final owner =
-        ownerId ??
-        (await _heldTodayRow())?.characterId ??
-        (card == null ? null : _g.session.characterIdFor(card));
+        ownerId ?? (await _heldTodayRow())?.characterId ?? (card == null ? null : _g.session.characterIdFor(card));
     if (sessionId == null || owner == null) return;
     await _g.journalStore.addCard(
       sessionId: sessionId,

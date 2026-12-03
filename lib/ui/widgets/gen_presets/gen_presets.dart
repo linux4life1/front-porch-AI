@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Generation preset controls shared by Settings, the model cards, the
-/// chat's dialogs and the desktop shell (issue 686).
 library;
 
 export 'gen_preset_access.dart';

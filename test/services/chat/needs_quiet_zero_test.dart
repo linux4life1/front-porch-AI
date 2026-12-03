@@ -34,41 +34,31 @@ const _zeroJson =
     '"comfort_delta":0,"reason":"a quiet beat"}';
 
 void main() {
-  test(
-    'tools+text all-zero stays zeros — repair must not invent a swing',
-    () async {
-      var textCalls = 0;
-      var sawRepair = false;
-      final e = _engine(
-        toolArgs: _zeroArgs,
-        onText: (p) {
-          textCalls++;
-          if (p.prompt.contains('failed read') ||
-              p.prompt.contains('always moves at least one need')) {
-            sawRepair = true;
-            return '{"hunger_delta":0,"energy_delta":-5,"hygiene_delta":0,'
-                '"fun_delta":8,"social_delta":12,"bladder_delta":60,'
-                '"comfort_delta":4,"reason":"invented"}';
-          }
-          return _zeroJson;
-        },
-      );
-      final raw = await e.evaluateNeedsImpactCall('they sit together a while');
-      expect(sawRepair, isFalse, reason: 'quiet zeros are not a failed read');
-      // Needs v2: a quiet beat is a valid all-zero; no text retry.
-      expect(textCalls, 0, reason: 'tools zeros are a quiet beat now');
-      expect(needsImpactHasNonZeroDelta(raw!), isFalse);
-    },
-  );
+  test('tools+text all-zero stays zeros — repair must not invent a swing', () async {
+    var textCalls = 0;
+    var sawRepair = false;
+    final e = _engine(
+      toolArgs: _zeroArgs,
+      onText: (p) {
+        textCalls++;
+        if (p.prompt.contains('failed read') || p.prompt.contains('always moves at least one need')) {
+          sawRepair = true;
+          return '{"hunger_delta":0,"energy_delta":-5,"hygiene_delta":0,'
+              '"fun_delta":8,"social_delta":12,"bladder_delta":60,'
+              '"comfort_delta":4,"reason":"invented"}';
+        }
+        return _zeroJson;
+      },
+    );
+    final raw = await e.evaluateNeedsImpactCall('they sit together a while');
+    expect(sawRepair, isFalse, reason: 'quiet zeros are not a failed read');
+    expect(textCalls, 0, reason: 'tools zeros are a quiet beat now');
+    expect(needsImpactHasNonZeroDelta(raw!), isFalse);
+  });
 }
 
-LlmEvalEngine _engine({
-  required Map<String, dynamic> toolArgs,
-  required String Function(GenerationParams) onText,
-}) {
-  final base = createTestLlmEvalEngine(
-    activeChar: CharacterCard(name: 'Jennifer'),
-  );
+LlmEvalEngine _engine({required Map<String, dynamic> toolArgs, required String Function(GenerationParams) onText}) {
+  final base = createTestLlmEvalEngine(activeChar: CharacterCard(name: 'Jennifer'));
   return LlmEvalEngine(
     getActiveCharacter: () => CharacterCard(name: 'Jennifer'),
     getActiveGroup: () => null,
@@ -111,8 +101,7 @@ class _TextLlm extends LLMService {
   String get backendName => 'fake';
 
   @override
-  Stream<String> generateStream(GenerationParams params) =>
-      Stream.value(_onText(params));
+  Stream<String> generateStream(GenerationParams params) => Stream.value(_onText(params));
 
   @override
   void addListener(VoidCallback listener) {}

@@ -24,14 +24,8 @@ void main() {
   });
 
   test('Earth starts match the month mapping', () {
-    expect(
-      seasonFromStarts(dayOfYear365(DateTime(2026, 1, 10)), kEarthSeasonStarts),
-      'winter',
-    );
-    expect(
-      seasonFromStarts(dayOfYear365(DateTime(2026, 7, 15)), kEarthSeasonStarts),
-      'summer',
-    );
+    expect(seasonFromStarts(dayOfYear365(DateTime(2026, 1, 10)), kEarthSeasonStarts), 'winter');
+    expect(seasonFromStarts(dayOfYear365(DateTime(2026, 7, 15)), kEarthSeasonStarts), 'summer');
     expect(WeatherEngine.seasonOf(DateTime(2026, 7, 15)), 'summer');
   });
 
@@ -46,39 +40,20 @@ void main() {
   });
 
   test('custom starts move July 15 off summer', () {
-    // Summer in January; winter covers July.
-    final biome = _withStarts({
-      'summer': 1,
-      'autumn': 91,
-      'winter': 182,
-      'spring': 274,
-    });
-    final w = WeatherEngine.weatherFor(
-      sessionSeed: 's',
-      dayCount: 1,
-      date: DateTime(2026, 7, 15),
-      biome: biome,
-    );
+    final biome = _withStarts({'summer': 1, 'autumn': 91, 'winter': 182, 'spring': 274});
+    final w = WeatherEngine.weatherFor(sessionSeed: 's', dayCount: 1, date: DateTime(2026, 7, 15), biome: biome);
     expect(w.season, 'winter');
   });
 
   test('same start day is an overlap error', () {
-    final errors = validateSeasonStarts({
-      'winter': 1,
-      'spring': 1,
-      'summer': 152,
-      'autumn': 244,
-    });
+    final errors = validateSeasonStarts({'winter': 1, 'spring': 1, 'summer': 152, 'autumn': 244});
     expect(errors, isNotEmpty);
     expect(errors.single, contains('cannot overlap'));
     expect(errors.single, contains('Jan 1'));
   });
 
   test('three unique starts cover the year', () {
-    expect(
-      validateSeasonStarts({'winter': 1, 'summer': 152, 'autumn': 244}),
-      isEmpty,
-    );
+    expect(validateSeasonStarts({'winter': 1, 'summer': 152, 'autumn': 244}), isEmpty);
   });
 
   test('one season cannot cover the year', () {
@@ -87,19 +62,11 @@ void main() {
 
   test('empty starts are valid (Earth)', () {
     expect(validateSeasonStarts(const {}), isEmpty);
-    expect(
-      _withStarts({}).validate().where((e) => e.contains('start')),
-      isEmpty,
-    );
+    expect(_withStarts({}).validate().where((e) => e.contains('start')), isEmpty);
   });
 
   test('preview fixture follows the custom midpoint, not July 15', () {
-    final biome = _withStarts({
-      'summer': 1,
-      'autumn': 91,
-      'winter': 182,
-      'spring': 274,
-    });
+    final biome = _withStarts({'summer': 1, 'autumn': 91, 'winter': 182, 'spring': 274});
     final mid = previewDateForSeason('summer', biome.seasonStarts);
     expect(mid.month, lessThan(4), reason: 'summer slice is Jan–Mar');
     final p = previewBiome(biome, seeds: 2, daysPerSeason: 3);
@@ -107,28 +74,13 @@ void main() {
   });
 
   test('Biome.validate surfaces the overlap', () {
-    final bad = _withStarts({
-      'winter': 10,
-      'spring': 10,
-      'summer': 152,
-      'autumn': 244,
-    });
+    final bad = _withStarts({'winter': 10, 'spring': 10, 'summer': 152, 'autumn': 244});
     expect(bad.validate().any((e) => e.contains('cannot overlap')), isTrue);
   });
 
   test('round-trip writes custom starts and drops Earth-equal maps', () {
-    final custom = _withStarts({
-      'winter': 1,
-      'spring': 90,
-      'summer': 180,
-      'autumn': 270,
-    });
-    expect(custom.toJson()['seasonStarts'], {
-      'winter': 1,
-      'spring': 90,
-      'summer': 180,
-      'autumn': 270,
-    });
+    final custom = _withStarts({'winter': 1, 'spring': 90, 'summer': 180, 'autumn': 270});
+    expect(custom.toJson()['seasonStarts'], {'winter': 1, 'spring': 90, 'summer': 180, 'autumn': 270});
     expect(Biome.fromJson(custom.toJson()).seasonStarts['summer'], 180);
     final earth = _withStarts(Map.from(kEarthSeasonStarts));
     expect(earth.toJson().containsKey('seasonStarts'), isFalse);

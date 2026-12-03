@@ -23,12 +23,8 @@ class ChatSettingsGenerationSection extends StatelessWidget {
   final bool isRemote;
   final VoidCallback onChanged;
 
-  /// Waifu Coder fills the remaining context window. Chat Max/Min Output
-  /// Tokens would cut a tool call mid-file.
   final bool hideOutputTokenLimits;
 
-  /// A ↺ that drops this chat's own value for one field, back to the
-  /// global one; only while the chat holds one.
   Widget? _clear(Object? own, VoidCallback clear) => own == null
       ? null
       : ValueResetButton(
@@ -41,20 +37,13 @@ class ChatSettingsGenerationSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Only what this backend's requests carry; a hidden value is kept.
-    final knobs = samplerKnobsFor(
-      llmProvider.activeBackend,
-      remoteApiUrl: storage.backendSettings.remoteApiUrl,
-    );
+    final knobs = samplerKnobsFor(llmProvider.activeBackend, remoteApiUrl: storage.backendSettings.remoteApiUrl);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Generation',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.formAccentOf(context),
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.formAccentOf(context)),
         ),
         const SizedBox(height: 8),
         SliderWithInput(
@@ -111,8 +100,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
             max: 200,
             divisions: 200,
             isInteger: true,
-            tooltip:
-                'Limits choices to the K most likely words. 0 = off. 40–100 are typical values when used.',
+            tooltip: 'Limits choices to the K most likely words. 0 = off. 40–100 are typical values when used.',
             context: context,
             trailing: _clear(gen.topK, () => gen.topK = null),
             onChanged: (val) {
@@ -147,10 +135,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
             tooltip:
                 'How far back the AI checks for repetition (in tokens). Higher = checks more of the conversation history.',
             context: context,
-            trailing: _clear(
-              gen.repeatPenaltyTokens,
-              () => gen.repeatPenaltyTokens = null,
-            ),
+            trailing: _clear(gen.repeatPenaltyTokens, () => gen.repeatPenaltyTokens = null),
             onChanged: (val) {
               gen.repeatPenaltyTokens = val.toInt();
               onChanged();
@@ -181,10 +166,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
             tooltip:
                 'How often XTC activates. 0 = never, 1 = always. Try 0.5 for a balance between creativity and coherence.',
             context: context,
-            trailing: _clear(
-              gen.xtcProbability,
-              () => gen.xtcProbability = null,
-            ),
+            trailing: _clear(gen.xtcProbability, () => gen.xtcProbability = null),
             onChanged: (val) {
               gen.xtcProbability = val;
               onChanged();
@@ -228,10 +210,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
           locked: storage.backendSettings.presetOwnsContext,
           child: SliderWithInput(
             label: 'Context Size',
-            value: gen
-                .resolveContextSize(storage)
-                .toDouble()
-                .clamp(512, isRemote ? 500000 : 131072),
+            value: gen.resolveContextSize(storage).toDouble().clamp(512, isRemote ? 500000 : 131072),
             min: 512,
             max: isRemote ? 500000.0 : 131072.0,
             isInteger: true,
@@ -245,29 +224,18 @@ class ChatSettingsGenerationSection extends StatelessWidget {
         ),
         ContextSizeWarnings(
           contextSize: gen.resolveContextSize(storage),
-          // Only where Max Output Tokens is there to change.
-          maxOutput: hideOutputTokenLimits
-              ? null
-              : gen.resolveMaxLength(storage),
+          maxOutput: hideOutputTokenLimits ? null : gen.resolveMaxLength(storage),
         ),
         if (knobs.contains(SamplerKnob.dynamicTemp)) ...[
           const SizedBox(height: 16),
           Row(
             children: [
-              Text(
-                'Dynamic Temperature',
-                style: TextStyle(color: AppColors.textPrimary(context)),
-              ),
+              Text('Dynamic Temperature', style: TextStyle(color: AppColors.textPrimary(context))),
               Tooltip(
-                message:
-                    'Varies temperature randomly within a range each generation for more varied outputs.',
+                message: 'Varies temperature randomly within a range each generation for more varied outputs.',
                 child: Padding(
                   padding: const EdgeInsets.only(left: 4),
-                  child: Icon(
-                    Icons.info_outline,
-                    size: 16,
-                    color: AppColors.textTertiary(context),
-                  ),
+                  child: Icon(Icons.info_outline, size: 16, color: AppColors.textTertiary(context)),
                 ),
               ),
               const Spacer(),
@@ -288,13 +256,9 @@ class ChatSettingsGenerationSection extends StatelessWidget {
               min: 0.0,
               max: 2.0,
               divisions: 20,
-              tooltip:
-                  'How much the temperature can vary around the base temperature.',
+              tooltip: 'How much the temperature can vary around the base temperature.',
               context: context,
-              trailing: _clear(
-                gen.dynamicTempRange,
-                () => gen.dynamicTempRange = null,
-              ),
+              trailing: _clear(gen.dynamicTempRange, () => gen.dynamicTempRange = null),
               onChanged: (val) {
                 gen.dynamicTempRange = val;
                 onChanged();

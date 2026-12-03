@@ -19,19 +19,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show JournalPhysics, persistTipCite;
+import 'package:front_porch_ai/services/chat/chat.dart' show JournalPhysics, persistTipCite;
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_itemswipe_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_itemswipe_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -85,16 +85,10 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
   });
 
@@ -139,11 +133,7 @@ void main() {
       if ((await itemContents()).isNotEmpty) break;
       await Future<void>.delayed(Duration.zero);
     }
-    expect(
-      await itemContents(),
-      isNotEmpty,
-      reason: 'setdown must plant an item card',
-    );
+    expect(await itemContents(), isNotEmpty, reason: 'setdown must plant an item card');
 
     llm.inventoryJson = '{"inventory_ops": []}';
     await chat.regenerateLastMessage();

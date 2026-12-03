@@ -23,10 +23,6 @@ import 'package:front_porch_ai/services/story/story_lenses.dart';
 import 'package:front_porch_ai/services/story/story_pacing.dart';
 import 'package:front_porch_ai/services/story/story_world_context.dart';
 
-/// Studio structure stages: acts, the eight sequences, and the scenes of one
-/// sequence. Staging and theory adapted from EllipsisProse (Apache-2.0, see
-/// NOTICE); `*Role` constants are stable opening lines the E2E backend
-/// routes on.
 abstract final class StudioStructurePrompts {
   static bool _small(StoryProject p) => p.promptTier == PromptTier.smallLocal;
 
@@ -34,17 +30,9 @@ abstract final class StudioStructurePrompts {
       'THEMATIC & STRUCTURAL FUNCTION, DRAMATIC ARC & PACING, THREAD '
       'PROGRESSION, CHARACTER JOURNEY, RISKS & CONSTRAINTS';
 
-  // ── Acts ───────────────────────────────────────────────────────────────
+  static const actsRole = 'You are an author dividing your novel into its three acts.';
 
-  static const actsRole =
-      'You are an author dividing your novel into its three acts.';
-
-  static String acts(
-    StoryProject p, {
-    String canon = '',
-    String? previous,
-    String? feedback,
-  }) => StudioContext.join([
+  static String acts(StoryProject p, {String canon = '', String? previous, String? feedback}) => StudioContext.join([
     actsRole,
     StudioContext.block(
       'act_rules',
@@ -83,15 +71,13 @@ abstract final class StudioStructurePrompts {
 </response>''',
   ]);
 
-  static const actsReviewRole =
-      'You are a structural editor checking the three-act plan of a novel.';
+  static const actsReviewRole = 'You are a structural editor checking the three-act plan of a novel.';
 
-  static String actsReview(StoryProject p, String generated) =>
-      StudioContext.join([
-        actsReviewRole,
-        StudioContext.block(
-          'review_criteria',
-          '''
+  static String actsReview(StoryProject p, String generated) => StudioContext.join([
+    actsReviewRole,
+    StudioContext.block(
+      'review_criteria',
+      '''
 1. Are there exactly three acts, each with a mandate covering: $_mandateHeadings?
 2. Is every act break a real one-way door, not a pause?
 3. Is every thread accounted for at the end of every act?
@@ -99,30 +85,24 @@ abstract final class StudioStructurePrompts {
 5. Do reactions and stakes fit the genre and tone?
 
 PASS when the plan is sound enough to build sequences on; note small suggestions without failing. FAIL only for a wrong act count, a missing mandate, an untracked thread, a severe pacing gap or a logic error.''',
-        ),
-        StudioContext.style(p),
-        StudioContext.storyInfo(p),
-        StudioContext.threads(p),
-        StudioContext.block('generated_acts', generated),
-        StudioBiblePrompts.reviewFormat,
-      ]);
-
-  // ── Sequences ──────────────────────────────────────────────────────────
+    ),
+    StudioContext.style(p),
+    StudioContext.storyInfo(p),
+    StudioContext.threads(p),
+    StudioContext.block('generated_acts', generated),
+    StudioBiblePrompts.reviewFormat,
+  ]);
 
   static const sequencesRole =
       'You are an author breaking your three acts into the eight sequences '
       'of the novel.';
 
-  static String sequences(
-    StoryProject p, {
-    String canon = '',
-    String? previous,
-    String? feedback,
-  }) => StudioContext.join([
-    sequencesRole,
-    StudioContext.block(
-      'sequence_rules',
-      '''
+  static String sequences(StoryProject p, {String canon = '', String? previous, String? feedback}) =>
+      StudioContext.join([
+        sequencesRole,
+        StudioContext.block(
+          'sequence_rules',
+          '''
 A sequence is a chain of scenes bound by one short-term goal: a character tries one approach against the world, and it resolves.
 - Exactly eight sequences, with these jobs:
 ${StoryPacing.sequenceSlots.map((s) => '  ${s.number}. (Act ${s.act}) ${s.function} — ${s.brief}').join('\n')}
@@ -131,17 +111,17 @@ ${StoryPacing.sequenceSlots.map((s) => '  ${s.number}. (Act ${s.act}) ${s.functi
 - At least one sequence in Act 2 must confront the protagonist's lie through something concrete: another person's conviction, a dilemma, or the cost of their own stubbornness.
 - Say what each active thread does in the sequence and how the threads press on each other.
 - Fit the "dark night" and the "confrontation" to the genre: in a romance they are emotional, in a legal thriller they happen in court.${canon.isEmpty ? '' : '\n- <canon_events> are the spine: place them in the sequences in the order they happened.'}''',
-    ),
-    StudioContext.style(p),
-    StudioContext.storyInfo(p),
-    StudioContext.threads(p),
-    StudioContext.arcs(p),
-    StudioContext.relationships(p),
-    StudioContext.acts(p),
-    StudioContext.block('canon_events', canon),
-    StudioContext.retry(previous, feedback),
-    StudioContext.tagsOnly,
-    '''<response>
+        ),
+        StudioContext.style(p),
+        StudioContext.storyInfo(p),
+        StudioContext.threads(p),
+        StudioContext.arcs(p),
+        StudioContext.relationships(p),
+        StudioContext.acts(p),
+        StudioContext.block('canon_events', canon),
+        StudioContext.retry(previous, feedback),
+        StudioContext.tagsOnly,
+        '''<response>
   <sequences>
     <sequence>
       <number>1</number>
@@ -157,18 +137,17 @@ ${StoryPacing.sequenceSlots.map((s) => '  ${s.number}. (Act ${s.act}) ${s.functi
     <!-- all eight -->
   </sequences>
 </response>''',
-  ]);
+      ]);
 
   static const sequencesReviewRole =
       'You are a structural editor checking the eight-sequence breakdown of '
       'a novel.';
 
-  static String sequencesReview(StoryProject p, String generated) =>
-      StudioContext.join([
-        sequencesReviewRole,
-        StudioContext.block(
-          'review_criteria',
-          '''
+  static String sequencesReview(StoryProject p, String generated) => StudioContext.join([
+    sequencesReviewRole,
+    StudioContext.block(
+      'review_criteria',
+      '''
 1. Exactly eight sequences: two in Act 1, four in Act 2, two in Act 3?
 2. Does each have a sharp dramatic question of its own? Flag vague or repeated ones.
 3. Does the end of each sequence force the next (therefore / but)?
@@ -176,21 +155,16 @@ ${StoryPacing.sequenceSlots.map((s) => '  ${s.number}. (Act ${s.act}) ${s.functi
 5. Does each sequence say what its threads do and how they collide?
 
 PASS when the breakdown is sound; note small suggestions without failing. FAIL only for the wrong count, repeated sequence jobs, missing thread storylines or a severe causal gap.''',
-        ),
-        StudioContext.storyInfo(p),
-        StudioContext.threads(p),
-        StudioContext.acts(p),
-        StudioContext.block('generated_sequences', generated),
-        StudioBiblePrompts.reviewFormat,
-      ]);
+    ),
+    StudioContext.storyInfo(p),
+    StudioContext.threads(p),
+    StudioContext.acts(p),
+    StudioContext.block('generated_sequences', generated),
+    StudioBiblePrompts.reviewFormat,
+  ]);
 
-  // ── Scenes ─────────────────────────────────────────────────────────────
+  static const scenesRole = 'You are an author outlining the scenes of one sequence of your novel.';
 
-  static const scenesRole =
-      'You are an author outlining the scenes of one sequence of your novel.';
-
-  /// [act]/[firstScene] locate where the new scenes will start, for the
-  /// story-so-far and continuity blocks.
   static String scenes(
     StoryProject p,
     StorySequence sequence, {
@@ -256,8 +230,7 @@ PASS when the breakdown is sound; note small suggestions without failing. FAIL o
       StudioContext.cast(p),
       StudioContext.arcs(p),
       StudioContext.relationships(p),
-      if (p.lensesEnabled)
-        StudioContext.block('narrative_lenses', StoryLenses.catalog(p)),
+      if (p.lensesEnabled) StudioContext.block('narrative_lenses', StoryLenses.catalog(p)),
       StudioContext.acts(p),
       StudioContext.block('canon_events', canon),
       StudioContext.storySoFar(p, act, firstScene),
@@ -297,14 +270,8 @@ PASS when the breakdown is sound; note small suggestions without failing. FAIL o
       'You are a developmental editor auditing the scene outline of one '
       'sequence.';
 
-  static String scenesReview(
-    StoryProject p,
-    StorySequence sequence,
-    String generated,
-  ) {
-    final budget = StoryPacing.forTarget(
-      p.targetWords,
-    ).scenesFor(sequence.number);
+  static String scenesReview(StoryProject p, StorySequence sequence, String generated) {
+    final budget = StoryPacing.forTarget(p.targetWords).scenesFor(sequence.number);
     return StudioContext.join([
       scenesReviewRole,
       StudioContext.block(

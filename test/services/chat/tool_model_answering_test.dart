@@ -33,13 +33,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/chat_db_teardown.dart';
 
-/// The model that answers the tool-calling question, and how often it was asked.
 class _Answering extends LLMService {
   int asked = 0;
 
   @override
-  Stream<String> generateStream(GenerationParams params) =>
-      const Stream.empty();
+  Stream<String> generateStream(GenerationParams params) => const Stream.empty();
 
   @override
   bool get isReady => true;
@@ -48,10 +46,7 @@ class _Answering extends LLMService {
   String get backendName => 'Scripted';
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     asked++;
     return const LlmToolResponse(
       calls: [
@@ -82,21 +77,16 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('fpai tool answering');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          channel,
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? dir.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+    );
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     await storage.initialized;
-    kobold = KoboldService(
-      storage,
-      systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero),
-    )..setBaseUrl('http://127.0.0.1:1');
+    kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))
+      ..setBaseUrl('http://127.0.0.1:1');
     provider = LLMProvider(
       kobold,
       OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
@@ -104,17 +94,11 @@ void main() {
       BackendManager(storage),
     );
     answering = _Answering();
-    chat =
-        ChatService(
-            kobold,
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setLLMProvider(provider)
-          ..testLlmServiceOverride = answering
-          ..testIsLocalOverride = true;
+    chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setLLMProvider(provider)
+      ..testLlmServiceOverride = answering
+      ..testIsLocalOverride = true;
   });
 
   tearDown(() async {
@@ -124,10 +108,8 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  File model(String name, int bytes) =>
-      File(p.join(dir.path, name))..writeAsBytesSync(List.filled(bytes, 1));
+  File model(String name, int bytes) => File(p.join(dir.path, name))..writeAsBytesSync(List.filled(bytes, 1));
 
-  /// KoboldCpp started, and its model read back as loaded.
   Future<void> startWith(File file) async {
     kobold.debugMarkProcessRunning();
     kobold.noteAdminLoadedPair(modelPath: file.path, kcppsPath: '');
@@ -136,8 +118,6 @@ void main() {
     await _settle();
   }
 
-  /// What the engine does when asked for another model: it forgets what it
-  /// had loaded and starts loading, is asked for [file], and answers again.
   Future<void> reloadAsked(File file) async {
     kobold.markModelLoading('Loading ${p.basename(file.path)}...');
     kobold.noteAdminLoadedPair(modelPath: file.path, kcppsPath: '');
@@ -145,8 +125,6 @@ void main() {
     await _settle();
   }
 
-  /// The eval identity of a local model: the backend that answers (the
-  /// scripted one here), no host, no remote name, and the model's key.
   String keyOf(File file) => 'Scripted|||${localModelKey(file.path)}';
 
   test('a model picked while another is loaded is not what answers: the '
@@ -156,17 +134,11 @@ void main() {
     await startWith(alpha);
     expect(answering.asked, 1, reason: 'the loaded model was tested once');
 
-    // The Local model card's pick: the record moves at once, and nothing has
-    // been reloaded yet.
     await storage.backendSettings.setLastUsedModelPath(beta.path);
     await _settle();
 
     expect(chat.debugEvalBackendIdentity, keyOf(alpha));
-    expect(
-      storage.toolVerdictSettings.verdictFor(keyOf(beta)),
-      isNull,
-      reason: 'beta has not been asked a thing',
-    );
+    expect(storage.toolVerdictSettings.verdictFor(keyOf(beta)), isNull, reason: 'beta has not been asked a thing');
     expect(storage.toolVerdictSettings.verdictFor(keyOf(alpha)), isTrue);
     expect(answering.asked, 1, reason: 'alpha is known: nobody is asked again');
   });
@@ -178,10 +150,7 @@ void main() {
     await startWith(alpha);
     expect(answering.asked, 1);
 
-    // beta is picked, and the engine is asked for it.
     await storage.backendSettings.setLastUsedModelPath(beta.path);
-    // The engine says it is ready, and has not yet been checked to be running
-    // what it was asked for (a reload it cannot do goes back, and says so).
     await reloadAsked(beta);
     expect(answering.asked, 1, reason: 'nobody asked: unconfirmed');
     expect(chat.debugEvalBackendIdentity, contains('(unknown)'));
@@ -203,7 +172,6 @@ void main() {
 
     await storage.backendSettings.setLastUsedModelPath(beta.path);
     await reloadAsked(beta);
-    // KoboldCpp went back to what it had: the read-back says so.
     kobold.noteResident('');
     kobold.forgetAdminLoadedPair();
     await _settle();
@@ -211,16 +179,12 @@ void main() {
     expect(chat.debugEvalBackendIdentity, contains('(unknown)'));
     expect(answering.asked, 1, reason: 'unknown model: not asked on its own');
 
-    // A tap on the pill still asks whatever answers, and the answer is shown
-    // but never kept: it belongs to no model anybody can name.
     await chat.testToolCalling();
     expect(answering.asked, 2);
     expect(chat.toolCallSupport, ToolCallSupport.supported);
     expect(storage.toolVerdictSettings.verdictFor(keyOf(beta)), isNull);
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(
-      storage.toolVerdictSettings.k('tool_verdicts'),
-    );
+    final saved = prefs.getString(storage.toolVerdictSettings.k('tool_verdicts'));
     expect(saved, isNot(contains('(unknown)')));
   });
 
@@ -229,12 +193,7 @@ void main() {
     final alpha = model('alpha.gguf', 2048);
     final beta = model('beta.gguf', 4096);
     await startWith(alpha);
-    // What an earlier run kept for beta.
-    storage.toolVerdictSettings.remember(
-      keyOf(beta),
-      false,
-      stamp: toolVerdictStamp(),
-    );
+    storage.toolVerdictSettings.remember(keyOf(beta), false, stamp: toolVerdictStamp());
 
     kobold.markModelLoading('Loading beta.gguf...');
     kobold.noteAdminLoadedPair(modelPath: beta.path, kcppsPath: '');
@@ -245,14 +204,11 @@ void main() {
     expect(answering.asked, 1, reason: 'a model that is loading is not asked');
   });
 
-  test(
-    'with no engine running the identity names the model that will load',
-    () async {
-      final beta = model('beta.gguf', 4096);
-      await storage.backendSettings.setLastUsedModelPath(beta.path);
-      expect(chat.debugEvalBackendIdentity, keyOf(beta));
-    },
-  );
+  test('with no engine running the identity names the model that will load', () async {
+    final beta = model('beta.gguf', 4096);
+    await storage.backendSettings.setLastUsedModelPath(beta.path);
+    expect(chat.debugEvalBackendIdentity, keyOf(beta));
+  });
 
   test('a reload that was asked for and not read back leaves the running '
       "model's name alone; the read-back is what renames it", () async {
@@ -261,15 +217,11 @@ void main() {
     final named = chat.debugEvalBackendIdentity;
     expect(named, keyOf(alpha));
 
-    // Another quant is put at the same path while the first one runs.
     alpha.writeAsBytesSync(List.filled(4096, 1));
-    // The engine is asked to load it; nothing has read the answer back, and
-    // what runs is still the old weights.
     kobold.noteAdminLoadedPair(modelPath: alpha.path, kcppsPath: '');
     await _settle();
     expect(chat.debugEvalBackendIdentity, named);
 
-    // Read back as running what is at the path now: it is the new file.
     kobold.noteResident('config of the new alpha.gguf');
     await _settle();
     expect(chat.debugEvalBackendIdentity, isNot(named));

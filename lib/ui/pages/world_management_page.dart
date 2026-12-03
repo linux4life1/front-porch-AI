@@ -34,14 +34,10 @@ class WorldManagementPage extends StatefulWidget {
   State<WorldManagementPage> createState() => _WorldManagementPageState();
 }
 
-class _WorldManagementPageState extends State<WorldManagementPage>
-    with SingleTickerProviderStateMixin {
+class _WorldManagementPageState extends State<WorldManagementPage> with SingleTickerProviderStateMixin {
   late AnimationController _headerAnimController;
   late Animation<double> _headerGlowAnimation;
 
-  // Library view state. Only top-level worlds get cards; one world's
-  // places panel is open at a time, closed by default so a big library
-  // stays a grid of worlds. Multi-select lives only as long as the page.
   WorldLibraryFilter _filter = WorldLibraryFilter.all;
   String? _open;
   Set<String> _openPlaceIds = {};
@@ -50,13 +46,12 @@ class _WorldManagementPageState extends State<WorldManagementPage>
   @override
   void initState() {
     super.initState();
-    _headerAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 3),
-    )..repeat(reverse: true);
-    _headerGlowAnimation = Tween<double>(begin: 0.3, end: 0.7).animate(
-      CurvedAnimation(parent: _headerAnimController, curve: Curves.easeInOut),
-    );
+    _headerAnimController = AnimationController(vsync: this, duration: const Duration(seconds: 3))
+      ..repeat(reverse: true);
+    _headerGlowAnimation = Tween<double>(
+      begin: 0.3,
+      end: 0.7,
+    ).animate(CurvedAnimation(parent: _headerAnimController, curve: Curves.easeInOut));
   }
 
   @override
@@ -69,27 +64,19 @@ class _WorldManagementPageState extends State<WorldManagementPage>
   Widget build(BuildContext context) {
     return Consumer<WorldRepository>(
       builder: (context, repo, child) {
-        final plan = planWorldLibrary(
-          worlds: repo.placeWorlds,
-          filter: _filter,
-        );
+        final plan = planWorldLibrary(worlds: repo.placeWorlds, filter: _filter);
         final sections = {for (final s in plan.sections) s.root.id: s};
         final flatIds = {for (final w in plan.flat) w.id};
-        // Cards in library order: worlds with places and those without
-        // (plus dangling-parent cargo) interleave as the user made them.
         final cards = [
           for (final w in repo.placeWorlds)
             if (sections.containsKey(w.id) || flatIds.contains(w.id)) w,
         ];
-        final modelMadeCount = repo.placeWorlds
-            .where((w) => w.isModelMade)
-            .length;
+        final modelMadeCount = repo.placeWorlds.where((w) => w.isModelMade).length;
         final modelMade = _filter == WorldLibraryFilter.modelMade;
         return Scaffold(
           backgroundColor: AppColors.backgroundOf(context),
           body: CustomScrollView(
             slivers: [
-              // Hero header
               SliverToBoxAdapter(
                 child: WorldManagementHeroHeader(
                   glow: _headerGlowAnimation,
@@ -98,12 +85,8 @@ class _WorldManagementPageState extends State<WorldManagementPage>
                 ),
               ),
 
-              // Stats section
-              SliverToBoxAdapter(
-                child: WorldManagementStatsSection(repo: repo),
-              ),
+              SliverToBoxAdapter(child: WorldManagementStatsSection(repo: repo)),
 
-              // Filter pills + bulk actions.
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(28, 20, 28, 4),
@@ -135,12 +118,7 @@ class _WorldManagementPageState extends State<WorldManagementPage>
                           context,
                           'Move ${_selected.length} into…',
                           true,
-                          () => movePlacesInto(
-                            context,
-                            repo,
-                            _selected,
-                            () => setState(() {}),
-                          ),
+                          () => movePlacesInto(context, repo, _selected, () => setState(() {})),
                         ),
                     ],
                   ),
@@ -148,18 +126,14 @@ class _WorldManagementPageState extends State<WorldManagementPage>
               ),
 
               if (!modelMade) ...[
-                SliverToBoxAdapter(
-                  child: _sectionLabel(context, 'Worlds (${cards.length})'),
-                ),
+                SliverToBoxAdapter(child: _sectionLabel(context, 'Worlds (${cards.length})')),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                   sliver: WorldLibraryGrid(
                     worlds: cards,
                     openId: _open,
-                    cardBuilder: (context, w) =>
-                        _card(context, repo, w, sections[w.id]),
-                    panelBuilder: (context, w) =>
-                        _panel(context, repo, sections[w.id]!),
+                    cardBuilder: (context, w) => _card(context, repo, w, sections[w.id]),
+                    panelBuilder: (context, w) => _panel(context, repo, sections[w.id]!),
                   ),
                 ),
               ] else
@@ -168,10 +142,7 @@ class _WorldManagementPageState extends State<WorldManagementPage>
                   sliver: SliverToBoxAdapter(
                     child: WorldPlacesPanel(
                       title: 'Model-made places (${plan.flat.length})',
-                      rows: [
-                        for (final p in plan.flat)
-                          _row(context, repo, p, showInside: true),
-                      ],
+                      rows: [for (final p in plan.flat) _row(context, repo, p, showInside: true)],
                     ),
                   ),
                 ),
@@ -190,10 +161,7 @@ class _WorldManagementPageState extends State<WorldManagementPage>
           Container(
             width: 3,
             height: 18,
-            decoration: BoxDecoration(
-              color: AppColors.formAccentOf(context),
-              borderRadius: BorderRadius.circular(2),
-            ),
+            decoration: BoxDecoration(color: AppColors.formAccentOf(context), borderRadius: BorderRadius.circular(2)),
           ),
           const SizedBox(width: 10),
           Text(
@@ -210,18 +178,8 @@ class _WorldManagementPageState extends State<WorldManagementPage>
     );
   }
 
-  /// A top-level world's card. [section] is set when it has places: then
-  /// the card carries the toggle for its places panel.
-  Widget _card(
-    BuildContext context,
-    WorldRepository repo,
-    World w,
-    WorldLibrarySection? section,
-  ) {
-    // Dangling-parent and ring cargo still name the parent they point at.
-    final parent = w.parentWorldId == null
-        ? null
-        : repo.worldById(w.parentWorldId!);
+  Widget _card(BuildContext context, WorldRepository repo, World w, WorldLibrarySection? section) {
+    final parent = w.parentWorldId == null ? null : repo.worldById(w.parentWorldId!);
     final start = startingPlaceOf(w, repo.worldById);
     return WorldPlaceCard(
       world: w,
@@ -249,38 +207,22 @@ class _WorldManagementPageState extends State<WorldManagementPage>
     );
   }
 
-  Widget _panel(
-    BuildContext context,
-    WorldRepository repo,
-    WorldLibrarySection section,
-  ) {
+  Widget _panel(BuildContext context, WorldRepository repo, WorldLibrarySection section) {
     final root = section.root;
     final start = startingPlaceOf(root, repo.worldById);
     final hasStart = start.id != root.id;
     return WorldPlacesPanel(
       key: Key('places-panel-${root.id}'),
       title: 'Places in ${root.name}',
-      // Every world with places has a starting place; an older world (or
-      // one whose starred place was deleted) is asked for one rather than
-      // silently starting at the world.
-      startLine: hasStart
-          ? 'Chats start at ${start.name}'
-          : 'Star a place below: chats start there',
+      startLine: hasStart ? 'Chats start at ${start.name}' : 'Star a place below: chats start there',
       startMissing: !hasStart,
       weatherLine: worldClimateLine(root),
-      onAddInside: () =>
-          _showWorldDialog(context, repo, presetParentId: root.id),
+      onAddInside: () => _showWorldDialog(context, repo, presetParentId: root.id),
       onClose: () => _togglePanel(section),
-      rows: [
-        for (final p in section.places)
-          _row(context, repo, p, root: root, startId: start.id),
-      ],
+      rows: [for (final p in section.places) _row(context, repo, p, root: root, startId: start.id)],
     );
   }
 
-  /// A place as a row. [root] is its world when shown in that world's
-  /// panel (star and add-inside apply); the model-made list has no world
-  /// context and names each place's parent instead.
   Widget _row(
     BuildContext context,
     WorldRepository repo,
@@ -289,31 +231,21 @@ class _WorldManagementPageState extends State<WorldManagementPage>
     String? startId,
     bool showInside = false,
   }) {
-    final depth = root == null
-        ? 1
-        : placeDepthUnder(root.id, p, repo.worldById);
+    final depth = root == null ? 1 : placeDepthUnder(root.id, p, repo.worldById);
     final parentId = p.parentWorldId;
     return WorldPlaceRow(
       place: p,
       depth: depth,
       hasWeatherToInherit: repo.climateAuthorFor(p.id) != null,
-      insideName: showInside && parentId != null
-          ? repo.worldById(parentId)?.name
-          : null,
+      insideName: showInside && parentId != null ? repo.worldById(parentId)?.name : null,
       starred: startId == p.id,
-      onStar: root == null
-          ? null
-          : () => starStartingPlace(context, repo, root, p),
-      // Town › building › room: a room is at the cap and takes nothing.
-      onNewInside: root != null && depth < 2
-          ? () => _showWorldDialog(context, repo, presetParentId: p.id)
-          : null,
+      onStar: root == null ? null : () => starStartingPlace(context, repo, root, p),
+      onNewInside: root != null && depth < 2 ? () => _showWorldDialog(context, repo, presetParentId: p.id) : null,
       selected: _selected.contains(p.id),
       onSelected: (on) => _select(p.id, on),
       onEdit: () => _showWorldDialog(context, repo, world: p),
       onWriteStory: () => writeStoryHere(context, repo, p),
-      onMove: () =>
-          movePlacesInto(context, repo, {p.id}, () => setState(() {})),
+      onMove: () => movePlacesInto(context, repo, {p.id}, () => setState(() {})),
       onDelete: () => _confirmDelete(context, repo, p),
     );
   }
@@ -328,48 +260,28 @@ class _WorldManagementPageState extends State<WorldManagementPage>
 
   void _togglePanel(WorldLibrarySection section) => setState(() {
     final id = section.root.id;
-    // A closing panel hides its rows: a selected place the user can no
-    // longer see must stop counting toward "Move N into…" (review #592).
     _selected.removeAll(_openPlaceIds);
     final opening = _open != id;
     _open = opening ? id : null;
     _openPlaceIds = opening ? {for (final p in section.places) p.id} : {};
   });
 
-  Widget _pill(
-    BuildContext context,
-    String label,
-    bool active,
-    VoidCallback onTap,
-  ) {
+  Widget _pill(BuildContext context, String label, bool active, VoidCallback onTap) {
     return ActionChip(
       onPressed: onTap,
-      backgroundColor: active
-          ? AppColors.formAccentOf(context).withValues(alpha: 0.16)
-          : Colors.transparent,
-      side: BorderSide(
-        color: active
-            ? AppColors.formAccentOf(context)
-            : AppColors.borderOf(context),
-      ),
+      backgroundColor: active ? AppColors.formAccentOf(context).withValues(alpha: 0.16) : Colors.transparent,
+      side: BorderSide(color: active ? AppColors.formAccentOf(context) : AppColors.borderOf(context)),
       label: Text(
         label,
         style: TextStyle(
           fontSize: 12,
-          color: active
-              ? AppColors.formAccentOf(context)
-              : AppColors.textSecondary(context),
+          color: active ? AppColors.formAccentOf(context) : AppColors.textSecondary(context),
         ),
       ),
     );
   }
 
-  /// Bulk model-made cleanup: confirm once, delete each, report failures
-  /// instead of abandoning the batch midway (review #592).
-  Future<void> _confirmDeleteModelMade(
-    BuildContext context,
-    WorldRepository repo,
-  ) async {
+  Future<void> _confirmDeleteModelMade(BuildContext context, WorldRepository repo) async {
     final doomed = repo.placeWorlds.where((w) => w.isModelMade).toList();
     if (doomed.isEmpty) return;
     final plan = bulkDeletePlan(doomed, repo.placeWorlds, repo.worldById);
@@ -384,14 +296,9 @@ class _WorldManagementPageState extends State<WorldManagementPage>
         style: TextStyle(color: AppColors.textSecondary(context)),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: StatusColors.alertFill,
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: StatusColors.alertFill),
           onPressed: () => Navigator.pop(context, true),
           child: const Text('Delete'),
         ),
@@ -401,8 +308,6 @@ class _WorldManagementPageState extends State<WorldManagementPage>
     var failed = 0;
     Object? firstError;
     for (final w in plan.roots) {
-      // One failing delete must not abandon the rest of the batch
-      // midway with no report (review #592).
       try {
         await repo.deleteWorld(w);
       } catch (e) {
@@ -413,28 +318,14 @@ class _WorldManagementPageState extends State<WorldManagementPage>
     if (!mounted) return;
     setState(() => _selected.removeWhere((id) => repo.worldById(id) == null));
     if (failed > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '$failed of ${plan.roots.length} could not be deleted: $firstError',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$failed of ${plan.roots.length} could not be deleted: $firstError')));
     }
   }
 
-  void _showWorldDialog(
-    BuildContext context,
-    WorldRepository repo, {
-    World? world,
-    String? presetParentId,
-  }) => showWorldEditDialog(
-    context,
-    repo,
-    world: world,
-    presetParentId: presetParentId,
-    pickerContext: this.context,
-  );
+  void _showWorldDialog(BuildContext context, WorldRepository repo, {World? world, String? presetParentId}) =>
+      showWorldEditDialog(context, repo, world: world, presetParentId: presetParentId, pickerContext: this.context);
 
   void _confirmDelete(BuildContext context, WorldRepository repo, World world) {
     final inside = placesInside(world, repo.placeWorlds, repo.worldById);
@@ -442,27 +333,18 @@ class _WorldManagementPageState extends State<WorldManagementPage>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
-          world.parentWorldId == null ? 'Delete World?' : 'Delete Place?',
-        ),
+        title: Text(world.parentWorldId == null ? 'Delete World?' : 'Delete Place?'),
         content: Text(
           'Are you sure you want to delete "${world.name}"?'
           '${n > 0 ? ' The $n place${n == 1 ? '' : 's'} inside it will be deleted too.' : ''}',
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: StatusColors.alertFill,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: StatusColors.alertFill),
             onPressed: () async {
               try {
                 await repo.deleteWorld(world);
-                // Deleted ids must drop out of the multi-select at once,
-                // or the pill keeps counting cards that no longer exist.
                 if (mounted) {
                   setState(() {
                     _selected.remove(world.id);
@@ -473,9 +355,7 @@ class _WorldManagementPageState extends State<WorldManagementPage>
               } catch (e) {
                 if (context.mounted) Navigator.pop(context);
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Could not delete: $e')),
-                  );
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not delete: $e')));
                 }
               }
             },

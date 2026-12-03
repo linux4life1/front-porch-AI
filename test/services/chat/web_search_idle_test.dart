@@ -30,13 +30,8 @@ class _IdleSearchLlm extends LLMService {
   int idleStreamCalls = 0;
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
-    final names = [
-      for (final tool in tools) (tool['function'] as Map?)?['name'] as String?,
-    ];
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
+    final names = [for (final tool in tools) (tool['function'] as Map?)?['name'] as String?];
     if (names.contains('report_ping')) {
       return const LlmToolResponse(
         calls: [
@@ -52,22 +47,14 @@ class _IdleSearchLlm extends LLMService {
     }
     return const LlmToolResponse(
       calls: [
-        LlmToolCall(
-          name: kWebSearchToolName,
-          arguments: {'query': 'idle weather'},
-        ),
+        LlmToolCall(name: kWebSearchToolName, arguments: {'query': 'idle weather'}),
       ],
       text: '',
     );
   }
 
-  /// Idle cue is injected into the user prompt (`idle_cue` section).
-  /// Clock evals also call [generateStream] after `_isGenerating` is
-  /// raised; they are not idle mouth turns.
   bool _isIdleMouthPrompt(GenerationParams params) {
-    return params.prompt.contains(
-      'solitary scene observed from outside the chat',
-    );
+    return params.prompt.contains('solitary scene observed from outside the chat');
   }
 
   @override
@@ -93,8 +80,7 @@ class _IdleSearchLlm extends LLMService {
 }
 
 class _IdleLlmProvider extends FakeLLMProvider {
-  _IdleLlmProvider(this._service)
-    : super(activeBackend: BackendType.openRouter);
+  _IdleLlmProvider(this._service) : super(activeBackend: BackendType.openRouter);
 
   final LLMService _service;
   final OpenRouterService _remote = OpenRouterService();
@@ -115,13 +101,14 @@ class _IdleLlmProvider extends FakeLLMProvider {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(pathProvider, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_idle_search_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
+    call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_idle_search_').path;
+    }
+    return null;
+  });
 
   test('Dynamic Responses neither advertise web search nor call HTTP', () async {
     FlutterSecureStorage.setMockInitialValues({});
@@ -135,16 +122,10 @@ void main() {
     final storage = StorageService();
     final llm = _IdleSearchLlm();
     final provider = _IdleLlmProvider(llm);
-    final chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..setLLMProvider(provider);
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..setLLMProvider(provider);
     addTearDown(() async {
       await disposeChatThenCloseDb(chat, db);
       provider.dispose();
@@ -181,14 +162,7 @@ void main() {
     await chat.sendMessage('Hello');
     chat.debugFireIdleTimerForTest();
 
-    for (
-      var i = 0;
-      i < 2500 &&
-          (llm.idleStreamCalls == 0 ||
-              chat.isGenerating ||
-              chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 2500 && (llm.idleStreamCalls == 0 || chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 2));
     }
 
@@ -200,16 +174,8 @@ void main() {
           'streams=${llm.streamCalls}, searches=${llm.webSearchPrompts.length}, '
           'messages=${chat.messages.map((m) => m.text).toList()}',
     );
-    expect(
-      llm.webSearchPrompts,
-      hasLength(1),
-      reason: 'an autonomous turn must not receive the web_search tool',
-    );
-    expect(
-      httpCalls,
-      0,
-      reason: 'an idle tick must never reach Tavily or Wikipedia',
-    );
+    expect(llm.webSearchPrompts, hasLength(1), reason: 'an autonomous turn must not receive the web_search tool');
+    expect(httpCalls, 0, reason: 'an idle tick must never reach Tavily or Wikipedia');
     expect(
       chat.webSearchService.httpCalls,
       0,

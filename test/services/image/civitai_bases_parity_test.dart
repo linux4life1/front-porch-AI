@@ -12,9 +12,7 @@ import 'package:front_porch_ai/services/image/civitai_bases.dart';
 
 void main() {
   test('the web base list is the desktop one', () {
-    final ts = File(
-      'web_ui/src/components/models/civitaiBases.ts',
-    ).readAsStringSync();
+    final ts = File('web_ui/src/components/models/civitaiBases.ts').readAsStringSync();
     final list = ts.substring(
       ts.indexOf('civitaiBaseGroups: CivitaiBaseGroup[] = ['),
       ts.indexOf('/** What a choice sends'),
@@ -30,16 +28,13 @@ void main() {
       }
       final several = m.group(4) == null
           ? ''
-          : RegExp(
-              r"'([^']*)'",
-            ).allMatches(m.group(4)!).map((s) => s.group(1)).join('|');
+          : RegExp(r"'([^']*)'").allMatches(m.group(4)!).map((s) => s.group(1)).join('|');
       web.add('${unquote(m.group(2)!)} = ${unquote(m.group(3)!)} [$several]');
     }
     final dart = [
       for (final group in kCivitaiBaseGroups) ...[
         'group ${group.title}',
-        for (final choice in group.choices)
-          '${choice.label} = ${choice.api} [${choice.several.join('|')}]',
+        for (final choice in group.choices) '${choice.label} = ${choice.api} [${choice.several.join('|')}]',
       ],
     ];
     expect(web, dart);

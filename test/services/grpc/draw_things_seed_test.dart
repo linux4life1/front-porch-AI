@@ -17,15 +17,8 @@ import 'package:front_porch_ai/services/grpc/draw_things_grpc_service.dart';
 void main() {
   group('DrawThingsGrpcService.effectiveSeed', () {
     test('-1 is randomised, never the fixed 0', () {
-      final draws = List.generate(
-        40,
-        (_) => DrawThingsGrpcService.effectiveSeed(-1),
-      );
-      expect(
-        draws.toSet().length,
-        greaterThan(1),
-        reason: 'the random sentinel must vary between generations',
-      );
+      final draws = List.generate(40, (_) => DrawThingsGrpcService.effectiveSeed(-1));
+      expect(draws.toSet().length, greaterThan(1), reason: 'the random sentinel must vary between generations');
       expect(
         draws.where((s) => s == 0).length,
         lessThan(draws.length),

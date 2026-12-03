@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The app never suggests a context below 16,384 tokens (maintainer ruling):
-// a typed 2,048 or 4,096 used to be taken with nothing said. The number stays the
-// user's, so a smaller one can still be typed, but it is warned about in the
-// preset editor's words, and so is a max output that takes up the whole
-// context. The real Settings page (see settings_page_harness.dart).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -89,17 +83,8 @@ void main() {
   });
 
   test('the reply warning stays quiet while the reply leaves room', () {
-    expect(
-      koboldReplyFillsContextWarning(context: 16384, maxOutput: 2048),
-      isNull,
-    );
-    expect(
-      koboldReplyFillsContextWarning(context: 16384, maxOutput: 16383),
-      isNull,
-    );
-    expect(
-      koboldReplyFillsContextWarning(context: 16384, maxOutput: 16384),
-      isNotNull,
-    );
+    expect(koboldReplyFillsContextWarning(context: 16384, maxOutput: 2048), isNull);
+    expect(koboldReplyFillsContextWarning(context: 16384, maxOutput: 16383), isNull);
+    expect(koboldReplyFillsContextWarning(context: 16384, maxOutput: 16384), isNotNull);
   });
 }

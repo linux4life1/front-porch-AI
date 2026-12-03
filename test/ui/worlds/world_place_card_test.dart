@@ -18,15 +18,14 @@ import 'package:front_porch_ai/ui/pages/worlds/world_place_moves.dart';
 
 import '../../golden/support/fakes.dart';
 
-model.World place(String name, {bool climate = false, String? biomeId}) =>
-    model.World(
-      id: name,
-      name: name,
-      description: '$name prose.',
-      lorebook: Lorebook(entries: []),
-      climateEnabled: climate,
-      biomeId: biomeId,
-    );
+model.World place(String name, {bool climate = false, String? biomeId}) => model.World(
+  id: name,
+  name: name,
+  description: '$name prose.',
+  lorebook: Lorebook(entries: []),
+  climateEnabled: climate,
+  biomeId: biomeId,
+);
 
 Future<void> pumpCard(
   WidgetTester tester, {
@@ -68,12 +67,9 @@ Future<void> pumpCard(
       ),
     ),
   );
-  // Expose the toggle recorder through a closure the tests re-check.
   expect(toggled, isFalse, reason: 'build alone must not fire callbacks');
 }
 
-/// The batch flow's repository: records saves and refuses one world, so
-/// a half-committed move must put the refused card back where it was.
 class _BatchRepo extends FakeWorldRepository {
   _BatchRepo(super.worlds, {required this.failOn});
 
@@ -86,9 +82,7 @@ class _BatchRepo extends FakeWorldRepository {
 }
 
 void main() {
-  testWidgets('tap opens the editor even when selection is armed', (
-    tester,
-  ) async {
+  testWidgets('tap opens the editor even when selection is armed', (tester) async {
     var edited = false;
     var toggled = false;
     await tester.pumpWidget(
@@ -123,9 +117,7 @@ void main() {
     expect(toggled, isTrue, reason: 'long-press enters selection');
   });
 
-  testWidgets('the selection badge appears only when selected and untaps out', (
-    tester,
-  ) async {
+  testWidgets('the selection badge appears only when selected and untaps out', (tester) async {
     bool? toggledTo;
     await tester.pumpWidget(
       MaterialApp(
@@ -156,20 +148,10 @@ void main() {
     expect(toggledTo, isFalse, reason: 'badge tap deselects');
   });
 
-  testWidgets('weather tags: inherits muted, own names the biome', (
-    tester,
-  ) async {
-    await pumpCard(
-      tester,
-      world: place('Town Hall'),
-      parent: place('Bletchfield'),
-    );
+  testWidgets('weather tags: inherits muted, own names the biome', (tester) async {
+    await pumpCard(tester, world: place('Town Hall'), parent: place('Bletchfield'));
     expect(find.text('Inherits weather'), findsOneWidget);
-    expect(
-      find.textContaining('inside '),
-      findsNothing,
-      reason: 'direct children sit under their parent visually',
-    );
+    expect(find.textContaining('inside '), findsNothing, reason: 'direct children sit under their parent visually');
 
     await pumpCard(
       tester,
@@ -182,35 +164,21 @@ void main() {
       findsOneWidget,
       reason: 'an owning location tags with the mockup wording',
     );
-    expect(
-      find.textContaining('Continental'),
-      findsOneWidget,
-      reason: 'the mockup names the biome in the tag',
-    );
+    expect(find.textContaining('Continental'), findsOneWidget, reason: 'the mockup names the biome in the tag');
     expect(find.text('inside Earth'), findsOneWidget);
   });
 
-  testWidgets(
-    'a child with no climate author in its chain reads "Weather off"',
-    (tester) async {
-      await pumpCard(
-        tester,
-        world: place('Town Hall'),
-        parent: place('Bletchfield'),
-        hasWeatherToInherit: false,
-      );
-      expect(
-        find.text('Weather off'),
-        findsOneWidget,
-        reason: 'a lore-only chain must not promise weather to inherit (§7)',
-      );
-      expect(find.text('Inherits weather'), findsNothing);
-    },
-  );
+  testWidgets('a child with no climate author in its chain reads "Weather off"', (tester) async {
+    await pumpCard(tester, world: place('Town Hall'), parent: place('Bletchfield'), hasWeatherToInherit: false);
+    expect(
+      find.text('Weather off'),
+      findsOneWidget,
+      reason: 'a lore-only chain must not promise weather to inherit (§7)',
+    );
+    expect(find.text('Inherits weather'), findsNothing);
+  });
 
-  testWidgets('a refused batch move restores the prior parent and repaints', (
-    tester,
-  ) async {
+  testWidgets('a refused batch move restores the prior parent and repaints', (tester) async {
     final earth = place('Earth', climate: true);
     final harbor = place('Harbor');
     final town = place('Town');
@@ -222,8 +190,7 @@ void main() {
         home: Scaffold(
           body: Builder(
             builder: (ctx) => TextButton(
-              onPressed: () =>
-                  movePlacesInto(ctx, repo, selected, () => repaints++),
+              onPressed: () => movePlacesInto(ctx, repo, selected, () => repaints++),
               child: const Text('move'),
             ),
           ),
@@ -232,10 +199,7 @@ void main() {
     );
     await tester.tap(find.text('move'));
     await tester.pumpAndSettle();
-    // The target dialog offers Earth (valid for both selections).
     await tester.tap(find.text('Earth').last);
-    // Harbor commits, Town's save throws — settle without letting the
-    // snackbar auto-hide burn the assertion.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
     expect(harbor.parentWorldId, 'Earth', reason: 'the committed move stands');
@@ -246,15 +210,7 @@ void main() {
           'the refused move is put back in the cache, not left on the '
           'target the DB refused',
     );
-    expect(
-      repaints,
-      greaterThan(0),
-      reason: 'the grid repaints the moment the cache would otherwise lie',
-    );
-    expect(
-      find.textContaining('Moved 1 of 2'),
-      findsOneWidget,
-      reason: 'the partial batch names what already moved',
-    );
+    expect(repaints, greaterThan(0), reason: 'the grid repaints the moment the cache would otherwise lie');
+    expect(find.textContaining('Moved 1 of 2'), findsOneWidget, reason: 'the partial batch names what already moved');
   });
 }

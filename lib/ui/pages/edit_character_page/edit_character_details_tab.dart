@@ -32,22 +32,13 @@ import 'package:front_porch_ai/ui/pages/edit_character_page/group_member_mode.da
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Card face for the editor: the ★ starred gallery look when set, else the
-/// library portrait — same resolution as the home grid / export cover
-/// (issue #171: used to read raw `imagePath` only, so Add avatar + ★ left
-/// this page stuck on "No avatar" while chat already showed the look).
-///
-/// Cost: once per Details rebuild via the repo's cover cache (not a chat
-/// bubble hot path). Prefer this over a raw existsSync on imagePath.
-/// Falls back to raw `imagePath` when CharacterRepository is not above this
-/// widget (widget goldens / rare embeds that only provide StorageService).
 File? editCharacterAvatarFile(BuildContext context, CharacterCard character) {
   try {
     final repo = Provider.of<CharacterRepository>(context, listen: false);
     final cover = repo.coverImageFileFor(character);
     if (cover != null) return cover;
   } on ProviderNotFoundException {
-    // Fall through to imagePath.
+    /* no-op */
   }
   final img = character.imagePath;
   if (img == null || img.isEmpty) return null;
@@ -60,21 +51,15 @@ File? editCharacterAvatarFile(BuildContext context, CharacterCard character) {
   }
 }
 
-/// The character editor's Details tab: avatar, identity, voice, prompts,
-/// the identity chip lists and the Realism section.
 class EditCharacterDetailsTab extends StatelessWidget {
   final CharacterCard character;
   final EditCharacterDraft draft;
   final VoidCallback onChanged;
 
-  /// Member mode: this card is a member's own copy in a group. Adds the
-  /// notice and "In the group", greys out what the group owns.
   final GroupMemberMode? member;
   final GroupMemberValues? memberValues;
   final ValueChanged<GroupMemberValues>? onMemberValuesChanged;
 
-  /// 1:1 mode: the names of the groups this character is also in, for the
-  /// line at the top (none: no line).
   final List<String> inGroups;
 
   const EditCharacterDetailsTab({
@@ -93,7 +78,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
     onChanged();
   }
 
-  /// The member's name as the editor has it now, so a rename shows at once.
   String get _memberName {
     final typed = draft.nameController.text.trim();
     return typed.isEmpty ? character.name : typed;
@@ -115,10 +99,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 groupMemberNotice(_memberName, member!.groupName)
               else
                 characterInGroupsNote(_memberName, inGroups),
-              // ── Avatar (read-only). Portrait + expression images are managed
-              //    in the Avatar Gallery (right-click a character on the home
-              //    grid, or the chat sidebar) — no destructive change here.
-              //    Display uses coverImageFileFor (★-aware), not raw imagePath.
               Builder(
                 builder: (context) {
                   final cover = editCharacterAvatarFile(context, character);
@@ -180,7 +160,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 ),
               ),
 
-              // ── Identity Section ──
               kit.sectionCard(
                 icon: Icons.badge_outlined,
                 title: 'Identity',
@@ -188,8 +167,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 children: [
                   kit.styledField(controller: d.nameController, label: 'Name'),
                   const SizedBox(height: 16),
-                  // A group member's copy keeps no title (its row has no
-                  // place for one, and it has no library tile to show it on).
                   if (member == null) ...[
                     kit.styledField(
                       controller: d.titleController,
@@ -215,12 +192,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ── Voice ──
-              // A character voice OVERRIDES the global Settings voice, and
-              // one can arrive without the user picking it (an imported card
-              // carries `tts_voice`). It was invisible here until 2026-08-14,
-              // which is how "I picked Adam and she still sounds female"
-              // happened with nothing to click.
               kit.sectionCard(
                 icon: Icons.record_voice_over_outlined,
                 title: 'Voice',
@@ -251,7 +222,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ── Personality & World ──
               kit.sectionCard(
                 icon: Icons.psychology_outlined,
                 title: 'Personality & World',
@@ -284,7 +254,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ── Advanced Prompts ──
               kit.sectionCard(
                 icon: Icons.settings_suggest_outlined,
                 title: 'Advanced Prompts',
@@ -310,21 +279,12 @@ class EditCharacterDetailsTab extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ── The card-authored identity lists (Living Time §6 +
-              //    Likes & Dislikes) ──
-              // Chips, not newline-encoded TextFields: this is who the
-              // character IS, and the approved sketch gives it one phrase per
-              // chip. See ChipListEditor for why the old shape misled authors.
-              // One shared widget (identity_chip_lists.dart) so the editor,
-              // both creators and the web form cannot drift apart.
               IdentityChipLists(
                 ambitions: d.ambitions,
                 onAmbitionsChanged: (v) => _edit(() => d.ambitions = v),
                 traitKitEditor: TraitKitEditor(
                   values: d.traitKit,
                   onChanged: (v) => _edit(() => d.traitKit = v),
-                  // Ruling 18's card layer: what NEW chats start with
-                  // (null follows Porch Life, which is the default).
                   newChatEnabled: d.boonsBogiesChoice ?? true,
                   onNewChatEnabledChanged: (on) =>
                       _edit(() => d.boonsBogiesChoice = on),
@@ -354,8 +314,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 intimateNotInto: d.intimateNotInto,
                 onIntimateNotIntoChanged: (v) =>
                     _edit(() => d.intimateNotInto = v),
-                // The install's 18+ master switch — the same one that shows
-                // or hides the After Dark group in Settings.
                 showIntimate: adultThemesEnabledOf(context),
                 worn: d.worn,
                 onWornChanged: (v) => _edit(() => d.worn = v),
@@ -368,8 +326,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 }),
               ),
 
-              // ── Realism Engine Summary ── (a member's own settings only, in
-              // a group member's editor)
               EditCharacterRealismSection(
                 draft: d,
                 onChanged: onChanged,
@@ -378,7 +334,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 lite: member != null && character.isLite,
               ),
 
-              // ── In the group (member mode only) ──
               if (member != null &&
                   memberValues != null &&
                   onMemberValuesChanged != null) ...[

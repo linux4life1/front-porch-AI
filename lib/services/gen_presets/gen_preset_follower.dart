@@ -27,7 +27,6 @@ import 'package:front_porch_ai/services/storage/settings/backend_settings.dart';
 import 'package:front_porch_ai/services/storage/settings/gen_preset_settings.dart';
 import 'package:front_porch_ai/services/storage/settings/generation_settings.dart';
 
-/// What a model switch did to the Generation values, for a toast with Undo.
 @immutable
 class GenPresetNotice {
   const GenPresetNotice(this.id, this.message);
@@ -37,14 +36,6 @@ class GenPresetNotice {
   Map<String, Object> toJson() => {'id': id, 'message': message};
 }
 
-/// Watches which model chat replies come from. When it changes, the model's
-/// linked preset loads, or else its recommended values; either way the
-/// previous values can be put back with [undo].
-///
-/// Every switch path (Settings, the chat's Model Settings, a .kcpps that
-/// names its model, the web Models page and model chip) ends in the backend
-/// settings this reads, so following those settings covers them all.
-/// A chat's own Chat Settings values sit on top and are never touched.
 class GenPresetFollower {
   GenPresetFollower({
     required this.generation,
@@ -62,21 +53,13 @@ class GenPresetFollower {
   final Future<RecommendedSamplers> Function(ChatModelId) lookup;
   final DateTime Function() now;
 
-  /// How long the chat model must stay put before it counts as a switch.
   final Duration settle;
   final Timer Function(Duration, void Function()) timer;
 
-  /// A model name typed into a field changes the model on every keystroke;
-  /// only the name the user stops on is a switch, so a prefix that happens
-  /// to match a linked model or a family never loads anything.
   static const settleDelay = Duration(milliseconds: 800);
 
-  /// The preset that keeps a user's own tuning when the first switch would
-  /// overwrite it and nothing was ever saved.
   static const keptPresetName = 'My settings';
 
-  /// Switches this close together are one move (changing host, then
-  /// model), so Undo goes back to before the first of them.
   static const chainWindow = Duration(seconds: 5);
 
   ChatModelId _model = ChatModelId.none;
@@ -89,25 +72,18 @@ class GenPresetFollower {
   String? _undoSlot;
   DateTime? _noticeAt;
 
-  /// The current chat model's recommended samplers.
-  final recommended = ValueNotifier<RecommendedSamplers>(
-    RecommendedSamplers.unknown,
-  );
+  final recommended = ValueNotifier<RecommendedSamplers>(RecommendedSamplers.unknown);
 
-  /// The last switch's notice, until it is undone or replaced.
   final notice = ValueNotifier<GenPresetNotice?>(null);
 
   ChatModelId get model => _model;
 
-  /// Seeds the current model without applying anything: starting the app is
-  /// not a switch. Returns once its recommended values are known.
   Future<void> start() async {
     _model = ChatModelId.of(backend);
     _pending = _model;
     await _refreshRecommended(_model, ++_seq);
   }
 
-  /// Call on every settings change; cheap when the model is the same.
   void onSettingsChanged() {
     if (_applying) return;
     final next = ChatModelId.of(backend);
@@ -124,7 +100,6 @@ class GenPresetFollower {
     });
   }
 
-  /// Applies [next]'s preset or recommended values. Public for tests.
   @visibleForTesting
   Future<void> switched(ChatModelId next) async {
     final seq = ++_seq;
@@ -162,10 +137,7 @@ class GenPresetFollower {
     if (kept) message += ' Your old values are saved as “$keptPresetName”.';
     final at = now();
     final last = _noticeAt;
-    final chained =
-        notice.value != null &&
-        last != null &&
-        at.difference(last) < chainWindow;
+    final chained = notice.value != null && last != null && at.difference(last) < chainWindow;
     if (!chained) {
       _undoValues = before;
       _undoSlot = beforeSlot;
@@ -174,8 +146,6 @@ class GenPresetFollower {
     notice.value = GenPresetNotice(++_noticeSeq, message);
   }
 
-  /// Puts back the values from before notice [id]'s switch. False when that
-  /// notice is no longer the latest.
   Future<bool> undo(int id) async {
     final values = _undoValues;
     if (notice.value?.id != id || values == null) return false;
@@ -191,8 +161,6 @@ class GenPresetFollower {
     return true;
   }
 
-  /// Looks the current model up again, for a remote model whose provider
-  /// list arrived after the switch.
   Future<void> refreshRecommended() async {
     final model = _model;
     RecommendedSamplers rec;
@@ -205,8 +173,6 @@ class GenPresetFollower {
     if (model == _model) recommended.value = rec;
   }
 
-  /// Saves values tuned before presets existed, once, so the first switch
-  /// that overwrites them leaves something to load back after the toast.
   Future<bool> _keepFirstTuning(SamplerValues before) async {
     if (presets.keptFirstTuning || presets.presets.isNotEmpty) return false;
     if (SamplerValues.appDefaults.matchedBy(before)) return false;
@@ -219,10 +185,7 @@ class GenPresetFollower {
     if (notice.value?.id == id) notice.value = null;
   }
 
-  Future<RecommendedSamplers?> _refreshRecommended(
-    ChatModelId model,
-    int seq,
-  ) async {
+  Future<RecommendedSamplers?> _refreshRecommended(ChatModelId model, int seq) async {
     RecommendedSamplers rec;
     try {
       rec = await lookup(model);

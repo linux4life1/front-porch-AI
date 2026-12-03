@@ -20,10 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The Profile step's "Interview transcript" (docs/design/creator-ui-spec.md,
-/// "Collapsed row"): a 44px row, radius 12, 1px `line`, transparent, that
-/// opens the interview read only, so the user can see where the rewrite came
-/// from. Disabled at 50% while a rewrite runs.
 class InterviewTranscriptRow extends StatelessWidget {
   const InterviewTranscriptRow({
     super.key,
@@ -38,9 +34,7 @@ class InterviewTranscriptRow extends StatelessWidget {
   final VoidCallback onToggle;
   final bool enabled;
 
-  /// Questions are the transcript's `Q:` lines.
-  int get questions =>
-      RegExp(r'^Q: ', multiLine: true).allMatches(transcript).length;
+  int get questions => RegExp(r'^Q: ', multiLine: true).allMatches(transcript).length;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +42,6 @@ class InterviewTranscriptRow extends StatelessWidget {
     final row = InkWell(
       key: const ValueKey('profile-transcript'),
       borderRadius: BorderRadius.circular(12),
-      // Disabled blocks opening only: an open transcript still closes.
       onTap: enabled || open ? onToggle : null,
       child: Container(
         height: 44,
@@ -60,28 +53,17 @@ class InterviewTranscriptRow extends StatelessWidget {
         child: Row(
           spacing: 10,
           children: [
-            Icon(
-              open ? Icons.expand_more : Icons.chevron_right,
-              size: 18,
-              color: StudioColors.proseOf(context),
-            ),
+            Icon(open ? Icons.expand_more : Icons.chevron_right, size: 18, color: StudioColors.proseOf(context)),
             Text(
               'Interview transcript',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: StudioColors.proseOf(context),
-              ),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: StudioColors.proseOf(context)),
             ),
             Expanded(
               child: Text(
                 '$questions questions, read only, so you can see where the '
                 'rewrite came from',
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: StudioColors.mutedOf(context),
-                ),
+                style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context)),
               ),
             ),
           ],
@@ -108,11 +90,7 @@ class InterviewTranscriptRow extends StatelessWidget {
               child: SingleChildScrollView(
                 child: SelectableText(
                   transcript,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: StudioColors.proseOf(context),
-                  ),
+                  style: TextStyle(fontSize: 14, height: 1.5, color: StudioColors.proseOf(context)),
                 ),
               ),
             ),

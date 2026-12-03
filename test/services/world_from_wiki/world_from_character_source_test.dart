@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// World from Character (docs/design/world-from-character.md): the card's
-// sections become titles, the chat is skimmed into an index the scout
-// reads, each name's article is the lines that name it, the main character
-// and the user are never titles, the persona is a macro, the short-chat
-// floor warns, and the three modes gate what the scout may keep.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
@@ -37,11 +31,7 @@ CharacterCard _ines() => CharacterCard(
   firstMessage: 'The curfew bell rings at dusk. {{char}} looks up.',
   lorebook: Lorebook(
     entries: [
-      LorebookEntry(
-        name: 'Salt leaf',
-        keys: const ['salt leaf'],
-        content: 'A bitter herb dried behind the tea rooms.',
-      ),
+      LorebookEntry(name: 'Salt leaf', keys: const ['salt leaf'], content: 'A bitter herb dried behind the tea rooms.'),
     ],
   ),
 );
@@ -66,16 +56,12 @@ WorldChatRecord _record() => WorldChatRecord(
       (
         index: i,
         position: i,
-        sender: _chat[i].$1 == 'Sam'
-            ? kWorldUserMacro
-            : worldPersonaToMacro(_chat[i].$1, 'Sam'),
+        sender: _chat[i].$1 == 'Sam' ? kWorldUserMacro : worldPersonaToMacro(_chat[i].$1, 'Sam'),
         text: worldPersonaToMacro(_chat[i].$2, 'Sam'),
       ),
   ],
 );
 
-/// Answers the Skim, the scout and the write with canned shelves; records
-/// every prompt so a test can read what the model was told.
 class _Llm extends LLMService {
   final List<String> prompts = [];
   final Set<String> toolsAsked = {};
@@ -90,15 +76,11 @@ class _Llm extends LLMService {
   String get backendName => 'character-test';
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     prompts.add(params.prompt);
     final names = [
       for (final t in tools)
-        if (t['function'] is Map)
-          (t['function'] as Map)['name']?.toString() ?? '',
+        if (t['function'] is Map) (t['function'] as Map)['name']?.toString() ?? '',
     ];
     toolsAsked.addAll(names);
     if (names.contains(kWorldSkimToolName)) {
@@ -176,31 +158,15 @@ void main() {
     });
 
     test('warns at 39, 99 and 199 messages and says nothing at 200', () {
-      String? warn(int n, WorldBuildMode m, WorldWikiDepth d) =>
-          worldChatLengthWarning(n, mode: m, depth: d);
-      expect(
-        warn(39, WorldBuildMode.factsOnly, WorldWikiDepth.quick),
-        contains('almost nothing to skim'),
-      );
-      expect(
-        warn(99, WorldBuildMode.factsOnly, WorldWikiDepth.quick),
-        contains('Facts only will give a thin shelf'),
-      );
-      expect(
-        warn(99, WorldBuildMode.creative, WorldWikiDepth.quick),
-        contains('invents around it'),
-      );
-      expect(
-        warn(199, WorldBuildMode.factsOnly, WorldWikiDepth.full),
-        contains('Quick is the better fit'),
-      );
+      String? warn(int n, WorldBuildMode m, WorldWikiDepth d) => worldChatLengthWarning(n, mode: m, depth: d);
+      expect(warn(39, WorldBuildMode.factsOnly, WorldWikiDepth.quick), contains('almost nothing to skim'));
+      expect(warn(99, WorldBuildMode.factsOnly, WorldWikiDepth.quick), contains('Facts only will give a thin shelf'));
+      expect(warn(99, WorldBuildMode.creative, WorldWikiDepth.quick), contains('invents around it'));
+      expect(warn(199, WorldBuildMode.factsOnly, WorldWikiDepth.full), contains('Quick is the better fit'));
       expect(warn(199, WorldBuildMode.factsOnly, WorldWikiDepth.quick), isNull);
       expect(warn(200, WorldBuildMode.factsOnly, WorldWikiDepth.full), isNull);
       expect(warn(0, WorldBuildMode.factsOnly, WorldWikiDepth.full), isNull);
-      expect(
-        warn(76, WorldBuildMode.faithful, WorldWikiDepth.quick),
-        contains('76 messages (about 38 turns)'),
-      );
+      expect(warn(76, WorldBuildMode.faithful, WorldWikiDepth.quick), contains('76 messages (about 38 turns)'));
     });
 
     test('a character\'s 1:1 chats are the rows with their id', () {
@@ -238,26 +204,14 @@ void main() {
   group('the card as titles', () {
     test('each non-empty section and each lore entry is a title', () {
       final sections = worldCardSections(_ines());
-      expect(sections.map((s) => s.title), [
-        'Description',
-        'Personality',
-        'Scenario',
-        'First greeting',
-        'Salt leaf',
-      ]);
-      expect(
-        sections.firstWhere((s) => s.title == 'Scenario').text,
-        startsWith('Ines Calder keeps the Salt Garden'),
-      );
+      expect(sections.map((s) => s.title), ['Description', 'Personality', 'Scenario', 'First greeting', 'Salt leaf']);
+      expect(sections.firstWhere((s) => s.title == 'Scenario').text, startsWith('Ines Calder keeps the Salt Garden'));
       expect(sections.last.tag, 'card-lore');
     });
 
     test('the persona becomes the user macro, whole words only', () {
       expect(
-        worldPersonaToMacro(
-          "Sam shivered; Samantha didn't. Sam's coat.",
-          'Sam',
-        ),
+        worldPersonaToMacro("Sam shivered; Samantha didn't. Sam's coat.", 'Sam'),
         "{{user}} shivered; Samantha didn't. {{user}}'s coat.",
       );
       expect(worldPersonaToMacro('no names here', ''), 'no names here');
@@ -276,11 +230,7 @@ void main() {
                 {'name': 'Ines', 'kind': 'person'},
                 {'name': 'Sam', 'kind': 'person'},
                 {'name': '{{user}}', 'kind': 'person'},
-                {
-                  'name': 'The Ropewalk',
-                  'kind': 'place',
-                  'aliases': 'Ropewalk, Sam',
-                },
+                {'name': 'The Ropewalk', 'kind': 'place', 'aliases': 'Ropewalk, Sam'},
                 {'name': 'the quarantine', 'kind': 'era'},
               ],
               'weather': 'sleet',
@@ -299,12 +249,7 @@ void main() {
     test('merges the same thing under two spellings and ranks by mentions', () {
       final merged = mergeWorldSkimNames([
         [
-          WorldSkimName(
-            name: 'The Ropewalk',
-            kind: 'place',
-            aliases: const ['Ropewalk'],
-            parts: {0},
-          ),
+          WorldSkimName(name: 'The Ropewalk', kind: 'place', aliases: const ['Ropewalk'], parts: {0}),
           WorldSkimName(name: 'Salt Garden', kind: 'place', parts: {0}),
         ],
         [
@@ -329,65 +274,35 @@ void main() {
   });
 
   group('the character source', () {
-    test(
-      'Card only needs no model: the sections are the whole index',
-      () async {
-        final source = CharacterChatWorldSource(
-          card: _ines(),
-          record: WorldChatRecord(
-            characterName: 'Ines Calder',
-            characterId: 'ines_calder',
-          ),
-        );
-        final catalog = await source.catalog();
-        expect(catalog.titles, [
-          'Description',
-          'Personality',
-          'Scenario',
-          'First greeting',
-          'Salt leaf',
-        ]);
-        expect(catalog.tagsByTitle['Salt leaf'], ['card-lore']);
-        expect(await source.article('Scenario'), contains('Ines Calder keeps'));
-        expect(await source.article('Nowhere'), '');
-        expect(await source.climateTitles(), isEmpty);
-        expect(await source.climateTitles(allowGuess: true), [
-          'Description',
-          'Scenario',
-        ]);
-        expect(source.label, "Ines Calder's card");
-        expect(source.offersDeep, isFalse);
-      },
-    );
+    test('Card only needs no model: the sections are the whole index', () async {
+      final source = CharacterChatWorldSource(
+        card: _ines(),
+        record: WorldChatRecord(characterName: 'Ines Calder', characterId: 'ines_calder'),
+      );
+      final catalog = await source.catalog();
+      expect(catalog.titles, ['Description', 'Personality', 'Scenario', 'First greeting', 'Salt leaf']);
+      expect(catalog.tagsByTitle['Salt leaf'], ['card-lore']);
+      expect(await source.article('Scenario'), contains('Ines Calder keeps'));
+      expect(await source.article('Nowhere'), '');
+      expect(await source.climateTitles(), isEmpty);
+      expect(await source.climateTitles(allowGuess: true), ['Description', 'Scenario']);
+      expect(source.label, "Ines Calder's card");
+      expect(source.offersDeep, isFalse);
+    });
 
     test('with a chat the Skim builds the index and each name reads its '
         'lines, with the persona as a macro', () async {
       final llm = _Llm();
       final source = CharacterChatWorldSource(card: _ines(), record: _record());
-      source.bind(
-        llm: llm,
-        budget: const WorldWikiBudget(32768),
-        retryPause: Duration.zero,
-      );
+      source.bind(llm: llm, budget: const WorldWikiBudget(32768), retryPause: Duration.zero);
       final catalog = await source.catalog();
       expect(llm.toolsAsked, contains(kWorldSkimToolName));
-      // Skim names first (the character and the user dropped, the odd
-      // kind kept as a concept), the card's sections after.
-      expect(catalog.titles.take(4), [
-        'The Ropewalk',
-        'The Harbourmaster',
-        'Salt Garden',
-        'the quarantine',
-      ]);
+      expect(catalog.titles.take(4), ['The Ropewalk', 'The Harbourmaster', 'Salt Garden', 'the quarantine']);
       expect(catalog.titles, contains('Scenario'));
       expect(catalog.titles, isNot(contains('Ines Calder')));
       expect(catalog.titles, isNot(contains('Sam')));
       expect(catalog.ranked, isTrue);
-      expect(catalog.tagsByTitle['The Ropewalk'], [
-        'place',
-        'Bletchfield',
-        'chat',
-      ]);
+      expect(catalog.tagsByTitle['The Ropewalk'], ['place', 'Bletchfield', 'chat']);
       expect(catalog.tagsByTitle['The Harbourmaster'], ['character', 'chat']);
 
       final article = await source.article('Ropewalk');
@@ -397,7 +312,6 @@ void main() {
       expect(article, contains('Tomas slept in the Ropewalk shed'));
       expect(article, isNot(contains('Sam')));
       expect(article, isNot(contains('Is the Salt Garden still shut')));
-      // The Skim prompt itself never saw the persona's name either.
       expect(llm.prompts.first, isNot(contains('Sam ')));
       expect(llm.prompts.first, contains('never list them'));
 
@@ -405,7 +319,6 @@ void main() {
       expect(await source.article(kWorldChatWeatherTitle), contains('sleet'));
       expect(source.label, "Ines Calder's chat");
 
-      // A second catalog reuses the Skim: scout and write share one.
       final asked = llm.prompts.length;
       await source.catalog();
       expect(llm.prompts.length, asked);
@@ -431,30 +344,17 @@ void main() {
       return engine.scout(worldName: 'Bletchfield', premise: 'A harbour town');
     }
 
-    test(
-      'Facts only and Faithful drop a card the index does not know',
-      () async {
-        for (final mode in [
-          WorldBuildMode.factsOnly,
-          WorldBuildMode.faithful,
-        ]) {
-          final r = await scout(mode);
-          expect(r.proposed.map((c) => c.name), [
-            'The Ropewalk',
-            'The Harbourmaster',
-          ], reason: mode.label);
-          expect(r.proposed.any((c) => c.invented), isFalse);
-        }
-      },
-    );
+    test('Facts only and Faithful drop a card the index does not know', () async {
+      for (final mode in [WorldBuildMode.factsOnly, WorldBuildMode.faithful]) {
+        final r = await scout(mode);
+        expect(r.proposed.map((c) => c.name), ['The Ropewalk', 'The Harbourmaster'], reason: mode.label);
+        expect(r.proposed.any((c) => c.invented), isFalse);
+      }
+    });
 
     test('Creative keeps it, marked invented', () async {
       final r = await scout(WorldBuildMode.creative);
-      expect(r.proposed.map((c) => c.name), [
-        'The Ropewalk',
-        'The Harbourmaster',
-        'Ghost Pier',
-      ]);
+      expect(r.proposed.map((c) => c.name), ['The Ropewalk', 'The Harbourmaster', 'Ghost Pier']);
       final pier = r.proposed.last;
       expect(pier.invented, isTrue);
       expect(pier.toJson()['invented'], isTrue);
@@ -481,10 +381,7 @@ void main() {
       expect(WorldBuildMode.creative.guessesClimate, isTrue);
       expect(WorldBuildModeX.fromName('faithful'), WorldBuildMode.faithful);
       expect(WorldBuildModeX.fromName('nope'), WorldBuildMode.factsOnly);
-      expect(
-        WorldBuildModeX.fromName(null, fallback: WorldBuildMode.creative),
-        WorldBuildMode.creative,
-      );
+      expect(WorldBuildModeX.fromName(null, fallback: WorldBuildMode.creative), WorldBuildMode.creative);
     });
 
     test('each mode says what it does and what it never does', () {
@@ -500,34 +397,17 @@ void main() {
 
     test('an entry note carries what was added and says when nothing was '
         'written', () {
-      const note = WorldEntryNote(
-        tries: 1,
-        passed: true,
-        added: 'rounded out: the smell of tar',
-      );
+      const note = WorldEntryNote(tries: 1, passed: true, added: 'rounded out: the smell of tar');
       expect(note.addedLabel, 'rounded out');
       expect(WorldEntryNote.fromJson(note.toJson())!.added, note.added);
-      expect(
-        worldEntryNoteCopy(note),
-        'Passed first try · rounded out: the smell of tar',
-      );
+      expect(worldEntryNoteCopy(note), 'Passed first try · rounded out: the smell of tar');
       expect(
         worldEntryNoteCopy(
-          const WorldEntryNote(
-            tries: 0,
-            passed: false,
-            problem: 'nothing in the chat to write this from',
-          ),
+          const WorldEntryNote(tries: 0, passed: false, problem: 'nothing in the chat to write this from'),
         ),
         'Not written · nothing in the chat to write this from',
       );
-      expect(
-        const WorldEntryNote(
-          tries: 1,
-          passed: true,
-        ).toJson().containsKey('added'),
-        isFalse,
-      );
+      expect(const WorldEntryNote(tries: 1, passed: true).toJson().containsKey('added'), isFalse);
     });
   });
 
@@ -553,14 +433,9 @@ void main() {
       expect(pick.sessionId, 's1');
       expect(pick.mode, WorldBuildMode.faithful);
       expect(pick.copyCardLore, isTrue);
-      // Facts only with a chat, Creative for Card only, when unsaid.
       expect(
         WorldSourcePick.fromBody({
-          'source': {
-            'kind': 'character',
-            'characterId': 'c1',
-            'sessionId': 's1',
-          },
+          'source': {'kind': 'character', 'characterId': 'c1', 'sessionId': 's1'},
         })!.mode,
         WorldBuildMode.factsOnly,
       );

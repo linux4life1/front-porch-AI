@@ -20,13 +20,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_withuser_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_withuser_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -82,33 +83,20 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = _ScriptedLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = _ScriptedLlm();
     await storage.initialized;
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 300 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 300 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -121,11 +109,7 @@ void main() {
       name: 'Nia',
       description: 'Exists only inside the with-user rewind test.',
       firstMessage: 'The porch light hums.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
     )..dbId = 'char-withuser-1';
     await chat.setActiveCharacter(card);
     chat.relationshipService.setWithUser(false);

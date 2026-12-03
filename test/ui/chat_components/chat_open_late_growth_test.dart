@@ -12,7 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 
-/// Stand-in for an image decode: zero height, then the real height.
 class _LateGrow extends StatefulWidget {
   const _LateGrow({required this.delay, required this.height});
   final Duration delay;
@@ -39,11 +38,7 @@ class _LateGrowState extends State<_LateGrow> {
 
 List<ChatMessage> _msgs(int n) => [
   for (var i = 0; i < n; i++)
-    ChatMessage(
-      text: 'line $i ${'word ' * (5 + (i * 37) % 120)}',
-      sender: i.isEven ? 'You' : 'Iris',
-      isUser: i.isEven,
-    ),
+    ChatMessage(text: 'line $i ${'word ' * (5 + (i * 37) % 120)}', sender: i.isEven ? 'You' : 'Iris', isUser: i.isEven),
 ];
 
 (File?, Color?) _noSpeaker(ChatMessage _) => (null, null);
@@ -66,9 +61,7 @@ Future<ScrollController> _open(
           messages: messages,
           controller: controller,
           resolveSpeaker: _noSpeaker,
-          belowBubble: (m, i) => lateRows.contains(i)
-              ? _LateGrow(delay: delay, height: 320)
-              : null,
+          belowBubble: (m, i) => lateRows.contains(i) ? _LateGrow(delay: delay, height: 320) : null,
         ),
       ),
     ),
@@ -85,9 +78,7 @@ void main() {
     expect(c.offset, closeTo(c.position.maxScrollExtent, 1));
   });
 
-  testWidgets('late image height in the tail still lands on latest', (
-    tester,
-  ) async {
+  testWidgets('late image height in the tail still lands on latest', (tester) async {
     final c = await _open(tester, lateRows: {37, 39});
     expect(c.offset, closeTo(c.position.maxScrollExtent, 1));
   });
@@ -97,9 +88,7 @@ void main() {
     expect(c.offset, closeTo(c.position.maxScrollExtent, 1));
   });
 
-  testWidgets('late growth above the viewport still lands on latest', (
-    tester,
-  ) async {
+  testWidgets('late growth above the viewport still lands on latest', (tester) async {
     final c = await _open(tester, lateRows: {33});
     expect(c.offset, closeTo(c.position.maxScrollExtent, 1));
   });
@@ -117,9 +106,7 @@ void main() {
             messages: _msgs(40),
             controller: controller,
             resolveSpeaker: _noSpeaker,
-            belowBubble: (m, i) => i == 39
-                ? const _LateGrow(delay: Duration(seconds: 1), height: 320)
-                : null,
+            belowBubble: (m, i) => i == 39 ? const _LateGrow(delay: Duration(seconds: 1), height: 320) : null,
           ),
         ),
       ),

@@ -49,11 +49,7 @@ class RagSetupDialogState extends State<RagSetupDialog> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: _isSettingUp
-              ? RagSetupProgressView(
-                  embeddings: embeddings,
-                  isDone: _isDone,
-                  onRetry: _startSetup,
-                )
+              ? RagSetupProgressView(embeddings: embeddings, isDone: _isDone, onRetry: _startSetup)
               : RagConsentView(
                   onStartSetup: () {
                     setState(() => _isSettingUp = true);
@@ -68,13 +64,11 @@ class RagSetupDialogState extends State<RagSetupDialog> {
   Future<void> _startSetup() async {
     final embeddings = Provider.of<EmbeddingService>(context, listen: false);
 
-    // Downloads the model if needed, then loads + self-tests the engine.
     final ready = await embeddings.runSetup();
     if (!mounted) return;
 
     if (ready) {
       setState(() => _isDone = true);
     }
-    // If not ready, the error state shows via embeddings.setupError.
   }
 }

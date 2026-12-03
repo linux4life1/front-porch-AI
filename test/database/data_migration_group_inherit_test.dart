@@ -39,26 +39,20 @@ void main() {
     await db.close();
     try {
       root.deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
   });
 
   test('an old group without the key inherits; a saved false stays', () async {
-    final dir = Directory('${root.path}/chats/groups')
-      ..createSync(recursive: true);
+    final dir = Directory('${root.path}/chats/groups')..createSync(recursive: true);
+    File('${dir.path}/old.json').writeAsStringSync('{"id":"g-old","name":"Old Porch"}');
     File(
-      '${dir.path}/old.json',
-    ).writeAsStringSync('{"id":"g-old","name":"Old Porch"}');
-    File('${dir.path}/off.json').writeAsStringSync(
-      '{"id":"g-off","name":"Quiet Porch","inherit_character_lorebooks":false}',
-    );
+      '${dir.path}/off.json',
+    ).writeAsStringSync('{"id":"g-off","name":"Quiet Porch","inherit_character_lorebooks":false}');
     SharedPreferences.setMockInitialValues({'root_path': root.path});
 
     await DataMigrationService(db).migrate();
 
     expect((await db.getGroupById('g-old'))!.inheritCharacterLorebooks, isTrue);
-    expect(
-      (await db.getGroupById('g-off'))!.inheritCharacterLorebooks,
-      isFalse,
-    );
+    expect((await db.getGroupById('g-off'))!.inheritCharacterLorebooks, isFalse);
   });
 }

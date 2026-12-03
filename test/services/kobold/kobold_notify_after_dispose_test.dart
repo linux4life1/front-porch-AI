@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// dispose() starts a stop it does not wait for, so the stop's last log lines
-// arrive after the service is gone. They must not tell anyone: a disposed
-// ChangeNotifier that notifies throws in debug builds, which failed whatever
-// test was tearing a service down when the line landed.
-
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -37,20 +32,15 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('fpai notify dispose');
     addTearDown(() => dir.delete(recursive: true));
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          channel,
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? dir.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+    );
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     final storage = StorageService();
     await storage.initialized;
-    final kobold = KoboldService(
-      storage,
-      systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero),
-    )..setBaseUrl('http://127.0.0.1:1');
+    final kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))
+      ..setBaseUrl('http://127.0.0.1:1');
     var heard = 0;
     kobold.addListener(() => heard++);
     kobold.notify();
@@ -58,7 +48,6 @@ void main() {
 
     kobold.dispose();
     heard = 0;
-    // What the stop's late log line does.
     expect(kobold.notify, returnsNormally);
     expect(heard, 0);
   });

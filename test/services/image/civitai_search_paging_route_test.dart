@@ -21,16 +21,9 @@ import 'package:front_porch_ai/services/web/routes/civitai_routes.dart';
 import 'civitai_route_support.dart';
 import 'civitai_test_server.dart';
 
-/// The real plan, pointed at the loopback server instead of civitai.com.
 class _LoopbackRelay extends CivitaiRelay {
   _LoopbackRelay(this.host)
-    : super(
-        CivitaiCredentialStore(
-          readKey: (_) async => null,
-          writeKey: (_, _) async {},
-          deleteKey: (_) async {},
-        ),
-      );
+    : super(CivitaiCredentialStore(readKey: (_) async => null, writeKey: (_, _) async {}, deleteKey: (_) async {}));
 
   final CivitaiFileHost host;
 
@@ -50,12 +43,7 @@ class _LoopbackRelay extends CivitaiRelay {
       baseModel: baseModel,
     );
     return CivitaiSearchPlan(
-      uri: real.uri!.replace(
-        scheme: 'http',
-        host: '127.0.0.1',
-        port: host.port,
-        path: '/models',
-      ),
+      uri: real.uri!.replace(scheme: 'http', host: '127.0.0.1', port: host.port, path: '/models'),
       authorization: real.authorization,
       log: real.log,
       needsCredential: real.needsCredential,
@@ -85,8 +73,6 @@ void main() {
   setUp(() async {
     host = await CivitaiFileHost.start();
     asked = [];
-    // Page 1 has no Klein LoRA among its word matches; page 2 has one; the
-    // rest are empty, with more always said to follow.
     host.routes['/models'] = (request) async {
       asked.add(request.uri);
       final cursor = request.uri.queryParameters['cursor'];
@@ -104,12 +90,7 @@ void main() {
 
   Future<Map<String, dynamic>> search(String query) async {
     final harness = await CivitaiAuthHarness.create();
-    final routes = CivitaiRoutes(
-      Router(),
-      auth: harness.auth,
-      adultAllowed: () => false,
-      relay: _LoopbackRelay(host),
-    );
+    final routes = CivitaiRoutes(Router(), auth: harness.auth, adultAllowed: () => false, relay: _LoopbackRelay(host));
     final response = await routes.search(
       Request(
         'GET',
@@ -123,9 +104,7 @@ void main() {
 
   test('an empty first page is followed to the rows after it, and the phone '
       'gets a cursor for Load more', () async {
-    final body = await search(
-      'q=look&sheet=lora&adult=false&base=${Uri.encodeQueryComponent('Flux.2 Klein (all)')}',
-    );
+    final body = await search('q=look&sheet=lora&adult=false&base=${Uri.encodeQueryComponent('Flux.2 Klein (all)')}');
     final items = body['items'] as List;
     expect(items.map((i) => (i as Map)['id']), [2]);
     expect(asked, hasLength(5), reason: 'five pages, then it stops');
@@ -145,9 +124,7 @@ void main() {
   });
 
   test('Load more carries on from the cursor the phone sends back', () async {
-    final body = await search(
-      'q=look&sheet=lora&adult=false&base=Pony&cursor=p7',
-    );
+    final body = await search('q=look&sheet=lora&adult=false&base=Pony&cursor=p7');
     expect(asked.first.queryParameters['cursor'], 'p7');
     expect(asked.first.queryParametersAll['baseModels'], ['Pony']);
     expect((body['items'] as List).map((i) => (i as Map)['id']), [9]);

@@ -25,16 +25,15 @@ void main() {
 
   setUp(() {
     docs = Directory.systemTemp.createTempSync('fpai_voice_label_');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => docs.path,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => docs.path,
+    );
   });
   tearDown(() {
     try {
       docs.deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
   });
 
   testWidgets('Default Voice names an installed voice the way the voice '
@@ -53,10 +52,7 @@ void main() {
     await tester.runAsync(() async {
       await storage.ttsSettings.setTtsEngine('piper');
       await storage.ttsSettings.setTtsVoiceModel('en_US-amy-medium');
-      await seedPiperVoices(
-        storage.rootPath ?? docs.path,
-        installed: ['en_US-amy-medium', 'my_porch_voice'],
-      );
+      await seedPiperVoices(storage.rootPath ?? docs.path, installed: ['en_US-amy-medium', 'my_porch_voice']);
     });
 
     await tester.pumpWidget(
@@ -71,9 +67,7 @@ void main() {
     );
     final friendly = find.text('amy, English (United States), medium');
     for (var i = 0; i < 500 && friendly.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 20));
     }
 

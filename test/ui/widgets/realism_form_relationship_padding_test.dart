@@ -50,9 +50,7 @@ Widget _form({Widget? needs}) => MaterialApp(
 );
 
 void main() {
-  testWidgets('Relationship header has 20px above it when Needs is present', (
-    tester,
-  ) async {
+  testWidgets('Relationship header has 20px above it when Needs is present', (tester) async {
     await tester.binding.setSurfaceSize(const Size(520, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -68,24 +66,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final needsBottom = tester
-        .getRect(find.byKey(const Key('needs-stub')))
-        .bottom;
+    final needsBottom = tester.getRect(find.byKey(const Key('needs-stub'))).bottom;
     final relationshipTop = tester.getRect(find.text('Relationship')).top;
     expect(relationshipTop - needsBottom, RealismFormSection.sectionHeaderGap);
 
-    // Starting Emotion uses the same token above its header, measured from
-    // the bordered Relationship card — not a looser greaterThan.
-    final cardBottom = tester
-        .getRect(find.byKey(const Key('relationship-card')))
-        .bottom;
+    final cardBottom = tester.getRect(find.byKey(const Key('relationship-card'))).bottom;
     final emotionTop = tester.getRect(find.text('Starting Emotion')).top;
     expect(emotionTop - cardBottom, RealismFormSection.sectionHeaderGap);
   });
 
-  testWidgets('Relationship still has a 20px gap when Needs is absent', (
-    tester,
-  ) async {
+  testWidgets('Relationship still has a 20px gap when Needs is absent', (tester) async {
     await tester.binding.setSurfaceSize(const Size(520, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -95,9 +85,7 @@ void main() {
     expect(find.text('Relationship'), findsOneWidget);
     expect(find.text('Starting Emotion'), findsOneWidget);
 
-    final cardBottom = tester
-        .getRect(find.byKey(const Key('relationship-card')))
-        .bottom;
+    final cardBottom = tester.getRect(find.byKey(const Key('relationship-card'))).bottom;
     final emotionTop = tester.getRect(find.text('Starting Emotion')).top;
     expect(emotionTop - cardBottom, RealismFormSection.sectionHeaderGap);
   });

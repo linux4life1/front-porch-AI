@@ -18,16 +18,11 @@
 
 import 'package:flutter/material.dart';
 
-/// Task-generation knobs that outlive one "Generate Objectives" dialog: the
-/// dialog edits them in place (even when cancelled) and "Regenerate tasks"
-/// reads them.
 class ObjectiveGenerationSettings {
   int taskCount = 5;
   bool nsfw = false;
 }
 
-/// Opens the "Generate Objectives" dialog over [settings]. [onGenerate] runs
-/// after the dialog pops when the user confirms.
 void showGenerateObjectivesDialog(
   BuildContext context, {
   required ObjectiveGenerationSettings settings,
@@ -47,9 +42,7 @@ void showGenerateObjectivesDialog(
                 const Spacer(),
                 DropdownButton<int>(
                   value: settings.taskCount,
-                  items: const [3, 5, 7, 9]
-                      .map((n) => DropdownMenuItem(value: n, child: Text('$n')))
-                      .toList(),
+                  items: const [3, 5, 7, 9].map((n) => DropdownMenuItem(value: n, child: Text('$n'))).toList(),
                   onChanged: (v) => setDlg(() => settings.taskCount = v ?? 5),
                 ),
               ],
@@ -63,10 +56,7 @@ void showGenerateObjectivesDialog(
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
             onPressed: () async {
               Navigator.pop(ctx);

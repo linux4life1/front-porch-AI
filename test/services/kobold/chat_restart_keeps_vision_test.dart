@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Putting chat back after a swap by starting the engine again (the reload
-// failed, or was not acted on) must start the same thing a reload would
-// have: chat's model as the launch rule gives it now, with its vision file.
-// When the active preset names its own model, that is not the last model
-// picked, and the restart used to leave the vision file out.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,10 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:path/path.dart' as p;
 
-import '../kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
-/// Records the start a swap asks for instead of running an engine.
 class _Service extends KoboldService {
   _Service(super.storage);
   final List<({String model, String? mmproj})> starts = [];
@@ -74,10 +66,7 @@ void main() {
     final owned = file('owned.gguf');
     final picked = file('picked-earlier.gguf');
     final vision = file('owned-mmproj.gguf');
-    final preset = file(
-      'owner.kcpps',
-      utf8.encode(jsonEncode({'model_param': owned, 'contextsize': 2048})),
-    );
+    final preset = file('owner.kcpps', utf8.encode(jsonEncode({'model_param': owned, 'contextsize': 2048})));
     final b = storage.backendSettings;
     await b.setBackendType('kobold');
     await b.setLastUsedModelPath(picked);
@@ -93,11 +82,7 @@ void main() {
     );
     addTearDown(provider.dispose);
 
-    await provider.ensureManagedBackendIsRunning(
-      forGpuSwap: true,
-      modelPath: owned,
-      kcppsPath: preset,
-    );
+    await provider.ensureManagedBackendIsRunning(forGpuSwap: true, modelPath: owned, kcppsPath: preset);
 
     expect(kobold.starts.single, (model: owned, mmproj: vision));
   });

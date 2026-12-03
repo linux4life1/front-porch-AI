@@ -22,9 +22,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import '../web/desk_graphs.dart';
 import '../web/image_desk_harness.dart';
 
-final Uint8List _base = Uint8List.fromList(
-  img.encodePng(img.Image(width: 8, height: 8)),
-);
+final Uint8List _base = Uint8List.fromList(img.encodePng(img.Image(width: 8, height: 8)));
 
 class _Studio {
   _Studio(this.storage, this.image);
@@ -40,8 +38,6 @@ _Studio _boot() {
   return _Studio(storage, ImageGenService(storage));
 }
 
-/// ComfyUI with both an Edit and a Create checkpoint installed, and uploaded
-/// graphs for both.
 Future<_Studio> _comfyStudio(DeskComfy comfy) async {
   final s = _boot();
   final settings = s.storage.imageGenSettings;
@@ -56,11 +52,8 @@ Future<_Studio> _comfyStudio(DeskComfy comfy) async {
   return s;
 }
 
-/// The Edit graph is the one pointed at the Edit checkpoint; the Create graph
-/// (which img2img also gives a photo node) is pointed at the Create one.
 bool _isEditGraph(Map<String, dynamic> graph) =>
-    ((graph['ckpt'] as Map)['inputs'] as Map)['ckpt_name'] ==
-    'edit-model.safetensors';
+    ((graph['ckpt'] as Map)['inputs'] as Map)['ckpt_name'] == 'edit-model.safetensors';
 
 Future<ExpressionPackFlight> _begin(
   _Studio s,
@@ -103,10 +96,7 @@ void main() {
         'when the Create graph is ready', () async {
       final comfy = await DeskComfy.start(checkpoints: both);
       final s = await _comfyStudio(comfy);
-      // Edit is a bundled graph whose model files were never chosen.
-      await s.storage.imageGenSettings.setComfyEditWorkflowId(
-        'qwen_image_edit',
-      );
+      await s.storage.imageGenSettings.setComfyEditWorkflowId('qwen_image_edit');
       final plan = await planExpressionPack(s.storage);
 
       expect(plan.canStart, isFalse);
@@ -165,14 +155,8 @@ void main() {
       expect(comfy.postedAll, hasLength(2));
       expect(comfy.postedAll.every(_isEditGraph), isTrue);
       expect(comfy.uploads, 2, reason: 'the base portrait rides each picture');
-      final texts = [
-        for (final g in comfy.postedAll)
-          ((g['pos'] as Map)['inputs'] as Map)['text'],
-      ];
-      expect(texts, [
-        expressionEditInstruction('joy'),
-        expressionEditInstruction('sad'),
-      ]);
+      final texts = [for (final g in comfy.postedAll) ((g['pos'] as Map)['inputs'] as Map)['text']];
+      expect(texts, [expressionEditInstruction('joy'), expressionEditInstruction('sad')]);
       expect(board.view()!['done'], 2);
       expect(s.image.isGenerating, isFalse);
     });
@@ -207,12 +191,7 @@ void main() {
       final s = await _comfyStudio(comfy);
       final board = ExpressionPackBoard();
       var told = 0;
-      final flight = await _begin(
-        s,
-        const PackPlan.edit(),
-        board,
-        onCancelled: () => told++,
-      );
+      final flight = await _begin(s, const PackPlan.edit(), board, onCancelled: () => told++);
       while (comfy.postedAll.isEmpty) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
@@ -238,11 +217,7 @@ void main() {
         hang: true,
       );
       final s = await _comfyStudio(comfy);
-      final flight = await _begin(
-        s,
-        const PackPlan.edit(),
-        ExpressionPackBoard(),
-      );
+      final flight = await _begin(s, const PackPlan.edit(), ExpressionPackBoard());
       while (comfy.postedAll.isEmpty) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
@@ -250,7 +225,6 @@ void main() {
       flight.session!.cancel();
       await flight.done.timeout(const Duration(seconds: 10));
 
-      // Someone else starts a picture; the ended pack's cancel is pressed again.
       final later = s.image.generateImage(prompt: 'a quiet porch');
       while (comfy.postedAll.length < 2) {
         await Future<void>.delayed(const Duration(milliseconds: 20));

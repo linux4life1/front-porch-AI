@@ -19,15 +19,14 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp
-              .createTempSync('fpai_regen_critique_')
-              .path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_regen_critique_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -47,22 +46,11 @@ void main() {
       'journal_enabled': false,
     });
     db = AppDatabase.forTesting();
-    backend = await FakeBackendServer.start(
-      replyPieces: ['He stands at the window ', 'and names every Sternritter.'],
-    );
+    backend = await FakeBackendServer.start(replyPieces: ['He stands at the window ', 'and names every Sternritter.']);
     final storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     await chat.setActiveCharacter(
       CharacterCard(
         name: 'Mara',
@@ -96,38 +84,27 @@ void main() {
     expect(backend.lastChatBody, isNot(contains('Rejected take (clip):')));
   });
 
-  test(
-    'non-empty regen injects clip + reason before suffix and not into rows',
-    () async {
-      await _userTurn();
-      const reason = 'too much lecture, talk like a book, not a wiki dump';
-      await chat.regenerateLastMessage(critique: reason);
+  test('non-empty regen injects clip + reason before suffix and not into rows', () async {
+    await _userTurn();
+    const reason = 'too much lecture, talk like a book, not a wiki dump';
+    await chat.regenerateLastMessage(critique: reason);
 
-      final section = chat.lastPromptSections['Regen Critique'];
-      expect(section, isNotNull);
-      expect(section, contains(reason));
-      expect(section, contains('stands at the window'));
-      expect(section!.toLowerCase(), isNot(contains('<think>')));
+    final section = chat.lastPromptSections['Regen Critique'];
+    expect(section, isNotNull);
+    expect(section, contains(reason));
+    expect(section, contains('stands at the window'));
+    expect(section!.toLowerCase(), isNot(contains('<think>')));
 
-      final body = backend.lastChatBody;
-      final reasonAt = body.indexOf(reason);
-      final suffixAt = body.lastIndexOf('Mara:');
-      expect(reasonAt, greaterThanOrEqualTo(0));
-      expect(
-        suffixAt,
-        greaterThan(reasonAt),
-        reason: 'the slip must sit before the speaker prefix',
-      );
+    final body = backend.lastChatBody;
+    final reasonAt = body.indexOf(reason);
+    final suffixAt = body.lastIndexOf('Mara:');
+    expect(reasonAt, greaterThanOrEqualTo(0));
+    expect(suffixAt, greaterThan(reasonAt), reason: 'the slip must sit before the speaker prefix');
 
-      for (final m in chat.messages) {
-        expect(
-          m.text,
-          isNot(contains(reason)),
-          reason: 'critique is a prompt slip, not a stored user/assistant row',
-        );
-      }
-    },
-  );
+    for (final m in chat.messages) {
+      expect(m.text, isNot(contains(reason)), reason: 'critique is a prompt slip, not a stored user/assistant row');
+    }
+  });
 
   test('Continue after a critiqued regen does not keep the slip', () async {
     await _userTurn();

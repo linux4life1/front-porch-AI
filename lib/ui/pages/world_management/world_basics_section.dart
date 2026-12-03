@@ -28,15 +28,6 @@ import 'world_edit_draft.dart';
 import 'world_weather_note.dart';
 import 'world_ambience_section.dart';
 
-/// Basic Information card for the create/edit World dialog: cover
-/// image (picker + thumbnail), name/description fields, the climate
-/// toggle + [WorldClimateSection], the inject-description toggle, and the
-/// place traits editor.
-///
-/// [pageContext] is the context the dialog was opened from: the
-/// cover-image error SnackBar is anchored to the page scaffold rather
-/// than the dialog. [pickerContext] is the page context the image picker
-/// runs on.
 class WorldBasicsSection extends StatelessWidget {
   const WorldBasicsSection({
     super.key,
@@ -61,47 +52,30 @@ class WorldBasicsSection extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(pad),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(
-          context,
-        ).withValues(alpha: AppColors.isLight(context) ? 0.6 : 0.3),
+        color: AppColors.surfaceContainerOf(context).withValues(alpha: AppColors.isLight(context) ? 0.6 : 0.3),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColors.borderOf(context).withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                Icons.info_outline,
-                size: 18,
-                color: AppColors.formAccentOf(context),
-              ),
+              Icon(Icons.info_outline, size: 18, color: AppColors.formAccentOf(context)),
               const SizedBox(width: 8),
               Text(
                 'Basic Information',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
               ),
             ],
           ),
           SizedBox(height: gap),
-          // Place cover (thumbnail on the Worlds grid; required on Stoop).
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: thumb,
-                  height: thumb,
-                  child: _coverThumb(context, draft.coverImage),
-                ),
+                child: SizedBox(width: thumb, height: thumb, child: _coverThumb(context, draft.coverImage)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -119,10 +93,7 @@ class WorldBasicsSection extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Shown on the Worlds grid and packed into .fpworld. Required to share on the Stoop.',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: AppColors.textTertiary(context),
-                      ),
+                      style: TextStyle(fontSize: 10.5, color: AppColors.textTertiary(context)),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -132,21 +103,11 @@ class WorldBasicsSection extends StatelessWidget {
                           onPressed: () async {
                             final bytes = await pickImageBytes(pickerContext);
                             if (bytes == null) return;
-                            // Decode+resize+JPEG of a
-                            // multi-MB photo — off the UI
-                            // thread or the app freezes.
-                            final encoded = await compute(
-                              encodeWorldCoverDataUrl,
-                              bytes,
-                            );
+                            final encoded = await compute(encodeWorldCoverDataUrl, bytes);
                             if (encoded == null) {
                               if (pageContext.mounted) {
                                 ScaffoldMessenger.of(pageContext).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Could not use that image (unsupported or too large).',
-                                    ),
-                                  ),
+                                  const SnackBar(content: Text('Could not use that image (unsupported or too large).')),
                                 );
                               }
                               return;
@@ -155,21 +116,12 @@ class WorldBasicsSection extends StatelessWidget {
                           },
                           icon: const Icon(Icons.image_outlined, size: 16),
                           label: const Text('Choose…'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.formAccentOf(context),
-                          ),
+                          style: TextButton.styleFrom(foregroundColor: AppColors.formAccentOf(context)),
                         ),
-                        if (draft.coverImage != null &&
-                            draft.coverImage!.isNotEmpty)
+                        if (draft.coverImage != null && draft.coverImage!.isNotEmpty)
                           TextButton(
-                            onPressed: () =>
-                                setDialogState(() => draft.coverImage = null),
-                            child: Text(
-                              'Remove',
-                              style: TextStyle(
-                                color: AppColors.textTertiary(context),
-                              ),
-                            ),
+                            onPressed: () => setDialogState(() => draft.coverImage = null),
+                            child: Text('Remove', style: TextStyle(color: AppColors.textTertiary(context))),
                           ),
                       ],
                     ),
@@ -205,10 +157,7 @@ class WorldBasicsSection extends StatelessWidget {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(
-                  color: AppColors.formAccentOf(context),
-                  width: 1.5,
-                ),
+                borderSide: BorderSide(color: AppColors.formAccentOf(context), width: 1.5),
               ),
               contentPadding: const EdgeInsets.all(16),
             ),
@@ -235,18 +184,12 @@ class WorldBasicsSection extends StatelessWidget {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(
-                  color: AppColors.formAccentOf(context),
-                  width: 1.5,
-                ),
+                borderSide: BorderSide(color: AppColors.formAccentOf(context), width: 1.5),
               ),
               contentPadding: EdgeInsets.all(compact ? 12 : 16),
             ),
           ),
           SizedBox(height: gap),
-          // With a parent set, the Inherit / Own pair in the parent section
-          // owns this flag — showing the plain switch too would render two
-          // controls for one value (mockup p2 has only the pair).
           if (draft.parentWorldId == null)
             _draftSwitch(
               context,
@@ -255,9 +198,7 @@ class WorldBasicsSection extends StatelessWidget {
               value: draft.climateEnabled,
               onChanged: (v) => setDialogState(() => draft.climateEnabled = v),
             ),
-          if (draft.parentWorldId == null &&
-              !draft.climateEnabled &&
-              wording.pausedPlacesTitle != null) ...[
+          if (draft.parentWorldId == null && !draft.climateEnabled && wording.pausedPlacesTitle != null) ...[
             const SizedBox(height: 8),
             WorldWeatherNote(
               key: const Key('world-paused-places-note'),
@@ -265,8 +206,6 @@ class WorldBasicsSection extends StatelessWidget {
               body: wording.pausedPlacesBody,
             ),
           ],
-          // A place's climate editor opens under its Inherit / Own pair in
-          // the parent section instead, next to the choice that opened it.
           if (draft.climateEnabled && !wording.isPlace) ...[
             const SizedBox(height: 8),
             WorldClimateSection(draft: draft, setDialogState: setDialogState),
@@ -295,8 +234,6 @@ class WorldBasicsSection extends StatelessWidget {
     );
   }
 
-  /// Row+Switch (not SwitchListTile): ListTile ink paints on the nearest
-  /// Material, and this section sits inside a DecoratedBox fill.
   Widget _draftSwitch(
     BuildContext context, {
     required String title,
@@ -311,29 +248,13 @@ class WorldBasicsSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 13,
-                ),
-              ),
+              Text(title, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
               const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 11,
-                ),
-              ),
+              Text(subtitle, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
             ],
           ),
         ),
-        Switch(
-          value: value,
-          activeThumbColor: AppColors.formAccentOf(context),
-          onChanged: onChanged,
-        ),
+        Switch(value: value, activeThumbColor: AppColors.formAccentOf(context), onChanged: onChanged),
       ],
     );
   }
@@ -341,11 +262,7 @@ class WorldBasicsSection extends StatelessWidget {
   Widget _coverThumb(BuildContext context, String? coverImage) {
     final bytes = decodeWorldCoverBytes(coverImage);
     if (bytes != null) {
-      return Image.memory(
-        bytes,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _coverPlaceholder(context),
-      );
+      return Image.memory(bytes, fit: BoxFit.cover, errorBuilder: (_, _, _) => _coverPlaceholder(context));
     }
     return _coverPlaceholder(context);
   }
@@ -353,11 +270,7 @@ class WorldBasicsSection extends StatelessWidget {
   Widget _coverPlaceholder(BuildContext context) {
     return ColoredBox(
       color: AppColors.formAccentOf(context).withValues(alpha: 0.12),
-      child: Icon(
-        Icons.public,
-        color: AppColors.formAccentOf(context).withValues(alpha: 0.7),
-        size: 28,
-      ),
+      child: Icon(Icons.public, color: AppColors.formAccentOf(context).withValues(alpha: 0.7), size: 28),
     );
   }
 }

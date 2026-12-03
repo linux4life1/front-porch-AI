@@ -24,16 +24,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/settings/tabs/voice_media_tab/voice_call_settings.dart';
 
-/// Voice Input (STT) section of the Voice & Media tab: enable switch,
-/// Whisper model dropdown, download-progress + verified-on-disk row, the
-/// microphone picker, and the Voice Call sub-block.
-///
-/// CRITICAL SEAM (do not re-split): the `if
-/// (storageService.sttSettings.sttEnabled) ...[` conditional spread below wraps BOTH
-/// this section's own controls AND the entire Voice Call sub-block
-/// ([voiceCallSettingsChildren]) inside ONE Container. The conditional must
-/// stay owned by this section — the voice-call widgets are spliced in with
-/// `...` so the Container and its single sttEnabled gate are unchanged.
 class VoiceMediaSttSection extends StatelessWidget {
   const VoiceMediaSttSection({
     super.key,
@@ -60,10 +50,7 @@ class VoiceMediaSttSection extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.cardOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -72,32 +59,19 @@ class VoiceMediaSttSection extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      // Warm-porch: header icon is chrome, not a status
-                      // indicator (unlike the logReady sites below), so it
-                      // gets the amber sweep rather than a theme-keep.
-                      Icon(
-                        Icons.mic,
-                        color: AppColors.porchAmberOf(context),
-                        size: 20,
-                      ),
+                      Icon(Icons.mic, color: AppColors.porchAmberOf(context), size: 20),
                       const SizedBox(width: 12),
-                      const Text(
-                        'Enable Voice Input',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                      const Text('Enable Voice Input', style: TextStyle(fontWeight: FontWeight.bold)),
                     ],
                   ),
                   Switch(
                     value: storageService.sttSettings.sttEnabled,
-                    onChanged: (val) =>
-                        storageService.sttSettings.setSttEnabled(val),
+                    onChanged: (val) => storageService.sttSettings.setSttEnabled(val),
                   ),
                 ],
               ),
               if (storageService.sttSettings.sttEnabled) ...[
-                Divider(
-                  color: AppColors.borderOf(context).withValues(alpha: 0.3),
-                ),
+                Divider(color: AppColors.borderOf(context).withValues(alpha: 0.3)),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -107,39 +81,21 @@ class VoiceMediaSttSection extends StatelessWidget {
                         children: [
                           Text(
                             'Whisper Model',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary(context),
-                            ),
+                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                           ),
                           const SizedBox(height: 4),
                           DropdownButtonFormField<String>(
-                            initialValue:
-                                storageService.sttSettings.whisperModel,
+                            initialValue: storageService.sttSettings.whisperModel,
                             decoration: InputDecoration(
                               filled: true,
                               fillColor: AppColors.surfaceContainerOf(context),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             ),
                             items: const [
-                              DropdownMenuItem(
-                                value: 'tiny.en',
-                                child: Text('Tiny (~105MB, fastest)'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'base.en',
-                                child: Text('Base (~155MB, balanced)'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'small.en',
-                                child: Text('Small (~360MB, best accuracy)'),
-                              ),
+                              DropdownMenuItem(value: 'tiny.en', child: Text('Tiny (~105MB, fastest)')),
+                              DropdownMenuItem(value: 'base.en', child: Text('Base (~155MB, balanced)')),
+                              DropdownMenuItem(value: 'small.en', child: Text('Small (~360MB, best accuracy)')),
                             ],
                             onChanged: (val) {
                               if (val != null) {
@@ -153,30 +109,21 @@ class VoiceMediaSttSection extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                // Download model button with progress
                 Consumer<SttService>(
                   builder: (context, sttService, _) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // The button exists only while it has a job: gone
-                        // once the selected model is verified on disk
-                        // (clicking it then was a no-op anyway), back if
-                        // the files go missing or fail verification.
-                        if (!sttService.isSelectedModelDownloaded ||
-                            sttService.isDownloading)
+                        if (!sttService.isSelectedModelDownloaded || sttService.isDownloading)
                           SizedBox(
                             width: double.infinity,
                             child: OutlinedButton.icon(
                               onPressed: sttService.isDownloading
                                   ? null
                                   : () async {
-                                      final ok = await sttService
-                                          .downloadModel();
+                                      final ok = await sttService.downloadModel();
                                       if (context.mounted) {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
+                                        ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
                                             content: Text(
                                               ok
@@ -197,18 +144,12 @@ class VoiceMediaSttSection extends StatelessWidget {
                                       ),
                                     )
                                   : const Icon(Icons.download, size: 18),
-                              label: Text(
-                                sttService.isDownloading
-                                    ? sttService.downloadStatus
-                                    : 'Download Model',
-                              ),
+                              label: Text(sttService.isDownloading ? sttService.downloadStatus : 'Download Model'),
                               style: OutlinedButton.styleFrom(
                                 // theme-keep: download-ready status green
                                 foregroundColor: AppColors.logReady,
                                 side: BorderSide(color: AppColors.logReady),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ),
+                                padding: const EdgeInsets.symmetric(vertical: 10),
                               ),
                             ),
                           ),
@@ -217,29 +158,19 @@ class VoiceMediaSttSection extends StatelessWidget {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
-                              value: sttService.downloadProgress > 0
-                                  ? sttService.downloadProgress
-                                  : null,
-                              backgroundColor: AppColors.borderOf(
-                                context,
-                              ).withValues(alpha: 0.3),
+                              value: sttService.downloadProgress > 0 ? sttService.downloadProgress : null,
+                              backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.3),
                               // theme-keep: download-ready status green
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                AppColors.logReady,
-                              ),
+                              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.logReady),
                               minHeight: 4,
                             ),
                           ),
                         ],
                         const SizedBox(height: 6),
-                        // Verified on-disk state for the SELECTED size, so
-                        // "did it actually download?" is never a mystery.
                         Row(
                           children: [
                             Icon(
-                              sttService.isSelectedModelDownloaded
-                                  ? Icons.check_circle
-                                  : Icons.info_outline,
+                              sttService.isSelectedModelDownloaded ? Icons.check_circle : Icons.info_outline,
                               size: 13,
                               // theme-keep: download-ready status green
                               color: sttService.isSelectedModelDownloaded
@@ -255,10 +186,7 @@ class VoiceMediaSttSection extends StatelessWidget {
                                     : 'Not downloaded yet — use the button '
                                           'above, or it downloads on first '
                                           'use.',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.textTertiary(context),
-                                ),
+                                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
                               ),
                             ),
                           ],
@@ -268,10 +196,8 @@ class VoiceMediaSttSection extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 12),
-                // Microphone selector
                 Consumer<SttService>(
                   builder: (context, sttService, _) {
-                    // Auto-refresh devices on first render so dropdown is populated
                     if (sttService.inputDevices.isEmpty) {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         sttService.refreshInputDevices();
@@ -288,64 +214,38 @@ class VoiceMediaSttSection extends StatelessWidget {
                                 children: [
                                   Text(
                                     'Microphone',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary(context),
-                                    ),
+                                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                                   ),
                                   const SizedBox(height: 4),
                                   DropdownButtonFormField<String>(
                                     initialValue:
-                                        sttService.inputDevices.any(
-                                          (d) =>
-                                              d.id ==
-                                              sttService.selectedDeviceId,
-                                        )
+                                        sttService.inputDevices.any((d) => d.id == sttService.selectedDeviceId)
                                         ? sttService.selectedDeviceId
                                         : null,
                                     isExpanded: true,
                                     decoration: InputDecoration(
                                       filled: true,
-                                      fillColor: AppColors.surfaceContainerOf(
-                                        context,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 10,
-                                          ),
+                                      fillColor: AppColors.surfaceContainerOf(context),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                     ),
                                     items: [
-                                      const DropdownMenuItem<String>(
-                                        value: null,
-                                        child: Text('System Default'),
-                                      ),
+                                      const DropdownMenuItem<String>(value: null, child: Text('System Default')),
                                       ...sttService.inputDevices.map(
                                         (d) => DropdownMenuItem<String>(
                                           value: d.id,
-                                          child: Text(
-                                            d.label,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                                          child: Text(d.label, overflow: TextOverflow.ellipsis),
                                         ),
                                       ),
                                     ],
-                                    onChanged: (val) =>
-                                        sttService.setSelectedDevice(val),
+                                    onChanged: (val) => sttService.setSelectedDevice(val),
                                   ),
                                 ],
                               ),
                             ),
                             const SizedBox(width: 8),
                             IconButton(
-                              icon: Icon(
-                                Icons.refresh,
-                                size: 20,
-                                color: AppColors.textSecondary(context),
-                              ),
+                              icon: Icon(Icons.refresh, size: 20, color: AppColors.textSecondary(context)),
                               tooltip: 'Refresh devices',
                               onPressed: () => sttService.refreshInputDevices(),
                             ),

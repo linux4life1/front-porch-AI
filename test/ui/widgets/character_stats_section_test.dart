@@ -27,9 +27,7 @@ void main() {
             body: CharacterStatsSection(
               characterId: id,
               load: (id) => loadCharacterStats(db, id),
-              wrap: (content) => Column(
-                children: [const Text('Your chats together'), content],
-              ),
+              wrap: (content) => Column(children: [const Text('Your chats together'), content]),
             ),
           ),
         ),
@@ -39,19 +37,11 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('shows the counts for a character you have chatted with', (
-    tester,
-  ) async {
+  testWidgets('shows the counts for a character you have chatted with', (tester) async {
     await tester.runAsync(() async {
-      await db.insertSession(
-        SessionsCompanion.insert(id: 's', characterId: const Value('mira')),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 's', characterId: const Value('mira')));
       var pos = 0;
-      for (final (isUser, text) in [
-        (false, 'Evening on the porch'),
-        (true, 'Hey Mira'),
-        (false, 'Sit down'),
-      ]) {
+      for (final (isUser, text) in [(false, 'Evening on the porch'), (true, 'Hey Mira'), (false, 'Sit down')]) {
         await db
             .into(db.messages)
             .insert(
@@ -71,54 +61,33 @@ void main() {
 
     expect(find.text('Your chats together'), findsOneWidget);
     expect(find.text('Their messages'), findsOneWidget);
-    final theirWordsTile = find
-        .ancestor(of: find.text('Their words'), matching: find.byType(Column))
-        .first;
-    expect(
-      find.descendant(of: theirWordsTile, matching: find.text('6')),
-      findsOneWidget,
-    );
+    final theirWordsTile = find.ancestor(of: find.text('Their words'), matching: find.byType(Column)).first;
+    expect(find.descendant(of: theirWordsTile, matching: find.text('6')), findsOneWidget);
     expect(find.text('3 messages'), findsOneWidget);
   });
 
-  testWidgets('shows nothing for a character you have never chatted with', (
-    tester,
-  ) async {
+  testWidgets('shows nothing for a character you have never chatted with', (tester) async {
     await pump(tester, 'nobody');
 
     expect(find.text('Your chats together'), findsNothing);
     expect(find.text('Chats'), findsNothing);
   });
 
-  // Without a loader the section reads the library itself. It opened the
-  // startup singleton (AppDatabase.instance), whose first open reads
-  // SharedPreferences and the documents folder: in a test that is no
-  // database at all, and on CI its failure surfaced as an uncaught error in
-  // whichever test was running. It reads the database the page has.
   Future<void> pumpFromLibrary(WidgetTester tester, {AppDatabase? database}) {
     final section = MaterialApp(
       home: Scaffold(
         body: CharacterStatsSection(
           characterId: 'mira',
-          wrap: (content) =>
-              Column(children: [const Text('Your chats together'), content]),
+          wrap: (content) => Column(children: [const Text('Your chats together'), content]),
         ),
       ),
     );
-    return tester.pumpWidget(
-      database == null
-          ? section
-          : Provider<AppDatabase>.value(value: database, child: section),
-    );
+    return tester.pumpWidget(database == null ? section : Provider<AppDatabase>.value(value: database, child: section));
   }
 
-  testWidgets("without a loader it counts from the page's database", (
-    tester,
-  ) async {
+  testWidgets("without a loader it counts from the page's database", (tester) async {
     await tester.runAsync(() async {
-      await db.insertSession(
-        SessionsCompanion.insert(id: 's', characterId: const Value('mira')),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 's', characterId: const Value('mira')));
       await db
           .into(db.messages)
           .insert(
@@ -148,12 +117,7 @@ void main() {
       logged.add(message ?? '');
       print(message, wrapWidth: wrapWidth);
     };
-    // The singleton's first open asks these channels; the page's database
-    // needs neither. Each call is counted and left unanswered.
-    const channels = [
-      'plugins.flutter.io/shared_preferences',
-      'plugins.flutter.io/path_provider',
-    ];
+    const channels = ['plugins.flutter.io/shared_preferences', 'plugins.flutter.io/path_provider'];
     final calls = <String>[];
     final messenger = tester.binding.defaultBinaryMessenger;
     for (final channel in channels) {
@@ -162,7 +126,6 @@ void main() {
         return null;
       });
     }
-    // No database above it: the read throws.
     await tester.runAsync(() async {
       await pumpFromLibrary(tester);
       await Future<void>.delayed(const Duration(milliseconds: 100));

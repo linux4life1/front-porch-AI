@@ -1,20 +1,12 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Knowing when a model swap has really happened. The figures in the first
-// test were measured on a real KoboldCpp 1.117.1: a reload answered at once,
-// the old model kept answering, the server went away, and the new model
-// answered about two seconds later.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 
-/// A clock the test moves, and an engine described as "what it reports at
-/// each moment after the request".
 class _Timeline {
   _Timeline(this.at);
 
-  /// Seconds since the request -> (uptime, ready). Null uptime: no answer.
   final ({double? uptime, bool ready}) Function(double seconds) at;
   var _elapsed = Duration.zero;
   final DateTime _start = DateTime(2026);
@@ -30,25 +22,13 @@ class _Timeline {
   }
 
   Future<void> wait({Duration timeout = const Duration(seconds: 30)}) =>
-      waitForKoboldReload(
-        uptime: uptime,
-        ready: ready,
-        timeout: timeout,
-        now: now,
-        pause: pause,
-      );
+      waitForKoboldReload(uptime: uptime, ready: ready, timeout: timeout, now: now, pause: pause);
 }
 
 void main() {
   test('the old model answering after the request is not the new one', () {
-    // Measured: 5.09s before the request, 5.23s just after it.
     expect(koboldIsNewProcess(5.23, const Duration(milliseconds: 20)), isFalse);
-    // Measured: the new process reported 1.58s at 2.24s after the request.
-    expect(
-      koboldIsNewProcess(1.58, const Duration(milliseconds: 2240)),
-      isTrue,
-    );
-    // An engine that was itself only just started when asked.
+    expect(koboldIsNewProcess(1.58, const Duration(milliseconds: 2240)), isTrue);
     expect(koboldIsNewProcess(0.4, const Duration(milliseconds: 300)), isFalse);
   });
 
@@ -67,31 +47,22 @@ void main() {
   });
 
   test('an old model that answers "ready" never ends the wait', () async {
-    // The reload was dropped: the old process just keeps running.
     final engine = _Timeline((s) => (uptime: 40 + s, ready: true));
 
     await expectLater(
       engine.wait(timeout: const Duration(seconds: 5)),
-      throwsA(
-        isA<KoboldSwapTimeout>().having((e) => e.restarted, 'restarted', false),
-      ),
+      throwsA(isA<KoboldSwapTimeout>().having((e) => e.restarted, 'restarted', false)),
     );
     expect(engine.readyAsked, 0, reason: 'readiness of the old model is moot');
   });
 
   test('a new process that never becomes ready times out, and says the '
       'engine did restart', () async {
-    final engine = _Timeline(
-      (s) => s < 1
-          ? (uptime: null, ready: false)
-          : (uptime: s - 0.7, ready: false),
-    );
+    final engine = _Timeline((s) => s < 1 ? (uptime: null, ready: false) : (uptime: s - 0.7, ready: false));
 
     await expectLater(
       engine.wait(timeout: const Duration(seconds: 8)),
-      throwsA(
-        isA<KoboldSwapTimeout>().having((e) => e.restarted, 'restarted', true),
-      ),
+      throwsA(isA<KoboldSwapTimeout>().having((e) => e.restarted, 'restarted', true)),
     );
   });
 

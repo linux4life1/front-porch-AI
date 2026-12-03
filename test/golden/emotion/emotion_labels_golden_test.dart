@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Golden snapshot of the emotion-classification lookup tables. Character
-// expressions are selected from these maps; a silent edit (a remapped nuance,
-// a dropped label) would change which avatar/expression a character shows. This
-// freezes the full table so such drift is caught in review.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/utils/emotion_labels.dart';
 
@@ -30,22 +25,16 @@ void main() {
   test('standard labels + emoji + ring color are stable', () {
     final table = {
       for (final label in EmotionLabels.all)
-        label: {
-          'emoji': EmotionLabels.emoji[label],
-          // toString gives a stable ARGB hex; locks the color without importing
-          // dart:ui specifics into the golden.
-          'ringColor': EmotionLabels.ringColor(label).toString(),
-        },
+        label: {'emoji': EmotionLabels.emoji[label], 'ringColor': EmotionLabels.ringColor(label).toString()},
     };
-    expectGoldenJson({
-      'labels': EmotionLabels.all,
-      'detail': table,
-      'nullRingColor': EmotionLabels.ringColor(null).toString(),
-    }, group: 'emotion', name: 'standard_labels');
+    expectGoldenJson(
+      {'labels': EmotionLabels.all, 'detail': table, 'nullRingColor': EmotionLabels.ringColor(null).toString()},
+      group: 'emotion',
+      name: 'standard_labels',
+    );
   });
 
   test('nuanced -> standard mapping table is stable', () {
-    expectGoldenJson(EmotionLabels.nuancedToStandard,
-        group: 'emotion', name: 'nuanced_to_standard');
+    expectGoldenJson(EmotionLabels.nuancedToStandard, group: 'emotion', name: 'nuanced_to_standard');
   });
 }

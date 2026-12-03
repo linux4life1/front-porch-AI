@@ -15,20 +15,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show SceneTimeEvaluator, slotClockAfter, slotClockBefore;
+import 'package:front_porch_ai/services/chat/chat.dart' show SceneTimeEvaluator, slotClockAfter, slotClockBefore;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_named_time_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_named_time_').path;
+    }
+    return null;
+  });
 }
 
 final _at0730 = DateTime.utc(2026, 6, 28, 7, 30);
@@ -74,11 +74,7 @@ void main() {
   late _ScriptedLlm llm;
 
   Future<void> drain() async {
-    for (
-      var i = 0;
-      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -98,25 +94,16 @@ void main() {
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db!),
-            storage,
-            WorldRepository(storage, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db!), storage, WorldRepository(storage, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     final nia = CharacterCard(
       name: 'Nia',
       firstMessage: 'Morning.',
       imagePath: '/tmp/nia-named-time.png',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        needsSimEnabled: true,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
     );
     await repo.addCharacter(nia);
     await chat!.setActiveCharacter(nia);
@@ -125,8 +112,7 @@ void main() {
     await drain();
   }
 
-  ChatMessage lastBot() =>
-      chat!.messages.lastWhere((m) => !m.isUser && m.sender != 'System');
+  ChatMessage lastBot() => chat!.messages.lastWhere((m) => !m.isUser && m.sender != 'System');
 
   void expectSevenThirty({required String reason}) {
     expect(chat!.timeService.clock, _at0730, reason: reason);
@@ -139,11 +125,7 @@ void main() {
     final after = slotClockAfter(lastBot().activeMetadata);
     expect(before, _at0730, reason: '$reason — stored before == 07:30');
     expect(after, _at0730, reason: '$reason — stored after == 07:30');
-    expect(
-      before,
-      after,
-      reason: '$reason — named overwrite; pair is 07:30/07:30',
-    );
+    expect(before, after, reason: '$reason — named overwrite; pair is 07:30/07:30');
   }
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
@@ -179,42 +161,39 @@ void main() {
     expectSevenThirty(reason: 'reopen keeps 07:30');
   });
 
-  test(
-    'Continue named-time reconcile survives swipe away/back and reload',
-    () async {
-      await boot();
-      llm.reply = '*Nia leans on the rail.*';
-      await chat!.sendMessage('Hey.');
-      await drain();
-      await chat!.setStoryClock(_at0800);
-      await drain();
+  test('Continue named-time reconcile survives swipe away/back and reload', () async {
+    await boot();
+    llm.reply = '*Nia leans on the rail.*';
+    await chat!.sendMessage('Hey.');
+    await drain();
+    await chat!.setStoryClock(_at0800);
+    await drain();
 
-      llm.reply = 'It is 7:30 a.m. now.';
-      await chat!.continueGeneration();
-      await drain();
-      expectSevenThirty(reason: 'Continue applyReconciledClock');
+    llm.reply = 'It is 7:30 a.m. now.';
+    await chat!.continueGeneration();
+    await drain();
+    expectSevenThirty(reason: 'Continue applyReconciledClock');
 
-      llm.reply = 'Another swipe.';
-      await chat!.regenerateLastMessage();
-      await drain();
-      final swipeIdx = chat!.messages.indexOf(lastBot());
-      await chat!.swipeMessage(swipeIdx, -1);
-      await drain();
-      expectSevenThirty(reason: 'swipe away and back keeps 07:30');
+    llm.reply = 'Another swipe.';
+    await chat!.regenerateLastMessage();
+    await drain();
+    final swipeIdx = chat!.messages.indexOf(lastBot());
+    await chat!.swipeMessage(swipeIdx, -1);
+    await drain();
+    expectSevenThirty(reason: 'swipe away and back keeps 07:30');
 
-      await chat!.loadSession(chat!.currentSessionId!);
-      await drain();
-      expectSevenThirty(reason: 'reload after Continue keeps 07:30');
+    await chat!.loadSession(chat!.currentSessionId!);
+    await drain();
+    expectSevenThirty(reason: 'reload after Continue keeps 07:30');
 
-      llm.reply = '*Nia nods at the clock.*';
-      llm.prompts.clear();
-      await chat!.sendMessage('Still morning?');
-      await drain();
-      expect(
-        llm.prompts.any((p) => p.contains('7:30 AM') || p.contains('7:30')),
-        isTrue,
-        reason: 'the next prompt after Continue reopen reads 07:30',
-      );
-    },
-  );
+    llm.reply = '*Nia nods at the clock.*';
+    llm.prompts.clear();
+    await chat!.sendMessage('Still morning?');
+    await drain();
+    expect(
+      llm.prompts.any((p) => p.contains('7:30 AM') || p.contains('7:30')),
+      isTrue,
+      reason: 'the next prompt after Continue reopen reads 07:30',
+    );
+  });
 }

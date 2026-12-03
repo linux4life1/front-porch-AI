@@ -27,25 +27,12 @@ void main() {
     addTearDown(() => HttpOverrides.global = saved);
   });
 
-  for (final id in [
-    133005,
-    128713,
-    130072,
-    1957126,
-    1236037,
-    28907,
-    3232953,
-    501240,
-    176425,
-    2884631,
-  ]) {
+  for (final id in [133005, 128713, 130072, 1957126, 1236037, 28907, 3232953, 501240, 176425, 2884631]) {
     test('version $id still reads the way the saved fixture does', () async {
       final lookup = await fetchCivitaiVersion(versionId: id, adult: false);
       expect(lookup.kind, CivitaiLookupKind.ok);
       final now = lookup.version!;
-      final saved = parseCivitaiVersion(
-        File('test/fixtures/civitai/version_$id.json').readAsStringSync(),
-      )!;
+      final saved = parseCivitaiVersion(File('test/fixtures/civitai/version_$id.json').readAsStringSync())!;
       expect(now.id, saved.id);
       expect(now.modelType, saved.modelType);
       expect(now.isAdultRated, saved.isAdultRated);
@@ -60,30 +47,14 @@ void main() {
   }
 
   test('a version that does not exist is "not found", not a crash', () async {
-    final lookup = await fetchCivitaiVersion(
-      versionId: 999999999,
-      adult: false,
-    );
+    final lookup = await fetchCivitaiVersion(versionId: 999999999, adult: false);
     expect(lookup.kind, CivitaiLookupKind.notFound);
     expect(lookup.version, isNull);
   }, skip: skip);
 
   test('the saved fixtures are valid JSON', () {
-    for (final id in [
-      133005,
-      128713,
-      130072,
-      1957126,
-      1236037,
-      28907,
-      3232953,
-      501240,
-      176425,
-      2884631,
-    ]) {
-      final body = File(
-        'test/fixtures/civitai/version_$id.json',
-      ).readAsStringSync();
+    for (final id in [133005, 128713, 130072, 1957126, 1236037, 28907, 3232953, 501240, 176425, 2884631]) {
+      final body = File('test/fixtures/civitai/version_$id.json').readAsStringSync();
       expect(jsonDecode(body), isA<Map>());
     }
   });

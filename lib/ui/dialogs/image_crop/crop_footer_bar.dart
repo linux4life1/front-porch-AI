@@ -22,12 +22,9 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The image crop dialog's bottom bar: Reset, the output-size readout,
-/// Cancel, and Crop & Save (with its in-progress spinner).
 class CropFooterBar extends StatelessWidget {
   final bool isCropping;
 
-  /// Whether the image has decoded (Reset and Crop & Save need it).
   final bool ready;
   final String sizeReadout;
   final VoidCallback onReset;
@@ -55,15 +52,8 @@ class CropFooterBar extends StatelessWidget {
         children: [
           TextButton.icon(
             onPressed: (isCropping || !ready) ? null : onReset,
-            icon: Icon(
-              Icons.restart_alt,
-              size: 16,
-              color: AppColors.porchAmberOf(context),
-            ),
-            label: Text(
-              'Reset',
-              style: TextStyle(color: AppColors.porchAmberOf(context)),
-            ),
+            icon: Icon(Icons.restart_alt, size: 16, color: AppColors.porchAmberOf(context)),
+            label: Text('Reset', style: TextStyle(color: AppColors.porchAmberOf(context))),
           ),
           const SizedBox(width: 12),
           Text(
@@ -77,10 +67,7 @@ class CropFooterBar extends StatelessWidget {
           const Spacer(),
           TextButton(
             onPressed: isCropping ? null : onCancel,
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textSecondary(context)),
-            ),
+            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
           ),
           const SizedBox(width: 16),
           ElevatedButton.icon(
@@ -89,10 +76,7 @@ class CropFooterBar extends StatelessWidget {
                 ? SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.onAccentOf(context),
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onAccentOf(context)),
                   )
                 : const Icon(Icons.crop_sharp, size: 18),
             label: Text(isCropping ? 'Cropping...' : 'Crop & Save'),
@@ -100,9 +84,7 @@ class CropFooterBar extends StatelessWidget {
               backgroundColor: AppColors.porchAmberOf(context),
               foregroundColor: AppColors.onAccentOf(context),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
           ),
         ],

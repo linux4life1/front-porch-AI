@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The "Local model" card waits for the user to stop tapping before it makes
-// KoboldCpp load the new context. Leaving Settings during that wait used to
-// cancel the load: the new context was saved, but a running KoboldCpp kept
-// the old one until something else restarted it.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -54,9 +49,7 @@ void main() {
 
   Future<void> settle(WidgetTester tester, bool Function() done) async {
     for (var i = 0; i < 200; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump(const Duration(milliseconds: 10));
       if (done()) return;
     }
@@ -90,21 +83,12 @@ void main() {
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: KoboldStatusCard(
-                unified: false,
-                reloadChat: () async => reloads++,
-              ),
-            ),
+            body: SingleChildScrollView(child: KoboldStatusCard(unified: false, reloadChat: () async => reloads++)),
           ),
         ),
       ),
     );
-    await settle(
-      tester,
-      () =>
-          find.textContaining('Set up for this computer').evaluate().isNotEmpty,
-    );
+    await settle(tester, () => find.textContaining('Set up for this computer').evaluate().isNotEmpty);
   }
 
   testWidgets('leaving the page before the wait is over still loads the new '
@@ -114,7 +98,6 @@ void main() {
     await settle(tester, () => storage.backendSettings.contextSize == 32768);
     expect(reloads, 0, reason: 'waits for the user to stop');
 
-    // Settings is closed: the card goes.
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     expect(reloads, 1);
     await tester.pump(const Duration(seconds: 2));

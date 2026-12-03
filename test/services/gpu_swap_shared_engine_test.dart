@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Two roles on ONE engine (the app's KoboldCpp). Loading one replaces the
-// other, so nothing is unloaded first, and each role is asked every time
-// whether its config is the one loaded, instead of the swap trusting its
-// own memory of what it did last.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/worker_gpu_swap.dart';
 
@@ -34,12 +29,8 @@ void main() {
   late _Role chat;
   late _Role job;
 
-  GpuSwapOccupancy shared({bool sameResident = false}) => GpuSwapOccupancy(
-    mouth: chat,
-    worker: job,
-    sharedEngine: true,
-    sameResident: sameResident,
-  );
+  GpuSwapOccupancy shared({bool sameResident = false}) =>
+      GpuSwapOccupancy(mouth: chat, worker: job, sharedEngine: true, sameResident: sameResident);
 
   setUp(() {
     log = [];
@@ -62,8 +53,6 @@ void main() {
     await swap.hold(() async {});
     await swap.ensureMouth();
     await swap.ensureMouth();
-    // The roles themselves skip the reload when their config is loaded;
-    // the swap never decides that for them.
     expect(log, ['load job', 'load job', 'load chat', 'load chat']);
   });
 

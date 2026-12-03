@@ -22,13 +22,14 @@ import 'package:front_porch_ai/services/web/routes/world_routes.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -44,9 +45,7 @@ void main() {
     db = AppDatabase.forTesting();
     await db.select(db.characters).get();
     final storage = StorageService();
-    await storage.setRootPath(
-      Directory.systemTemp.createTempSync('fpai_root_').path,
-    );
+    await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
     repo = WorldRepository(storage, db);
     await repo.loadWorlds();
     router = Router();
@@ -56,16 +55,9 @@ void main() {
   tearDown(() => db.close());
 
   Future<(int, Map<String, dynamic>)> call(String method, String path) async {
-    final res = await router.call(
-      shelf.Request(method, Uri.parse('http://localhost$path')),
-    );
+    final res = await router.call(shelf.Request(method, Uri.parse('http://localhost$path')));
     final body = await res.readAsString();
-    return (
-      res.statusCode,
-      body.isEmpty
-          ? <String, dynamic>{}
-          : jsonDecode(body) as Map<String, dynamic>,
-    );
+    return (res.statusCode, body.isEmpty ? <String, dynamic>{} : jsonDecode(body) as Map<String, dynamic>);
   }
 
   test('GET /api/worlds/starter lists the seven with what the picker '
@@ -84,34 +76,15 @@ void main() {
 
   test('POST /api/worlds/starter/<id>/import adds the root and its places '
       'and answers with both', () async {
-    final (status, body) = await call(
-      'POST',
-      '/api/worlds/starter/harborside/import',
-    );
+    final (status, body) = await call('POST', '/api/worlds/starter/harborside/import');
     expect(status, 200);
     final world = body['world'] as Map<String, dynamic>;
     expect(world['name'], 'Harborside');
-    final names = [
-      for (final w in (body['worlds'] as List).cast<Map<String, dynamic>>())
-        w['name'],
-    ];
-    expect(
-      names,
-      containsAll([
-        'Harborside',
-        'The Quay',
-        'Lantern Street Market',
-        'Lighthouse Point',
-      ]),
-    );
-    expect(
-      repo.placeWorlds.where((w) => w.parentWorldId == world['id']),
-      hasLength(3),
-    );
+    final names = [for (final w in (body['worlds'] as List).cast<Map<String, dynamic>>()) w['name']];
+    expect(names, containsAll(['Harborside', 'The Quay', 'Lantern Street Market', 'Lighthouse Point']));
+    expect(repo.placeWorlds.where((w) => w.parentWorldId == world['id']), hasLength(3));
     final (_, index) = await call('GET', '/api/worlds/starter');
-    final row = (index['starters'] as List)
-        .cast<Map<String, dynamic>>()
-        .singleWhere((r) => r['id'] == 'harborside');
+    final row = (index['starters'] as List).cast<Map<String, dynamic>>().singleWhere((r) => r['id'] == 'harborside');
     expect(row['added'], isTrue);
   });
 

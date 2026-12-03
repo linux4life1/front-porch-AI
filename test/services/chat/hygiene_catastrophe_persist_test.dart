@@ -35,11 +35,7 @@ void main() {
     applyNeedsPersist(reloaded, blob);
     reloaded.applyCatastropheIfNeeded();
     expect(reloaded.vector['hygiene'], 0);
-    expect(
-      reloaded.pendingCatastrophe,
-      isNull,
-      reason: 'reload must not replay the canon wash-now beat',
-    );
+    expect(reloaded.pendingCatastrophe, isNull, reason: 'reload must not replay the canon wash-now beat');
   });
 
   test('legacy flat needs_vector still hydrates the meters', () {

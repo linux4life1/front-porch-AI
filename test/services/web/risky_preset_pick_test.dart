@@ -1,15 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The phone picks chat's preset from the presets in the engine folder. A
-// preset that would make KoboldCpp run a program or open itself to the
-// internet is refused at the pick, with the reason in plain words: it does
-// not become chat's preset, and the running engine is never asked to load
-// it. A good preset is still picked and loaded as before.
-//
-// The real facade and routes run on the real LLM provider, against a
-// KoboldCpp on loopback that records what it is asked to reload.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -61,12 +52,8 @@ void main() {
     ),
   );
 
-  /// The engine is asked for a reload as soon as the pick is acted on; a
-  /// moment is enough for that to show.
-  Future<void> settle() =>
-      Future<void>.delayed(const Duration(milliseconds: 300));
+  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 300));
 
-  /// Waits for what the pick sets going behind its answer.
   Future<void> until(bool Function() done) async {
     final deadline = DateTime.now().add(const Duration(seconds: 10));
     while (!done()) {
@@ -98,11 +85,7 @@ void main() {
 
   test('a good preset is still picked, and loaded into the running '
       'engine', () async {
-    final good = rig.preset('Good.kcpps', {
-      'contextsize': 8192,
-      'mcpfile': '',
-      'remotetunnel': false,
-    });
+    final good = rig.preset('Good.kcpps', {'contextsize': 8192, 'mcpfile': '', 'remotetunnel': false});
 
     final res = await pick(good.path);
 

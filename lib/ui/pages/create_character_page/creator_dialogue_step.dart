@@ -24,15 +24,8 @@ import 'create_character_draft.dart';
 import 'creator_form_fields.dart';
 import 'creator_wizard_chrome.dart';
 
-/// Step 2: first message, alternate greetings (each with its realism seed)
-/// and example dialogue.
 class CreatorDialogueStep extends StatelessWidget {
-  const CreatorDialogueStep({
-    super.key,
-    required this.draft,
-    required this.onChanged,
-    required this.onGoToStep,
-  });
+  const CreatorDialogueStep({super.key, required this.draft, required this.onChanged, required this.onGoToStep});
 
   final CreateCharacterDraft draft;
   final VoidCallback onChanged;
@@ -44,21 +37,17 @@ class CreatorDialogueStep extends StatelessWidget {
       children: [
         const CreatorStepTitle('Dialogue & Greetings'),
         const SizedBox(height: 8),
-        const CreatorStepLead(
-          'Configure the character\'s opening message and example dialogue.',
-        ),
+        const CreatorStepLead('Configure the character\'s opening message and example dialogue.'),
         const SizedBox(height: 32),
 
         CreatorExpandableField(
           'First Message',
           draft.firstMessageController,
-          hint:
-              'The character\'s opening message when a conversation starts...',
+          hint: 'The character\'s opening message when a conversation starts...',
           maxLines: 6,
         ),
         const SizedBox(height: 24),
 
-        // Alternate Greetings
         Row(
           children: [
             const CreatorInputLabel('Alternate Greetings', required: false),
@@ -70,9 +59,7 @@ class CreatorDialogueStep extends StatelessWidget {
               },
               icon: const Icon(Icons.add, size: 16),
               label: const Text('Add Greeting'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.formAccentOf(context),
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppColors.formAccentOf(context)),
             ),
           ],
         ),
@@ -102,11 +89,7 @@ class CreatorDialogueStep extends StatelessWidget {
                         draft.removeAltGreeting(idx);
                         onChanged();
                       },
-                      icon: Icon(
-                        Icons.remove_circle_outline,
-                        color: StatusColors.dangerOf(context),
-                        size: 20,
-                      ),
+                      icon: Icon(Icons.remove_circle_outline, color: StatusColors.dangerOf(context), size: 20),
                       tooltip: 'Remove greeting',
                     ),
                   ],
@@ -133,11 +116,7 @@ class CreatorDialogueStep extends StatelessWidget {
           maxLines: 6,
         ),
 
-        CreatorNavButtons(
-          currentStep: 2,
-          nameController: draft.nameController,
-          onGoToStep: onGoToStep,
-        ),
+        CreatorNavButtons(currentStep: 2, nameController: draft.nameController, onGoToStep: onGoToStep),
       ],
     );
   }

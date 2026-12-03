@@ -7,9 +7,7 @@ import 'package:front_porch_ai/ui/pages/user_persona/persona_list_cards.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 void main() {
-  testWidgets('empty-state Import JSON icon is porch amber, not cyan', (
-    tester,
-  ) async {
+  testWidgets('empty-state Import JSON icon is porch amber, not cyan', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(brightness: Brightness.dark),
@@ -20,10 +18,7 @@ void main() {
     );
 
     final icon = tester.widget<Icon>(
-      find.descendant(
-        of: find.widgetWithText(OutlinedButton, 'Import JSON'),
-        matching: find.byIcon(Icons.download),
-      ),
+      find.descendant(of: find.widgetWithText(OutlinedButton, 'Import JSON'), matching: find.byIcon(Icons.download)),
     );
     expect(icon.color, AppColors.porchAmber);
   });

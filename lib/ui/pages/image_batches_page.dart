@@ -14,8 +14,6 @@ class ImageBatchesPage extends StatefulWidget {
   const ImageBatchesPage({super.key, this.queue, this.embedded = false});
   final ImageBatchService? queue;
 
-  /// Image Studio's Batch tab: the studio header replaces the app bar, so
-  /// "Save kept" moves into the queue row.
   final bool embedded;
   @override
   State<ImageBatchesPage> createState() => _ImageBatchesPageState();
@@ -41,9 +39,7 @@ class _ImageBatchesPageState extends State<ImageBatchesPage> {
       future: queue.ready,
       builder: (context, ready) {
         if (ready.hasError) {
-          return Center(
-            child: Text('Could not load image batches: ${ready.error}'),
-          );
+          return Center(child: Text('Could not load image batches: ${ready.error}'));
         }
         if (ready.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
@@ -52,12 +48,8 @@ class _ImageBatchesPageState extends State<ImageBatchesPage> {
           listenable: Listenable.merge([queue, queue.storage]),
           builder: (context, _) {
             final busy = queue.running || queue.working;
-            final waiting = queue.jobs
-                .where((j) => j.state == 'waiting')
-                .length;
-            final kept = queue.jobs
-                .where((j) => j.state == 'review' && j.kept)
-                .length;
+            final waiting = queue.jobs.where((j) => j.state == 'waiting').length;
+            final kept = queue.jobs.where((j) => j.state == 'review' && j.kept).length;
             final save = TextButton(
               onPressed: busy || kept == 0
                   ? null
@@ -71,9 +63,7 @@ class _ImageBatchesPageState extends State<ImageBatchesPage> {
             );
             return Scaffold(
               backgroundColor: widget.embedded ? Colors.transparent : null,
-              appBar: widget.embedded
-                  ? null
-                  : AppBar(title: const Text('Image batches'), actions: [save]),
+              appBar: widget.embedded ? null : AppBar(title: const Text('Image batches'), actions: [save]),
               body: Column(
                 children: [
                   if (queue.loadFailed)
@@ -91,17 +81,13 @@ class _ImageBatchesPageState extends State<ImageBatchesPage> {
                           '${queue.jobs.where((j) => ['review', 'saved'].contains(j.state)).length} finished · $waiting waiting',
                         ),
                         FilledButton(
-                          onPressed: busy || waiting == 0
-                              ? null
-                              : () => unawaited(_action(queue.run)),
+                          onPressed: busy || waiting == 0 ? null : () => unawaited(_action(queue.run)),
                           child: Text('Start $waiting images'),
                         ),
                         OutlinedButton(
                           onPressed: queue.running ? queue.pause : null,
                           child: Text(
-                            queue.pauseRequested
-                                ? 'Pausing after current image…'
-                                : 'Pause after current image',
+                            queue.pauseRequested ? 'Pausing after current image…' : 'Pause after current image',
                           ),
                         ),
                         const Text('Runs while the app remains open.'),
@@ -112,10 +98,7 @@ class _ImageBatchesPageState extends State<ImageBatchesPage> {
                   if (_error ?? queue.error case final String error)
                     Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Text(
-                        error,
-                        style: TextStyle(color: AppColors.logError),
-                      ),
+                      child: Text(error, style: TextStyle(color: AppColors.logError)),
                     ),
                   SegmentedButton<int>(
                     segments: const [
@@ -137,16 +120,8 @@ class _ImageBatchesPageState extends State<ImageBatchesPage> {
                           onAction: _action,
                           onPrepared: () => setState(() => _tab = 1),
                         ),
-                        ImageBatchResults(
-                          queue: queue,
-                          review: false,
-                          onAction: _action,
-                        ),
-                        ImageBatchResults(
-                          queue: queue,
-                          review: true,
-                          onAction: _action,
-                        ),
+                        ImageBatchResults(queue: queue, review: false, onAction: _action),
+                        ImageBatchResults(queue: queue, review: true, onAction: _action),
                       ],
                     ),
                   ),
@@ -160,28 +135,18 @@ class _ImageBatchesPageState extends State<ImageBatchesPage> {
   }
 }
 
-Future<bool> confirmImageBatchSave(
-  BuildContext context,
-  ImageBatchService queue,
-) async {
-  final portraits = queue.jobs
-      .where((j) => j.kind == 'portrait' && j.kept && j.state == 'review')
-      .length;
+Future<bool> confirmImageBatchSave(BuildContext context, ImageBatchService queue) async {
+  final portraits = queue.jobs.where((j) => j.kind == 'portrait' && j.kept && j.state == 'review').length;
   if (portraits == 0) return true;
   return await showWarmDialog<bool>(
         context,
-        title:
-            'Replace $portraits primary ${portraits == 1 ? 'portrait' : 'portraits'}?',
+        title: 'Replace $portraits primary ${portraits == 1 ? 'portrait' : 'portraits'}?',
         content: const WarmDialogText(
           'The kept primary portrait candidates will replace those characters’ current portraits. The old portraits move to the gallery; additional portraits remain there.',
         ),
         actions: [
           warmDialogCancel(context),
-          warmDialogConfirm(
-            context,
-            label: 'Replace portraits',
-            onPressed: () => Navigator.pop(context, true),
-          ),
+          warmDialogConfirm(context, label: 'Replace portraits', onPressed: () => Navigator.pop(context, true)),
         ],
       ) ??
       false;

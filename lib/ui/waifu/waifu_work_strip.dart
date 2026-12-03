@@ -25,7 +25,6 @@ const kWaifuWorkStripMaxHeight = 180.0;
 const kWaifuWorkStripMaxLines = 8;
 const kWaifuWorkStripMaxChars = 400;
 
-/// Last-write preview. Whole files must not grow the chat column.
 String waifuClipWorkPreview(String raw) {
   if (raw.isEmpty) return raw;
   var t = raw;
@@ -39,7 +38,6 @@ String waifuClipWorkPreview(String raw) {
   return t;
 }
 
-/// Last write this turn — before/after so the user can see what they did.
 class WaifuWorkStrip extends StatelessWidget {
   const WaifuWorkStrip({
     super.key,
@@ -52,7 +50,6 @@ class WaifuWorkStrip extends StatelessWidget {
 
   final WaifuWriteRecord record;
 
-  /// The coworker's name, for the headline.
   final String name;
   final List<WaifuWriteRecord> writes;
   final List<String> verifiedPaths;
@@ -61,9 +58,7 @@ class WaifuWorkStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final amber = AppColors.porchAmberOf(context);
-    final before = record.before.isEmpty
-        ? '(new file)'
-        : waifuClipWorkPreview(record.before);
+    final before = record.before.isEmpty ? '(new file)' : waifuClipWorkPreview(record.before);
     final after = waifuClipWorkPreview(record.after);
     final files = writes.isEmpty ? [record] : writes;
     final headline = waifuTurnReceiptHeadline(files, name: name);
@@ -90,15 +85,9 @@ class WaifuWorkStrip extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      headline.isEmpty
-                          ? '$name changed ${record.relativePath}'
-                          : headline,
+                      headline.isEmpty ? '$name changed ${record.relativePath}' : headline,
                       key: const Key('waifu-work-strip-headline'),
-                      style: TextStyle(
-                        color: amber,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: amber, fontWeight: FontWeight.w600, fontSize: 13),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -108,11 +97,7 @@ class WaifuWorkStrip extends StatelessWidget {
                       tooltip: 'Dismiss',
                       visualDensity: VisualDensity.compact,
                       onPressed: onClose,
-                      icon: Icon(
-                        Icons.close,
-                        size: 18,
-                        color: AppColors.iconSecondary(context),
-                      ),
+                      icon: Icon(Icons.close, size: 18, color: AppColors.iconSecondary(context)),
                     ),
                 ],
               ),
@@ -140,44 +125,20 @@ class WaifuWorkStrip extends StatelessWidget {
                 Text(
                   verify,
                   key: const Key('waifu-work-strip-verify'),
-                  style: TextStyle(
-                    color: AppColors.textSecondary(context),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ],
               const SizedBox(height: 8),
-              Text(
-                'Before',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 12,
-                ),
-              ),
+              Text('Before', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
               Text(
                 before,
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontFamily: 'monospace',
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.textSecondary(context), fontFamily: 'monospace', fontSize: 12),
               ),
               const SizedBox(height: 8),
-              Text(
-                'After',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 12,
-                ),
-              ),
+              Text('After', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
               Text(
                 after,
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontFamily: 'monospace',
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontFamily: 'monospace', fontSize: 12),
               ),
             ],
           ),

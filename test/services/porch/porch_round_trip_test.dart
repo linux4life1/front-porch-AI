@@ -16,19 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// .porch / .porchpack ROUND TRIP (issue #348), file to file, between two
-// separate libraries: characters with a lorebook, a gallery look, an
-// expression image, the ★ star and a real chat go out of one library and
-// come back whole in a fresh one. A second import skips what is already
-// there and says so by name. Damaged, renamed and foreign files are refused
-// in plain words.
-//
-// Red-proved: without the skip rule both skip cases fail; without pointing
-// the star at the new look its id stays the old library's; without the
-// version check a version-99 pack is not called newer; without removing the
-// greeting chat that opening a fresh card saves, the imported character has
-// two chats instead of one.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -61,15 +48,11 @@ void main() {
     await b.close();
     try {
       tmp.deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
   });
 
   Future<void> drain(PorchTestLibrary lib) async {
-    for (
-      var i = 0;
-      i < 400 && (lib.chat.isGenerating || lib.chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (lib.chat.isGenerating || lib.chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 50; i++) {
@@ -77,21 +60,14 @@ void main() {
     }
   }
 
-  /// Export [names] from [lib] and write the file to disk, as Save would.
   Future<File> exportToDisk(PorchTestLibrary lib, List<String> names) async {
-    final out = await lib.exporter.exportCards([
-      for (final n in names) lib.named(n),
-    ]);
+    final out = await lib.exporter.exportCards([for (final n in names) lib.named(n)]);
     return File('${tmp.path}/${out.fileName}')..writeAsBytesSync(out.bytes);
   }
 
-  Future<PorchImportReport> importFromDisk(
-    PorchTestLibrary lib,
-    List<File> files,
-  ) {
+  Future<PorchImportReport> importFromDisk(PorchTestLibrary lib, List<File> files) {
     return lib.importer.importFiles([
-      for (final f in files)
-        (name: f.uri.pathSegments.last, bytes: f.readAsBytesSync()),
+      for (final f in files) (name: f.uri.pathSegments.last, bytes: f.readAsBytesSync()),
     ]);
   }
 
@@ -101,18 +77,11 @@ void main() {
     await a.seed('Bram Elder', 2);
     await a.seed('Cora Lind', 3);
 
-    // A look (starred) and an expression image for Aria.
-    final lookId = await a.repo.addLook(
-      aria.dbId!,
-      aria.name,
-      porchTestPicture(4),
-    );
+    final lookId = await a.repo.addLook(aria.dbId!, aria.name, porchTestPicture(4));
     await a.repo.addAvatar(aria.dbId!, aria.name, porchTestPicture(5), 'happy');
-    aria.frontPorchExtensions = FrontPorchExtensions()
-      ..favoriteAvatarId = lookId;
+    aria.frontPorchExtensions = FrontPorchExtensions()..favoriteAvatarId = lookId;
     await a.repo.updateCharacter(aria);
 
-    // One real turn with Aria, and a Journal card on that chat.
     await a.chat.setActiveCharacter(aria);
     await a.chat.sendMessage('Evening, Aria.');
     await drain(a);
@@ -124,11 +93,7 @@ void main() {
       maxCards: 40,
     );
 
-    final pack = await exportToDisk(a, [
-      'Aria Vale',
-      'Bram Elder',
-      'Cora Lind',
-    ]);
+    final pack = await exportToDisk(a, ['Aria Vale', 'Bram Elder', 'Cora Lind']);
     expect(pack.path, endsWith('Front Porch characters (3).porchpack'));
 
     final first = await importFromDisk(b, [pack]);
@@ -137,10 +102,7 @@ void main() {
     expect(first.message, 'Imported 3 characters with 1 chat.');
 
     final ariaB = b.named('Aria Vale');
-    expect(
-      ariaB.lorebook?.entries.single.content,
-      'Aria Vale knows every gate.',
-    );
+    expect(ariaB.lorebook?.entries.single.content, 'Aria Vale knows every gate.');
     expect(ariaB.stableGroupId, isNot(aria.stableGroupId));
 
     final avatars = await b.repo.getAvatarImages(ariaB.dbId!);
@@ -161,22 +123,13 @@ void main() {
     expect(chats, hasLength(1), reason: 'only the chat that was exported');
     await b.chat.setActiveCharacter(ariaB);
     await b.chat.loadSession(chats.single['id'] as String);
-    expect(
-      b.chat.messages.map((m) => m.text).join('\n'),
-      contains('Evening, Aria.'),
-    );
-    final diary = await b.chat.journalStore.cardsFor(
-      b.chat.currentSessionId!,
-      ariaB.stableGroupId,
-    );
+    expect(b.chat.messages.map((m) => m.text).join('\n'), contains('Evening, Aria.'));
+    final diary = await b.chat.journalStore.cardsFor(b.chat.currentSessionId!, ariaB.stableGroupId);
     expect(diary.map((c) => c.content), contains(contains('porch light')));
 
     final again = await importFromDisk(b, [pack]);
     expect(again.imported, isEmpty);
-    expect(
-      again.message,
-      'Skipped 3 you already have: Aria Vale, Bram Elder, Cora Lind.',
-    );
+    expect(again.message, 'Skipped 3 you already have: Aria Vale, Bram Elder, Cora Lind.');
     expect(b.repo.characters, hasLength(3));
   }, timeout: const Timeout(Duration(minutes: 3)));
 
@@ -197,8 +150,6 @@ void main() {
       'the first finishes and reopens the chat that was open', () async {
     final aria = await a.seed('Aria Vale', 1);
     final bram = await a.seed('Bram Elder', 2);
-    // Real chats for both, so the export opens other chats while it runs;
-    // Aria's is the one left open.
     for (final c in [bram, aria]) {
       await a.chat.setActiveCharacter(c);
       await a.chat.sendMessage('Evening, ${c.name}.');
@@ -211,23 +162,12 @@ void main() {
     final first = a.exporter.exportCards([aria, bram]);
     await expectLater(
       importFromDisk(a, [file]),
-      throwsA(
-        isA<PorchRefused>().having(
-          (e) => e.message,
-          'message',
-          kPorchJobRunningWords,
-        ),
-      ),
+      throwsA(isA<PorchRefused>().having((e) => e.message, 'message', kPorchJobRunningWords)),
     );
-    expect(
-      (await first).fileName,
-      'Front Porch characters (2).porchpack',
-      reason: 'the first job runs to the end',
-    );
+    expect((await first).fileName, 'Front Porch characters (2).porchpack', reason: 'the first job runs to the end');
     expect(identical(a.chat.activeCharacter, open), isTrue);
     expect(a.chat.currentSessionId, openChat);
 
-    // Once it is done, the next job runs.
     final next = await importFromDisk(a, [file]);
     expect(next.message, 'Skipped 1 you already have: Bram Elder.');
   }, timeout: const Timeout(Duration(minutes: 2)));
@@ -249,16 +189,13 @@ void main() {
     }
 
     final plainZip = zip({'notes.txt': 'just a zip'});
-    final shortPack = Archive()
-      ..addFile(ArchiveFile('Cora Lind.porch', cora.length, cora));
+    final shortPack = Archive()..addFile(ArchiveFile('Cora Lind.porch', cora.length, cora));
     final shortManifest = utf8.encode(
       '{"format":"fpai_porchpack","version":1,"entries":['
       '{"file":"Cora Lind.porch","name":"Cora Lind"},'
       '{"file":"Gone.porch","name":"Gone"}]}',
     );
-    shortPack.addFile(
-      ArchiveFile('manifest.json', shortManifest.length, shortManifest),
-    );
+    shortPack.addFile(ArchiveFile('manifest.json', shortManifest.length, shortManifest));
 
     final report = await b.importer.importFiles([
       (name: 'junk.porch', bytes: Uint8List.fromList(List.filled(300, 7))),
@@ -267,15 +204,9 @@ void main() {
       (name: 'renamed.porchpack', bytes: plainZip),
       (
         name: 'future.porchpack',
-        bytes: zip({
-          'manifest.json':
-              '{"format":"fpai_porchpack","version":99,"entries":[]}',
-        }),
+        bytes: zip({'manifest.json': '{"format":"fpai_porchpack","version":99,"entries":[]}'}),
       ),
-      (
-        name: 'short.porchpack',
-        bytes: Uint8List.fromList(ZipEncoder().encode(shortPack)),
-      ),
+      (name: 'short.porchpack', bytes: Uint8List.fromList(ZipEncoder().encode(shortPack))),
       (name: 'Aria.png', bytes: porchTestPicture(1)),
       (name: 'pack.zip', bytes: plainZip),
     ]);

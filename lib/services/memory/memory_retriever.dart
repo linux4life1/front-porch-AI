@@ -27,10 +27,8 @@ class MemoryRetriever {
   final AppDatabase Function() _db;
   final bool Function() _isOperational;
 
-  /// Receives null when a search starts, and the failure text when it fails.
   final void Function(String? error) _reportError;
 
-  /// See [MemoryService.retrieve].
   Future<List<RetrievedMemory>> retrieve({
     required String queryText,
     required List<String> sourceCharacterIds,
@@ -44,40 +42,27 @@ class MemoryRetriever {
     _reportError(null);
     await ensureEmbeddingsReady(_embeddings);
     if (!_isOperational() || queryText.trim().isEmpty) {
-      debugPrint(
-        '[RAG:Memory] retrieve() skipped — not operational or empty query',
-      );
+      debugPrint('[RAG:Memory] retrieve() skipped — not operational or empty query');
       return [];
     }
 
-    // Skip retrieval for brand new sessions with very few messages
     if (inContextStart < 3) {
-      debugPrint(
-        '[RAG:Memory] retrieve() skipped - session too new (inContextStart=$inContextStart)',
-      );
+      debugPrint('[RAG:Memory] retrieve() skipped - session too new (inContextStart=$inContextStart)');
       return [];
     }
 
     final cleanedQuery = cleanForEmbedding(queryText);
-    final queryPreview = cleanedQuery.length > 100
-        ? '${cleanedQuery.substring(0, 100)}...'
-        : cleanedQuery;
-    debugPrint(
-      '[RAG:Memory] ── Retrieving memories (limit: $limit, minScore: $minScore) ──',
-    );
+    final queryPreview = cleanedQuery.length > 100 ? '${cleanedQuery.substring(0, 100)}...' : cleanedQuery;
+    debugPrint('[RAG:Memory] ── Retrieving memories (limit: $limit, minScore: $minScore) ──');
     debugPrint('[RAG:Memory] Query: "$queryPreview"');
     debugPrint('[RAG:Memory] Source character IDs: $sourceCharacterIds');
-    debugPrint(
-      '[RAG:Memory] Current session: $currentSessionId, inContextStart: $inContextStart',
-    );
+    debugPrint('[RAG:Memory] Current session: $currentSessionId, inContextStart: $inContextStart');
 
     try {
       final queryVector = await _embeddings.embed(cleanedQuery);
       if (queryVector == null) {
         _reportError('query embed failed');
-        debugPrint(
-          '[RAG:Memory] ✗ Query embedding failed — aborting retrieval',
-        );
+        debugPrint('[RAG:Memory] ✗ Query embedding failed — aborting retrieval');
         return [];
       }
       debugPrint('[RAG:Memory] Query vector: ${queryVector.length}d');
@@ -92,20 +77,14 @@ class MemoryRetriever {
       final dataBankCandidates = <DataBankEntry>[];
       for (final charId in sourceCharacterIds) {
         final entries = await _db().getDataBankEntriesForCharacter(charId);
-        dataBankCandidates.addAll(
-          entries.where((e) => e.embedding != null && e.dimensions > 0),
-        );
+        dataBankCandidates.addAll(entries.where((e) => e.embedding != null && e.dimensions > 0));
       }
       if (dataBankCandidates.isNotEmpty) {
-        debugPrint(
-          '[RAG:Memory] Data Bank candidates: ${dataBankCandidates.length}',
-        );
+        debugPrint('[RAG:Memory] Data Bank candidates: ${dataBankCandidates.length}');
       }
 
       if (candidates.isEmpty && dataBankCandidates.isEmpty) {
-        debugPrint(
-          '[RAG:Memory] No stored embeddings or Data Bank entries found',
-        );
+        debugPrint('[RAG:Memory] No stored embeddings or Data Bank entries found');
         return [];
       }
 
@@ -115,18 +94,11 @@ class MemoryRetriever {
       var belowThreshold = 0;
 
       for (final candidate in candidates) {
-        // Session isolation: the speaker's OWN memories must never cross chats
-        // (stale locations/storylines from a previous chat with the same
-        // character). Explicit cross-character sources are intentionally NOT
-        // session-scoped, so their opt-in cross-session recall still works.
-        if (sessionScopedCharacterIds.contains(candidate.characterId) &&
-            candidate.sessionId != currentSessionId) {
+        if (sessionScopedCharacterIds.contains(candidate.characterId) && candidate.sessionId != currentSessionId) {
           skippedCrossSession++;
           continue;
         }
 
-        // Current-session windows still in (or too close to) the visible
-        // context — see isWindowEligible for the overlap + min-age rules.
         if (!MemoryService.isWindowEligible(
           candidateSessionId: candidate.sessionId,
           currentSessionId: currentSessionId,
@@ -137,10 +109,7 @@ class MemoryRetriever {
           continue;
         }
 
-        final storedVector = bytesToVector(
-          candidate.embedding,
-          candidate.dimensions,
-        );
+        final storedVector = bytesToVector(candidate.embedding, candidate.dimensions);
         if (storedVector == null) continue;
 
         final rawScore = cosineSimilarity(queryVector, storedVector);
@@ -198,9 +167,7 @@ class MemoryRetriever {
         debugPrint('[RAG:Memory] ── Top ${results.length} results: ──');
         for (var i = 0; i < results.length; i++) {
           final m = results[i];
-          final contentPreview = m.content.length > 60
-              ? '${m.content.substring(0, 60)}...'
-              : m.content;
+          final contentPreview = m.content.length > 60 ? '${m.content.substring(0, 60)}...' : m.content;
           debugPrint(
             '[RAG:Memory]   #${i + 1} score=${m.score.toStringAsFixed(3)} [${m.positionStart}-${m.positionEnd}] char=${m.characterId ?? "n/a"}',
           );

@@ -80,11 +80,7 @@ void main() {
     controller.jumpTo(80);
     await tester.pump();
     final max = controller.position.maxScrollExtent;
-    applyTranscriptGrowth(
-      controller,
-      pending: TranscriptGrowth.prepend,
-      previousMax: max - 300,
-    );
+    applyTranscriptGrowth(controller, pending: TranscriptGrowth.prepend, previousMax: max - 300);
     await tester.pump();
     expect(
       controller.offset,
@@ -96,9 +92,7 @@ void main() {
   });
 
   test('desktop list stays the Mac-pass forward ListView', () {
-    final list = File(
-      'lib/ui/chat_components/stage/chat_message_list.dart',
-    ).readAsStringSync();
+    final list = File('lib/ui/chat_components/stage/chat_message_list.dart').readAsStringSync();
     expect(list.contains('ListView.builder'), isTrue);
     expect(list.contains('reverse: false'), isTrue);
     expect(list.contains('CustomScrollView'), isFalse);

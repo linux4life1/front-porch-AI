@@ -25,8 +25,6 @@ import 'package:front_porch_ai/utils/utils.dart';
 import 'kcpps_old_names.dart';
 import 'kobold_launch_config.dart';
 
-/// Every key this app reads or writes. Anything else in a file is kept as
-/// it was.
 const Set<String> _managedKeys = {
   'model_param',
   'model',
@@ -64,11 +62,8 @@ const Set<String> _managedKeys = {
   'measured',
 };
 
-/// Words in a `usecuda` list the codec reads into fields of its own: the
-/// mode the writer always gives, and MMQ.
 const Set<String> _cudaWords = {'normal', 'mmq', 'nommq'};
 
-/// What reading a `.kcpps` gave.
 sealed class KcppsRead {
   const KcppsRead();
 }
@@ -76,31 +71,18 @@ sealed class KcppsRead {
 class KcppsOk extends KcppsRead {
   const KcppsOk(this.config, {this.raw = const {}});
 
-  /// The settings the app can show and edit. It is a summary: a second
-  /// CUDA card, for one, does not fit in it. A launch therefore runs [raw],
-  /// not this, and reports what it changes itself.
   final KoboldLaunchConfig config;
 
-  /// The file exactly as it was written.
   final Map<String, dynamic> raw;
 
-  /// Settings in the file that this app does not manage.
   List<String> get unmanagedKeys => config.extras.keys.toList()..sort();
 }
 
-/// The file is not a config at all (not JSON, or not a JSON object).
 class KcppsBroken extends KcppsRead {
   const KcppsBroken(this.reason);
   final String reason;
 }
 
-/// Read any `.kcpps`: this app's own, or one saved from KoboldCpp's
-/// launcher. Old key names are understood.
-///
-/// Never throws. Whatever is wrong with the text comes back as
-/// [KcppsBroken]: every caller treats the result as the whole answer, and a
-/// start that died in here left the app unable to start KoboldCpp again
-/// until it was restarted.
 KcppsRead readKcpps(String text) {
   try {
     return _readKcpps(text);
@@ -117,14 +99,10 @@ KcppsRead _readKcpps(String text) {
     return const KcppsBroken('This preset file is not a KoboldCpp config.');
   }
   final map = decoded.cast<String, dynamic>();
-  // A number too large to hold reads as infinity. It cannot be written back
-  // out, and KoboldCpp could do nothing sensible with it either.
   try {
     jsonEncode(map);
   } on JsonUnsupportedObjectError {
-    return const KcppsBroken(
-      'This preset file has a number in it that is too large to use.',
-    );
+    return const KcppsBroken('This preset file has a number in it that is too large to use.');
   }
   var backend = KoboldGpuBackend.none;
   int? gpuId;
@@ -145,8 +123,6 @@ KcppsRead _readKcpps(String text) {
     moreGpuIds = ids.skip(1).toList();
   }
 
-  // Decided by the helper a launch uses, so what the editor shows is what
-  // runs for any value the file holds, not only for true and false.
   final mode = kcppsHasSwaOn(map) && map['nofastforward'] == true
       ? ContextManagementMode.slidingWindowAttention
       : ContextManagementMode.fastForwardSmartCache;
@@ -158,8 +134,6 @@ KcppsRead _readKcpps(String text) {
       : false;
   final moe = _asInt(map['moecpu']) ?? 0;
   final layers = _asInt(map['gpulayers']);
-  // KoboldCpp reads the `nommq` word in the CUDA list first and turns MMQ
-  // off whatever the `nommq` setting says.
   final bool? mmq = cuda is List && cuda.contains('nommq')
       ? false
       : map['nommq'] is bool
@@ -194,9 +168,7 @@ KcppsRead _readKcpps(String text) {
       moeCpuLayers: moe > 0 ? moe : null,
       forceFit: map['autofit'] is bool ? map['autofit'] as bool : null,
       mmq: mmq,
-      draftModelPath: map['draftmodel'] is String
-          ? map['draftmodel'] as String
-          : '',
+      draftModelPath: map['draftmodel'] is String ? map['draftmodel'] as String : '',
       draftAmount: _asInt(map['draftamount']),
       useMtp: map['usemtp'] == true,
       contextShift: map['noshift'] != true,
@@ -211,88 +183,49 @@ KcppsRead _readKcpps(String text) {
   );
 }
 
-/// Said when a preset has sliding window on together with fast forward.
 const String kSwaWithFastForwardNote =
     'Sliding window was left on together with fast forward. That '
     'pairing degrades output, so sliding window is switched off here.';
 
-/// Said when a preset forces automatic fit over a layer count or a MoE
-/// setting of its own; null when it does not.
 String? kcppsForcedFitNote(Map<String, dynamic> map) {
   final moe = _asInt(map['moecpu']) ?? 0;
   final layers = _asInt(map['gpulayers']);
-  final overridden =
-      moe > 0 || (layers != null && layers != KoboldLaunchConfig.autoLayers);
+  final overridden = moe > 0 || (layers != null && layers != KoboldLaunchConfig.autoLayers);
   return map['autofit'] == true && overridden
       ? 'This preset forces automatic fit, so KoboldCpp ignores its layer '
             'count and its MoE setting.'
       : null;
 }
 
-/// The model a config names, found the way KoboldCpp finds it: `model_param`
-/// when it is a non-empty string, else `model` when it is one, else the
-/// first entry of `model` when it is a list. Empty when it names none.
-///
-/// A relative path is relative to the folder KoboldCpp runs in. Given that
-/// folder as [engineDir], the model comes back as a full path; without it,
-/// as the file has it.
-///
-/// The one place this is worked out. Settings shows what it returns and a
-/// launch loads what it returns, so the two cannot disagree.
 String kcppsModelOf(Map<String, dynamic> map, {String? engineDir}) {
   String text(Object? v) => v is String ? v.trim() : '';
   var named = text(map['model_param']);
   if (named.isEmpty) {
     final model = map['model'];
-    named = model is List
-        ? (model.isEmpty ? '' : text(model.first))
-        : text(model);
+    named = model is List ? (model.isEmpty ? '' : text(model.first)) : text(model);
   }
   return kcppsPathIn(named, engineDir);
 }
 
-/// [path] from a config as a full path: a relative one is relative to
-/// [engineDir], the folder KoboldCpp runs in. Unchanged when it is already
-/// full, empty, or no folder is given.
 String kcppsPathIn(String path, String? engineDir) =>
     path.isEmpty || p.isAbsolute(path) || engineDir == null || engineDir.isEmpty
     ? path
     : p.normalize(p.join(engineDir, path));
 
-/// True when a config has sliding window on: `noswa: false`, or, in a file
-/// from before that name existed, `useswa: true`.
 bool kcppsHasSwaOn(Map<String, dynamic> map) =>
     map.containsKey('noswa') ? map['noswa'] == false : map['useswa'] == true;
 
-/// True when a config says nothing either way about sliding window, so
-/// KoboldCpp's own default decides.
-bool kcppsLeavesSwaToKobold(Map<String, dynamic> map) =>
-    !map.containsKey('noswa') && !map.containsKey('useswa');
+bool kcppsLeavesSwaToKobold(Map<String, dynamic> map) => !map.containsKey('noswa') && !map.containsKey('useswa');
 
-/// True when a config leaves sliding window to KoboldCpp and does not turn
-/// fast forward off. For a model that has sliding window, KoboldCpp's default
-/// then switches it on together with fast forward ([kSwaLeftToKoboldNote]).
-bool kcppsSwaLeftToKobold(Map<String, dynamic> map) =>
-    kcppsLeavesSwaToKobold(map) && map['nofastforward'] != true;
+bool kcppsSwaLeftToKobold(Map<String, dynamic> map) => kcppsLeavesSwaToKobold(map) && map['nofastforward'] != true;
 
-/// Said when a preset leaves sliding window to KoboldCpp, with fast forward
-/// on, for a model that has it. Nothing is changed; the user is told.
 const String kSwaLeftToKoboldNote =
     'This preset does not say how to handle sliding window, and this model '
     'has it. KoboldCpp switches it on together with fast forward, a pairing '
     'that degrades output. Add "noswa": true to the preset to switch it off.';
 
-/// The logical batch the app writes for an engine that splits the batch
-/// (from 1.122, see [kcppsBatchKeys]); the physical one is what it chooses.
 const int kKoboldLogicalBatch = 2048;
 
-/// The physical batch [map] runs, and the logical one when it splits the
-/// two: `ubatchsize` above 0 is the physical batch, never more than
-/// `batchsize` (an engine from 1.122 holds it to that). With no `ubatchsize`,
-/// or -1 ("the same as the batch"), `batchsize` is the physical batch, as
-/// every engine reads it. Measured on 1.122.1: 2,048 with `ubatchsize` 512
-/// runs a logical 2,048 and a physical 512, and the working memory follows
-/// the physical batch alone.
 ({int physical, int? logical}) kcppsBatchOf(Map<String, dynamic> map) {
   final batch = _asInt(map['batchsize'] ?? map['blasbatchsize']) ?? 512;
   final ubatch = _asInt(map['ubatchsize']);
@@ -300,11 +233,6 @@ const int kKoboldLogicalBatch = 2048;
   return (physical: ubatch < batch ? ubatch : batch, logical: batch);
 }
 
-/// The batch settings for a [physical] batch. With a [logical] one (an
-/// engine from 1.122) `batchsize` holds the logical batch, never less than
-/// the physical, and `ubatchsize` the physical. Without, `batchsize` holds
-/// the physical batch: the one field every engine reads that way, and an
-/// engine before 1.122 ignores `ubatchsize`.
 Map<String, int> kcppsBatchKeys(int physical, {int? logical}) {
   if (logical == null) {
     return {'batchsize': physical, 'blasbatchsize': physical};
@@ -313,14 +241,6 @@ Map<String, int> kcppsBatchKeys(int physical, {int? logical}) {
   return {'batchsize': l, 'blasbatchsize': l, 'ubatchsize': physical};
 }
 
-/// The `.kcpps` map for [config].
-///
-/// A key KoboldCpp renamed is written under BOTH names (`usecuda` and
-/// `usecublas`, `batchsize` and `blasbatchsize`). A current engine converts
-/// the old name at launch but not on a live reload, which fills in every
-/// missing default first and then finds nothing to convert: measured, a
-/// file with only `blasbatchsize` ran at its value after a launch and at the
-/// default after a reload.
 Map<String, dynamic> kcppsMap(KoboldLaunchConfig config) {
   final map = <String, dynamic>{
     ...config.extras,
@@ -345,21 +265,13 @@ Map<String, dynamic> kcppsMap(KoboldLaunchConfig config) {
     if (config.measured case final m?) 'measured': m.toJson(),
   };
 
-  // Automatic fitting and `moecpu` cannot be combined; a manual layer
-  // count is the only case where the app places MoE experts itself.
   if (config.moeExpertsOnCpu && !config.layersAreAutomatic) {
     map['moecpu'] = config.moeCpuLayers ?? 999;
   }
 
   switch (config.backend) {
     case KoboldGpuBackend.cuda:
-      // The id is TEXT: KoboldCpp tests `"0" in usecuda`, so a number is
-      // ignored and every card is used.
-      final cuda = [
-        'normal',
-        if (config.gpuId != null) '${config.gpuId}',
-        ...config.cudaOptions,
-      ];
+      final cuda = ['normal', if (config.gpuId != null) '${config.gpuId}', ...config.cudaOptions];
       map['usecuda'] = cuda;
       map['usecublas'] = cuda;
     case KoboldGpuBackend.vulkan:
@@ -370,8 +282,6 @@ Map<String, dynamic> kcppsMap(KoboldLaunchConfig config) {
 
   switch (config.contextMode) {
     case ContextManagementMode.slidingWindowAttention:
-      // Fast forward stays OFF with sliding window. The two together
-      // degrade the model's output; do not "optimise" this.
       map['noswa'] = false;
       map['swapadding'] = 0;
       map['nofastforward'] = true;
@@ -381,33 +291,19 @@ Map<String, dynamic> kcppsMap(KoboldLaunchConfig config) {
       map['nofastforward'] = false;
       map['noshift'] = !config.contextShift;
       if (config.smartCacheSlots > 0) {
-        map['smartcache'] = config.smartCacheSlots.clamp(
-          1,
-          kKoboldSmartCacheMaxSlots,
-        );
+        map['smartcache'] = config.smartCacheSlots.clamp(1, kKoboldSmartCacheMaxSlots);
       }
   }
   return map;
 }
 
-/// [map] as the text of a `.kcpps` file.
-String encodeKcpps(Map<String, dynamic> map) =>
-    const JsonEncoder.withIndent('  ').convert(map);
+String encodeKcpps(Map<String, dynamic> map) => const JsonEncoder.withIndent('  ').convert(map);
 
-/// [raw] with only the settings that changed between [before] and [after]
-/// (two maps the editor's form produced) written over it. Everything else,
-/// including keys and values the form cannot hold, stays as written, except
-/// that an old setting name the file still uses becomes its current name
-/// ([kcppsWithCurrentNames]): saving a preset an older KoboldCpp wrote is
-/// what makes the app willing to launch from it, with or without an edit.
 Map<String, dynamic> kcppsMergeEdits(
   Map<String, dynamic> raw,
   Map<String, dynamic> before,
   Map<String, dynamic> after,
 ) {
-  // `nommq` is with the card because the CUDA list can say it too, as a
-  // word, and KoboldCpp reads the word first: the two are written together
-  // or MMQ keeps what the word says.
   const groups = <Set<String>>[
     {'usecuda', 'usecublas', 'usehipblas', 'usevulkan', 'nommq'},
     {'model', 'model_param'},
@@ -440,18 +336,12 @@ Map<String, dynamic> kcppsMergeEdits(
       out.remove(k);
     }
   }
-  // A split spreads the model over several cards. When an edit names one
-  // CUDA card where the preset used them all, the split goes too: KoboldCpp
-  // pins the named card only when there is no split.
   if (_namesCudaCard(before) == false && _namesCudaCard(after) == true) {
     out.remove('tensor_split');
   }
   return kcppsWithCurrentNames(out);
 }
 
-/// Whether [map]'s CUDA list names a card. KoboldCpp looks for the card as
-/// text ("0"); a list without one spreads the model over every card. Null
-/// when there is no CUDA list.
 bool? _namesCudaCard(Map<String, dynamic> map) {
   final cuda = map['usecuda'] ?? map['usecublas'] ?? map['usehipblas'];
   if (cuda is! List) return null;

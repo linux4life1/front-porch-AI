@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Memory (RAG) sidebar: Settings / Sources / Data Bank used to sit in a
-// rigid Row. The chat sidebar has no fixed width — dragging it to ~225px
-// overflowed that Row by 8px (and by 0–2px as the drag continued). This
-// pumps the real MemoryPanel at the reported width, the test-font
-// near-miss, and a tighter wrap.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -40,12 +34,6 @@ class _FakeEmb extends ChangeNotifier implements EmbeddingService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-// Opening the panel with RAG on and no model kicked ensureReady() from
-// didChangeDependencies; runSetup notifies before its first await, so the
-// provider was marked dirty mid-build ("setState() or markNeedsBuild() called
-// during build" on _InheritedProviderScope<EmbeddingService?>). Real
-// ensureReady; only the engine entry points are replaced (no 550 MB
-// download), keeping runSetup's synchronous notify.
 class _NoDownloadEmb extends EmbeddingService {
   _NoDownloadEmb(super.storage);
 
@@ -102,13 +90,8 @@ Future<void> _pumpPanel(WidgetTester tester, {required double width}) async {
 void main() {
   setupPathProviderMock();
 
-  // 225.4 is the field report. 200 is the Row's near-miss with test
-  // fonts (2px overflow — same class as the field's 0.2–8px reports).
-  // 180 forces the chips onto two lines.
   for (final width in [225.4, 200.0, 180.0]) {
-    testWidgets('MemoryPanel controls do not overflow at $width', (
-      tester,
-    ) async {
+    testWidgets('MemoryPanel controls do not overflow at $width', (tester) async {
       await _pumpPanel(tester, width: width);
       expect(tester.takeException(), isNull);
       expect(find.text('Settings'), findsOneWidget);
@@ -117,9 +100,7 @@ void main() {
     });
   }
 
-  testWidgets('opening MemoryPanel with RAG on starts setup after the build', (
-    tester,
-  ) async {
+  testWidgets('opening MemoryPanel with RAG on starts setup after the build', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = StorageService();
     addTearDown(storage.dispose);
@@ -146,7 +127,6 @@ void main() {
 
     await tester.pump();
     expect(tester.takeException(), isNull);
-    // Deferred, not dropped: opening the panel still starts the engine once.
     expect(emb.starts, 1);
   });
 }

@@ -38,7 +38,6 @@ void main() {
       expect(full.score, 7);
       expect(full.downloadCount, 42);
 
-      // Defensive floor: unknown/missing fields must not throw.
       final empty = StoopCardStats.fromJson(const {'type': 'cardStats'});
       expect(empty.cardId, '');
       expect(empty.score, 0);
@@ -53,7 +52,6 @@ void main() {
       expect(cards[0].score, 5);
       expect(cards[0].downloadCount, 9);
       expect(cards[2].score, 5);
-      // Non-matching card untouched.
       expect(cards[1].score, 3);
       expect(cards[1].downloadCount, 0);
     });
@@ -63,7 +61,6 @@ void main() {
       const stats = StoopCardStats(cardId: 'a', score: 5, downloadCount: 9);
       expect(stats.applyTo(cards), isFalse);
       expect(cards[0].score, 0);
-      // The pre-load `const []` placeholders must not throw.
       expect(stats.applyTo(const []), isFalse);
     });
 

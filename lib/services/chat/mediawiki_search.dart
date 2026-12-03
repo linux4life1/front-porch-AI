@@ -21,26 +21,14 @@ import 'dart:convert';
 import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Cap on a wiki HTTP body before we refuse to parse it. Honest miss beats
-/// stuffing a dump into the prompt.
 const int kMediaWikiMaxBodyBytes = 2 * 1024 * 1024;
 
-/// Lore clip. Web search stays at [kSearchSnippetCharCap] (800). Wiki
-/// pages need a real extract or she only gets a Fandom search blurb.
 const int kWikiExtractCharCap = 3500;
 
-/// Studio World-from-wiki bake. Chat inject stays [kWikiExtractCharCap].
 const int kWorldWikiArticleCharCap = 48000;
 
-/// Studio catalog listing cap. Chat `wiki_search` stays at srlimit 3.
 const int kWorldWikiCatalogCap = 500;
 
-/// Origin of a pasted MediaWiki / Fandom / Wikipedia URL, or null if the
-/// string is empty, not http(s), or otherwise unsafe to fetch.
-///
-/// MediaWiki-looking hosts keep origin only (`/wiki/Aizen` is an article).
-/// Everything else keeps the path so a TiddlyWiki on GitHub Pages
-/// (`https://quietoak.github.io/NeokosmosWiki/`) is fetchable.
 final _hostOnly = RegExp(r'^[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z0-9.-]+(/.*)?$');
 
 const String kWikiUserAgent = 'FrontPorchAI/wiki';
@@ -66,11 +54,7 @@ Uri? parseWikiBaseUrl(String raw) {
   if (uri == null || !isSafeOutboundUrl(uri)) return null;
   if (uri.host.contains(' ') || uri.host.contains('%20')) return null;
   if (looksLikeMediaWikiHost(uri.host)) {
-    return Uri(
-      scheme: uri.scheme,
-      host: uri.host,
-      port: uri.hasPort ? uri.port : null,
-    );
+    return Uri(scheme: uri.scheme, host: uri.host, port: uri.hasPort ? uri.port : null);
   }
   var path = uri.path.isEmpty ? '/' : uri.path;
   if (path.endsWith('/index.html')) {
@@ -82,23 +66,14 @@ Uri? parseWikiBaseUrl(String raw) {
   ];
   final looksFile = segs.isNotEmpty && segs.last.contains('.');
   if (!looksFile && !path.endsWith('/')) path = '$path/';
-  return Uri(
-    scheme: uri.scheme,
-    host: uri.host,
-    port: uri.hasPort ? uri.port : null,
-    path: path,
-  );
+  return Uri(scheme: uri.scheme, host: uri.host, port: uri.hasPort ? uri.port : null, path: path);
 }
 
-/// Wikipedia-family hosts keep the REST search the app already uses.
-/// Everyone else (Fandom, wiki.gg, self-hosted MW) uses Action API —
-/// Fandom's REST sits behind Cloudflare and 403s.
 bool usesMediaWikiActionApi(Uri wikiBase) {
   final host = wikiBase.host.toLowerCase();
   return host != 'wikipedia.org' && !host.endsWith('.wikipedia.org');
 }
 
-/// Search URI against [wikiBase]'s host. Query is already prepared.
 Uri mediawikiSearchUri(Uri wikiBase, String query) {
   if (usesMediaWikiActionApi(wikiBase)) {
     return mediawikiActionApiUri(wikiBase).replace(
@@ -112,12 +87,9 @@ Uri mediawikiSearchUri(Uri wikiBase, String query) {
       },
     );
   }
-  return Uri.parse(
-    '${wikiBase.origin}/w/rest.php/v1/search/page',
-  ).replace(queryParameters: {'q': query, 'limit': '3'});
+  return Uri.parse('${wikiBase.origin}/w/rest.php/v1/search/page').replace(queryParameters: {'q': query, 'limit': '3'});
 }
 
-/// Top titles from an Action API search (or REST `pages`).
 List<String> parseMediaWikiSearchTitles(String body, {int maxTitles = 2}) {
   final dynamic json;
   try {
@@ -149,7 +121,6 @@ List<String> parseMediaWikiSearchTitles(String body, {int maxTitles = 2}) {
   return titles;
 }
 
-/// Plain-text extracts for [titles] on an Action API wiki.
 Uri mediawikiExtractUri(Uri wikiBase, List<String> titles) {
   final joined = titles.where((t) => t.trim().isNotEmpty).take(2).join('|');
   return mediawikiActionApiUri(wikiBase).replace(
@@ -164,7 +135,6 @@ Uri mediawikiExtractUri(Uri wikiBase, List<String> titles) {
   );
 }
 
-/// `query.pages.*.extract` joined and clipped.
 String parseMediaWikiExtracts(String body) {
   final dynamic json;
   try {
@@ -193,17 +163,10 @@ String parseMediaWikiExtracts(String body) {
   return s.substring(0, kWikiExtractCharCap).trim();
 }
 
-/// Fandom (and many MW farms) have no TextExtracts. Parse HTML instead.
 Uri mediawikiParseUri(Uri wikiBase, String title) {
-  return mediawikiActionApiUri(wikiBase).replace(
-    queryParameters: {
-      'action': 'parse',
-      'page': title,
-      'prop': 'text',
-      'redirects': '1',
-      'format': 'json',
-    },
-  );
+  return mediawikiActionApiUri(
+    wikiBase,
+  ).replace(queryParameters: {'action': 'parse', 'page': title, 'prop': 'text', 'redirects': '1', 'format': 'json'});
 }
 
 final _scriptRe = RegExp(r'<script[\s\S]*?</script>', caseSensitive: false);
@@ -211,11 +174,7 @@ final _styleRe = RegExp(r'<style[\s\S]*?</style>', caseSensitive: false);
 final _tagRe = RegExp(r'<[^>]+>');
 final _wsRe = RegExp(r'\s+');
 
-/// `parse.text.*` HTML → clipped plain text.
-String parseMediaWikiParseHtml(
-  String body, {
-  int clipChars = kWikiExtractCharCap,
-}) {
+String parseMediaWikiParseHtml(String body, {int clipChars = kWikiExtractCharCap}) {
   final dynamic json;
   try {
     json = jsonDecode(body);
@@ -241,7 +200,6 @@ String parseMediaWikiParseHtml(
   return plain.substring(0, clipChars).trim();
 }
 
-/// Skip `$:/`, media, galleries, and talk/file namespaces. Studio listing.
 bool skipWikiStudioTitle(String title) {
   final t = title.trim();
   if (t.isEmpty) return true;
@@ -301,11 +259,7 @@ Uri mediawikiActionApiUri(Uri wikiBase) {
   }
   final segs = [
     for (final p in wikiBase.path.split('/'))
-      if (p.isNotEmpty &&
-          p != 'api.php' &&
-          p != 'index.php' &&
-          p != 'index.html')
-        p,
+      if (p.isNotEmpty && p != 'api.php' && p != 'index.php' && p != 'index.html') p,
   ];
   if (segs.isNotEmpty) {
     return Uri(
@@ -345,9 +299,7 @@ Uri mediawikiStudioSearchUri(Uri wikiBase, String query) {
   );
 }
 
-({List<String> titles, String? apcontinue}) parseMediaWikiAllPages(
-  String body,
-) {
+({List<String> titles, String? apcontinue}) parseMediaWikiAllPages(String body) {
   final dynamic json;
   try {
     json = jsonDecode(body);
@@ -376,7 +328,6 @@ Uri mediawikiStudioSearchUri(Uri wikiBase, String query) {
   return (titles: titles, apcontinue: cont);
 }
 
-/// Tags out of wiki HTML. Shared by MediaWiki parse and Tiddly tiddlers.
 String wikiHtmlToPlain(String html) {
   return html
       .replaceAll(_scriptRe, ' ')
@@ -389,7 +340,6 @@ String wikiHtmlToPlain(String html) {
       .trim();
 }
 
-/// REST `pages` or Action API `query.search`. Empty on junk JSON.
 String parseMediaWikiBody(String body) {
   final dynamic json;
   try {

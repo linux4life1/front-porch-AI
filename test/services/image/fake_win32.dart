@@ -7,10 +7,6 @@ import 'package:front_porch_ai/services/image/windows_acl.dart';
 import 'package:front_porch_ai/services/image/windows_api.dart';
 import 'package:front_porch_ai/services/image/windows_api_security.dart';
 
-/// A small in-memory Windows file system behind the same calls the real
-/// [Win32Api] makes, so the loader writer's logic runs on any machine: which
-/// handles it opens and how, what it writes through them, and what it does
-/// when one call fails. Paths compare ignoring case, as Windows does.
 class FakeWin32Api extends Win32Api {
   FakeWin32Api();
 
@@ -18,50 +14,33 @@ class FakeWin32Api extends Win32Api {
   final Map<int, _Open> _open = {};
   int _next = 100;
 
-  /// Every createFile call, in order.
-  final List<({String path, int access, int share, int disposition})> opened =
-      [];
+  final List<({String path, int access, int share, int disposition})> opened = [];
 
-  /// Calls that fail, by method name, with the error they return.
   final Map<String, int> failing = {};
 
-  /// Paths (lowercase) whose final path differs (a substituted drive, a short
-  /// name), and the final path they report.
   final Map<String, String> finalPathOf = {};
 
-  /// 8.3 short names (lowercase) and the long name each stands for. Windows
-  /// spells every one out in a final path and in GetLongPathName.
   final Map<String, String> shortNames = {};
 
-  String _long(String path) =>
-      path.split(r'\').map((s) => shortNames[s.toLowerCase()] ?? s).join(r'\');
+  String _long(String path) => path.split(r'\').map((s) => shortNames[s.toLowerCase()] ?? s).join(r'\');
 
-  /// Renames (`renameEx`, `renamePlain`, `move`) that report success and do
-  /// nothing, as the by-handle rename did with a wrong buffer layout.
   final Set<String> silent = {};
 
-  /// A failed createFile reports error 0, as GetLastError does when something
-  /// else has already reset it.
   bool loseErrors = false;
 
-  /// Paths that are reparse points (junctions, symbolic links).
   final Set<String> reparse = {};
 
-  /// A hook run right after a new file is created, before it is written.
   void Function(String path)? onCreated;
 
-  /// The renames tried, in order: 'ex', 'plain' or 'move'.
   final List<String> renames = [];
 
-  /// The handles still open.
   Set<int> get openHandles => _open.keys.toSet();
 
   static String _key(String path) => path.toLowerCase();
 
   void addFolder(String path) => _nodes[_key(path)] = _Node.folder();
 
-  void addFile(String path, String text) =>
-      _nodes[_key(path)] = _Node.file(Uint8List.fromList(text.codeUnits));
+  void addFile(String path, String text) => _nodes[_key(path)] = _Node.file(Uint8List.fromList(text.codeUnits));
 
   bool exists(String path) => _nodes.containsKey(_key(path));
 
@@ -72,25 +51,13 @@ class FakeWin32Api extends Win32Api {
 
   List<String> get paths => _nodes.keys.toList();
 
-  /// The path a handle was opened for.
   String pathForHandle(int handle) => _open[handle]!.path;
 
   int _fail(String method) => failing[method] ?? 0;
 
   @override
-  (int, int) createFile(
-    String path,
-    int access,
-    int share,
-    int disposition,
-    int flags,
-  ) {
-    opened.add((
-      path: path,
-      access: access,
-      share: share,
-      disposition: disposition,
-    ));
+  (int, int) createFile(String path, int access, int share, int disposition, int flags) {
+    opened.add((path: path, access: access, share: share, disposition: disposition));
     final name = path.split(r'\').last;
     final call = 'createFile:${name.contains('fpai-tmp') ? 'temp' : name}';
     if (_fail(call) != 0) return (kInvalidHandle, _fail(call));
@@ -136,13 +103,11 @@ class FakeWin32Api extends Win32Api {
     if (_fail('handleAttributes') != 0) return null;
     final open = _open[handle]!;
     final node = _node(handle);
-    return (node.folder ? 0x10 : 0x20) |
-        (reparse.contains(open.key) ? kAttributeReparsePoint : 0);
+    return (node.folder ? 0x10 : 0x20) | (reparse.contains(open.key) ? kAttributeReparsePoint : 0);
   }
 
   @override
-  int? pathAttributes(String path) =>
-      _nodes.containsKey(_key(path)) ? 0x20 : null;
+  int? pathAttributes(String path) => _nodes.containsKey(_key(path)) ? 0x20 : null;
 
   @override
   String? finalPath(int handle) {
@@ -200,8 +165,6 @@ class _Open {
   final String path;
 }
 
-/// Security facts and processes behind the same calls the real
-/// [Win32SecurityApi] makes.
 class FakeWin32Security extends Win32SecurityApi {
   FakeWin32Security({
     this.me = 'S-1-5-21-1-2-3-1001',
@@ -217,7 +180,6 @@ class FakeWin32Security extends Win32SecurityApi {
 
   final String? me;
 
-  /// Owner SID by lowercase path; anything else is owned by [me].
   final Map<String, String> owners;
   final Map<String, List<WindowsAce>> acls;
   final Set<String> nullDacl;
@@ -227,7 +189,6 @@ class FakeWin32Security extends Win32SecurityApi {
   final Uint8List? v6Table;
   final bool securityFails;
 
-  /// Handles opened by FakeWin32Api map back to paths through this.
   String Function(int handle)? pathOf;
 
   @override

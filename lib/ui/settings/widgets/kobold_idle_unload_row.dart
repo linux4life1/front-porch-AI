@@ -23,15 +23,8 @@ import 'package:front_porch_ai/services/storage/storage.dart';
 
 import 'launch_choice_row.dart';
 
-/// "Free graphics memory when idle", in Advanced Launch Options: off, or how
-/// long KoboldCpp may sit with nothing to do before its model is unloaded.
-/// Chips like the Prefill Batch Size row above it. Takes effect at once.
 class KoboldIdleUnloadRow extends StatelessWidget {
-  const KoboldIdleUnloadRow({
-    super.key,
-    required this.settings,
-    required this.accent,
-  });
+  const KoboldIdleUnloadRow({super.key, required this.settings, required this.accent});
 
   final BackendSettings settings;
   final Color accent;

@@ -15,14 +15,8 @@ void main() {
 
   test('required sentinel starts at required, not a named function', () {
     final probe = ToolChoiceStyleProbe();
-    expect(
-      probe.startingStyleFor('waifu|x|', toolChoice: kToolChoiceRequired),
-      ToolChoiceStyle.required,
-    );
-    expect(
-      probe.startingStyleFor('waifu|x|', toolChoice: 'write'),
-      ToolChoiceStyle.named,
-    );
+    expect(probe.startingStyleFor('waifu|x|', toolChoice: kToolChoiceRequired), ToolChoiceStyle.required);
+    expect(probe.startingStyleFor('waifu|x|', toolChoice: 'write'), ToolChoiceStyle.named);
     expect(probe.startingStyleFor('waifu|x|'), ToolChoiceStyle.auto);
   });
 

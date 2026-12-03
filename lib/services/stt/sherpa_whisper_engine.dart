@@ -26,53 +26,21 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// In-process Whisper STT via sherpa-onnx (phase 3 of
-/// docs/design/sidecar-retirement.md). Replaces the faster-whisper Python
-/// sidecar, which was single-shot — it reloaded the CTranslate2 model on
-/// EVERY transcription — so the isolate-run load-decode-free pattern here
-/// (smolvlm/emotion precedent) is at worst behavior parity and in practice
-/// faster (no interpreter startup).
-///
-/// Models: the sidecar's CTranslate2 files are NOT reusable — sherpa uses
-/// its own ONNX export (`csukuangfj/sherpa-onnx-whisper-<size>` int8:
-/// encoder + decoder + tokens). Same user-facing size names ('tiny.en',
-/// 'base.en', 'small.en') so the settings value carries over; a one-time
-/// re-download happens per the retirement playbook, surfaced in Rawhide.md.
-///
-/// Known divergence from the retired sidecar, documented + accepted: it ran
-/// faster-whisper's VAD filter. Here a simple RMS energy trim drops
-/// leading/trailing silence (and returns '' for all-silent clips, matching
-/// VAD-drops-everything → "No speech detected"); mid-clip silence is left
-/// to Whisper.
 class SherpaWhisperEngine {
   static const _hfBase = 'https://huggingface.co/csukuangfj';
 
-  static const _fileSuffixes = [
-    'encoder.int8.onnx',
-    'decoder.int8.onnx',
-    'tokens.txt',
-  ];
+  static const _fileSuffixes = ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokens.txt'];
 
-  /// Where the sherpa export for [size] lives — a `sherpa/` sibling of the
-  /// sidecar's CT2 cache so the old files stay untouched until the
-  /// post-soak cleanup UI offers to reclaim them.
-  static String modelDir(String root, String size) =>
-      p.join(root, 'system', 'whisper_models', 'sherpa', size);
+  static String modelDir(String root, String size) => p.join(root, 'system', 'whisper_models', 'sherpa', size);
 
-  static int _minBytesFor(String suffix) =>
-      suffix.endsWith('.onnx') ? 1024 * 1024 : 1;
+  static int _minBytesFor(String suffix) => suffix.endsWith('.onnx') ? 1024 * 1024 : 1;
 
-  static bool isModelPresent(String root, String size) =>
-      _fileSuffixes.every((s) {
-        final f = File(p.join(modelDir(root, size), '$size-$s'));
-        if (!f.existsSync()) return false;
-        // The ONNX graphs are tens of MB; a few-KB file is a saved CDN
-        // error page, not a model.
-        return f.lengthSync() >= _minBytesFor(s);
-      });
+  static bool isModelPresent(String root, String size) => _fileSuffixes.every((s) {
+    final f = File(p.join(modelDir(root, size), '$size-$s'));
+    if (!f.existsSync()) return false;
+    return f.lengthSync() >= _minBytesFor(s);
+  });
 
-  /// Drop undersized files so the next download is not skip-poisoned by a
-  /// saved CDN error page. Called when verification fails after fetch.
   static void purgeImplausibleFiles(String root, String size) {
     for (final s in _fileSuffixes) {
       final f = File(p.join(modelDir(root, size), '$size-$s'));
@@ -80,13 +48,10 @@ class SherpaWhisperEngine {
       if (f.lengthSync() >= _minBytesFor(s)) continue;
       try {
         f.deleteSync();
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
     }
   }
 
-  /// True when the native path can decode [audioPath] — a RIFF/WAVE file
-  /// (the desktop recorder always produces one). Browser-uploaded webm/ogg
-  /// from the web UI stays on the sidecar until phase-3 completion.
   static bool canDecode(String audioPath) {
     try {
       final raf = File(audioPath).openSync();
@@ -103,22 +68,11 @@ class SherpaWhisperEngine {
     }
   }
 
-  /// Downloads the three-file sherpa export for [size] with one aggregate
-  /// progress fraction across the set (encoder dominates the bytes).
-  static Future<void> downloadModel(
-    String root,
-    String size, {
-    void Function(double fraction)? onProgress,
-  }) async {
+  static Future<void> downloadModel(String root, String size, {void Function(double fraction)? onProgress}) async {
     final dir = modelDir(root, size);
-    final urls = [
-      for (final s in _fileSuffixes)
-        '$_hfBase/sherpa-onnx-whisper-$size/resolve/main/$size-$s',
-    ];
+    final urls = [for (final s in _fileSuffixes) '$_hfBase/sherpa-onnx-whisper-$size/resolve/main/$size-$s'];
     final sizes = [for (final u in urls) await ModelFetch.contentLength(u)];
-    final overall = sizes.every((s) => s > 0)
-        ? sizes.reduce((a, b) => a + b)
-        : -1;
+    final overall = sizes.every((s) => s > 0) ? sizes.reduce((a, b) => a + b) : -1;
     var doneBefore = 0;
     for (var i = 0; i < urls.length; i++) {
       final dest = File(p.join(dir, '$size-${_fileSuffixes[i]}'));
@@ -140,29 +94,17 @@ class SherpaWhisperEngine {
     }
     if (!isModelPresent(root, size)) {
       purgeImplausibleFiles(root, size);
-      throw const HttpException(
-        'whisper model files failed verification after download',
-      );
+      throw const HttpException('whisper model files failed verification after download');
     }
     onProgress?.call(1.0);
   }
 
-  /// Transcribes the WAV at [audioPath]; returns the text ('' for silence).
-  /// Throws on any failure — the caller owns the sidecar fallback.
-  static Future<String> transcribe({
-    required String root,
-    required String size,
-    required String audioPath,
-  }) {
+  static Future<String> transcribe({required String root, required String size, required String audioPath}) {
     final dir = modelDir(root, size);
     return Isolate.run(() => _transcribeInIsolate(dir, size, audioPath));
   }
 
-  static String _transcribeInIsolate(
-    String dir,
-    String size,
-    String audioPath,
-  ) {
+  static String _transcribeInIsolate(String dir, String size, String audioPath) {
     initSherpaBindings();
     final wave = decodeWav(audioPath);
     if (wave.samples.isEmpty) {
@@ -180,8 +122,6 @@ class SherpaWhisperEngine {
         tokens: p.join(dir, '$size-tokens.txt'),
         modelType: 'whisper',
         numThreads: cpuWorkerThreads(),
-        // sherpa defaults debug to TRUE, which dumps model internals to the
-        // terminal on every transcription.
         debug: false,
       ),
     );
@@ -198,15 +138,6 @@ class SherpaWhisperEngine {
     }
   }
 
-  /// Decodes a RIFF/WAVE file into mono float samples in [-1, 1].
-  ///
-  /// Exists because sherpa's readWave only accepts the classic 16-byte fmt
-  /// chunk, but the macOS recorder writes WAVE_FORMAT_EXTENSIBLE (40-byte
-  /// fmt) — which made EVERY desktop dictation fail native and ride the
-  /// Python sidecar. Walks chunks (fmt sizes 16/18/40, other chunks
-  /// skipped), accepts PCM16 and float32 (extensible SubFormat resolved),
-  /// and downmixes multi-channel to mono. Returns empty samples on
-  /// anything unreadable — callers treat that as "not a WAV".
   static ({Float32List samples, int sampleRate}) decodeWav(String path) {
     try {
       final bytes = File(path).readAsBytesSync();
@@ -230,8 +161,6 @@ class SherpaWhisperEngine {
           sampleRate = bd.getUint32(body + 4, Endian.little);
           bits = bd.getUint16(body + 14, Endian.little);
           if (fmtTag == 0xFFFE && size >= 40) {
-            // Extensible: the real format is the SubFormat GUID's first
-            // 16 bits (1 = PCM, 3 = IEEE float).
             fmtTag = bd.getUint16(body + 24, Endian.little);
           }
         } else if (id == 'data') {
@@ -249,10 +178,7 @@ class SherpaWhisperEngine {
         for (var i = 0; i < frames; i++) {
           var acc = 0.0;
           for (var c = 0; c < channels; c++) {
-            acc += bd.getInt16(
-              dataStart + 2 * (i * channels + c),
-              Endian.little,
-            );
+            acc += bd.getInt16(dataStart + 2 * (i * channels + c), Endian.little);
           }
           out[i] = (acc / channels) / 32768.0;
         }
@@ -264,10 +190,7 @@ class SherpaWhisperEngine {
         for (var i = 0; i < frames; i++) {
           var acc = 0.0;
           for (var c = 0; c < channels; c++) {
-            acc += bd.getFloat32(
-              dataStart + 4 * (i * channels + c),
-              Endian.little,
-            );
+            acc += bd.getFloat32(dataStart + 4 * (i * channels + c), Endian.little);
           }
           out[i] = acc / channels;
         }
@@ -279,15 +202,7 @@ class SherpaWhisperEngine {
     }
   }
 
-  /// RMS-gate leading/trailing silence: 20ms frames, threshold at the
-  /// greater of an absolute floor and 5% of the loudest frame, 0.3s of
-  /// context kept on each side. Returns an empty list for all-silent audio
-  /// so callers surface "No speech detected" instead of a Whisper
-  /// hallucination.
-  static Float32List trimSilence(
-    Float32List samples, {
-    int sampleRate = 16000,
-  }) {
+  static Float32List trimSilence(Float32List samples, {int sampleRate = 16000}) {
     final frame = sampleRate ~/ 50; // 20ms
     if (samples.length < frame) return Float32List(0);
     final n = samples.length ~/ frame;

@@ -8,8 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/opencode/opencode.dart';
 import 'package:path/path.dart' as p;
 
-/// Porch installs the OpenCode release Waifu Coder was built against, and
-/// refuses a download that is not that release.
 void main() {
   late Directory root;
 
@@ -32,10 +30,7 @@ void main() {
       unpack: (bytes, dest) async => fail('a bad download was unpacked'),
     );
     await expectLater(mgr.ensureInstalled(), throwsA(isA<StateError>()));
-    expect(
-      asked.single.toString(),
-      contains('/releases/download/v$kOpenCodePinnedVersion/'),
-    );
+    expect(asked.single.toString(), contains('/releases/download/v$kOpenCodePinnedVersion/'));
     expect(asked.single.toString(), isNot(contains('/latest/')));
     expect(await File(mgr.closet.binaryPath).exists(), isFalse);
     expect(mgr.error, contains('checksum'));
@@ -55,16 +50,10 @@ void main() {
   test(
     'the real pinned download for this machine matches its checksum',
     () async {
-      // The test binding answers every HttpClient call with 400.
       HttpOverrides.global = null;
-      final bytes = await openCodeHttpDownload(
-        openCodeReleaseDownloadUri(kOpenCodePinnedVersion),
-      );
+      final bytes = await openCodeHttpDownload(openCodeReleaseDownloadUri(kOpenCodePinnedVersion));
       openCodeVerifyDownload(version: kOpenCodePinnedVersion, bytes: bytes);
-      final asset = openCodeReleaseAssetName(
-        os: openCodeCurrentOs(),
-        arch: openCodeCurrentArch(),
-      );
+      final asset = openCodeReleaseAssetName(os: openCodeCurrentOs(), arch: openCodeCurrentArch());
       expect(bytes.length, kOpenCodePinnedBytes[asset]);
       final dest = Directory(p.join(root.path, 'unpack'));
       final bin = await openCodeUnpackZip(bytes, dest);

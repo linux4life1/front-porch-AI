@@ -14,9 +14,7 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_tag_selector.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Upload wizard step 1 — name, summary, original creator, tags.
 class StoopUploadDetailsStep extends StatelessWidget {
-  /// The picked character's in-chat name, or null for a group / place.
   final String? selectedCharacterName;
   final TextEditingController name;
   final TextEditingController summary;
@@ -26,7 +24,6 @@ class StoopUploadDetailsStep extends StatelessWidget {
   final List<String> tags;
   final int maxTags;
 
-  /// Any field edit (the owner rebuilds so Next re-validates).
   final VoidCallback onChanged;
   final ValueChanged<String> onToggleTag;
   final ValueChanged<String> onAddTag;
@@ -61,26 +58,17 @@ class StoopUploadDetailsStep extends StatelessWidget {
           decoration: input('Name shown on The Stoop'),
         ),
         const SizedBox(height: 8),
-        // Unmissable: this box is the LISTING title, not the chat name.
-        // {{char}} keeps mapping to the card's own name, which never changes
-        // here — so "Misty Meadows, Misguided Meteorologist" is safe.
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: stoopAmberSoft(context),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: AppColors.stoopAmber.withValues(alpha: 0.35),
-            ),
+            border: Border.all(color: AppColors.stoopAmber.withValues(alpha: 0.35)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.info_outline_rounded,
-                size: 16,
-                color: stoopAmberText(context),
-              ),
+              Icon(Icons.info_outline_rounded, size: 16, color: stoopAmberText(context)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -93,11 +81,7 @@ class StoopUploadDetailsStep extends StatelessWidget {
                       : 'This is the display name for the listing only — in '
                             'chat, everyone keeps their own name no matter '
                             'what you title the post.',
-                  style: TextStyle(
-                    color: stoopCream2(context),
-                    fontSize: 12.5,
-                    height: 1.45,
-                  ),
+                  style: TextStyle(color: stoopCream2(context), fontSize: 12.5, height: 1.45),
                 ),
               ),
             ],
@@ -148,11 +132,7 @@ class StoopUploadDetailsStep extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 6),
     child: Text(
       text,
-      style: TextStyle(
-        color: stoopCream2(context),
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-      ),
+      style: TextStyle(color: stoopCream2(context), fontSize: 13, fontWeight: FontWeight.w500),
     ),
   );
 }

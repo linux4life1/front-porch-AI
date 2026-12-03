@@ -29,12 +29,6 @@ import 'package:front_porch_ai/ui/pages/pages.dart';
 import 'studio_shell/studio_shell.dart';
 import 'studio_widgets.dart';
 
-/// The Image Studio: one shared canvas driven by a **Subject** selector
-/// (Freeform / Character / Your persona). Backend, model, size, steps, LoRA,
-/// seed and the rest of the generation settings live on the studio desk. The
-/// prompt box starts empty; "Write it for me" crafts one with the LLM (from
-/// the character, or for Freeform the current chat scene). Layout lives in
-/// [StudioView]; this owns the session state + handlers.
 class ImageStudio extends StatefulWidget {
   final ImageGenMode mode;
   final String? customPrompt;
@@ -43,9 +37,6 @@ class ImageStudio extends StatefulWidget {
   final String? characterDescription;
   final String? characterPersonality; // signature compat only
 
-  /// Group-chat cast (name + appearance + library id when resolvable). Empty
-  /// for 1:1 chats. When non-empty, the Subject picker offers a per-member
-  /// portrait picker plus a caveated whole-cast "Group shot".
   final List<({String name, String description, String? dbId})> groupCharacters;
   final String? scenario;
   final String? worldInfo;
@@ -55,28 +46,20 @@ class ImageStudio extends StatefulWidget {
   final LLMService? llmService;
   final void Function(String path)? onAccept;
 
-  /// When provided (chat launches), the result view offers "Send to chat":
-  /// the callback attaches the image bytes + final prompt to the conversation.
   final Future<void> Function(Uint8List bytes, String prompt)? onSendToChat;
 
-  // Richer context wired from the chat launch for better prompts.
   final String? currentExpression;
   final String? timeOfDay;
   final String? lightingHint;
   final bool isGroupNonObserver;
   final String? currentSpeakerId;
 
-  /// Library id of the 1:1 character — the Expression-pack import target.
   final String? characterDbId;
 
-  /// The 1:1 character's current portrait path — pre-loaded as the Edit tab's
-  /// source so "change this portrait" starts from the existing avatar.
   final String? characterImagePath;
 
-  /// Fires after a pack import so the launcher refreshes the live card.
   final void Function(String characterDbId)? onExpressionsImported;
 
-  /// Home launch: picks the Character subject from the library. True = chosen.
   final Future<bool> Function()? onChooseCharacter;
 
   const ImageStudio({
@@ -115,7 +98,6 @@ class _ImageStudioState extends State<ImageStudio> {
   late String _selectedStyle;
   late String _paradigm;
 
-  /// 0 = Create, 1 = Edit, 2 = Expressions, 3 = Batch.
   int _studioTab = 0;
   bool _batchOpened = false; // keeps the Prepare form once Batch was opened
   final _expressionsKey = GlobalKey<StudioExpressionTabState>();
@@ -130,8 +112,6 @@ class _ImageStudioState extends State<ImageStudio> {
   bool _isGenerating = false;
   bool _saving = false;
 
-  /// Transient img2img reference at the shared denoise strength on local
-  /// backends; remote APIs ignore it (the picker hides itself there).
   Uint8List? _referenceImageBytes;
 
   final _recent = StudioRecentLink();
@@ -146,7 +126,6 @@ class _ImageStudioState extends State<ImageStudio> {
     _selectedStyle = storage.imageGenSettings.imageGenStyle;
     _paradigm = storage.imageGenSettings.imageGenPromptParadigm;
     _builder = ImagePromptBuilder(llmService: widget.llmService);
-    // No prefill for any subject: a raw character description is a poor prompt.
     _editablePrompt = '';
     _storage = storage..addListener(_followStyleSettings);
   }
@@ -158,14 +137,10 @@ class _ImageStudioState extends State<ImageStudio> {
     super.dispose();
   }
 
-  /// The style and prompt format are chosen on the desk and stored as the
-  /// defaults. A change there re-applies to the prompt already written, as
-  /// choosing them here always did.
   void _followStyleSettings() {
     final settings = _storage?.imageGenSettings;
     if (settings == null || !mounted) return;
-    if (settings.imageGenStyle == _selectedStyle &&
-        settings.imageGenPromptParadigm == _paradigm) {
+    if (settings.imageGenStyle == _selectedStyle && settings.imageGenPromptParadigm == _paradigm) {
       return;
     }
     setState(() {
@@ -175,15 +150,9 @@ class _ImageStudioState extends State<ImageStudio> {
     });
   }
 
-  /// Re-apply the live style suffix to a non-empty prompt (no-op when empty).
   void _reapplyStyle() {
     if (_editablePrompt.trim().isEmpty) return;
-    _editablePrompt = reapplyCurrentStyleSuffix(
-      _editablePrompt,
-      _selectedStyle,
-      _paradigm,
-      _builder,
-    );
+    _editablePrompt = reapplyCurrentStyleSuffix(_editablePrompt, _selectedStyle, _paradigm, _builder);
   }
 
   void _updatePrompt(String text) => setState(() => _editablePrompt = text);
@@ -231,14 +200,12 @@ class _ImageStudioState extends State<ImageStudio> {
     if (_currentImageBytes == null) return;
     final currentPrompt = _editablePrompt.trim();
     if (currentPrompt.isEmpty) return;
-    // Nudge the prompt for variety without permanently mutating user text.
     final prevPrompt = _editablePrompt;
     setState(() => _editablePrompt = '$currentPrompt, variation');
     await _generate();
     if (mounted) setState(() => _editablePrompt = prevPrompt);
   }
 
-  /// Return to the workspace with the current prompt for tweaking.
   void _editAndRegen() => setState(() {
     _currentImageBytes = null;
     _error = '';
@@ -269,9 +236,6 @@ class _ImageStudioState extends State<ImageStudio> {
     await _closeStudio();
   }
 
-  /// Save the current result to the character's Avatar Gallery as a look
-  /// (no crop). Create passes no override (uses the Create result); Edit passes
-  /// its own bytes.
   Future<void> _saveToGallery([Uint8List? bytesOverride]) async {
     final bytes = bytesOverride ?? _currentImageBytes;
     final target = _lookTarget;
@@ -296,7 +260,6 @@ class _ImageStudioState extends State<ImageStudio> {
     _error = '';
   });
 
-  /// A refusal is stale once the desk's graph or model file has changed.
   void _dropStaleError() {
     final settings = context.read<StorageService>().imageGenSettings;
     if (!_deskStamp.changed(settings) || _error.isEmpty) return;
@@ -305,7 +268,6 @@ class _ImageStudioState extends State<ImageStudio> {
     });
   }
 
-  /// Switch subject and clear the prompt box (no bleed, no description prefill).
   void _selectSubject(ImageGenMode mode) => setState(() {
     _subject.select(mode);
     _editablePrompt = '';
@@ -322,8 +284,7 @@ class _ImageStudioState extends State<ImageStudio> {
 
   String? get _packTargetDbId => _subject.packTargetDbId(widget.characterDbId);
 
-  (String, String)? get _lookTarget =>
-      _subject.lookTarget(widget.characterDbId, widget.characterName);
+  (String, String)? get _lookTarget => _subject.lookTarget(widget.characterDbId, widget.characterName);
 
   bool get _canSaveToGallery => _lookTarget != null;
 
@@ -359,9 +320,7 @@ class _ImageStudioState extends State<ImageStudio> {
   );
 
   Future<void> _closeStudio() async {
-    if (!await (_expressionsKey.currentState?.confirmClose() ??
-            Future.value(true)) ||
-        !mounted) {
+    if (!await (_expressionsKey.currentState?.confirmClose() ?? Future.value(true)) || !mounted) {
       return;
     }
     setState(() => _allowClose = true);
@@ -373,11 +332,7 @@ class _ImageStudioState extends State<ImageStudio> {
   @override
   Widget build(BuildContext context) {
     _dropStaleError();
-    // Any generation (Create OR Edit) flips the shared service busy; fold it in
-    // so Create cannot submit while another workspace is generating.
-    final genBusy = context.select<ImageGenService, bool>(
-      (s) => s.isGenerating,
-    );
+    final genBusy = context.select<ImageGenService, bool>((s) => s.isGenerating);
 
     return PopScope(
       canPop: _allowClose || !(_expressionsKey.currentState?.hasPack ?? false),
@@ -386,10 +341,7 @@ class _ImageStudioState extends State<ImageStudio> {
       },
       child: StudioView(
         activeMode: _subject.mode,
-        characterName: _subject.charName(
-          widget.groupCharacters,
-          widget.characterName,
-        ),
+        characterName: _subject.charName(widget.groupCharacters, widget.characterName),
         groupCharacters: widget.groupCharacters,
         groupShotActive: _subject.groupShot,
         onPickGroupMember: _pickGroupSubject,
@@ -417,9 +369,7 @@ class _ImageStudioState extends State<ImageStudio> {
             _recent.editPicture.value = bytes;
           }),
         ),
-        onKeep: _recent.shown == null
-            ? null
-            : () => _recent.toggleKeep(context, _refresh),
+        onKeep: _recent.shown == null ? null : () => _recent.toggleKeep(context, _refresh),
         kept: _recent.shown?.kept ?? false,
         shown: _recent.shown,
         onClose: _closeStudio,
@@ -439,12 +389,7 @@ class _ImageStudioState extends State<ImageStudio> {
         onEditRegen: _editAndRegen,
         onSendToChat: widget.onSendToChat == null
             ? null
-            : () => sendStudioImageToChat(
-                context,
-                widget.onSendToChat!,
-                _currentImageBytes,
-                _editablePrompt.trim(),
-              ),
+            : () => sendStudioImageToChat(context, widget.onSendToChat!, _currentImageBytes, _editablePrompt.trim()),
         onSaveToGallery: _canSaveToGallery ? _saveToGallery : null,
         showEdit: _studioTab == 1,
         workspaceIndex: _studioTab,
@@ -452,13 +397,8 @@ class _ImageStudioState extends State<ImageStudio> {
         expressionBody: StudioExpressionTab(
           key: _expressionsKey,
           initialCharacterId: _packTargetDbId,
-          onCraftPrompt: (card, instruction) => craftPackBasePrompt(
-            context,
-            widget,
-            card,
-            instruction,
-            style: _selectedStyle,
-          ),
+          onCraftPrompt: (card, instruction) =>
+              craftPackBasePrompt(context, widget, card, instruction, style: _selectedStyle),
           lastStudioImage: _lastStudioImage,
           onImported: widget.onExpressionsImported,
           onPackChanged: () => setState(() {}),
@@ -481,15 +421,9 @@ class _ImageStudioState extends State<ImageStudio> {
           key: ValueKey(widget.characterImagePath),
           onResultImage: (bytes) => setState(() => _lastStudioImage = bytes),
           onSendToChat: widget.onSendToChat,
-          onAcceptBytes: hasAcceptAction(_subject.mode)
-              ? (bytes) => _accept(bytes)
-              : null,
-          onSaveToGalleryBytes: _canSaveToGallery
-              ? (bytes) => _saveToGallery(bytes)
-              : null,
+          onAcceptBytes: hasAcceptAction(_subject.mode) ? (bytes) => _accept(bytes) : null,
+          onSaveToGalleryBytes: _canSaveToGallery ? (bytes) => _saveToGallery(bytes) : null,
           acceptLabel: getAcceptLabel(_subject.mode),
-          // Pre-load the current portrait as the edit source (the user can still
-          // swap in an unrelated photo via "Add photo").
           initialSourcePath: widget.characterImagePath,
           incomingPicture: _recent.editPicture,
         ),

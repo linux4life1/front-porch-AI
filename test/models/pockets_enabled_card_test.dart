@@ -50,10 +50,7 @@ void main() {
 
     test('explicit true omits the key so a save does not dirty old cards', () {
       final ext = FrontPorchExtensions(pocketsEnabled: true);
-      expect(
-        ext.toJson()['realism_engine'],
-        isNot(contains('pockets_enabled')),
-      );
+      expect(ext.toJson()['realism_engine'], isNot(contains('pockets_enabled')));
     });
 
     test('web bridge round-trips explicit off and keeps omitted as on', () {
@@ -65,11 +62,7 @@ void main() {
       expect(omitted.pocketsEnabled, isTrue);
 
       final kept = frontPorchFromFields(const {}, base: off);
-      expect(
-        kept.pocketsEnabled,
-        isFalse,
-        reason: 'a phone save that omits the key must not flip an authored off',
-      );
+      expect(kept.pocketsEnabled, isFalse, reason: 'a phone save that omits the key must not flip an authored off');
     });
   });
 }

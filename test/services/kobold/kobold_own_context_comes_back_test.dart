@@ -1,18 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The user's own chat length comes back (maintainer ruling I, 2026-10-05).
-// Choosing a preset copies its context in as the context in use, which is
-// what the prompt budget, the cards and the phone read. Before, nothing put
-// the user's own back: after trying a 32k preset and going back to automatic
-// (or picking a model with no preset of its own), KoboldCpp launched at 32k,
-// or at a small preset's 8k, under the 16k floor. Now the user's own context
-// is kept when a preset is first chosen and comes back when it goes; going
-// from one preset to another keeps it. Every pick, on the desktop and on the
-// phone, comes through the same place.
-//
-// Real preset files and a real preferences store.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -24,8 +12,7 @@ import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/services/storage/settings/backend_settings.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-import '../kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,14 +23,12 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('fpai own context'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  String preset(String name, int context) => (File(
-    p.join(dir.path, name),
-  )..writeAsStringSync(jsonEncode({'contextsize': context}))).path;
+  String preset(String name, int context) =>
+      (File(p.join(dir.path, name))..writeAsStringSync(jsonEncode({'contextsize': context}))).path;
 
   group('the settings', () {
     late BackendSettings s;
 
-    /// Settings over a real preferences store, as the app starts them.
     Future<BackendSettings> open() async => BackendSettings()
       ..initializeBase(await SharedPreferences.getInstance(), () {})
       ..load();
@@ -171,10 +156,7 @@ void main() {
     test('picking a model whose preset is another one keeps the user\'s '
         'own for later', () async {
       await chooseKoboldPreset(storage, preset('Long chats.kcpps', 32768));
-      await storage.presetSettings.setModelPreset(
-        without,
-        preset('Small.kcpps', 8192),
-      );
+      await storage.presetSettings.setModelPreset(without, preset('Small.kcpps', 8192));
 
       await selectKoboldModel(storage, without);
       expect(storage.backendSettings.contextSize, 8192);

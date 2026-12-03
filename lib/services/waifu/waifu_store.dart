@@ -23,8 +23,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/image/civitai_download.dart'
-    show writeFileAtomically;
+import 'package:front_porch_ai/services/image/civitai_download.dart' show writeFileAtomically;
 import 'package:front_porch_ai/services/waifu/waifu_jail.dart';
 import 'package:front_porch_ai/services/waifu/waifu_session.dart';
 import 'package:front_porch_ai/services/waifu/waifu_sit_down.dart';
@@ -35,8 +34,7 @@ const kWaifuLastFile = 'last_waifu.json';
 const kWaifuProjectsFile = 'projects.json';
 const kWaifuStoreFolder = 'waifu';
 
-String waifuStoreDirectory(String dataRoot) =>
-    p.join(dataRoot, kWaifuStoreFolder);
+String waifuStoreDirectory(String dataRoot) => p.join(dataRoot, kWaifuStoreFolder);
 
 String waifuSessionSlug(String folderRoot) {
   final n = p.normalize(folderRoot);
@@ -49,12 +47,7 @@ String waifuSessionSlug(String folderRoot) {
 }
 
 class WaifuProject {
-  const WaifuProject({
-    required this.folderRoot,
-    required this.title,
-    required this.coworker,
-    required this.touchedMs,
-  });
+  const WaifuProject({required this.folderRoot, required this.title, required this.coworker, required this.touchedMs});
 
   final String folderRoot;
   final String title;
@@ -71,7 +64,6 @@ Map<String, dynamic> _coworkerMap(CharacterCard c) => {
   'systemPrompt': c.systemPrompt,
   'mesExample': c.mesExample,
   if (c.imagePath != null) 'imagePath': c.imagePath,
-  // Lets a resumed session find its library card after a rename.
   if (c.dbId != null) 'dbId': c.dbId,
 };
 
@@ -90,31 +82,23 @@ String? _nonEmpty(Object? raw) {
   return s.isEmpty ? null : s;
 }
 
-/// A saved session file that exists but cannot be read back.
 class WaifuSessionUnreadable implements Exception {
   const WaifuSessionUnreadable(this.path, this.cause);
 
   final String path;
   final Object cause;
 
-  /// Shown to the user; [path] and [cause] are logged where it is thrown.
   @override
-  String toString() =>
-      'its saved session is damaged. Use Forget this project to start over.';
+  String toString() => 'its saved session is damaged. Use Forget this project to start over.';
 }
 
 String _json(Object value) => const JsonEncoder.withIndent('  ').convert(value);
 
-/// JSON under a data dir — not the chat `messages` / `sessions` tables.
-/// Every file is written whole or not at all, and writes run one at a
-/// time so two quick saves cannot interleave the project list.
 class WaifuStore {
   WaifuStore(this.directory);
 
   final String directory;
 
-  /// One write queue per data folder, shared by every store on it: the
-  /// page, the wizard and the turn runner each hold their own store.
   static final _queues = <String, Future<void>>{};
 
   Future<void> _serial(Future<void> Function() write) {
@@ -132,8 +116,7 @@ class WaifuStore {
 
   File get _lastFile => File(p.join(directory, kWaifuLastFile));
   File get _indexFile => File(p.join(directory, kWaifuProjectsFile));
-  File _sessionFile(String folder) =>
-      File(p.join(directory, 'sessions', '${waifuSessionSlug(folder)}.json'));
+  File _sessionFile(String folder) => File(p.join(directory, 'sessions', '${waifuSessionSlug(folder)}.json'));
 
   Future<void> saveLast(WaifuSession session) => _serial(() async {
     await Directory(p.join(directory, 'sessions')).create(recursive: true);
@@ -144,7 +127,6 @@ class WaifuStore {
     await _upsertIndex(session);
   });
 
-  /// The most recently touched project's session, else the last-open file.
   Future<WaifuSession?> loadLast() async {
     final projects = await listProjects();
     if (projects.isNotEmpty) {
@@ -158,8 +140,6 @@ class WaifuStore {
     return _readIndex();
   }
 
-  /// Null when nothing is saved for [folderRoot]. Throws
-  /// [WaifuSessionUnreadable] when its file is there but damaged.
   Future<WaifuSession?> loadSession(String folderRoot) async {
     final own = await _readSessionFile(_sessionFile(folderRoot));
     if (own != null) return own;
@@ -167,13 +147,11 @@ class WaifuStore {
       final last = await _readSessionFile(_lastFile);
       if (last != null && last.folderRoot == folderRoot) return last;
     } on WaifuSessionUnreadable catch (e) {
-      // The last-open file may belong to another folder: not this one's fault.
       debugPrint('[waifu] skipped $kWaifuLastFile: $e');
     }
     return null;
   }
 
-  /// Jail/Disk + honesty already on file for [folderRoot], or null.
   Future<WaifuPorchConsent?> loadPorchConsent(String folderRoot) async {
     final own = await _readConsentFile(_sessionFile(folderRoot));
     if (own != null) return own;
@@ -201,8 +179,6 @@ class WaifuStore {
     }
   }
 
-  /// Removes every copy of [folderRoot]'s session, including the last-open
-  /// file that [loadSession], [loadLast] and [loadPorchConsent] fall back to.
   Future<void> forgetProject(String folderRoot) => _serial(() async {
     final file = _sessionFile(folderRoot);
     if (await file.exists()) await file.delete();
@@ -241,8 +217,7 @@ class WaifuStore {
     'tokensFromApi': session.tokensFromApi,
     'compactPasses': session.compactPasses,
     'themeOverrides': session.themeOverrides.toJson(),
-    if (session.genSettings.hasOverrides)
-      'genSettings': session.genSettings.toJson(),
+    if (session.genSettings.hasOverrides) 'genSettings': session.genSettings.toJson(),
     'coworker': _coworkerMap(session.coworker),
     'transcript': [
       for (final m in session.transcript)
@@ -267,12 +242,7 @@ class WaifuStore {
     final now = DateTime.now().millisecondsSinceEpoch;
     final projects = await _readIndex();
     final next = <WaifuProject>[
-      WaifuProject(
-        folderRoot: session.folderRoot,
-        title: session.title,
-        coworker: session.coworker,
-        touchedMs: now,
-      ),
+      WaifuProject(folderRoot: session.folderRoot, title: session.title, coworker: session.coworker, touchedMs: now),
       for (final p in projects)
         if (p.folderRoot != session.folderRoot) p,
     ];
@@ -283,12 +253,7 @@ class WaifuStore {
     await Directory(directory).create(recursive: true);
     final list = [
       for (final p in projects)
-        {
-          'folderRoot': p.folderRoot,
-          'title': p.title,
-          'touchedMs': p.touchedMs,
-          'coworker': _coworkerMap(p.coworker),
-        },
+        {'folderRoot': p.folderRoot, 'title': p.title, 'touchedMs': p.touchedMs, 'coworker': _coworkerMap(p.coworker)},
     ];
     await writeFileAtomically(_indexFile, _json(list));
   }
@@ -308,9 +273,7 @@ class WaifuStore {
           WaifuProject(
             folderRoot: folder,
             title: e['title']?.toString() ?? '',
-            coworker: coworker is Map
-                ? _coworkerFrom(coworker)
-                : CharacterCard(name: 'Coworker'),
+            coworker: coworker is Map ? _coworkerFrom(coworker) : CharacterCard(name: 'Coworker'),
             touchedMs: (e['touchedMs'] as num?)?.toInt() ?? 0,
           ),
         );
@@ -318,7 +281,6 @@ class WaifuStore {
       out.sort((a, b) => b.touchedMs.compareTo(a.touchedMs));
       return out;
     } catch (e) {
-      // Keep the damaged list: the next save rewrites projects.json.
       final keep = '${_indexFile.path}.unreadable';
       debugPrint('[waifu] unreadable $kWaifuProjectsFile, kept as $keep: $e');
       try {
@@ -365,10 +327,7 @@ class WaifuStore {
       final folder = map['folderRoot']?.toString() ?? '';
       if (folder.isEmpty) throw const FormatException('no folder');
       final modeName = map['mode']?.toString() ?? 'build';
-      final mode = WaifuMode.values.firstWhere(
-        (m) => m.name == modeName,
-        orElse: () => WaifuMode.build,
-      );
+      final mode = WaifuMode.values.firstWhere((m) => m.name == modeName, orElse: () => WaifuMode.build);
       final pathModeName = map['pathMode']?.toString() ?? '';
       final pathMode = WaifuPathMode.values.firstWhere(
         (scope) => scope.name == pathModeName,
@@ -394,9 +353,7 @@ class WaifuStore {
               toolOk: e.containsKey('toolOk') ? e['toolOk'] == true : null,
               toolPath: e['toolPath']?.toString(),
               toolCallId: e['toolCallId']?.toString(),
-              toolArgs: e['toolArgs'] is Map
-                  ? Map<String, dynamic>.from(e['toolArgs'] as Map)
-                  : null,
+              toolArgs: e['toolArgs'] is Map ? Map<String, dynamic>.from(e['toolArgs'] as Map) : null,
               detail: e['detail']?.toString(),
             ),
           );
@@ -427,42 +384,24 @@ class WaifuStore {
               mcpOptIn: map['mcpOptIn'] == true,
               preserveThinking: map['preserveThinking'] == true,
               toolsSupported: map['toolsSupported'] != false,
-              themeOverrides: rawTheme is Map
-                  ? ChatThemeOverrides.fromJson(
-                      Map<String, dynamic>.from(rawTheme),
-                    )
-                  : null,
+              themeOverrides: rawTheme is Map ? ChatThemeOverrides.fromJson(Map<String, dynamic>.from(rawTheme)) : null,
             )
             ..tokensUsed = used < 0 ? 0 : used
             ..tokensFromApi = map['tokensFromApi'] == true
             ..openCodeSessionId = _nonEmpty(map['openCodeSessionId'])
             ..compactPasses = (map['compactPasses'] as num?)?.toInt() ?? 0
-            ..contextBudget = (budgetRaw != null && budgetRaw > 0)
-                ? budgetRaw
-                : 8192;
+            ..contextBudget = (budgetRaw != null && budgetRaw > 0) ? budgetRaw : 8192;
       final gen = map['genSettings'];
       if (gen is Map) {
-        session.genSettings = ChatGenerationSettings.fromJson(
-          Map<String, dynamic>.from(gen),
-        );
+        session.genSettings = ChatGenerationSettings.fromJson(Map<String, dynamic>.from(gen));
       }
       final traces = map['toolTraces'];
       if (traces is List) {
         for (final t in traces) {
           if (t is! String || t.isEmpty) continue;
           final first = t.split('\n').first;
-          final name = first
-              .replaceAll(RegExp(r'[\[\]]'), ' ')
-              .trim()
-              .split(' ')
-              .first;
-          transcript.add(
-            WaifuMessage.tool(
-              name: name.isEmpty ? 'tool' : name,
-              output: t,
-              ok: !t.contains('error'),
-            ),
-          );
+          final name = first.replaceAll(RegExp(r'[\[\]]'), ' ').trim().split(' ').first;
+          transcript.add(WaifuMessage.tool(name: name.isEmpty ? 'tool' : name, output: t, ok: !t.contains('error')));
         }
       }
       if (session.todos.items.isEmpty) {

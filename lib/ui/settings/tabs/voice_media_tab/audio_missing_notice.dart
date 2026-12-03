@@ -20,9 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Self-hiding: a warning line under Text-to-Speech only where
-/// [AudioPlayback] says this machine cannot play sound (Linux without the
-/// GStreamer base plugins), naming the package to install.
 class AudioMissingNotice extends StatefulWidget {
   const AudioMissingNotice({super.key});
 
@@ -55,10 +52,7 @@ class _AudioMissingNoticeState extends State<AudioMissingNotice> {
               Icon(Icons.volume_off_rounded, size: 16, color: ink),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  AudioPlayback.missingMessage,
-                  style: TextStyle(color: ink, fontSize: 12),
-                ),
+                child: Text(AudioPlayback.missingMessage, style: TextStyle(color: ink, fontSize: 12)),
               ),
             ],
           ),

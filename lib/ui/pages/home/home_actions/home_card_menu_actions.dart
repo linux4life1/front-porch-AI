@@ -32,9 +32,6 @@ import 'package:front_porch_ai/ui/pages/home/home_actions/home_move_dialog.dart'
 import 'package:front_porch_ai/ui/pages/home/home_actions/home_persona_convert.dart';
 import 'package:front_porch_ai/ui/pages/home/home_actions/home_transfer_actions.dart';
 
-// The library cards' right-click menus. [activeFolderId] is the folder the
-// grid is showing (null at the top level).
-
 void runHomeCharacterMenuAction(
   BuildContext context,
   String action,
@@ -53,15 +50,9 @@ void runHomeCharacterMenuAction(
       _editCharacter(context, character);
       break;
     case 'ai_enhance':
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => EnhanceWizardPage(character: character),
-        ),
-      );
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => EnhanceWizardPage(character: character)));
       break;
     case 'avatar_gallery':
-      // Replace-portrait / star both call repository.updateCharacter, which
-      // notifyListeners() → the home grid rebuilds on its own (same as edit).
       showAvatarGallery(
         context: context,
         character: character,
@@ -149,10 +140,7 @@ void runHomeGroupMenuAction(
       break;
     case 'remove_folder':
       if (activeFolderId != null) {
-        Provider.of<FolderService>(
-          context,
-          listen: false,
-        ).removeGroupFromFolder(activeFolderId, group.id);
+        Provider.of<FolderService>(context, listen: false).removeGroupFromFolder(activeFolderId, group.id);
       }
       break;
     case 'delete':
@@ -161,61 +149,29 @@ void runHomeGroupMenuAction(
   }
 }
 
-Future<void> _editCharacter(
-  BuildContext context,
-  CharacterCard character,
-) async {
-  await Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => EditCharacterPage(character: character),
-    ),
-  );
-  // No loadCharacters() needed here — updateCharacter() already updates the
-  // in-memory list and calls notifyListeners(). Calling loadCharacters() was
-  // re-reading outdated in-memory extensions from the cache and overwriting
-  // the freshly-saved values.
+Future<void> _editCharacter(BuildContext context, CharacterCard character) async {
+  await Navigator.push(context, MaterialPageRoute(builder: (context) => EditCharacterPage(character: character)));
 }
 
-Future<void> _duplicateCharacter(
-  BuildContext context,
-  CharacterCard character,
-) async {
+Future<void> _duplicateCharacter(BuildContext context, CharacterCard character) async {
   try {
     final folders = Provider.of<FolderService>(context, listen: false);
-    final copy = await Provider.of<CharacterRepository>(
-      context,
-      listen: false,
-    ).duplicateCharacter(character);
-    // The duplicate belongs wherever the original lives — folder
-    // membership is filename-keyed, so without this the copy landed on
-    // the home screen's top level regardless of the source's folder.
+    final copy = await Provider.of<CharacterRepository>(context, listen: false).duplicateCharacter(character);
     await folders.inheritFolder(character.imagePath, copy?.imagePath);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Character duplicated successfully.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Character duplicated successfully.')));
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to duplicate: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to duplicate: $e')));
     }
   }
 }
 
 Future<void> _editGroup(BuildContext context, GroupChat group) async {
-  await Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => EditGroupPage(group: group)),
-  );
-  // GroupChatRepository.save() already calls notifyListeners(),
-  // so the home grid rebuilds automatically after edit.
+  await Navigator.push(context, MaterialPageRoute(builder: (_) => EditGroupPage(group: group)));
 }
 
-/// Groups being copied right now: a second tap while one copy is in
-/// flight must not make a second copy.
 final Set<String> _duplicatingGroups = {};
 
 Future<void> _duplicateGroup(BuildContext context, GroupChat group) async {
@@ -225,17 +181,11 @@ Future<void> _duplicateGroup(BuildContext context, GroupChat group) async {
     final groups = Provider.of<GroupChatRepository>(context, listen: false);
     final folders = Provider.of<FolderService>(context, listen: false);
     final storage = Provider.of<StorageService>(context, listen: false);
-    final copy = await GroupDuplicator(
-      db: liveDatabase(context),
-      groupsDir: storage.groupsDir,
-    ).duplicate(group.id);
+    final copy = await GroupDuplicator(db: liveDatabase(context), groupsDir: storage.groupsDir).duplicate(group.id);
     if (copy == null) throw StateError('This group is gone.');
     await groups.reload();
-    // The copy sits in the original's folder (the folder lives on the row).
     await folders.reload();
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Group duplicated successfully.')),
-    );
+    messenger.showSnackBar(const SnackBar(content: Text('Group duplicated successfully.')));
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('Failed to duplicate: $e')));
   } finally {

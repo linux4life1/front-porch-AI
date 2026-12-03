@@ -8,14 +8,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:path/path.dart' as p;
 
-/// Her persona is baked into the serve at start. An edited card or a new
-/// day must reach the next turn, not wait for an app restart.
 void main() {
-  const backend = OpenCodePorchBackend(
-    baseUrl: 'http://127.0.0.1:5001/v1',
-    apiKey: 'x',
-    modelId: 'local',
-  );
+  const backend = OpenCodePorchBackend(baseUrl: 'http://127.0.0.1:5001/v1', apiKey: 'x', modelId: 'local');
 
   WaifuSession sessionFor(String personality) => WaifuSession(
     folderRoot: '.',
@@ -42,11 +36,7 @@ void main() {
 
   test('a new day makes the next turn reseat with today\'s date', () {
     var now = DateTime(2026, 10, 11, 23, 59);
-    final seat = WaifuOpenCodeSeat(
-      session: sessionFor('dry'),
-      backend: backend,
-      clock: () => now,
-    );
+    final seat = WaifuOpenCodeSeat(session: sessionFor('dry'), backend: backend, clock: () => now);
     expect(seat.needsReseat, isFalse);
     now = DateTime(2026, 10, 12, 0, 1);
     expect(seat.needsReseat, isTrue);
@@ -92,10 +82,7 @@ void main() {
 
     test('the wizard highlights only the picked card', () {
       expect(waifuSameCard(miraA, miraB), isFalse);
-      expect(
-        waifuSameCard(miraA, CharacterCard(name: 'Mira')..dbId = 'a'),
-        isTrue,
-      );
+      expect(waifuSameCard(miraA, CharacterCard(name: 'Mira')..dbId = 'a'), isTrue);
       expect(waifuSameCard(miraA, CharacterCard(name: 'Mira')), isTrue);
     });
   });

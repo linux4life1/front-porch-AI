@@ -1,25 +1,13 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The speed test's plan (the maintainer's ruling, 2026-10-06), as tables:
-// the order of the settings, the ones skipped where they cannot differ or
-// the app's rules forbid them, the greedy walk (each setting tried with the
-// best so far, then fixed), what counts as quicker, and the words.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 
 const _nvidia = KoboldBackendChoice(backend: KoboldGpuBackend.cuda, gpuId: 0);
-const _rocm = KoboldBackendChoice(
-  backend: KoboldGpuBackend.cuda,
-  gpuId: 0,
-  rocm: true,
-);
+const _rocm = KoboldBackendChoice(backend: KoboldGpuBackend.cuda, gpuId: 0, rocm: true);
 const _vulkan = KoboldBackendChoice(backend: KoboldGpuBackend.vulkan);
-const _apple = KoboldBackendChoice(
-  backend: KoboldGpuBackend.none,
-  unified: true,
-);
+const _apple = KoboldBackendChoice(backend: KoboldGpuBackend.none, unified: true);
 const _cpu = KoboldBackendChoice(backend: KoboldGpuBackend.none);
 
 List<KoboldKnob> _order(
@@ -43,19 +31,9 @@ List<KoboldKnob> _order(
     knob,
 ];
 
-const _start = KoboldKnobs(
-  batch: 1024,
-  mmq: true,
-  mmap: true,
-  mlock: false,
-  flashAttention: true,
-);
+const _start = KoboldKnobs(batch: 1024, mmq: true, mmap: true, mlock: false, flashAttention: true);
 
-/// Runs [run] against an engine whose turn takes [seconds] for each try.
-List<KoboldKnobs> _walk(
-  KoboldSpeedRun run,
-  double? Function(KoboldKnobs k) seconds,
-) {
+List<KoboldKnobs> _walk(KoboldSpeedRun run, double? Function(KoboldKnobs k) seconds) {
   final asked = <KoboldKnobs>[];
   for (var k = run.next(); k != null; k = run.next()) {
     asked.add(k);
@@ -69,12 +47,7 @@ void main() {
   group('the order, and what is skipped', () {
     test('batch, then MMQ, then mmap, then flash attention on an NVIDIA '
         'card with automatic layers', () {
-      expect(_order(_nvidia), [
-        KoboldKnob.batch,
-        KoboldKnob.mmq,
-        KoboldKnob.mmap,
-        KoboldKnob.flashAttention,
-      ]);
+      expect(_order(_nvidia), [KoboldKnob.batch, KoboldKnob.mmq, KoboldKnob.mmap, KoboldKnob.flashAttention]);
     });
 
     test('MMQ on the ROCm build too, and nowhere else', () {
@@ -94,10 +67,7 @@ void main() {
         KoboldKnob.flashAttention,
       ]);
       expect(_order(_nvidia), isNot(contains(KoboldKnob.mlock)));
-      expect(
-        _order(_nvidia, manual: true, moe: true),
-        isNot(contains(KoboldKnob.mlock)),
-      );
+      expect(_order(_nvidia, manual: true, moe: true), isNot(contains(KoboldKnob.mlock)));
     });
 
     test('flash attention only where it can run and the chat memory is '
@@ -112,21 +82,12 @@ void main() {
         isNot(contains(KoboldKnob.flashAttention)),
         reason: 'a compressed cache turns it on',
       );
-      expect(
-        _order(_nvidia, cache: KvQuant.bf16),
-        contains(KoboldKnob.flashAttention),
-      );
+      expect(_order(_nvidia, cache: KvQuant.bf16), contains(KoboldKnob.flashAttention));
     });
 
     test('no batch step when only one batch fits', () {
-      expect(
-        _order(_nvidia, batches: [512]),
-        isNot(contains(KoboldKnob.batch)),
-      );
-      expect(_order(_cpu, batches: [512]), [
-        KoboldKnob.mmap,
-        KoboldKnob.flashAttention,
-      ]);
+      expect(_order(_nvidia, batches: [512]), isNot(contains(KoboldKnob.batch)));
+      expect(_order(_cpu, batches: [512]), [KoboldKnob.mmap, KoboldKnob.flashAttention]);
     });
   });
 
@@ -161,23 +122,14 @@ void main() {
         _start,
         _start.withValue(KoboldKnob.batch, 512),
         _start.withValue(KoboldKnob.batch, 2048),
-        _start
-            .withValue(KoboldKnob.batch, 2048)
-            .withValue(KoboldKnob.mmq, false),
-        _start
-            .withValue(KoboldKnob.batch, 2048)
-            .withValue(KoboldKnob.mmap, false),
+        _start.withValue(KoboldKnob.batch, 2048).withValue(KoboldKnob.mmq, false),
+        _start.withValue(KoboldKnob.batch, 2048).withValue(KoboldKnob.mmap, false),
         _start
             .withValue(KoboldKnob.batch, 2048)
             .withValue(KoboldKnob.mmap, false)
             .withValue(KoboldKnob.flashAttention, false),
       ]);
-      expect(
-        run.best,
-        _start
-            .withValue(KoboldKnob.batch, 2048)
-            .withValue(KoboldKnob.mmap, false),
-      );
+      expect(run.best, _start.withValue(KoboldKnob.batch, 2048).withValue(KoboldKnob.mmap, false));
       expect(run.gain, closeTo(1 - 7.9 / 9.0, 1e-9));
     });
 
@@ -186,10 +138,7 @@ void main() {
       _walk(run, (k) => k == _start ? 9.0 : 8.9);
       expect(run.best, _start);
       expect(run.gain, 0);
-      expect(
-        koboldSpeedResultWords(run.gain),
-        'Your current settings were already the fastest.',
-      );
+      expect(koboldSpeedResultWords(run.gain), 'Your current settings were already the fastest.');
     });
 
     test('a try that could not be timed is never kept', () {
@@ -210,40 +159,24 @@ void main() {
   group('the words', () {
     test('the one line at the end says the outcome, never a setting', () {
       expect(koboldSpeedResultWords(0.3), 'Replies now come about 30% sooner.');
-      expect(
-        koboldSpeedResultWords(0.004),
-        'Your current settings were already the fastest.',
-      );
+      expect(koboldSpeedResultWords(0.004), 'Your current settings were already the fastest.');
     });
 
     test('how long, in words', () {
-      expect(
-        koboldAboutWords(const Duration(seconds: 30)),
-        'less than a minute',
-      );
+      expect(koboldAboutWords(const Duration(seconds: 30)), 'less than a minute');
       expect(koboldAboutWords(const Duration(seconds: 70)), 'about a minute');
-      expect(
-        koboldAboutWords(const Duration(minutes: 4, seconds: 10)),
-        'about 4 minutes',
-      );
+      expect(koboldAboutWords(const Duration(minutes: 4, seconds: 10)), 'about 4 minutes');
       expect(
         koboldSpeedAskWords(const Duration(minutes: 4)),
         'This takes about 4 minutes. Replies may start sooner afterwards. '
         'Run it?',
       );
-      expect(
-        koboldSpeedChatWaitWords(const Duration(seconds: 70)),
-        'Testing speed settings, about a minute left.',
-      );
+      expect(koboldSpeedChatWaitWords(const Duration(seconds: 70)), 'Testing speed settings, about a minute left.');
     });
 
     test('what is left: the timings still to make, and the last reload', () {
       expect(
-        koboldSpeedLeft(
-          left: 3,
-          perStep: const Duration(seconds: 20),
-          load: const Duration(seconds: 8),
-        ),
+        koboldSpeedLeft(left: 3, perStep: const Duration(seconds: 20), load: const Duration(seconds: 8)),
         const Duration(seconds: 68),
       );
     });

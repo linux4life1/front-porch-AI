@@ -16,18 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The Growth Rings / Boons & Bogies switches a web settings body may carry
-// (docs/design/boons-and-bogies.md §8). Split out of settings_writer to keep
-// that file under the size law.
-
 import 'package:front_porch_ai/services/storage/settings/memory_settings.dart';
 
-/// Applies the booleans in [realism] that belong to [mem]. Absent keys are
-/// older clients and are left alone.
-Future<void> applyGrowthBooleans(
-  MemorySettings mem,
-  Map<dynamic, dynamic> realism,
-) async {
+Future<void> applyGrowthBooleans(MemorySettings mem, Map<dynamic, dynamic> realism) async {
   final setters = <String, Future<void> Function(bool)>{
     'characterEvolutionEnabled': mem.setCharacterEvolutionEnabled,
     'boonsBogiesEnabled': mem.setBoonsBogiesEnabled,

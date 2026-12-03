@@ -17,10 +17,7 @@ GroupMember _member(Map<String, dynamic> state) =>
 void main() {
   group('GroupMember provenance (Phase 0)', () {
     test('encodeProvenance + getters round-trip stableId + dbId', () {
-      final json = GroupMember.encodeProvenance(
-        originStableId: 'aria_card',
-        originLibraryDbId: 'db-123',
-      );
+      final json = GroupMember.encodeProvenance(originStableId: 'aria_card', originLibraryDbId: 'db-123');
       final m = _member(jsonDecode(json) as Map<String, dynamic>);
       expect(m.originStableId, 'aria_card');
       expect(m.originLibraryDbId, 'db-123');
@@ -30,8 +27,6 @@ void main() {
       expect(GroupMember.encodeProvenance(originStableId: null), '{}');
       expect(GroupMember.encodeProvenance(originStableId: '   '), '{}');
 
-      // stableId present (with surrounding whitespace), dbId absent →
-      // only a trimmed stableId is stamped.
       final json = GroupMember.encodeProvenance(originStableId: '  aria_card  ');
       final m = _member(jsonDecode(json) as Map<String, dynamic>);
       expect(m.originStableId, 'aria_card');

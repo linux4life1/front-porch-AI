@@ -23,35 +23,16 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chargen/chat_grounding.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Everything AI Enhance reads from one chat: the raw transcript turns, the
-/// Journal "Where we are" recap, and the character's Journal memory cards.
-/// Feed it to [buildChatExcerptBlock] under the run's character budget.
 class EnhanceContext {
-  const EnhanceContext({
-    required this.turns,
-    required this.recap,
-    required this.memoryCards,
-  });
+  const EnhanceContext({required this.turns, required this.recap, required this.memoryCards});
 
   final List<ChatTurn> turns;
   final String recap;
   final List<String> memoryCards;
 
-  /// Real conversational depth of the chat — used by the pre-flight dialog to
-  /// warn that a very short chat gives the model little to work with.
   int get userTurnCount => turns.where((t) => t.speaker == 'User').length;
 }
 
-/// Load one 1:1 chat's grounding material for [card] straight from the DB.
-///
-/// - Recap = `Sessions.summary` (the Journal "Where we are" text; empty when
-///   the Journal never ran).
-/// - Memory cards are keyed by the character's **stableGroupId** — the same
-///   key `ChatParticipant.id` uses — NOT the `characters.id` UUID. Joining on
-///   the UUID silently returns nothing (the documented identity gotcha).
-/// - Message text is `swipes[swipeIndex]`, think-stripped via
-///   [ChatMessage.displayText] so reasoning traces never leak into prompts.
-///   Blank turns (e.g. think-only replies) are dropped.
 Future<EnhanceContext> buildEnhanceContext({
   required AppDatabase db,
   required CharacterCard card,
@@ -61,10 +42,7 @@ Future<EnhanceContext> buildEnhanceContext({
   final recap = session?.summary?.trim() ?? '';
 
   final cards = await db.getJournalCards(sessionId, card.stableGroupId);
-  final memoryCards = cards
-      .map((c) => c.content.trim())
-      .where((c) => c.isNotEmpty)
-      .toList();
+  final memoryCards = cards.map((c) => c.content.trim()).where((c) => c.isNotEmpty).toList();
 
   final rows = await db.getMessagesForSession(sessionId);
   final turns = <ChatTurn>[];
@@ -76,16 +54,8 @@ Future<EnhanceContext> buildEnhanceContext({
       continue;
     }
     if (swipes.isEmpty) continue;
-    final idx = (m.swipeIndex >= 0 && m.swipeIndex < swipes.length)
-        ? m.swipeIndex
-        : 0;
-    // Route through ChatMessage.displayText — the ONE central think-strip —
-    // instead of re-implementing its regexes here.
-    final text = ChatMessage(
-      text: swipes[idx],
-      sender: m.sender,
-      isUser: m.isUser,
-    ).displayText;
+    final idx = (m.swipeIndex >= 0 && m.swipeIndex < swipes.length) ? m.swipeIndex : 0;
+    final text = ChatMessage(text: swipes[idx], sender: m.sender, isUser: m.isUser).displayText;
     if (text.isEmpty) continue;
     turns.add((speaker: m.isUser ? 'User' : card.name, text: text));
   }

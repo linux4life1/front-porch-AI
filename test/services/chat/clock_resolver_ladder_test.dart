@@ -54,10 +54,7 @@ ChatMessage _user(String text, [Map<String, dynamic>? meta]) {
   );
 }
 
-Map<String, dynamic> _pair(String iso) => {
-  'story_clock_before': iso,
-  'story_clock_after': iso,
-};
+Map<String, dynamic> _pair(String iso) => {'story_clock_before': iso, 'story_clock_after': iso};
 
 Map<String, dynamic> _snap(String iso, {String? before, String? chip}) {
   final m = <String, dynamic>{
@@ -91,11 +88,7 @@ final _rows = <_Row>[
   _Row(
     name: 'rung 1 own after',
     build: () => [
-      _bot('kept.', {
-        ..._pair(_d1_1830),
-        ..._snap(_d1_1600, chip: '30 min'),
-        'story_day': 9,
-      }),
+      _bot('kept.', {..._pair(_d1_1830), ..._snap(_d1_1600, chip: '30 min'), 'story_day': 9}),
     ],
     read: 0,
     expected: _at1830,
@@ -110,33 +103,19 @@ final _rows = <_Row>[
   ),
   _Row(
     name: 'rung 2 outranks rung 3',
-    build: () => [
-      _bot(
-        'chip-over-snap.',
-        _snap(_d1_1600, before: _d1_0900, chip: '30 min'),
-      ),
-    ],
+    build: () => [_bot('chip-over-snap.', _snap(_d1_1600, before: _d1_0900, chip: '30 min'))],
     read: 0,
     expected: _at0930,
   ),
-  // Frozen snap is skipped (rung 3). The tip then takes max(live,
-  // own before). Live is later, so the hit is live — not 09:00 and
-  // not the 16:00 before.
   _Row(
     name: 'rung 3 frozen skip then tip max(live, own before) -> live',
-    build: () => [
-      _bot('greet.', _snap(_d1_0900)),
-      _bot('later.', _snap(_d1_0900, before: _d1_1600)),
-    ],
+    build: () => [_bot('greet.', _snap(_d1_0900)), _bot('later.', _snap(_d1_0900, before: _d1_1600))],
     read: 1,
     expected: _live,
   ),
   _Row(
     name: 'rung 3 snap later than before wins',
-    build: () => [
-      _bot('greet.', _snap(_d1_0900)),
-      _bot('v1.4.', _snap(_d1_1600, before: _d1_0900)),
-    ],
+    build: () => [_bot('greet.', _snap(_d1_0900)), _bot('v1.4.', _snap(_d1_1600, before: _d1_0900))],
     read: 1,
     expected: _at1600,
   ),
@@ -168,9 +147,6 @@ final _rows = <_Row>[
     expected: _day5Morning,
     start: _sept1,
   ),
-  // A lone before-only bot is the greeting (rung 8), not a tip.
-  // The tip-max rows keep a stamp-less greeting so the read slot
-  // is a real tip.
   _Row(
     name: 'tip max(live, own before) live later -> live',
     build: () => [
@@ -190,10 +166,6 @@ final _rows = <_Row>[
     expected: _at1600,
     live: _liveDay1,
   ),
-  // Day-only answering user: TOD from the real Day-3 neighbour (18:30),
-  // not live-for-tip and not 09:00. Neighbour after is Day 3 18:30 so a
-  // lib that picks the far stamp fails against Day 5 18:30. Live Day 1
-  // is earlier, so max(live, own before) is still Day 5 18:30.
   _Row(
     name: 'rung 5 answering user turn is the bot tip own before -> Day 5',
     build: () => [
@@ -212,35 +184,21 @@ final _rows = <_Row>[
     expected: _live,
   ),
   _Row(
-    name:
-        'rung 6 tip live above far neighbour when answering user stores nothing',
-    build: () => [
-      _bot('day three.', _pair(_d3_1830)),
-      _user('nothing.'),
-      _bot('empty tip.', {}),
-    ],
+    name: 'rung 6 tip live above far neighbour when answering user stores nothing',
+    build: () => [_bot('day three.', _pair(_d3_1830)), _user('nothing.'), _bot('empty tip.', {})],
     read: 2,
     expected: _liveDay1,
     live: _liveDay1,
   ),
-  // Greeting that IS the tip, nothing stored: rung 6 — max(live,
-  // own before). A nudge on a fresh chat must stick.
   _Row(
     name: 'rung 6 greeting-as-tip nothing -> live',
     build: () => [_bot('empty greet.', {})],
     read: 0,
     expected: _live,
   ),
-  // CoS pin 4: greeting that is NOT the tip, nothing stored, no
-  // stamped neighbour. Later turns exist but carry no clock data.
-  // Day 1 of the chat's stored start, 09:00 — never live, never today.
   _Row(
     name: 'rung 8 non-tip greeting nothing, no neighbour -> Day 1 start',
-    build: () => [
-      _bot('empty greet.', {}),
-      _user('later, no clock.'),
-      _bot('empty later.', {}),
-    ],
+    build: () => [_bot('empty greet.', {}), _user('later, no clock.'), _bot('empty later.', {})],
     read: 0,
     expected: DateTime.utc(2026, 6, 28, 9, 0),
   ),
@@ -260,23 +218,14 @@ final _rows = <_Row>[
     name: 'rung 7 later neighbour donates before not after',
     build: () => [
       _bot('empty history.', {}),
-      _bot('later.', {
-        'story_clock_before': _d1_0900,
-        'story_clock_after': '2026-06-28T09:30:00.000Z',
-      }),
+      _bot('later.', {'story_clock_before': _d1_0900, 'story_clock_after': '2026-06-28T09:30:00.000Z'}),
     ],
     read: 0,
     expected: DateTime.utc(2026, 6, 28, 9, 0),
   ),
-  // Pos 0 empty greeting-as-tip takes live. History-null needs a
-  // non-greeting empty slot with no directional neighbour.
   _Row(
     name: 'rung 9 history nothing -> null',
-    build: () => [
-      _user('nothing.'),
-      _bot('empty history.', {}),
-      _bot('empty tip.', {}),
-    ],
+    build: () => [_user('nothing.'), _bot('empty history.', {}), _bot('empty tip.', {})],
     read: 1,
     expected: null,
   ),
@@ -292,10 +241,7 @@ final _rows = <_Row>[
   _Row(
     name: 'clamp rung 1 own after earlier than own before -> own before',
     build: () => [
-      _bot('rewound.', {
-        'story_clock_before': _d1_1600,
-        'story_clock_after': _d1_0900,
-      }),
+      _bot('rewound.', {'story_clock_before': _d1_1600, 'story_clock_after': _d1_0900}),
     ],
     read: 0,
     expected: _at1600,
@@ -307,11 +253,7 @@ void main() {
     test(row.name, () {
       final messages = row.build();
       backfillSlotClocks(messages, liveClock: row.live, startDate: row.start);
-      expect(
-        slotClockAfter(messages[row.read].activeMetadata),
-        row.expected,
-        reason: row.name,
-      );
+      expect(slotClockAfter(messages[row.read].activeMetadata), row.expected, reason: row.name);
     });
   }
 }

@@ -26,7 +26,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Realism-evals GGUF for the managed Kobold process. Empty = Models-tab file.
 class WorkerKoboldModelPicker extends StatelessWidget {
   const WorkerKoboldModelPicker({
     super.key,
@@ -67,9 +66,7 @@ class WorkerKoboldModelPicker extends StatelessWidget {
     if (mouth.isNotEmpty) paths.add(p.normalize(mouth));
     final value = inherited ? inheritSentinel : p.normalize(worker);
     final sameAsMouth =
-        inherited ||
-        (mouth.isNotEmpty &&
-            normalizeLocalModelPath(worker) == normalizeLocalModelPath(mouth));
+        inherited || (mouth.isNotEmpty && normalizeLocalModelPath(worker) == normalizeLocalModelPath(mouth));
 
     return Column(
       key: const Key('side-jobs-kobold-model'),
@@ -82,31 +79,21 @@ class WorkerKoboldModelPicker extends StatelessWidget {
             Expanded(
               child: DropdownButtonFormField<String>(
                 key: ValueKey<String>('side-jobs-kobold-model-$value'),
-                initialValue: paths.contains(value) || value == inheritSentinel
-                    ? value
-                    : inheritSentinel,
+                initialValue: paths.contains(value) || value == inheritSentinel ? value : inheritSentinel,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  isDense: true,
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
                 items: [
                   DropdownMenuItem(
                     value: inheritSentinel,
                     child: Text(
-                      mouth.isEmpty
-                          ? 'Same as Models tab'
-                          : 'Same as Models tab (${p.basename(mouth)})',
+                      mouth.isEmpty ? 'Same as Models tab' : 'Same as Models tab (${p.basename(mouth)})',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   for (final path in paths)
                     DropdownMenuItem(
                       value: path,
-                      child: Text(
-                        p.basename(path),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      child: Text(p.basename(path), overflow: TextOverflow.ellipsis),
                     ),
                 ],
                 onChanged: (v) {

@@ -30,7 +30,6 @@ import 'package:front_porch_ai/ui/waifu/waifu_wizard_sit_down_step.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_motion.dart';
 
-/// Project → Coworker → Start. Create Character chrome, linear only.
 class WaifuWizardPage extends StatefulWidget {
   const WaifuWizardPage({
     super.key,
@@ -55,11 +54,8 @@ class WaifuWizardPage extends StatefulWidget {
   final bool skipProject;
   final void Function(WaifuSession session)? onSatDown;
 
-  /// Test seam. Production uses [listWaifuDirectory].
   final Future<WaifuFolderListing> Function(String path)? listDirectory;
 
-  /// When this porch already has pathMode + honesty, skip the re-quiz
-  /// for that scope. Jail/Disk radios stay so the porch can switch.
   final WaifuStore? store;
 
   @override
@@ -126,10 +122,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
     setState(() {
       _consent = consent;
       _pathMode = consent!.pathMode;
-      _skipHonesty = waifuHideHonestyForScope(
-        consent: consent,
-        pathMode: consent.pathMode,
-      );
+      _skipHonesty = waifuHideHonestyForScope(consent: consent, pathMode: consent.pathMode);
       _honesty = _skipHonesty;
     });
   }
@@ -182,9 +175,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => WaifuPage(session: session)),
-    );
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => WaifuPage(session: session)));
   }
 
   @override
@@ -209,14 +200,8 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
           children: [
             Expanded(
               child: AnimatedSwitcher(
-                duration: waifuMotion(
-                  context,
-                  const Duration(milliseconds: 300),
-                ),
-                child: KeyedSubtree(
-                  key: ValueKey(_currentStep),
-                  child: _body(),
-                ),
+                duration: waifuMotion(context, const Duration(milliseconds: 300)),
+                child: KeyedSubtree(key: ValueKey(_currentStep), child: _body()),
               ),
             ),
             _nav(),
@@ -229,11 +214,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
   Widget _body() {
     switch (_currentStep) {
       case 0:
-        return WaifuWizardProjectStep(
-          listing: _listing,
-          loading: _loading,
-          onOpen: _open,
-        );
+        return WaifuWizardProjectStep(listing: _listing, loading: _loading, onOpen: _open);
       case 1:
         return WaifuWizardCoworkerStep(
           characters: _cards,
@@ -253,10 +234,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
           onModeChanged: (m) => setState(() => _mode = m),
           onPathModeChanged: (scope) => setState(() {
             _pathMode = scope;
-            _skipHonesty = waifuHideHonestyForScope(
-              consent: _consent,
-              pathMode: scope,
-            );
+            _skipHonesty = waifuHideHonestyForScope(consent: _consent, pathMode: scope);
             _honesty = _skipHonesty;
           }),
           onHonestyChanged: (v) => setState(() => _honesty = v),
@@ -300,26 +278,18 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
             shape: BoxShape.circle,
             color: isActive ? amber : AppColors.surfaceContainerOf(context),
             border: Border.all(
-              color: isCurrent
-                  ? AppColors.textPrimary(context)
-                  : AppColors.borderOf(context).withValues(alpha: 0.3),
+              color: isCurrent ? AppColors.textPrimary(context) : AppColors.borderOf(context).withValues(alpha: 0.3),
               width: isCurrent ? 2 : 1,
             ),
           ),
           child: Center(
             child: isActive && !isCurrent
-                ? Icon(
-                    Icons.check,
-                    size: 14,
-                    color: AppColors.onAccentOf(context),
-                  )
+                ? Icon(Icons.check, size: 14, color: AppColors.onAccentOf(context))
                 : Text(
                     '${step + 1}',
                     style: TextStyle(
                       fontSize: 12,
-                      color: isActive
-                          ? AppColors.onAccentOf(context)
-                          : AppColors.textTertiary(context),
+                      color: isActive ? AppColors.onAccentOf(context) : AppColors.textTertiary(context),
                     ),
                   ),
           ),
@@ -329,18 +299,13 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
           label,
           style: TextStyle(
             fontSize: 12,
-            color: isActive
-                ? AppColors.textSecondary(context)
-                : AppColors.textTertiary(context),
+            color: isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
           ),
         ),
       ],
     );
   }
 
-  /// Back on every step after the first. The primary button picks the
-  /// folder on step one and moves on; the last step starts from its own
-  /// button, right under the honesty checkbox.
   Widget _nav() {
     final step = _currentStep;
     return Padding(
@@ -371,13 +336,8 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
               height: 48,
               child: ElevatedButton.icon(
                 key: Key(step == 0 ? 'waifu-use-folder' : 'waifu-wizard-next'),
-                onPressed: _canNext
-                    ? () => setState(() => _currentStep += 1)
-                    : null,
-                icon: Icon(
-                  step == 0 ? Icons.folder_open : Icons.arrow_forward,
-                  size: 20,
-                ),
+                onPressed: _canNext ? () => setState(() => _currentStep += 1) : null,
+                icon: Icon(step == 0 ? Icons.folder_open : Icons.arrow_forward, size: 20),
                 label: Text(step == 0 ? 'Use this folder' : 'Next: Start'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.porchAmberOf(context),

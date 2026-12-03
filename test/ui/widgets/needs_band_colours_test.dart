@@ -37,18 +37,10 @@ void main() {
     final name = theme.brightness.name;
 
     for (final mini in [false, true]) {
-      testWidgets('NeedsBar${mini ? ' (mini)' : ''} bands, $name', (
-        tester,
-      ) async {
+      testWidgets('NeedsBar${mini ? ' (mini)' : ''} bands, $name', (tester) async {
         Future<Color> fillAt(int value) async {
-          await pump(
-            tester,
-            theme,
-            NeedsBar(need: 'hunger', value: value, mini: mini),
-          );
-          final bar = tester.widget<LinearProgressIndicator>(
-            find.byType(LinearProgressIndicator),
-          );
+          await pump(tester, theme, NeedsBar(need: 'hunger', value: value, mini: mini));
+          final bar = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
           final fill = (bar.valueColor! as AlwaysStoppedAnimation<Color>).value;
           expect(
             tester.widget<Icon>(find.byType(Icon)).color,
@@ -82,14 +74,8 @@ void main() {
       expect(quiet, AppColors.textSecondary(ctx));
       expect(await tintAt(needUrgentThreshold + 1), quiet);
       expect(await tintAt(needUrgentThreshold), AppColors.porchAmberOf(ctx));
-      expect(
-        await tintAt(needCriticalThreshold + 1),
-        AppColors.porchAmberOf(ctx),
-      );
-      expect(
-        await tintAt(needCriticalThreshold),
-        AppColors.negativeAccentOf(ctx),
-      );
+      expect(await tintAt(needCriticalThreshold + 1), AppColors.porchAmberOf(ctx));
+      expect(await tintAt(needCriticalThreshold), AppColors.negativeAccentOf(ctx));
     });
   }
 }

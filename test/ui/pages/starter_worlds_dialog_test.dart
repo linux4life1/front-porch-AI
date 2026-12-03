@@ -32,13 +32,14 @@ void main() {
 
   setUp(() async {
     tempRoot = Directory.systemTemp.createTempSync('fpai_starter_dialog_');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(pathProvider, (call) async {
-          if (call.method == 'getApplicationDocumentsDirectory') {
-            return tempRoot.path;
-          }
-          return null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
+      call,
+    ) async {
+      if (call.method == 'getApplicationDocumentsDirectory') {
+        return tempRoot.path;
+      }
+      return null;
+    });
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(sameIsolate: true);
     final storage = StorageService();
@@ -48,8 +49,7 @@ void main() {
   });
 
   tearDown(() async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(pathProvider, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, null);
     repo.dispose();
     await db.close();
     if (tempRoot.existsSync()) tempRoot.deleteSync(recursive: true);
@@ -62,21 +62,15 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  /// Let the asset read and the database writes finish, then draw, until
-  /// [done] shows (bounded: a hang fails on the expectation after it).
   Future<void> settleUntil(WidgetTester tester, Finder done) async {
     for (var i = 0; i < 100 && done.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
       await tester.pump(const Duration(milliseconds: 50));
     }
   }
 
   final rows = find.byWidgetPredicate(
-    (w) =>
-        w.key is ValueKey<String> &&
-        (w.key! as ValueKey<String>).value.startsWith('starter-row-'),
+    (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('starter-row-'),
   );
 
   testWidgets('opens from the Worlds header, lists seven, and a double '
@@ -106,33 +100,24 @@ void main() {
     await doubleTapNoFrame(tester, add);
     await settleUntil(tester, find.text('Added as "Harborside".'));
 
-    final roots = repo.placeWorlds
-        .where((w) => w.sourceId == StarterWorlds.sourceIdFor('harborside'))
-        .toList();
+    final roots = repo.placeWorlds.where((w) => w.sourceId == StarterWorlds.sourceIdFor('harborside')).toList();
     expect(roots, hasLength(1), reason: 'one click, one import');
-    expect(
-      repo.placeWorlds.where((w) => w.parentWorldId == roots.single.id),
-      hasLength(3),
-    );
+    expect(repo.placeWorlds.where((w) => w.parentWorldId == roots.single.id), hasLength(3));
     expect(find.text('Added as "Harborside".'), findsOneWidget);
     expect(find.text('Add again'), findsOneWidget);
     expect(find.byTooltip('Add Harborside again'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the list scrolls in a 1440 x 600 window without overflow', (
-    tester,
-  ) async {
+  testWidgets('the list scrolls in a 1440 x 600 window without overflow', (tester) async {
     window(tester, const Size(1440, 600));
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(useMaterial3: true, fontFamily: 'Roboto'),
         home: Scaffold(
           body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => showStarterWorldsDialog(context, repo),
-              child: const Text('open'),
-            ),
+            builder: (context) =>
+                TextButton(onPressed: () => showStarterWorldsDialog(context, repo), child: const Text('open')),
           ),
         ),
       ),
@@ -146,7 +131,6 @@ void main() {
     final dialog = tester.getRect(find.byType(AlertDialog));
     expect(dialog.bottom, lessThanOrEqualTo(600));
     expect(dialog.right, lessThanOrEqualTo(1440));
-    // The last row starts below the fold and is reachable by scrolling.
     final last = find.byKey(const Key('starter-add-greenhollow'));
     expect(tester.getRect(last).top, greaterThan(tester.getRect(list).bottom));
     await tester.drag(list, const Offset(0, -3000));
@@ -170,12 +154,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 50));
     expect(tester.takeException(), isNull, reason: 'the header overflowed');
-    // The actions stack under the title instead of squeezing it: the
-    // title keeps a usable width and every action sits inside the window.
-    expect(
-      tester.getSize(find.text('World Management')).width,
-      greaterThanOrEqualTo(150),
-    );
+    expect(tester.getSize(find.text('World Management')).width, greaterThanOrEqualTo(150));
 
     final button = find.byKey(const Key('worlds-starter'));
     final rect = tester.getRect(button);

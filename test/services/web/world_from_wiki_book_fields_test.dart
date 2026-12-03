@@ -9,17 +9,9 @@ void main() {
   test('from-wiki save carries recursion, depth, and token budget', () {
     final book = buildLorebookFromJson(
       [
-        {
-          'name': "Baker's Street",
-          'key': "Baker's Street",
-          'content': 'They keep the quay oven lit.',
-        },
+        {'name': "Baker's Street", 'key': "Baker's Street", 'content': 'They keep the quay oven lit.'},
       ],
-      bookFields: {
-        'recursiveScanning': true,
-        'scanDepth': 10,
-        'tokenBudget': 2800,
-      },
+      bookFields: {'recursiveScanning': true, 'scanDepth': 10, 'tokenBudget': 2800},
     )!;
     expect(book.recursiveScanning, isTrue);
     expect(book.scanDepth, 10);
@@ -28,11 +20,7 @@ void main() {
 
   test('omitted book fields stay unset so older clients do not force them', () {
     final book = buildLorebookFromJson([
-      {
-        'name': "Baker's Street",
-        'key': "Baker's Street",
-        'content': 'They keep the quay oven lit.',
-      },
+      {'name': "Baker's Street", 'key': "Baker's Street", 'content': 'They keep the quay oven lit.'},
     ])!;
     expect(book.recursiveScanning, isNull);
     expect(book.scanDepth, isNull);

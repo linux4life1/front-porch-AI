@@ -20,22 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for the AI Character Creator WIZARD SCREENS.
-//
-// Companion to creator_engine_golden_test.dart (which locks the engine
-// behavior). The June-6 "Stage 4" refactor didn't only stub the engine — it
-// also gutted these config/realism screens to bare placeholders (see
-// .claude/changelog.md "rebuilt all 5 gutted step screens [Phase 2 of 3]"): the
-// concept field, mode cards, and realism form all vanished or went no-op. A
-// pixel golden of each screen freezes the restored layout so a regression back
-// to placeholders fails loudly here.
-//
-// The config/realism steps render statically from a seeded CreatorState — they
-// only reach for Provider inside button callbacks, which never fire during a
-// static pump. The Review step additionally reads an LLMProvider/ImageGenService
-// (its avatar panel), supplied here via the timer-free FakeLLMProvider so the
-// screen settles deterministically.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -57,14 +41,11 @@ import '../support/creator_test_support.dart';
 import '../support/fakes.dart';
 import '../support/golden_app.dart';
 
-/// A deterministically seeded CreatorState with a generated card, so the realism
-/// screen renders its real form (not the empty/error fallback).
 CreatorState _seedState() {
   final state = CreatorState();
   state.creatorMode = CreatorMode.quick;
   state.nameController.text = 'Aria Vale';
-  state.conceptController.text =
-      'A lighthouse keeper who collects shipwreck tales.';
+  state.conceptController.text = 'A lighthouse keeper who collects shipwreck tales.';
   state.realismStepEnabled = true;
   state.realismNeedsSim = true;
 
@@ -98,11 +79,7 @@ void main() {
     addTearDown(state.dispose);
     await expectThemedGoldens(
       tester,
-      child: SizedBox(
-        width: 900,
-        height: 760,
-        child: ModeSelectStep(state: state),
-      ),
+      child: SizedBox(width: 900, height: 760, child: ModeSelectStep(state: state)),
       group: 'creator_steps',
       name: 'mode_select',
       surface: const Size(940, 800),
@@ -125,9 +102,7 @@ void main() {
     );
   });
 
-  testWidgets('RealismStep — realism/needs form (not a no-op stub)', (
-    tester,
-  ) async {
+  testWidgets('RealismStep — realism/needs form (not a no-op stub)', (tester) async {
     final state = _seedState();
     addTearDown(state.dispose);
     await expectThemedGoldens(
@@ -146,10 +121,6 @@ void main() {
   testWidgets('ReviewStep — generated card review', (tester) async {
     final state = _seedState();
     addTearDown(state.dispose);
-    // ReviewStep's avatar panel reads LLMProvider (backend type) at build and
-    // ImageGenService only in button callbacks. Use the timer-free fake provider
-    // and a non-awaited StorageService (its async init is irrelevant to a static
-    // render, and awaiting it inside testWidgets would never resolve).
     SharedPreferences.setMockInitialValues({});
     final storage = StorageService();
     addTearDown(storage.dispose);
@@ -165,23 +136,14 @@ void main() {
         providers: [
           ChangeNotifierProvider<LLMProvider>.value(value: llm),
           ChangeNotifierProvider<ImageGenService>.value(value: imageService),
-          // The shared AvatarGenerationPanel (phase #12) additionally reads
-          // storage (engine strip/model slots) and the repository (gallery
-          // plumbing — only touched from user actions in a static render).
           ChangeNotifierProvider<StorageService>.value(value: storage),
           ChangeNotifierProvider<CharacterRepository>.value(value: repo),
         ],
-        child: SizedBox(
-          width: 900,
-          height: 1100,
-          child: ReviewStep(state: state),
-        ),
+        child: SizedBox(width: 900, height: 1100, child: ReviewStep(state: state)),
       ),
       group: 'creator_steps',
       name: 'review',
       surface: const Size(940, 1140),
-      // The editable review fields own a blinking-cursor ticker; pump bounded
-      // frames instead of settling.
       settle: false,
     );
   });

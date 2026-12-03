@@ -8,18 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// Creating a group right after Backups > Restore threw "connection was
-// closed" and the group never saved. A restore closes the database the app
-// opened at startup and opens the restored file in its place; every service is
-// re-pointed (reopenAndRebindDatabase), but `Provider<AppDatabase>` keeps the
-// startup database forever, and the wizard wrote its member rows through it.
-//
-// This walks the real wizard over exactly that state: the provided database
-// is closed, the live one is a different, open database, and the group
-// repository has been re-pointed at the live one the way a restore leaves it.
-// Then Create runs the real save path, and both the group and its members
-// must land in the live database.
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -37,7 +25,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// Group avatars go to a temp folder; the library itself is never touched.
 class _Storage extends FakeStorageService {
   _Storage(this.root);
 
@@ -50,9 +37,6 @@ class _Storage extends FakeStorageService {
   Directory get groupsDir => Directory('${root.path}/groups');
 }
 
-/// The real repository (its member-portrait copy runs for real), re-pointed at
-/// the live database the way a restore leaves it. Only the library listing is
-/// seeded, so the picker has two cards to tap without a library on disk.
 class _Library extends CharacterRepository {
   _Library(super.db, super.storage, this.cards);
 
@@ -73,20 +57,16 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     docsDir = Directory.systemTemp.createTempSync('fpai_group_restore_');
-    // A stable documents folder, so AppDatabase.instance() opens one file.
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? docsDir.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? docsDir.path : null,
+    );
   });
 
   tearDown(() {
     try {
       docsDir.deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
   });
 
   testWidgets('after a restore, Create Group writes the group and its members '
@@ -94,27 +74,15 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1280, 950));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final aerin = CharacterCard(
-      name: 'Aerin',
-      description: 'First roster member.',
-      firstMessage: 'Hello.',
-    );
-    final bo = CharacterCard(
-      name: 'Bo',
-      description: 'Second roster member.',
-      firstMessage: 'Hi.',
-    );
+    final aerin = CharacterCard(name: 'Aerin', description: 'First roster member.', firstMessage: 'Hello.');
+    final bo = CharacterCard(name: 'Bo', description: 'Second roster member.', firstMessage: 'Hi.');
 
-    // What Provider<AppDatabase> captured at startup; the restore closed it.
     final startup = AppDatabase.forTesting(sameIsolate: true);
     final storage = _Storage(docsDir);
     late AppDatabase live;
     late GroupChatRepository groups;
     late CharacterRepository repo;
-    // Real cross-isolate I/O must run outside the fake-async zone.
     await tester.runAsync(() async {
-      // Opened, as it is in the app, so the close really ends it (a database
-      // closed before its first query quietly reopens on the next one).
       await startup.customSelect('SELECT 1').get();
       await startup.close();
       live = await AppDatabase.instance();
@@ -167,8 +135,6 @@ void main() {
     await next('Group Name');
     await tester.enterText(find.byType(TextField).first, 'Restored Porch');
     await tester.pumpAndSettle();
-    // Changed with the seven-step flow: Setting, Realism (with Group
-    // Dynamics inside), Opening, Prompts & Lore, Review.
     await next('Where does the group meet?');
     await next('Day Number');
     await next('Opening Scene');
@@ -178,12 +144,8 @@ void main() {
     const createOnly = "Create Only (don't enter chat yet)";
     await tester.ensureVisible(find.text(createOnly));
     await tester.tap(find.text(createOnly));
-    // The save crosses to the database isolate: let real time pass, then pump
-    // so the wizard's awaits resume, until the group lands or time runs out.
     for (var i = 0; i < 100 && groups.groups.isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
 
@@ -194,34 +156,21 @@ void main() {
           'the group never saved: the wizard wrote through the database '
           'the restore had closed',
     );
-    final members = await tester.runAsync(
-      () => live.getGroupMembers(groups.groups.single.id),
-    );
+    final members = await tester.runAsync(() => live.getGroupMembers(groups.groups.single.id));
     expect(members!.map((m) => m.name).toList()..sort(), [
       'Aerin',
       'Bo',
     ], reason: 'the member rows must land in the restored database');
   });
 
-  // The Members step's Voice pickers reach the group: a voice goes on the
-  // member, "Use the global voice" stores none, and the library card keeps
-  // its own. The committer used to write the card's voice to the row and
-  // put the pick on the library card in memory instead.
   testWidgets('the Members step Voice picks go on the members, never the '
       'library cards', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 950));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final aerin = CharacterCard(
-      name: 'Aerin',
-      description: 'First roster member.',
-      firstMessage: 'Hello.',
-    )..ttsVoice = 'af_sky';
-    final bo = CharacterCard(
-      name: 'Bo',
-      description: 'Second roster member.',
-      firstMessage: 'Hi.',
-    );
+    final aerin = CharacterCard(name: 'Aerin', description: 'First roster member.', firstMessage: 'Hello.')
+      ..ttsVoice = 'af_sky';
+    final bo = CharacterCard(name: 'Bo', description: 'Second roster member.', firstMessage: 'Hi.');
 
     final storage = _Storage(docsDir);
     late AppDatabase live;
@@ -267,10 +216,7 @@ void main() {
     await tester.tap(find.text('Bo').first);
     await tester.pumpAndSettle();
 
-    // One picker per Members row, in roster order.
-    final pickers = tester
-        .widgetList<CharacterVoicePicker>(find.byType(CharacterVoicePicker))
-        .toList();
+    final pickers = tester.widgetList<CharacterVoicePicker>(find.byType(CharacterVoicePicker)).toList();
     expect(pickers, hasLength(2));
     pickers[0].onChanged(''); // Aerin: "Use the global voice"
     pickers[1].onChanged('am_adam'); // Bo: a voice of his own
@@ -296,15 +242,11 @@ void main() {
     await tester.ensureVisible(find.text(createOnly));
     await tester.tap(find.text(createOnly));
     for (var i = 0; i < 100 && groups.groups.isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
 
-    final members = await tester.runAsync(
-      () => live.getGroupMembers(groups.groups.single.id),
-    );
+    final members = await tester.runAsync(() => live.getGroupMembers(groups.groups.single.id));
     expect(
       {for (final m in members!) m.name: m.ttsVoice},
       {'Aerin': null, 'Bo': 'am_adam'},

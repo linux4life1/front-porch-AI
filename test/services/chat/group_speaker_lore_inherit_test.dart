@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Group turns inject the speaking card's character lorebook, plus
-// group/world lore — not other members' "Present scene" rows.
-// Constant lore sits after history (not in the system head) so a
-// trigger cannot bust prefix cache. Proven red: restore inherit-all
-// member books in _collectLoreRefs and Zinna's turn contains
-// SENJUMARU_PRESENT_SCENE_MARKER.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -24,27 +17,23 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_lore_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_lore_').path;
+    }
+    return null;
+  });
 }
 
 const _off = '{"realism_engine":{"realism_enabled":false}}';
-const kSenjuScene =
-    'SENJUMARU_PRESENT_SCENE_MARKER Present scene: Living World riverside path';
+const kSenjuScene = 'SENJUMARU_PRESENT_SCENE_MARKER Present scene: Living World riverside path';
 const kZinnaScene = 'ZINNA_PRESENT_SCENE_MARKER porch dusk';
 
 ({String system, String user}) _wire(FakeBackendServer backend) {
-  final messages =
-      (jsonDecode(backend.lastChatBody) as Map)['messages'] as List;
-  return (
-    system: messages.first['content'] as String,
-    user: messages.last['content'] as String,
-  );
+  final messages = (jsonDecode(backend.lastChatBody) as Map)['messages'] as List;
+  return (system: messages.first['content'] as String, user: messages.last['content'] as String);
 }
 
 String _constLore(String content) => jsonEncode(
@@ -64,28 +53,14 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
-    backend = await FakeBackendServer.start(
-      replyPieces: const ['She looks toward the porch rail.'],
-    );
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
+    backend = await FakeBackendServer.start(replyPieces: const ['She looks toward the porch rail.']);
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     await storage.initialized;
   });
 
@@ -96,9 +71,7 @@ void main() {
   });
 
   Future<void> bootGroup() async {
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'grp-lore', name: 'The Cast'),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-lore', name: 'The Cast'));
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-zinna-lore',
@@ -122,19 +95,12 @@ void main() {
       ),
     );
     await chat.setActiveGroup(
-      // Inherit on: this suite pins which member book a turn inherits
-      // (new groups default to off).
-      GroupChat(
-        id: 'grp-lore',
-        name: 'The Cast',
-        inheritCharacterLorebooks: true,
-      ),
+      GroupChat(id: 'grp-lore', name: 'The Cast', inheritCharacterLorebooks: true),
       groupRepo: GroupChatRepository(storage, db),
     );
   }
 
-  CharacterCard member(String name) =>
-      chat.groupCharacters.firstWhere((c) => c.name == name);
+  CharacterCard member(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
 
   test("Zinna's turn does not ingest Senjumaru present-scene lore", () async {
     await bootGroup();

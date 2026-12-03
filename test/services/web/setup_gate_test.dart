@@ -7,37 +7,19 @@ import 'package:front_porch_ai/services/web/auth/setup_gate.dart';
 void main() {
   group('SetupGate', () {
     test('direct loopback without proxy headers is local', () {
-      expect(
-        SetupGate.isDirectLoopbackClient(peerIsLoopback: true),
-        isTrue,
-      );
+      expect(SetupGate.isDirectLoopbackClient(peerIsLoopback: true), isTrue);
     });
 
     test('non-loopback peer is not local', () {
-      expect(
-        SetupGate.isDirectLoopbackClient(peerIsLoopback: false),
-        isFalse,
-      );
+      expect(SetupGate.isDirectLoopbackClient(peerIsLoopback: false), isFalse);
     });
 
     test('loopback peer with X-Forwarded-For is treated as remote (tunnel)', () {
-      expect(
-        SetupGate.isDirectLoopbackClient(
-          peerIsLoopback: true,
-          xForwardedFor: '203.0.113.10',
-        ),
-        isFalse,
-      );
+      expect(SetupGate.isDirectLoopbackClient(peerIsLoopback: true, xForwardedFor: '203.0.113.10'), isFalse);
     });
 
     test('loopback peer with X-Forwarded-Proto is treated as remote', () {
-      expect(
-        SetupGate.isDirectLoopbackClient(
-          peerIsLoopback: true,
-          xForwardedProto: 'https',
-        ),
-        isFalse,
-      );
+      expect(SetupGate.isDirectLoopbackClient(peerIsLoopback: true, xForwardedProto: 'https'), isFalse);
     });
 
     test('tokensMatch is length-sensitive and rejects blanks', () {

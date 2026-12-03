@@ -30,15 +30,10 @@ void main() {
   });
 
   Map<String, dynamic> catalogRow() {
-    final rows =
-        jsonDecode(
-              File(p.join(models.path, 'custom_lora.json')).readAsStringSync(),
-            )
-            as List;
+    final rows = jsonDecode(File(p.join(models.path, 'custom_lora.json')).readAsStringSync()) as List;
     return rows.single as Map<String, dynamic>;
   }
 
-  /// The LoRAs Draw Things shows on a checkpoint of [modelVersion].
   Future<List<String>> shownOn(String modelVersion) async {
     final entries = await drawThingsLoraFilesIn(models);
     return drawThingsVisibleLoras(
@@ -53,20 +48,13 @@ void main() {
     await rememberDrawThingsLora(models, _file, baseModel: baseModel);
   }
 
-  test(
-    'a Klein 4B LoRA is tagged 4B, not 9B, and shows on a 4B checkpoint',
-    () async {
-      await saveWithBase('Flux.2 Klein 4B');
+  test('a Klein 4B LoRA is tagged 4B, not 9B, and shows on a 4B checkpoint', () async {
+    await saveWithBase('Flux.2 Klein 4B');
 
-      expect(catalogRow()['version'], 'flux2_4b');
-      expect(await shownOn('flux2_4b'), [_file]);
-      expect(
-        await shownOn('flux2_9b'),
-        isEmpty,
-        reason: 'it is the other size',
-      );
-    },
-  );
+    expect(catalogRow()['version'], 'flux2_4b');
+    expect(await shownOn('flux2_4b'), [_file]);
+    expect(await shownOn('flux2_9b'), isEmpty, reason: 'it is the other size');
+  });
 
   test('a file name that says Klein does not pick the version', () async {
     await saveWithBase('');
@@ -76,15 +64,12 @@ void main() {
     expect(await shownOn('flux2_9b'), [_file]);
   });
 
-  test(
-    'a base model this cannot place writes no version, so the LoRA shows',
-    () async {
-      await saveWithBase('Hunyuan Video');
+  test('a base model this cannot place writes no version, so the LoRA shows', () async {
+    await saveWithBase('Hunyuan Video');
 
-      expect(catalogRow().containsKey('version'), isFalse);
-      expect(await shownOn('flux2_4b'), [_file]);
-    },
-  );
+    expect(catalogRow().containsKey('version'), isFalse);
+    expect(await shownOn('flux2_4b'), [_file]);
+  });
 
   test('CivitAI base models map to Draw Things versions', () {
     const expected = {
@@ -104,7 +89,6 @@ void main() {
       'Pony': 'sdxl_base_v0.9',
       'Illustrious': 'sdxl_base_v0.9',
       'SD 1.5': 'v1',
-      // Not placed: no version rather than a guess.
       'Qwen 3': '',
       'Pony V7': '',
       'Flux.1 Kontext': '',
@@ -116,55 +100,43 @@ void main() {
     });
   });
 
-  test(
-    'the base model CivitAI lists travels from the version to the saved file',
-    () async {
-      final raw =
-          jsonDecode(
-                File(
-                  'test/fixtures/civitai/version_133005.json',
-                ).readAsStringSync(),
-              )
-              as Map<String, dynamic>;
-      raw['baseModel'] = 'Flux.2 Klein 4B';
-      (raw['files'] as List).single['name'] = _file;
-      final version = parseCivitaiVersion(jsonEncode(raw))!;
-      expect(version.baseModel, 'Flux.2 Klein 4B');
+  test('the base model CivitAI lists travels from the version to the saved file', () async {
+    final raw =
+        jsonDecode(File('test/fixtures/civitai/version_133005.json').readAsStringSync()) as Map<String, dynamic>;
+    raw['baseModel'] = 'Flux.2 Klein 4B';
+    (raw['files'] as List).single['name'] = _file;
+    final version = parseCivitaiVersion(jsonEncode(raw))!;
+    expect(version.baseModel, 'Flux.2 Klein 4B');
 
-      final planned =
-          await CivitaiRelay(
-            memoryCivitaiStore({'civitai_credential_local': 'k'}),
-          ).planDownload(
-            accountId: 'local',
-            version: version,
-            filename: _file,
-            adult: false,
-            adultAllowed: true,
-            savedRoot: models.path,
-            fromLoraSheet: true,
-            backend: 'drawthings',
-          );
-      expect(planned.refused, isFalse);
-      expect(planned.baseModel, 'Flux.2 Klein 4B');
+    final planned = await CivitaiRelay(memoryCivitaiStore({'civitai_credential_local': 'k'})).planDownload(
+      accountId: 'local',
+      version: version,
+      filename: _file,
+      adult: false,
+      adultAllowed: true,
+      savedRoot: models.path,
+      fromLoraSheet: true,
+      backend: 'drawthings',
+    );
+    expect(planned.refused, isFalse);
+    expect(planned.baseModel, 'Flux.2 Klein 4B');
 
-      // The same plan, fetched from a real loopback server.
-      final host = await CivitaiFileHost.start();
-      host.serve('/lora', const [1, 2, 3, 4]);
-      final landed = await downloadCivitaiPlan(
-        CivitaiDownloadPlan(
-          uri: host.uri('/lora'),
-          path: planned.path,
-          authorization: 'Bearer test-token',
-          log: planned.log,
-          refused: false,
-          root: models.path,
-          expectedBytes: 4,
-          baseModel: planned.baseModel,
-        ),
-      );
+    final host = await CivitaiFileHost.start();
+    host.serve('/lora', const [1, 2, 3, 4]);
+    final landed = await downloadCivitaiPlan(
+      CivitaiDownloadPlan(
+        uri: host.uri('/lora'),
+        path: planned.path,
+        authorization: 'Bearer test-token',
+        log: planned.log,
+        refused: false,
+        root: models.path,
+        expectedBytes: 4,
+        baseModel: planned.baseModel,
+      ),
+    );
 
-      expect(landed, p.join(models.path, 'lora', _file));
-      expect(catalogRow()['version'], 'flux2_4b');
-    },
-  );
+    expect(landed, p.join(models.path, 'lora', _file));
+    expect(catalogRow()['version'], 'flux2_4b');
+  });
 }

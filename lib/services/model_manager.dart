@@ -32,48 +32,30 @@ import 'package:front_porch_ai/services/projector_pairing.dart';
 import 'package:front_porch_ai/utils/utils.dart'; // GGUFModelInfo + parser, StartupTrace
 import 'package:front_porch_ai/models/models.dart';
 
-/// Manages local model files and HuggingFace model discovery.
-///
-/// Provides:
-/// - Local model scanning and metadata
-/// - HuggingFace search and file listing
-/// - Download queue management via DownloadManager
-/// - GGUF header reading, cached per file
 class ModelManager extends ChangeNotifier {
   final StorageService _storageService;
   final DownloadManager _downloadManager;
 
-  /// Local models the user picks: every GGUF except a split model's later
-  /// parts and vision projectors.
   List<FileSystemEntity> _models = [];
 
-  /// Every GGUF file in the models folder, parts and projectors included.
   List<String> _allGgufPaths = [];
 
-  /// Status message for import operations.
   String _statusMessage = '';
 
-  // Legacy getters for backward compatibility
   List<FileSystemEntity> get models => List.unmodifiable(_models);
   String get statusMessage => _statusMessage;
   String get modelsPath => path.normalize(_storageService.modelsDir.path);
 
-  /// Download manager instance for queue operations.
   DownloadManager get downloadManager => _downloadManager;
 
-  /// Local models as typed [LocalModelInfo] objects.
   List<LocalModelInfo> get localModels {
     return _models.map((e) => LocalModelInfo.fromEntity(e)).toList();
   }
 
-  /// Set of downloaded filenames (for UI checkmarks).
   Set<String> get downloadedFilenames {
-    return _allGgufPaths
-        .map((p) => p.split(Platform.pathSeparator).last)
-        .toSet();
+    return _allGgufPaths.map((p) => p.split(Platform.pathSeparator).last).toSet();
   }
 
-  /// Map of currently downloading files.
   Map<String, DownloadTask> get downloadingFiles {
     final map = <String, DownloadTask>{};
     for (final task in _downloadManager.queue) {
@@ -91,14 +73,9 @@ class ModelManager extends ChangeNotifier {
     _downloadManager.headersFor = _hfHeaders;
   }
 
-  /// The user's HuggingFace token, for requests to HuggingFace itself only.
-  Map<String, String> _hfHeaders(Uri url) => _storageService.backendSettings.hf
-      .headersFor(url, Uri.parse(hfBaseUrl).host);
+  Map<String, String> _hfHeaders(Uri url) =>
+      _storageService.backendSettings.hf.headersFor(url, Uri.parse(hfBaseUrl).host);
 
-  // StorageService notifies on EVERY settings mutation, but a full recursive
-  // model-directory rescan (synchronous listSync on the UI isolate) only
-  // matters when the models directory itself moved — re-scanning per notify
-  // made flipping any unrelated settings toggle walk the whole models dir.
   String? _lastScannedRoot;
   void _onStorageChanged() {
     final root = _storageService.rootPath;
@@ -107,32 +84,17 @@ class ModelManager extends ChangeNotifier {
     _init();
   }
 
-  // Completed-task ids we have already scanned for. Progress ticks notify
-  // on every chunk — rescanning the models dir then would hitch Settings.
   final Set<String> _seenCompletedDownloadIds = {};
 
-  // Task ids and states as of the last notify. Progress ticks leave it
-  // unchanged, so they do not rebuild every ModelManager listener (the whole
-  // Model Manager page and Settings); widgets that draw progress listen to
-  // [downloadManager] directly.
   String _queueShape = '';
 
-  /// Notifies listeners when a download is added, removed or changes state.
-  /// A newly completed download is the one true door into [refreshModels] —
-  /// Settings → Model Selection reads [models], so a rescan is what makes the
-  /// file appear.
   void _onDownloadChanged() {
-    final completedIds = {
-      for (final task in _downloadManager.completedDownloads) task.id,
-    };
+    final completedIds = {for (final task in _downloadManager.completedDownloads) task.id};
     final discovered = completedIds.difference(_seenCompletedDownloadIds);
     _seenCompletedDownloadIds
       ..clear()
       ..addAll(completedIds);
-    final shape = [
-      for (final task in _downloadManager.queue)
-        '${task.id}:${task.state.name}',
-    ].join(',');
+    final shape = [for (final task in _downloadManager.queue) '${task.id}:${task.state.name}'].join(',');
     if (shape != _queueShape) {
       _queueShape = shape;
       notifyListeners();
@@ -143,35 +105,22 @@ class ModelManager extends ChangeNotifier {
     }
   }
 
-  /// Gives each newly downloaded model the vision projector downloaded
-  /// from the same repo (see [ProjectorPairing]).
   Future<void> _pairProjectors() async {
     final presets = _storageService.presetSettings;
-    final pairs = ProjectorPairing.pairs(
-      _downloadManager.completedDownloads,
-      existing: presets.modelMmprojMap,
-    );
+    final pairs = ProjectorPairing.pairs(_downloadManager.completedDownloads, existing: presets.modelMmprojMap);
     for (final e in pairs.entries) {
       await presets.setModelMmproj(e.key, e.value);
     }
   }
 
-  /// Cache for full GGUF architecture info (nLayers + kv bytes + helpers).
   final Map<String, GGUFModelInfo> _ggufInfoCache = {};
 
-  /// Negative cache: files that yielded no parseable arch info, so we don't
-  /// re-parse (and re-log) them on every UI rebuild.
   final Set<String> _ggufInfoUnparseable = {};
 
-  /// Retrieves full architectural info (including real `nLayers` / block_count)
-  /// by parsing the GGUF file. Populates an internal cache for fast subsequent
-  /// calls.
   Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) async {
     if (_ggufInfoCache.containsKey(filePath)) {
       return _ggufInfoCache[filePath];
     }
-    // A file that yields no arch info is attempted once, then negative-cached —
-    // otherwise every rebuild re-parses and re-logs, spamming the console.
     if (_ggufInfoUnparseable.contains(filePath)) return null;
 
     try {
@@ -198,7 +147,6 @@ class ModelManager extends ChangeNotifier {
 
   bool _disposed = false;
 
-  /// A folder scan runs off the UI isolate and can finish after dispose.
   @override
   void notifyListeners() {
     if (!_disposed) super.notifyListeners();
@@ -208,7 +156,6 @@ class ModelManager extends ChangeNotifier {
     await refreshModels();
   }
 
-  /// Scans the models directory for .gguf files.
   Future<void> refreshModels() async {
     if (_storageService.rootPath == null) return;
     final traceStart = DateTime.now();
@@ -216,10 +163,6 @@ class ModelManager extends ChangeNotifier {
 
     if (await modelDir.exists()) {
       try {
-        // Off the UI isolate: this walk used to listSync + resolve symlinks
-        // recursively on the main thread (a visible startup/settings hitch on
-        // big or networked model dirs). Entities rebuilt from paths — File
-        // objects don't cross isolates.
         final paths = await compute(_scanGgufPathsSync, modelDir.path);
         _allGgufPaths = paths;
         _models = [
@@ -242,7 +185,6 @@ class ModelManager extends ChangeNotifier {
     );
   }
 
-  /// Imports a local .gguf file into the models directory.
   Future<void> importLocalModel(String filePath) async {
     final sourceFile = File(filePath);
     if (!await sourceFile.exists()) {
@@ -275,21 +217,12 @@ class ModelManager extends ChangeNotifier {
     }
   }
 
-  /// HuggingFace endpoint root. A static seam, not a constructor param: the
-  /// three URL builders (search, tree, download in [HFModelFile.fromApiMap])
-  /// were hardcoded, which made the search/download journey untestable —
-  /// the E2E suite points this at a local fake server.
   @visibleForTesting
   static String hfBaseUrl = 'https://huggingface.co';
 
-  /// Searches HuggingFace for GGUF repos matching the query, roleplay tunes
-  /// first. See [HfSearch] for the filter and ranking.
-  Future<List<HFModel>> searchHFModels(
-    String query, {
-    int limit = HfSearch.shown,
-  }) => searchHFModelsFiltered(query, limit: limit);
+  Future<List<HFModel>> searchHFModels(String query, {int limit = HfSearch.shown}) =>
+      searchHFModelsFiltered(query, limit: limit);
 
-  /// [searchHFModels] with the search tab's sort and filters.
   Future<List<HFModel>> searchHFModelsFiltered(
     String query, {
     int limit = HfSearch.shown,
@@ -302,9 +235,7 @@ class ModelManager extends ChangeNotifier {
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
         return HfSearch.rank(
-          data
-              .map((m) => HFModel.fromSearchResult(m as Map<String, dynamic>))
-              .toList(),
+          data.map((m) => HFModel.fromSearchResult(m as Map<String, dynamic>)).toList(),
           limit: limit,
           options: options,
         );
@@ -316,27 +247,14 @@ class ModelManager extends ChangeNotifier {
     return [];
   }
 
-  /// Every GGUF file in a HuggingFace repo, subfolders included.
-  Future<List<HFModelFile>> getModelFiles(String repoId) async =>
-      (await listModelFiles(repoId)).files;
+  Future<List<HFModelFile>> getModelFiles(String repoId) async => (await listModelFiles(repoId)).files;
 
-  /// The repo's GGUF files, or why there are none (gated, gone, offline).
-  Future<HfFilesResult> listModelFiles(String repoId) => HfRepoFiles.list(
-    hfBaseUrl,
-    repoId,
-    headers: _hfHeaders(Uri.parse(hfBaseUrl)),
-  );
+  Future<HfFilesResult> listModelFiles(String repoId) =>
+      HfRepoFiles.list(hfBaseUrl, repoId, headers: _hfHeaders(Uri.parse(hfBaseUrl)));
 
-  /// The repo's model card (README and facts), with the user's token.
-  Future<HfReadme> fetchModelCard(String repoId) => HfReadme.fetch(
-    hfBaseUrl,
-    repoId,
-    headers: _hfHeaders(Uri.parse(hfBaseUrl)),
-  );
+  Future<HfReadme> fetchModelCard(String repoId) =>
+      HfReadme.fetch(hfBaseUrl, repoId, headers: _hfHeaders(Uri.parse(hfBaseUrl)));
 
-  /// Fetches files for multiple repositories, a few at a time.
-  /// Returns a map of repoId -> HFModel with files populated, in [models]
-  /// order.
   Future<Map<String, HFModel>> fetchFilesForModels(List<HFModel> models) async {
     const concurrency = 6;
     final fetched = List<HFModel>.of(models);
@@ -355,17 +273,10 @@ class ModelManager extends ChangeNotifier {
       }
     }
 
-    await Future.wait(
-      List.generate(
-        concurrency.clamp(1, models.isEmpty ? 1 : models.length),
-        (_) => worker(),
-      ),
-    );
+    await Future.wait(List.generate(concurrency.clamp(1, models.isEmpty ? 1 : models.length), (_) => worker()));
     return {for (final m in fetched) m.id: m};
   }
 
-  /// Adds a model file to the download queue.
-  /// Returns the created [DownloadTask].
   DownloadTask queueDownload(HFModelFile file) {
     return _downloadManager.addDownload(
       url: file.downloadUrl,
@@ -375,48 +286,36 @@ class ModelManager extends ChangeNotifier {
     );
   }
 
-  /// Queues every part of [quant]; the parts land side by side under their
-  /// basenames, which is how KoboldCpp finds a split model's other parts.
-  List<DownloadTask> queueQuant(HfQuant quant) => [
-    for (final part in quant.parts) queueDownload(part),
-  ];
+  List<DownloadTask> queueQuant(HfQuant quant) => [for (final part in quant.parts) queueDownload(part)];
 
-  /// Pauses a download by task ID.
   bool pauseDownload(String taskId) {
     return _downloadManager.pauseDownload(taskId);
   }
 
-  /// Resumes a download by task ID.
   bool resumeDownload(String taskId) {
     return _downloadManager.resumeDownload(taskId);
   }
 
-  /// Cancels a download by task ID.
   bool cancelDownload(String taskId) {
     return _downloadManager.cancelDownload(taskId);
   }
 
-  /// Removes a completed/failed download from the queue.
   bool removeDownload(String taskId) {
     return _downloadManager.removeDownload(taskId);
   }
 
-  /// Pauses all active downloads.
   void pauseAllDownloads() {
     _downloadManager.pauseAll();
   }
 
-  /// Resumes all paused downloads.
   void resumeAllDownloads() {
     _downloadManager.resumeAll();
   }
 
-  /// Clears completed downloads from the queue.
   void clearCompletedDownloads() {
     _downloadManager.clearCompleted();
   }
 
-  /// Deletes a local model file.
   Future<void> deleteModel(String filePath) async {
     final file = File(filePath);
     if (await file.exists()) {
@@ -425,7 +324,6 @@ class ModelManager extends ChangeNotifier {
     }
   }
 
-  /// Gets recommended search queries based on available VRAM.
   List<String> getRecommendedSearchQueries(int vramMb) {
     final queries = <String>[];
 
@@ -445,9 +343,6 @@ class ModelManager extends ChangeNotifier {
   }
 }
 
-/// Isolate entry for the recursive .gguf scan (used via compute above).
-/// Same traversal the old in-place _safeRecursiveScan did: follow links,
-/// dedupe by canonical path, skip inaccessible directories.
 List<String> _scanGgufPathsSync(String rootPath) {
   final seen = <String>{};
   final results = <String>[];

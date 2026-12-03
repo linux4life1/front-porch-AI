@@ -26,13 +26,14 @@ import 'package:front_porch_ai/services/web/routes/stoop_routes.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_stoop_tok_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_stoop_tok_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -54,18 +55,12 @@ void main() {
       final isAsset = req.uri.path.contains('/assets/');
       req.response
         ..statusCode = 200
-        ..headers.contentType = ContentType.parse(
-          isAsset ? 'image/png' : 'application/json',
-        )
+        ..headers.contentType = ContentType.parse(isAsset ? 'image/png' : 'application/json')
         ..write(isAsset ? 'PNG' : '{"ok":true}');
       await req.response.close();
     });
     db = AppDatabase.forTesting();
-    final facade = StoopFacade(
-      StorageService(),
-      db,
-      api: BackporchApi(baseUrl: 'http://127.0.0.1:${upstream.port}'),
-    );
+    final facade = StoopFacade(StorageService(), db, api: BackporchApi(baseUrl: 'http://127.0.0.1:${upstream.port}'));
     router = Router();
     WebStoopRoutes(facade, router);
   });
@@ -75,93 +70,42 @@ void main() {
     await db.close();
   });
 
-  Future<shelf.Response> send(
-    String method,
-    String path, {
-    Map<String, String>? headers,
-    Object? jsonBody,
-  }) => router.call(
-    shelf.Request(
-      method,
-      Uri.parse('http://localhost$path'),
-      headers: headers,
-      body: jsonBody == null ? null : jsonEncode(jsonBody),
-    ),
-  );
-
-  test(
-    'two web sessions do not share a remembered Stoop asset token',
-    () async {
-      await send(
-        'GET',
-        '/api/stoop/me',
-        headers: {'x-stoop-token': 'tok-A', 'cookie': 'fpa_session=sess-A'},
-      );
-      await send(
-        'GET',
-        '/api/stoop/me',
-        headers: {'x-stoop-token': 'tok-B', 'cookie': 'fpa_session=sess-B'},
+  Future<shelf.Response> send(String method, String path, {Map<String, String>? headers, Object? jsonBody}) =>
+      router.call(
+        shelf.Request(
+          method,
+          Uri.parse('http://localhost$path'),
+          headers: headers,
+          body: jsonBody == null ? null : jsonEncode(jsonBody),
+        ),
       );
 
-      final imgA = await send(
-        'GET',
-        '/api/stoop/assets/a1',
-        headers: {'cookie': 'fpa_session=sess-A'},
-      );
-      expect(imgA.statusCode, 200);
-      expect(auths.last, 'Bearer tok-A');
+  test('two web sessions do not share a remembered Stoop asset token', () async {
+    await send('GET', '/api/stoop/me', headers: {'x-stoop-token': 'tok-A', 'cookie': 'fpa_session=sess-A'});
+    await send('GET', '/api/stoop/me', headers: {'x-stoop-token': 'tok-B', 'cookie': 'fpa_session=sess-B'});
 
-      final imgB = await send(
-        'GET',
-        '/api/stoop/assets/a1',
-        headers: {'cookie': 'fpa_session=sess-B'},
-      );
-      expect(imgB.statusCode, 200);
-      expect(auths.last, 'Bearer tok-B');
-    },
-  );
+    final imgA = await send('GET', '/api/stoop/assets/a1', headers: {'cookie': 'fpa_session=sess-A'});
+    expect(imgA.statusCode, 200);
+    expect(auths.last, 'Bearer tok-A');
 
-  test(
-    'Stoop logout forgets this session token; the other session stays',
-    () async {
-      await send(
-        'GET',
-        '/api/stoop/me',
-        headers: {'x-stoop-token': 'tok-A', 'cookie': 'fpa_session=sess-A'},
-      );
-      await send(
-        'GET',
-        '/api/stoop/me',
-        headers: {'x-stoop-token': 'tok-B', 'cookie': 'fpa_session=sess-B'},
-      );
+    final imgB = await send('GET', '/api/stoop/assets/a1', headers: {'cookie': 'fpa_session=sess-B'});
+    expect(imgB.statusCode, 200);
+    expect(auths.last, 'Bearer tok-B');
+  });
 
-      await send(
-        'POST',
-        '/api/stoop/auth/logout',
-        headers: {'cookie': 'fpa_session=sess-A'},
-        jsonBody: {},
-      );
+  test('Stoop logout forgets this session token; the other session stays', () async {
+    await send('GET', '/api/stoop/me', headers: {'x-stoop-token': 'tok-A', 'cookie': 'fpa_session=sess-A'});
+    await send('GET', '/api/stoop/me', headers: {'x-stoop-token': 'tok-B', 'cookie': 'fpa_session=sess-B'});
 
-      final imgA = await send(
-        'GET',
-        '/api/stoop/assets/a1',
-        headers: {'cookie': 'fpa_session=sess-A'},
-      );
-      expect(
-        imgA.statusCode,
-        401,
-        reason: 'THE BUG: logout left the process-wide token warm',
-      );
+    await send('POST', '/api/stoop/auth/logout', headers: {'cookie': 'fpa_session=sess-A'}, jsonBody: {});
 
-      final imgB = await send(
-        'GET',
-        '/api/stoop/assets/a1',
-        headers: {'cookie': 'fpa_session=sess-B'},
-      );
-      expect(imgB.statusCode, 200);
-      expect(auths.last, 'Bearer tok-B');
-    },
-  );
+    final imgA = await send('GET', '/api/stoop/assets/a1', headers: {'cookie': 'fpa_session=sess-A'});
+    expect(imgA.statusCode, 401, reason: 'THE BUG: logout left the process-wide token warm');
+
+    final imgB = await send('GET', '/api/stoop/assets/a1', headers: {'cookie': 'fpa_session=sess-B'});
+    expect(imgB.statusCode, 200);
+    expect(auths.last, 'Bearer tok-B');
+  });
 
   test('cookie-less calls never remember a process-wide token', () async {
     await send('GET', '/api/stoop/me', headers: {'x-stoop-token': 'tok-leak'});

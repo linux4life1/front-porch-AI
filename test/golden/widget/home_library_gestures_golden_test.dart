@@ -20,15 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for the library gestures (phases 2–3), captured
-// mid-gesture so the transient states are pinned:
-//   home/library_box        — a box being dragged over the grid
-//   home/library_drag       — the picks dragged onto a folder tile (ghost,
-//                             dimmed picks, "Drop to move 3 here")
-//   home/library_drag_path  — inside a folder, the path levels as targets
-// Light + dark. The whole app is captured so the drag ghost (an overlay) is
-// in the picture.
-
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -39,8 +30,7 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/home/library_selection.dart';
-import 'package:front_porch_ai/ui/widgets/widgets.dart'
-    show CharacterCardGrid, FolderDialogAction, SearchScope;
+import 'package:front_porch_ai/ui/widgets/widgets.dart' show CharacterCardGrid, FolderDialogAction, SearchScope;
 import 'package:front_porch_ai/utils/utils.dart';
 
 import '../support/fakes.dart';
@@ -59,11 +49,9 @@ class _Folders extends FakeFolderService {
   @override
   List<CharacterFolder> get folders => _all;
   @override
-  List<CharacterFolder> getSubfolders(String? parentId) =>
-      _all.where((f) => f.parentId == parentId).toList();
+  List<CharacterFolder> getSubfolders(String? parentId) => _all.where((f) => f.parentId == parentId).toList();
   @override
-  List<String> getCharactersInFolder(String folderId) =>
-      inside[folderId] ?? const [];
+  List<String> getCharactersInFolder(String folderId) => inside[folderId] ?? const [];
   @override
   List<String> groupIdsInFolder(String folderId) => const [];
 }
@@ -79,11 +67,7 @@ Widget _app(Brightness brightness, Widget child) => RepaintBoundary(
   key: _root,
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      brightness: brightness,
-      fontFamily: 'Roboto',
-      useMaterial3: true,
-    ),
+    theme: ThemeData(brightness: brightness, fontFamily: 'Roboto', useMaterial3: true),
     home: Scaffold(body: child),
   ),
 );
@@ -142,8 +126,6 @@ Widget _grid(LibrarySelection sel, FolderService folders, {String? folderId}) {
   );
 }
 
-/// Pumps [build] in both themes, runs [act] to reach the mid-gesture state,
-/// checks the golden, then lets go of the pointer.
 Future<void> _goldens(
   WidgetTester tester,
   String name,
@@ -161,90 +143,65 @@ Future<void> _goldens(
     await tester.pumpWidget(_app(brightness, build(sel)));
     await tester.pump();
     final gesture = await act(tester, sel);
-    await expectLater(
-      find.byKey(_root),
-      matchesGoldenFile('_goldens/home/$name.$mode.png'),
-    );
+    await expectLater(find.byKey(_root), matchesGoldenFile('_goldens/home/$name.$mode.png'));
     await gesture.up();
     await tester.pumpAndSettle();
     sel.dispose();
   }
 }
 
-Offset _at(WidgetTester tester, String text) =>
-    tester.getCenter(find.text(text).first);
+Offset _at(WidgetTester tester, String text) => tester.getCenter(find.text(text).first);
 
-Future<TestGesture> _mouse(WidgetTester tester, Offset at) => tester
-    .startGesture(at, kind: PointerDeviceKind.mouse, buttons: kPrimaryButton);
+Future<TestGesture> _mouse(WidgetTester tester, Offset at) =>
+    tester.startGesture(at, kind: PointerDeviceKind.mouse, buttons: kPrimaryButton);
 
 void main() {
   final attic = CharacterFolder(id: 'attic', name: 'Attic');
 
   testWidgets('a box over the grid', (tester) async {
-    await _goldens(
-      tester,
-      'library_box',
-      (sel) => _grid(sel, _Folders([attic])),
-      (tester, sel) async {
-        final from = _at(tester, 'Bo') - const Offset(30, 60);
-        final to = _at(tester, 'Dee') + const Offset(40, 80);
-        final mouse = await _mouse(tester, from);
-        for (var i = 1; i <= 4; i++) {
-          await mouse.moveTo(Offset.lerp(from, to, i / 4)!);
-          await tester.pump();
-        }
-        return mouse;
-      },
-    );
+    await _goldens(tester, 'library_box', (sel) => _grid(sel, _Folders([attic])), (tester, sel) async {
+      final from = _at(tester, 'Bo') - const Offset(30, 60);
+      final to = _at(tester, 'Dee') + const Offset(40, 80);
+      final mouse = await _mouse(tester, from);
+      for (var i = 1; i <= 4; i++) {
+        await mouse.moveTo(Offset.lerp(from, to, i / 4)!);
+        await tester.pump();
+      }
+      return mouse;
+    });
   });
 
   testWidgets('the picks dragged onto a folder tile', (tester) async {
-    await _goldens(
-      tester,
-      'library_drag',
-      (sel) => _grid(sel, _Folders([attic])),
-      (tester, sel) async {
-        sel.replace({'Ann', 'Bo'}, {'group_crew'});
-        await tester.pump();
-        final mouse = await _mouse(tester, _at(tester, 'Bo'));
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pump();
-        await mouse.moveTo(_at(tester, 'Attic'));
-        await tester.pump();
-        return mouse;
-      },
-    );
+    await _goldens(tester, 'library_drag', (sel) => _grid(sel, _Folders([attic])), (tester, sel) async {
+      sel.replace({'Ann', 'Bo'}, {'group_crew'});
+      await tester.pump();
+      final mouse = await _mouse(tester, _at(tester, 'Bo'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await mouse.moveTo(_at(tester, 'Attic'));
+      await tester.pump();
+      return mouse;
+    });
   });
 
   testWidgets('inside a folder, the path takes the drop', (tester) async {
     final outer = CharacterFolder(id: 'outer', name: 'Outer');
-    final inner = CharacterFolder(
-      id: 'inner',
-      name: 'Inner',
-      parentId: 'outer',
-    );
+    final inner = CharacterFolder(id: 'inner', name: 'Inner', parentId: 'outer');
     final folders = _Folders(
       [outer, inner],
       inside: {
         'inner': ['Ann.png', 'Bo.png', 'Cy.png'],
       },
     );
-    await _goldens(
-      tester,
-      'library_drag_path',
-      (sel) => _grid(sel, folders, folderId: 'inner'),
-      (tester, sel) async {
-        sel.replace({'Ann', 'Bo'}, const {});
-        await tester.pump();
-        final mouse = await _mouse(tester, _at(tester, 'Ann'));
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pump();
-        // Over empty grid space, so every level of the path shows as a
-        // target (a hovered level sits under the ghost).
-        await mouse.moveTo(_at(tester, 'Cy') + const Offset(420, 60));
-        await tester.pump();
-        return mouse;
-      },
-    );
+    await _goldens(tester, 'library_drag_path', (sel) => _grid(sel, folders, folderId: 'inner'), (tester, sel) async {
+      sel.replace({'Ann', 'Bo'}, const {});
+      await tester.pump();
+      final mouse = await _mouse(tester, _at(tester, 'Ann'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await mouse.moveTo(_at(tester, 'Cy') + const Offset(420, 60));
+      await tester.pump();
+      return mouse;
+    });
   });
 }

@@ -62,10 +62,7 @@ void main() {
       bodies.clear();
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((req) async {
-        requests.add(
-          jsonDecode(await utf8.decoder.bind(req).join())
-              as Map<String, dynamic>,
-        );
+        requests.add(jsonDecode(await utf8.decoder.bind(req).join()) as Map<String, dynamic>);
         final i = requests.length - 1;
         req.response.statusCode = i < statuses.length ? statuses[i] : 200;
         req.response.headers.contentType = ContentType.json;
@@ -161,10 +158,7 @@ void main() {
               'message': {
                 'tool_calls': [
                   {
-                    'function': {
-                      'name': 'report_relationship',
-                      'arguments': '{}',
-                    },
+                    'function': {'name': 'report_relationship', 'arguments': '{}'},
                   },
                 ],
               },
@@ -200,10 +194,7 @@ void main() {
               'message': {
                 'tool_calls': [
                   {
-                    'function': {
-                      'name': 'report_relationship',
-                      'arguments': '{}',
-                    },
+                    'function': {'name': 'report_relationship', 'arguments': '{}'},
                   },
                 ],
               },
@@ -212,16 +203,9 @@ void main() {
         }),
       );
       ToolChoiceStyleProbe.instance.resetForTest();
-      final svc = OpenRouterService(
-        apiUrl: 'http://127.0.0.1:${server.port}/v1',
-        modelName: 'test-model',
-      );
+      final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'test-model');
       await svc.generateWithTools(
-        const GenerationParams(
-          prompt: 'eval',
-          maxLength: 512,
-          toolChoice: 'report_relationship',
-        ),
+        const GenerationParams(prompt: 'eval', maxLength: 512, toolChoice: 'report_relationship'),
         const [
           {
             'type': 'function',

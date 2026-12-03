@@ -12,21 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/milestone_burst.dart';
 
 final Map<String, dynamic> _vectors =
-    jsonDecode(
-          File(
-            'test/fixtures/growth/milestone_burst_vectors.json',
-          ).readAsStringSync(),
-        )
-        as Map<String, dynamic>;
+    jsonDecode(File('test/fixtures/growth/milestone_burst_vectors.json').readAsStringSync()) as Map<String, dynamic>;
 
 Matcher _near(num v) => closeTo(v, 1e-9);
 
 void main() {
   test('the sim reproduces the shared vectors, frame for frame', () {
-    expect(
-      burstSeedFor(_vectors['momentId'] as String),
-      _vectors['momentSeed'],
-    );
+    expect(burstSeedFor(_vectors['momentId'] as String), _vectors['momentSeed']);
     for (final run in (_vectors['runs'] as List).cast<Map<String, dynamic>>()) {
       final kind = BurstKind.values.byName(run['kind'] as String);
       final burst = MilestoneBurst.plan(kind, run['seed'] as int);
@@ -36,11 +28,7 @@ void main() {
       for (final f in (run['frames'] as List).cast<Map<String, dynamic>>()) {
         burst.stepTo(f['frame'] as int);
         final at = '$why frame ${f['frame']}';
-        expect(
-          burst.particles.fold<double>(0, (s, p) => s + p.alpha),
-          _near(f['alphaSum'] as num),
-          reason: at,
-        );
+        expect(burst.particles.fold<double>(0, (s, p) => s + p.alpha), _near(f['alphaSum'] as num), reason: at);
         final want = (f['particles'] as List).cast<Map<String, dynamic>>();
         for (var i = 0; i < want.length; i++) {
           final p = burst.particles[i];
@@ -64,11 +52,7 @@ void main() {
   test('every kind starts dark, ends dark, and finishes within 3.5 s', () {
     for (final kind in BurstKind.values) {
       final burst = MilestoneBurst.plan(kind, 4242);
-      expect(
-        burst.particles.every((p) => p.alpha == 0),
-        isTrue,
-        reason: '$kind',
-      );
+      expect(burst.particles.every((p) => p.alpha == 0), isTrue, reason: '$kind');
       expect(burst.duration, lessThan(3.5), reason: '$kind');
       burst.stepTo((burst.duration / kBurstDt).ceil() + 1);
       expect(burst.done, isTrue);
@@ -80,24 +64,15 @@ void main() {
   });
 
   test('the same moment replays the same burst; another differs', () {
-    final a = MilestoneBurst.plan(BurstKind.overcome, burstSeedFor('m1'))
-      ..stepTo(40);
-    final b = MilestoneBurst.plan(BurstKind.overcome, burstSeedFor('m1'))
-      ..stepTo(40);
-    final c = MilestoneBurst.plan(BurstKind.overcome, burstSeedFor('m2'))
-      ..stepTo(40);
+    final a = MilestoneBurst.plan(BurstKind.overcome, burstSeedFor('m1'))..stepTo(40);
+    final b = MilestoneBurst.plan(BurstKind.overcome, burstSeedFor('m1'))..stepTo(40);
+    final c = MilestoneBurst.plan(BurstKind.overcome, burstSeedFor('m2'))..stepTo(40);
     expect(a.particles.first.x, b.particles.first.x);
     expect(a.particles.first.x, isNot(c.particles.first.x));
   });
 
   test('every wire kind has a celebration', () {
-    for (final wire in [
-      'new_boon',
-      'new_bogey',
-      'master_boon',
-      'master_bogey',
-      'overcome',
-    ]) {
+    for (final wire in ['new_boon', 'new_bogey', 'master_boon', 'master_bogey', 'overcome']) {
       expect(burstKindForWire(wire), isNotNull, reason: wire);
     }
   });

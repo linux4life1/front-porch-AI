@@ -19,13 +19,14 @@ import 'support/chargen_relay.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_creator_rl_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_creator_rl_').path;
+    }
+    return null;
+  });
 
   Future<String> create(ChargenRelay relay) async {
     final done = relay.next('chargen_done', seconds: 60);
@@ -57,14 +58,8 @@ void main() {
   test('a Realism-only save keeps the greetings and profile', () async {
     final relay = await ChargenRelay.start(MarkerChargenLlm());
     final id = await create(relay);
-    await relay.post('/api/characters/$id', {
-      'firstMessage': 'Edited by hand.',
-      'description': 'Kept.',
-    });
-    final (code, _) = await relay.post('/api/characters/$id', {
-      'realismEnabled': false,
-      'occupation': 'ferry pilot',
-    });
+    await relay.post('/api/characters/$id', {'firstMessage': 'Edited by hand.', 'description': 'Kept.'});
+    final (code, _) = await relay.post('/api/characters/$id', {'realismEnabled': false, 'occupation': 'ferry pilot'});
     expect(code, 200);
     final d = await detail(relay, id);
     expect(d['firstMessage'], 'Edited by hand.');

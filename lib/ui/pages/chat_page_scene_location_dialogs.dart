@@ -24,10 +24,7 @@ Future<void> showPlaceMintFlow(BuildContext context, ChatService chat) async {
     proposal: proposal,
     setting: chat.chatPrimaryWorldId == null
         ? null
-        : Provider.of<WorldRepository>(
-            context,
-            listen: false,
-          ).worldById(chat.chatPrimaryWorldId!),
+        : Provider.of<WorldRepository>(context, listen: false).worldById(chat.chatPrimaryWorldId!),
   );
   final answer = await showWarmDialog<String>(
     context,
@@ -36,30 +33,17 @@ Future<void> showPlaceMintFlow(BuildContext context, ChatService chat) async {
     content: Builder(builder: (ctx) => prompt.build(ctx)),
     barrierDismissible: false,
     actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context, 'ignore'),
-        child: const Text('Ignore'),
-      ),
-      TextButton(
-        onPressed: () => Navigator.pop(context, 'add'),
-        child: const Text('Just add'),
-      ),
-      ElevatedButton(
-        onPressed: () => Navigator.pop(context, 'add_move'),
-        child: const Text('Add and move'),
-      ),
+      TextButton(onPressed: () => Navigator.pop(context, 'ignore'), child: const Text('Ignore')),
+      TextButton(onPressed: () => Navigator.pop(context, 'add'), child: const Text('Just add')),
+      ElevatedButton(onPressed: () => Navigator.pop(context, 'add_move'), child: const Text('Add and move')),
     ],
   );
   switch (answer) {
     case 'add_move':
     case 'add':
-      final result = await chat.acceptMintedPlace(
-        alsoMove: answer == 'add_move',
-      );
+      final result = await chat.acceptMintedPlace(alsoMove: answer == 'add_move');
       if (!context.mounted) return;
       if (result.ok) {
-        // The place arrived — the same confirmation voice an accepted
-        // move gets (design §2's Scene-Guest law).
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -72,9 +56,9 @@ Future<void> showPlaceMintFlow(BuildContext context, ChatService chat) async {
           ),
         );
       } else if (result.error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save the place: ${result.error}')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not save the place: ${result.error}')));
       }
     case 'ignore':
     default:
@@ -91,10 +75,7 @@ Future<void> showPlaceMoveFlow(BuildContext context, ChatService chat) async {
     move: move,
     setting: chat.chatPrimaryWorldId == null
         ? null
-        : Provider.of<WorldRepository>(
-            context,
-            listen: false,
-          ).worldById(chat.chatPrimaryWorldId!),
+        : Provider.of<WorldRepository>(context, listen: false).worldById(chat.chatPrimaryWorldId!),
   );
   final go = await showWarmDialog<bool>(
     context,
@@ -103,14 +84,8 @@ Future<void> showPlaceMoveFlow(BuildContext context, ChatService chat) async {
     content: Builder(builder: (ctx) => prompt.build(ctx)),
     barrierDismissible: false,
     actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context, false),
-        child: const Text('Stay'),
-      ),
-      ElevatedButton(
-        onPressed: () => Navigator.pop(context, true),
-        child: const Text('Move there'),
-      ),
+      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Stay')),
+      ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Move there')),
     ],
   );
   if (go == true) {

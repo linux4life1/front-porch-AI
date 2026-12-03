@@ -15,8 +15,9 @@ import 'package:front_porch_ai/services/web/facade/story_facade.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -24,9 +25,6 @@ void _setupPathProviderMock() {
   });
 }
 
-/// CRUD never touches the pipeline, so a noSuchMethod double satisfies the
-/// constructor without a live LLM. status() getters are stubbed for runStage's
-/// (unused here) progress path.
 class _FakePipeline extends ChangeNotifier implements StoryPipelineService {
   @override
   bool get isRunning => false;
@@ -72,7 +70,6 @@ void main() {
       expect(full!['id'], id);
       expect(full['title'], 'My Saga');
 
-      // Edit the concept via a full-project save (bible edit path).
       full['concept'] = 'A tale of two porches.';
       expect(await facade.save(id, full), isTrue);
       final reloaded = await facade.get(id);
@@ -91,10 +88,7 @@ void main() {
 
     test('runStage rejects an unknown stage', () async {
       final created = await facade.create('S');
-      expect(
-        await facade.runStage(created['id'] as String, 'not-a-stage'),
-        isFalse,
-      );
+      expect(await facade.runStage(created['id'] as String, 'not-a-stage'), isFalse);
     });
   });
 }

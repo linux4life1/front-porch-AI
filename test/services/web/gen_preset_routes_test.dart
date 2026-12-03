@@ -23,21 +23,16 @@ import 'package:front_porch_ai/services/web/routes/routes.dart';
 
 import '../../golden/support/fakes.dart';
 
-/// A chat whose own Generation values are kept, as ChatService keeps them.
 class _OpenChat extends FakeChatService {
-  _OpenChat({this.group = false})
-    : super(activeCharacter: CharacterCard(name: 'Mira'));
+  _OpenChat({this.group = false}) : super(activeCharacter: CharacterCard(name: 'Mira'));
   final bool group;
-  ChatGenerationSettings gen = ChatGenerationSettings(
-    systemPromptSource: 'user',
-  );
+  ChatGenerationSettings gen = ChatGenerationSettings(systemPromptSource: 'user');
   int writes = 0;
 
   @override
   String? get currentSessionId => 's-1';
   @override
-  GroupChat? get activeGroup =>
-      group ? GroupChat(id: 'g-crew', name: 'The Crew') : null;
+  GroupChat? get activeGroup => group ? GroupChat(id: 'g-crew', name: 'The Crew') : null;
   @override
   ChatGenerationSettings get sessionGenSettings => gen;
   @override
@@ -56,12 +51,9 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('fpai gen presets');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     await storage.initialized;
@@ -73,31 +65,15 @@ void main() {
 
   Router routerFor([FakeChatService? chat]) {
     final router = Router();
-    WebGenPresetRoutes(
-      GenPresetsFacade(storage),
-      GenPresetChat(storage, chat),
-      router,
-    );
+    WebGenPresetRoutes(GenPresetsFacade(storage), GenPresetChat(storage, chat), router);
     return router;
   }
 
-  Future<(int, Map<String, dynamic>)> call(
-    Router router,
-    String method,
-    String path, [
-    Object? body,
-  ]) async {
+  Future<(int, Map<String, dynamic>)> call(Router router, String method, String path, [Object? body]) async {
     final res = await router.call(
-      shelf.Request(
-        method,
-        Uri.parse('http://localhost$path'),
-        body: body == null ? null : jsonEncode(body),
-      ),
+      shelf.Request(method, Uri.parse('http://localhost$path'), body: body == null ? null : jsonEncode(body)),
     );
-    return (
-      res.statusCode,
-      jsonDecode(await res.readAsString()) as Map<String, dynamic>,
-    );
+    return (res.statusCode, jsonDecode(await res.readAsString()) as Map<String, dynamic>);
   }
 
   test('save holds what the page shows, then load and delete', () async {
@@ -111,36 +87,24 @@ void main() {
     expect(out['slot'], 'Warm');
     expect(out['state'], 'saved');
     expect((out['presets'] as List).single['name'], 'Warm');
-    expect(
-      ((out['presets'] as List).single['values'] as Map)['minP'],
-      closeTo(0.05, 1e-9),
-    );
+    expect(((out['presets'] as List).single['values'] as Map)['minP'], closeTo(0.05, 1e-9));
 
     await storage.generationSettings.setTemperature(0.3);
     (code, out) = await call(r, 'GET', '/api/gen-presets');
     expect(out['state'], 'edited');
 
-    (code, out) = await call(r, 'POST', '/api/gen-presets/load', {
-      'name': 'Warm',
-    });
+    (code, out) = await call(r, 'POST', '/api/gen-presets/load', {'name': 'Warm'});
     expect(code, 200);
     expect(storage.generationSettings.temperature, closeTo(1.2, 1e-9));
     expect(out['state'], 'saved');
 
-    (code, out) = await call(r, 'POST', '/api/gen-presets/link', {
-      'name': 'Warm',
-      'modelKey': 'local:qwen3-8b.gguf',
-    });
+    (code, out) = await call(r, 'POST', '/api/gen-presets/link', {'name': 'Warm', 'modelKey': 'local:qwen3-8b.gguf'});
     expect(out['links'], {'local:qwen3-8b.gguf': 'Warm'});
 
-    (code, _) = await call(r, 'POST', '/api/gen-presets/load', {
-      'name': 'Nope',
-    });
+    (code, _) = await call(r, 'POST', '/api/gen-presets/load', {'name': 'Nope'});
     expect(code, 404);
 
-    (code, out) = await call(r, 'POST', '/api/gen-presets/delete', {
-      'name': 'Warm',
-    });
+    (code, out) = await call(r, 'POST', '/api/gen-presets/delete', {'name': 'Warm'});
     expect(out['presets'], isEmpty);
     expect(out['links'], isEmpty, reason: 'a deleted preset drops its links');
     expect(out['slot'], isNull);
@@ -148,16 +112,12 @@ void main() {
 
   test('a blank name and a link with no chat model are refused', () async {
     final r = routerFor();
-    var (code, _) = await call(r, 'POST', '/api/gen-presets/save', {
-      'name': '   ',
-    });
+    var (code, _) = await call(r, 'POST', '/api/gen-presets/save', {'name': '   '});
     expect(code, 400);
     expect(storage.genPresets.presets, isEmpty);
     await call(r, 'POST', '/api/gen-presets/save', {'name': 'Warm'});
     await storage.backendSettings.setLastUsedModelPath(null);
-    (code, _) = await call(r, 'POST', '/api/gen-presets/link', {
-      'name': 'Warm',
-    });
+    (code, _) = await call(r, 'POST', '/api/gen-presets/link', {'name': 'Warm'});
     expect(code, 409);
   });
 
@@ -167,21 +127,12 @@ void main() {
       'name': 'Precise',
       'values': {'temperature': 0.4},
     });
-    await call(r, 'POST', '/api/gen-presets/link', {
-      'name': 'Precise',
-      'modelKey': 'local:linked-model.gguf',
-    });
+    await call(r, 'POST', '/api/gen-presets/link', {'name': 'Precise', 'modelKey': 'local:linked-model.gguf'});
     await storage.generationSettings.setTemperature(1.5);
 
     await storage.backendSettings.setBackendType('kobold');
-    await storage.backendSettings.setLastUsedModelPath(
-      '${root.path}/Linked-Model.gguf',
-    );
-    for (
-      var i = 0;
-      i < 300 && storage.genPresetFollower.notice.value == null;
-      i++
-    ) {
+    await storage.backendSettings.setLastUsedModelPath('${root.path}/Linked-Model.gguf');
+    for (var i = 0; i < 300 && storage.genPresetFollower.notice.value == null; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     var (_, out) = await call(r, 'GET', '/api/gen-presets');
@@ -191,9 +142,7 @@ void main() {
     final notice = out['notice'] as Map;
     expect(notice['message'], contains('Precise'));
 
-    (_, out) = await call(r, 'POST', '/api/gen-presets/undo', {
-      'id': notice['id'],
-    });
+    (_, out) = await call(r, 'POST', '/api/gen-presets/undo', {'id': notice['id']});
     expect(out['undone'], isTrue);
     expect(out['notice'], isNull);
     expect(storage.generationSettings.temperature, closeTo(1.5, 1e-9));
@@ -232,17 +181,13 @@ void main() {
       });
       expect(code, 400);
 
-      (code, out) = await call(r, 'POST', '/api/chat/generation/preset', {
-        'name': 'Warm',
-      });
+      (code, out) = await call(r, 'POST', '/api/chat/generation/preset', {'name': 'Warm'});
       expect(out['genPresetName'], 'Warm');
       expect(chat.gen.temperature, closeTo(1.1, 1e-9));
       expect(chat.gen.topK, 40);
       expect(chat.gen.systemPromptSource, 'user');
 
-      (code, out) = await call(r, 'POST', '/api/chat/generation/preset', {
-        'name': null,
-      });
+      (code, out) = await call(r, 'POST', '/api/chat/generation/preset', {'name': null});
       expect(out['genPresetName'], isNull);
       expect(out['values'], isEmpty);
       expect(chat.gen.temperature, isNull);

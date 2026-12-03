@@ -22,11 +22,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/model_settings_dialog.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Surface a generation failure with a way out: red snackbar with the plain
-/// message, plus a "Set Up AI" action into [ModelSettingsDialog] when the
-/// failure is the AI backend being unavailable ([LlmUnavailableException]
-/// already carries a user-facing message). Story pages call this from every
-/// pipeline catch instead of hand-rolling `SnackBar(Text('Error: $e'))`.
 void showAiErrorSnackBar(BuildContext context, Object error) {
   final isEngineDown = error is LlmUnavailableException;
   ScaffoldMessenger.of(context).showSnackBar(
@@ -38,10 +33,7 @@ void showAiErrorSnackBar(BuildContext context, Object error) {
           ? SnackBarAction(
               label: 'Set Up AI',
               textColor: AppColors.porchHoney,
-              onPressed: () => showDialog(
-                context: context,
-                builder: (_) => const ModelSettingsDialog(),
-              ),
+              onPressed: () => showDialog(context: context, builder: (_) => const ModelSettingsDialog()),
             )
           : null,
     ),

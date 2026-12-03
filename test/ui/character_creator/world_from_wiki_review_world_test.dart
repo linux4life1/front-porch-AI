@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The last step before Mint: the written world read as a whole, each
-// entry fixed, rewritten, dropped or kept by hand, and the author's
-// direction sent back around the reviewers. The real step over a state
-// whose engine answers like a model that does what it is told.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,32 +13,21 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/steps/world_
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_review_actions.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_state.dart';
 
-/// Answers every tool the Review step's loop asks: a direction sorted as
-/// told, a rewrite that says what the note asked, a reviewer that passes.
 class _ObedientLlm extends LLMService {
   final List<String> prompts = [];
   List<String> directionRewrite = const [];
   List<Map<String, String>> directionAdd = const [];
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     prompts.add(params.prompt);
-    final names = [
-      for (final t in tools) (t['function'] as Map)['name']?.toString() ?? '',
-    ];
+    final names = [for (final t in tools) (t['function'] as Map)['name']?.toString() ?? ''];
     if (names.contains(kWorldDirectionToolName)) {
       return LlmToolResponse(
         calls: [
           LlmToolCall(
             name: kWorldDirectionToolName,
-            arguments: {
-              'rewrite': directionRewrite,
-              'add': directionAdd,
-              'drop': const [],
-            },
+            arguments: {'rewrite': directionRewrite, 'add': directionAdd, 'drop': const []},
           ),
         ],
         text: '',
@@ -52,10 +36,7 @@ class _ObedientLlm extends LLMService {
     if (names.contains(kWorldEntriesReviewToolName)) {
       return const LlmToolResponse(
         calls: [
-          LlmToolCall(
-            name: kWorldEntriesReviewToolName,
-            arguments: {'verdicts': []},
-          ),
+          LlmToolCall(name: kWorldEntriesReviewToolName, arguments: {'verdicts': []}),
         ],
         text: '',
       );
@@ -129,11 +110,7 @@ void main() {
           ),
         ])
         ..entryNotes['seireitei'] = const WorldEntryNote(tries: 1, passed: true)
-        ..entryNotes['royal guard'] = const WorldEntryNote(
-          tries: 2,
-          passed: true,
-          problem: 'named only Ichibe',
-        );
+        ..entryNotes['royal guard'] = const WorldEntryNote(tries: 2, passed: true, problem: 'named only Ichibe');
 
   Future<void> mount(WidgetTester tester, {bool withNav = false}) async {
     await tester.binding.setSurfaceSize(const Size(1300, 1800));
@@ -176,10 +153,8 @@ void main() {
                   WorldReviewNav(
                     state: state,
                     onBack: () {},
-                    onSendBack: () => state.sendBackAround(
-                      state.directionController.text,
-                      wholeWorld: state.directionWholeWorld,
-                    ),
+                    onSendBack: () =>
+                        state.sendBackAround(state.directionController.text, wholeWorld: state.directionWholeWorld),
                     onMint: () {},
                   ),
               ],
@@ -199,10 +174,7 @@ void main() {
     await mount(tester);
 
     expect(verdict(tester, 'Seireitei'), 'Passed first try');
-    expect(
-      verdict(tester, 'Royal Guard'),
-      'Rewritten once · named only Ichibe',
-    );
+    expect(verdict(tester, 'Royal Guard'), 'Rewritten once · named only Ichibe');
     expect(
       find.byKey(const Key('world-review-findings')),
       findsWidgets,
@@ -235,41 +207,21 @@ void main() {
 
     await tester.tap(find.byKey(const Key('world-entry-rewrite-Royal Guard')));
     await tester.pump();
-    await tester.enterText(
-      find.byKey(const Key('world-entry-note-Royal Guard')),
-      'Name all four, not just Ichibe.',
-    );
-    await tester.tap(
-      find.byKey(const Key('world-entry-rewrite-send-Royal Guard')),
-    );
+    await tester.enterText(find.byKey(const Key('world-entry-note-Royal Guard')), 'Name all four, not just Ichibe.');
+    await tester.tap(find.byKey(const Key('world-entry-rewrite-send-Royal Guard')));
     await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
     await tester.pump();
 
     expect(state.reviewing, isFalse);
-    expect(
-      llm.prompts.first,
-      contains(
-        'REVIEW FOUND: The author says: Name all four, not just Ichibe.',
-      ),
-    );
-    expect(
-      llm.prompts.first,
-      contains('PREVIOUS ENTRY: Ichibe guards the king. Above the sky.'),
-    );
+    expect(llm.prompts.first, contains('REVIEW FOUND: The author says: Name all four, not just Ichibe.'));
+    expect(llm.prompts.first, contains('PREVIOUS ENTRY: Ichibe guards the king. Above the sky.'));
     final rg = state.entries.firstWhere((e) => e.name == 'Royal Guard');
     expect(rg.content, startsWith('Rewritten the way the author asked.'));
     expect(rg.order, 150, reason: 'a rewrite keeps the mechanics');
     expect(
-      tester
-          .widget<TextField>(
-            find.byKey(const Key('world-entry-content-Royal Guard')),
-          )
-          .controller!
-          .text,
+      tester.widget<TextField>(find.byKey(const Key('world-entry-content-Royal Guard'))).controller!.text,
       startsWith('Rewritten the way the author asked.'),
     );
     expect(
@@ -285,30 +237,15 @@ void main() {
     llm.directionRewrite = ['Seireitei', 'Royal Guard'];
 
     expect(
-      tester
-          .widget<OutlinedButton>(
-            find.byKey(const Key('world-from-wiki-send-back-nav')),
-          )
-          .onPressed,
+      tester.widget<OutlinedButton>(find.byKey(const Key('world-from-wiki-send-back-nav'))).onPressed,
       isNull,
       reason: 'nothing to send until a note is written',
     );
-    // A minted world needs the place its chats start in: Mint waits for it.
-    expect(
-      tester
-          .widget<FilledButton>(find.byKey(const Key('world-from-wiki-mint')))
-          .onPressed,
-      isNull,
-    );
+    expect(tester.widget<FilledButton>(find.byKey(const Key('world-from-wiki-mint'))).onPressed, isNull);
     state.startPick.placeName = 'Soul Society';
     state.notify();
     await tester.pump();
-    expect(
-      tester
-          .widget<FilledButton>(find.byKey(const Key('world-from-wiki-mint')))
-          .onPressed,
-      isNotNull,
-    );
+    expect(tester.widget<FilledButton>(find.byKey(const Key('world-from-wiki-mint'))).onPressed, isNotNull);
 
     await tester.tap(find.byKey(const Key('world-entry-pin-Seireitei')));
     await tester.pump();
@@ -319,9 +256,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('world-from-wiki-send-back-nav')));
     await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
     await tester.pump();
 
@@ -330,11 +265,7 @@ void main() {
     final rg = state.entries.firstWhere((e) => e.name == 'Royal Guard');
     final se = state.entries.firstWhere((e) => e.name == 'Seireitei');
     expect(rg.content, startsWith('Rewritten the way the author asked.'));
-    expect(
-      se.content,
-      'The walled heart. Still smoking.',
-      reason: 'a pinned card is never touched by a send-back',
-    );
+    expect(se.content, 'The walled heart. Still smoking.', reason: 'a pinned card is never touched by a send-back');
     expect(state.status, 'Rewrote 1 entry.');
   });
 
@@ -343,40 +274,25 @@ void main() {
 
     await tester.tap(find.byKey(const Key('world-review-add-Soul Society')));
     await tester.pump();
-    await tester.enterText(
-      find.byKey(const Key('world-review-add-name-Soul Society')),
-      'Kurosaki Clinic',
-    );
-    await tester.tap(
-      find.byKey(const Key('world-review-add-send-Soul Society')),
-    );
+    await tester.enterText(find.byKey(const Key('world-review-add-name-Soul Society')), 'Kurosaki Clinic');
+    await tester.tap(find.byKey(const Key('world-review-add-send-Soul Society')));
     await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
     await tester.pump();
 
     expect(state.reviewing, isFalse);
     expect(state.error, contains('no page called "Kurosaki Clinic"'));
-    expect(
-      state.entries.map((e) => e.name),
-      isNot(contains('Kurosaki Clinic')),
-    );
+    expect(state.entries.map((e) => e.name), isNot(contains('Kurosaki Clinic')));
   });
 
   testWidgets('Where chats start: Mint waits for it, and a new place can be '
       'named instead of a written one', (tester) async {
     await mount(tester, withNav: true);
-    FilledButton mintButton() => tester.widget<FilledButton>(
-      find.byKey(const Key('world-from-wiki-mint')),
-    );
+    FilledButton mintButton() => tester.widget<FilledButton>(find.byKey(const Key('world-from-wiki-mint')));
 
     expect(find.byKey(const Key('world-starting-place-card')), findsOneWidget);
-    expect(
-      find.text('Pick the place where chats in this world start.'),
-      findsOneWidget,
-    );
+    expect(find.text('Pick the place where chats in this world start.'), findsOneWidget);
     expect(mintButton().onPressed, isNull);
 
     await tester.tap(find.byKey(const Key('world-starting-place-pick')));
@@ -387,10 +303,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(mintButton().onPressed, isNull, reason: 'a new place needs a name');
 
-    await tester.enterText(
-      find.byKey(const Key('world-starting-place-new-name')),
-      'Karakura Town',
-    );
+    await tester.enterText(find.byKey(const Key('world-starting-place-new-name')), 'Karakura Town');
     await tester.pump();
     expect(mintButton().onPressed, isNotNull);
     expect(find.byKey(const Key('world-starting-place-problem')), findsNothing);

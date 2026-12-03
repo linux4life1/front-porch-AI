@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A regen with the Realism Engine off must not carry realism chips.
-// Reported 2026-09-30: regen showed Bond unchanged / Mood / Trust unchanged
-// with Realism off because the regen path stamped the stale mood.
-
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -34,13 +30,14 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -53,28 +50,14 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     db = AppDatabase.forTesting();
-    backend = await FakeBackendServer.start(
-      replyPieces: ['A plain reply ', 'with Realism off.'],
-    );
-    final llm = OpenRouterService(
-      apiUrl: '${backend.baseUrl}/v1',
-      modelName: 'smoke-model',
-    );
+    backend = await FakeBackendServer.start(replyPieces: ['A plain reply ', 'with Realism off.']);
+    final llm = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     final storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..testLlmServiceOverride = llm;
     await chat.setActiveCharacter(
       CharacterCard(
         name: 'Realism Off Tester',
@@ -95,33 +78,26 @@ void main() {
     await db.close();
   });
 
-  test(
-    'a regen with Realism off stamps no mood, so no realism chips show',
-    () async {
-      await chat.sendMessage('I sit on the steps.');
-      final original = chat.messages.last;
-      expect(original.isUser, isFalse);
-      expect(
-        original.activeMetadata?['emotion_label'],
-        isNull,
-        reason: 'baseline: a fresh Realism-off turn has no mood',
-      );
+  test('a regen with Realism off stamps no mood, so no realism chips show', () async {
+    await chat.sendMessage('I sit on the steps.');
+    final original = chat.messages.last;
+    expect(original.isUser, isFalse);
+    expect(original.activeMetadata?['emotion_label'], isNull, reason: 'baseline: a fresh Realism-off turn has no mood');
 
-      await chat.regenerateLastMessage();
-      final regenerated = chat.messages.last;
-      expect(regenerated.swipes.length, 2);
-      final meta = regenerated.activeMetadata ?? const <String, dynamic>{};
-      expect(
-        meta['emotion_label'],
-        isNull,
-        reason:
-            'Realism off: a regen must not stamp a mood. One mood key lights '
-            'the Mood chip and the Bond/Trust unchanged chips '
-            '(keys: ${meta.keys.toList()})',
-      );
-      expect(meta.containsKey('bond_delta'), isFalse);
-      expect(meta.containsKey('trust_delta'), isFalse);
-      expect(chat.isGenerating, isFalse);
-    },
-  );
+    await chat.regenerateLastMessage();
+    final regenerated = chat.messages.last;
+    expect(regenerated.swipes.length, 2);
+    final meta = regenerated.activeMetadata ?? const <String, dynamic>{};
+    expect(
+      meta['emotion_label'],
+      isNull,
+      reason:
+          'Realism off: a regen must not stamp a mood. One mood key lights '
+          'the Mood chip and the Bond/Trust unchanged chips '
+          '(keys: ${meta.keys.toList()})',
+    );
+    expect(meta.containsKey('bond_delta'), isFalse);
+    expect(meta.containsKey('trust_delta'), isFalse);
+    expect(chat.isGenerating, isFalse);
+  });
 }

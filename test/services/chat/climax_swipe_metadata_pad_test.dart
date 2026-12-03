@@ -16,27 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE CLIMAX PASS MUST NOT INDEX INTO swipeMetadata BY HAND.
-//
-// `swipeMetadata` is persisted only when at least one entry is non-null
-// (ChatMessage.toJson). So a message the user swiped four times without the
-// engine ever stamping anything comes back from the database — or out of an
-// imported package — with a ONE-element list and `swipeIndex` 3.
-//
-// The Afterglow pass then wrote `msg.swipeMetadata[msg.swipeIndex] = meta`
-// and threw RangeError from inside the post-generation phase: the user saw a
-// bogus "generation failed" banner, and pockets, posture and the realism
-// re-stamp that run after it were all skipped for that turn.
-//
-// `activeMetadata=` pads the list first, which is why the pass now goes
-// through it.
-//
-// Honest labelling: `_runClimaxPass` is private and only reachable from a full
-// generation turn, so the behavioural half below pins the MESSAGE SHAPE that
-// blew up (and shows the raw write still throwing on it), and the second group
-// pins the call site. Read it as "the trap is real and the pass no longer
-// steps in it", not "a live climax was simulated".
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -44,7 +23,6 @@ import 'package:front_porch_ai/models/models.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  /// Four alternatives, nothing ever stamped — then saved and reloaded.
   ChatMessage reloadedFourSwipeMessage() {
     final fresh = ChatMessage(
       text: 'A',
@@ -90,11 +68,7 @@ void main() {
       expect(msg.swipeMetadata, hasLength(4));
       expect(msg.activeMetadata?['climax_triggered'], isTrue);
       expect(msg.activeMetadata?['pre_climax_arousal'], 88);
-      expect(
-        msg.swipeMetadata[0],
-        isNull,
-        reason: 'padding must not put this turn\'s climax on other variants',
-      );
+      expect(msg.swipeMetadata[0], isNull, reason: 'padding must not put this turn\'s climax on other variants');
     });
   });
 }

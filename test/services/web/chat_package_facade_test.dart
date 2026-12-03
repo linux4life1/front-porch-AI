@@ -26,13 +26,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_pkg_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_pkg_').path;
+    }
+    return null;
+  });
 }
 
 class _SilentLlm extends LLMService {
@@ -81,36 +82,22 @@ void main() {
   late ChatPackageFacade facade;
   late Router router;
 
-  CharacterCard alice() => CharacterCard(
-    name: 'Alice',
-    description: 'Package-export test card.',
-    firstMessage: 'The porch light hums.',
-  )..dbId = 'char-pkg-alice';
+  CharacterCard alice() =>
+      CharacterCard(name: 'Alice', description: 'Package-export test card.', firstMessage: 'The porch light hums.')
+        ..dbId = 'char-pkg-alice';
 
-  CharacterCard bob() => CharacterCard(
-    name: 'Bob',
-    description: 'Mismatch target.',
-    firstMessage: 'Evening.',
-  )..dbId = 'char-pkg-bob';
+  CharacterCard bob() =>
+      CharacterCard(name: 'Bob', description: 'Mismatch target.', firstMessage: 'Evening.')..dbId = 'char-pkg-bob';
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     db = AppDatabase.forTesting();
     final storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = _SilentLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = _SilentLlm();
     await storage.initialized;
     facade = ChatPackageFacade(chat);
     router = Router();
@@ -127,9 +114,7 @@ void main() {
   test('empty chat export is null (route 404)', () async {
     expect(facade.exportJsonl(), isNull);
     expect(await facade.exportFpchat(), isNull);
-    final res = await router.call(
-      shelf.Request('GET', Uri.parse('http://x/api/chat/export.jsonl')),
-    );
+    final res = await router.call(shelf.Request('GET', Uri.parse('http://x/api/chat/export.jsonl')));
     expect(res.statusCode, 404);
   });
 
@@ -144,9 +129,7 @@ void main() {
     expect(header.containsKey('mes'), isFalse);
     expect(text, contains('hello there'));
 
-    final res = await router.call(
-      shelf.Request('GET', Uri.parse('http://x/api/chat/export.jsonl')),
-    );
+    final res = await router.call(shelf.Request('GET', Uri.parse('http://x/api/chat/export.jsonl')));
     expect(res.statusCode, 200);
     expect(res.headers['content-type'], contains('ndjson'));
     expect(res.headers['content-disposition'], contains('attachment'));
@@ -155,14 +138,11 @@ void main() {
 
   test('fpchat export is a zip with the attachment header', () async {
     await seedTurn();
-    final res = await router.call(
-      shelf.Request('GET', Uri.parse('http://x/api/chat/export.fpchat')),
-    );
+    final res = await router.call(shelf.Request('GET', Uri.parse('http://x/api/chat/export.fpchat')));
     expect(res.statusCode, 200);
     expect(res.headers['content-type'], contains('zip'));
     final bytes = (await res.read().toList()).expand((c) => c).toList();
     expect(bytes.length, greaterThan(4));
-    // ZIP local-file magic.
     expect(bytes[0], 0x50);
     expect(bytes[1], 0x4b);
     expect(res.headers['content-disposition'], contains('attachment'));
@@ -176,9 +156,7 @@ void main() {
     await chat.startNewChat();
     expect(chat.currentSessionId, isNot(beforeId));
 
-    final outcome = await facade.importBytes(
-      Uint8List.fromList(utf8.encode(jsonl)),
-    );
+    final outcome = await facade.importBytes(Uint8List.fromList(utf8.encode(jsonl)));
     expect(outcome.fullRestore, isFalse);
     expect(chat.messages.map((m) => m.text).join(' '), contains('hello there'));
     expect(chat.currentSessionId, isNot(beforeId));
@@ -191,14 +169,9 @@ void main() {
 
     await chat.setActiveCharacter(bob());
 
-    await expectLater(
-      facade.importBytes(bytes!),
-      throwsA(isA<ChatPackageMismatch>()),
-    );
+    await expectLater(facade.importBytes(bytes!), throwsA(isA<ChatPackageMismatch>()));
 
-    final res = await router.call(
-      shelf.Request('POST', Uri.parse('http://x/api/chat/import'), body: bytes),
-    );
+    final res = await router.call(shelf.Request('POST', Uri.parse('http://x/api/chat/import'), body: bytes));
     expect(res.statusCode, 409);
     final body = jsonDecode(await res.readAsString()) as Map;
     expect(body['error'], 'character_mismatch');
@@ -211,30 +184,16 @@ void main() {
     final hang = _HangingLlm();
     chat.testLlmServiceOverride = hang;
     final send = chat.sendMessage('hold this');
-    // Readiness wait REWORKED 2026-08-13 (wait primitive only — the
-    // assertion below is untouched): 400 zero-delay yields burn out in
-    // under a millisecond, and on a loaded 4-way concurrent run a
-    // CPU-heavy sibling suite (the auth lockout hashing loop) can starve
-    // sendMessage's own awaits past that window — red with no product
-    // bug (reproduced ~1 in 3 full-tree runs locally). Real-time bound
-    // instead; the settle path stays identical once isGenerating flips.
     final genDeadline = DateTime.now().add(const Duration(seconds: 10));
     while (!chat.isGenerating && DateTime.now().isBefore(genDeadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(chat.isGenerating, isTrue);
 
-    await expectLater(
-      facade.importBytes(utf8.encode('{"messages":[]}')),
-      throwsA(isA<ChatImportBusy>()),
-    );
+    await expectLater(facade.importBytes(utf8.encode('{"messages":[]}')), throwsA(isA<ChatImportBusy>()));
 
     final res = await router.call(
-      shelf.Request(
-        'POST',
-        Uri.parse('http://x/api/chat/import'),
-        body: utf8.encode('{"messages":[]}'),
-      ),
+      shelf.Request('POST', Uri.parse('http://x/api/chat/import'), body: utf8.encode('{"messages":[]}')),
     );
     expect(res.statusCode, 409);
     expect(await res.readAsString(), contains('Wait until the current reply'));
@@ -244,9 +203,7 @@ void main() {
   });
 
   test('empty upload is 400', () async {
-    final res = await router.call(
-      shelf.Request('POST', Uri.parse('http://x/api/chat/import'), body: ''),
-    );
+    final res = await router.call(shelf.Request('POST', Uri.parse('http://x/api/chat/import'), body: ''));
     expect(res.statusCode, 400);
   });
 
@@ -290,11 +247,7 @@ void main() {
   test('garbage bytes are a friendly 400 not ArchiveException', () async {
     await chat.setActiveCharacter(alice());
     final res = await router.call(
-      shelf.Request(
-        'POST',
-        Uri.parse('http://x/api/chat/import'),
-        body: [0x89, 0x50, 0x4E, 0x47],
-      ),
+      shelf.Request('POST', Uri.parse('http://x/api/chat/import'), body: [0x89, 0x50, 0x4E, 0x47]),
     );
     expect(res.statusCode, 400);
     final body = await res.readAsString();
@@ -309,8 +262,6 @@ void main() {
 
     chat.testImportHold = Completer<void>();
     final import = facade.importBytes(bytes!);
-    // Same load-robust readiness wait as the streaming test above
-    // (2026-08-13) — the zero-delay spin is the flaky primitive.
     final impDeadline = DateTime.now().add(const Duration(seconds: 10));
     while (!chat.isImporting && DateTime.now().isBefore(impDeadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
@@ -318,17 +269,11 @@ void main() {
     expect(chat.isImporting, isTrue);
 
     await chat.sendMessage('sneak');
-    expect(
-      chat.messages.map((m) => m.text).join(' '),
-      isNot(contains('sneak')),
-    );
+    expect(chat.messages.map((m) => m.text).join(' '), isNot(contains('sneak')));
 
     chat.testImportHold!.complete();
     await import;
-    expect(
-      chat.messages.map((m) => m.text).join(' '),
-      isNot(contains('sneak')),
-    );
+    expect(chat.messages.map((m) => m.text).join(' '), isNot(contains('sneak')));
   });
 
   test('mismatch=full restores package stamps onto the open card', () async {

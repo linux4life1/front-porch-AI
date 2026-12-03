@@ -30,13 +30,8 @@ class _RoutingLlm extends LLMService {
   int webSearchRounds = 0;
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
-    final names = [
-      for (final tool in tools) (tool['function'] as Map?)?['name'] as String?,
-    ];
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
+    final names = [for (final tool in tools) (tool['function'] as Map?)?['name'] as String?];
     if (!names.contains(kWebSearchToolName)) return null;
     webSearchRounds++;
     if (!lookupOnRounds.contains(webSearchRounds)) {
@@ -44,10 +39,7 @@ class _RoutingLlm extends LLMService {
     }
     return LlmToolResponse(
       calls: [
-        LlmToolCall(
-          name: kWebSearchToolName,
-          arguments: {'query': 'non-user query $webSearchRounds'},
-        ),
+        LlmToolCall(name: kWebSearchToolName, arguments: {'query': 'non-user query $webSearchRounds'}),
       ],
       text: '',
     );
@@ -69,15 +61,14 @@ class _RoutingLlm extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(pathProvider, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp
-              .createTempSync('fpai_web_search_routing_')
-              .path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
+    call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_web_search_routing_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late StorageService storage;
@@ -96,16 +87,10 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _RoutingLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.webSearchSettings.setSearchApiKey('routing-test-key');
     await storage.webSearchSettings.setWebSearchDefault(true);
@@ -130,27 +115,19 @@ void main() {
     name: name,
     description: 'Exists only inside the web-search routing test.',
     firstMessage: '$name waits on the porch.',
-    frontPorchExtensions: FrontPorchExtensions(
-      realismEnabled: false,
-      needsSimEnabled: false,
-      chaosModeEnabled: false,
-    ),
+    frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
   )..dbId = id;
 
   test('group Next Character neither advertises nor reaches HTTP', () async {
     llm.lookupOnRounds.add(2);
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'web-search-group', name: 'Search Group'),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'web-search-group', name: 'Search Group'));
     for (final (id, name) in [('member-a', 'Nia'), ('member-b', 'Rue')]) {
       await db.insertGroupMember(
         GroupMembersCompanion.insert(
           id: id,
           groupId: 'web-search-group',
           name: name,
-          frontPorchExtensions: const Value(
-            '{"realism_engine":{"realism_enabled":false}}',
-          ),
+          frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":false}}'),
         ),
       );
     }
@@ -161,22 +138,10 @@ void main() {
 
     await chat.sendMessage('Take a seat.');
     expect(chat.messages.last.sender, 'Nia');
-    expect(
-      llm.webSearchRounds,
-      1,
-      reason: 'the direct user send stays eligible',
-    );
+    expect(llm.webSearchRounds, 1, reason: 'the direct user send stays eligible');
     expect(llm.streams, isNotEmpty);
-    // The after-lookup line rides the tail after the transcript (not the
-    // cached system head), so it is read from the user message.
-    expect(
-      llm.streams.where((s) => s.systemPrompt != null).single.prompt,
-      contains(kWebSearchCharacterLine),
-    );
-    expect(
-      llm.streams.where((s) => s.prompt.contains(kWebSearchCharacterLine)),
-      hasLength(1),
-    );
+    expect(llm.streams.where((s) => s.systemPrompt != null).single.prompt, contains(kWebSearchCharacterLine));
+    expect(llm.streams.where((s) => s.prompt.contains(kWebSearchCharacterLine)), hasLength(1));
     for (final extra in llm.streams.skip(1)) {
       expect(
         extra.prompt,
@@ -203,16 +168,9 @@ void main() {
     expect(llm.webSearchRounds, 0);
     expect(httpCalls, 0);
     expect(llm.streams, isNotEmpty);
-    expect(
-      llm.streams.where((s) => s.systemPrompt != null).single.prompt,
-      isNot(contains(kWebSearchCharacterLine)),
-    );
+    expect(llm.streams.where((s) => s.systemPrompt != null).single.prompt, isNot(contains(kWebSearchCharacterLine)));
     for (final extra in llm.streams.skip(1)) {
-      expect(
-        extra.prompt,
-        contains('minutes_elapsed'),
-        reason: 'extra Scene Guest streams are the time-only clock',
-      );
+      expect(extra.prompt, contains('minutes_elapsed'), reason: 'extra Scene Guest streams are the time-only clock');
     }
   });
 
@@ -224,15 +182,7 @@ void main() {
 
     await chat.regenerateLastMessage();
 
-    expect(
-      chat.messages.last.swipes,
-      hasLength(2),
-      reason: 'the regen path ran',
-    );
-    expect(
-      llm.webSearchRounds,
-      greaterThanOrEqualTo(1),
-      reason: 'regen is allowed to ring tools',
-    );
+    expect(chat.messages.last.swipes, hasLength(2), reason: 'the regen path ran');
+    expect(llm.webSearchRounds, greaterThanOrEqualTo(1), reason: 'regen is allowed to ring tools');
   });
 }

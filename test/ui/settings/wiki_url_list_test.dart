@@ -33,20 +33,13 @@ void main() {
       ),
     );
 
-    await tester.enterText(
-      find.byType(TextField),
-      'https://bleach.fandom.com/wiki/Aizen',
-    );
+    await tester.enterText(find.byType(TextField), 'https://bleach.fandom.com/wiki/Aizen');
     await tester.tap(find.text('Save wiki'));
     await tester.pump();
-    expect(storage.webSearchSettings.savedWikiUrls, [
-      'https://bleach.fandom.com',
-    ]);
+    expect(storage.webSearchSettings.savedWikiUrls, ['https://bleach.fandom.com']);
     expect(find.text('bleach.fandom.com'), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(const Key('wiki-saved-remove-bleach.fandom.com')),
-    );
+    await tester.tap(find.byKey(const Key('wiki-saved-remove-bleach.fandom.com')));
     await tester.pump();
     expect(storage.webSearchSettings.savedWikiUrls, isEmpty);
   });

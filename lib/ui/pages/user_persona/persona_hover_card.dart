@@ -19,10 +19,6 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-// ═══════════════════════════════════════════════════════════════════════════
-// Hover Scale Card — glassmorphic persona card with micro-animations
-// ═══════════════════════════════════════════════════════════════════════════
-
 class PersonaHoverScaleCard extends StatefulWidget {
   final bool isActive;
   final Color accentColor;
@@ -41,8 +37,7 @@ class PersonaHoverScaleCard extends StatefulWidget {
   State<PersonaHoverScaleCard> createState() => _PersonaHoverScaleCardState();
 }
 
-class _PersonaHoverScaleCardState extends State<PersonaHoverScaleCard>
-    with SingleTickerProviderStateMixin {
+class _PersonaHoverScaleCardState extends State<PersonaHoverScaleCard> with SingleTickerProviderStateMixin {
   bool _isHovered = false;
   late AnimationController _borderAnimController;
   late Animation<double> _borderAnimation;
@@ -50,13 +45,11 @@ class _PersonaHoverScaleCardState extends State<PersonaHoverScaleCard>
   @override
   void initState() {
     super.initState();
-    _borderAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    );
-    _borderAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _borderAnimController, curve: Curves.linear),
-    );
+    _borderAnimController = AnimationController(vsync: this, duration: const Duration(seconds: 2));
+    _borderAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _borderAnimController, curve: Curves.linear));
     if (widget.isActive) _borderAnimController.repeat();
   }
 
@@ -95,14 +88,10 @@ class _PersonaHoverScaleCardState extends State<PersonaHoverScaleCard>
               return Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  color: _isHovered
-                      ? AppColors.cardOf(context)
-                      : AppColors.cardOf(context).withValues(alpha: 0.7),
+                  color: _isHovered ? AppColors.cardOf(context) : AppColors.cardOf(context).withValues(alpha: 0.7),
                   border: Border.all(
                     color: widget.isActive
-                        ? widget.accentColor.withValues(
-                            alpha: 0.35 + _borderAnimation.value * 0.15,
-                          )
+                        ? widget.accentColor.withValues(alpha: 0.35 + _borderAnimation.value * 0.15)
                         : _isHovered
                         ? AppColors.borderOf(context).withValues(alpha: 0.5)
                         : AppColors.borderOf(context),

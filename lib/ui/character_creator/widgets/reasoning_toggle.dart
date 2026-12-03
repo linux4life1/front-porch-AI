@@ -4,19 +4,12 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The "Model Thinking" reasoning toggle shared by all creation modes.
-/// Restored from the god file's `_buildReasoningToggle`.
 class ReasoningToggle extends StatelessWidget {
   final bool enabled;
   final Color accentColor;
   final ValueChanged<bool> onChanged;
 
-  const ReasoningToggle({
-    super.key,
-    required this.enabled,
-    required this.accentColor,
-    required this.onChanged,
-  });
+  const ReasoningToggle({super.key, required this.enabled, required this.accentColor, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -27,24 +20,16 @@ class ReasoningToggle extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: enabled
-              ? accentColor.withValues(alpha: 0.08)
-              : StudioColors.raiseOf(context),
+          color: enabled ? accentColor.withValues(alpha: 0.08) : StudioColors.raiseOf(context),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: enabled
-                ? accentColor.withValues(alpha: 0.5)
-                : StudioColors.lineOf(context).withValues(alpha: 0.2),
+            color: enabled ? accentColor.withValues(alpha: 0.5) : StudioColors.lineOf(context).withValues(alpha: 0.2),
             width: enabled ? 2 : 1,
           ),
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.psychology,
-              color: enabled ? accentColor : StudioColors.mutedOf(context),
-              size: 20,
-            ),
+            Icon(Icons.psychology, color: enabled ? accentColor : StudioColors.mutedOf(context), size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -53,9 +38,7 @@ class ReasoningToggle extends StatelessWidget {
                   Text(
                     'Model Thinking',
                     style: TextStyle(
-                      color: enabled
-                          ? StudioColors.inkOf(context)
-                          : StudioColors.proseOf(context),
+                      color: enabled ? StudioColors.inkOf(context) : StudioColors.proseOf(context),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -64,21 +47,14 @@ class ReasoningToggle extends StatelessWidget {
                   Text(
                     'Let the model reason before generating. Higher quality, but slower',
                     style: TextStyle(
-                      color: enabled
-                          ? accentColor.withValues(alpha: 0.6)
-                          : StudioColors.mutedOf(context),
+                      color: enabled ? accentColor.withValues(alpha: 0.6) : StudioColors.mutedOf(context),
                       fontSize: 11,
                     ),
                   ),
                 ],
               ),
             ),
-            Switch(
-              value: enabled,
-              onChanged: onChanged,
-              // Switches are porch amber app-wide; [accentColor] tints the card.
-              activeTrackColor: StudioColors.amberOf(context),
-            ),
+            Switch(value: enabled, onChanged: onChanged, activeTrackColor: StudioColors.amberOf(context)),
           ],
         ),
       ),

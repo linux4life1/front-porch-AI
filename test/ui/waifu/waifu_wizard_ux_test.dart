@@ -8,8 +8,6 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_wizard_sit_down_step.dart';
 
-/// Wizard flow: one tap picks the folder, Back works everywhere, Start
-/// shows it is busy, and the copy uses plain words.
 void main() {
   final mira = CharacterCard(name: 'Mira');
 
@@ -19,20 +17,14 @@ void main() {
       backendLabel: 'test-model',
       initialFolder: '/tmp/waifu-ux',
       onSatDown: (_) {},
-      listDirectory: (path) async => WaifuFolderListing(
-        path: path,
-        parentPath: null,
-        directories: const [],
-        projectHints: const [],
-      ),
+      listDirectory: (path) async =>
+          WaifuFolderListing(path: path, parentPath: null, directories: const [], projectHints: const []),
     );
     return MaterialApp(
       home: reduceMotion
           ? Builder(
-              builder: (context) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(disableAnimations: true),
-                child: page,
-              ),
+              builder: (context) =>
+                  MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: page),
             )
           : page,
     );
@@ -95,9 +87,7 @@ void main() {
     ),
   );
 
-  testWidgets('Start says it is working and shows why it failed', (
-    tester,
-  ) async {
+  testWidgets('Start says it is working and shows why it failed', (tester) async {
     await tester.pumpWidget(startStep(starting: true));
     final button = find.byKey(const Key('waifu-sit-down-confirm'));
     expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
@@ -109,19 +99,14 @@ void main() {
     expect(find.text('Could not start: disk full'), findsOneWidget);
   });
 
-  testWidgets('honesty is three bullets and the modes explain themselves', (
-    tester,
-  ) async {
+  testWidgets('honesty is three bullets and the modes explain themselves', (tester) async {
     await tester.pumpWidget(startStep());
     for (final point in waifuHonestyPoints(WaifuPathMode.folderJail)) {
       expect(find.textContaining(waifuEmphasisPlain(point)), findsOneWidget);
     }
     expect(waifuHonestyPoints(WaifuPathMode.wholeDisk), hasLength(3));
     expect(
-      find.descendant(
-        of: find.byKey(const Key('waifu-honesty-body')),
-        matching: find.text('•  '),
-      ),
+      find.descendant(of: find.byKey(const Key('waifu-honesty-body')), matching: find.text('•  ')),
       findsNWidgets(3),
     );
     for (final m in WaifuMode.values) {

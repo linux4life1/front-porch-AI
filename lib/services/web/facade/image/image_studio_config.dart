@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/storage/storage.dart';
 import 'package:front_porch_ai/services/web/facade/image/image_desk_rules.dart';
 import 'package:front_porch_ai/services/web/facade/image/image_pack_workspace.dart';
 
-/// Read/write of the Image Studio config for the web panel. The API key is
-/// never returned (presence only).
 class ImageStudioConfig {
   ImageStudioConfig(this._image, this._storage, this._ws);
 
@@ -32,8 +30,6 @@ class ImageStudioConfig {
   final StorageService _storage;
   final ImageStudioPackWorkspace _ws;
 
-  /// Current image-gen config for the web panel. The API key is never returned
-  /// (presence only), matching the text-backend settings facade.
   Map<String, dynamic> config() {
     final img = _storage.imageGenSettings;
     final b = _storage.backendSettings;
@@ -60,37 +56,27 @@ class ImageStudioConfig {
       'lora': img.imageGenLora,
       'loraWeight': img.imageGenLoraWeight,
       'loras': [
-        for (final slot in img.imageGenLoraSlots)
-          {'file': slot.file, 'weight': slot.weight},
+        for (final slot in img.imageGenLoraSlots) {'file': slot.file, 'weight': slot.weight},
       ],
       'surface': surface.toJson(),
       'localUrl': img.localImageGenUrl,
       'comfyUrl': img.comfyUiUrl,
       'promptReview': img.imageGenPromptReview,
-      // Whether adult CivitAI results may be asked for: the app's own adult
-      // setting, which the phone cannot change.
       'adultAllowed': _storage.realismSettings.adultThemesEnabled,
       'drawThingsHost': img.drawThingsGrpcHost,
       'drawThingsPort': img.drawThingsGrpcPort,
       'drawThingsSampler': img.drawThingsSampler,
       'drawThingsSamplers': [
-        for (final s in kDrawThingsSamplers)
-          {'label': s.label, 'value': s.value},
+        for (final s in kDrawThingsSamplers) {'label': s.label, 'value': s.value},
       ],
-      // Studio-scoped remote host (chips). `remoteApiUrl` is the resolved
-      // Studio URL — flipping it here must not rewrite chat's mouth.
       ..._remoteHostConfig(img, b),
       'comfyCreateWorkflowId': img.comfyCreateWorkflowId,
       'comfyCreateModelChoices': img.comfyCreateModelChoices,
-      'comfyCreateUploadedWorkflow': img.comfyCreateUploadedWorkflow
-          .trim()
-          .isNotEmpty,
+      'comfyCreateUploadedWorkflow': img.comfyCreateUploadedWorkflow.trim().isNotEmpty,
       'comfyCreateUploadedTitle': img.comfyCreateUploadedTitle,
       'comfyEditWorkflowId': img.comfyEditWorkflowId,
       'comfyEditModelChoices': img.comfyEditModelChoices,
-      'comfyEditUploadedWorkflow': img.comfyEditUploadedWorkflow
-          .trim()
-          .isNotEmpty,
+      'comfyEditUploadedWorkflow': img.comfyEditUploadedWorkflow.trim().isNotEmpty,
       'comfyEditUploadedTitle': img.comfyEditUploadedTitle,
       'comfyEditPresets': [
         for (final preset in kComfyEditPresets)
@@ -131,20 +117,13 @@ class ImageStudioConfig {
     };
   }
 
-  /// Apply any subset of the image-gen config (only present keys change).
   Future<void> updateConfig(Map<String, dynamic> f) async {
     _ws.requireIdleImageSettings();
     final img = _storage.imageGenSettings;
     final b = _storage.backendSettings;
-    // A graph is checked before anything in this write is stored, so a
-    // refused one leaves the config as it was. Clearing one ('') is fine.
     final graphs = <String, String>{
-      for (final key in [
-        'comfyCreateUploadedWorkflow',
-        'comfyEditUploadedWorkflow',
-      ])
-        if (f[key] is String && (f[key] as String).trim().isNotEmpty)
-          key: checkedDeskGraph(f[key] as String),
+      for (final key in ['comfyCreateUploadedWorkflow', 'comfyEditUploadedWorkflow'])
+        if (f[key] is String && (f[key] as String).trim().isNotEmpty) key: checkedDeskGraph(f[key] as String),
     };
     if (f['backend'] is String) {
       _ws.requireIdleImageSettings();
@@ -191,10 +170,7 @@ class ImageStudioConfig {
       for (final row in f['loras'] as List) {
         if (row is! Map) continue;
         parsed.add(
-          ImageGenLoraSlot(
-            file: row['file']?.toString() ?? '',
-            weight: (row['weight'] as num?)?.toDouble() ?? 0.8,
-          ),
+          ImageGenLoraSlot(file: row['file']?.toString() ?? '', weight: (row['weight'] as num?)?.toDouble() ?? 0.8),
         );
       }
       _ws.requireIdleImageSettings();
@@ -218,9 +194,7 @@ class ImageStudioConfig {
     }
     if (f['drawThingsPort'] is int) {
       _ws.requireIdleImageSettings();
-      await img.setDrawThingsGrpcPort(
-        (f['drawThingsPort'] as int).clamp(1, 65535),
-      );
+      await img.setDrawThingsGrpcPort((f['drawThingsPort'] as int).clamp(1, 65535));
     }
     if (f['drawThingsSampler'] is int) {
       _ws.requireIdleImageSettings();
@@ -228,28 +202,18 @@ class ImageStudioConfig {
     }
     if (f['loraOverrideFamily'] is String) {
       _ws.requireIdleImageSettings();
-      await img.prefs?.setString(
-        img.k('image_studio_lora_override_family'),
-        f['loraOverrideFamily'] as String,
-      );
+      await img.prefs?.setString(img.k('image_studio_lora_override_family'), f['loraOverrideFamily'] as String);
       img.notify();
     }
-    // Remote sizes: Nano's own value for the model on the desk, or xAI's
-    // ratio and resolution. None of them is a host or a key.
     if (f['remoteSize'] is String) {
       _ws.requireIdleImageSettings();
-      await img.setRemoteSizeFor(
-        studioPrimaryFor(img, edit: f['mode'] == 'edit'),
-        f['remoteSize'] as String,
-      );
+      await img.setRemoteSizeFor(studioPrimaryFor(img, edit: f['mode'] == 'edit'), f['remoteSize'] as String);
     }
-    if (f['xaiAspect'] is String &&
-        kXaiAspectRatios.contains(f['xaiAspect'] as String)) {
+    if (f['xaiAspect'] is String && kXaiAspectRatios.contains(f['xaiAspect'] as String)) {
       _ws.requireIdleImageSettings();
       await img.setImageXaiAspect(f['xaiAspect'] as String);
     }
-    if (f['xaiResolution'] is String &&
-        kXaiResolutions.contains(f['xaiResolution'] as String)) {
+    if (f['xaiResolution'] is String && kXaiResolutions.contains(f['xaiResolution'] as String)) {
       _ws.requireIdleImageSettings();
       await img.setImageXaiResolution(f['xaiResolution'] as String);
     }
@@ -257,8 +221,6 @@ class ImageStudioConfig {
       _ws.requireIdleImageSettings();
       await img.setImageGenEditModel(f['editModel'] as String);
     }
-    // Studio-scoped host only. `imageRemoteHost` is the chip id; a raw
-    // `remoteApiUrl` from older PWAs still parks on Image Studio, never chat.
     final hostUrl = imageRemoteUrlForHostId('${f['imageRemoteHost'] ?? ''}');
     if (hostUrl != null) {
       _ws.requireIdleImageSettings();
@@ -334,11 +296,7 @@ class ImageStudioConfig {
         final slash = key.indexOf('/');
         if (slash <= 0) continue;
         _ws.requireIdleImageSettings();
-        await img.setComfyEditModelChoice(
-          key.substring(0, slash),
-          key.substring(slash + 1),
-          entry.value.toString(),
-        );
+        await img.setComfyEditModelChoice(key.substring(0, slash), key.substring(slash + 1), entry.value.toString());
       }
     }
     if (f['comfyCreateWorkflowId'] is String) {
@@ -352,20 +310,13 @@ class ImageStudioConfig {
         final slash = key.indexOf('/');
         if (slash <= 0) continue;
         _ws.requireIdleImageSettings();
-        await img.setComfyCreateModelChoice(
-          key.substring(0, slash),
-          key.substring(slash + 1),
-          e.value.toString(),
-        );
+        await img.setComfyCreateModelChoice(key.substring(0, slash), key.substring(slash + 1), e.value.toString());
       }
     }
   }
 }
 
-Map<String, dynamic> _remoteHostConfig(
-  ImageGenSettings img,
-  BackendSettings b,
-) {
+Map<String, dynamic> _remoteHostConfig(ImageGenSettings img, BackendSettings b) {
   final account = resolveImageStudioRemoteAccount(
     imageRemoteApiUrl: img.imageRemoteApiUrl,
     chatRemoteApiUrl: b.remoteApiUrl,
@@ -377,12 +328,7 @@ Map<String, dynamic> _remoteHostConfig(
     'hasApiKey': account.key.isNotEmpty,
     'imageRemoteHosts': [
       for (final h in kImageStudioRemoteHosts)
-        {
-          'id': h.id,
-          'label': h.label,
-          'url': h.url,
-          'hasKey': b.remoteApiKeyFor(h.url).isNotEmpty,
-        },
+        {'id': h.id, 'label': h.label, 'url': h.url, 'hasKey': b.remoteApiKeyFor(h.url).isNotEmpty},
     ],
   };
 }

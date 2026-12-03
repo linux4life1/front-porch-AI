@@ -47,43 +47,21 @@ void main() {
     root.deleteSync(recursive: true);
   });
 
-  Uint8List validMp3() => Uint8List.fromList([
-    0xFF,
-    0xE0,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-  ]);
+  Uint8List validMp3() => Uint8List.fromList([0xFF, 0xE0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
 
-  testWidgets('the ambience flow asks for the audio category and MP3 only', (
-    tester,
-  ) async {
+  testWidgets('the ambience flow asks for the audio category and MP3 only', (tester) async {
     String? seenCategory;
     List<String>? seenExts;
-    PickerPrefs.testPickFilesOverride =
-        ({required String category, List<String>? allowedExtensions}) async {
-          seenCategory = category;
-          seenExts = allowedExtensions;
-          return FilePickerResult([
-            MemoryPlatformFile(name: 'forest.mp3', bytes: validMp3()),
-          ]);
-        };
+    PickerPrefs.testPickFilesOverride = ({required String category, List<String>? allowedExtensions}) async {
+      seenCategory = category;
+      seenExts = allowedExtensions;
+      return FilePickerResult([MemoryPlatformFile(name: 'forest.mp3', bytes: validMp3())]);
+    };
     UserAudioStore.testLoadOverride = (path) async {};
     await tester.pumpWidget(MaterialApp(home: const Text('root')));
     final ctx = tester.element(find.byType(Text));
-    // A path-less pick writes through the real temp dir: that I/O needs
-    // runAsync or it never completes inside the fake-async zone.
-    final result = (await tester.runAsync(
-      () => pickCustomAmbience(ctx, storage),
-    ))!;
+    final result = (await tester.runAsync(() => pickCustomAmbience(ctx, storage)))!;
     expect(result.error, isNull);
-    // Content-addressed name: readable stem plus a digest, so a later
-    // "forest.mp3" from elsewhere can never overwrite this sound.
     expect(result.name, startsWith('forest-'));
     expect(result.name, endsWith('.mp3'));
     expect(seenCategory, PickerPrefs.catAudio);
@@ -92,23 +70,15 @@ void main() {
     expect(file.existsSync(), isTrue);
   });
 
-  testWidgets('a bad-header pick is surfaced and nothing is stored', (
-    tester,
-  ) async {
-    PickerPrefs.testPickFilesOverride =
-        ({required String category, List<String>? allowedExtensions}) async {
-          return FilePickerResult([
-            MemoryPlatformFile(
-              name: 'bad.mp3',
-              bytes: Uint8List.fromList([0, 0]),
-            ),
-          ]);
-        };
+  testWidgets('a bad-header pick is surfaced and nothing is stored', (tester) async {
+    PickerPrefs.testPickFilesOverride = ({required String category, List<String>? allowedExtensions}) async {
+      return FilePickerResult([
+        MemoryPlatformFile(name: 'bad.mp3', bytes: Uint8List.fromList([0, 0])),
+      ]);
+    };
     await tester.pumpWidget(MaterialApp(home: const Text('root')));
     final ctx = tester.element(find.byType(Text));
-    final result = (await tester.runAsync(
-      () => pickCustomAmbience(ctx, storage),
-    ))!;
+    final result = (await tester.runAsync(() => pickCustomAmbience(ctx, storage)))!;
     expect(result.name, isNull);
     expect(result.error, isNotNull);
     expect(storage.audioDir.listSync().isEmpty, isTrue);

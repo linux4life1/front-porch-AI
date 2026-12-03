@@ -23,12 +23,6 @@ import 'package:front_porch_ai/services/chat/weather_skins.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Sidebar weather glyph (Living Time §3, intra-day since v3) — the CURRENT
-/// DAY-PART's condition emoji + numeric temperature in the user's unit.
-///
-/// Reads [ChatService] weather getters (same path as prompt injection) so
-/// Living Worlds climates and mid-chat spans match the story, not a separate
-/// temperate-only recompute. Parent gates rendering (weather off → absent).
 class WeatherChip extends StatelessWidget {
   final ChatService chat;
   final bool fahrenheit;
@@ -43,12 +37,7 @@ class WeatherChip extends StatelessWidget {
 
     final changing = tomorrow.condition != now.day.condition;
     final climate = chat.activeChatBiome;
-    final climateNote = climate.id != 'temperate'
-        ? '\nClimate: ${climate.displayName}'
-        : '';
-    // Condition skins (phase 2 step ④): a renamed condition shows its new
-    // name + emoji everywhere the chip speaks — same helpers the prompt and
-    // web facade use, so surfaces can't drift.
+    final climateNote = climate.id != 'temperate' ? '\nClimate: ${climate.displayName}' : '';
     return Tooltip(
       message:
           'Now (${now.segment.name}): '
@@ -62,32 +51,17 @@ class WeatherChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            skinnedEmoji(climate, now.condition),
-            style: const TextStyle(fontSize: 12),
-          ),
+          Text(skinnedEmoji(climate, now.condition), style: const TextStyle(fontSize: 12)),
           const SizedBox(width: 3),
           Text(
             skinnedChipLabel(now, climate, fahrenheit: fahrenheit),
-            style: TextStyle(
-              fontSize: 10,
-              color: AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
           ),
           if (changing) ...[
             const SizedBox(width: 4),
-            Text(
-              '→',
-              style: TextStyle(
-                fontSize: 10,
-                color: AppColors.textTertiary(context),
-              ),
-            ),
+            Text('→', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
             const SizedBox(width: 2),
-            Text(
-              skinnedEmoji(climate, tomorrow.condition),
-              style: const TextStyle(fontSize: 11),
-            ),
+            Text(skinnedEmoji(climate, tomorrow.condition), style: const TextStyle(fontSize: 11)),
           ],
         ],
       ),

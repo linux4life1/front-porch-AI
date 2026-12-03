@@ -45,14 +45,12 @@ import 'package:front_porch_ai/ui/waifu/waifu_whole_disk_dialog.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_work_strip.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Waifu Coder session. Send forwards to managed OpenCode. No Continue, no regen.
 class WaifuPage extends StatefulWidget {
   const WaifuPage({super.key, required this.session, this.harness, this.store});
 
   final WaifuSession session;
   final WaifuHarness? harness;
 
-  /// Test seam. Production uses [StorageService.rootPath]/waifu.
   final WaifuStore? store;
 
   @override
@@ -80,11 +78,7 @@ class _WaifuPageState extends State<WaifuPage> {
     }
     final supported = _toolsSupportedOf(context);
     if (supported != null) _controller.setToolsSupported(supported);
-    unawaited(
-      _controller.followLibraryCard(
-        waifuLibraryCard(context, _session.coworker, listen: true),
-      ),
-    );
+    unawaited(_controller.followLibraryCard(waifuLibraryCard(context, _session.coworker, listen: true)));
     if (!first) return;
     _controller.attach(_bindHarness(context));
     final budget = _contextBudgetFor(_session.genSettings);
@@ -106,12 +100,9 @@ class _WaifuPageState extends State<WaifuPage> {
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.maybeOf(
-      context,
-    )?.showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Null when this tree has no storage to size against.
   int? _contextBudgetFor(ChatGenerationSettings settings) {
     final StorageService storage;
     try {
@@ -127,13 +118,8 @@ class _WaifuPageState extends State<WaifuPage> {
       } else if (llm.activeBackend == BackendType.openRouter) {
         apiUrl = llm.openRouterService.apiUrl;
       }
-    } on ProviderNotFoundException {
-      // No LLM provider in this tree: use the Porch context size.
-    }
-    return waifuResolveContextBudget(
-      porchContextSize: settings.resolveContextSize(storage),
-      apiUrl: apiUrl,
-    );
+    } on ProviderNotFoundException { /* no-op */ }
+    return waifuResolveContextBudget(porchContextSize: settings.resolveContextSize(storage), apiUrl: apiUrl);
   }
 
   int _libraryToolCount(BuildContext context) {
@@ -149,7 +135,6 @@ class _WaifuPageState extends State<WaifuPage> {
     }
   }
 
-  /// Null when this tree has no ChatService to ask.
   bool? _toolsSupportedOf(BuildContext context) {
     try {
       final chat = Provider.of<ChatService>(context, listen: false);
@@ -172,15 +157,9 @@ class _WaifuPageState extends State<WaifuPage> {
     _controller.holdImage(bytes);
     final vision = await resolveWaifuPhotoVision(context);
     if (vision == null) return;
-    _controller.setVision(
-      bytes,
-      ok: vision.supported,
-      blindReason: vision.blindReason,
-    );
+    _controller.setVision(bytes, ok: vision.supported, blindReason: vision.blindReason);
   }
 
-  /// Test trees with neither LLMProvider nor OpenCodeManager get no
-  /// harness; Send then says nothing went out.
   WaifuHarness? _bindHarness(BuildContext context) {
     final injected = widget.harness;
     if (injected != null) return injected;
@@ -188,9 +167,7 @@ class _WaifuPageState extends State<WaifuPage> {
     OpenCodeManager? oc;
     try {
       oc = Provider.of<OpenCodeManager>(context, listen: false);
-    } on ProviderNotFoundException {
-      // OpenCode is optional; the harness falls back to the LLM provider.
-    }
+    } on ProviderNotFoundException { /* no-op */ }
     try {
       provider = Provider.of<LLMProvider>(context, listen: false);
     } on ProviderNotFoundException {
@@ -252,9 +229,7 @@ class _WaifuPageState extends State<WaifuPage> {
   }
 
   void _onGenSettings(ChatGenerationSettings next) {
-    unawaited(
-      _controller.setGenSettings(next, contextBudget: _contextBudgetFor(next)),
-    );
+    unawaited(_controller.setGenSettings(next, contextBudget: _contextBudgetFor(next)));
   }
 
   String _langDirOf(BuildContext context) {
@@ -265,25 +240,20 @@ class _WaifuPageState extends State<WaifuPage> {
       if (root != null && root.isNotEmpty) {
         dir = p.join(waifuStoreDirectory(root), 'lang');
       }
-    } on ProviderNotFoundException {
-      // No storage in this tree: keep languages beside the session folder.
-    }
+    } on ProviderNotFoundException { /* no-op */ }
     return dir;
   }
 
   void _openLanguageHelp() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => WaifuLanguageHelp(
-          langs: _controller.langs(() => _langDirOf(context)),
-          suggested: _session.suggestedLangs,
-        ),
+        builder: (_) =>
+            WaifuLanguageHelp(langs: _controller.langs(() => _langDirOf(context)), suggested: _session.suggestedLangs),
       ),
     );
   }
 
-  Future<void> _send() =>
-      _controller.send(_composer.text, onAccepted: _composer.clear);
+  Future<void> _send() => _controller.send(_composer.text, onAccepted: _composer.clear);
 
   @override
   Widget build(BuildContext context) {
@@ -307,15 +277,9 @@ class _WaifuPageState extends State<WaifuPage> {
           IconButton(
             key: const Key('waifu-toggle-sidebar'),
             tooltip: 'Toggle Sidebar',
-            onPressed: () => setState(
-              () => _sidebarWidth = _sidebarWidth > 0
-                  ? 0
-                  : SidebarTokens.widthFromEnvironment(),
-            ),
-            icon: Icon(
-              _sidebarWidth > 0 ? Icons.last_page : Icons.first_page,
-              color: amber,
-            ),
+            onPressed: () =>
+                setState(() => _sidebarWidth = _sidebarWidth > 0 ? 0 : SidebarTokens.widthFromEnvironment()),
+            icon: Icon(_sidebarWidth > 0 ? Icons.last_page : Icons.first_page, color: amber),
           ),
         ],
       ),
@@ -324,18 +288,11 @@ class _WaifuPageState extends State<WaifuPage> {
           Expanded(
             child: Column(
               children: [
-                if (!session.toolsSupported)
-                  const WaifuToolsUnsupportedBanner(),
+                if (!session.toolsSupported) const WaifuToolsUnsupportedBanner(),
                 Expanded(
-                  child: WaifuTranscript(
-                    session: session,
-                    coworker: session.coworker.name,
-                  ),
+                  child: WaifuTranscript(session: session, coworker: session.coworker.name),
                 ),
-                if (waifuTurnReceiptVisible(
-                  lastWrite: session.lastWrite,
-                  writes: session.turnWrites,
-                ))
+                if (waifuTurnReceiptVisible(lastWrite: session.lastWrite, writes: session.turnWrites))
                   WaifuWorkStrip(
                     record: session.lastWrite ?? session.turnWrites.last,
                     name: WaifuStage.of(session).name,

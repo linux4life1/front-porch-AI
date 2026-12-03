@@ -22,9 +22,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The single reference-photo well on the Edit tab: tap to pick a photo, ✕ to
-/// clear. Single image only (multi-reference was dropped across the app), so
-/// there is exactly one well and no "soon" placeholders.
 class EditSourceWell extends StatelessWidget {
   final Uint8List? bytes;
   final bool busy;
@@ -47,17 +44,13 @@ class EditSourceWell extends StatelessWidget {
       child: Container(
         width: double.infinity,
         height: has ? null : 120,
-        constraints: has
-            ? const BoxConstraints(maxHeight: 560)
-            : const BoxConstraints(minHeight: 120),
+        constraints: has ? const BoxConstraints(maxHeight: 560) : const BoxConstraints(minHeight: 120),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: AppColors.surfaceContainerOf(context),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: has
-                ? AppColors.formAccentOf(context)
-                : AppColors.borderOf(context),
+            color: has ? AppColors.formAccentOf(context) : AppColors.borderOf(context),
             width: has ? 1.5 : 1,
           ),
         ),
@@ -65,11 +58,7 @@ class EditSourceWell extends StatelessWidget {
         child: has
             ? Stack(
                 children: [
-                  Image.memory(
-                    bytes!,
-                    fit: BoxFit.contain,
-                    width: double.infinity,
-                  ),
+                  Image.memory(bytes!, fit: BoxFit.contain, width: double.infinity),
                   Positioned(
                     top: 8,
                     right: 8,
@@ -78,16 +67,10 @@ class EditSourceWell extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: AppColors.backgroundOf(
-                            context,
-                          ).withValues(alpha: 0.8),
+                          color: AppColors.backgroundOf(context).withValues(alpha: 0.8),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          Icons.close,
-                          size: 16,
-                          color: AppColors.iconSecondary(context),
-                        ),
+                        child: Icon(Icons.close, size: 16, color: AppColors.iconSecondary(context)),
                       ),
                     ),
                   ),
@@ -96,19 +79,9 @@ class EditSourceWell extends StatelessWidget {
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.add_a_photo_outlined,
-                    color: AppColors.iconSecondary(context),
-                    size: 24,
-                  ),
+                  Icon(Icons.add_a_photo_outlined, color: AppColors.iconSecondary(context), size: 24),
                   const SizedBox(height: 4),
-                  Text(
-                    'Add photo',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textTertiary(context),
-                    ),
-                  ),
+                  Text('Add photo', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
                 ],
               ),
       ),

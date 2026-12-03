@@ -29,16 +29,16 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_goal_relay_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_goal_relay_').path;
+    }
+    return null;
+  });
 }
 
-/// No engine on disk and no download: this test never starts KoboldCpp.
 class _QuietBackend extends BackendManager {
   _QuietBackend(super.storage);
 
@@ -59,11 +59,7 @@ class _Client {
   final _http = HttpClient();
   String? cookie;
 
-  Future<(int, Object?)> send(
-    String method,
-    String path, [
-    Object? body,
-  ]) async {
+  Future<(int, Object?)> send(String method, String path, [Object? body]) async {
     final req = await _http.open(method, '127.0.0.1', port, path);
     if (cookie case final c?) req.headers.set(HttpHeaders.cookieHeader, c);
     if (body != null) {
@@ -102,15 +98,9 @@ void main() {
       'realism_default': false,
       'pockets_enabled': false,
       'journal_enabled': false,
-      // Text evals, so the check asks no tool question. This fake refuses
-      // tools, and the probe's "inconclusive" notify would raise the overlay
-      // by accident; a real backend whose tool answer is already known (or
-      // which answers tools) sends no such notify, as the live capture saw.
       'prefer_text_evals': true,
     });
-    final backend = await FakeBackendServer.start(
-      replyPieces: ['The lemonade is ', 'still cold.'],
-    );
+    final backend = await FakeBackendServer.start(replyPieces: ['The lemonade is ', 'still cold.']);
     final hold = Completer<void>();
     backend
       ..objectiveCheckVerdict = '1: YES'
@@ -127,20 +117,11 @@ void main() {
       _QuietBackend(storage),
     );
     final characters = CharacterRepository(db, storage);
-    final chat =
-        ChatService(
-            kobold,
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(characters)
-          ..setLLMProvider(provider)
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    final chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(characters)
+      ..setLLMProvider(provider)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     final host = WebServerHost(storage)
       ..setDatabase(db)
       ..setChatService(chat)
@@ -188,28 +169,17 @@ void main() {
     final quest = chat.activeObjectives.single;
 
     final sent = chat.sendMessage('Want some lemonade?');
-    await backend.objectiveCheckHeld.future.timeout(
-      const Duration(seconds: 10),
-    );
-    await _until(
-      () => processing.any((e) => e['active'] == true),
-      'a processing event while the goal check is held',
-    );
+    await backend.objectiveCheckHeld.future.timeout(const Duration(seconds: 10));
+    await _until(() => processing.any((e) => e['active'] == true), 'a processing event while the goal check is held');
     expect(processing.first, containsPair('objective', true));
     expect(processing.first, containsPair('realism', false));
     final (_, state) = await client.send('GET', '/api/chat/state');
     expect((state! as Map)['isCheckingCompletion'], isTrue);
 
-    final (skipped, _) = await client.send(
-      'POST',
-      '/api/chat/skip-objective-check',
-    );
+    final (skipped, _) = await client.send('POST', '/api/chat/skip-objective-check');
     expect(skipped, 200);
     await sent.timeout(const Duration(seconds: 10));
-    await _until(
-      () => processing.last['active'] == false,
-      'the processing event that dismisses the overlay',
-    );
+    await _until(() => processing.last['active'] == false, 'the processing event that dismisses the overlay');
 
     expect(chat.isCheckingCompletion, isFalse);
     expect(chat.messages.last.displayText, 'The lemonade is still cold.');

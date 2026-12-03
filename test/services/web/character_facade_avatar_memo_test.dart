@@ -27,13 +27,14 @@ import 'package:front_porch_ai/services/web/facade/character_facade.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_avmemo_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_avmemo_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -54,56 +55,38 @@ void main() {
 
     final dir = storage.charactersDir;
     if (!dir.existsSync()) dir.createSync(recursive: true);
-    portrait = File('${dir.path}${Platform.pathSeparator}alice.png')
-      ..writeAsBytesSync(const [0x89, 0x50, 0x4E, 0x47]);
+    portrait = File('${dir.path}${Platform.pathSeparator}alice.png')..writeAsBytesSync(const [0x89, 0x50, 0x4E, 0x47]);
     portrait.setLastModifiedSync(DateTime(2026, 1, 1));
 
     await db.insertCharacter(
-      CharactersCompanion(
-        id: const Value('c1'),
-        name: const Value('Alice'),
-        imagePath: const Value('alice.png'),
-      ),
+      CharactersCompanion(id: const Value('c1'), name: const Value('Alice'), imagePath: const Value('alice.png')),
     );
   });
 
   tearDown(() => db.close());
 
-  Future<int> versionOf() async =>
-      (await facade.list()).single['avatarVersion'] as int;
+  Future<int> versionOf() async => (await facade.list()).single['avatarVersion'] as int;
 
-  test('the avatar version is memoized, and invalidation refreshes it',
-      () async {
+  test('the avatar version is memoized, and invalidation refreshes it', () async {
     final first = await versionOf();
-    expect(
-      first,
-      DateTime(2026, 1, 1).millisecondsSinceEpoch,
-      reason: 'the version is the resolved portrait mtime',
-    );
+    expect(first, DateTime(2026, 1, 1).millisecondsSinceEpoch, reason: 'the version is the resolved portrait mtime');
 
-    // Move the file's mtime WITHOUT telling the facade. A memoized version must
-    // not notice — that is the proof the stat was skipped this time round.
     portrait.setLastModifiedSync(DateTime(2026, 6, 1));
     expect(
       await versionOf(),
       first,
-      reason: 'a second /api/characters re-stat every portrait — this is the '
+      reason:
+          'a second /api/characters re-stat every portrait — this is the '
           'per-keystroke synchronous filesystem work on the UI isolate',
     );
 
-    // The web server calls this on every library change, so a real portrait
-    // swap still produces a new URL and busts the browser cache.
     facade.invalidateAvatarVersions();
     expect(await versionOf(), DateTime(2026, 6, 1).millisecondsSinceEpoch);
   });
 
   test('a character with no portrait on disk reports version 0', () async {
     await db.insertCharacter(
-      CharactersCompanion(
-        id: const Value('c2'),
-        name: const Value('Bob'),
-        imagePath: const Value('missing.png'),
-      ),
+      CharactersCompanion(id: const Value('c2'), name: const Value('Bob'), imagePath: const Value('missing.png')),
     );
     final rows = await facade.list();
     final bob = rows.firstWhere((r) => r['name'] == 'Bob');

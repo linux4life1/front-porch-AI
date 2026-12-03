@@ -21,16 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The aspect presets. Free is null; the circle guide rides 1:1.
-const _presets = <(String, double?)>[
-  ('Free', null),
-  ('1:1', 1.0),
-  ('2:3', 2 / 3),
-  ('16:9', 16 / 9),
-];
+const _presets = <(String, double?)>[('Free', null), ('1:1', 1.0), ('2:3', 2 / 3), ('16:9', 16 / 9)];
 
-/// Chrome for the image crop dialog: the aspect-preset chips, the Face
-/// circle-guide chip, and the fill swatches.
 class CropPresetRow extends StatelessWidget {
   final double? aspect;
   final bool circle;
@@ -72,19 +64,13 @@ class CropPresetRow extends StatelessWidget {
               onSelected: (_) => onSelectPreset(presetAspect, false),
             ),
           ChoiceChip(
-            avatar: Icon(
-              Icons.circle_outlined,
-              size: 14,
-              color: circle ? amber : AppColors.iconSecondary(context),
-            ),
+            avatar: Icon(Icons.circle_outlined, size: 14, color: circle ? amber : AppColors.iconSecondary(context)),
             label: const Text('Face'),
             selected: circle,
             selectedColor: amber.withValues(alpha: 0.25),
             labelStyle: TextStyle(
               fontSize: 12,
-              color: circle
-                  ? AppColors.textPrimary(context)
-                  : AppColors.textSecondary(context),
+              color: circle ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
             ),
             visualDensity: VisualDensity.compact,
             tooltip:
@@ -114,23 +100,15 @@ class CropPresetRow extends StatelessWidget {
           width: 24,
           height: 24,
           decoration: BoxDecoration(
-            color: swatch == CropFill.transparent
-                ? null
-                : swatch.color.withAlpha(255),
+            color: swatch == CropFill.transparent ? null : swatch.color.withAlpha(255),
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color: selected
-                  ? AppColors.porchAmberOf(context)
-                  : AppColors.borderOf(context),
+              color: selected ? AppColors.porchAmberOf(context) : AppColors.borderOf(context),
               width: selected ? 2 : 1,
             ),
           ),
           child: swatch == CropFill.transparent
-              ? Icon(
-                  Icons.grid_on,
-                  size: 14,
-                  color: AppColors.iconSecondary(context),
-                )
+              ? Icon(Icons.grid_on, size: 14, color: AppColors.iconSecondary(context))
               : null,
         ),
       ),

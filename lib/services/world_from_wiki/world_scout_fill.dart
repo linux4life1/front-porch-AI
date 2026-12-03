@@ -22,7 +22,6 @@ import 'world_places.dart';
 import 'world_shelf_audit.dart';
 import 'world_progress_copy.dart';
 
-/// Gaps worked per round at most; the rest wait for the next round.
 const int kWorldFillGapsPerRound = 6;
 
 extension WorldScoutFillLoop on WorldScoutRunner {
@@ -39,42 +38,23 @@ extension WorldScoutFillLoop on WorldScoutRunner {
     final seenCards = {for (final c in cards) c.name.trim().toLowerCase()};
     final seenPlaces = {for (final p in places) p.key};
     final lineByTitle = {
-      for (final line in worldScoutIndexLines(titles, tags))
-        worldScoutBareTitle(line.substring(2)).toLowerCase(): line,
+      for (final line in worldScoutIndexLines(titles, tags)) worldScoutBareTitle(line.substring(2)).toLowerCase(): line,
     };
     for (var round = 1; round <= depth.fillRounds; round++) {
       if (isAborted?.call() ?? false) break;
       if (cards.length >= cardTarget) break;
-      final gaps = auditWorldCoverage(
-        cards: cards,
-        places: places,
-        titles: titles,
-        tags: tags,
-        depth: depth,
-      );
+      final gaps = auditWorldCoverage(cards: cards, places: places, titles: titles, tags: tags, depth: depth);
       if (gaps.isEmpty) {
         notes.add('Fill round $round: nothing missing');
         break;
       }
       var added = 0;
-      // Every gap of the round is asked at once (three at a time on a
-      // remote provider); the answers are merged in order under the cap.
       final roundGaps = gaps.take(kWorldFillGapsPerRound).toList();
       final room = cardTarget - cards.length;
       if (room <= 0) break;
-      final answers = await forEachLimited(roundGaps, concurrency, (
-        i,
-        gap,
-      ) async {
+      final answers = await forEachLimited(roundGaps, concurrency, (i, gap) async {
         if (isAborted?.call() ?? false) return null;
-        onProgress?.call(
-          worldProgressFill(
-            _gapLabel(gap),
-            round,
-            depth.fillRounds,
-            gap.candidates.length,
-          ),
-        );
+        onProgress?.call(worldProgressFill(_gapLabel(gap), round, depth.fillRounds, gap.candidates.length));
         return _askGap(
           gap,
           cards: cards,
@@ -126,11 +106,7 @@ extension WorldScoutFillLoop on WorldScoutRunner {
       );
       if (added == 0) break;
     }
-    return run.copyWith(
-      cards: liftPlaceHubCards(cards, places),
-      places: resolvePlaceOrder(places),
-      notes: notes,
-    );
+    return run.copyWith(cards: liftPlaceHubCards(cards, places), places: resolvePlaceOrder(places), notes: notes);
   }
 
   String _gapLabel(WorldCoverageGap gap) => switch (gap.kind) {
@@ -140,8 +116,7 @@ extension WorldScoutFillLoop on WorldScoutRunner {
     _ => 'the main cast',
   };
 
-  Future<({List<WorldProposedCard> cards, List<WorldProposedPlace> places})?>
-  _askGap(
+  Future<({List<WorldProposedCard> cards, List<WorldProposedPlace> places})?> _askGap(
     WorldCoverageGap gap, {
     required List<WorldProposedCard> cards,
     required List<WorldProposedPlace> places,
@@ -203,12 +178,7 @@ extension WorldScoutFillLoop on WorldScoutRunner {
     );
     if (resp == null) return null;
     return (
-      cards: parseWorldScoutToolCalls(
-        resp.calls,
-        catalog: titles,
-        max: room,
-        keepUnsourced: keepUnsourced,
-      ),
+      cards: parseWorldScoutToolCalls(resp.calls, catalog: titles, max: room, keepUnsourced: keepUnsourced),
       places: parseWorldScoutPlaces(resp.calls),
     );
   }

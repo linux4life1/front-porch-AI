@@ -15,16 +15,16 @@ import 'package:front_porch_ai/services/web/facade/story_facade.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
-/// Reading-position saves never touch the pipeline.
 class _IdlePipeline extends ChangeNotifier implements StoryPipelineService {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -59,10 +59,7 @@ void main() {
     final fresh = StoryFacade(StoryRepository(db), _IdlePipeline(), null);
     final stored = (await fresh.get(id))!;
     expect(stored['last_read_page_index'], 7);
-    expect(
-      stored['concept'],
-      'Written on the desktop while the phone was reading.',
-    );
+    expect(stored['concept'], 'Written on the desktop while the phone was reading.');
   });
 
   test('an unknown story reports not found', () async {

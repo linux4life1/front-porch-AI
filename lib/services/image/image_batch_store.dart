@@ -67,9 +67,7 @@ class ImageBatchStore {
       return RegExp(
             r'^image_gen_(backend|model|edit_model|steps|cfg_scale|sampler|scheduler|loras|lora|lora_weight|denoise)$',
           ).hasMatch(plain) ||
-          RegExp(
-            r'^comfy_(create|edit)_(workflow_id|model_choices|uploaded_workflow)$',
-          ).hasMatch(plain) ||
+          RegExp(r'^comfy_(create|edit)_(workflow_id|model_choices|uploaded_workflow)$').hasMatch(plain) ||
           RegExp(
             r'^draw_things_(grpc_host|grpc_port|sampler|shift|seed_mode|tea_cache|cfg_zero_star)$',
           ).hasMatch(plain) ||
@@ -101,12 +99,9 @@ class ImageBatchStore {
     };
   }
 
-  Directory get folder => Directory(
-    p.join(storage.rootPath ?? storage.binDir.parent.path, 'ImageBatches'),
-  );
+  Directory get folder => Directory(p.join(storage.rootPath ?? storage.binDir.parent.path, 'ImageBatches'));
 
-  String? rootMoveBlocker() =>
-      (!loaded && !loadFailed) || running || working || pendingWrites > 0
+  String? rootMoveBlocker() => (!loaded && !loadFailed) || running || working || pendingWrites > 0
       ? 'Finish the current image batch operation before moving the data directory.'
       : null;
 
@@ -169,30 +164,19 @@ class ImageBatchStore {
         'size',
       ]) {
         if (job.data[key] is! String) {
-          throw const FormatException(
-            'The image queue has an invalid request.',
-          );
+          throw const FormatException('The image queue has an invalid request.');
         }
       }
       if (job.data['config'] is! Map ||
           job.data['seed'] is! int ||
           job.data['denoise'] is! num ||
-          ![
-            'waiting',
-            'running',
-            'review',
-            'saved',
-            'discarded',
-            'failed',
-            'interrupted',
-          ].contains(job.state)) {
+          !['waiting', 'running', 'review', 'saved', 'discarded', 'failed', 'interrupted'].contains(job.state)) {
         throw const FormatException('The image queue has invalid parameters.');
       }
       if (job.state == 'running') {
         job.data.addAll({
           'state': 'interrupted',
-          'error':
-              'The app closed during this request. Check the backend before preparing another pass.',
+          'error': 'The app closed during this request. Check the backend before preparing another pass.',
         });
       }
       final config = job.data['config'] as Map<String, dynamic>;
@@ -210,9 +194,7 @@ class ImageBatchStore {
 
   Future<void> persist() {
     if (loadFailed) {
-      throw StateError(
-        'The unreadable queue is preserved; retry loading before saving.',
-      );
+      throw StateError('The unreadable queue is preserved; retry loading before saving.');
     }
     final content = jsonEncode({
       'version': 1,
@@ -238,18 +220,12 @@ class ImageBatchStore {
   }
 
   Future<void> clean() async {
-    final finished = jobs
-        .where((j) => ['saved', 'discarded'].contains(j.state))
-        .toList();
-    for (final old in finished.take(
-      (finished.length - 100).clamp(0, finished.length),
-    )) {
+    final finished = jobs.where((j) => ['saved', 'discarded'].contains(j.state)).toList();
+    for (final old in finished.take((finished.length - 100).clamp(0, finished.length))) {
       jobs.remove(old);
     }
     final needed = <String>{
-      for (final job in jobs.where(
-        (j) => !['saved', 'discarded'].contains(j.state),
-      ))
+      for (final job in jobs.where((j) => !['saved', 'discarded'].contains(j.state)))
         for (final key in ['source', 'candidate'])
           if (job.data[key] is String) job.data[key] as String,
     };
@@ -271,9 +247,7 @@ class ImageBatchStore {
       }
     }
     if (total > 512 * 1024 * 1024) {
-      throw StateError(
-        'Image batch storage reached 512 MiB. Save or discard results before continuing.',
-      );
+      throw StateError('Image batch storage reached 512 MiB. Save or discard results before continuing.');
     }
   }
 }

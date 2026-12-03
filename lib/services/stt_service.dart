@@ -27,33 +27,21 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/stt/sherpa_whisper_engine.dart';
 import 'package:front_porch_ai/services/stt/call_session.dart';
 
-export 'package:front_porch_ai/services/stt/call_session.dart'
-    show CallSession, CallStatus;
+export 'package:front_porch_ai/services/stt/call_session.dart' show CallSession, CallStatus;
 
-/// Speech-to-text service using the in-process sherpa-onnx Whisper engine
-/// (docs/design/sidecar-retirement.md phase 3 — the Python sidecar is gone).
-///
-/// Handles microphone recording via the `record` package and transcription
-/// via [SherpaWhisperEngine]. Supports both push-to-talk and continuous
-/// call mode.
 class SttService extends ChangeNotifier {
   final StorageService _storageService;
   final AudioRecorder _recorder = AudioRecorder();
 
-  // ---- Push-to-talk state ----
   bool _isRecording = false;
   bool _isTranscribing = false;
   String? _lastTranscription;
   String? _lastError;
   String? _recordingPath;
 
-  // ---- Device selection ----
   List<InputDevice> _inputDevices = [];
   String? _selectedDeviceId;
 
-  // ---- Call mode ----
-  /// The voice-call state machine (see call_session.dart). SttService
-  /// provides the audio I/O; the call overlay drives the turn loop.
   late final CallSession call = CallSession(
     startRecording: startRecording,
     cancelRecording: cancelRecording,
@@ -63,7 +51,6 @@ class SttService extends ChangeNotifier {
   Timer? _amplitudeTimer;
   double _currentAmplitude = 0.0; // 0.0 – 1.0 normalized
 
-  // ---- Getters ----
   bool get isRecording => _isRecording;
   bool get isTranscribing => _isTranscribing;
   bool get isBusy => _isRecording || _isTranscribing;
@@ -75,20 +62,14 @@ class SttService extends ChangeNotifier {
 
   SttService(this._storageService) {
     _selectedDeviceId = _storageService.sttSettings.selectedMicId;
-    // The overlay listens to SttService — surface the session's changes.
     call.addListener(notifyListeners);
   }
 
-  // ---- Device Management ----
-
-  /// Refresh the list of available input devices.
   Future<List<InputDevice>> refreshInputDevices() async {
     try {
       _inputDevices = await _recorder.listInputDevices();
       debugPrint('STT: found ${_inputDevices.length} input devices');
-      // If selected device no longer exists, reset to default
-      if (_selectedDeviceId != null &&
-          !_inputDevices.any((d) => d.id == _selectedDeviceId)) {
+      if (_selectedDeviceId != null && !_inputDevices.any((d) => d.id == _selectedDeviceId)) {
         _selectedDeviceId = null;
         await _storageService.sttSettings.setSelectedMicId(null);
       }
@@ -102,14 +83,12 @@ class SttService extends ChangeNotifier {
     }
   }
 
-  /// Set the selected microphone device.
   Future<void> setSelectedDevice(String? deviceId) async {
     _selectedDeviceId = deviceId;
     await _storageService.sttSettings.setSelectedMicId(deviceId);
     notifyListeners();
   }
 
-  /// Find the InputDevice object for the selected ID.
   InputDevice? get _selectedDevice {
     if (_selectedDeviceId == null) return null;
     try {
@@ -119,22 +98,14 @@ class SttService extends ChangeNotifier {
     }
   }
 
-  /// Check if any microphone is available. Returns false if none found.
   Future<bool> checkMicAvailable() async {
     await refreshInputDevices();
-    // Also check permission
     final hasPerm = await _recorder.hasPermission();
     return hasPerm;
   }
 
-  // ---- Engine availability ----
-
-  /// The in-process sherpa-onnx engine ships with the app, so STT is
-  /// usable whenever the feature is enabled (the model downloads on
-  /// demand).
   bool get isAvailable => _storageService.sttSettings.sttEnabled;
 
-  // ---- Model Download ----
   bool _isDownloading = false;
   double _downloadProgress = 0.0;
   String _downloadStatus = '';
@@ -144,17 +115,10 @@ class SttService extends ChangeNotifier {
   String get downloadStatus => _downloadStatus;
   String? get downloadError => _downloadError;
 
-  /// Pre-download the selected Whisper model so it's ready for use.
-  ///
-  /// Whether the currently selected whisper model's files are on disk
-  /// (verified sizes, not just existence).
   bool get isSelectedModelDownloaded {
     final root = _storageService.rootPath;
     if (root == null) return false;
-    return SherpaWhisperEngine.isModelPresent(
-      root,
-      _storageService.sttSettings.whisperModel,
-    );
+    return SherpaWhisperEngine.isModelPresent(root, _storageService.sttSettings.whisperModel);
   }
 
   Future<bool> downloadModel() async {
@@ -167,9 +131,7 @@ class SttService extends ChangeNotifier {
 
     try {
       final modelSize = _storageService.sttSettings.whisperModel;
-      final root =
-          _storageService.rootPath ??
-          (await getApplicationDocumentsDirectory()).path;
+      final root = _storageService.rootPath ?? (await getApplicationDocumentsDirectory()).path;
       debugPrint('STT: pre-downloading model=$modelSize');
 
       await SherpaWhisperEngine.downloadModel(
@@ -181,9 +143,6 @@ class SttService extends ChangeNotifier {
           notifyListeners();
         },
       );
-      // Never claim success on faith — verify the files actually landed
-      // (all three present, ONNX graphs plausibly sized). Drop a saved
-      // CDN error page so the next tap is not skip-poisoned.
       final ok = SherpaWhisperEngine.isModelPresent(root, modelSize);
       if (!ok) {
         SherpaWhisperEngine.purgeImplausibleFiles(root, modelSize);
@@ -208,8 +167,6 @@ class SttService extends ChangeNotifier {
     }
   }
 
-  // ==== Push-to-Talk (Phase 1) ====
-
   Future<void> startRecording() async {
     if (_isRecording || _isTranscribing) return;
 
@@ -221,10 +178,7 @@ class SttService extends ChangeNotifier {
 
     try {
       final tempDir = Directory.systemTemp;
-      _recordingPath = p.join(
-        tempDir.path,
-        'stt_recording_${DateTime.now().millisecondsSinceEpoch}.wav',
-      );
+      _recordingPath = p.join(tempDir.path, 'stt_recording_${DateTime.now().millisecondsSinceEpoch}.wav');
 
       await _recorder.start(
         RecordConfig(
@@ -252,10 +206,6 @@ class SttService extends ChangeNotifier {
     }
   }
 
-  /// Transcribe an already-saved audio file (any format Whisper/ffmpeg can read).
-  /// Used by the web server when a browser uploads mic audio recorded on the
-  /// client — the host never records. Reuses the same Whisper helper path as the
-  /// desktop recorder. The caller owns the file's lifecycle.
   Future<String?> transcribeAudioFile(String audioPath) async {
     if (!File(audioPath).existsSync()) {
       _lastError = 'Audio file not found';
@@ -338,24 +288,18 @@ class SttService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ==== Amplitude Monitoring ====
-
   void _startAmplitudeMonitor() {
     _stopAmplitudeMonitor();
     var loggedAmplitudeError = false;
-    _amplitudeTimer = Timer.periodic(const Duration(milliseconds: 100), (
-      _,
-    ) async {
+    _amplitudeTimer = Timer.periodic(const Duration(milliseconds: 100), (_) async {
       if (!_isRecording) return;
       try {
         final amp = await _recorder.getAmplitude();
         final dbfs = amp.current;
         _currentAmplitude = ((dbfs + 60) / 60).clamp(0.0, 1.0);
-        // Calibration sampling and silence auto-send live in the session.
         call.onAmplitude(_currentAmplitude);
         notifyListeners();
       } catch (e) {
-        // The timer fires every 100 ms; log the first failure only.
         if (!loggedAmplitudeError) {
           loggedAmplitudeError = true;
           debugPrint('STT amplitude read failed: $e');
@@ -370,36 +314,22 @@ class SttService extends ChangeNotifier {
     _currentAmplitude = 0.0;
   }
 
-  // ==== Transcription (in-process sherpa-onnx) ====
-
   Future<String?> _transcribe(String audioPath) async {
     try {
       final modelSize = _storageService.sttSettings.whisperModel;
-      final root =
-          _storageService.rootPath ??
-          (await getApplicationDocumentsDirectory()).path;
+      final root = _storageService.rootPath ?? (await getApplicationDocumentsDirectory()).path;
 
       debugPrint('STT: transcribing with model=$modelSize');
 
-      // WAV input only: the desktop recorder always produces WAV, and the
-      // web UI encodes its mic capture to WAV client-side. Anything else
-      // (e.g. an old service-worker-cached web page still uploading webm)
-      // is a hard error — there is no Python decoder anymore.
       if (!SherpaWhisperEngine.canDecode(audioPath)) {
         _lastError =
             'Unsupported audio format — only WAV is supported. If this '
             'came from the web UI, refresh the page to update it.';
-        EngineHealth.instance.reportFailure(
-          EngineHealth.whisper,
-          'non-WAV audio uploaded (stale web page?)',
-        );
+        EngineHealth.instance.reportFailure(EngineHealth.whisper, 'non-WAV audio uploaded (stale web page?)');
         return null;
       }
 
       if (!SherpaWhisperEngine.isModelPresent(root, modelSize)) {
-        // First use on a fresh install: the sherpa export downloads on
-        // demand, surfaced through the same progress UI as the settings
-        // button.
         await downloadModel();
       }
       if (!SherpaWhisperEngine.isModelPresent(root, modelSize)) {
@@ -412,28 +342,17 @@ class SttService extends ChangeNotifier {
         return null;
       }
 
-      final text = await SherpaWhisperEngine.transcribe(
-        root: root,
-        size: modelSize,
-        audioPath: audioPath,
-      );
-      debugPrint(
-        '[STT-Native] transcribed "${text.length > 60 ? '${text.substring(0, 60)}...' : text}"',
-      );
+      final text = await SherpaWhisperEngine.transcribe(root: root, size: modelSize, audioPath: audioPath);
+      debugPrint('[STT-Native] transcribed "${text.length > 60 ? '${text.substring(0, 60)}...' : text}"');
       EngineHealth.instance.reportNative(EngineHealth.whisper);
       return text.isEmpty ? null : text;
     } catch (e) {
       _lastError = 'Transcription error: $e';
-      EngineHealth.instance.reportFailure(
-        EngineHealth.whisper,
-        'transcription failed: $e',
-      );
+      EngineHealth.instance.reportFailure(EngineHealth.whisper, 'transcription failed: $e');
       debugPrint('STT error: $e');
       return null;
     }
   }
-
-  // ---- Utilities ----
 
   void _cleanupRecording(String path) {
     try {

@@ -19,13 +19,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_recap_reload_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_recap_reload_').path;
+    }
+    return null;
+  });
 }
 
 class _SilentLlm extends LLMService {
@@ -56,35 +57,24 @@ void main() {
     });
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = _SilentLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = _SilentLlm();
     await storage.initialized;
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   test('reloading the open chat keeps a recap the row had lost', () async {
-    final card = CharacterCard(
-      name: 'Mara',
-      description: 'Keeps the recap.',
-      firstMessage: 'The porch light hums.',
-    )..dbId = 'char-recap-reload';
+    final card = CharacterCard(name: 'Mara', description: 'Keeps the recap.', firstMessage: 'The porch light hums.')
+      ..dbId = 'char-recap-reload';
     await chat.setActiveCharacter(card);
     const recap = 'We are on the porch. The storm has passed.';
     chat.setSummary(recap);
     await Future<void>.delayed(Duration.zero);
     final sid = chat.currentSessionId!;
-    await db.patchSession(
-      SessionsCompanion(id: Value(sid), summary: const Value(null)),
-    );
+    await db.patchSession(SessionsCompanion(id: Value(sid), summary: const Value(null)));
 
     await chat.reloadCurrentSession();
 

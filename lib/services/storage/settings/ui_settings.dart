@@ -26,31 +26,18 @@ import 'library_view_prefs.dart';
 import 'settings_base.dart';
 import 'sidebar_layout.dart';
 
-/// UI / theme / chat presentation settings (bubble colors/opacity, fonts,
-/// dark mode, backgrounds, display buffer, effective color helpers). The home
-/// library's sort, card size and search scope live in [LibraryViewPrefs].
-///
-/// Lifted from StorageService (Stage 7). Shims preserve getUserBubbleColor etc.
-/// Note: effective *Color / getChatFontFamily take optional CharacterCard for
-/// per-card overrides (frontPorchExtensions) and fall back to globals.
 class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
-  UiSettings([AppearanceSettings? appearance])
-    : _appearance = appearance ?? AppearanceSettings();
+  UiSettings([AppearanceSettings? appearance]) : _appearance = appearance ?? AppearanceSettings();
 
-  /// Owns the light/dark mode and the theme whose chat defaults apply.
   final AppearanceSettings _appearance;
 
   bool get _isDark => _appearance.isDark;
   ChatDefaultColors get _chat => _appearance.chatDefaults;
 
-  /// Bubble opacity with nothing stored: opaque while the Ambient Stage is
-  /// off, see-through while it paints so the weather shows. A stored value wins.
   static const double kBubbleOpacityDefault = 1.0;
   static const double kBubbleOpacityStageDefault = 0.25;
   double? _storedBubbleOpacity;
 
-  // Chat colors the user picked, per mode; null falls back to the app
-  // theme's default (AppPalette.chat).
   Color? _globalUserBubbleColor;
   Color? _globalUserTextColor;
   Color? _globalAiBubbleColor;
@@ -64,11 +51,8 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
   Color? _lightDialogueColor;
   Color? _lightActionColor;
 
-  // Global chat font family
   String _globalChatFontFamily = '';
 
-  // Stick-to-bottom while a reply is streaming. Default ON — the old
-  // follow-while-generating feel. Off is the Mac-pass no-chase lock.
   bool _followStreamingReplies = true;
   bool _evaluationMinimized = false;
 
@@ -79,50 +63,28 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
   double _targetDisplayTps = 6.0; // ~250 WPM average human reading speed
   double _bufferDurationSeconds = 3.0;
 
-  // Chat-sidebar accordion expansion (persisted per group id so the layout
-  // survives restarts). Ids: author_note / character_state / journal_memory /
-  // story_tools.
   final Map<String, bool> _sidebarGroupExpanded = {};
-  static const List<String> _sidebarGroupIds = [
-    'author_note',
-    'character_state',
-    'journal_memory',
-    'story_tools',
-  ];
+  static const List<String> _sidebarGroupIds = ['author_note', 'character_state', 'journal_memory', 'story_tools'];
 
   double get bubbleOpacity =>
       _storedBubbleOpacity ??
-      (_appearance.ambientScene == AmbientScene.off
-          ? kBubbleOpacityDefault
-          : kBubbleOpacityStageDefault);
-  Color get globalUserBubbleColor =>
-      (_isDark ? _globalUserBubbleColor : _lightUserBubbleColor) ??
-      _chat.userBubble;
-  Color get globalUserTextColor =>
-      (_isDark ? _globalUserTextColor : _lightUserTextColor) ?? _chat.userText;
-  Color get globalAiBubbleColor =>
-      (_isDark ? _globalAiBubbleColor : _lightAiBubbleColor) ?? _chat.aiBubble;
-  Color get globalAiTextColor =>
-      (_isDark ? _globalAiTextColor : _lightAiTextColor) ?? _chat.aiText;
-  Color get globalDialogueColor =>
-      (_isDark ? _globalDialogueColor : _lightDialogueColor) ?? _chat.dialogue;
+      (_appearance.ambientScene == AmbientScene.off ? kBubbleOpacityDefault : kBubbleOpacityStageDefault);
+  Color get globalUserBubbleColor => (_isDark ? _globalUserBubbleColor : _lightUserBubbleColor) ?? _chat.userBubble;
+  Color get globalUserTextColor => (_isDark ? _globalUserTextColor : _lightUserTextColor) ?? _chat.userText;
+  Color get globalAiBubbleColor => (_isDark ? _globalAiBubbleColor : _lightAiBubbleColor) ?? _chat.aiBubble;
+  Color get globalAiTextColor => (_isDark ? _globalAiTextColor : _lightAiTextColor) ?? _chat.aiText;
+  Color get globalDialogueColor => (_isDark ? _globalDialogueColor : _lightDialogueColor) ?? _chat.dialogue;
 
-  /// True once the user picked their own dialogue colour for this mode in
-  /// Chat Appearance (the user bubble keeps a picked colour as is).
-  bool get globalDialogueColorChosen =>
-      (_isDark ? _globalDialogueColor : _lightDialogueColor) != null;
-  bool get globalActionColorChosen =>
-      (_isDark ? _globalActionColor : _lightActionColor) != null;
-  Color get globalActionColor =>
-      (_isDark ? _globalActionColor : _lightActionColor) ?? _chat.action;
+  bool get globalDialogueColorChosen => (_isDark ? _globalDialogueColor : _lightDialogueColor) != null;
+  bool get globalActionColorChosen => (_isDark ? _globalActionColor : _lightActionColor) != null;
+  Color get globalActionColor => (_isDark ? _globalActionColor : _lightActionColor) ?? _chat.action;
   bool get isDark => _isDark;
   bool get followStreamingReplies => _followStreamingReplies;
   bool get evaluationMinimized => _evaluationMinimized;
   String get globalChatFontFamily => _globalChatFontFamily;
   double get textScale => _textScale;
   String get chatBackground => _chatBackground;
-  List<Map<String, String>> get customBackgrounds =>
-      List.unmodifiable(_customBackgrounds);
+  List<Map<String, String>> get customBackgrounds => List.unmodifiable(_customBackgrounds);
   bool get displayBufferEnabled => _displayBufferEnabled;
   double get targetDisplayTps => _targetDisplayTps;
   double get bufferDurationSeconds => _bufferDurationSeconds;
@@ -136,11 +98,9 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     _globalAiTextColor = _pickedColor('global_ai_text_color');
     _globalDialogueColor = _pickedColor('global_dialogue_color');
     _globalActionColor = _pickedColor('global_action_color');
-    _globalChatFontFamily =
-        prefs?.getString(k('global_chat_font_family')) ?? _globalChatFontFamily;
+    _globalChatFontFamily = prefs?.getString(k('global_chat_font_family')) ?? _globalChatFontFamily;
 
-    _followStreamingReplies =
-        prefs?.getBool(k('follow_streaming_replies')) ?? true;
+    _followStreamingReplies = prefs?.getBool(k('follow_streaming_replies')) ?? true;
     _lightUserBubbleColor = _pickedColor('light_user_bubble_color');
     _lightUserTextColor = _pickedColor('light_user_text_color');
     _lightAiBubbleColor = _pickedColor('light_ai_bubble_color');
@@ -153,27 +113,18 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     final customBgJson = prefs?.getString(k('custom_backgrounds'));
     if (customBgJson != null) {
       try {
-        _customBackgrounds = (jsonDecode(customBgJson) as List)
-            .map((e) => Map<String, String>.from(e as Map))
-            .toList();
+        _customBackgrounds = (jsonDecode(customBgJson) as List).map((e) => Map<String, String>.from(e as Map)).toList();
       } catch (_) {
         _customBackgrounds = [];
       }
     }
-    // One-time (df57bb0d): force the throttle off for users who had it on.
-    // Must stay guarded — the old unconditional remove ran on EVERY launch,
-    // so the Settings switch ("Smooth Output Buffer") could never survive a
-    // restart, which is not what that change intended ("users can re-enable
-    // via UI if desired").
     if (prefs?.getBool(k('display_buffer_reset_done')) != true) {
       prefs?.remove(k('display_buffer_enabled'));
       prefs?.setBool(k('display_buffer_reset_done'), true);
     }
-    _displayBufferEnabled =
-        prefs?.getBool(k('display_buffer_enabled')) ?? false;
+    _displayBufferEnabled = prefs?.getBool(k('display_buffer_enabled')) ?? false;
     _targetDisplayTps = prefs?.getDouble(k('target_display_tps')) ?? 30.0;
-    _bufferDurationSeconds =
-        prefs?.getDouble(k('buffer_duration_seconds')) ?? 3.0;
+    _bufferDurationSeconds = prefs?.getDouble(k('buffer_duration_seconds')) ?? 3.0;
 
     loadLibraryViewPrefs();
     loadSidebarLayout();
@@ -189,10 +140,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     return value == null ? null : Color(value);
   }
 
-  /// Whether a sidebar accordion group is expanded (falls back to the
-  /// caller-provided default when the user never toggled it).
-  bool sidebarGroupExpanded(String id, {required bool fallback}) =>
-      _sidebarGroupExpanded[id] ?? fallback;
+  bool sidebarGroupExpanded(String id, {required bool fallback}) => _sidebarGroupExpanded[id] ?? fallback;
 
   Future<void> setSidebarGroupExpanded(String id, bool value) async {
     _sidebarGroupExpanded[id] = value;
@@ -272,30 +220,22 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     notify();
   }
 
-  /// Forgets this mode's picked chat colors so the app theme's own apply.
   Future<void> resetChatColors() async {
     final prefix = _isDark ? 'global' : 'light';
     for (final role in _chatColorRoles) {
       await prefs?.remove(k('${prefix}_${role}_color'));
     }
     if (_isDark) {
-      _globalUserBubbleColor = _globalUserTextColor = _globalAiBubbleColor =
-          _globalAiTextColor = _globalDialogueColor = _globalActionColor = null;
+      _globalUserBubbleColor = _globalUserTextColor = _globalAiBubbleColor = _globalAiTextColor = _globalDialogueColor =
+          _globalActionColor = null;
     } else {
-      _lightUserBubbleColor = _lightUserTextColor = _lightAiBubbleColor =
-          _lightAiTextColor = _lightDialogueColor = _lightActionColor = null;
+      _lightUserBubbleColor = _lightUserTextColor = _lightAiBubbleColor = _lightAiTextColor = _lightDialogueColor =
+          _lightActionColor = null;
     }
     notify();
   }
 
-  static const _chatColorRoles = [
-    'user_bubble',
-    'user_text',
-    'ai_bubble',
-    'ai_text',
-    'dialogue',
-    'action',
-  ];
+  static const _chatColorRoles = ['user_bubble', 'user_text', 'ai_bubble', 'ai_text', 'dialogue', 'action'];
 
   Future<void> setGlobalChatFontFamily(String value) async {
     _globalChatFontFamily = value;
@@ -303,9 +243,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     notify();
   }
 
-  /// Picks dark or light outright (Match system is set on [AppearanceSettings]).
-  Future<void> setIsDark(bool value) =>
-      _appearance.setMode(value ? AppThemeMode.dark : AppThemeMode.light);
+  Future<void> setIsDark(bool value) => _appearance.setMode(value ? AppThemeMode.dark : AppThemeMode.light);
 
   Future<void> setEvaluationMinimized(bool value) async {
     if (_evaluationMinimized == value) return;
@@ -333,11 +271,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     notify();
   }
 
-  Future<void> addCustomBackground(
-    String id,
-    String name,
-    String filePath,
-  ) async {
+  Future<void> addCustomBackground(String id, String name, String filePath) async {
     _customBackgrounds.add({'id': id, 'name': name, 'filePath': filePath});
     await _persistCustomBackgrounds();
     notify();
@@ -354,10 +288,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
   }
 
   Future<void> _persistCustomBackgrounds() async {
-    await prefs?.setString(
-      k('custom_backgrounds'),
-      jsonEncode(_customBackgrounds),
-    );
+    await prefs?.setString(k('custom_backgrounds'), jsonEncode(_customBackgrounds));
   }
 
   Future<void> setDisplayBufferEnabled(bool value) async {
@@ -378,9 +309,6 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     notify();
   }
 
-  /// Get effective user bubble color.
-  /// Resolution when a theme is active: theme override → theme preset (a chosen
-  /// theme wins over per-character colors). No theme: per-character → global.
   Color getUserBubbleColor(
     CharacterCard? character, {
     ChatThemePreset? themePreset,
@@ -395,14 +323,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     return globalUserBubbleColor;
   }
 
-  /// Get effective user text color.
-  /// Resolution when a theme is active: theme override → theme preset (a chosen
-  /// theme wins over per-character colors). No theme: per-character → global.
-  Color getUserTextColor(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  Color getUserTextColor(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     if (themeOverrides?.userTextColor != null && themePreset != null) {
       return themeOverrides!.resolvedUserTextColor(themePreset);
     }
@@ -412,14 +333,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     return globalUserTextColor;
   }
 
-  /// Get effective AI bubble color.
-  /// Resolution when a theme is active: theme override → theme preset (a chosen
-  /// theme wins over per-character colors). No theme: per-character → global.
-  Color getAiBubbleColor(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  Color getAiBubbleColor(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     if (themeOverrides?.aiBubbleColor != null && themePreset != null) {
       return themeOverrides!.resolvedAiBubbleColor(themePreset);
     }
@@ -429,14 +343,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     return globalAiBubbleColor;
   }
 
-  /// Get effective AI text color.
-  /// Resolution when a theme is active: theme override → theme preset (a chosen
-  /// theme wins over per-character colors). No theme: per-character → global.
-  Color getAiTextColor(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  Color getAiTextColor(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     if (themeOverrides?.aiTextColor != null && themePreset != null) {
       return themeOverrides!.resolvedAiTextColor(themePreset);
     }
@@ -446,14 +353,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     return globalAiTextColor;
   }
 
-  /// Get effective dialogue color.
-  /// Resolution when a theme is active: theme override → theme preset (a chosen
-  /// theme wins over per-character colors). No theme: per-character → global.
-  Color getDialogueColor(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  Color getDialogueColor(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     if (themeOverrides?.dialogueColor != null && themePreset != null) {
       return themeOverrides!.resolvedDialogueColor(themePreset);
     }
@@ -463,14 +363,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     return globalDialogueColor;
   }
 
-  /// Get effective action color.
-  /// Resolution when a theme is active: theme override → theme preset (a chosen
-  /// theme wins over per-character colors). No theme: per-character → global.
-  Color getActionColor(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  Color getActionColor(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     if (themeOverrides?.actionColor != null && themePreset != null) {
       return themeOverrides!.resolvedActionColor(themePreset);
     }
@@ -480,9 +373,6 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     return globalActionColor;
   }
 
-  /// Get effective chat font family.
-  /// Resolution when a theme is active: theme override → theme preset (a chosen
-  /// theme wins over per-character colors). No theme: per-character → global.
   String getChatFontFamily(
     CharacterCard? character, {
     ChatThemePreset? themePreset,

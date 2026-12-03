@@ -19,28 +19,20 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/story_continuity.dart';
 
-/// Context blocks shared by the Studio prompts. Each returns one tagged
-/// block; stages concatenate the ones they need, stable blocks first so a
-/// local backend can reuse its prompt cache between calls.
 abstract final class StudioContext {
-  /// Every Studio stage answers in tags.
   static const tagsOnly =
       'FORMAT: Answer with the tags below and nothing else — no markdown '
       'fences, no commentary before or after. Wrap the whole answer in '
       '<response>…</response>.';
 
-  /// Faithful retellings: planning may connect the chat's events, but not
-  /// by bringing in people the chat never had.
   static const noNewPeople =
       'This is a faithful retelling. Every named character must already be '
       'in the cast. Do not introduce new named people; an unnamed passer-by '
       'who does not affect events is the most a scene may add.';
 
-  static String block(String tag, String body) =>
-      body.trim().isEmpty ? '' : '<$tag>\n${body.trim()}\n</$tag>';
+  static String block(String tag, String body) => body.trim().isEmpty ? '' : '<$tag>\n${body.trim()}\n</$tag>';
 
-  static String join(Iterable<String> blocks) =>
-      blocks.where((b) => b.trim().isNotEmpty).join('\n\n');
+  static String join(Iterable<String> blocks) => blocks.where((b) => b.trim().isNotEmpty).join('\n\n');
 
   static String maturity(StoryProject p) => switch (p.maturityRating) {
     'Explicit' =>
@@ -70,7 +62,6 @@ abstract final class StudioContext {
     ].join('\n'),
   );
 
-  /// The genre contract, tone direction and prose manual from the bible.
   static String style(StoryProject p) => join([
     block('genre_classification', p.style.genreBrief),
     block('tone_and_atmosphere', p.style.toneBrief),
@@ -91,34 +82,23 @@ abstract final class StudioContext {
       'Title: ${p.title}',
       'Concept: ${p.concept}',
       if (p.statusQuo.isNotEmpty) 'Status quo: ${p.statusQuo}',
-      if (p.incitingIncident.isNotEmpty)
-        'Inciting incident: ${p.incitingIncident}',
+      if (p.incitingIncident.isNotEmpty) 'Inciting incident: ${p.incitingIncident}',
       if (p.themes.isNotEmpty) 'Thematic argument: ${p.themes}',
       if (p.twists.isNotEmpty) 'Planned reversals: ${p.twists}',
     ].join('\n'),
   );
 
-  static String threads(StoryProject p) => block(
-    'narrative_threads',
-    p.threads.map((t) => '- ${t.id} — ${t.name}: ${t.description}').join('\n'),
-  );
+  static String threads(StoryProject p) =>
+      block('narrative_threads', p.threads.map((t) => '- ${t.id} — ${t.name}: ${t.description}').join('\n'));
 
-  /// Cast profiles. [only] limits to the people in a scene; [interviewChars]
-  /// includes that much of each interview (0 = none) so the writer hears the
-  /// voice without the whole dossier.
   static String cast(
     StoryProject p, {
     Iterable<String>? only,
     int interviewChars = 0,
     String tag = 'character_profiles',
   }) {
-    final wanted = only
-        ?.map((n) => p.castByName(n)?.name)
-        .whereType<String>()
-        .toSet();
-    final members = p.cast.where(
-      (c) => wanted == null || wanted.contains(c.name),
-    );
+    final wanted = only?.map((n) => p.castByName(n)?.name).whereType<String>().toSet();
+    final members = p.cast.where((c) => wanted == null || wanted.contains(c.name));
     final lines = <String>[];
     for (final c in members) {
       lines.add('### ${c.name} — ${c.role.isEmpty ? 'Supporting' : c.role}');
@@ -154,40 +134,21 @@ abstract final class StudioContext {
     'character_arcs',
     [
       for (final c in p.cast)
-        if ((c.details['arc'] ?? '').isNotEmpty ||
-            (c.details['truth'] ?? '').isNotEmpty)
+        if ((c.details['arc'] ?? '').isNotEmpty || (c.details['truth'] ?? '').isNotEmpty)
           '- ${c.name}: lie "${c.flaw}" → truth '
               '"${c.details['truth'] ?? ''}". ${c.details['arc'] ?? ''}',
     ].join('\n'),
   );
 
   static String relationships(StoryProject p, {Iterable<String>? only}) =>
-      block(
-        'character_relationships',
-        StoryContinuity.relationshipsForPrompt(
-          p,
-          only ?? p.cast.map((c) => c.name),
-        ),
-      );
+      block('character_relationships', StoryContinuity.relationshipsForPrompt(p, only ?? p.cast.map((c) => c.name)));
 
-  static String continuity(
-    StoryProject p,
-    int act,
-    int scene, {
-    Iterable<String> cast = const [],
-  }) => block(
-    'continuity_ledger',
-    StoryContinuity.forPrompt(p, act, scene, cast: cast),
-  );
+  static String continuity(StoryProject p, int act, int scene, {Iterable<String> cast = const []}) =>
+      block('continuity_ledger', StoryContinuity.forPrompt(p, act, scene, cast: cast));
 
-  static String acts(StoryProject p) => block(
-    'act_descriptions',
-    p.acts
-        .map((a) => '## Act ${a.number}: ${a.title}\n${a.description}')
-        .join('\n\n'),
-  );
+  static String acts(StoryProject p) =>
+      block('act_descriptions', p.acts.map((a) => '## Act ${a.number}: ${a.title}\n${a.description}').join('\n\n'));
 
-  /// One sequence in full, its neighbours in a line each.
   static String sequences(StoryProject p, int focus) {
     final lines = <String>[];
     for (final s in p.sequences) {
@@ -210,13 +171,9 @@ abstract final class StudioContext {
     return block('sequence_descriptions', lines.join('\n'));
   }
 
-  /// What has happened before scene ([act], [scene]): earlier sequences by
-  /// their condensed summary, the current sequence scene by scene.
   static String storySoFar(StoryProject p, int act, int scene) {
     final scenes = p.scenes[act] ?? const <StoryScene>[];
-    final currentSeq = scene < scenes.length
-        ? scenes[scene].sequence
-        : (scenes.isEmpty ? 0 : scenes.last.sequence);
+    final currentSeq = scene < scenes.length ? scenes[scene].sequence : (scenes.isEmpty ? 0 : scenes.last.sequence);
     final lines = <String>[];
     final summarised = <int>{};
     for (final ref in p.orderedScenes) {
@@ -227,25 +184,16 @@ abstract final class StudioContext {
         if (summarised.add(seq)) lines.add('Sequence $seq: $condensed');
         continue;
       }
-      final what = ref.scene.summary.isNotEmpty
-          ? ref.scene.summary
-          : ref.scene.description;
-      lines.add(
-        '${p.sceneLabel(ref.act, ref.index)} ${ref.scene.title}: $what',
-      );
+      final what = ref.scene.summary.isNotEmpty ? ref.scene.summary : ref.scene.description;
+      lines.add('${p.sceneLabel(ref.act, ref.index)} ${ref.scene.title}: $what');
     }
-    return block(
-      'story_so_far',
-      lines.isEmpty ? 'The story is just beginning.' : lines.join('\n'),
-    );
+    return block('story_so_far', lines.isEmpty ? 'The story is just beginning.' : lines.join('\n'));
   }
 
-  /// Retry context: the last attempt and what the reviewer wanted changed.
   static String retry(String? previous, String? feedback) {
     if ((feedback ?? '').trim().isEmpty) return '';
     return join([
-      if ((previous ?? '').trim().isNotEmpty)
-        block('previous_attempt', previous!),
+      if ((previous ?? '').trim().isNotEmpty) block('previous_attempt', previous!),
       block('reviewer_feedback', feedback!),
       'Revise the previous attempt so every point in <reviewer_feedback> is '
           'fixed. Keep what already worked. Return the complete answer again '

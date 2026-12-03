@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// No dead sliders: Settings → Generation and a chat's own settings show a
-// generation setting only when the active backend's requests carry it
-// (samplerKnobsFor). test/services/sampler_payload_test.dart pins that table
-// to the real payload builders, so together these say the screen matches
-// the wire.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -49,7 +43,6 @@ import 'package:front_porch_ai/ui/settings/tabs/tabs.dart';
 import '../../golden/support/fakes.dart';
 import '../../helpers/settings_page_harness.dart';
 
-/// Every backend kind the app can talk to, with the URL that picks it.
 const _hosts = <(String, BackendType, String)>[
   ('KoboldCpp', BackendType.kobold, ''),
   ('oMLX', BackendType.omlx, ''),
@@ -58,7 +51,6 @@ const _hosts = <(String, BackendType, String)>[
   ('xAI', BackendType.openRouter, 'https://api.x.ai/v1'),
 ];
 
-/// The Settings → Generation label of each knob.
 const _settingsLabels = {
   SamplerKnob.minP: ['Min-P'],
   SamplerKnob.topK: ['Top-K'],
@@ -70,7 +62,6 @@ const _settingsLabels = {
   SamplerKnob.bannedPhrases: ['Banned Phrases'],
 };
 
-/// The same knobs in a chat's own settings, which has no banned phrases.
 const _chatLabels = {
   SamplerKnob.minP: ['Min-P'],
   SamplerKnob.topK: ['Top-K'],
@@ -83,11 +74,7 @@ const _chatLabels = {
 
 const _always = ['Temperature', 'Top-P', 'Max Output Tokens', 'Context Size'];
 
-Future<SettingsPageRig> _rigFor(
-  WidgetTester tester,
-  BackendType backend,
-  String url,
-) => buildRig(
+Future<SettingsPageRig> _rigFor(WidgetTester tester, BackendType backend, String url) => buildRig(
   tester,
   lastUsedIsB: false,
   before: (rig) async {
@@ -96,21 +83,13 @@ Future<SettingsPageRig> _rigFor(
   },
 );
 
-void _expectShownExactly(
-  Map<SamplerKnob, List<String>> labels,
-  Set<SamplerKnob> knobs,
-  String host,
-) {
+void _expectShownExactly(Map<SamplerKnob, List<String>> labels, Set<SamplerKnob> knobs, String host) {
   for (final label in _always) {
     expect(find.text(label), findsOneWidget, reason: '$label on $host');
   }
   for (final MapEntry(key: knob, value: names) in labels.entries) {
     for (final label in names) {
-      expect(
-        find.text(label),
-        knobs.contains(knob) ? findsOneWidget : findsNothing,
-        reason: '$label on $host',
-      );
+      expect(find.text(label), knobs.contains(knob) ? findsOneWidget : findsNothing, reason: '$label on $host');
     }
   }
 }
@@ -130,20 +109,14 @@ void main() {
             child: ChangeNotifierProvider<LLMProvider>.value(
               value: FakeLLMProvider(activeBackend: backend),
               child: MaterialApp(
-                home: Scaffold(
-                  body: GenerationTab(bannedPhrasesController: phrases),
-                ),
+                home: Scaffold(body: GenerationTab(bannedPhrasesController: phrases)),
               ),
             ),
           ),
         );
         await settle(tester);
 
-        _expectShownExactly(
-          _settingsLabels,
-          samplerKnobsFor(backend, remoteApiUrl: url),
-          host,
-        );
+        _expectShownExactly(_settingsLabels, samplerKnobsFor(backend, remoteApiUrl: url), host);
       });
     }
   });
@@ -171,44 +144,28 @@ void main() {
         );
         await tester.pump();
 
-        _expectShownExactly(
-          _chatLabels,
-          samplerKnobsFor(backend, remoteApiUrl: url),
-          host,
-        );
+        _expectShownExactly(_chatLabels, samplerKnobsFor(backend, remoteApiUrl: url), host);
       });
     }
   });
 
   test('the table: KoboldCpp gets everything, xAI only the basics', () {
-    expect(
-      samplerKnobsFor(BackendType.kobold, remoteApiUrl: ''),
-      SamplerKnob.values.toSet(),
-    );
+    expect(samplerKnobsFor(BackendType.kobold, remoteApiUrl: ''), SamplerKnob.values.toSet());
     expect(
       samplerKnobsFor(BackendType.openRouter, remoteApiUrl: kOmlxApiUrl),
       samplerKnobsFor(BackendType.omlx, remoteApiUrl: ''),
       reason: 'oMLX reached through Remote API is still oMLX on the wire',
     );
-    expect(
-      samplerKnobsFor(
-        BackendType.openRouter,
-        remoteApiUrl: 'https://api.x.ai/v1',
-      ),
-      isEmpty,
-    );
+    expect(samplerKnobsFor(BackendType.openRouter, remoteApiUrl: 'https://api.x.ai/v1'), isEmpty);
   });
 
   test('the phone is told the same list: GET /api/settings on oMLX', () async {
     final root = await Directory.systemTemp.createTemp('fpai sampler knobs');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          channel,
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? root.path : null,
+    );
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     final db = AppDatabase.forTesting();
@@ -229,15 +186,10 @@ void main() {
       router,
     );
 
-    final res = await router.call(
-      shelf.Request('GET', Uri.parse('http://localhost/api/settings')),
-    );
+    final res = await router.call(shelf.Request('GET', Uri.parse('http://localhost/api/settings')));
     expect(res.statusCode, 200);
     final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
-    expect(body['samplerKnobs'], [
-      for (final k in samplerKnobsFor(BackendType.omlx, remoteApiUrl: ''))
-        k.name,
-    ]);
+    expect(body['samplerKnobs'], [for (final k in samplerKnobsFor(BackendType.omlx, remoteApiUrl: '')) k.name]);
   });
 }
 

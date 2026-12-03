@@ -26,7 +26,6 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'image_gen_clients.dart';
 import 'image_gen_status.dart';
 
-/// Disk persistence for generated pictures: the images folder and avatars.
 class ImageGenDisk {
   ImageGenDisk(this._storage, this._clients, this._status);
 
@@ -34,18 +33,7 @@ class ImageGenDisk {
   final ImageGenClients _clients;
   final ImageGenStatus _status;
 
-  /// Save the last generated image to disk.
-  ///
-  /// Returns the saved file path, or null on failure.
-  ///
-  /// [preferredFileName] — optional basename (e.g. package import). Sanitized
-  /// and uniquified if a file already exists so back-to-back writes never
-  /// collide on the same millisecond (review 03d46d9a finding 1).
-  /// When omitted, uses `img_<ms>.png` with the same collision guard.
-  Future<String?> saveImageToDisk([
-    Uint8List? imageBytes,
-    String? preferredFileName,
-  ]) async {
+  Future<String?> saveImageToDisk([Uint8List? imageBytes, String? preferredFileName]) async {
     final bytes = imageBytes ?? _status.lastGeneratedImage;
     if (bytes == null) return null;
 
@@ -54,11 +42,9 @@ class ImageGenDisk {
       await dir.create(recursive: true);
 
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      var base =
-          (preferredFileName != null && preferredFileName.trim().isNotEmpty)
+      var base = (preferredFileName != null && preferredFileName.trim().isNotEmpty)
           ? path.basename(preferredFileName.trim())
           : 'img_$timestamp.png';
-      // Strip path traversal; force a png-ish name if empty after sanitize.
       base = base.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
       if (base.isEmpty || base == '.' || base == '..') {
         base = 'img_$timestamp.png';
@@ -66,9 +52,7 @@ class ImageGenDisk {
       var file = File(path.join(dir.path, base));
       if (await file.exists()) {
         final stem = path.basenameWithoutExtension(base);
-        final ext = path.extension(base).isEmpty
-            ? '.png'
-            : path.extension(base);
+        final ext = path.extension(base).isEmpty ? '.png' : path.extension(base);
         var n = 1;
         do {
           file = File(path.join(dir.path, '${stem}_$n$ext'));
@@ -77,8 +61,6 @@ class ImageGenDisk {
       }
       await file.writeAsBytes(bytes);
 
-      // Import/package paths pass preferredFileName — do not clobber Image
-      // Studio "last saved" or fire a notify storm (one per imported image).
       if (preferredFileName == null || preferredFileName.trim().isEmpty) {
         _status.lastSavedPath = file.path;
         _status.notify();
@@ -90,15 +72,7 @@ class ImageGenDisk {
     }
   }
 
-  /// Save a generated image as a character avatar to the characters directory.
-  ///
-  /// Unlike [saveImageToDisk], this saves to the characters directory
-  /// (`KoboldManager/Characters/`) so cloud sync picks it up.
-  /// Returns the saved file path, or null on failure.
-  Future<String?> saveAvatarToDisk(
-    Uint8List? imageBytes, {
-    String? characterName,
-  }) async {
+  Future<String?> saveAvatarToDisk(Uint8List? imageBytes, {String? characterName}) async {
     final bytes = imageBytes ?? _status.lastGeneratedImage;
     if (bytes == null) return null;
 
@@ -107,9 +81,7 @@ class ImageGenDisk {
       await dir.create(recursive: true);
 
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final safeName = (characterName ?? 'avatar')
-          .replaceAll(RegExp(r'[^\w\s-]'), '')
-          .replaceAll(RegExp(r'\s+'), '_');
+      final safeName = (characterName ?? 'avatar').replaceAll(RegExp(r'[^\w\s-]'), '').replaceAll(RegExp(r'\s+'), '_');
       final filename = '${safeName}_$timestamp.png';
       final file = File(path.join(dir.path, filename));
       await file.writeAsBytes(bytes);

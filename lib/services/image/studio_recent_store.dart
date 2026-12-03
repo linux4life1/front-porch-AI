@@ -28,7 +28,6 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 import 'image_source.dart';
 
-/// One picture on Image Studio's Recent shelf.
 @immutable
 class StudioRecentEntry {
   const StudioRecentEntry({
@@ -46,30 +45,23 @@ class StudioRecentEntry {
     this.sourceKey,
   });
 
-  /// File basename (`rec_<ms>.png`); the id the phone and desktop share.
   final String name;
   final String path;
   final DateTime createdAt;
   final String prompt;
   final String style;
 
-  /// `create` or `edit`: which Studio tab made it.
   final String mode;
   final String model;
 
-  /// Starred: never trimmed, whatever the limit.
   final bool kept;
   final int bytes;
 
-  /// Where it came from, and the character, chat, guest or story name.
   final ImageSourceKind source;
   final String subject;
 
-  /// The source key as the notes file held it, kept so a key from a newer
-  /// build survives a star and is written back as it was.
   final String? sourceKey;
 
-  /// The line on the picture on show.
   String get sourceLine => ImageSource(source, subject).line;
 
   StudioRecentEntry copyWith({bool? kept}) => StudioRecentEntry(
@@ -102,21 +94,11 @@ class StudioRecentEntry {
   };
 }
 
-/// Every Image Studio Create and Edit result, kept on disk so closing the
-/// Studio, leaving the phone page or restarting the app loses nothing.
-///
-/// The desktop Studio and the phone's Studio share one store per
-/// [StorageService] ([of]), so a picture made on one shows on the other and
-/// both follow the same limit. Only `rec_*` files in the folder are touched,
-/// which keeps a folder the user picked safe from the trim.
 class StudioRecentStore extends ChangeNotifier {
-  StudioRecentStore({
-    required Directory? Function() folder,
-    required int Function() limit,
-    DateTime Function()? clock,
-  }) : _folder = folder,
-       _limit = limit,
-       _clock = clock ?? DateTime.now;
+  StudioRecentStore({required Directory? Function() folder, required int Function() limit, DateTime Function()? clock})
+    : _folder = folder,
+      _limit = limit,
+      _clock = clock ?? DateTime.now;
 
   final Directory? Function() _folder;
   final int Function() _limit;
@@ -125,15 +107,11 @@ class StudioRecentStore extends ChangeNotifier {
 
   static final Expando<StudioRecentStore> _stores = Expando('studio_recent');
 
-  /// The one store for [storage]'s library.
-  static StudioRecentStore of(StorageService storage) =>
-      _stores[storage] ??= StudioRecentStore(
-        folder: () => folderFor(storage.rootPath, storage.imageGenSettings),
-        limit: () => storage.imageGenSettings.studioRecentLimit,
-      );
+  static StudioRecentStore of(StorageService storage) => _stores[storage] ??= StudioRecentStore(
+    folder: () => folderFor(storage.rootPath, storage.imageGenSettings),
+    limit: () => storage.imageGenSettings.studioRecentLimit,
+  );
 
-  /// The user's chosen folder, else `KoboldManager/studio-recent` under the
-  /// storage root. Null when there is no storage root yet.
   static Directory? folderFor(String? root, ImageGenSettings settings) {
     final chosen = settings.studioRecentFolder;
     if (chosen.isNotEmpty) return Directory(chosen);
@@ -143,21 +121,16 @@ class StudioRecentStore extends ChangeNotifier {
 
   static final RegExp _namePattern = RegExp(r'^rec_\d+\.png$');
 
-  /// Whether [name] is a Recent picture's id (never a path).
   static bool isRecentName(String name) => _namePattern.hasMatch(name);
 
-  /// The folder pictures go to now, for display.
   String? get folderPath => _folder()?.path;
 
-  /// Runs [job] after every earlier job, so the desktop and the phone never
-  /// trim and write the same folder at once.
   Future<T> _serial<T>(Future<T> Function() job) {
     final run = _tail.then((_) => job());
     _tail = run.then<void>((_) {}, onError: (_) {});
     return run;
   }
 
-  /// Keep [png] as the newest picture. Returns null when there is no folder.
   Future<StudioRecentEntry?> add(
     Uint8List png, {
     required String prompt,
@@ -198,14 +171,11 @@ class StudioRecentStore extends ChangeNotifier {
     return entry;
   });
 
-  /// Newest first, starred and unstarred together.
   Future<List<StudioRecentEntry>> list() => _serial(() async {
     final dir = _folder();
     return dir == null ? const <StudioRecentEntry>[] : _read(dir);
   });
 
-  /// The picture file for [name], or null when [name] is not a Recent id or
-  /// the picture is gone.
   File? fileFor(String name) {
     if (!isRecentName(name)) return null;
     final dir = _folder();
@@ -214,20 +184,17 @@ class StudioRecentStore extends ChangeNotifier {
     return file.existsSync() ? file : null;
   }
 
-  /// Star or unstar [name]. Unstarring may trim it at once when the shelf is
-  /// over its limit. Returns the updated entry, or null when it is gone.
-  Future<StudioRecentEntry?> setKept(String name, bool kept) =>
-      _serial(() async {
-        final dir = _folder();
-        if (dir == null || !isRecentName(name)) return null;
-        final found = (await _read(dir)).where((e) => e.name == name);
-        if (found.isEmpty) return null;
-        final updated = found.first.copyWith(kept: kept);
-        await _writeSidecar(updated);
-        if (!kept) await _trim(dir);
-        notifyListeners();
-        return await File(updated.path).exists() ? updated : null;
-      });
+  Future<StudioRecentEntry?> setKept(String name, bool kept) => _serial(() async {
+    final dir = _folder();
+    if (dir == null || !isRecentName(name)) return null;
+    final found = (await _read(dir)).where((e) => e.name == name);
+    if (found.isEmpty) return null;
+    final updated = found.first.copyWith(kept: kept);
+    await _writeSidecar(updated);
+    if (!kept) await _trim(dir);
+    notifyListeners();
+    return await File(updated.path).exists() ? updated : null;
+  });
 
   Future<bool> delete(String name) => _serial(() async {
     final dir = _folder();
@@ -239,7 +206,6 @@ class StudioRecentStore extends ChangeNotifier {
     return true;
   });
 
-  /// Delete every unstarred picture. Returns how many went.
   Future<int> clearUnkept() => _serial(() async {
     final dir = _folder();
     if (dir == null) return 0;
@@ -253,20 +219,17 @@ class StudioRecentStore extends ChangeNotifier {
     return gone;
   });
 
-  /// Apply a new limit straight away (the shelf calls this after a change).
   Future<void> applyLimit() => _serial(() async {
     final dir = _folder();
     if (dir != null) await _trim(dir);
     notifyListeners();
   });
 
-  /// Tell listeners the folder changed (a new folder holds other pictures).
   void folderChanged() => notifyListeners();
 
   static String _png(Directory dir, int ms) => p.join(dir.path, 'rec_$ms.png');
 
-  static String _sidecar(String pngPath) =>
-      '${p.withoutExtension(pngPath)}.json';
+  static String _sidecar(String pngPath) => '${p.withoutExtension(pngPath)}.json';
 
   Future<void> _writeSidecar(StudioRecentEntry e) async {
     final meta = Map<String, Object>.of(e.toJson())
@@ -283,8 +246,6 @@ class StudioRecentStore extends ChangeNotifier {
     }
   }
 
-  /// Drop the oldest unstarred pictures past the limit. Off still holds the
-  /// newest one, because the phone serves and inserts from this folder.
   Future<bool> _trim(Directory dir) async {
     final limit = _limit();
     if (limit == kStudioRecentKeepAll) return false;
@@ -306,14 +267,10 @@ class StudioRecentStore extends ChangeNotifier {
       if (!isRecentName(name)) continue;
       try {
         out.add(await _entry(f, name));
-      } on FileSystemException {
-        // Deleted while listing (the user's file manager, another app).
-      }
+      } on FileSystemException { /* no-op */ }
     }
     out.sort(
-      (a, b) => b.name.length != a.name.length
-          ? b.name.length.compareTo(a.name.length)
-          : b.name.compareTo(a.name),
+      (a, b) => b.name.length != a.name.length ? b.name.length.compareTo(a.name.length) : b.name.compareTo(a.name),
     );
     return out;
   }
@@ -342,19 +299,13 @@ class StudioRecentStore extends ChangeNotifier {
       model: meta['model']?.toString() ?? '',
       kept: meta['kept'] == true,
       bytes: await png.length(),
-      // Pictures kept before sources were recorded came from the Studio.
-      source:
-          ImageSourceKind.fromKey(key) ??
-          (edit ? ImageSourceKind.edit : ImageSourceKind.studio),
+      source: ImageSourceKind.fromKey(key) ?? (edit ? ImageSourceKind.edit : ImageSourceKind.studio),
       subject: meta['subject']?.toString() ?? '',
       sourceKey: key,
     );
   }
 }
 
-/// Put a fresh picture on the Recent shelf with the style and model it was
-/// made with. [source] is where it came from; null is the Studio itself
-/// (its Edit tab when [edit]). One rule for the desktop and the phone.
 Future<StudioRecentEntry?> rememberStudioResult(
   StorageService storage,
   Uint8List png, {
@@ -369,22 +320,13 @@ Future<StudioRecentEntry?> rememberStudioResult(
     mode: edit ? 'edit' : 'create',
     style: settings.imageGenStyle,
     model: edit ? settings.imageGenEditModel : settings.imageGenModel,
-    source:
-        source?.kind ?? (edit ? ImageSourceKind.edit : ImageSourceKind.studio),
+    source: source?.kind ?? (edit ? ImageSourceKind.edit : ImageSourceKind.studio),
     subject: source?.subject ?? '',
   );
 }
 
-/// The writes the generator started, keyed by the very picture it returned,
-/// until the screen that asked claims them ([claimStudioResult]).
 final Expando<Future<StudioRecentEntry?>> _kept = Expando('studio_recent_kept');
 
-/// Start keeping a picture the generator just finished, and return at once:
-/// the caller (the generator, still holding its lock) never waits on the
-/// disk, so a slow Recent folder cannot stall the next picture. Every single
-/// generation comes through here, whichever screen asked (the Studio, the
-/// character creator, chat, cast and Story Studio portraits, the phone), so
-/// none can miss the shelf. A failed write is logged.
 void keepGeneratedPicture(
   StorageService storage,
   Uint8List png, {
@@ -392,23 +334,12 @@ void keepGeneratedPicture(
   required bool edit,
   ImageSource? source,
 }) {
-  _kept[png] =
-      rememberStudioResult(
-        storage,
-        png,
-        prompt: prompt,
-        edit: edit,
-        source: source,
-      ).catchError((Object e) {
-        debugPrint('StudioRecentStore: could not keep a generated picture: $e');
-        return null;
-      });
+  _kept[png] = rememberStudioResult(storage, png, prompt: prompt, edit: edit, source: source).catchError((Object e) {
+    debugPrint('StudioRecentStore: could not keep a generated picture: $e');
+    return null;
+  });
 }
 
-/// The Recent entry for [png], a picture the Studio got back from the
-/// generator: the one the generator is keeping for it, else a new one (a
-/// stand-in generator's picture, or one whose first write failed). Claiming
-/// forgets the pairing, so the same picture is never kept twice.
 Future<StudioRecentEntry?> claimStudioResult(
   StorageService storage,
   Uint8List png, {
@@ -418,6 +349,5 @@ Future<StudioRecentEntry?> claimStudioResult(
   final kept = _kept[png];
   _kept[png] = null;
   final entry = kept == null ? null : await kept;
-  return entry ??
-      rememberStudioResult(storage, png, prompt: prompt, edit: edit);
+  return entry ?? rememberStudioResult(storage, png, prompt: prompt, edit: edit);
 }

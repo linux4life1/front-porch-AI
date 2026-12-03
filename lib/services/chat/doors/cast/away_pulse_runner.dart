@@ -23,16 +23,11 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_deps.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 
-/// Group Away recovery: a quiet pulse for members who are Away, and at most
-/// one spoken return per user send. At work never enters. 1:1 is a no-op.
-/// The planner is the [AwayPulse] leaf; this runs its evals and keeps
-/// [state].
 class AwayPulseRunner {
   AwayPulseRunner(this._d);
 
   final CastDeps _d;
 
-  /// The pulse's cadence and the pending return speaker.
   final AwayPulseState state = AwayPulseState();
 
   ChatSessionState get _session => _d.session;
@@ -45,20 +40,9 @@ class AwayPulseRunner {
   GroupChat? get _activeGroup => _session.activeGroup;
   List<CharacterCard> get _groupCharacters => _session.groupCharacters;
 
-  /// Quiet glance for Away members, then at most one return-speak.
-  /// [fromUserSend] always pulses; otherwise the N=3 present-speaker
-  /// cadence. Quiet true does not write `withUser` — that waits for a
-  /// spoken reply (or stays false on cancel/empty).
-  Future<void> runAwayPulse({
-    required String userText,
-    required bool fromUserSend,
-  }) async {
+  Future<void> runAwayPulse({required String userText, required bool fromUserSend}) async {
     if (_activeGroup == null) return;
-    // Presence is Realism's: it runs for each member whose own Realism is
-    // on, whoever happens to speak next.
-    bool realismFor(CharacterCard c) =>
-        _scope.realismEnabledFor?.call(_d.characterIdFor(c)) ??
-        _scope.realismEnabled();
+    bool realismFor(CharacterCard c) => _scope.realismEnabledFor?.call(_d.characterIdFor(c)) ?? _scope.realismEnabled();
     if (!_groupCharacters.any(realismFor)) return;
     if (fromUserSend) {
       state.beginUserSend(userText);
@@ -68,9 +52,7 @@ class AwayPulseRunner {
     if (!AwayPulse.shouldPulse(
       fromUserSend: fromUserSend,
       presentSpeakerTurns: state.presentSpeakerTurns,
-      nobodyPresent: _groupCharacters.every(
-        _d.send().speakers.groupSpeakerSkips,
-      ),
+      nobodyPresent: _groupCharacters.every(_d.send().speakers.groupSpeakerSkips),
     )) {
       return;
     }
@@ -89,15 +71,8 @@ class AwayPulseRunner {
     }
 
     final text = userText.trim().isEmpty ? state.lastUserText : userText;
-    // `@Name` of Away is this user send only. Cadence / auto-play
-    // must not re-force a return from lastUserText. Vocative without
-    // `@` never forces — it only raises quiet priority.
     final addressed = fromUserSend
-        ? AwayPulse.addressedAwayMember(
-            roster: _groupCharacters,
-            userText: text,
-            presenceOf: presenceOf,
-          )
+        ? AwayPulse.addressedAwayMember(roster: _groupCharacters, userText: text, presenceOf: presenceOf)
         : null;
     final targets = AwayPulse.quietPulseTargets(
       roster: _groupCharacters,
@@ -128,23 +103,16 @@ class AwayPulseRunner {
     final pick = AwayPulse.pickReturnSpeak(
       addressedAwayId: addressed == null ? null : _d.characterIdFor(addressed),
       flippedTrueOldestFirst: AwayPulse.orderOldestAway(flipped),
-      // The cap is per user send: a cadence / all-Away pulse after it must
-      // still bring one back, or Director Mode (notes are the sends) stalls.
       alreadyUsedThisSend: fromUserSend && state.returnSpeakUsedThisUserSend,
     );
     final forcedPresent = _session.groupManager?.hasForcedSpeaker ?? false;
     if (pick != null && !forcedPresent) {
       state.pendingReturnSpeakId = pick;
-      state.pendingReturnForcedByAt =
-          addressed != null && pick == _d.characterIdFor(addressed);
+      state.pendingReturnForcedByAt = addressed != null && pick == _d.characterIdFor(addressed);
       if (fromUserSend) state.returnSpeakUsedThisUserSend = true;
     }
   }
 
-  /// A line that is only `@Name` runs as `/speak` (no user bubble), but
-  /// it is still the user's send: pulse exactly as `@Name hi` would, and
-  /// when that makes [card] this send's Away return, the forced turn
-  /// consumes it the way the picker would have.
   Future<void> pulseBeforeBareAddress(CharacterCard card, String typed) async {
     await runAwayPulse(userText: typed, fromUserSend: true);
     if (state.pendingReturnSpeakId == _d.characterIdFor(card)) {
@@ -152,8 +120,6 @@ class AwayPulseRunner {
     }
   }
 
-  /// Where a group member is right now: the same read the turn picker
-  /// skips on. Null outside a group or for a name not in the roster.
   PresenceWhere? groupMemberPresence(String memberId) {
     if (_activeGroup == null) return null;
     for (final card in _groupCharacters) {
@@ -172,11 +138,6 @@ class AwayPulseRunner {
     return null;
   }
 
-  /// The user's own Away / Back for one group member. The user's choice
-  /// beats the model: a held Away stays until Back, whatever the glance or
-  /// quiet pulse says. Back puts them in the turn order now.
-  /// False (nothing changed) outside a group, mid-turn, or for an id not
-  /// in the roster.
   Future<bool> setGroupMemberAway(String memberId, {required bool away}) async {
     if (_activeGroup == null || _turn.isTurnBusy) return false;
     if (!_groupCharacters.any((c) => _d.characterIdFor(c) == memberId)) {
@@ -194,9 +155,6 @@ class AwayPulseRunner {
     return true;
   }
 
-  /// The user's own `@Name` or `/speak` of a member they set Away is their
-  /// Back: the hold lifts and they reply. A model Away is left alone — the
-  /// glance after their reply decides that one.
   void releaseHeldAway(CharacterCard card) {
     final id = _d.characterIdFor(card);
     if (!(_groupRealism[id]?.awayHeld ?? false)) return;

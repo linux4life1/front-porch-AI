@@ -23,32 +23,19 @@ import '../../golden/support/fakes_storage.dart';
 
 const _dir = 'test/fixtures/gguf_headers';
 
-/// What the Linux sweep machine read without lspci: no name, no memory.
-final _undetected = HardwareInfo(
-  gpuName: 'Unknown GPU',
-  vramMb: 0,
-  ramMb: 32768,
-  vendor: 'Unknown',
-);
+final _undetected = HardwareInfo(gpuName: 'Unknown GPU', vramMb: 0, ramMb: 32768, vendor: 'Unknown');
 
 ({GGUFModelInfo info, int bytes}) _model(String name) {
-  final side = (jsonDecode(File('$_dir/$name.json').readAsStringSync()) as Map)
-      .cast<String, dynamic>();
-  final header = GGUFFileReader.parseHeaderBytes(
-    File('$_dir/$name.gguf').readAsBytesSync(),
-  )!;
+  final side = (jsonDecode(File('$_dir/$name.json').readAsStringSync()) as Map).cast<String, dynamic>();
+  final header = GGUFFileReader.parseHeaderBytes(File('$_dir/$name.gguf').readAsBytesSync())!;
   final bytes = side['fixture_file_bytes'] as int;
-  return (
-    info: GGUFParser.modelInfoFromHeader(header, fileSize: bytes)!,
-    bytes: bytes,
-  );
+  return (info: GGUFParser.modelInfoFromHeader(header, fileSize: bytes)!, bytes: bytes);
 }
 
 void main() {
   test('the Local model card gives no "bigger than your card" verdict '
       'against an unread card', () async {
     final qwen = _model('Qwen3-14B');
-    // As on the sweep machine: Vulkan chosen in Settings, card unread.
     final storage = FakeStorageService();
     await storage.backendSettings.setUseVulkan(true);
     final facts = KoboldStatusFacts.of(
@@ -110,15 +97,10 @@ void main() {
         of: find.byIcon(Icons.storage_rounded),
         matching: find.byWidgetPredicate(
           (widget) =>
-              widget is Container &&
-              widget.child is Icon &&
-              (widget.child as Icon).icon == Icons.storage_rounded,
+              widget is Container && widget.child is Icon && (widget.child as Icon).icon == Icons.storage_rounded,
         ),
       ),
     );
-    expect(
-      (tile.decoration as BoxDecoration).color,
-      isNot(Colors.blue.withValues(alpha: 0.15)),
-    );
+    expect((tile.decoration as BoxDecoration).color, isNot(Colors.blue.withValues(alpha: 0.15)));
   });
 }

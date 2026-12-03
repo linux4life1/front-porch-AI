@@ -20,12 +20,7 @@ void main() {
           name: 'Soul Society',
           description: 'The afterlife realm of departed souls.',
           lorebook: Lorebook(
-            entries: [
-              LorebookEntry(
-                key: 'Gotei 13',
-                content: 'Thirteen court guard divisions.',
-              ),
-            ],
+            entries: [LorebookEntry(key: 'Gotei 13', content: 'Thirteen court guard divisions.')],
           ),
           climateEnabled: climate,
         )

@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// KoboldCpp 1.122 split the batch in two: `batchsize` is the logical batch
-// and `ubatchsize` the physical one, the tokens computed at once, which sets
-// the working memory (measured on 1.122.1: 2,048 with `ubatchsize` 512 runs
-// n_batch 2048 and n_ubatch 512, with the compute buffer of 512). Before
-// 1.122 `batchsize` was the physical batch and `ubatchsize` did not exist.
-// The two fixtures are configs KoboldCpp 1.122.1 itself wrote
-// (`--exportconfig`), one with `--ubatchsize 512` and one without.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -21,15 +13,13 @@ import 'package:front_porch_ai/services/kobold_launch_args.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
 import '../../helpers/grow_model_file.dart';
-import '../kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
 const _split = 'test/fixtures/kcpps/koboldcpp_1_122_1_split_export.kcpps';
 const _single = 'test/fixtures/kcpps/koboldcpp_1_122_1_single_export.kcpps';
 const _old = 'test/fixtures/kcpps/koboldcpp_1_117_1_export.kcpps';
 
-Map<String, dynamic> _json(String path) =>
-    (jsonDecode(File(path).readAsStringSync()) as Map).cast<String, dynamic>();
+Map<String, dynamic> _json(String path) => (jsonDecode(File(path).readAsStringSync()) as Map).cast<String, dynamic>();
 
 KoboldLaunchConfig _read(String text) => (readKcpps(text) as KcppsOk).config;
 
@@ -69,9 +59,7 @@ void main() {
   group('writing', () {
     test('with a logical batch: both spellings of batchsize hold it and '
         'ubatchsize holds the physical one', () {
-      final map = kcppsMap(
-        const KoboldLaunchConfig(batchSize: 1024, logicalBatchSize: 2048),
-      );
+      final map = kcppsMap(const KoboldLaunchConfig(batchSize: 1024, logicalBatchSize: 2048));
       expect(map['batchsize'], 2048);
       expect(map['blasbatchsize'], 2048);
       expect(map['ubatchsize'], 1024);
@@ -86,11 +74,7 @@ void main() {
     });
 
     test('a logical batch below the physical one never cuts it down', () {
-      expect(kcppsBatchKeys(4096, logical: 2048), {
-        'batchsize': 4096,
-        'blasbatchsize': 4096,
-        'ubatchsize': 4096,
-      });
+      expect(kcppsBatchKeys(4096, logical: 2048), {'batchsize': 4096, 'blasbatchsize': 4096, 'ubatchsize': 4096});
     });
 
     test('the split export survives a read and a write: both batches, and '
@@ -125,11 +109,7 @@ void main() {
     test('a one-field preset stays one field', () {
       final raw = _json(_single);
       final draft = KcppsDraft.fromConfig('Single', _read(jsonEncode(raw)));
-      final out = kcppsMergeEdits(
-        raw,
-        draft.toMap(),
-        draft.copyWith(batchSize: 512).toMap(),
-      );
+      final out = kcppsMergeEdits(raw, draft.toMap(), draft.copyWith(batchSize: 512).toMap());
       expect(out['batchsize'], 512);
       expect(_read(jsonEncode(out)).logicalBatchSize, isNull);
     });
@@ -149,11 +129,9 @@ void main() {
 
     tearDown(() => dir.deleteSync(recursive: true));
 
-    /// A model file as big as the real one (sparse: nothing is written).
     Future<String> model(String fixture) async {
       const fx = 'test/fixtures/gguf_headers';
-      final side =
-          jsonDecode(File('$fx/$fixture.json').readAsStringSync()) as Map;
+      final side = jsonDecode(File('$fx/$fixture.json').readAsStringSync()) as Map;
       final file = File(p.join(dir.path, '$fixture.gguf'));
       final raf = await file.open(mode: FileMode.write);
       await raf.writeFrom(File('$fx/$fixture.gguf').readAsBytesSync());
@@ -162,10 +140,8 @@ void main() {
       return file.path;
     }
 
-    /// The engine's own record of its version, as the app keeps it.
     Future<String> engine(String? version) async {
-      final exe = File(p.join(dir.path, 'koboldcpp'))
-        ..writeAsBytesSync(List.filled(64, 1));
+      final exe = File(p.join(dir.path, 'koboldcpp'))..writeAsBytesSync(List.filled(64, 1));
       if (version != null) {
         await KoboldBinaryVersion.write(dir.path, version: version, size: 64);
       }
@@ -207,14 +183,11 @@ void main() {
       expect(_read(jsonEncode(config)).batchSize, 1024);
     });
 
-    test(
-      'an engine before 1.122 gets the physical batch as the one field',
-      () async {
-        final config = await launch('1.117.1');
-        expect(config['batchsize'], 1024);
-        expect(config.containsKey('ubatchsize'), isFalse);
-      },
-    );
+    test('an engine before 1.122 gets the physical batch as the one field', () async {
+      final config = await launch('1.117.1');
+      expect(config['batchsize'], 1024);
+      expect(config.containsKey('ubatchsize'), isFalse);
+    });
 
     test('an engine whose version is not known gets the one field, which '
         'every engine reads the same way', () async {

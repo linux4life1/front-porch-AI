@@ -47,7 +47,6 @@ JournalMemoryData _card({
   updatedAt: DateTime(2026),
 );
 
-/// Records every character reply's prompt.
 class _ReplyLlm extends RecordingLlm {
   final List<String> replyPrompts = [];
 
@@ -79,18 +78,10 @@ void main() {
 
     test('a mild card is gone in two days; pinned and unstamped cards do '
         'not cool; a re-warm counts from its own day', () {
-      expect(
-        JournalPhysics.isHot(
-          cooledForStoryDay(_card(heat: 1.0, intensity: 'mild'), 3),
-        ),
-        isFalse,
-      );
+      expect(JournalPhysics.isHot(cooledForStoryDay(_card(heat: 1.0, intensity: 'mild'), 3)), isFalse);
       expect(cooledForStoryDay(_card(heat: 1.0, pinned: true), 30).heat, 1.0);
       expect(cooledForStoryDay(_card(heat: 1.0, metadata: '{}'), 30).heat, 1.0);
-      final warmed = _card(
-        heat: 0.75,
-        metadata: '{"storyDay":1,"$kJournalLivedDayMeta":15}',
-      );
+      final warmed = _card(heat: 0.75, metadata: '{"storyDay":1,"$kJournalLivedDayMeta":15}');
       expect(cooledForStoryDay(warmed, 15).heat, 0.75);
     });
 
@@ -101,11 +92,7 @@ void main() {
         content: 'I clocked out with a small argument still in my teeth.',
         metadata: '{"storyDay":1,"kind":"episode","episode":"work"}',
       );
-      String? impulse(int today) => speechImpulse(
-        injected: [cooledForStoryDay(crumb, today)],
-        lastWords: '',
-        seed: 1,
-      );
+      String? impulse(int today) => speechImpulse(injected: [cooledForStoryDay(crumb, today)], lastWords: '', seed: 1);
       expect(impulse(1), contains('On their mind'));
       expect(impulse(15), isNull);
     });
@@ -146,15 +133,12 @@ void main() {
       return owner;
     }
 
-    test(
-      'the same evening the card is in the reply prompt (the control)',
-      () async {
-        await furiousCard();
-        await h.chat.sendMessage('Still thinking about the railing?');
-        await h.settleTurn();
-        expect(llm.replyPrompts.single, contains(_furious));
-      },
-    );
+    test('the same evening the card is in the reply prompt (the control)', () async {
+      await furiousCard();
+      await h.chat.sendMessage('Still thinking about the railing?');
+      await h.settleTurn();
+      expect(llm.replyPrompts.single, contains(_furious));
+    });
 
     test('two weeks later it is not, on send and on regen; deleting the '
         'skip turn brings it back', () async {
@@ -178,67 +162,54 @@ void main() {
       expect(llm.replyPrompts.single, contains(_furious));
     });
 
-    test(
-      'a crumb minted by the skip is stamped with the day the shift '
-      'ended; a night shift that ended this morning is still fresh',
-      () async {
-        await h.oneToOneWithStampedReply(needsCard('Mae'));
-        final sid = h.chat.currentSessionId!;
-        final start = h.chat.timeService.startDate;
-        Future<JournalMemoryData> mint(
-          String hours,
-          DateTime before,
-          DateTime after,
-        ) async {
-          late String owner;
-          for (var i = 0; ; i++) {
-            owner = 'worker-$hours-$i';
-            final seed = workCrumbSeed(
-              sessionId: sid,
-              characterId: owner,
-              storyDay: StoryClock.dayCountFor(before, start),
-              shiftEndMinutes: shiftEndMinutesOf(hours),
-            );
-            if (shouldMintWorkCrumb(seed)) break;
-          }
-          final minter = EpisodeCrumbMinter(
-            clockRunning: () => true,
-            memorySettings: () => h.storage.memorySettings,
-            currentSessionId: () => sid,
-            cast: () => [needsCard('Mae')],
-            time: () => h.chat.timeService,
-            history: SessionHistoryWindow(),
-            messageCount: () => h.chat.messages.length,
-            workFieldsFor: (_) => (
-              occupation: 'the bakery',
-              hours: hours,
-              occupationBrief: '',
-              // Every day: day 1 is today's date, and the default Mon-Fri
-              // week left a weekend run with no shift to clock out of.
-              workDays: const [1, 2, 3, 4, 5, 6, 7],
-            ),
-            characterIdFor: (_) => owner,
-            journalStore: () => h.chat.journalStore,
+    test('a crumb minted by the skip is stamped with the day the shift '
+        'ended; a night shift that ended this morning is still fresh', () async {
+      await h.oneToOneWithStampedReply(needsCard('Mae'));
+      final sid = h.chat.currentSessionId!;
+      final start = h.chat.timeService.startDate;
+      Future<JournalMemoryData> mint(String hours, DateTime before, DateTime after) async {
+        late String owner;
+        for (var i = 0; ; i++) {
+          owner = 'worker-$hours-$i';
+          final seed = workCrumbSeed(
+            sessionId: sid,
+            characterId: owner,
+            storyDay: StoryClock.dayCountFor(before, start),
+            shiftEndMinutes: shiftEndMinutesOf(hours),
           );
-          await minter.maybeMint(before, after);
-          return (await h.chat.journalStore.cardsFor(sid, owner)).single;
+          if (shouldMintWorkCrumb(seed)) break;
         }
-
-        final day1 = DateTime.utc(start.year, start.month, start.day);
-        final skipped = await mint(
-          '9am-5pm',
-          day1.add(const Duration(hours: 10)),
-          day1.add(const Duration(days: 14, hours: 10)),
+        final minter = EpisodeCrumbMinter(
+          clockRunning: () => true,
+          memorySettings: () => h.storage.memorySettings,
+          currentSessionId: () => sid,
+          cast: () => [needsCard('Mae')],
+          time: () => h.chat.timeService,
+          history: SessionHistoryWindow(),
+          messageCount: () => h.chat.messages.length,
+          workFieldsFor: (_) =>
+              (occupation: 'the bakery', hours: hours, occupationBrief: '', workDays: const [1, 2, 3, 4, 5, 6, 7]),
+          characterIdFor: (_) => owner,
+          journalStore: () => h.chat.journalStore,
         );
-        expect(JournalPhysics.isHot(cooledForStoryDay(skipped, 15)), isFalse);
+        await minter.maybeMint(before, after);
+        return (await h.chat.journalStore.cardsFor(sid, owner)).single;
+      }
 
-        final night = await mint(
-          '10pm-6am',
-          day1.add(const Duration(hours: 23)),
-          day1.add(const Duration(days: 1, hours: 8)),
-        );
-        expect(cooledForStoryDay(night, 2).heat, night.heat);
-      },
-    );
+      final day1 = DateTime.utc(start.year, start.month, start.day);
+      final skipped = await mint(
+        '9am-5pm',
+        day1.add(const Duration(hours: 10)),
+        day1.add(const Duration(days: 14, hours: 10)),
+      );
+      expect(JournalPhysics.isHot(cooledForStoryDay(skipped, 15)), isFalse);
+
+      final night = await mint(
+        '10pm-6am',
+        day1.add(const Duration(hours: 23)),
+        day1.add(const Duration(days: 1, hours: 8)),
+      );
+      expect(cooledForStoryDay(night, 2).heat, night.heat);
+    });
   });
 }

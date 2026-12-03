@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The Edit group page (docs/design/group-editor.md B): the sections in the
-// spec's order over a seeded group, one write on Save, the removed controls
-// absent, and the cast changed on the group's rows with its chat closed.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -46,7 +42,6 @@ class _Storage extends FakeStorageService {
   Future<void> get initialized async {}
 }
 
-/// A 1x1 PNG: the cast rows draw their avatar.
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
 );
@@ -68,17 +63,11 @@ void main() {
     root = Directory.systemTemp.createTempSync('fpai_editgroup');
     storage = _Storage(root);
     await db.insertGroup(
-      GroupsCompanion.insert(
-        id: 'g',
-        name: 'The Porch Trio',
-        personality: const Value('Close and teasing.'),
-      ),
+      GroupsCompanion.insert(id: 'g', name: 'The Porch Trio', personality: const Value('Close and teasing.')),
     );
     Directory('${root.path}/g/avatars').createSync(recursive: true);
     for (final n in ['Ana', 'Bea', 'Cy']) {
-      File(
-        '${root.path}/g/avatars/${n.toLowerCase()}.png',
-      ).writeAsBytesSync(_png);
+      File('${root.path}/g/avatars/${n.toLowerCase()}.png').writeAsBytesSync(_png);
       await db.insertGroupMember(
         GroupMembersCompanion.insert(
           id: 'mem-${n.toLowerCase()}',
@@ -113,9 +102,7 @@ void main() {
           ChangeNotifierProvider<CharacterRepository>.value(value: _Library()),
           ChangeNotifierProvider<ChatService>.value(value: chat),
           ChangeNotifierProvider<WorldRepository>.value(value: worlds),
-          ChangeNotifierProvider<FolderService>.value(
-            value: FakeFolderService(),
-          ),
+          ChangeNotifierProvider<FolderService>.value(value: FakeFolderService()),
         ],
         child: MaterialApp(
           home: Builder(
@@ -123,11 +110,7 @@ void main() {
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
                   builder: (_) => EditGroupPage(
-                    group: GroupChat(
-                      id: 'g',
-                      name: 'The Porch Trio',
-                      personality: 'Close and teasing.',
-                    ),
+                    group: GroupChat(id: 'g', name: 'The Porch Trio', personality: 'Close and teasing.'),
                   ),
                 ),
               ),
@@ -139,7 +122,6 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    // The roster reads real files.
     await Future<void>.delayed(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
   }
@@ -152,15 +134,7 @@ void main() {
       for (final t in ['Details', 'Dialogue', 'Lorebook', 'Worlds']) {
         expect(find.text(t), findsWidgets);
       }
-      final order = [
-        'Identity',
-        'Turns',
-        'Voice',
-        'Personality & World',
-        'Advanced Prompts',
-        'Tags',
-        'Realism Engine',
-      ];
+      final order = ['Identity', 'Turns', 'Voice', 'Personality & World', 'Advanced Prompts', 'Tags', 'Realism Engine'];
       for (var i = 1; i < order.length; i++) {
         await tester.ensureVisible(find.text(order[i]).first);
         await tester.pump();
@@ -169,17 +143,10 @@ void main() {
       for (final s in order) {
         ys.add(
           tester.getTopLeft(find.text(s).first).dy +
-              tester
-                  .state<ScrollableState>(find.byType(Scrollable).first)
-                  .position
-                  .pixels,
+              tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels,
         );
       }
-      expect(
-        ys,
-        orderedEquals([...ys]..sort()),
-        reason: 'sections out of order',
-      );
+      expect(ys, orderedEquals([...ys]..sort()), reason: 'sections out of order');
       expect(find.text("Edit Ana's card"), findsOneWidget);
       expect(find.text('+ Add a character'), findsOneWidget);
     });
@@ -205,22 +172,14 @@ void main() {
     await tester.runAsync(() async {
       await open(tester);
       var writes = 0;
-      final sub = db
-          .tableUpdates(TableUpdateQuery.onTable(db.groups))
-          .listen((_) => writes++);
+      final sub = db.tableUpdates(TableUpdateQuery.onTable(db.groups)).listen((_) => writes++);
       addTearDown(sub.cancel);
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Close and teasing.'),
-        'Close, teasing and loyal.',
-      );
+      await tester.enterText(find.widgetWithText(TextField, 'Close and teasing.'), 'Close, teasing and loyal.');
       await tester.pump();
       await doubleTapNoFrame(tester, find.text('Save'));
       await Future<void>.delayed(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
-      expect(
-        (await db.getGroupById('g'))!.personality,
-        'Close, teasing and loyal.',
-      );
+      expect((await db.getGroupById('g'))!.personality, 'Close, teasing and loyal.');
       expect(writes, 1, reason: 'a double tap wrote the group twice');
     });
   });
@@ -230,7 +189,6 @@ void main() {
     await tester.runAsync(() async {
       await open(tester);
       expect(find.text('Bring back a removed member'), findsOneWidget);
-      // Nobody removed yet: greyed out with the reason.
       expect(
         tester.widgetList<Tooltip>(find.byType(Tooltip)).map((t) => t.message),
         contains('No removed members to bring back.'),

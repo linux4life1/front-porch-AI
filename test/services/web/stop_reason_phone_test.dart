@@ -1,15 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Why KoboldCpp stopped reaches the phone in the field it already reads for
-// the status line, `statusMessage`, on /api/backend/status (the Local
-// backend card) and /api/backend/local-model (the Local model card). No new
-// field: an older phone shows it where it showed the loading steps.
-//
-// The real routes, facade, LLM provider and KoboldCpp service run; the
-// "engine" is a shell script that prints KoboldCpp's out-of-memory line and
-// exits, so a real process stops on its own. POSIX only.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -39,23 +30,14 @@ class _Backend extends BackendManager {
   String? get backendPath => exe;
 }
 
-/// The model here is four bytes of header: there is nothing more to read.
 class _Models extends FakeModelManager {
   _Models(String model)
     : super(
-        localModels: [
-          LocalModelInfo(
-            path: model,
-            filename: p.basename(model),
-            sizeBytes: 8,
-            modified: DateTime(2026),
-          ),
-        ],
+        localModels: [LocalModelInfo(path: model, filename: p.basename(model), sizeBytes: 8, modified: DateTime(2026))],
       );
 
   @override
-  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) async =>
-      null;
+  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) async => null;
 }
 
 void main() {
@@ -73,12 +55,9 @@ void main() {
     HttpOverrides.global = null;
     root = Directory.systemTemp.createTempSync('fpai stop reason phone');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     await storage.initialized;
@@ -123,24 +102,15 @@ void main() {
   });
 
   Future<Map<String, dynamic>> get(String path) async {
-    final res = await router.call(
-      shelf.Request('GET', Uri.parse('http://localhost$path')),
-    );
+    final res = await router.call(shelf.Request('GET', Uri.parse('http://localhost$path')));
     expect(res.statusCode, 200);
     return jsonDecode(await res.readAsString()) as Map<String, dynamic>;
   }
 
   test('after KoboldCpp stops on its own, both cards are told why in the '
       'status line they already show', () async {
-    expect(
-      (await kobold.startKobold(engine, model, port: 5994)).started,
-      isTrue,
-    );
-    for (
-      var i = 0;
-      i < 300 && (kobold.isRunning || kobold.lastFailure == null);
-      i++
-    ) {
+    expect((await kobold.startKobold(engine, model, port: 5994)).started, isTrue);
+    for (var i = 0; i < 300 && (kobold.isRunning || kobold.lastFailure == null); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
     printOnFailure('logs:\n${kobold.logs.join('\n')}');

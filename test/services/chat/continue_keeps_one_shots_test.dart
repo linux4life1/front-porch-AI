@@ -29,13 +29,12 @@ const _ack = '\n[TABLE TALK — HARD REQUIRED OPENING: ACK-MARKER Mafia.]\n';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_oneshot_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_oneshot_').path;
+    }
+    return null;
+  });
 
   late FakeBackendServer backend;
   late AppDatabase db;
@@ -43,25 +42,13 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     backend = await FakeBackendServer.start(replyPieces: ['She nods.']);
     db = AppDatabase.forTesting();
     final storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     await storage.initialized;
     await chat.setActiveCharacter(
       CharacterCard(
@@ -98,30 +85,24 @@ void main() {
     }
   }
 
-  test(
-    'a Chance Time event armed before Continue reaches the next Send',
-    () async {
-      await chat.applyChanceTimeResult(_event, 'Mara');
-      await continueThenSend();
-      expect(lastWire(), isNot(contains('RACCOON-MARKER')));
+  test('a Chance Time event armed before Continue reaches the next Send', () async {
+    await chat.applyChanceTimeResult(_event, 'Mara');
+    await continueThenSend();
+    expect(lastWire(), isNot(contains('RACCOON-MARKER')));
 
-      backend.replyPieces
-        ..clear()
-        ..add('She jumps.');
-      await chat.sendMessage('What was that?');
-      expect(
-        lastWire(),
-        contains('RACCOON-MARKER'),
-        reason: 'Continue must leave the event armed for the next real turn',
-      );
-    },
-  );
+    backend.replyPieces
+      ..clear()
+      ..add('She jumps.');
+    await chat.sendMessage('What was that?');
+    expect(
+      lastWire(),
+      contains('RACCOON-MARKER'),
+      reason: 'Continue must leave the event armed for the next real turn',
+    );
+  });
 
   test('a Porch Night force-ack survives Continue to the next Send', () async {
-    chat.debugArmPorchNightForTest(
-      diaryCharacterId: chat.characterIdFor(chat.activeCharacter!),
-      injectionText: _ack,
-    );
+    chat.debugArmPorchNightForTest(diaryCharacterId: chat.characterIdFor(chat.activeCharacter!), injectionText: _ack);
     await continueThenSend();
     expect(lastWire(), isNot(contains('ACK-MARKER')));
 
@@ -129,10 +110,6 @@ void main() {
       ..clear()
       ..add('She deals the cards.');
     await chat.sendMessage('Shall we play?');
-    expect(
-      lastWire(),
-      contains('ACK-MARKER'),
-      reason: 'Continue must not take the force-ack it strips',
-    );
+    expect(lastWire(), contains('ACK-MARKER'), reason: 'Continue must not take the force-ack it strips');
   });
 }

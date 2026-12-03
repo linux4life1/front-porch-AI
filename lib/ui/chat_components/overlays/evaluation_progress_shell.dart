@@ -22,8 +22,7 @@ class EvaluationProgressShell extends StatefulWidget {
   final String stopLabel;
 
   @override
-  State<EvaluationProgressShell> createState() =>
-      _EvaluationProgressShellState();
+  State<EvaluationProgressShell> createState() => _EvaluationProgressShellState();
 }
 
 class _EvaluationProgressShellState extends State<EvaluationProgressShell> {
@@ -60,27 +59,16 @@ class _EvaluationProgressShellState extends State<EvaluationProgressShell> {
             SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.porchAmberOf(context),
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchAmberOf(context)),
             ),
-            Text(
-              widget.title,
-              style: TextStyle(color: AppColors.textPrimary(context)),
-            ),
-            if (_seconds >= 30)
-              ExcludeSemantics(child: Text('${_seconds}s elapsed')),
+            Text(widget.title, style: TextStyle(color: AppColors.textPrimary(context))),
+            if (_seconds >= 30) ExcludeSemantics(child: Text('${_seconds}s elapsed')),
             TextButton.icon(
               onPressed: widget.onExpand,
               icon: const Icon(Icons.open_in_full),
               label: const Text('Show evaluation details'),
             ),
-            if (widget.onStop != null)
-              TextButton(
-                onPressed: widget.onStop,
-                child: Text(widget.stopLabel),
-              ),
+            if (widget.onStop != null) TextButton(onPressed: widget.onStop, child: Text(widget.stopLabel)),
           ],
         ),
       ),

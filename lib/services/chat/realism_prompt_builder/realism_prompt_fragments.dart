@@ -16,23 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Stage words come from AmbitionService so the eval prompt, the per-turn
-// ambition injection and the journal progress cards all describe the same
-// progress with the same word. A local copy here would drift the first time a
-// band moved.
 import 'package:front_porch_ai/services/chat/ambition_service.dart';
 import 'package:front_porch_ai/services/chat/heat_meter.dart';
 import 'package:front_porch_ai/services/chat/realism_prompt_builder.dart';
 import 'package:front_porch_ai/services/chat/refractory.dart';
 
-/// The shared judgment fragments [RealismPromptBuilder] composes into every
-/// judge prompt. Pure statics, no state.
 class RealismPromptFragments {
   RealismPromptFragments._();
 
-  /// Sentence-boundary-aware trim so capped card text never ends (or starts)
-  /// mid-thought. [fromEnd] keeps the tail (used for growth, where the latest
-  /// entries matter most).
   static String trimTo(String text, int limit, {bool fromEnd = false}) {
     final t = text.trim();
     if (t.length <= limit) return t;
@@ -64,11 +55,7 @@ class RealismPromptFragments {
     return '${cut.trimRight()} …';
   }
 
-  static String subjectivityFrame(
-    String charName,
-    String userName,
-    String preferences,
-  ) =>
+  static String subjectivityFrame(String charName, String userName, String preferences) =>
       'Score this exchange as $charName would privately feel it — through their personality, values, '
       'boundaries, and history — never by generic politeness.\n'
       'The same gesture lands differently on different people: affection, gifts, praise, or closeness '
@@ -80,21 +67,6 @@ class RealismPromptFragments {
       'respect on their terms, competence, wit, backbone, obedience, patience, or being challenged.\n'
       '$preferences';
 
-  /// PR 7 (bonding surge): the ONE conditional the afterglow windows speak
-  /// with — the hard and soft refractory notes, the warmth-tail note, and
-  /// the bond section — so the copy cannot drift between them. Conditioned
-  /// on WANTED intimacy plus existing warmth, never on orgasm itself: the
-  /// duty / dissociation archetype must have a legal reading, and the duty
-  /// branch names the honest score (review M2 — a hedged "may not" under
-  /// two unconditional warmth sentences reads as permission to climb).
-  /// The notes only carry it when the SAME prompt scores bond
-  /// ([arousalSection] `bondScoredHere`): dangling bond advice on the
-  /// multi-call emotional judge — whose only lever is `arousal_delta`,
-  /// capped gentle by the very note — hands small models a number to
-  /// inflate (review M1). The trio lane gets the conditional from
-  /// [bondSection] on the relationship judge instead, where the field is.
-  /// Prompt-only — existing bands and authored tastes are the levers; no
-  /// state, no new fields, no scoring code.
   static String bondSurgeClause(String charName, String userName) =>
       'If the climax was wanted and $charName holds real warmth toward '
       '$userName, affectionate contact during the afterglow counts more '
@@ -170,25 +142,12 @@ class RealismPromptFragments {
     bool clockRunning, {
     bool refractorySoft = false,
 
-    /// PR 4: minutes owed on the warmth tail (frozen or live). Nonzero with
-    /// `refractoryMinutesLeft == 0` puts the hold-not-raise note on the
-    /// arousal section — the same "gentle band" job the refractory note
-    /// does, one rung-late.
     int warmthTailMinutes = 0,
 
-    /// PR 5: the opening turn of a beat whose climax verdict said {{user}}
-    /// came too. Adds one shared-wind-down sentence to the refractory note
-    /// — opening turn only, never a standing state.
     bool mutualOpening = false,
 
-    /// PR 7 (review M1): the surge clause joins the notes only when THIS
-    /// prompt also scores bond. The multi-call emotional judge has no
-    /// bond field — advice with no field flows into arousal_delta, the
-    /// number the note caps.
     bool bondScoredHere = false,
 
-    /// Heat runs (Porch Life's Classic Lust bar is off): `contact` is asked
-    /// for and Lust's line points at it. Off restores the pre-Heat line.
     bool heatOn = true,
   }) =>
       '- "arousal_delta": physical desire shift this turn ($kMinArousalDelta to +$kMaxArousalDelta). '
@@ -218,17 +177,7 @@ class RealismPromptFragments {
           ? _warmthTailNote(charName, userName, surge: bondScoredHere)
           : ''}';
 
-  /// The warmth tail note (PR 4): the lock/window ended but the seeded
-  /// warmth is owed. Its law is HOLD, never raise: a non-romantic turn
-  /// above +10 returns 0 instead of the -5…-10 cool above — the curve
-  /// fades, it does not fall. Since PR 7 it also carries the shared bond
-  /// surge conditional (one clause, every window — see [bondSurgeClause]);
-  /// the scoring law itself is still arousal only.
-  static String _warmthTailNote(
-    String charName,
-    String userName, {
-    bool surge = false,
-  }) =>
+  static String _warmthTailNote(String charName, String userName, {bool surge = false}) =>
       '  NOTE: $charName is still riding a warm afterglow after climax. '
       'Small kindnesses land a little deeper than usual today, and desire '
       'that has come back cools slowly: on a non-romantic turn with '
@@ -236,10 +185,6 @@ class RealismPromptFragments {
       'cooling it toward neutral, and do not raise it on your own.'
       '${surge ? ' ${bondSurgeClause(charName, userName)}.' : ''}\n';
 
-  /// The per-mode refractory note on the arousal section (PR 3). The hard
-  /// note no longer says "just climaxed" — it rides every turn of a lock
-  /// that can run three hours, and "just" read wrong late in one. Both
-  /// modes keep the same gentle -3…+5 scoring band.
   static String _refractoryNote(
     String charName,
     String userName,
@@ -249,19 +194,11 @@ class RealismPromptFragments {
     bool mutualOpening = false,
     bool surge = false,
   }) {
-    final left = describeRefractory(
-      minutesLeft,
-      clockRunning: clockRunning,
-      soft: soft,
-    ).prompt;
-    // PR 5: one sentence, opening turn only — the shared wind-down colors
-    // how low desire reads, never the scoring band.
+    final left = describeRefractory(minutesLeft, clockRunning: clockRunning, soft: soft).prompt;
     final shared = mutualOpening
         ? ' $charName and $userName came undone together, so the quiet '
               'after is shared recovery, not distance.'
         : '';
-    // PR 7: the surge joins when this prompt scores bond (same clause,
-    // one copy — [bondSurgeClause]'s doc owns the lane law).
     final surgeText = surge ? ' ${bondSurgeClause(charName, userName)}.' : '';
     return soft
         ? '  NOTE: $charName is oversensitive after climax $left but '
@@ -276,18 +213,6 @@ class RealismPromptFragments {
               'unless something genuinely upsetting happened.$shared$surgeText\n';
   }
 
-  // (There is no posture section here any more. Posture left the fused
-  // one-shot call on 2026-08-08 along with the four-call path's copy: it is a
-  // POST-generation question now — "where did this reply leave them" — and its
-  // one remaining prompt lives with the pass that asks it, in
-  // TimeService.evaluateTimeProgressAndPostureIfNeeded. Keeping a second
-  // rubric here would have been a rubric nobody fires.)
-
-  /// The ambitions a proposal should be steering toward, numbered with their
-  /// stage words. Empty when the character has none — and then the whole
-  /// forward-direction block, `serves_ambition` included, is omitted rather
-  /// than sent as an empty list. A cardless character must cost exactly the
-  /// tokens it did before ambitions existed.
   static String ambitionRoster(List<({String text, int progress})> ambitions) {
     final open = RealismPromptBuilder.openAmbitions(ambitions);
     if (open.isEmpty) return '';
@@ -295,14 +220,7 @@ class RealismPromptFragments {
         '${[for (var i = 0; i < open.length; i++) '${i + 1}. ${open[i].text} (${AmbitionService.stageWord(open[i].progress)})'].join('\n')}\n\n';
   }
 
-  /// The ambition-steering half of the objective instruction. Ambitions drive
-  /// objectives, not the other way around (maintainer ruling 2026-08-07): the
-  /// proposal is asked for the next believable step up one of the mountains
-  /// above, favouring the least-advanced. Situational quests stay legal on
-  /// purpose — a character whose every want serves the arc reads like a
-  /// questgiver, not a person.
-  static String ambitionSteer(String charName, bool hasAmbitions) =>
-      hasAmbitions
+  static String ambitionSteer(String charName, bool hasAmbitions) => hasAmbitions
       ? '  PREFER a concrete next step toward one of the ambitions listed above — the one that is least '
             'far along and most relevant to what just happened. A goal that serves no ambition is still '
             'allowed when life genuinely pulls $charName that way, but when both fit, the ambition-serving '
@@ -341,16 +259,11 @@ class RealismPromptFragments {
     return '$body${knownGoals(openGoals, recentEnded)}${ambitionSteer(charName, hasAmbitions)}${servesAmbitionField(hasAmbitions)}';
   }
 
-  /// What the character already wants and has lately finished or let go
-  /// (objectives-that-keep-up.md part 3), so a proposal is a new want and
-  /// not a rewording. Empty when there is nothing to list.
   static String knownGoals(List<String> openGoals, List<String> recentEnded) {
     if (openGoals.isEmpty && recentEnded.isEmpty) return '';
     final sb = StringBuffer();
     if (openGoals.isNotEmpty) {
-      sb.write(
-        '  Already wants: ${openGoals.map((g) => '"$g"').join('; ')}.\n',
-      );
+      sb.write('  Already wants: ${openGoals.map((g) => '"$g"').join('; ')}.\n');
     }
     if (recentEnded.isNotEmpty) {
       sb.write('  Lately ${recentEnded.join('; ')}.\n');
@@ -373,16 +286,12 @@ class RealismPromptFragments {
   static String reasonSection() =>
       '- "reason": one brief sentence naming the key relationship change this turn, or "none".\n';
 
-  static String recentBlock(String recent) =>
-      'Recent conversation:\n$recent\n\n';
+  static String recentBlock(String recent) => 'Recent conversation:\n$recent\n\n';
 
   static String jsonInstruction(List<String> keys) =>
       'Respond with ONLY a flat JSON object containing ${keys.map((k) => '"$k"').join(', ')}. '
       'Do NOT use markdown code blocks — return raw JSON only.';
 
-  /// Tools-mode closing section (the journal_prompt pattern: everything above
-  /// the format instruction is byte-identical between transports, so the two
-  /// paths can never drift in what the model is told).
   static String toolInstruction(String toolName) =>
       'Report your evaluation by calling the $toolName tool with the fields '
       'described above. Use ONLY the tool — no plain-text reply.';

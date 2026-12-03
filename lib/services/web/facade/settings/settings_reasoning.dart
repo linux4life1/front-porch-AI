@@ -21,9 +21,6 @@ import 'dart:async';
 import 'package:front_porch_ai/services/capability/capability.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// Reasoning ("thinking") support lookups for the web Settings page: which
-/// identity the effort helpers key on, the template verdict for local
-/// backends, and the background probes that fill those in.
 class SettingsReasoning {
   SettingsReasoning(this._storage, this._llm);
 
@@ -32,10 +29,6 @@ class SettingsReasoning {
 
   static String? _seededCatalogUrl;
 
-  /// The identity the shared reasoning-effort helpers key on: the remote model
-  /// name, or — for managed KoboldCpp — the loaded .gguf path the resolver
-  /// registers under. Empty (generic chips, nothing claimed) until the file
-  /// has actually been read, or in preset mode where there is no path.
   String get modelKey {
     if (!_llm.isLocal) return _storage.backendSettings.remoteModelName;
     final path = _storage.backendSettings.lastUsedModelPath ?? '';
@@ -43,12 +36,8 @@ class SettingsReasoning {
   }
 
   bool get usesTemplateResolve =>
-      _llm.activeBackend == BackendType.omlx ||
-      isLocalRemoteUrl(_storage.backendSettings.remoteApiUrl);
+      _llm.activeBackend == BackendType.omlx || isLocalRemoteUrl(_storage.backendSettings.remoteApiUrl);
 
-  /// Template thinking verdict, kicking resolve once so a later state poll
-  /// carries the answer. Mirrors the desktop block's kick-then-peek: this
-  /// getter itself never touches disk or the network.
   ThinkingSupport? get _localThinkingSupport {
     if (_llm.isLocal) {
       final path = _storage.backendSettings.lastUsedModelPath ?? '';
@@ -85,8 +74,6 @@ class SettingsReasoning {
     );
   }
 
-  /// Await the local-template verdict so a web GET/POST does not return
-  /// generic chips for one round and the truth on the next.
   Future<void> ensureResolved() async {
     if (_llm.isLocal) {
       final path = _storage.backendSettings.lastUsedModelPath ?? '';
@@ -101,11 +88,7 @@ class SettingsReasoning {
       return;
     }
     final b = _storage.backendSettings;
-    await probeReasoningEfforts(
-      model: name,
-      apiUrl: b.remoteApiUrl,
-      apiKey: b.remoteApiKey,
-    );
+    await probeReasoningEfforts(model: name, apiUrl: b.remoteApiUrl, apiKey: b.remoteApiKey);
   }
 
   void seedCatalog() {
@@ -122,29 +105,18 @@ class SettingsReasoning {
     if (_llm.isLocal || usesTemplateResolve) return;
     final b = _storage.backendSettings;
     if (b.remoteModelName.isEmpty || b.remoteApiUrl.isEmpty) return;
-    kickReasoningEffortProbe(
-      model: b.remoteModelName,
-      apiUrl: b.remoteApiUrl,
-      apiKey: b.remoteApiKey,
-    );
+    kickReasoningEffortProbe(model: b.remoteModelName, apiUrl: b.remoteApiUrl, apiKey: b.remoteApiKey);
   }
 
-  /// After a remote host/model/key change: template resolve for local
-  /// servers, the effort probe for everything else.
   void refreshAfterRemoteChange() {
     final b = _storage.backendSettings;
     if (usesTemplateResolve) {
       unawaited(resolveTemplate(b.remoteModelName));
     } else {
-      kickReasoningEffortProbe(
-        model: b.remoteModelName,
-        apiUrl: b.remoteApiUrl,
-        apiKey: b.remoteApiKey,
-      );
+      kickReasoningEffortProbe(model: b.remoteModelName, apiUrl: b.remoteApiUrl, apiKey: b.remoteApiKey);
     }
   }
 
-  /// Remote poke that learned `{none}` is the same UI as a template toggle.
   String? get thinkingSupportName {
     final local = _localThinkingSupport;
     if (local != null) return local.name;

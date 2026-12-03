@@ -40,8 +40,7 @@ class _Llm extends FakeLLMProvider {
   SuperGrokAuth get superGrok => _superGrok;
 }
 
-SuperGrokAuth _auth({String? session}) =>
-    SuperGrokAuth(readSession: () => session, writeSession: (_) async {});
+SuperGrokAuth _auth({String? session}) => SuperGrokAuth(readSession: () => session, writeSession: (_) async {});
 
 Future<_Store> _pump(WidgetTester tester, SuperGrokAuth auth) async {
   final store = _Store();
@@ -54,9 +53,7 @@ Future<_Store> _pump(WidgetTester tester, SuperGrokAuth auth) async {
       providers: [
         ChangeNotifierProvider<StorageService>.value(value: store),
         ChangeNotifierProvider<LLMProvider>.value(value: _Llm(auth)),
-        ChangeNotifierProvider<OpenRouterService>.value(
-          value: OpenRouterService(),
-        ),
+        ChangeNotifierProvider<OpenRouterService>.value(value: OpenRouterService()),
       ],
       child: MaterialApp(
         home: Scaffold(
@@ -77,9 +74,7 @@ Future<_Store> _pump(WidgetTester tester, SuperGrokAuth auth) async {
 }
 
 void main() {
-  testWidgets('signed out: sign-in shows, the key box waits to be asked', (
-    tester,
-  ) async {
+  testWidgets('signed out: sign-in shows, the key box waits to be asked', (tester) async {
     final auth = _auth();
     addTearDown(auth.dispose);
     await _pump(tester, auth);

@@ -14,20 +14,14 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/chat/chat.dart';
-import 'package:front_porch_ai/services/services.dart'
-    show LlmToolCall, LlmToolResponse;
+import 'package:front_porch_ai/services/services.dart' show LlmToolCall, LlmToolResponse;
 
-const _json =
-    '{"relationship_delta":1,"trust_delta":0,"emotion":"calm","emotion_intensity":"mild"}';
+const _json = '{"relationship_delta":1,"trust_delta":0,"emotion":"calm","emotion_intensity":"mild"}';
 
 void main() {
-  const id =
-      'Remote API|https://nano-gpt.com/api/v1|moonshotai/kimi-k2.6:thinking|';
+  const id = 'Remote API|https://nano-gpt.com/api/v1|moonshotai/kimi-k2.6:thinking|';
 
-  Future<
-    ({String? result, int toolCalls, int textCalls, List<String> textPrompts})
-  >
-  run({
+  Future<({String? result, int toolCalls, int textCalls, List<String> textPrompts})> run({
     required List<LlmToolResponse?> toolScript,
     String? textResult,
     List<FusedTextAttempt>? textScript,
@@ -55,20 +49,13 @@ void main() {
         textCalls++;
         textPrompts.add(prompt);
         if (textScript != null) {
-          return i < textScript.length
-              ? textScript[i]
-              : const FusedTextAttempt.empty();
+          return i < textScript.length ? textScript[i] : const FusedTextAttempt.empty();
         }
         return fusedTextFromRaw(textResult);
       },
       budget: budget,
     );
-    return (
-      result: result,
-      toolCalls: toolCalls,
-      textCalls: textCalls,
-      textPrompts: textPrompts,
-    );
+    return (result: result, toolCalls: toolCalls, textCalls: textCalls, textPrompts: textPrompts);
   }
 
   test('happy tools path is one call and no text hose', () async {
@@ -78,12 +65,7 @@ void main() {
           calls: [
             LlmToolCall(
               name: kOneShotTool,
-              arguments: {
-                'relationship_delta': 1,
-                'trust_delta': 0,
-                'emotion': 'calm',
-                'emotion_intensity': 'mild',
-              },
+              arguments: {'relationship_delta': 1, 'trust_delta': 0, 'emotion': 'calm', 'emotion_intensity': 'mild'},
             ),
           ],
           text: '',
@@ -103,12 +85,7 @@ void main() {
           calls: [
             LlmToolCall(
               name: kOneShotTool,
-              arguments: {
-                'relationship_delta': 2,
-                'trust_delta': 0,
-                'emotion': 'happy',
-                'emotion_intensity': 'mild',
-              },
+              arguments: {'relationship_delta': 2, 'trust_delta': 0, 'emotion': 'happy', 'emotion_intensity': 'mild'},
             ),
           ],
           text: '',
@@ -134,35 +111,27 @@ void main() {
     expect(r.textPrompts.single, 'TEXT');
   });
 
-  test(
-    'think-dump / empty text recovers via tools and still applies',
-    () async {
-      final r = await run(
-        toolScript: [
-          const LlmToolResponse(calls: [], text: 'prose'),
-          const LlmToolResponse(calls: [], text: 'prose'),
-          const LlmToolResponse(
-            calls: [
-              LlmToolCall(
-                name: kOneShotTool,
-                arguments: {
-                  'relationship_delta': 3,
-                  'trust_delta': 1,
-                  'emotion': 'sad',
-                  'emotion_intensity': 'strong',
-                },
-              ),
-            ],
-            text: '',
-          ),
-        ],
-        textScript: const [FusedTextAttempt.aborted()],
-      );
-      expect(r.result, contains('"relationship_delta":3'));
-      expect(r.toolCalls, 3);
-      expect(r.textCalls, 1);
-    },
-  );
+  test('think-dump / empty text recovers via tools and still applies', () async {
+    final r = await run(
+      toolScript: [
+        const LlmToolResponse(calls: [], text: 'prose'),
+        const LlmToolResponse(calls: [], text: 'prose'),
+        const LlmToolResponse(
+          calls: [
+            LlmToolCall(
+              name: kOneShotTool,
+              arguments: {'relationship_delta': 3, 'trust_delta': 1, 'emotion': 'sad', 'emotion_intensity': 'strong'},
+            ),
+          ],
+          text: '',
+        ),
+      ],
+      textScript: const [FusedTextAttempt.aborted()],
+    );
+    expect(r.result, contains('"relationship_delta":3'));
+    expect(r.toolCalls, 3);
+    expect(r.textCalls, 1);
+  });
 
   test('honest empty text does not fire a second LLM text call', () async {
     final r = await run(
@@ -178,24 +147,18 @@ void main() {
     expect(r.toolCalls, 3);
   });
 
-  test(
-    'think-dump abort still fires JSON-only recovery when tools miss',
-    () async {
-      final r = await run(
-        toolScript: [
-          const LlmToolResponse(calls: [], text: 'prose'),
-          const LlmToolResponse(calls: [], text: 'prose'),
-          const LlmToolResponse(calls: [], text: 'prose'),
-        ],
-        textScript: [
-          const FusedTextAttempt.aborted(),
-          FusedTextAttempt.ok(_json),
-        ],
-      );
-      expect(r.result, _json);
-      expect(r.toolCalls, 3);
-      expect(r.textCalls, 2);
-      expect(r.textPrompts.last, contains('ONLY the JSON object'));
-    },
-  );
+  test('think-dump abort still fires JSON-only recovery when tools miss', () async {
+    final r = await run(
+      toolScript: [
+        const LlmToolResponse(calls: [], text: 'prose'),
+        const LlmToolResponse(calls: [], text: 'prose'),
+        const LlmToolResponse(calls: [], text: 'prose'),
+      ],
+      textScript: [const FusedTextAttempt.aborted(), FusedTextAttempt.ok(_json)],
+    );
+    expect(r.result, _json);
+    expect(r.toolCalls, 3);
+    expect(r.textCalls, 2);
+    expect(r.textPrompts.last, contains('ONLY the JSON object'));
+  });
 }

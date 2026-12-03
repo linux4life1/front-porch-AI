@@ -18,8 +18,6 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_standards.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Upload wizard step 2 — NSFW flag + the character-agency acknowledgement +
-/// completeness.
 class StoopUploadContentStep extends StatelessWidget {
   final StoopCompleteness? completeness;
   final bool forcedAdult;
@@ -51,14 +49,8 @@ class StoopUploadContentStep extends StatelessWidget {
       key: const ValueKey('content'),
       padding: const EdgeInsets.all(24),
       children: [
-        if (completeness != null) ...[
-          StoopCompletenessPanel(completeness: completeness),
-          const SizedBox(height: 16),
-        ],
-        if (forcedAdult) ...[
-          const StoopAdultLockBanner(),
-          const SizedBox(height: 16),
-        ],
+        if (completeness != null) ...[StoopCompletenessPanel(completeness: completeness), const SizedBox(height: 16)],
+        if (forcedAdult) ...[const StoopAdultLockBanner(), const SizedBox(height: 16)],
         StoopAdultSwitch(
           key: const Key('stoop-adult-switch'),
           value: adultValue,
@@ -83,10 +75,7 @@ class StoopUploadContentStep extends StatelessWidget {
             checkColor: AppColors.stoopAmberInk,
             title: Text(
               'This card meets the Stoop content standards',
-              style: TextStyle(
-                color: stoopCream(context),
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: stoopCream(context), fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               'I confirm this card meets every standard above — and complies '

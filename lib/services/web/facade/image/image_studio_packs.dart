@@ -30,9 +30,6 @@ import 'package:front_porch_ai/services/web/facade/image/image_pack_rules.dart';
 import 'package:front_porch_ai/services/web/facade/image/image_pack_workspace.dart';
 import 'package:front_porch_ai/services/web/facade/image/image_studio_desk.dart';
 
-/// Expression packs on the phone: the same pack, the same decision and the
-/// same lock as the desktop dialog. The phone sends what the person chose; the
-/// computer decides how the pictures are made (or why they cannot be).
 class ImageStudioPacks {
   ImageStudioPacks(
     this._image,
@@ -54,19 +51,12 @@ class ImageStudioPacks {
   final ImageStudioPackRules _rules;
   final ImageStudioDesk _desk;
 
-  /// The pack on the board, or null.
   Map<String, Object?>? packView() => _board.view();
 
-  /// Starts a pack for [f]`['characterId']`. It answers at once with the
-  /// pack's state; the pictures are made in the background.
   Future<Map<String, Object?>> startPack(Map<String, dynamic> f) async {
     _ws.requireIdlePackImport();
     if (f['workspace'] == true && _board.run != null) {
-      throw const DeskRefused(
-        'existing_pack',
-        'Choose New pack to discard the current results first.',
-        409,
-      );
+      throw const DeskRefused('existing_pack', 'Choose New pack to discard the current results first.', 409);
     }
     if (f['workspace'] == true && _image.isGenerating) {
       throw const DeskRefused('busy', kAlreadyGeneratingMessage, 409);
@@ -75,11 +65,7 @@ class ImageStudioPacks {
     final intensity = _rules.readIntensity(f);
     final repo = _characters;
     if (repo == null) {
-      throw const DeskRefused(
-        'unavailable',
-        'The character library is not available.',
-        503,
-      );
+      throw const DeskRefused('unavailable', 'The character library is not available.', 503);
     }
     final id = '${f['characterId'] ?? ''}';
     CharacterCard? card;
@@ -87,23 +73,14 @@ class ImageStudioPacks {
       if (c.dbId == id) card = c;
     }
     if (card == null) {
-      throw const DeskRefused(
-        'no_character',
-        'Pick a character from the library.',
-        404,
-      );
+      throw const DeskRefused('no_character', 'Pick a character from the library.', 404);
     }
     final plan = await planExpressionPack(_storage);
     if (!plan.canStart) throw DeskRefused('not_ready', plan.refusal!, 409);
 
-    final raw =
-        await _desk.reference(f) ??
-        await packBaseImage(repo, _storage, id, card.name);
+    final raw = await _desk.reference(f) ?? await packBaseImage(repo, _storage, id, card.name);
     if (raw == null) {
-      throw DeskRefused(
-        'no_base',
-        '${card.name} has no portrait yet. Pick a picture to build from.',
-      );
+      throw DeskRefused('no_base', '${card.name} has no portrait yet. Pick a picture to build from.');
     }
     PackBaseRefusal? refused;
     final base = await preparePackBase(raw, onRefused: (r) => refused = r);
@@ -111,11 +88,7 @@ class ImageStudioPacks {
       final why = refused;
       throw why == null
           ? const DeskRefused('bad_picture', 'That is not a picture.')
-          : DeskRefused(
-              why.tooLarge ? 'too_large' : 'bad_picture',
-              why.message,
-              why.tooLarge ? 413 : 400,
-            );
+          : DeskRefused(why.tooLarge ? 'too_large' : 'bad_picture', why.message, why.tooLarge ? 413 : 400);
     }
     var prompt = '${f['prompt'] ?? ''}'.trim();
     if (!plan.edit && prompt.isEmpty && f['workspace'] == true) {
@@ -130,10 +103,7 @@ class ImageStudioPacks {
     }
 
     final set = f['set'] == 'full' ? kFullExpressionSet : kCuratedExpressionSet;
-    final existing = {
-      for (final a in await repo.getAvatarImages(id))
-        (a.label ?? '').toLowerCase(),
-    };
+    final existing = {for (final a in await repo.getAvatarImages(id)) (a.label ?? '').toLowerCase()};
     final emotions = f['skipExisting'] == false
         ? set
         : [
@@ -141,11 +111,7 @@ class ImageStudioPacks {
               if (!existing.contains(e)) e,
           ];
     if (emotions.isEmpty) {
-      throw DeskRefused(
-        'nothing_to_do',
-        '${card.name} already has all of these expressions.',
-        409,
-      );
+      throw DeskRefused('nothing_to_do', '${card.name} already has all of these expressions.', 409);
     }
 
     try {
@@ -161,16 +127,9 @@ class ImageStudioPacks {
     } on FormatException catch (e) {
       throw DeskRefused('bad_prompt_rules', e.message);
     }
-    final denoise = ((f['denoise'] as num?)?.toDouble() ?? 0.7).clamp(
-      0.30,
-      0.85,
-    );
+    final denoise = ((f['denoise'] as num?)?.toDouble() ?? 0.7).clamp(0.30, 0.85);
     if (f['workspace'] == true && _board.run != null) {
-      throw const DeskRefused(
-        'existing_pack',
-        'Choose New pack to discard the current results first.',
-        409,
-      );
+      throw const DeskRefused('existing_pack', 'Choose New pack to discard the current results first.', 409);
     }
     _ws.requireIdlePackImport();
     final flight = await withoutCity96Ask(
@@ -196,17 +155,11 @@ class ImageStudioPacks {
     if (flight.session == null) {
       throw flight.busy
           ? const DeskRefused('busy', kAlreadyGeneratingMessage, 409)
-          : DeskRefused(
-              'failed',
-              flight.error ?? 'The expression pack could not start.',
-              500,
-            );
+          : DeskRefused('failed', flight.error ?? 'The expression pack could not start.', 500);
     }
     return _board.view()!;
   }
 
-  /// Stops the pack: no more pictures, and the one being made is stopped on
-  /// ComfyUI too. Works on a pack the desktop started as well.
   Map<String, Object?> cancelPack() {
     final run = _board.run;
     if (run == null) {
@@ -216,9 +169,6 @@ class ImageStudioPacks {
     return _board.view()!;
   }
 
-  /// Puts the pack's kept pictures into the character's expressions. Only a
-  /// pack the phone started, once it has stopped; [f]`['keep']` lists the
-  /// emotions to keep (the rest are left out).
   Future<Map<String, Object?>> importPack(Map<String, dynamic> f) async {
     final run = _board.run;
     final repo = _characters;
@@ -226,28 +176,16 @@ class ImageStudioPacks {
       throw const DeskRefused('no_pack', 'No expression pack.', 404);
     }
     if (run.origin != PackOrigin.phone) {
-      throw const DeskRefused(
-        'desktop_pack',
-        'That pack was started on the computer. Import it there.',
-        409,
-      );
+      throw const DeskRefused('desktop_pack', 'That pack was started on the computer. Import it there.', 409);
     }
     if (run.importing) {
-      throw const DeskRefused(
-        'importing',
-        'Wait for the pack import to finish.',
-        409,
-      );
+      throw const DeskRefused('importing', 'Wait for the pack import to finish.', 409);
     }
     if (run.session.isRunning) {
       throw const DeskRefused('running', 'It is still making pictures.', 409);
     }
     if (run.imported != null) {
-      throw const DeskRefused(
-        'already_imported',
-        'Those pictures are already imported.',
-        409,
-      );
+      throw const DeskRefused('already_imported', 'Those pictures are already imported.', 409);
     }
     final keep = f['keep'];
     if (keep is List) {
@@ -258,11 +196,7 @@ class ImageStudioPacks {
       }
     }
     if (run.session.keptCount == 0) {
-      throw const DeskRefused(
-        'nothing_to_import',
-        'There is nothing kept to import.',
-        409,
-      );
+      throw const DeskRefused('nothing_to_import', 'There is nothing kept to import.', 409);
     }
     _board.setImporting(run, true);
     try {
@@ -280,72 +214,41 @@ class ImageStudioPacks {
     return _board.view()!;
   }
 
-  Future<Map<String, Object?>> continuePack(
-    Map<String, dynamic> f, {
-    bool reroll = false,
-  }) async {
+  Future<Map<String, Object?>> continuePack(Map<String, dynamic> f, {bool reroll = false}) async {
     final run = _board.run;
     if (run == null) {
       throw const DeskRefused('no_pack', 'No expression pack.', 404);
     }
     if (run.origin != PackOrigin.phone) {
-      throw const DeskRefused(
-        'desktop_pack',
-        'Continue this pack on the computer.',
-        409,
-      );
+      throw const DeskRefused('desktop_pack', 'Continue this pack on the computer.', 409);
     }
     if (run.imported != null) {
-      throw const DeskRefused(
-        'already_imported',
-        'Those pictures are already imported.',
-        409,
-      );
+      throw const DeskRefused('already_imported', 'Those pictures are already imported.', 409);
     }
     if (run.importing) {
-      throw const DeskRefused(
-        'importing',
-        'Wait for the pack import to finish.',
-        409,
-      );
+      throw const DeskRefused('importing', 'Wait for the pack import to finish.', 409);
     }
     if (run.session.isRunning) {
       throw const DeskRefused('running', 'It is still making pictures.', 409);
     }
-    final index = run.session.slots.indexWhere(
-      (s) => s.emotion == f['emotion'],
-    );
+    final index = run.session.slots.indexWhere((s) => s.emotion == f['emotion']);
     if (reroll && index < 0) {
       throw const DeskRefused('no_slot', 'Pick an expression in this pack.');
     }
     if (!reroll && run.session.pendingCount == 0) {
-      throw const DeskRefused(
-        'nothing_to_do',
-        'There are no pending expressions.',
-        409,
-      );
+      throw const DeskRefused('nothing_to_do', 'There are no pending expressions.', 409);
     }
-    final intensity = f.containsKey('intensity')
-        ? _rules.readIntensity(f)
-        : null;
-    if (f.containsKey('followPackIntensity') &&
-        f['followPackIntensity'] is! bool) {
+    final intensity = f.containsKey('intensity') ? _rules.readIntensity(f) : null;
+    if (f.containsKey('followPackIntensity') && f['followPackIntensity'] is! bool) {
       throw const DeskRefused('bad_iteration', 'Follow pack must be boolean.');
     }
     if (f.containsKey('newSeed') && f['newSeed'] is! bool ||
-        f.containsKey('useIntensityPrompt') &&
-            f['useIntensityPrompt'] is! bool) {
-      throw const DeskRefused(
-        'bad_iteration',
-        'Seed and prompt options must be boolean.',
-      );
+        f.containsKey('useIntensityPrompt') && f['useIntensityPrompt'] is! bool) {
+      throw const DeskRefused('bad_iteration', 'Seed and prompt options must be boolean.');
     }
     final prompt = f['promptOverride'];
     if (prompt != null && (prompt is! String || prompt.length > 16384)) {
-      throw const DeskRefused(
-        'bad_prompt',
-        'Prompt must be text of at most 16384 characters.',
-      );
+      throw const DeskRefused('bad_prompt', 'Prompt must be text of at most 16384 characters.');
     }
     final ready = Completer<bool>();
     final work = ImageGenService.startExpressionPackOn(
@@ -389,6 +292,5 @@ class ImageStudioPacks {
     return _board.view()!;
   }
 
-  /// A finished picture of the pack, or null.
   Uint8List? packPicture(String? emotion) => _board.picture(emotion ?? '');
 }

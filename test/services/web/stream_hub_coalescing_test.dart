@@ -29,9 +29,7 @@ void main() {
     setUp(() async {
       tokens = StreamController<String>.broadcast();
       hub = StreamHub(tokens.stream, () => false);
-      final handler = webSocketHandler(
-        (WebSocketChannel ch, String? _) => hub.register(ch),
-      );
+      final handler = webSocketHandler((WebSocketChannel ch, String? _) => hub.register(ch));
       server = await shelf_io.serve(handler, 'localhost', 0);
       port = server.port as int;
     });
@@ -43,21 +41,15 @@ void main() {
     });
 
     Future<(List<Map<String, dynamic>>, WebSocketChannel)> connect() async {
-      final client = WebSocketChannel.connect(
-        Uri.parse('ws://localhost:$port/api/ws'),
-      );
+      final client = WebSocketChannel.connect(Uri.parse('ws://localhost:$port/api/ws'));
       await client.ready;
       final events = <Map<String, dynamic>>[];
-      client.stream.listen(
-        (msg) => events.add(jsonDecode(msg as String) as Map<String, dynamic>),
-      );
-      // Give the server a tick to register + send 'connected'.
+      client.stream.listen((msg) => events.add(jsonDecode(msg as String) as Map<String, dynamic>));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       return (events, client);
     }
 
-    test('a burst of tokens coalesces into ONE frame, flushed before done',
-        () async {
+    test('a burst of tokens coalesces into ONE frame, flushed before done', () async {
       final (events, client) = await connect();
 
       tokens.add('Hel');
@@ -70,7 +62,8 @@ void main() {
       expect(
         tokenFrames,
         hasLength(1),
-        reason: 'per-token frames melt iPad Safari — a burst inside one '
+        reason:
+            'per-token frames melt iPad Safari — a burst inside one '
             'flush window must arrive as a single concatenated frame',
       );
       expect(tokenFrames.single['data'], 'Hello porch');
@@ -79,7 +72,8 @@ void main() {
       expect(
         order.indexOf('token'),
         lessThan(order.indexOf('done')),
-        reason: 'the buffered tail must flush BEFORE the done event or the '
+        reason:
+            'the buffered tail must flush BEFORE the done event or the '
             'client discards it',
       );
       await client.sink.close();
@@ -89,8 +83,6 @@ void main() {
       final (events, client) = await connect();
 
       tokens.add('slow');
-      // Well within the flush window nothing should have arrived yet;
-      // after it, exactly one frame.
       await Future<void>.delayed(const Duration(milliseconds: 200));
       final tokenFrames = events.where((e) => e['event'] == 'token').toList();
       expect(tokenFrames, hasLength(1));
@@ -107,10 +99,7 @@ void main() {
 
       final order = events.map((e) => e['event']).toList();
       expect(order, containsAllInOrder(['token', 'error']));
-      expect(
-        events.firstWhere((e) => e['event'] == 'token')['data'],
-        'partial',
-      );
+      expect(events.firstWhere((e) => e['event'] == 'token')['data'], 'partial');
       await client.sink.close();
     });
   });

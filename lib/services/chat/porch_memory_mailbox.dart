@@ -24,18 +24,9 @@ import 'package:path/path.dart' as p;
 
 import 'porch_memory_models.dart';
 
-/// Disk mailbox where LLMerta drops finished-game porch memory bundles.
-/// Design: docs/design/llmerta-porch-memories.md §4.
 class PorchMemoryMailbox {
-  /// Folder name under KoboldManager (producer contract).
   static const String kDirName = 'llmerta_porch_memories';
 
-  /// Resolve candidate mailbox directories.
-  ///
-  /// Always includes `{fpaRoot}/KoboldManager/llmerta_porch_memories` when
-  /// [fpaRootPath] is set. Also scans LLMerta's hard-coded stable install
-  /// paths so a custom/beta FPA root still finds files the producer wrote
-  /// under Documents/FrontPorchAI.
   static List<Directory> detectMailboxDirs({String? fpaRootPath}) {
     final seen = <String>{};
     final out = <Directory>[];
@@ -49,26 +40,16 @@ class PorchMemoryMailbox {
       add(p.join(fpaRootPath, 'KoboldManager', kDirName));
     }
 
-    final home = Platform.environment['HOME'] ??
-        Platform.environment['USERPROFILE'];
+    final home = Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
     if (home != null && home.isNotEmpty) {
       add(p.join(home, 'Documents', 'FrontPorchAI', 'KoboldManager', kDirName));
       add(p.join(home, 'FrontPorchAI', 'KoboldManager', kDirName));
-      // Beta install (producer may not write here yet — harmless if empty).
-      add(
-        p.join(home, 'Documents', 'FrontPorchAI-Beta', 'KoboldManager', kDirName),
-      );
+      add(p.join(home, 'Documents', 'FrontPorchAI-Beta', 'KoboldManager', kDirName));
     }
 
     return out;
   }
 
-  /// Parse every `*.json` under the candidate dirs. Corrupt / unknown schema
-  /// files are skipped (never deleted). Sorted by [PorchMemoryBundle.finishedAt]
-  /// ascending (oldest first); missing timestamps sort last.
-  ///
-  /// De-dupes by [PorchMemoryBundle.gameId] when the same file is visible
-  /// under multiple path candidates (first wins = live root preferred).
   static Future<List<PorchMemoryBundle>> listPendingBundles({
     String? fpaRootPath,
     List<Directory>? dirsOverride,
@@ -93,14 +74,9 @@ class PorchMemoryMailbox {
           final text = await entity.readAsString();
           if (text.trim().isEmpty) continue;
           final decoded = jsonDecode(text);
-          final bundle = PorchMemoryBundle.tryParse(
-            decoded,
-            sourcePath: entity.path,
-          );
+          final bundle = PorchMemoryBundle.tryParse(decoded, sourcePath: entity.path);
           if (bundle == null) {
-            debugPrint(
-              '[PorchMemories] skip unreadable/unsupported: ${entity.path}',
-            );
+            debugPrint('[PorchMemories] skip unreadable/unsupported: ${entity.path}');
             continue;
           }
           byGameId.putIfAbsent(bundle.gameId, () => bundle);
@@ -122,7 +98,6 @@ class PorchMemoryMailbox {
     return list;
   }
 
-  /// Delete a fully consumed bundle file. Failures log only.
   static Future<void> deleteBundleFile(PorchMemoryBundle bundle) async {
     final path = bundle.sourcePath;
     if (path == null || path.isEmpty) return;

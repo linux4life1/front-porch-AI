@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The one rule for which graphics backend KoboldCpp runs and which memory
-// rules the estimate judges it by. A launch, the Local model card (desktop
-// and phone) and the preset editor all ask it, so each case here is a
-// machine and a set of switches and what the answer must be for all of them.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/gpu_backend_resolver.dart';
@@ -13,14 +8,7 @@ import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/utils/kobold_memory_rules.dart';
 
 HardwareInfo _hw(String vendor, {bool cuda = false, bool metal = false}) =>
-    HardwareInfo(
-      gpuName: '$vendor card',
-      vramMb: 8192,
-      ramMb: 32768,
-      vendor: vendor,
-      hasCuda: cuda,
-      hasMetal: metal,
-    );
+    HardwareInfo(gpuName: '$vendor card', vramMb: 8192, ramMb: 32768, vendor: vendor, hasCuda: cuda, hasMetal: metal);
 
 final _nvidia = _hw('Nvidia', cuda: true);
 final _amd = _hw('AMD');
@@ -28,22 +16,10 @@ final _intel = _hw('Intel');
 final _unknown = _hw('Unknown');
 final _apple = _hw('Apple', metal: true);
 
-/// What the choice says, as plain values.
-typedef _Says = ({
-  KoboldGpuBackend backend,
-  int? gpuId,
-  bool rocm,
-  KoboldMemoryBackend memory,
-  bool onCard,
-});
+typedef _Says = ({KoboldGpuBackend backend, int? gpuId, bool rocm, KoboldMemoryBackend memory, bool onCard});
 
-_Says _says(KoboldBackendChoice c) => (
-  backend: c.backend,
-  gpuId: c.gpuId,
-  rocm: c.rocm,
-  memory: c.memory,
-  onCard: c.onCard,
-);
+_Says _says(KoboldBackendChoice c) =>
+    (backend: c.backend, gpuId: c.gpuId, rocm: c.rocm, memory: c.memory, onCard: c.onCard);
 
 _Says _expect(
   KoboldGpuBackend backend,
@@ -51,13 +27,7 @@ _Says _expect(
   int? gpuId,
   bool rocm = false,
   bool onCard = true,
-}) => (
-  backend: backend,
-  gpuId: gpuId,
-  rocm: rocm,
-  memory: memory,
-  onCard: onCard,
-);
+}) => (backend: backend, gpuId: gpuId, rocm: rocm, memory: memory, onCard: onCard);
 
 void main() {
   group('from the switches in Settings', () {
@@ -67,12 +37,8 @@ void main() {
         _expect(KoboldGpuBackend.cuda, KoboldMemoryBackend.cuda, gpuId: 1),
       );
       for (final amd in [_amd, _intel]) {
-        expect(
-          _says(koboldBackendFor(hardware: amd)),
-          _expect(KoboldGpuBackend.vulkan, KoboldMemoryBackend.vulkan),
-        );
+        expect(_says(koboldBackendFor(hardware: amd)), _expect(KoboldGpuBackend.vulkan, KoboldMemoryBackend.vulkan));
       }
-      // Nothing KoboldCpp could use: no card, and no pretence of one.
       expect(
         _says(koboldBackendFor(hardware: _unknown)),
         _expect(KoboldGpuBackend.none, KoboldMemoryBackend.cuda, onCard: false),
@@ -99,61 +65,24 @@ void main() {
     });
 
     test('a backend chosen in Settings is the one that runs, on any card', () {
-      // The chips write all four switches: the chosen one on, the rest off.
       expect(
-        _says(
-          koboldBackendFor(
-            hardware: _amd,
-            cublas: false,
-            vulkan: false,
-            rocm: true,
-            metal: false,
-            gpuId: 2,
-          ),
-        ),
-        _expect(
-          KoboldGpuBackend.cuda,
-          KoboldMemoryBackend.rocm,
-          gpuId: 2,
-          rocm: true,
-        ),
+        _says(koboldBackendFor(hardware: _amd, cublas: false, vulkan: false, rocm: true, metal: false, gpuId: 2)),
+        _expect(KoboldGpuBackend.cuda, KoboldMemoryBackend.rocm, gpuId: 2, rocm: true),
         reason: 'ROCm on an AMD card is judged by ROCm, not by Vulkan',
       );
       expect(
-        _says(
-          koboldBackendFor(
-            hardware: _nvidia,
-            cublas: false,
-            vulkan: true,
-            rocm: false,
-            metal: false,
-          ),
-        ),
+        _says(koboldBackendFor(hardware: _nvidia, cublas: false, vulkan: true, rocm: false, metal: false)),
         _expect(KoboldGpuBackend.vulkan, KoboldMemoryBackend.vulkan),
         reason: 'Vulkan on an NVIDIA card is not CUDA',
       );
       expect(
-        _says(
-          koboldBackendFor(
-            hardware: _amd,
-            cublas: true,
-            vulkan: false,
-            rocm: false,
-            metal: false,
-          ),
-        ),
+        _says(koboldBackendFor(hardware: _amd, cublas: true, vulkan: false, rocm: false, metal: false)),
         _expect(KoboldGpuBackend.cuda, KoboldMemoryBackend.cuda, gpuId: 0),
       );
     });
 
     test('"CPU only" is every switch off, and puts nothing on a card', () {
-      final c = koboldBackendFor(
-        hardware: _nvidia,
-        cublas: false,
-        vulkan: false,
-        rocm: false,
-        metal: false,
-      );
+      final c = koboldBackendFor(hardware: _nvidia, cublas: false, vulkan: false, rocm: false, metal: false);
       expect(c.backend, KoboldGpuBackend.none);
       expect(c.onCard, isFalse);
       expect(c.rocm, isFalse);
@@ -182,23 +111,12 @@ void main() {
       final c = koboldBackendFor(hardware: null, rocm: true, unified: false);
       expect(c.rocm, isTrue);
       expect(c.backend, KoboldGpuBackend.cuda);
-      expect(
-        koboldBackendFor(hardware: null, unified: false).backend,
-        KoboldGpuBackend.none,
-      );
+      expect(koboldBackendFor(hardware: null, unified: false).backend, KoboldGpuBackend.none);
     });
 
     test('the caller can say whether the machine is Apple hardware', () {
-      // A test machine that is a Mac pretending to be a PC, and the other
-      // way round, must not be read as the one it runs on.
-      expect(
-        koboldBackendFor(hardware: _nvidia, unified: false).backend,
-        KoboldGpuBackend.cuda,
-      );
-      expect(
-        koboldBackendFor(hardware: _nvidia, unified: true).unified,
-        isTrue,
-      );
+      expect(koboldBackendFor(hardware: _nvidia, unified: false).backend, KoboldGpuBackend.cuda);
+      expect(koboldBackendFor(hardware: _nvidia, unified: true).unified, isTrue);
     });
   });
 
@@ -211,10 +129,7 @@ void main() {
         preset: KoboldGpuBackend.vulkan,
         presetGpuId: 1,
       );
-      expect(
-        _says(vulkan),
-        _expect(KoboldGpuBackend.vulkan, KoboldMemoryBackend.vulkan, gpuId: 1),
-      );
+      expect(_says(vulkan), _expect(KoboldGpuBackend.vulkan, KoboldMemoryBackend.vulkan, gpuId: 1));
       final rocm = koboldBackendFor(
         hardware: _amd,
         rocm: true,
@@ -222,26 +137,11 @@ void main() {
         preset: KoboldGpuBackend.cuda,
         presetGpuId: 0,
       );
-      expect(
-        _says(rocm),
-        _expect(
-          KoboldGpuBackend.cuda,
-          KoboldMemoryBackend.rocm,
-          gpuId: 0,
-          rocm: true,
-        ),
-      );
-      final none = koboldBackendFor(
-        hardware: _nvidia,
-        unified: false,
-        preset: KoboldGpuBackend.none,
-      );
+      expect(_says(rocm), _expect(KoboldGpuBackend.cuda, KoboldMemoryBackend.rocm, gpuId: 0, rocm: true));
+      final none = koboldBackendFor(hardware: _nvidia, unified: false, preset: KoboldGpuBackend.none);
       expect(none.onCard, isFalse);
       expect(
-        koboldBackendFor(
-          hardware: _apple,
-          preset: KoboldGpuBackend.none,
-        ).onCard,
+        koboldBackendFor(hardware: _apple, preset: KoboldGpuBackend.none).onCard,
         isTrue,
         reason: 'Apple hardware always has its memory to put the model in',
       );
@@ -265,10 +165,7 @@ void main() {
       expect(one.totalGraphicsMb, 12288);
       expect(one.freeGraphicsMb, 10000);
       expect(one.freeSystemMb, 20000);
-      final both = choice.machineFor(two, (
-        graphics: 10000,
-        system: 20000,
-      ), cards: 2);
+      final both = choice.machineFor(two, (graphics: 10000, system: 20000), cards: 2);
       expect(both.totalGraphicsMb, 12288 + 8192);
       expect(both.freeGraphicsMb, 10000 + 8192 - 512);
     });
@@ -289,13 +186,7 @@ void main() {
     test('the batch is KoboldCpp\'s own with no card, else the user\'s '
         'choice, else left to the tuning', () {
       final card = koboldBackendFor(hardware: _nvidia);
-      final cpu = koboldBackendFor(
-        hardware: _nvidia,
-        cublas: false,
-        vulkan: false,
-        rocm: false,
-        metal: false,
-      );
+      final cpu = koboldBackendFor(hardware: _nvidia, cublas: false, vulkan: false, rocm: false, metal: false);
       expect(card.fixedBatch(automatic: true, chosen: 4096), isNull);
       expect(card.fixedBatch(automatic: false, chosen: 4096), 4096);
       expect(cpu.fixedBatch(automatic: false, chosen: 4096), 512);

@@ -28,11 +28,8 @@ class _RepoWithCover extends FakeCharacterRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Finder needsSwitch() => find.descendant(
-    // The innermost row holding the label is the toggle row itself.
-    of: find.widgetWithText(Row, 'Needs Simulation').last,
-    matching: find.byType(Switch),
-  );
+  Finder needsSwitch() =>
+      find.descendant(of: find.widgetWithText(Row, 'Needs Simulation').last, matching: find.byType(Switch));
 
   Future<FrontPorchExtensions?> editAndSave(
     WidgetTester tester,
@@ -99,21 +96,13 @@ void main() {
     return saved?.frontPorchExtensions;
   }
 
-  testWidgets('a silent card shows the global (on) and saves silent', (
-    tester,
-  ) async {
-    final ext = await editAndSave(
-      tester,
-      FrontPorchExtensions(realismEnabled: true),
-      expectShown: true,
-    );
+  testWidgets('a silent card shows the global (on) and saves silent', (tester) async {
+    final ext = await editAndSave(tester, FrontPorchExtensions(realismEnabled: true), expectShown: true);
     expect(ext, isNotNull);
     expect(ext!.needsSimChoice, isNull);
   });
 
-  testWidgets('a silent card with the global off, untouched, stays silent', (
-    tester,
-  ) async {
+  testWidgets('a silent card with the global off, untouched, stays silent', (tester) async {
     final ext = await editAndSave(
       tester,
       FrontPorchExtensions(realismEnabled: true),
@@ -121,27 +110,15 @@ void main() {
       expectShown: false,
     );
     expect(ext, isNotNull);
-    expect(
-      ext!.needsSimChoice,
-      isNull,
-      reason: 'Save turned silence into a choice the user never made',
-    );
+    expect(ext!.needsSimChoice, isNull, reason: 'Save turned silence into a choice the user never made');
   });
 
-  testWidgets('moving the switch on a silent card writes the choice', (
-    tester,
-  ) async {
-    final ext = await editAndSave(
-      tester,
-      FrontPorchExtensions(realismEnabled: true),
-      toggleNeeds: true,
-    );
+  testWidgets('moving the switch on a silent card writes the choice', (tester) async {
+    final ext = await editAndSave(tester, FrontPorchExtensions(realismEnabled: true), toggleNeeds: true);
     expect(ext?.needsSimChoice, isFalse);
   });
 
-  testWidgets('a card that chose off keeps it with the global on', (
-    tester,
-  ) async {
+  testWidgets('a card that chose off keeps it with the global on', (tester) async {
     final ext = await editAndSave(
       tester,
       FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false),

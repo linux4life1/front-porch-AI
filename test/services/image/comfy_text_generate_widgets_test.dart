@@ -27,9 +27,6 @@ Map<String, dynamic> _ui(List<Object?> widgets) => {
   'links': <Object>[],
 };
 
-/// `TextGenerate` as ComfyUI's /object_info reports it: sampling_mode is a
-/// V3 dynamic combo whose "on" option carries the sampling widgets, and
-/// image/video/audio are sockets that sit before the trailing widgets.
 Map<String, dynamic> _objectInfo() {
   List<Object> f(String kind) => [kind, <String, Object>{}];
   return {
@@ -81,8 +78,7 @@ Map<String, dynamic> _objectInfo() {
   };
 }
 
-Map<String, dynamic> _inputs(Map<String, dynamic> api) =>
-    ((api['1'] as Map)['inputs'] as Map).cast<String, dynamic>();
+Map<String, dynamic> _inputs(Map<String, dynamic> api) => ((api['1'] as Map)['inputs'] as Map).cast<String, dynamic>();
 
 void main() {
   const sampled = <Object?>[
@@ -110,9 +106,7 @@ void main() {
   });
 
   test('with a live object_info the same values land the same way', () {
-    final inputs = _inputs(
-      convertComfyUiToApi(_ui(sampled), objectInfo: _objectInfo()),
-    );
+    final inputs = _inputs(convertComfyUiToApi(_ui(sampled), objectInfo: _objectInfo()));
     expect(inputs['prompt'], 'a porch');
     expect(inputs['sampling_mode'], 'on');
     expect(inputs['sampling_mode.seed'], 123456);
@@ -125,10 +119,7 @@ void main() {
 
   test('sampling off leaves out the sampling widgets', () {
     final inputs = _inputs(
-      convertComfyUiToApi(
-        _ui(const ['a porch', 512, 'off', true, false, 'auto']),
-        objectInfo: _objectInfo(),
-      ),
+      convertComfyUiToApi(_ui(const ['a porch', 512, 'off', true, false, 'auto']), objectInfo: _objectInfo()),
     );
     expect(inputs['sampling_mode'], 'off');
     expect(inputs['thinking'], true);
@@ -138,19 +129,12 @@ void main() {
   });
 
   test('the official Qwen-Image 2.1 template converts the same both ways', () {
-    final raw = jsonDecode(
-      File(
-        'test/fixtures/comfy_templates/image_qwen_image_2_1_t2i.json',
-      ).readAsStringSync(),
-    );
+    final raw = jsonDecode(File('test/fixtures/comfy_templates/image_qwen_image_2_1_t2i.json').readAsStringSync());
     final ui = (raw as Map).cast<String, dynamic>();
     final plain = convertComfyUiToApi(ui);
     final live = convertComfyUiToApi(ui, objectInfo: _objectInfo());
     Map<String, dynamic> textGenerate(Map<String, dynamic> api) =>
-        (api.values.whereType<Map>().firstWhere(
-                  (n) => n['class_type'] == 'TextGenerate',
-                )['inputs']
-                as Map)
+        (api.values.whereType<Map>().firstWhere((n) => n['class_type'] == 'TextGenerate')['inputs'] as Map)
             .cast<String, dynamic>();
     for (final api in [plain, live]) {
       final inputs = textGenerate(api);

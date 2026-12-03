@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// PR 3 of docs/design/one-chat-ux.md: in a group, the Realism, Needs,
-// Afterglow and Pockets switches in Character State drive the TAPPED member
-// alone, for this chat. A real group chat and the real ChatRightSidebar.
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -27,20 +24,17 @@ import '../../helpers/chat_db_teardown.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_grp_side_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_grp_side_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late StorageService storage;
   late ChatService chat;
 
-  /// Ana and Bea differ on every value the leaves show, so a leaf that read
-  /// the wrong member (or the chat's live scalars) shows the wrong number.
   Future<void> boot({int members = 2}) async {
     SharedPreferences.setMockInitialValues({
       'update_auto_check': false,
@@ -49,15 +43,9 @@ void main() {
     });
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
 
     final names = ['Ana', 'Bea', 'Cy', 'Dot', 'Eve'].take(members).toList();
@@ -69,7 +57,6 @@ void main() {
       s['fixation'] = i == 0 ? '' : 'her missing sister';
       s['fixationLifespan'] = 3;
       (s['needs'] as Map<String, int>)['hunger'] = i == 0 ? 75 : 12;
-      // Ana's feelings toward the others are warm; Bea's are cold.
       s['relationships'] = <String, int>{
         for (var j = 0; j < ids.length; j++)
           if (j != i) ids[j]: i == 0 ? 150 : -90,
@@ -118,9 +105,7 @@ void main() {
   }
 
   Future<void> settle(WidgetTester tester) async {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
   }
 
@@ -134,9 +119,7 @@ void main() {
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
           ChangeNotifierProvider<ChatService>.value(value: chat),
-          ChangeNotifierProvider<WorldRepository>.value(
-            value: WorldRepository(storage, db),
-          ),
+          ChangeNotifierProvider<WorldRepository>.value(value: WorldRepository(storage, db)),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -149,8 +132,7 @@ void main() {
                 resolveCharImage: File.new,
                 draft: TextEditingController(),
                 onJumpToMessage: (_) {},
-                onEditCharacter:
-                    (card, {ensureRelationshipVisible = false}) async {},
+                onEditCharacter: (card, {ensureRelationshipVisible = false}) async {},
                 onAvatarsChanged: () {},
               ),
             ),
@@ -166,9 +148,7 @@ void main() {
     await settle(tester);
   }
 
-  Finder row(String label) => find.byWidgetPredicate(
-    (w) => w is RealismProgressRow && w.label == label,
-  );
+  Finder row(String label) => find.byWidgetPredicate((w) => w is RealismProgressRow && w.label == label);
 
   Finder switchIn(Finder anchor) => find
       .descendant(
@@ -179,12 +159,7 @@ void main() {
 
   Finder headerSwitch() => find
       .descendant(
-        of: find
-            .ancestor(
-              of: find.text('Character State'),
-              matching: find.byType(PorchAccordion),
-            )
-            .first,
+        of: find.ancestor(of: find.text('Character State'), matching: find.byType(PorchAccordion)).first,
         matching: find.byType(Switch),
       )
       .first;
@@ -195,13 +170,9 @@ void main() {
     await settle(tester);
   }
 
-  String id(String name) => chat.characterIdFor(
-    chat.groupCharacters.firstWhere((c) => c.name == name),
-  );
+  String id(String name) => chat.characterIdFor(chat.groupCharacters.firstWhere((c) => c.name == name));
 
-  testWidgets('the header Realism switch flips only the tapped member', (
-    tester,
-  ) async {
+  testWidgets('the header Realism switch flips only the tapped member', (tester) async {
     await tester.runAsync(boot);
     addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(chat, db)));
     await pumpSidebar(tester);
@@ -220,9 +191,7 @@ void main() {
     expect(row('Short-Term Bond'), findsOneWidget);
   });
 
-  testWidgets('the Needs line switch drives the tapped member alone', (
-    tester,
-  ) async {
+  testWidgets('the Needs line switch drives the tapped member alone', (tester) async {
     await tester.runAsync(boot);
     addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(chat, db)));
     await pumpSidebar(tester);
@@ -253,17 +222,12 @@ void main() {
     expect(row('Lust'), findsOneWidget);
   });
 
-  testWidgets('the Pockets line drives the tapped member alone', (
-    tester,
-  ) async {
+  testWidgets('the Pockets line drives the tapped member alone', (tester) async {
     await tester.runAsync(boot);
     addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(chat, db)));
     await pumpSidebar(tester);
     await tapChip(tester, 'Bea');
-    final pockets = find.descendant(
-      of: find.byType(PocketsGateLine),
-      matching: find.byType(Switch),
-    );
+    final pockets = find.descendant(of: find.byType(PocketsGateLine), matching: find.byType(Switch));
     await tester.ensureVisible(pockets);
     await tester.tap(pockets);
     await settle(tester);

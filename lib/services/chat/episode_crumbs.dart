@@ -11,14 +11,10 @@ import 'package:front_porch_ai/services/chat/journal_store.dart';
 import 'package:front_porch_ai/services/chat/pockets.dart';
 import 'package:front_porch_ai/services/chat/presence_derive.dart';
 
-/// About one in four clock-outs mints a crumb. Most shifts leave nothing.
 const int kWorkCrumbEvery = 4;
 
-/// About one in eight rhyming turns may speak an old crumb.
 const int kSpeechImpulseEvery = 8;
 
-/// Job-shaped first-person lines. `{brief}` is the authored "what the job
-/// is" — never invent duties; that template is skipped when brief is empty.
 const List<String> kWorkCrumbTemplates = [
   'I clocked out with a small argument from {job} still in my teeth.',
   'Someone at {job} used my name wrong and it landed oddly.',
@@ -29,8 +25,6 @@ const List<String> kWorkCrumbTemplates = [
   'I left {job} still turning over this: {brief}.',
 ];
 
-/// They were on shift at [before] and the jump is longer than what remained
-/// of that shift — so they clocked out even if they landed in a later one.
 bool clockedOutOfShift({
   required String occupation,
   required String hours,
@@ -42,12 +36,7 @@ bool clockedOutOfShift({
   final elapsed = after.difference(before).inMinutes;
   if (elapsed <= 0) return false;
   final beforeMin = before.hour * 60 + before.minute;
-  if (!onShift(
-    hours: hours,
-    clockMinutes: beforeMin,
-    weekday: before.weekday,
-    workDays: workDays,
-  )) {
+  if (!onShift(hours: hours, clockMinutes: beforeMin, weekday: before.weekday, workDays: workDays)) {
     return false;
   }
   final left = minutesLeftOnShift(beforeMin, hours);
@@ -55,8 +44,6 @@ bool clockedOutOfShift({
   return elapsed > left;
 }
 
-/// Minutes until this range ends. Null if hours do not parse. 0 if already
-/// outside the range.
 int? minutesLeftOnShift(int clockMinutes, String hours) {
   final range = parseWorkHoursRange(hours);
   if (range == null) return null;
@@ -76,8 +63,6 @@ int? minutesLeftOnShift(int clockMinutes, String hours) {
 
 bool shouldMintWorkCrumb(int seed) => seed % kWorkCrumbEvery == 0;
 
-/// Stable per session / person / story-day / shift-end, so regen remints
-/// the same line instead of a new random life.
 int workCrumbSeed({
   required String sessionId,
   required String characterId,
@@ -90,11 +75,7 @@ int shiftEndMinutesOf(String hours) {
   return range?.$2 ?? 0;
 }
 
-String workCrumbContent({
-  required String occupation,
-  required String occupationBrief,
-  required int seed,
-}) {
+String workCrumbContent({required String occupation, required String occupationBrief, required int seed}) {
   final job = occupation.trim().isEmpty ? 'work' : occupation.trim();
   var brief = occupationBrief.trim();
   if (brief.endsWith('.')) brief = brief.substring(0, brief.length - 1);
@@ -109,10 +90,7 @@ String workCrumbContent({
   return line;
 }
 
-bool alreadyHasWorkEpisodeToday({
-  required List<JournalMemoryData> cards,
-  required int storyDay,
-}) {
+bool alreadyHasWorkEpisodeToday({required List<JournalMemoryData> cards, required int storyDay}) {
   for (final c in cards) {
     if (!JournalPhysics.isEpisodeCard(c)) continue;
     if (JournalStore.stampOf(c).$1 != storyDay) continue;
@@ -121,13 +99,7 @@ bool alreadyHasWorkEpisodeToday({
   return false;
 }
 
-/// Fresh clock-out crumbs may be spoken; older ones only when this turn
-/// rhymes and the rare roll hits. One card. Never a catchphrase.
-String? speechImpulse({
-  required List<JournalMemoryData> injected,
-  required String lastWords,
-  required int seed,
-}) {
+String? speechImpulse({required List<JournalMemoryData> injected, required String lastWords, required int seed}) {
   JournalMemoryData? pick;
   for (final c in injected) {
     if (JournalPhysics.isEpisodeCard(c) && c.heat >= 0.99) {
@@ -135,10 +107,6 @@ String? speechImpulse({
       break;
     }
   }
-  // Birthday heat stays at 1.0 all day (calendar, not a cooling crumb).
-  // The 0.99 auto branch would therefore fire EVERY turn. Day-of uses
-  // the rare roll only; other days only if the conversation already
-  // named the birthday.
   if (pick == null) {
     JournalMemoryData? dayCard;
     for (final c in injected) {
@@ -167,10 +135,7 @@ String? speechImpulse({
       'force it or open with a stock phrase: ${pick.content}.$noList';
 }
 
-JournalMemoryData? _bestOverlap(
-  List<JournalMemoryData> cards,
-  Set<String> tokens,
-) {
+JournalMemoryData? _bestOverlap(List<JournalMemoryData> cards, Set<String> tokens) {
   JournalMemoryData? best;
   var bestN = 0;
   for (final c in cards) {

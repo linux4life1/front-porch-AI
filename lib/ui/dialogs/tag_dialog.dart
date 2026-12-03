@@ -24,8 +24,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Dialog shown after character import to let user add/edit tags.
-/// Pre-populates with any tags from the V2 card data (e.g. from Chub.ai).
 class TagDialog extends StatefulWidget {
   final CharacterCard character;
 
@@ -34,11 +32,7 @@ class TagDialog extends StatefulWidget {
   @override
   State<TagDialog> createState() => _TagDialogState();
 
-  /// Shows the tag dialog and returns the updated tag list (or null if skipped)
-  static Future<List<String>?> show(
-    BuildContext context,
-    CharacterCard character,
-  ) {
+  static Future<List<String>?> show(BuildContext context, CharacterCard character) {
     return showDialog<List<String>>(
       context: context,
       builder: (_) => TagDialog(character: character),
@@ -91,27 +85,16 @@ class _TagDialogState extends State<TagDialog> {
     final allTags = repo.allTags;
     setState(() {
       _suggestions = allTags
-          .where(
-            (t) =>
-                t.toLowerCase().contains(query.toLowerCase()) &&
-                !_tags.contains(t),
-          )
+          .where((t) => t.toLowerCase().contains(query.toLowerCase()) && !_tags.contains(t))
           .take(8)
           .toList();
     });
   }
 
-  /// Skip is an explicit "leave the tags alone"; Escape and a stray click
-  /// outside are not.
-  bool _isDirty() =>
-      _controller.text.trim().isNotEmpty ||
-      !listEquals(_tags, widget.character.tags);
+  bool _isDirty() => _controller.text.trim().isNotEmpty || !listEquals(_tags, widget.character.tags);
 
   @override
   Widget build(BuildContext context) {
-    // A card can carry dozens of imported tags. The dialog stops at most of
-    // the screen and the chips scroll inside it, so the input and the
-    // buttons are always on screen.
     final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
     return UnsavedChangesGuard(
       isDirty: _isDirty,
@@ -126,14 +109,9 @@ class _TagDialogState extends State<TagDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
               Row(
                 children: [
-                  Icon(
-                    Icons.label_outline,
-                    color: AccentColors.goldOf(context),
-                    size: 24,
-                  ),
+                  Icon(Icons.label_outline, color: AccentColors.goldOf(context), size: 24),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -153,17 +131,10 @@ class _TagDialogState extends State<TagDialog> {
                 widget.character.tags.isNotEmpty
                     ? 'Tags imported from card data. Add more or edit below.'
                     : 'Add tags to organize this character.',
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
               ),
               const SizedBox(height: 16),
 
-              // Current tags: a scrolling region that yields to the input and
-              // the buttons when the list is long. The scrollbar paints only
-              // when there is something to scroll, so a short list lays out
-              // exactly as before.
               if (_tags.isNotEmpty) ...[
                 Flexible(
                   child: Scrollbar(
@@ -177,26 +148,12 @@ class _TagDialogState extends State<TagDialog> {
                         children: _tags
                             .map(
                               (tag) => Chip(
-                                label: Text(
-                                  tag,
-                                  style: TextStyle(
-                                    color: AppColors.textPrimary(context),
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                backgroundColor: AppColors.surfaceContainerOf(
-                                  context,
-                                ),
-                                deleteIcon: Icon(
-                                  Icons.close,
-                                  size: 16,
-                                  color: AppColors.textSecondary(context),
-                                ),
+                                label: Text(tag, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
+                                backgroundColor: AppColors.surfaceContainerOf(context),
+                                deleteIcon: Icon(Icons.close, size: 16, color: AppColors.textSecondary(context)),
                                 onDeleted: () => _removeTag(tag),
                                 side: BorderSide.none,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
                             )
                             .toList(),
@@ -207,7 +164,6 @@ class _TagDialogState extends State<TagDialog> {
                 const SizedBox(height: 16),
               ],
 
-              // Tag input
               TextField(
                 controller: _controller,
                 style: TextStyle(color: AppColors.textPrimary(context)),
@@ -216,10 +172,7 @@ class _TagDialogState extends State<TagDialog> {
                   hintStyle: TextStyle(color: AppColors.textTertiary(context)),
                   filled: true,
                   fillColor: AppColors.surfaceContainerOf(context),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide.none,
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
                   suffixIcon: IconButton(
                     icon: Icon(Icons.add, color: AccentColors.goldOf(context)),
                     onPressed: () => _addTag(_controller.text),
@@ -231,9 +184,6 @@ class _TagDialogState extends State<TagDialog> {
                 },
               ),
 
-              // Autocomplete suggestions. Flexible too, so a short window with
-              // a long tag list and suggestions open shares the height instead
-              // of overflowing.
               if (_suggestions.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Flexible(
@@ -251,16 +201,9 @@ class _TagDialogState extends State<TagDialog> {
                           dense: true,
                           title: Text(
                             _suggestions[index],
-                            style: TextStyle(
-                              color: AppColors.textSecondary(context),
-                              fontSize: 13,
-                            ),
+                            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
                           ),
-                          leading: Icon(
-                            Icons.label,
-                            size: 16,
-                            color: AppColors.textTertiary(context),
-                          ),
+                          leading: Icon(Icons.label, size: 16, color: AppColors.textTertiary(context)),
                           onTap: () => _addTag(_suggestions[index]),
                         );
                       },
@@ -271,16 +214,12 @@ class _TagDialogState extends State<TagDialog> {
 
               const SizedBox(height: 24),
 
-              // Buttons
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context, null), // Skip
-                    child: Text(
-                      'Skip',
-                      style: TextStyle(color: AppColors.textSecondary(context)),
-                    ),
+                    child: Text('Skip', style: TextStyle(color: AppColors.textSecondary(context))),
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton.icon(

@@ -47,17 +47,11 @@ void main() {
   tearDown(() => server.close(force: true));
 
   Future<String> run(GenerationParams p, {bool fold = false}) async =>
-      (await streamOpenAiChat(
-        'http://127.0.0.1:${server.port}',
-        p,
-        foldSystemIntoUser: fold,
-      ).toList()).join();
+      (await streamOpenAiChat('http://127.0.0.1:${server.port}', p, foldSystemIntoUser: fold).toList()).join();
 
   test('asks for word odds and hands back the final chunk', () async {
     final got = <Object?>[];
-    final text = await run(
-      GenerationParams(prompt: 'q', onLogprobs: got.addAll),
-    );
+    final text = await run(GenerationParams(prompt: 'q', onLogprobs: got.addAll));
 
     expect(text, 'She sat down.');
     expect(lastBody['logprobs'], isTrue);

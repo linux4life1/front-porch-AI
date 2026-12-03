@@ -16,47 +16,23 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// The Journal — transport parsing (docs/design/journal-memory.md §4.3).
-///
-/// One applier, two front doors, both normalized here into the same
-/// [JournalOp] list:
-/// - XML tags ([parseJournalOps]/[parseRecap]) — the default, works on any
-///   model (local floor);
-/// - native tool calls ([parseJournalToolCalls] over [kJournalTools]) — for
-///   backends that speak the OpenAI tools protocol (phase 4).
-///
-/// Forgiving by design: the XML path is regex-based and tolerates missing
-/// or single quotes, unknown attributes, interleaved prose, self-closing
-/// tags, and an unclosed final `<recap>`; the tools path tolerates unknown
-/// tool names, missing/malformed arguments, and ids sent as strings. A
-/// garbage response yields zero ops — never an exception (same philosophy
-/// as the realism regex extractors in llm_eval_engine.dart).
 library;
 
 import 'package:front_porch_ai/services/llm_service.dart' show LlmToolCall;
 
 enum JournalOpAction { add, revise, retire, pin }
 
-/// One memory operation emitted by the maintenance pass.
 class JournalOp {
   final JournalOpAction action;
 
-  /// 1-based card handle from the "current entries" list shown in the prompt
-  /// (revise/retire/pin). Never a DB id — small models can't echo UUIDs.
   final int? handle;
 
-  /// Normalized category for `add` (about_user / about_us / moment / promise).
   final String category;
 
-  /// Absolute message positions cited via `msgs="12,14"` (provenance and the
-  /// deterministic emotion-stamp source; the model is never asked for the
-  /// feeling of a new memory).
   final List<int> sourcePositions;
 
-  /// Optional revised feeling on `revise` (the "feelings that heal" hook).
   final String? feeling;
 
-  /// Memory text (add/revise). Empty for retire/pin.
   final String text;
 
   const JournalOp({
@@ -69,46 +45,21 @@ class JournalOp {
   });
 }
 
-const List<String> kJournalCategories = [
-  'about_user',
-  'about_us',
-  'moment',
-  'promise',
-];
+const List<String> kJournalCategories = ['about_user', 'about_us', 'moment', 'promise'];
 
-/// Max stored length of a single memory (keeps cards atomic and the hot-set
-/// prompt block small even when a rambly model over-writes).
 const int kJournalMemoryMaxChars = 300;
 
-/// Pass-authored adds must cite the window so regen/swipe/delete can
-/// retire them. Manual plants keep an empty list.
-List<int> passAuthoredReceipts(
-  List<int> cited, {
-  required int windowStart,
-  required int windowLength,
-}) {
+List<int> passAuthoredReceipts(List<int> cited, {required int windowStart, required int windowLength}) {
   if (cited.isNotEmpty) return cited;
   if (windowLength <= 0) return const [];
   return [windowStart + windowLength - 1];
 }
 
-final RegExp _memoryTag = RegExp(
-  r'<memory\b([^>]*?)(?:/>|>([\s\S]*?)</memory>)',
-  caseSensitive: false,
-);
-// Quoted (double or single) or bare values; a bare value stops at whitespace
-// so `action=delete id=2` parses as two attributes, not one.
-final RegExp _attr = RegExp(
-  '''(\\w+)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'/>]+))''',
-);
-final RegExp _recapTag = RegExp(
-  r'<recap>\s*([\s\S]*?)\s*</recap>',
-  caseSensitive: false,
-);
+final RegExp _memoryTag = RegExp(r'<memory\b([^>]*?)(?:/>|>([\s\S]*?)</memory>)', caseSensitive: false);
+final RegExp _attr = RegExp('''(\\w+)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'/>]+))''');
+final RegExp _recapTag = RegExp(r'<recap>\s*([\s\S]*?)\s*</recap>', caseSensitive: false);
 final RegExp _recapOpen = RegExp(r'<recap>\s*([\s\S]*)$', caseSensitive: false);
 
-/// Parse every `<memory .../>` tag into a validated op list. Invalid ops
-/// (unknown action, missing handle, empty add/revise text) are dropped.
 List<JournalOp> parseJournalOps(String raw) {
   final ops = <JournalOp>[];
   for (final match in _memoryTag.allMatches(raw)) {
@@ -141,14 +92,7 @@ List<JournalOp> parseJournalOps(String raw) {
       case JournalOpAction.revise:
         if (handle == null || text.isEmpty) continue;
         final feeling = (attrs['feeling'] ?? '').trim().toLowerCase();
-        ops.add(
-          JournalOp(
-            action: action,
-            handle: handle,
-            feeling: feeling.isEmpty ? null : feeling,
-            text: text,
-          ),
-        );
+        ops.add(JournalOp(action: action, handle: handle, feeling: feeling.isEmpty ? null : feeling, text: text));
         break;
       case JournalOpAction.retire:
       case JournalOpAction.pin:
@@ -160,10 +104,6 @@ List<JournalOp> parseJournalOps(String raw) {
   return ops;
 }
 
-/// Extract the `<recap>` paragraph — paired tag first, then the unclosed-tag
-/// fallback (mirrors the unclosed-`<think>` trick). Any stray tags inside are
-/// stripped so plain prose is guaranteed (the growth pass and the prompt
-/// summaryBlock consume this text directly).
 String? parseRecap(String raw) {
   var text = _recapTag.firstMatch(raw)?.group(1);
   text ??= _recapOpen.firstMatch(raw)?.group(1);
@@ -215,17 +155,9 @@ String _normalizeCategory(String? raw) {
 
 List<int> _parsePositions(String? raw) {
   if (raw == null || raw.trim().isEmpty) return const [];
-  return raw
-      .split(RegExp(r'[,\s#]+'))
-      .map((s) => int.tryParse(s.trim()))
-      .whereType<int>()
-      .toList();
+  return raw.split(RegExp(r'[,\s#]+')).map((s) => int.tryParse(s.trim())).whereType<int>().toList();
 }
 
-// ── Tool-calling transport (phase 4) ────────────────────────────────────
-
-/// OpenAI tool schemas for the Journal maintenance pass — one tool per
-/// operation the XML transport already supports, plus the recap.
 const List<Map<String, dynamic>> kJournalTools = [
   {
     'type': 'function',
@@ -237,10 +169,7 @@ const List<Map<String, dynamic>> kJournalTools = [
       'parameters': {
         'type': 'object',
         'properties': {
-          'content': {
-            'type': 'string',
-            'description': 'The memory, first person, at most 40 words.',
-          },
+          'content': {'type': 'string', 'description': 'The memory, first person, at most 40 words.'},
           'category': {'type': 'string', 'enum': kJournalCategories},
           'msgs': {
             'type': 'array',
@@ -262,15 +191,9 @@ const List<Map<String, dynamic>> kJournalTools = [
       'parameters': {
         'type': 'object',
         'properties': {
-          'id': {
-            'type': 'integer',
-            'description': 'The [N] handle of the entry to revise.',
-          },
+          'id': {'type': 'integer', 'description': 'The [N] handle of the entry to revise.'},
           'content': {'type': 'string'},
-          'feeling': {
-            'type': 'string',
-            'description': 'Optional new feeling, one lowercase word.',
-          },
+          'feeling': {'type': 'string', 'description': 'Optional new feeling, one lowercase word.'},
         },
         'required': ['id', 'content'],
       },
@@ -322,9 +245,6 @@ const List<Map<String, dynamic>> kJournalTools = [
   },
 ];
 
-/// Parse tool calls into the same validated ([JournalOp] list, recap) the
-/// XML transport produces. Unknown tools and invalid ops are dropped; the
-/// last write_recap wins.
 (List<JournalOp>, String?) parseJournalToolCalls(List<LlmToolCall> calls) {
   final ops = <JournalOp>[];
   String? recap;
@@ -336,10 +256,6 @@ const List<Map<String, dynamic>> kJournalTools = [
     return null;
   }
 
-  // Tolerant string read: a local model can put a number/object where text
-  // belongs, and `as String?` THROWS on a non-null non-String — aborting the
-  // whole multi-owner pass. Coerce instead (realismToolCallToJson does the
-  // same).
   String? strArg(Map<String, dynamic> args, String key) {
     final v = args[key];
     if (v == null) return null;
@@ -361,10 +277,7 @@ const List<Map<String, dynamic>> kJournalTools = [
             action: JournalOpAction.add,
             category: _normalizeCategory(strArg(args, 'category')),
             sourcePositions: msgs is List
-                ? msgs
-                      .map((m) => m is int ? m : int.tryParse('$m'))
-                      .whereType<int>()
-                      .toList()
+                ? msgs.map((m) => m is int ? m : int.tryParse('$m')).whereType<int>().toList()
                 : _parsePositions(msgs is String ? msgs : null),
             text: text,
           ),
@@ -392,12 +305,7 @@ const List<Map<String, dynamic>> kJournalTools = [
         final handle = intArg(args, 'id');
         if (handle == null) continue;
         ops.add(
-          JournalOp(
-            action: call.name == 'pin_memory'
-                ? JournalOpAction.pin
-                : JournalOpAction.retire,
-            handle: handle,
-          ),
+          JournalOp(action: call.name == 'pin_memory' ? JournalOpAction.pin : JournalOpAction.retire, handle: handle),
         );
         break;
       case 'write_recap':
@@ -411,11 +319,6 @@ const List<Map<String, dynamic>> kJournalTools = [
   return (ops, recap);
 }
 
-/// Hard ceiling on ADD ops per pass (applied after parse, both transports —
-/// one site, so 1:1/group parity holds). A flooding model would churn the
-/// card cap and drown the hot set even when its response wasn't truncated;
-/// the first [max] adds are kept (models lead with what they consider
-/// important). Revise/retire/pin ops are never dropped.
 List<JournalOp> clampJournalAdds(List<JournalOp> ops, int max) {
   var adds = 0;
   return [

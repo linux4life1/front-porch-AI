@@ -28,30 +28,27 @@ import '../../helpers/kobold_chat_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_kv_paths_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_kv_paths_').path;
+    }
+    return null;
+  });
 }
 
-/// One request as the chat service made it, and what the model answered.
 class _Request {
   _Request(this.params, [this.tools = const []]);
 
   final GenerationParams params;
 
-  /// The names of the tools offered, for a tool round.
   final List<String> tools;
   String answer = '';
 
   String? get kvChat => params.kvChat;
 }
 
-/// Answers like a model and keeps every request whole. Each reply says which
-/// answer it is, so the one on screen leads back to the request behind it.
 class _Recorder extends LLMService {
   final List<_Request> requests = [];
   int _replies = 0;
@@ -83,10 +80,7 @@ class _Recorder extends LLMService {
   }
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     requests.add(_Request(params, [for (final t in tools) _toolName(t)]));
     return const LlmToolResponse(calls: [], text: '');
   }
@@ -103,17 +97,11 @@ CharacterCard _card(String name, String line) => CharacterCard(
   description: line,
   firstMessage: 'Evening.',
   imagePath: '/tmp/$name-kv-paths.png',
-  frontPorchExtensions: FrontPorchExtensions(
-    realismEnabled: true,
-    needsSimEnabled: true,
-  ),
+  frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
 );
 
-String _toolName(Map<String, dynamic> tool) =>
-    ((tool['function'] ?? tool) as Map)['name'].toString();
+String _toolName(Map<String, dynamic> tool) => ((tool['function'] ?? tool) as Map)['name'].toString();
 
-/// One recipe card on the shelf is enough to send the doorbell round before
-/// a reply: the catalog advertises it and the round goes out.
 void _putCardOnShelf(Directory shelf) {
   shelf.createSync(recursive: true);
   File('${shelf.path}/rail.json').writeAsStringSync(
@@ -142,11 +130,7 @@ void main() {
   late _Recorder llm;
 
   Future<void> drain() async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 40; i++) {
@@ -165,16 +149,10 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _Recorder();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
   });
 
@@ -188,13 +166,8 @@ void main() {
     llm.requests.clear();
   }
 
-  /// The last thing a character said, as the chat shows it.
-  ChatMessage lastSaid() =>
-      chat.messages.lastWhere((m) => !m.isUser && !m.isStatusBanner);
+  ChatMessage lastSaid() => chat.messages.lastWhere((m) => !m.isUser && !m.isStatusBanner);
 
-  /// One request names the chat, it names the chat that is open, and it is
-  /// the reply: its answer is the one on screen ([shown] when the reply does
-  /// not land in the chat, like impersonate's).
   void expectOneReplyNamingTheChat({String? shown}) {
     final sid = chat.currentSessionId;
     expect(sid, isNotNull);
@@ -220,11 +193,7 @@ void main() {
     await drain();
 
     expectOneReplyNamingTheChat();
-    expect(
-      llm.requests.length,
-      greaterThan(1),
-      reason: 'the judges and passes ran',
-    );
+    expect(llm.requests.length, greaterThan(1), reason: 'the judges and passes ran');
   });
 
   test('Continue: the continued reply names the chat', () async {
@@ -313,60 +282,41 @@ void main() {
     expect(llm.requests.where((r) => r.kvChat != null), isEmpty);
   });
 
-  test(
-    'a group speaker names the group chat, and the dance does not',
-    () async {
-      await db.insertGroup(
-        GroupsCompanion.insert(id: 'grp-kv', name: 'The Cast'),
+  test('a group speaker names the group chat, and the dance does not', () async {
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-kv', name: 'The Cast'));
+    for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
+      await db.insertGroupMember(
+        GroupMembersCompanion.insert(
+          id: id,
+          groupId: 'grp-kv',
+          name: name,
+          personality: Value('$name keeps the porch.'),
+          avatarFilename: Value('${name.toLowerCase()}.png'),
+          frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}'),
+        ),
       );
-      for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
-        await db.insertGroupMember(
-          GroupMembersCompanion.insert(
-            id: id,
-            groupId: 'grp-kv',
-            name: name,
-            personality: Value('$name keeps the porch.'),
-            avatarFilename: Value('${name.toLowerCase()}.png'),
-            frontPorchExtensions: const Value(
-              '{"realism_engine":{"realism_enabled":true}}',
-            ),
-          ),
-        );
-      }
-      await chat.setActiveGroup(
-        GroupChat(id: 'grp-kv', name: 'The Cast'),
-        groupRepo: GroupChatRepository(storage, db),
-      );
-      await chat.setRealismEnabled(true);
-      await drain();
-      llm.requests.clear();
+    }
+    await chat.setActiveGroup(
+      GroupChat(id: 'grp-kv', name: 'The Cast'),
+      groupRepo: GroupChatRepository(storage, db),
+    );
+    await chat.setRealismEnabled(true);
+    await drain();
+    llm.requests.clear();
 
-      chat.setNextCharacter(
-        chat.groupCharacters.firstWhere((c) => c.name == 'Ada'),
-      );
-      await chat.sendMessage('I bring you both a cup of tea.');
-      await drain();
-      expectOneReplyNamingTheChat();
-      final first = chat.currentSessionId;
+    chat.setNextCharacter(chat.groupCharacters.firstWhere((c) => c.name == 'Ada'));
+    await chat.sendMessage('I bring you both a cup of tea.');
+    await drain();
+    expectOneReplyNamingTheChat();
+    final first = chat.currentSessionId;
 
-      llm.requests.clear();
-      chat.setNextCharacter(
-        chat.groupCharacters.firstWhere((c) => c.name == 'Bea'),
-      );
-      await chat.triggerNextCharacter();
-      await drain();
-      expectOneReplyNamingTheChat();
-      expect(
-        chat.currentSessionId,
-        first,
-        reason: 'both speakers share the one group chat and so its one slot',
-      );
-    },
-  );
-
-  // The two tests below run the real service against an engine stand-in on a
-  // loopback socket, so what the keeper does shows in the order of the
-  // engine's own requests: a reply is a chat request that a save follows.
+    llm.requests.clear();
+    chat.setNextCharacter(chat.groupCharacters.firstWhere((c) => c.name == 'Bea'));
+    await chat.triggerNextCharacter();
+    await drain();
+    expectOneReplyNamingTheChat();
+    expect(chat.currentSessionId, first, reason: 'both speakers share the one group chat and so its one slot');
+  });
 
   test('through the real service: a reply, a helper, then the next reply loads '
       'the chat back and reads only what is new', () async {
@@ -391,22 +341,10 @@ void main() {
           'a save follows each of the two replies and nothing else: not the '
           'clock passes, not the suggestions',
     );
-    expect(
-      log.where((r) => r.kind == 'chat'),
-      hasLength(greaterThan(2)),
-      reason: 'the helpers ran too',
-    );
+    expect(log.where((r) => r.kind == 'chat'), hasLength(greaterThan(2)), reason: 'the helpers ran too');
     final second = log.indexOf(saved.last);
-    expect(
-      log[second - 1].kind,
-      'load',
-      reason: 'the second reply came after helpers, so it was loaded for',
-    );
+    expect(log[second - 1].kind, 'load', reason: 'the second reply came after helpers, so it was loaded for');
     expect(log.where((r) => r.kind == 'load'), hasLength(1));
-    // A miss re-reads the whole prompt. A hit reads what the chat added plus
-    // the user's previous line: the newest beat renders after the state
-    // zone, so last turn's line moves back into the transcript (152 → 163 of
-    // ~315 tokens in this two-turn chat, where the zone is half the prompt).
     expect(
       saved.last.processed,
       lessThan(saved.last.promptTokens * 2 ~/ 3),
@@ -425,11 +363,7 @@ void main() {
     await h.chat.sendMessage('Did the rain stop?');
     await h.settle();
 
-    expect(
-      h.engine.log.first.hadTools,
-      isTrue,
-      reason: 'the card was offered: the doorbell goes out before the reply',
-    );
+    expect(h.engine.log.first.hadTools, isTrue, reason: 'the card was offered: the doorbell goes out before the reply');
     expect(
       h.engine.kinds.take(4),
       ['chat', 'load', 'chat', 'save'],

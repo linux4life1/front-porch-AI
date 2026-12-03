@@ -20,13 +20,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/member_origin_resolver.dart';
 import 'package:front_porch_ai/services/group_chat_repository.dart';
 
-/// The library character a group member was copied from: `{id, name}`, or
-/// null when the member is gone or its origin cannot be resolved.
-///
-/// The Avatar Gallery of a group member is the library character's gallery
-/// (a member copy has one avatar file and no expression set), exactly as the
-/// desktop's Main Settings opens it. Nothing here touches the member's own
-/// avatar file under `groups/<id>/avatars/`, which stays its storage key.
 Future<Map<String, String>?> memberLibraryCharacter(
   GroupChatRepository groups,
   Iterable<CharacterCard> library,
@@ -36,10 +29,7 @@ Future<Map<String, String>?> memberLibraryCharacter(
   final members = await groups.getMembersForGroup(groupId);
   final member = members.where((m) => m.id == memberId).firstOrNull;
   if (member == null) return null;
-  final origin = MemberOriginResolver.resolveForCard(
-    member.toCharacterCard(resolvedImagePath: ''),
-    library,
-  );
+  final origin = MemberOriginResolver.resolveForCard(member.toCharacterCard(resolvedImagePath: ''), library);
   final id = origin?.dbId;
   if (origin == null || id == null || id.isEmpty) return null;
   return {'id': id, 'name': origin.name};

@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Create Group Chat → Members: the roster row's description preview shows
-// the character's name where the card says {{char}}, as the library grid
-// does, never the raw macro.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -34,9 +30,7 @@ import '../../golden/support/fakes_storage.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the roster preview resolves {{char}} and {{user}}', (
-    tester,
-  ) async {
+  testWidgets('the roster preview resolves {{char}} and {{user}}', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 950));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -45,11 +39,7 @@ void main() {
       description: '{{char}} stands taller than {{user}}.',
       firstMessage: 'Hello.',
     );
-    final bo = CharacterCard(
-      name: 'Bo',
-      description: 'Second roster member.',
-      firstMessage: 'Hi.',
-    );
+    final bo = CharacterCard(name: 'Bo', description: 'Second roster member.', firstMessage: 'Hi.');
 
     final repo = FakeCharacterRepository([aerin, bo]);
     final chat = FakeChatService();
@@ -84,17 +74,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Current Roster (1)'), findsOneWidget);
 
-    final rosterRow = find.ancestor(
-      of: find.text('Aerin').first,
-      matching: find.byType(ListTile),
-    );
+    final rosterRow = find.ancestor(of: find.text('Aerin').first, matching: find.byType(ListTile));
     expect(rosterRow, findsOneWidget, reason: 'Aerin must be in the roster');
-    // The labelled Starts away pick made the roster row's subtitle a Column:
-    // the resolved description is its first child, before the pick's label.
     final subtitle = tester.widget<ListTile>(rosterRow).subtitle!;
-    final preview = subtitle is Text
-        ? subtitle
-        : (subtitle as Column).children.first as Text;
+    final preview = subtitle is Text ? subtitle : (subtitle as Column).children.first as Text;
 
     expect(preview.data, 'Aerin stands taller than You....');
     expect(preview.data, isNot(contains('{{')));

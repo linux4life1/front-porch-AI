@@ -28,10 +28,6 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:path/path.dart' as p;
 
-/// User-owned scene sounds, served from the LIVE data root per request
-/// (`deps.storage.rootPath`), not a path captured at server startup. The
-/// PWA's world editor uploads bytes to POST `/api/worlds/audio`; the chat
-/// page fetches them from `/api/user/audio/<name>` with byte ranges.
 class UserAudioRoutes {
   UserAudioRoutes(this._deps, Router router) {
     router.get('/api/user/audio', _list);
@@ -41,14 +37,11 @@ class UserAudioRoutes {
 
   final WebServerDeps _deps;
 
-  /// The picker's library: sounds this server has already stored, newest
-  /// first. The client reuses one by PATCHing its name — no re-upload.
   Future<shelf.Response> _list(shelf.Request request) async {
     final sounds = await UserAudioStore.listUserAudio(_deps.storage);
     return JsonResponse.ok({
       'sounds': [
-        for (final s in sounds)
-          {'name': s.name, 'bytes': s.bytes, 'modifiedMs': s.modifiedMs},
+        for (final s in sounds) {'name': s.name, 'bytes': s.bytes, 'modifiedMs': s.modifiedMs},
       ],
     });
   }
@@ -59,20 +52,13 @@ class UserAudioRoutes {
     if (file == null) {
       return shelf.Response.notFound('user sound not found');
     }
-    return serveMediaRanges(
-      file,
-      request.headers,
-      head: request.method == 'HEAD',
-    );
+    return serveMediaRanges(file, request.headers, head: request.method == 'HEAD');
   }
 
   Future<shelf.Response> _upload(shelf.Request request) async {
     final Uint8List bytes;
     try {
-      bytes = await RequestBody.readBytes(
-        request,
-        maxBytes: RequestBody.uploadMaxBytes,
-      );
+      bytes = await RequestBody.readBytes(request, maxBytes: RequestBody.uploadMaxBytes);
     } on BodyTooLarge {
       return JsonResponse.badRequest('That sound file is too large.');
     }
@@ -80,25 +66,14 @@ class UserAudioRoutes {
     if (fileName.isEmpty) {
       return JsonResponse.badRequest('name is required');
     }
-    final result = await UserAudioStore.storeUserAudioBytes(
-      bytes,
-      fileName,
-      _deps.storage,
-    );
+    final result = await UserAudioStore.storeUserAudioBytes(bytes, fileName, _deps.storage);
     if (result.error != null) {
       return JsonResponse.badRequest(result.error!);
     }
-    return JsonResponse.ok({
-      'name': result.name,
-      if (result.note != null) 'note': result.note,
-    });
+    return JsonResponse.ok({'name': result.name, if (result.note != null) 'note': result.note});
   }
 
-  Directory _audioDir() => Directory(
-    _deps.storage.rootPath == null
-        ? ''
-        : p.join(_deps.storage.rootPath!, 'audio'),
-  );
+  Directory _audioDir() => Directory(_deps.storage.rootPath == null ? '' : p.join(_deps.storage.rootPath!, 'audio'));
 
   static String? _decoded(String encoded) {
     try {
@@ -113,9 +88,7 @@ class UserAudioRoutes {
   static File? _inside(String? dir, String rel) {
     if (dir == null || dir.isEmpty) return null;
     final normalized = p.normalize(rel);
-    if (normalized.contains('..') ||
-        p.isAbsolute(normalized) ||
-        normalized.startsWith('/')) {
+    if (normalized.contains('..') || p.isAbsolute(normalized) || normalized.startsWith('/')) {
       return null;
     }
     final file = File(p.join(dir, normalized));

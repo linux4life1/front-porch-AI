@@ -10,14 +10,7 @@ import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
 const String _title = 'Find the fastest settings';
 
-/// The speed test in one warm dialog: it asks first, with how long it takes,
-/// then shows the test running (a progress bar, the step, the time left and
-/// what it does, with Cancel), then the one line it ended with. A test
-/// already running is shown at once. Nothing on it names a setting.
-Future<void> showKoboldSpeedTest(
-  BuildContext context,
-  KoboldSpeedTest test,
-) async {
+Future<void> showKoboldSpeedTest(BuildContext context, KoboldSpeedTest test) async {
   if (!test.running) {
     final asked = await test.ask();
     if (!context.mounted) return;
@@ -28,11 +21,7 @@ Future<void> showKoboldSpeedTest(
       title: _title,
       accent: AppColors.porchAmberOf(context),
       width: 440,
-      content: Text(
-        asked.ask!,
-        key: const ValueKey('speed-test-ask'),
-        style: keText(context, size: 14, height: 1.45),
-      ),
+      content: Text(asked.ask!, key: const ValueKey('speed-test-ask'), style: keText(context, size: 14, height: 1.45)),
       actions: [
         KeButton(
           'Not now',
@@ -62,21 +51,15 @@ Future<void> showKoboldSpeedTest(
   );
 }
 
-/// Why it cannot run, with Close.
 Future<void> _say(BuildContext context, String words) => showWarmDialog<void>(
   context,
   title: _title,
   accent: AppColors.porchAmberOf(context),
   width: 440,
-  content: Text(
-    words,
-    key: const ValueKey('speed-test-refused'),
-    style: keText(context, size: 14, height: 1.45),
-  ),
+  content: Text(words, key: const ValueKey('speed-test-refused'), style: keText(context, size: 14, height: 1.45)),
   actions: [KeButton('Close', onPressed: () => Navigator.of(context).pop())],
 );
 
-/// The running test, then how it ended, following [test] as it changes.
 class KoboldSpeedTestProgress extends StatelessWidget {
   const KoboldSpeedTestProgress({super.key, required this.test});
 
@@ -146,20 +129,14 @@ class KoboldSpeedTestProgress extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Text(
-          test.doing,
-          key: const ValueKey('speed-test-doing'),
-          style: keText(context, size: 14, height: 1.45),
-        ),
+        Text(test.doing, key: const ValueKey('speed-test-doing'), style: keText(context, size: 14, height: 1.45)),
         const SizedBox(height: 18),
         Align(
           alignment: Alignment.centerRight,
           child: KeButton(
             'Cancel',
             key: const ValueKey('speed-test-cancel'),
-            onPressed: test.phase == KoboldSpeedPhase.stopping
-                ? null
-                : test.cancel,
+            onPressed: test.phase == KoboldSpeedPhase.stopping ? null : test.cancel,
           ),
         ),
       ],

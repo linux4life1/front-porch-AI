@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/ui/widgets/realism_form_section.dart';
 
-/// A page-like host that owns the verification state the way the creators do.
 class _Host extends StatefulWidget {
   const _Host();
 
@@ -50,11 +49,9 @@ class _HostState extends State<_Host> {
           realismVerificationEnabled: verify,
           onRealismVerificationChanged: (v) => setState(() => verify = v),
           realismVerificationMaxReprocesses: passes,
-          onRealismVerificationMaxReprocessesChanged: (v) =>
-              setState(() => passes = v),
+          onRealismVerificationMaxReprocessesChanged: (v) => setState(() => passes = v),
           realismVerificationStrictness: strictness,
-          onRealismVerificationStrictnessChanged: (v) =>
-              setState(() => strictness = v),
+          onRealismVerificationStrictnessChanged: (v) => setState(() => strictness = v),
         ),
       ),
     ),
@@ -62,9 +59,7 @@ class _HostState extends State<_Host> {
 }
 
 void main() {
-  testWidgets('verification sliders wait while Verification is off', (
-    tester,
-  ) async {
+  testWidgets('verification sliders wait while Verification is off', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 2600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const _Host());
@@ -74,18 +69,13 @@ void main() {
     Slider slider(String labelStart) {
       final label = find.textContaining(labelStart);
       expect(label, findsOneWidget);
-      // Each slider sits right under its label in the same column.
       final labelY = tester.getTopLeft(label).dy;
       final sliders = find.byType(Slider).evaluate().toList()
         ..sort(
-          (a, b) => tester
-              .getTopLeft(find.byWidget(a.widget))
-              .dy
-              .compareTo(tester.getTopLeft(find.byWidget(b.widget)).dy),
+          (a, b) =>
+              tester.getTopLeft(find.byWidget(a.widget)).dy.compareTo(tester.getTopLeft(find.byWidget(b.widget)).dy),
         );
-      final below = sliders.firstWhere(
-        (e) => tester.getTopLeft(find.byWidget(e.widget)).dy > labelY,
-      );
+      final below = sliders.firstWhere((e) => tester.getTopLeft(find.byWidget(e.widget)).dy > labelY);
       return below.widget as Slider;
     }
 
@@ -94,19 +84,15 @@ void main() {
     expect(passes.onChanged, isNull, reason: 'off: passes slider disabled');
     expect(strict.onChanged, isNull, reason: 'off: strictness slider disabled');
 
-    // A drag on a disabled slider changes nothing.
     await tester.drag(find.byWidget(passes), const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(host.passes, 3);
 
-    // Switch Verification on: both come back live with their values.
     final toggle = find.ancestor(
       of: find.text('Realism Verification (Director/Verifier)'),
       matching: find.byWidgetPredicate((w) => w is Row),
     );
-    await tester.tap(
-      find.descendant(of: toggle.first, matching: find.byType(Switch)),
-    );
+    await tester.tap(find.descendant(of: toggle.first, matching: find.byType(Switch)));
     await tester.pumpAndSettle();
     expect(host.verify, isTrue);
 

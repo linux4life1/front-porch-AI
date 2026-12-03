@@ -31,18 +31,8 @@ import 'package:front_porch_ai/services/web/facade/chat_tools/chat_tools_context
 import 'package:front_porch_ai/ui/dialogs/data_bank/data_bank.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The PWA's twins of the desktop Memory leaf's Sources picker and Data Bank,
-/// for the focused participant: a 1:1 host, or one group member by their
-/// library identity ([memoryIdFor]). Every write lands at once in the same
-/// store the desktop writes (`characters.memory_sources`, `data_bank_entries`).
-/// A lite guest has no memory, as on the desktop: `available` is false.
 class ChatToolsMemoryBank {
-  ChatToolsMemoryBank(
-    this._ctx, {
-    AppDatabase? db,
-    CharacterRepository? library,
-  }) : _db = db,
-       _library = library;
+  ChatToolsMemoryBank(this._ctx, {AppDatabase? db, CharacterRepository? library}) : _db = db, _library = library;
 
   final ChatToolsContext _ctx;
   final AppDatabase? _db;
@@ -60,50 +50,28 @@ class ChatToolsMemoryBank {
 
   static const _unavailable = {'available': false};
 
-  // ── Sources ───────────────────────────────────────────────────────────
-
-  /// Who [participantId] can draw memories from, and who they do.
   Future<Map<String, dynamic>> sources(String? participantId) async {
     final owner = _owner(participantId);
     final repo = _library;
     if (owner == null || repo == null) return _unavailable;
-    final libId = memoryLibraryDbIdFor(
-      owner.card,
-      repo.characters,
-      inGroup: _inGroup,
-    );
-    final selected = libId == null
-        ? <String>[]
-        : await repo.getMemorySources(libId);
+    final libId = memoryLibraryDbIdFor(owner.card, repo.characters, inGroup: _inGroup);
+    final selected = libId == null ? <String>[] : await repo.getMemorySources(libId);
     return {
       'available': true,
       'ownerName': owner.card.name,
       'selected': selected,
-      // Every other library character, in library order (other group members
-      // included: only their windows in THIS chat are never read).
       'choices': [
         for (final c in repo.characters)
-          if (c.stableGroupId != owner.id)
-            {'id': c.stableGroupId, 'name': c.name},
+          if (c.stableGroupId != owner.id) {'id': c.stableGroupId, 'name': c.name},
       ],
     };
   }
 
-  /// Include / drop one source for [participantId]. Null when there is no
-  /// library row to write to.
-  Future<Map<String, dynamic>?> setSource(
-    String? participantId,
-    String sourceId,
-    bool selected,
-  ) async {
+  Future<Map<String, dynamic>?> setSource(String? participantId, String sourceId, bool selected) async {
     final owner = _owner(participantId);
     final repo = _library;
     if (owner == null || repo == null) return null;
-    final libId = memoryLibraryDbIdFor(
-      owner.card,
-      repo.characters,
-      inGroup: _inGroup,
-    );
+    final libId = memoryLibraryDbIdFor(owner.card, repo.characters, inGroup: _inGroup);
     if (libId == null) return null;
     final now = (await repo.getMemorySources(libId)).toSet();
     selected ? now.add(sourceId) : now.remove(sourceId);
@@ -111,12 +79,7 @@ class ChatToolsMemoryBank {
     return sources(participantId);
   }
 
-  // ── Data Bank ─────────────────────────────────────────────────────────
-
-  Future<Map<String, dynamic>> dataBank(
-    String? participantId, {
-    String? note,
-  }) async {
+  Future<Map<String, dynamic>> dataBank(String? participantId, {String? note}) async {
     final owner = _owner(participantId);
     final db = _store;
     if (owner == null || db == null) return _unavailable;
@@ -126,13 +89,7 @@ class ChatToolsMemoryBank {
       'available': true,
       'ownerName': owner.card.name,
       'entries': [
-        for (final e in rows)
-          {
-            'id': e.id,
-            'title': e.title,
-            'content': e.content,
-            'embedded': embedded(e),
-          },
+        for (final e in rows) {'id': e.id, 'title': e.title, 'content': e.content, 'embedded': embedded(e)},
       ],
       'embedded': rows.where(embedded).length,
       'unembedded': rows.where((e) => !embedded(e)).length,
@@ -140,13 +97,7 @@ class ChatToolsMemoryBank {
     };
   }
 
-  /// One Data Bank action: add / edit / delete / embed / import. Null for a
-  /// bad request (unknown action, missing fields, or an entry that is not this
-  /// character's).
-  Future<Map<String, dynamic>?> dataBankAction(
-    String? participantId,
-    Map<String, dynamic> body,
-  ) async {
+  Future<Map<String, dynamic>?> dataBankAction(String? participantId, Map<String, dynamic> body) async {
     final owner = _owner(participantId);
     final db = _store;
     if (owner == null || db == null) return null;
@@ -167,7 +118,6 @@ class ChatToolsMemoryBank {
         );
       case 'edit':
         if (target == null || title.isEmpty || content.isEmpty) return null;
-        // An edit drops the stale vector, as on the desktop.
         await db.updateDataBankEntry(
           DataBankEntriesCompanion(
             id: drift.Value(target.id),
@@ -192,20 +142,15 @@ class ChatToolsMemoryBank {
     return dataBank(participantId);
   }
 
-  /// Embeds the entries without a vector; a note when the engine is not up.
   Future<String?> _embedAll(AppDatabase db, List<DataBankEntry> rows) async {
     final engine = _ctx.chat.memoryService?.embeddingService;
     if (engine == null) return kEmbeddingUnavailable;
     if (!engine.isAvailable) await engine.checkAvailability();
     if (!engine.isAvailable) return kEmbeddingUnavailable;
-    for (final e in rows.where(
-      (e) => e.embedding == null || e.dimensions == 0,
-    )) {
+    for (final e in rows.where((e) => e.embedding == null || e.dimensions == 0)) {
       final vector = await engine.embed(e.content);
       if (vector == null) continue;
-      final bytes = Float32List.fromList(
-        vector.map((d) => d.toDouble()).toList(),
-      );
+      final bytes = Float32List.fromList(vector.map((d) => d.toDouble()).toList());
       await db.updateDataBankEntry(
         DataBankEntriesCompanion(
           id: drift.Value(e.id),
@@ -220,19 +165,11 @@ class ChatToolsMemoryBank {
   static const kEmbeddingUnavailable =
       'Embedding service not available. Start the ONNX server or enable an API source.';
 
-  /// Imports a file's text as ~500-word entries, as the desktop does. Returns
-  /// a note, or null when the file is unusable.
-  Future<String?> _import(
-    AppDatabase db,
-    String ownerId,
-    Map<String, dynamic> body,
-  ) async {
+  Future<String?> _import(AppDatabase db, String ownerId, Map<String, dynamic> body) async {
     final name = body['fileName']?.toString() ?? '';
     final b64 = body['dataBase64']?.toString() ?? '';
     final ext = p.extension(name).toLowerCase().replaceAll('.', '');
-    if (b64.isEmpty ||
-        !(kDataBankTextExtensions.contains(ext) ||
-            kDataBankPdfExtensions.contains(ext))) {
+    if (b64.isEmpty || !(kDataBankTextExtensions.contains(ext) || kDataBankPdfExtensions.contains(ext))) {
       return null;
     }
     final bytes = base64Decode(b64);
@@ -255,9 +192,7 @@ class ChatToolsMemoryBank {
       await db.insertDataBankEntry(
         DataBankEntriesCompanion(
           characterId: drift.Value(ownerId),
-          title: drift.Value(
-            chunks.length == 1 ? base : '$base (${i + 1}/${chunks.length})',
-          ),
+          title: drift.Value(chunks.length == 1 ? base : '$base (${i + 1}/${chunks.length})'),
           content: drift.Value(chunks[i]),
         ),
       );

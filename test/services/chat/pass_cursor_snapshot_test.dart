@@ -16,22 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A BACKGROUND PASS MAY ONLY CLAIM THE WINDOW IT ACTUALLY READ.
-//
-// Both periodic passes (Journal + Growth) are fired and forgotten from the
-// post-generation phase, and `getMessages()` hands them ChatService's LIVE
-// `_messages` list — the same object `sendMessage` appends to. Sending is
-// gated on `_isGenerating` only, so a user CAN take a whole new turn while a
-// pass is queued behind the main generation on a single-slot local backend.
-//
-// The window is snapshotted (`messages.sublist(start)`), but both passes used
-// to set the cursor from `messages.length` AFTER their awaits — parking it
-// past turns they never read. Nothing rewinds a pass cursor, so those
-// exchanges were silently un-journaled / never grown, forever.
-//
-// Red-proved: restoring `messages.length` at either cursor site sends that
-// pass's test to "expected 2, actual 4".
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/database/database.dart';
@@ -63,11 +47,7 @@ void main() {
     });
 
     test('stops at the snapshot end when a turn lands during the pass', () async {
-      // Two messages when the pass starts...
-      final messages = <ChatMessage>[
-        _msg('Sam', 'evening', isUser: true),
-        _msg('Mira', 'evening yourself'),
-      ];
+      final messages = <ChatMessage>[_msg('Sam', 'evening', isUser: true), _msg('Mira', 'evening yourself')];
       final cursors = <int>[];
       var running = false;
 
@@ -84,7 +64,6 @@ void main() {
           getMaxCards: () => 200,
         ),
         fireLLMEval: (p) async {
-          // ...and the user takes another turn while the eval is in flight.
           messages
             ..add(_msg('Sam', 'one more thing', isUser: true))
             ..add(_msg('Mira', 'go on'));

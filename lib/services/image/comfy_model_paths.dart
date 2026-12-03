@@ -3,22 +3,15 @@
 
 import 'package:path/path.dart' as path;
 
-/// One block from a Comfy extra-model-paths YAML.
 class ComfyModelConfig {
   final String basePath;
   final bool isDefault;
 
-  /// Folder key to the path lines Comfy searches, in order.
   final Map<String, List<String>> folders;
 
-  const ComfyModelConfig({
-    required this.basePath,
-    required this.isDefault,
-    required this.folders,
-  });
+  const ComfyModelConfig({required this.basePath, required this.isDefault, required this.folders});
 }
 
-/// Paths Comfy Desktop and a manual install use on one operating system.
 class ComfyMachineLayout {
   final ComfyHostOs os;
   final String home;
@@ -39,26 +32,17 @@ class ComfyMachineLayout {
 
 enum ComfyHostOs { mac, windows, linux }
 
-/// A running Comfy or Automatic1111 process.
 class ComfyProcessSnapshot {
   final String command;
   final String? cwd;
   final String? executable;
 
-  /// The process id, and (where the OS says) the user id that owns it.
   final int? pid;
   final int? uid;
 
-  const ComfyProcessSnapshot({
-    required this.command,
-    this.cwd,
-    this.executable,
-    this.pid,
-    this.uid,
-  });
+  const ComfyProcessSnapshot({required this.command, this.cwd, this.executable, this.pid, this.uid});
 }
 
-/// Model locations named on a Comfy command line.
 class ComfyLaunchHints {
   final int? port;
   final String? modelsDirectory;
@@ -75,17 +59,8 @@ class ComfyLaunchHints {
   });
 }
 
-const _kSlotDirs = {
-  'loras',
-  'diffusion_models',
-  'checkpoints',
-  'vae',
-  'text_encoders',
-  'clip',
-  'unet',
-};
+const _kSlotDirs = {'loras', 'diffusion_models', 'checkpoints', 'vae', 'text_encoders', 'clip', 'unet'};
 
-/// Blocks in a Comfy Desktop or `extra_model_paths.yaml` file.
 List<ComfyModelConfig> parseComfyModelYaml(String yaml) {
   final blocks = <ComfyModelConfig>[];
   String? base;
@@ -101,10 +76,7 @@ List<ComfyModelConfig> parseComfyModelYaml(String yaml) {
       ComfyModelConfig(
         basePath: base ?? '',
         isDefault: isDefault,
-        folders: {
-          for (final entry in folders.entries)
-            entry.key: List<String>.from(entry.value),
-        },
+        folders: {for (final entry in folders.entries) entry.key: List<String>.from(entry.value)},
       ),
     );
     base = null;
@@ -154,15 +126,7 @@ List<ComfyModelConfig> parseComfyModelYaml(String yaml) {
   return blocks;
 }
 
-/// Directory that already contains `loras`, `diffusion_models`, and the
-/// other Comfy slot folders. `base_path` itself is that directory only when
-/// the YAML's folder lines are single names (`loras/`). An install-shaped
-/// file (`loras: models/loras/`) keeps the models folder one level down.
-String? comfyModelsRoot({
-  required ComfyModelConfig config,
-  required String yamlDir,
-  required String home,
-}) {
+String? comfyModelsRoot({required ComfyModelConfig config, required String yamlDir, required String home}) {
   final base = _resolve(config.basePath, '', yamlDir, home);
   String? loraParent;
   String? anyParent;
@@ -182,15 +146,8 @@ String? comfyModelsRoot({
   return base;
 }
 
-/// `--models-directory`, `--base-directory`, and extra YAML paths.
-ComfyLaunchHints comfyLaunchHints(
-  String command, {
-  String? cwd,
-  String? executable,
-}) {
-  final work = (cwd == null || cwd.isEmpty)
-      ? _cwdFromExecutable(executable)
-      : cwd;
+ComfyLaunchHints comfyLaunchHints(String command, {String? cwd, String? executable}) {
+  final work = (cwd == null || cwd.isEmpty) ? _cwdFromExecutable(executable) : cwd;
   final args = splitCommandLine(command);
   final portText = _opt(args, '--port');
   final port = portText == null ? _defaultPort(args) : int.tryParse(portText);
@@ -204,14 +161,10 @@ ComfyLaunchHints comfyLaunchHints(
     modelsDirectory: _abs(_opt(args, '--models-directory'), work),
     baseDirectory: _abs(_opt(args, '--base-directory'), work),
     mainPyDir: mainAbs == null ? null : _ctxFor(mainAbs).dirname(mainAbs),
-    extraYamls: [
-      for (final yaml in _multi(args, '--extra-model-paths-config'))
-        ?_abs(yaml, work),
-    ],
+    extraYamls: [for (final yaml in _multi(args, '--extra-model-paths-config')) ?_abs(yaml, work)],
   );
 }
 
-/// Splits a process command on whitespace, keeping quoted paths intact.
 List<String> splitCommandLine(String command) {
   final out = <String>[];
   final buf = StringBuffer();
@@ -242,7 +195,6 @@ List<String> splitCommandLine(String command) {
   return out;
 }
 
-/// Comfy Desktop's model YAML, manual install roots, and webui package roots.
 ComfyMachineLayout comfyMachineLayout({
   required ComfyHostOs os,
   required String home,
@@ -254,18 +206,10 @@ ComfyMachineLayout comfyMachineLayout({
   final ctx = os == ComfyHostOs.windows
       ? path.Context(style: path.Style.windows)
       : path.Context(style: path.Style.posix);
-  final roaming =
-      appData ??
-      (os == ComfyHostOs.windows ? ctx.join(home, 'AppData', 'Roaming') : '');
-  final local =
-      localAppData ??
-      (os == ComfyHostOs.windows ? ctx.join(home, 'AppData', 'Local') : '');
-  final xdgData = (xdgDataHome == null || xdgDataHome.isEmpty)
-      ? ctx.join(home, '.local', 'share')
-      : xdgDataHome;
-  final xdgConfig = (xdgConfigHome == null || xdgConfigHome.isEmpty)
-      ? ctx.join(home, '.config')
-      : xdgConfigHome;
+  final roaming = appData ?? (os == ComfyHostOs.windows ? ctx.join(home, 'AppData', 'Roaming') : '');
+  final local = localAppData ?? (os == ComfyHostOs.windows ? ctx.join(home, 'AppData', 'Local') : '');
+  final xdgData = (xdgDataHome == null || xdgDataHome.isEmpty) ? ctx.join(home, '.local', 'share') : xdgDataHome;
+  final xdgConfig = (xdgConfigHome == null || xdgConfigHome.isEmpty) ? ctx.join(home, '.config') : xdgConfigHome;
   final desktop = <String>[];
   final extras = <String>[];
   final installs = <String>[
@@ -276,33 +220,9 @@ ComfyMachineLayout comfyMachineLayout({
   final packages = <String>[];
   switch (os) {
     case ComfyHostOs.mac:
-      desktop.add(
-        ctx.join(
-          home,
-          'Library',
-          'Application Support',
-          'Comfy Desktop',
-          'instance-model-paths',
-        ),
-      );
-      extras.add(
-        ctx.join(
-          home,
-          'Library',
-          'Application Support',
-          'ComfyUI',
-          'extra_models_config.yaml',
-        ),
-      );
-      packages.add(
-        ctx.join(
-          home,
-          'Library',
-          'Application Support',
-          'StabilityMatrix',
-          'Packages',
-        ),
-      );
+      desktop.add(ctx.join(home, 'Library', 'Application Support', 'Comfy Desktop', 'instance-model-paths'));
+      extras.add(ctx.join(home, 'Library', 'Application Support', 'ComfyUI', 'extra_models_config.yaml'));
+      packages.add(ctx.join(home, 'Library', 'Application Support', 'StabilityMatrix', 'Packages'));
     case ComfyHostOs.windows:
       desktop.add(ctx.join(roaming, 'Comfy Desktop', 'instance-model-paths'));
       extras.add(ctx.join(roaming, 'ComfyUI', 'extra_models_config.yaml'));
@@ -310,12 +230,8 @@ ComfyMachineLayout comfyMachineLayout({
       installs.add(ctx.join(home, 'ComfyUI_windows_portable'));
       packages.add(ctx.join(roaming, 'StabilityMatrix', 'Packages'));
     case ComfyHostOs.linux:
-      desktop.add(
-        ctx.join(xdgData, 'comfyui-desktop-2', 'instance-model-paths'),
-      );
-      desktop.add(
-        ctx.join(xdgConfig, 'comfyui-desktop-2', 'instance-model-paths'),
-      );
+      desktop.add(ctx.join(xdgData, 'comfyui-desktop-2', 'instance-model-paths'));
+      desktop.add(ctx.join(xdgConfig, 'comfyui-desktop-2', 'instance-model-paths'));
       packages.add(ctx.join(xdgData, 'StabilityMatrix', 'Packages'));
       packages.add(ctx.join(xdgConfig, 'StabilityMatrix', 'Packages'));
   }
@@ -329,7 +245,6 @@ ComfyMachineLayout comfyMachineLayout({
   );
 }
 
-/// Port on a Comfy URL. A URL without a port is Comfy's own default, 8188.
 int comfyUrlPort(String url) {
   final uri = Uri.tryParse(url.trim());
   if (uri == null || !uri.hasPort) return 8188;
@@ -375,8 +290,7 @@ path.Context _ctxFor(String value) {
 }
 
 bool _isAbs(String value, path.Context ctx) {
-  if (ctx.style == path.Style.windows &&
-      RegExp(r'^[A-Za-z]:[\\/]').hasMatch(value)) {
+  if (ctx.style == path.Style.windows && RegExp(r'^[A-Za-z]:[\\/]').hasMatch(value)) {
     return true;
   }
   return ctx.isAbsolute(value);
@@ -391,23 +305,15 @@ String _expandHome(String value, String home) {
   return value;
 }
 
-/// A YAML path made absolute: `~` is [home], a relative path is under [base]
-/// (itself under [yamlDir] when relative).
-String resolveComfyYamlPath(
-  String value,
-  String base,
-  String yamlDir,
-  String home,
-) => _resolve(value, base, yamlDir, home);
+String resolveComfyYamlPath(String value, String base, String yamlDir, String home) =>
+    _resolve(value, base, yamlDir, home);
 
 String _resolve(String value, String base, String yamlDir, String home) {
   final expanded = _expandHome(value.trim(), home);
   if (expanded.isEmpty) return '';
   final ctx = _ctxFor('$base $yamlDir $expanded');
   if (_isAbs(expanded, ctx)) return ctx.normalize(expanded);
-  final root = base.isNotEmpty
-      ? (_isAbs(base, ctx) ? base : ctx.join(yamlDir, base))
-      : yamlDir;
+  final root = base.isNotEmpty ? (_isAbs(base, ctx) ? base : ctx.join(yamlDir, base)) : yamlDir;
   if (root.isEmpty) return ctx.normalize(expanded);
   return ctx.normalize(ctx.join(root, expanded));
 }

@@ -37,9 +37,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
-          ChangeNotifierProvider<ImageGenService>(
-            create: (_) => ImageGenService(storage),
-          ),
+          ChangeNotifierProvider<ImageGenService>(create: (_) => ImageGenService(storage)),
         ],
         child: MaterialApp(
           home: Scaffold(body: SingleChildScrollView(child: body)),
@@ -73,9 +71,7 @@ void main() {
       expect(find.byType(Slider), findsWidgets);
     });
 
-    testWidgets('is left out for a Remote API, which ignores it', (
-      tester,
-    ) async {
+    testWidgets('is left out for a Remote API, which ignores it', (tester) async {
       await storage.imageGenSettings.setImageGenBackend('remote');
       await storage.imageGenSettings.setImageGenEditModel('vendor/flux');
       await pump(tester, const EditView());

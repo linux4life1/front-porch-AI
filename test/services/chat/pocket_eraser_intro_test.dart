@@ -22,13 +22,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_peraser_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_peraser_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -71,27 +72,17 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 300 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 300 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -109,11 +100,7 @@ void main() {
     await chat.setActiveCharacter(card());
     final id = chat.characterIdFor(chat.activeCharacter!);
 
-    await chat.addPocketItem(
-      id,
-      section: PocketSection.carrying,
-      name: 'brass key (scuffed)',
-    );
+    await chat.addPocketItem(id, section: PocketSection.carrying, name: 'brass key (scuffed)');
     expect(chat.pocketsFor(id)!.carrying, isNotEmpty);
 
     await chat.removePocketItem(id, section: PocketSection.carrying, index: 0);
@@ -134,12 +121,7 @@ void main() {
     await chat.setActiveCharacter(card()..dbId = 'char-peraser-gift');
     final id = chat.characterIdFor(chat.activeCharacter!);
 
-    await chat.addPocketItem(
-      id,
-      section: PocketSection.carrying,
-      name: 'pocket watch',
-      gift: true,
-    );
+    await chat.addPocketItem(id, section: PocketSection.carrying, name: 'pocket watch', gift: true);
     await chat.removePocketItem(id, section: PocketSection.carrying, index: 0);
 
     await chat.sendMessage('Never mind.');

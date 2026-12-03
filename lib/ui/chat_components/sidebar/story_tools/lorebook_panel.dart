@@ -24,23 +24,16 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import '../sidebar_tokens.dart';
 
-/// Shown when the group's stored lorebook cannot be read (the phone says
-/// the same words).
 const kGroupLorebookUnreadableSidebarNote =
     "This group's lorebook couldn't be read, so its entries aren't being "
     'used. Open Edit group, Lorebook tab, to bring it back.';
 
-/// Trigger-state dot color: gray = enabled but idle (or an inclusion-group
-/// loser this turn — idle is calm, not an error), blue = constant (always
-/// injected), green = keyword-triggered. [injected] is the post-group-filter
-/// truth from ChatService.currentlyActiveLoreEntries().
 Color _loreDotColor(BuildContext context, LorebookEntry entry, bool injected) {
   if (!injected) return AppColors.textTertiary(context).withValues(alpha: 0.5);
   if (entry.constant) return AppColors.bondMidOf(context);
   return AppColors.bondHighOf(context);
 }
 
-/// Sticky/cooldown countdown pill for a row, or null when no timer runs.
 Widget? loreTimerPill(BuildContext context, ChatService chat, LorebookEntry e) {
   final len = chat.messages.length;
   final sticky = chat.loreTimedEffects.stickyRemaining(e, len);
@@ -49,11 +42,7 @@ Widget? loreTimerPill(BuildContext context, ChatService chat, LorebookEntry e) {
   }
   final cooldown = chat.loreTimedEffects.cooldownRemaining(e, len);
   if (cooldown > 0) {
-    return _pill(
-      context,
-      'cooldown $cooldown',
-      AppColors.porchHoneyOf(context),
-    );
+    return _pill(context, 'cooldown $cooldown', AppColors.porchHoneyOf(context));
   }
   return null;
 }
@@ -61,23 +50,14 @@ Widget? loreTimerPill(BuildContext context, ChatService chat, LorebookEntry e) {
 Widget _pill(BuildContext context, String text, Color color) {
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.13),
-      borderRadius: BorderRadius.circular(999),
-    ),
+    decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(999)),
     child: Text(
       text,
-      style: TextStyle(
-        fontSize: 9.5,
-        fontWeight: FontWeight.w700,
-        color: color,
-      ),
+      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: color),
     ),
   );
 }
 
-/// One lorebook entry row (dot + name + optional timer pill) — shared by the
-/// 1:1, group, and chat-book panels.
 class LoreEntryRow extends StatelessWidget {
   final LorebookEntry entry;
   final String label;
@@ -107,19 +87,14 @@ class LoreEntryRow extends StatelessWidget {
           Container(
             width: 8,
             height: 8,
-            decoration: BoxDecoration(
-              color: _loreDotColor(context, entry, injected),
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: _loreDotColor(context, entry, injected), shape: BoxShape.circle),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               label,
               style: TextStyle(
-                color: injected
-                    ? AppColors.textPrimary(context)
-                    : AppColors.textSecondary(context),
+                color: injected ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
                 fontSize: 12,
               ),
               maxLines: 1,
@@ -136,8 +111,6 @@ class LoreEntryRow extends StatelessWidget {
   }
 }
 
-/// Lore token meter: how much of the lore budget the last generation used.
-/// Warning tint when entries were dropped for space.
 class LoreTokenMeter extends StatelessWidget {
   final ChatService chat;
   const LoreTokenMeter({super.key, required this.chat});
@@ -148,9 +121,7 @@ class LoreTokenMeter extends StatelessWidget {
     final budget = chat.lastLoreBudget;
     if (budget <= 0) return const SizedBox.shrink();
     final overflowed = chat.lastLoreOverflow.isNotEmpty;
-    final color = overflowed
-        ? AppColors.porchAmberOf(context)
-        : AppColors.porchHoneyOf(context);
+    final color = overflowed ? AppColors.porchAmberOf(context) : AppColors.porchHoneyOf(context);
     final frac = (used / budget).clamp(0.0, 1.0);
 
     return Padding(
@@ -163,9 +134,7 @@ class LoreTokenMeter extends StatelessWidget {
             child: LinearProgressIndicator(
               value: frac,
               minHeight: 4,
-              backgroundColor: AppColors.borderOf(
-                context,
-              ).withValues(alpha: 0.25),
+              backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.25),
               valueColor: AlwaysStoppedAnimation(color),
             ),
           ),
@@ -175,10 +144,7 @@ class LoreTokenMeter extends StatelessWidget {
                 ? 'lore in prompt: $used / $budget tokens — '
                       '${chat.lastLoreOverflow.length} dropped'
                 : 'lore in prompt: $used / $budget tokens',
-            style: TextStyle(
-              fontSize: 10,
-              color: overflowed ? color : AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontSize: 10, color: overflowed ? color : AppColors.textTertiary(context)),
           ),
         ],
       ),
@@ -186,8 +152,6 @@ class LoreTokenMeter extends StatelessWidget {
   }
 }
 
-/// Live "would trigger next" strip — watches the composer draft and shows
-/// which idle entries the current text would wake up. Pure dry-run.
 class WouldTriggerStrip extends StatelessWidget {
   final ChatService chat;
   final ValueListenable<TextEditingValue> draft;
@@ -213,22 +177,15 @@ class WouldTriggerStrip extends StatelessWidget {
             children: [
               Text(
                 'WOULD TRIGGER NEXT',
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: honey,
-                ),
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: honey),
               ),
               const SizedBox(height: 4),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
                 children: [
-                  for (final e in hits.take(6))
-                    _pill(context, e.displayName, honey),
-                  if (hits.length > 6)
-                    _pill(context, '+${hits.length - 6} more', honey),
+                  for (final e in hits.take(6)) _pill(context, e.displayName, honey),
+                  if (hits.length > 6) _pill(context, '+${hits.length - 6} more', honey),
                 ],
               ),
             ],
@@ -239,19 +196,14 @@ class WouldTriggerStrip extends StatelessWidget {
   }
 }
 
-/// Lorebook triggers panel for 1:1 chats — lives inside the Story Tools
-/// accordion, entries list always visible. [chatService]/[draft] are optional
-/// so lightweight hosts (tests) can render the plain list.
 class LorebookSection extends StatelessWidget {
   final CharacterCard character;
 
-  /// Post-group-filter injected set (ChatService.currentlyActiveLoreEntries).
   final Set<LorebookEntry> activeLore;
 
   final ChatService? chatService;
   final ValueListenable<TextEditingValue>? draft;
 
-  /// The reorder grip when this leaf sits in the reorderable accordion body.
   final Widget? dragHandle;
 
   const LorebookSection({
@@ -265,12 +217,10 @@ class LorebookSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries =
-        character.lorebook != null && character.lorebook!.entries.isNotEmpty
+    final entries = character.lorebook != null && character.lorebook!.entries.isNotEmpty
         ? character.lorebook!.entries.where((e) => e.enabled).toList()
         : <LorebookEntry>[];
-    final hasLorebook =
-        character.lorebook != null && character.lorebook!.entries.isNotEmpty;
+    final hasLorebook = character.lorebook != null && character.lorebook!.entries.isNotEmpty;
     final chat = chatService;
 
     return Column(
@@ -290,21 +240,9 @@ class LorebookSection extends StatelessWidget {
             children: [
               if (chat != null) LoreTokenMeter(chat: chat),
               if (!hasLorebook)
-                Text(
-                  'No lorebook entries.',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 12,
-                  ),
-                )
+                Text('No lorebook entries.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12))
               else if (entries.isEmpty)
-                Text(
-                  'No enabled entries.',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 12,
-                  ),
-                )
+                Text('No enabled entries.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12))
               else
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,19 +250,14 @@ class LorebookSection extends StatelessWidget {
                     for (final entry in entries)
                       LoreEntryRow(
                         entry: entry,
-                        label: entry.key.isEmpty && entry.constant
-                            ? 'Always Active'
-                            : entry.displayName,
+                        label: entry.key.isEmpty && entry.constant ? 'Always Active' : entry.displayName,
                         verticalPadding: 4,
                         injected: activeLore.contains(entry),
-                        pill: chat == null
-                            ? null
-                            : loreTimerPill(context, chat, entry),
+                        pill: chat == null ? null : loreTimerPill(context, chat, entry),
                       ),
                   ],
                 ),
-              if (chat != null && draft != null)
-                WouldTriggerStrip(chat: chat, draft: draft!),
+              if (chat != null && draft != null) WouldTriggerStrip(chat: chat, draft: draft!),
             ],
           ),
         ),
@@ -333,21 +266,13 @@ class LorebookSection extends StatelessWidget {
   }
 }
 
-/// Group-aware lorebook triggers panel for the group chat sidebar — active
-/// entry count badge in the header, entries list always visible.
 class GroupLorebookSection extends StatelessWidget {
   final ChatService chatService;
   final ValueListenable<TextEditingValue>? draft;
 
-  /// The reorder grip when this leaf sits in the reorderable accordion body.
   final Widget? dragHandle;
 
-  const GroupLorebookSection({
-    super.key,
-    required this.chatService,
-    this.draft,
-    this.dragHandle,
-  });
+  const GroupLorebookSection({super.key, required this.chatService, this.draft, this.dragHandle});
 
   @override
   Widget build(BuildContext context) {
@@ -363,22 +288,14 @@ class GroupLorebookSection extends StatelessWidget {
           dragHandle: dragHandle,
           trailing: activeEntries.isNotEmpty
               ? Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(
-                    color: AppColors.bondHighOf(
-                      context,
-                    ).withValues(alpha: 0.15),
+                    color: AppColors.bondHighOf(context).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     '${activeEntries.length}',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: AppColors.bondHighOf(context),
-                    ),
+                    style: TextStyle(fontSize: 10, color: AppColors.bondHighOf(context)),
                   ),
                 )
               : null,
@@ -395,19 +312,13 @@ class GroupLorebookSection extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
                     kGroupLorebookUnreadableSidebarNote,
-                    style: TextStyle(
-                      color: AppColors.porchAmberOf(context),
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.porchAmberOf(context), fontSize: 12),
                   ),
                 ),
               if (activeEntries.isEmpty)
                 Text(
                   'No active lorebook entries.',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                 )
               else
                 Column(
@@ -423,8 +334,7 @@ class GroupLorebookSection extends StatelessWidget {
                       ),
                   ],
                 ),
-              if (draft != null)
-                WouldTriggerStrip(chat: chatService, draft: draft!),
+              if (draft != null) WouldTriggerStrip(chat: chatService, draft: draft!),
             ],
           ),
         ),

@@ -10,11 +10,9 @@ import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 
 import '../../golden/support/fakes_storage.dart';
 
-({String text, String sender}) msg(String text, {String sender = 'Juniper'}) =>
-    (text: text, sender: sender);
+({String text, String sender}) msg(String text, {String sender = 'Juniper'}) => (text: text, sender: sender);
 
-List<({int start, int end})> ranges(String text, ChatQuerySpec spec) =>
-    chatQueryRanges(text, spec);
+List<({int start, int end})> ranges(String text, ChatQuerySpec spec) => chatQueryRanges(text, spec);
 
 void main() {
   group('compileChatQuery', () {
@@ -40,10 +38,7 @@ void main() {
     test('\\* is a literal star, not a glob', () {
       final spec = compileChatQuery(r'\*');
       expect(spec.needle, '*');
-      expect(ranges('a *nod* b', spec), [
-        (start: 2, end: 3),
-        (start: 6, end: 7),
-      ]);
+      expect(ranges('a *nod* b', spec), [(start: 2, end: 3), (start: 6, end: 7)]);
     });
 
     test('regex mode compiles verbatim and is unbounded', () {
@@ -117,13 +112,7 @@ void main() {
       final spec = compileChatQuery('lantern.*storm', regexMode: true);
       final hits = ranges('a lantern answers a storm.', spec);
       expect(hits.length, 1);
-      expect(
-        'a lantern answers a storm.'.substring(
-          hits.first.start,
-          hits.first.end,
-        ),
-        'lantern answers a storm',
-      );
+      expect('a lantern answers a storm.'.substring(hits.first.start, hits.first.end), 'lantern answers a storm');
     });
 
     test('alternation', () {
@@ -139,10 +128,7 @@ void main() {
     });
 
     test('hits are document order with per-region occurrence', () {
-      final msgs = [
-        msg('lantern one\nlantern two'),
-        msg('Biscuit the lantern', sender: 'Biscuit'),
-      ];
+      final msgs = [msg('lantern one\nlantern two'), msg('Biscuit the lantern', sender: 'Biscuit')];
       final r = scanTranscript(msgs, compileChatQuery('lantern'));
       expect(r.length, 3);
       expect(r.map((h) => h.messageIndex), [0, 0, 1]);
@@ -152,9 +138,7 @@ void main() {
     });
 
     test('sender name is its own region, ordered before body', () {
-      final r = scanTranscript([
-        msg('quiet night', sender: 'Juniper'),
-      ], compileChatQuery('juniper'));
+      final r = scanTranscript([msg('quiet night', sender: 'Juniper')], compileChatQuery('juniper'));
       expect(r.length, 1);
       expect(r.first.region, findRegionSender);
       expect(r.first.startInRegion, 0);
@@ -171,7 +155,6 @@ void main() {
       final big = List.generate(600, (i) => msg('lantern ${i}a lantern'));
       final r = scanTranscript(big, compileChatQuery('lantern'));
       expect(r.length, 999);
-      // capped flag lives on the service outcome; scan length proves the cap
     });
   });
 
@@ -183,17 +166,8 @@ void main() {
   group('scanTranscriptBounded', () {
     test('returns the same hits as the in-place scan', () async {
       final msgs = [msg('lantern one'), msg('a storm and a lantern')];
-      final hits = await scanTranscriptBounded(
-        msgs,
-        'lantern|storm',
-        regexMode: true,
-        caseSensitive: false,
-      );
-      expect(hits!.map((h) => (h.messageIndex, h.startInRegion)), [
-        (0, 0),
-        (1, 2),
-        (1, 14),
-      ]);
+      final hits = await scanTranscriptBounded(msgs, 'lantern|storm', regexMode: true, caseSensitive: false);
+      expect(hits!.map((h) => (h.messageIndex, h.startInRegion)), [(0, 0), (1, 2), (1, 14)]);
     });
 
     test('globs scan there too, word-anchored', () async {
@@ -220,22 +194,13 @@ void main() {
     });
   });
 
-  // Bubbles paint the engine's ranges. Re-matching per quote/action/plain
-  // leaf lit `^.` at the start of every leaf and could not light a hit
-  // that crosses from an action into dialogue at all.
   group('bubble paints engine ranges', () {
     const body =
         '*He sets the lantern down.* "The storm is coming," he says. '
         'The lantern swings.';
 
-    Future<List<TextSpan>> marksFor(
-      WidgetTester tester,
-      String query, {
-      int active = 0,
-    }) async {
-      final hits = scanTranscript([
-        msg(body),
-      ], compileChatQuery(query, regexMode: true));
+    Future<List<TextSpan>> marksFor(WidgetTester tester, String query, {int active = 0}) async {
+      final hits = scanTranscript([msg(body)], compileChatQuery(query, regexMode: true));
       final inBody = hits.where((h) => h.region == findRegionBody).toList();
       final state = FindLeafState.byMessage(hits, inBody[active])[0];
       await tester.pumpWidget(
@@ -262,25 +227,19 @@ void main() {
 
     bool isActive(TextSpan s) => s.style?.fontWeight == FontWeight.w600;
 
-    testWidgets('an anchored pattern lights one hit, not one per leaf', (
-      tester,
-    ) async {
+    testWidgets('an anchored pattern lights one hit, not one per leaf', (tester) async {
       final marks = await marksFor(tester, '^.');
       expect(marks.map((m) => m.text), ['*']);
       expect(isActive(marks.single), isTrue);
     });
 
-    testWidgets('a hit crossing action into dialogue is lit end to end', (
-      tester,
-    ) async {
+    testWidgets('a hit crossing action into dialogue is lit end to end', (tester) async {
       final marks = await marksFor(tester, 'lantern.*storm');
       expect(marks.map((m) => m.text).join(), 'lantern down.* "The storm');
       expect(marks.every(isActive), isTrue);
     });
 
-    testWidgets('the active hit is the one the scanner selected', (
-      tester,
-    ) async {
+    testWidgets('the active hit is the one the scanner selected', (tester) async {
       final marks = await marksFor(tester, 'lantern', active: 1);
       expect(marks.length, 2);
       expect(marks.map(isActive), [false, true]);
@@ -295,10 +254,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: Center(
-            child: SizedBox(
-              width: 220,
-              child: ChatFindBar(controller: controller),
-            ),
+            child: SizedBox(width: 220, child: ChatFindBar(controller: controller)),
           ),
         ),
       ),
@@ -306,17 +262,13 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(TextField)).width, greaterThan(150));
 
-    // Narrower still, with the mode chip showing: it wraps too.
     controller.regexOn = true;
     controller.text.text = 'lantern';
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Center(
-            child: SizedBox(
-              width: 60,
-              child: ChatFindBar(controller: controller),
-            ),
+            child: SizedBox(width: 60, child: ChatFindBar(controller: controller)),
           ),
         ),
       ),

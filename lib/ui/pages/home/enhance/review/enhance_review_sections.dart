@@ -21,10 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-// Per-field review cards for the AI Enhance Review step (before/after,
-// greetings, lorebook) — the pieces EnhanceReviewBody composes.
-
-/// The bordered card every review section sits in.
 class EnhanceReviewSectionCard extends StatelessWidget {
   const EnhanceReviewSectionCard({super.key, required this.child});
 
@@ -45,14 +41,8 @@ class EnhanceReviewSectionCard extends StatelessWidget {
   }
 }
 
-/// Section title with its "Use this" switch.
 class EnhanceReviewSectionHeader extends StatelessWidget {
-  const EnhanceReviewSectionHeader({
-    super.key,
-    required this.title,
-    required this.use,
-    required this.onUseChanged,
-  });
+  const EnhanceReviewSectionHeader({super.key, required this.title, required this.use, required this.onUseChanged});
 
   final String title;
   final bool use;
@@ -65,37 +55,18 @@ class EnhanceReviewSectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
           ),
         ),
-        Text(
-          'Use this',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textTertiary(context),
-          ),
-        ),
-        Switch(
-          value: use,
-          activeThumbColor: AppColors.porchAmberOf(context),
-          onChanged: onUseChanged,
-        ),
+        Text('Use this', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
+        Switch(value: use, activeThumbColor: AppColors.porchAmberOf(context), onChanged: onUseChanged),
       ],
     );
   }
 }
 
-/// The original text, read-only, in a short scrolling box.
 class EnhanceReviewOldText extends StatelessWidget {
-  const EnhanceReviewOldText({
-    super.key,
-    required this.label,
-    required this.text,
-  });
+  const EnhanceReviewOldText({super.key, required this.label, required this.text});
 
   final String label;
   final String text;
@@ -105,13 +76,7 @@ class EnhanceReviewOldText extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textTertiary(context),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
         const SizedBox(height: 4),
         Container(
           width: double.infinity,
@@ -124,10 +89,7 @@ class EnhanceReviewOldText extends StatelessWidget {
           child: SingleChildScrollView(
             child: Text(
               text.isEmpty ? '(empty)' : text,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary(context),
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
             ),
           ),
         ),
@@ -136,14 +98,8 @@ class EnhanceReviewOldText extends StatelessWidget {
   }
 }
 
-/// The rewritten text, editable; greyed out while its section is unused.
 class EnhanceReviewNewField extends StatelessWidget {
-  const EnhanceReviewNewField({
-    super.key,
-    required this.label,
-    required this.controller,
-    this.enabled = true,
-  });
+  const EnhanceReviewNewField({super.key, required this.label, required this.controller, this.enabled = true});
 
   final String label;
   final TextEditingController controller;
@@ -154,13 +110,7 @@ class EnhanceReviewNewField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.porchAmberOf(context),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 11, color: AppColors.porchAmberOf(context))),
         const SizedBox(height: 4),
         TextField(
           controller: controller,
@@ -191,7 +141,6 @@ class EnhanceReviewNewField extends StatelessWidget {
   }
 }
 
-/// One rewritten text field: header + switch, Before, and editable After.
 class EnhanceReviewFieldSection extends StatelessWidget {
   const EnhanceReviewFieldSection({
     super.key,
@@ -214,27 +163,17 @@ class EnhanceReviewFieldSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          EnhanceReviewSectionHeader(
-            title: title,
-            use: use,
-            onUseChanged: onUseChanged,
-          ),
+          EnhanceReviewSectionHeader(title: title, use: use, onUseChanged: onUseChanged),
           const SizedBox(height: 8),
           EnhanceReviewOldText(label: 'Before', text: oldValue),
           const SizedBox(height: 8),
-          EnhanceReviewNewField(
-            label: 'After (editable)',
-            controller: controller,
-            enabled: use,
-          ),
+          EnhanceReviewNewField(label: 'After (editable)', controller: controller, enabled: use),
         ],
       ),
     );
   }
 }
 
-/// First message + alternates: the original first message, then every
-/// rewritten greeting editable under one switch.
 class EnhanceReviewGreetingsSection extends StatelessWidget {
   const EnhanceReviewGreetingsSection({
     super.key,
@@ -257,29 +196,14 @@ class EnhanceReviewGreetingsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          EnhanceReviewSectionHeader(
-            title: 'First message + alternates',
-            use: use,
-            onUseChanged: onUseChanged,
-          ),
+          EnhanceReviewSectionHeader(title: 'First message + alternates', use: use, onUseChanged: onUseChanged),
           const SizedBox(height: 8),
-          EnhanceReviewOldText(
-            label: 'Before (first message)',
-            text: originalFirstMessage,
-          ),
+          EnhanceReviewOldText(label: 'Before (first message)', text: originalFirstMessage),
           const SizedBox(height: 8),
-          EnhanceReviewNewField(
-            label: 'After (editable)',
-            controller: firstMessageController,
-            enabled: use,
-          ),
+          EnhanceReviewNewField(label: 'After (editable)', controller: firstMessageController, enabled: use),
           for (var i = 0; i < altControllers.length; i++) ...[
             const SizedBox(height: 8),
-            EnhanceReviewNewField(
-              label: 'Alternate ${i + 1} (editable)',
-              controller: altControllers[i],
-              enabled: use,
-            ),
+            EnhanceReviewNewField(label: 'Alternate ${i + 1} (editable)', controller: altControllers[i], enabled: use),
           ],
         ],
       ),
@@ -287,7 +211,6 @@ class EnhanceReviewGreetingsSection extends StatelessWidget {
   }
 }
 
-/// The proposed lorebook entries, each with its own keep checkbox.
 class EnhanceReviewLorebookSection extends StatelessWidget {
   const EnhanceReviewLorebookSection({
     super.key,
@@ -308,11 +231,7 @@ class EnhanceReviewLorebookSection extends StatelessWidget {
         children: [
           Text(
             'New lorebook entries',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
           ),
           const SizedBox(height: 4),
           for (var i = 0; i < entries.length; i++)
@@ -324,21 +243,12 @@ class EnhanceReviewLorebookSection extends StatelessWidget {
               activeColor: AppColors.porchAmberOf(context),
               checkColor: AppColors.onAccentOf(context),
               contentPadding: EdgeInsets.zero,
-              title: Text(
-                entries[i].name,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
+              title: Text(entries[i].name, style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
               subtitle: Text(
                 entries[i].content,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
               ),
             ),
         ],

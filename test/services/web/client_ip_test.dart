@@ -22,10 +22,7 @@ class _Peer implements HttpConnectionInfo {
   int get remotePort => 54321;
 }
 
-shelf.Request _req({
-  required InternetAddress peer,
-  Map<String, String> headers = const {},
-}) {
+shelf.Request _req({required InternetAddress peer, Map<String, String> headers = const {}}) {
   return shelf.Request(
     'GET',
     Uri.parse('http://192.168.1.10:8085/api/auth/login'),
@@ -38,10 +35,7 @@ void main() {
   final lan = InternetAddress('192.168.1.50');
 
   test('a LAN peer cannot substitute X-Forwarded-For for its real address', () {
-    final req = _req(
-      peer: lan,
-      headers: {'x-forwarded-for': '203.0.113.9, 10.0.0.1'},
-    );
+    final req = _req(peer: lan, headers: {'x-forwarded-for': '203.0.113.9, 10.0.0.1'});
     expect(requestClientIp(req), lan.address);
     expect(requestPeerIsLoopback(req), isFalse);
   });
@@ -52,10 +46,7 @@ void main() {
   });
 
   test('a loopback peer (tunnel proxy) may honor X-Forwarded-For', () {
-    final req = _req(
-      peer: InternetAddress.loopbackIPv4,
-      headers: {'x-forwarded-for': '203.0.113.9, 127.0.0.1'},
-    );
+    final req = _req(peer: InternetAddress.loopbackIPv4, headers: {'x-forwarded-for': '203.0.113.9, 127.0.0.1'});
     expect(requestClientIp(req), '203.0.113.9');
     expect(requestPeerIsLoopback(req), isTrue);
   });

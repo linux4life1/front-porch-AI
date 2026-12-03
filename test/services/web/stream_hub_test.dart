@@ -12,8 +12,6 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 
 void main() {
-  // A web client that connects while a goal check is already running (a page
-  // reload, a phone waking) must still get the evaluation overlay.
   group('StreamHub processing replay', () {
     late StreamController<String> tokens;
     late StreamHub hub;
@@ -36,14 +34,10 @@ void main() {
     });
 
     Future<List<Map<String, dynamic>>> connectAndCollect() async {
-      final client = WebSocketChannel.connect(
-        Uri.parse('ws://localhost:${server.port}/api/ws'),
-      );
+      final client = WebSocketChannel.connect(Uri.parse('ws://localhost:${server.port}/api/ws'));
       await client.ready;
       final events = <Map<String, dynamic>>[];
-      client.stream.listen(
-        (msg) => events.add(jsonDecode(msg as String) as Map<String, dynamic>),
-      );
+      client.stream.listen((msg) => events.add(jsonDecode(msg as String) as Map<String, dynamic>));
       await Future<void>.delayed(const Duration(milliseconds: 100));
       await client.sink.close();
       return events;
@@ -59,25 +53,19 @@ void main() {
       'text': '',
     };
 
-    test(
-      'a socket opened mid-check is sent the active processing frame',
-      () async {
-        hub.broadcastProcessing(Map<String, dynamic>.of(checking));
-        final events = await connectAndCollect();
-        expect(events.map((e) => e['event']), ['connected', 'processing']);
-        expect(events[1], checking);
-      },
-    );
+    test('a socket opened mid-check is sent the active processing frame', () async {
+      hub.broadcastProcessing(Map<String, dynamic>.of(checking));
+      final events = await connectAndCollect();
+      expect(events.map((e) => e['event']), ['connected', 'processing']);
+      expect(events[1], checking);
+    });
 
-    test(
-      'a socket opened after the check ended gets no stale overlay',
-      () async {
-        hub.broadcastProcessing(Map<String, dynamic>.of(checking));
-        hub.broadcastProcessing({'event': 'processing', 'active': false});
-        final events = await connectAndCollect();
-        expect(events.map((e) => e['event']), ['connected']);
-      },
-    );
+    test('a socket opened after the check ended gets no stale overlay', () async {
+      hub.broadcastProcessing(Map<String, dynamic>.of(checking));
+      hub.broadcastProcessing({'event': 'processing', 'active': false});
+      final events = await connectAndCollect();
+      expect(events.map((e) => e['event']), ['connected']);
+    });
   });
 
   group('StreamHub (WebSocket fan-out)', () {
@@ -89,9 +77,7 @@ void main() {
     setUp(() async {
       tokens = StreamController<String>.broadcast();
       hub = StreamHub(tokens.stream, () => false);
-      final handler = webSocketHandler(
-        (WebSocketChannel ch, String? _) => hub.register(ch),
-      );
+      final handler = webSocketHandler((WebSocketChannel ch, String? _) => hub.register(ch));
       server = await shelf_io.serve(handler, 'localhost', 0);
       port = server.port as int;
     });
@@ -103,8 +89,7 @@ void main() {
     });
 
     test('sends a connected event then relays tokens and done', () async {
-      final client =
-          WebSocketChannel.connect(Uri.parse('ws://localhost:$port/api/ws'));
+      final client = WebSocketChannel.connect(Uri.parse('ws://localhost:$port/api/ws'));
       await client.ready;
 
       final events = <Map<String, dynamic>>[];
@@ -114,7 +99,6 @@ void main() {
         if (events.length >= 3) got.complete();
       });
 
-      // Give the server a tick to register + send 'connected'.
       await Future<void>.delayed(const Duration(milliseconds: 50));
       tokens.add('Hello');
       tokens.add('__DONE__');
@@ -128,8 +112,7 @@ void main() {
     });
 
     test('__ERROR__ sentinel becomes an error event', () async {
-      final client =
-          WebSocketChannel.connect(Uri.parse('ws://localhost:$port/api/ws'));
+      final client = WebSocketChannel.connect(Uri.parse('ws://localhost:$port/api/ws'));
       await client.ready;
       final got = Completer<Map<String, dynamic>>();
       client.stream.listen((msg) {

@@ -6,26 +6,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-/// A blurred backdrop that is captured and blurred once, then painted as a
-/// still, instead of a live [BackdropFilter] that re-blurs the whole window
-/// every frame while the child animates.
-///
-/// On its first frame the widget paints nothing, so the capture of the
-/// nearest enclosing [RenderRepaintBoundary] holds only what is behind it.
-/// Until the still is ready, [child] is shown over no blur. On a resize the
-/// still stretches to fill; it is never recaptured with [child] on top.
 class FrozenBackdropBlur extends StatefulWidget {
-  const FrozenBackdropBlur({
-    super.key,
-    required this.sigma,
-    required this.child,
-    this.captureScale = 0.25,
-  });
+  const FrozenBackdropBlur({super.key, required this.sigma, required this.child, this.captureScale = 0.25});
 
-  /// Blur radius in logical pixels, as a live `ImageFilter.blur` would take.
   final double sigma;
 
-  /// Capture resolution as a fraction of the device pixel ratio.
   final double captureScale;
 
   final Widget child;
@@ -65,9 +50,7 @@ class _FrozenBackdropBlurState extends State<FrozenBackdropBlur> {
         return;
       }
       final origin = box.localToGlobal(Offset.zero, ancestor: boundary);
-      final ratio =
-          widget.captureScale * MediaQuery.devicePixelRatioOf(context);
-      // toImage snapshots the layer tree now; the raster finishes later.
+      final ratio = widget.captureScale * MediaQuery.devicePixelRatioOf(context);
       final pending = boundary.toImage(pixelRatio: ratio);
       _blurInto(pending, (origin & box.size), ratio);
     } catch (e, st) {
@@ -92,21 +75,12 @@ class _FrozenBackdropBlurState extends State<FrozenBackdropBlur> {
     return null;
   }
 
-  Future<void> _blurInto(
-    Future<ui.Image> pending,
-    Rect region,
-    double ratio,
-  ) async {
+  Future<void> _blurInto(Future<ui.Image> pending, Rect region, double ratio) async {
     ui.Image? shot;
     ui.Picture? picture;
     try {
       shot = await pending;
-      final src = Rect.fromLTWH(
-        region.left * ratio,
-        region.top * ratio,
-        region.width * ratio,
-        region.height * ratio,
-      );
+      final src = Rect.fromLTWH(region.left * ratio, region.top * ratio, region.width * ratio, region.height * ratio);
       final width = src.width.round().clamp(1, 1 << 14);
       final height = src.height.round().clamp(1, 1 << 14);
       final sigma = widget.sigma * ratio;
@@ -117,11 +91,7 @@ class _FrozenBackdropBlurState extends State<FrozenBackdropBlur> {
         Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
         Paint()
           ..filterQuality = FilterQuality.low
-          ..imageFilter = ui.ImageFilter.blur(
-            sigmaX: sigma,
-            sigmaY: sigma,
-            tileMode: TileMode.clamp,
-          ),
+          ..imageFilter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.clamp),
       );
       picture = recorder.endRecording();
       final still = await picture.toImage(width, height);

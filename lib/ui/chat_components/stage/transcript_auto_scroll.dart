@@ -22,20 +22,12 @@ import 'package:front_porch_ai/models/models.dart';
 
 enum TranscriptGrowth { open, prepend, other }
 
-String transcriptTipKey(List<ChatMessage> messages) =>
-    messages.isEmpty ? '' : _rowKey(messages.last);
+String transcriptTipKey(List<ChatMessage> messages) => messages.isEmpty ? '' : _rowKey(messages.last);
 
-/// The oldest row's identity. A prepend puts a new message object first; an
-/// append never does. Identity, not text: an older page can start with the
-/// same words as the old first row.
-String transcriptHeadKey(List<ChatMessage> messages) =>
-    messages.isEmpty ? '' : '${identityHashCode(messages.first)}';
+String transcriptHeadKey(List<ChatMessage> messages) => messages.isEmpty ? '' : '${identityHashCode(messages.first)}';
 
 String _rowKey(ChatMessage m) => '${m.sender}\u0000${m.text}';
 
-/// Same tip on a longer list reads as older rows above, unless the head
-/// is known and unchanged: then the rows were added below, and the tip
-/// matches only because the new last line repeats the old one.
 bool isTranscriptPrepend({
   required int prevLen,
   required String prevTip,
@@ -77,7 +69,6 @@ TranscriptGrowth classifyTranscriptGrowth({
   return TranscriptGrowth.other;
 }
 
-/// Forward list: latest is maxScrollExtent. One-shot for open / restore.
 bool pinTranscriptToLatest(ScrollController controller) {
   if (!controller.hasClients) return false;
   final max = controller.position.maxScrollExtent;
@@ -85,11 +76,7 @@ bool pinTranscriptToLatest(ScrollController controller) {
   return true;
 }
 
-/// One-shot when older rows are prepended. Not for tokens, not per layout.
-void holdTranscriptAfterPrepend(
-  ScrollController controller,
-  double previousMax,
-) {
+void holdTranscriptAfterPrepend(ScrollController controller, double previousMax) {
   if (!controller.hasClients) return;
   final grew = controller.position.maxScrollExtent - previousMax;
   if (grew <= 0) return;
@@ -100,7 +87,6 @@ void holdTranscriptAfterPrepend(
   if ((next - controller.offset).abs() > 0.5) controller.jumpTo(next);
 }
 
-/// Stick-if-at-bottom while a reply is streaming on a forward list.
 bool followTranscriptWhileStreaming(
   ScrollController? controller, {
   required bool followEnabled,
@@ -114,7 +100,6 @@ bool followTranscriptWhileStreaming(
   return pinTranscriptToLatest(controller);
 }
 
-/// Apply the one-shot open / prepend move after this frame's layout.
 void applyTranscriptGrowth(
   ScrollController? controller, {
   required TranscriptGrowth? pending,

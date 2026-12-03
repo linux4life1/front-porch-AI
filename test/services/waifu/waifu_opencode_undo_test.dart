@@ -30,11 +30,7 @@ void main() {
       folderRoot: root.path,
       coworker: CharacterCard(name: 'Mira'),
     );
-    final harness = WaifuHarness(
-      session: session,
-      client: client,
-      sessionId: 'ses_1',
-    );
+    final harness = WaifuHarness(session: session, client: client, sessionId: 'ses_1');
     harness.onTextDelta('Hmph.', messageId: 'msg_a');
     expect(harness.canUndo, isTrue);
     expect(harness.canRedo, isFalse);

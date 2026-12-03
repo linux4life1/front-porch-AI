@@ -135,15 +135,7 @@ void main() {
   });
 
   test('workerPairAllowed stays refused until swap is available', () {
-    expect(
-      workerPairAllowed(
-        mouthType: 'kobold',
-        mouthUrl: '',
-        workerType: 'omlx',
-        workerUrl: kOmlxApiV1,
-      ),
-      isFalse,
-    );
+    expect(workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'omlx', workerUrl: kOmlxApiV1), isFalse);
     expect(
       workerPairAllowed(
         mouthType: 'kobold',
@@ -167,42 +159,24 @@ void main() {
       isTrue,
     );
     expect(
-      workerPairAllowed(
-        mouthType: 'kobold',
-        mouthUrl: '',
-        workerType: 'openRouter',
-        workerUrl: kOpenRouterApiV1,
-      ),
+      workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'openRouter', workerUrl: kOpenRouterApiV1),
       isTrue,
     );
   });
 
   test('Kobold worker does not autostart beside a local mouth', () {
     expect(
-      shouldEnsureKoboldProcess(
-        mouthType: 'omlx',
-        workerType: 'kobold',
-        pairAllowed: true,
-        mouthIsLocal: true,
-      ),
+      shouldEnsureKoboldProcess(mouthType: 'omlx', workerType: 'kobold', pairAllowed: true, mouthIsLocal: true),
       isFalse,
     );
     expect(
-      shouldEnsureKoboldProcess(
-        mouthType: 'openRouter',
-        workerType: 'kobold',
-        pairAllowed: true,
-        mouthIsLocal: false,
-      ),
+      shouldEnsureKoboldProcess(mouthType: 'openRouter', workerType: 'kobold', pairAllowed: true, mouthIsLocal: false),
       isTrue,
     );
   });
 
   test('occupancy unloads mouth, prepares worker, leaves worker hot', () async {
-    final occ = GpuSwapOccupancy(
-      mouth: _RecHost('mouth'),
-      worker: _RecHost('worker'),
-    );
+    final occ = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _RecHost('worker'));
     var workRan = false;
     await occ.hold(() async {
       expect(occ.steps, ['unload-mouth:mouth', 'prepare-worker:worker']);
@@ -215,50 +189,32 @@ void main() {
   });
 
   test('next worker hold stays hot; speech ensureMouth restores', () async {
-    final occ = GpuSwapOccupancy(
-      mouth: _RecHost('mouth'),
-      worker: _RecHost('worker'),
-    );
+    final occ = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _RecHost('worker'));
     await occ.hold(() async {});
     await occ.hold(() async {});
     expect(occ.steps.where((s) => s.startsWith('unload-mouth')).length, 1);
     expect(occ.steps.where((s) => s.startsWith('prepare-worker')).length, 1);
     await occ.ensureMouth();
-    expect(occ.steps, [
-      'unload-mouth:mouth',
-      'prepare-worker:worker',
-      'unload-worker:worker',
-      'restore-mouth:mouth',
-    ]);
+    expect(occ.steps, ['unload-mouth:mouth', 'prepare-worker:worker', 'unload-worker:worker', 'restore-mouth:mouth']);
     expect(occ.mouthDown, isFalse);
   });
 
   test('nested holds swap once; failed acquire still restores mouth', () async {
-    final occ = GpuSwapOccupancy(
-      mouth: _RecHost('mouth'),
-      worker: _RecHost('worker'),
-    );
+    final occ = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _RecHost('worker'));
     await occ.hold(() async {
       await occ.hold(() async {});
     });
     expect(occ.steps.where((s) => s.startsWith('unload-mouth')).length, 1);
     expect(occ.mouthDown, isTrue);
 
-    final failing = GpuSwapOccupancy(
-      mouth: _RecHost('mouth'),
-      worker: _FailRestoreHost('worker'),
-    );
+    final failing = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _FailRestoreHost('worker'));
     await expectLater(failing.hold(() async {}), throwsStateError);
     expect(failing.steps.last, 'restore-mouth:mouth');
     expect(failing.mouthDown, isFalse);
   });
 
   test('same-resident occupancy is a no-op', () async {
-    final occ = GpuSwapOccupancy(
-      mouth: _RecHost('mouth'),
-      worker: _RecHost('worker'),
-      sameResident: true,
-    );
+    final occ = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _RecHost('worker'), sameResident: true);
     await occ.hold(() async {});
     expect(occ.steps, isEmpty);
   });
@@ -298,21 +254,14 @@ void main() {
   });
 
   test('speech pin blocks unload until generate finishes', () async {
-    final occ = GpuSwapOccupancy(
-      mouth: _RecHost('mouth'),
-      worker: _RecHost('worker'),
-    );
+    final occ = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _RecHost('worker'));
     await occ.hold(() async {});
     await occ.ensureMouth();
     expect(occ.steps.last, 'restore-mouth:mouth');
     occ.beginSpeech();
     var generated = false;
     final post = occ.hold(() async {
-      expect(
-        generated,
-        isTrue,
-        reason: 'post-eval unload must follow generate',
-      );
+      expect(generated, isTrue, reason: 'post-eval unload must follow generate');
     });
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(

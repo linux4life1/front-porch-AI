@@ -25,22 +25,7 @@ import 'growth_boons_bogies.dart';
 import 'growth_milestones.dart';
 import 'growth_store/growth_bogey_store.dart' show MasterLinkedCope;
 
-/// "A linked Master makes overcome likely" (phase 7, maintainer ruling
-/// 2026-11-26): the app itself offers the Overcome milestone for a
-/// Master-linked bogey a cope wore down to nothing (or, for a pinned flaw,
-/// on the cope itself — a pin does not stop a scene the story actually
-/// met). It is the same moment a
-/// model's retire proposes — the user still Accepts or Rejects.
-///
-/// The offer cites the cope's messages, so a regen, swipe, delete or edit
-/// of them drops it with every other pending moment
-/// (`GrowthMilestones.invalidatePendingFrom`). A Reject is remembered by
-/// the count the offer was made at; the app asks again only after the flaw
-/// has fired since ([BoonLink.overcomeRipe]).
 abstract final class LinkedOvercome {
-  /// Weigh one pass's Master-linked copes ([touched]) and queue the ripe
-  /// offers. [sources] maps each coped ring id to the in-window messages
-  /// that showed it. Returns how many offers were queued (or already were).
   static Future<int> offer(
     GrowthMilestones milestones,
     List<MasterLinkedCope> touched,
@@ -50,12 +35,7 @@ abstract final class LinkedOvercome {
     for (final t in touched) {
       final ring = t.ring;
       final declinedAt = await _declinedAt(milestones, ring.sessionId, ring);
-      if (!BoonLink.overcomeRipe(
-        pinned: ring.pinned,
-        before: t.before,
-        after: t.after,
-        declinedAt: declinedAt,
-      )) {
+      if (!BoonLink.overcomeRipe(pinned: ring.pinned, before: t.before, after: t.after, declinedAt: declinedAt)) {
         continue;
       }
       final id = await milestones.propose(
@@ -74,17 +54,8 @@ abstract final class LinkedOvercome {
     return queued;
   }
 
-  /// The count the newest REJECTED app offer for [ring] was made at, or
-  /// null (never offered, or only a model's proposal was rejected).
-  static Future<int?> _declinedAt(
-    GrowthMilestones milestones,
-    String sessionId,
-    GrowthRingData ring,
-  ) async {
-    final moments = await milestones.momentsFor(
-      sessionId,
-      characterId: ring.characterId,
-    );
+  static Future<int?> _declinedAt(GrowthMilestones milestones, String sessionId, GrowthRingData ring) async {
+    final moments = await milestones.momentsFor(sessionId, characterId: ring.characterId);
     for (final m in moments) {
       if (m.kind != MilestoneKind.overcome.wire || m.ringId != ring.id) {
         continue;
@@ -97,20 +68,13 @@ abstract final class LinkedOvercome {
   }
 }
 
-/// An app-offered Overcome's payload: the shared proposal shape plus the
-/// fire count it was offered at (the Reject memory).
 class _OfferedOvercome extends MilestoneProposal {
-  const _OfferedOvercome({
-    required super.text,
-    super.sourcePositions,
-    required this.offeredAt,
-  }) : super(category: BoonsBogies.kCategoryBogey);
+  const _OfferedOvercome({required super.text, super.sourcePositions, required this.offeredAt})
+    : super(category: BoonsBogies.kCategoryBogey);
 
   final int offeredAt;
 
   @override
-  String encode() => jsonEncode({
-    ...jsonDecode(super.encode()) as Map<String, dynamic>,
-    BoonLink.kOfferedAtKey: offeredAt,
-  });
+  String encode() =>
+      jsonEncode({...jsonDecode(super.encode()) as Map<String, dynamic>, BoonLink.kOfferedAtKey: offeredAt});
 }

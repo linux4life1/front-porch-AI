@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The life of a mood (docs/design/mood-with-bite.md), on a real ChatService
-// with a scripted judge: the cause lands on the reply's stamp, the feeling
-// holds and eases, regen and delete put the previous reply's mood back, a
-// story day eases it and restamps the reply, a long skip clears it, and a
-// group day roll eases every member, not only the one whose turn it is.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -43,15 +37,12 @@ import '../../helpers/skip_reader_answers.dart';
 const _lie = 'he lied about the money';
 const _denial = 'and now he denies it';
 
-/// The judge, scripted. Every realism prompt that asks for the mood gets the
-/// same four fields; the other judges and the clock get quiet answers.
 class _LieScene extends LLMService {
   String label = 'furious';
   String intensity = 'strong';
   String cause = _lie;
   String change = 'moved';
 
-  /// The post-reply clock answer: a next-morning beat rolls the story day.
   bool newDay = false;
 
   @override
@@ -125,13 +116,14 @@ Future<void> _until(bool Function() done, String what) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(pathProvider, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_mood_bite_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
+    call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_mood_bite_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late StorageService storage;
@@ -151,17 +143,11 @@ void main() {
     storage = StorageService();
     llm = _LieScene();
     provider = _SceneProvider(llm);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..setLLMProvider(provider)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..setLLMProvider(provider)
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.backendSettings.setAutostartOnChatOpen(false);
     await storage.realismSettings.setPassageOfTimeDefault(true);
@@ -190,8 +176,7 @@ void main() {
     await _until(() => !chat.isSettlingTurn, 'the turn to settle');
   }
 
-  Map<dynamic, dynamic> lastStamp() =>
-      chat.messages.last.activeMetadata!['realism_state'] as Map;
+  Map<dynamic, dynamic> lastStamp() => chat.messages.last.activeMetadata!['realism_state'] as Map;
 
   group('1:1', () {
     setUp(enterCarmen);
@@ -232,8 +217,6 @@ void main() {
       expect(chat.emotionCause, _denial);
       expect(chat.emotionHeldTurns, 0);
 
-      // The replay says "held" with a cause the stored one outranks. Only a
-      // revert to the previous reply's stamp can bring the first cause back.
       llm
         ..change = 'held'
         ..cause = 'ignored';
@@ -273,9 +256,7 @@ void main() {
         reason: 'the visible reply carries the eased mood for a swipe back',
       );
 
-      await chat.timeService.setClockDirect(
-        clock.add(const Duration(days: 28)),
-      );
+      await chat.timeService.setClockDirect(clock.add(const Duration(days: 28)));
       expect(chat.characterEmotion, isEmpty, reason: 'a month later: neutral');
       expect(chat.emotionCause, isEmpty);
       expect(chat.emotionHeldTurns, 0);
@@ -290,33 +271,21 @@ void main() {
       final previous = chat.messages.last;
       final dayBefore = chat.timeService.dayCount;
 
-      // Two weeks ease the fury to nothing before the judge runs, so the
-      // judge meets no standing mood and names what the new scene holds.
       llm
         ..label = 'wistful'
         ..intensity = 'mild'
         ..cause = 'the quiet weeks'
         ..change = 'moved';
       await turn('Two weeks later.');
-      expect(
-        chat.timeService.dayCount,
-        greaterThan(dayBefore),
-        reason: 'the OOC skip moved the clock',
-      );
+      expect(chat.timeService.dayCount, greaterThan(dayBefore), reason: 'the OOC skip moved the clock');
       expect(chat.characterEmotion, 'wistful');
       expect(chat.emotionCause, 'the quiet weeks');
-      // The skip belongs to the reply being written. The previous reply
-      // ended furious and its stamp must still say so (the generating flag
-      // was not up when the skip was applied — the planner-door lesson).
       final previousStamp = previous.activeMetadata!['realism_state'] as Map;
       expect(previousStamp['characterEmotion'], 'furious');
       expect(previousStamp['emotionIntensity'], 'strong');
 
       chat.deleteMessage(chat.messages.length - 1);
-      await _until(
-        () => chat.characterEmotion == 'furious',
-        'the delete to restore the pre-skip mood',
-      );
+      await _until(() => chat.characterEmotion == 'furious', 'the delete to restore the pre-skip mood');
       expect(chat.emotionIntensity, 'strong');
       expect(chat.emotionCause, _lie);
     });
@@ -332,8 +301,6 @@ void main() {
       final dayBefore = chat.timeService.dayCount;
       await turn('Let us sleep on it.');
       expect(chat.timeService.dayCount, dayBefore + 1, reason: 'next morning');
-      // Held once (strong by the schedule), then the day roll eased it in
-      // the clock pass, after the pre-reply capture had stamped "strong".
       expect(chat.emotionIntensity, 'moderate');
       expect(chat.emotionHeldTurns, 1);
       expect(
@@ -343,8 +310,6 @@ void main() {
       );
     });
 
-    // The sidebar no longer prints the cause; the reply's Mood chip shows
-    // it on hover, so each reply files the cause it was judged with.
     test('the reply carries its mood cause for the Mood chip', () async {
       await turn('You said the money was yours.');
       final meta = chat.messages.last.activeMetadata!;
@@ -387,19 +352,12 @@ void main() {
             avatarFilename: Value('$id.png'),
             frontPorchExtensions: Value(
               jsonEncode(
-                FrontPorchExtensions(
-                  realismEnabled: true,
-                  needsSimEnabled: false,
-                  chaosModeEnabled: false,
-                ).toJson(),
+                FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false).toJson(),
               ),
             ),
           ),
         );
       }
-      // A group's new chats start each member from their own copy (PR 5): move
-      // the stored start onto the copies, as the v67 upgrade and every create
-      // path do.
       await moveGroupSeedsOntoMembers(db, 'grp-mood', blobs.defaultMemberJson);
       await chat.setActiveGroup(
         GroupChat(
@@ -420,11 +378,7 @@ void main() {
         'moderate',
         reason: 'the day is the chat\'s, not the loaded speaker\'s',
       );
-      expect(
-        chat.getMoodForGroupCharacter(cards['Bea']!)!.isNeutral,
-        isTrue,
-        reason: 'mild crosses a day: neutral',
-      );
+      expect(chat.getMoodForGroupCharacter(cards['Bea']!)!.isNeutral, isTrue, reason: 'mild crosses a day: neutral');
     });
   });
 }

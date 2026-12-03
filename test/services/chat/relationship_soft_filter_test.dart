@@ -18,11 +18,7 @@ void main() {
   });
 
   test('wired full-member set refuses soft / unknown ids', () {
-    final svc = createTestRelationship(
-      isGroup: true,
-      groupCharCount: 2,
-      groupMemberIds: {'full-a', 'full-b'},
-    );
+    final svc = createTestRelationship(isGroup: true, groupCharCount: 2, groupMemberIds: {'full-a', 'full-b'});
     svc.updateInterCharacterRelationship('full-a', 'soft-g', 40);
     expect(svc.getInterCharacterRelationships('full-a')['soft-g'], isNull);
     svc.updateInterCharacterRelationship('soft-g', 'full-a', 40);

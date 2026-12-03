@@ -16,17 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import 'package:front_porch_ai/database/database.dart'
-    show GrowthMomentData, GrowthRingData;
+import 'package:front_porch_ai/database/database.dart' show GrowthMomentData, GrowthRingData;
 import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
 import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
 import 'package:front_porch_ai/services/chat/growth_milestones.dart';
 import 'package:front_porch_ai/services/chat/growth_store.dart';
 
-/// Every word the milestone card and a Moments row show, built once so the
-/// desktop card and the web card cannot word a moment differently (the
-/// approved mockup, docs/design/mockups/boons-and-bogies-milestones.html).
-/// The web gets it as [toJson]; the desktop reads the fields.
 class MilestoneView {
   const MilestoneView({
     required this.id,
@@ -44,9 +39,6 @@ class MilestoneView {
     required this.meter,
   });
 
-  /// Build the view for [moment]. [ring] is the ring it is about (Master,
-  /// overcome), [ownerName] the character, [inGroup] whether the card names
-  /// them.
   factory MilestoneView.of(
     GrowthMomentData moment, {
     GrowthRingData? ring,
@@ -56,20 +48,14 @@ class MilestoneView {
     final kind = MilestoneKind.fromWire(moment.kind);
     final proposal = MilestoneProposal.decode(moment.payload);
     final bogey = switch (kind) {
-      MilestoneKind.newBogey ||
-      MilestoneKind.masterBogey ||
-      MilestoneKind.overcome ||
-      MilestoneKind.bogeyFaded => true,
-      MilestoneKind.sceneLeft =>
-        proposal?.category == BoonsBogies.kCategoryBogey,
+      MilestoneKind.newBogey || MilestoneKind.masterBogey || MilestoneKind.overcome || MilestoneKind.bogeyFaded => true,
+      MilestoneKind.sceneLeft => proposal?.category == BoonsBogies.kCategoryBogey,
       _ => false,
     };
     final requested = proposal?.reason == GrowthBbExpiry.request;
     final name = ownerName.isEmpty ? 'They' : ownerName;
     final text = proposal?.text ?? ring?.content ?? '';
-    final receipts =
-        proposal?.sourcePositions ??
-        (ring == null ? const <int>[] : GrowthStore.receiptsOf(ring));
+    final receipts = proposal?.sourcePositions ?? (ring == null ? const <int>[] : GrowthStore.receiptsOf(ring));
     return MilestoneView(
       id: moment.id,
       kind: moment.kind,
@@ -89,38 +75,22 @@ class MilestoneView {
       pill: bogey ? 'BOGEY' : 'BOON',
       tierLine: switch (kind) {
         MilestoneKind.newBoon || MilestoneKind.newBogey => 'Novice · new',
-        MilestoneKind.masterBoon =>
-          'Skilled → Master · used in ${BoonsBogies.kBoonMasterPasses} scenes',
-        MilestoneKind.masterBogey =>
-          'Skilled → Master · fired ${BoonsBogies.kBogeyMasterFires} times',
+        MilestoneKind.masterBoon => 'Skilled → Master · used in ${BoonsBogies.kBoonMasterPasses} scenes',
+        MilestoneKind.masterBogey => 'Skilled → Master · fired ${BoonsBogies.kBogeyMasterFires} times',
         MilestoneKind.overcome ||
         MilestoneKind.boonFaded ||
         MilestoneKind.bogeyFaded ||
-        null =>
-          ring == null
-              ? ''
-              : [
-                  _tierWord(BoonsBogies.tierOf(ring)),
-                  if (ring.pinned) 'pinned',
-                ].join(' · '),
+        null => ring == null ? '' : [_tierWord(BoonsBogies.tierOf(ring)), if (ring.pinned) 'pinned'].join(' · '),
         MilestoneKind.sceneLeft => 'The scene it was earned in was rewritten.',
       },
       text: text,
       receipt: receiptLine(receipts, coped: kind == MilestoneKind.overcome),
       ask: switch (kind) {
-        MilestoneKind.masterBoon =>
-          '$name has mastered this. Keep it for good?',
-        MilestoneKind.masterBogey =>
-          'This has become part of who $name is. Make it permanent?',
+        MilestoneKind.masterBoon => '$name has mastered this. Keep it for good?',
+        MilestoneKind.masterBogey => 'This has become part of who $name is. Make it permanent?',
         MilestoneKind.overcome => '$name has overcome this. Let it go?',
-        MilestoneKind.boonFaded =>
-          requested
-              ? 'Move this boon to Past?'
-              : '$name has let this go. Let it expire?',
-        MilestoneKind.bogeyFaded =>
-          requested
-              ? 'Move this bogey to Past?'
-              : 'This flaw has worn away. Let it expire?',
+        MilestoneKind.boonFaded => requested ? 'Move this boon to Past?' : '$name has let this go. Let it expire?',
+        MilestoneKind.bogeyFaded => requested ? 'Move this bogey to Past?' : 'This flaw has worn away. Let it expire?',
         _ => '',
       },
       ownerName: ownerName,
@@ -134,13 +104,10 @@ class MilestoneView {
 
   final String id;
 
-  /// The wire kind (`new_boon` …) — the celebration it plays.
   final String kind;
 
-  /// pending / accepted / rejected (the wire value; never shown).
   final String status;
 
-  /// What a decided moment's row says: Accepted / Rejected; '' pending.
   String get statusLabel => switch (status) {
     'accepted' => 'Accepted',
     'rejected' => 'Rejected',
@@ -148,25 +115,19 @@ class MilestoneView {
   };
   final bool seen;
 
-  /// "New boon", "Master · bogey", …
   final String title;
 
-  /// BOON or BOGEY.
   final String pill;
   final String tierLine;
 
-  /// The ring sentence (names resolved).
   final String text;
 
-  /// "Seen in #14 and #18" — message numbers as the chat shows them.
   final String receipt;
 
-  /// The question under the ring box; empty for a plain add.
   final String ask;
   final String ownerName;
   final bool inGroup;
 
-  /// 0..1, the ring box's meter.
   final double meter;
 
   bool get pending => status == 'pending';
@@ -189,13 +150,10 @@ class MilestoneView {
     'meter': meter,
   };
 
-  /// Message positions (0-based) as the chat numbers them (#1 first).
   static String receiptLine(List<int> positions, {bool coped = false}) {
     if (positions.isEmpty) return '';
     final nums = [for (final p in positions.take(3)) '#${p + 1}'];
-    final list = nums.length == 1
-        ? nums.single
-        : '${nums.sublist(0, nums.length - 1).join(', ')} and ${nums.last}';
+    final list = nums.length == 1 ? nums.single : '${nums.sublist(0, nums.length - 1).join(', ')} and ${nums.last}';
     return '${coped ? 'Coped in' : 'Seen in'} $list';
   }
 

@@ -22,10 +22,6 @@ import 'package:front_porch_ai/ui/character_creator/widgets/greeting_card_parts.
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// One greeting on the AI creator's Greetings step: its text in the
-/// character editor's box, a one-line steer, Regenerate, and (alternates
-/// only) Delete. While it is being written it shows the incoming text and
-/// Stop instead. Drawn from the approved Greetings sketch.
 class GreetingCard extends StatelessWidget {
   const GreetingCard({
     super.key,
@@ -43,26 +39,21 @@ class GreetingCard extends StatelessWidget {
     this.onDelete,
   });
 
-  /// 0 = the first message, 1 and up = the alternates.
   final int index;
   final String title;
   final String? subtitle;
 
-  /// The greeting's text. Null for an alternate still being added.
   final TextEditingController? box;
   final TextEditingController? steer;
 
-  /// This greeting is being written now.
   final bool writing;
   final String writingText;
 
-  /// Another greeting is being written: this card's buttons wait.
   final bool locked;
   final String? error;
   final VoidCallback? onRegenerate;
   final VoidCallback? onStop;
 
-  /// Null for the first message, which cannot be deleted.
   final VoidCallback? onDelete;
 
   @override
@@ -82,10 +73,7 @@ class GreetingCard extends StatelessWidget {
         spacing: 12,
         children: [
           _header(context, amber),
-          if (writing || box == null)
-            GreetingWritingBox(text: writingText)
-          else
-            _textBox(context),
+          if (writing || box == null) GreetingWritingBox(text: writingText) else _textBox(context),
           if (error != null) GreetingErrorLine(text: error!),
           _steerRow(context),
         ],
@@ -100,31 +88,17 @@ class GreetingCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: StudioColors.inkOf(context),
-            ),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
           ),
           if (subtitle != null) ...[
             const SizedBox(width: 10),
-            Text(
-              subtitle!,
-              style: TextStyle(
-                fontSize: 12,
-                color: StudioColors.mutedOf(context),
-              ),
-            ),
+            Text(subtitle!, style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context))),
           ],
           if (writing) ...[
             const SizedBox(width: 8),
             Text(
               'Writing…',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: amber,
-              ),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: amber),
             ),
           ],
           const Spacer(),
@@ -165,18 +139,11 @@ class GreetingCard extends StatelessWidget {
         controller: box,
         minLines: 4,
         maxLines: 8,
-        style: TextStyle(
-          color: StudioColors.inkOf(context),
-          fontSize: 15,
-          height: 1.55,
-        ),
+        style: TextStyle(color: StudioColors.inkOf(context), fontSize: 15, height: 1.55),
         decoration: InputDecoration(
           filled: true,
           fillColor: StudioColors.bgOf(context),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 12,
-          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           border: outline(StudioColors.lineOf(context)),
           enabledBorder: outline(StudioColors.lineOf(context)),
           focusedBorder: outline(StudioColors.amberOf(context)),
@@ -188,33 +155,18 @@ class GreetingCard extends StatelessWidget {
   Widget _steerRow(BuildContext context) {
     final steerField = Semantics(
       label: 'Steer the rewrite (optional)',
-      // Only the card being written locks its steer; the others can still
-      // be typed into while they wait.
-      child: GreetingSteerField(
-        key: ValueKey('greeting-steer-$index'),
-        controller: steer,
-        enabled: !writing,
-      ),
+      child: GreetingSteerField(key: ValueKey('greeting-steer-$index'), controller: steer, enabled: !writing),
     );
     final button = writing
-        ? GreetingStopButton(
-            key: const ValueKey('greeting-stop'),
-            onPressed: onStop,
-          )
+        ? GreetingStopButton(key: const ValueKey('greeting-stop'), onPressed: onStop)
         : GreetingRegenerateButton(
             key: ValueKey('greeting-regenerate-$index'),
             onPressed: locked || box == null ? null : onRegenerate,
           );
     return LayoutBuilder(
       builder: (context, c) {
-        // The sketch's flex-wrap: the button drops under a steer box that
-        // would be narrower than 280.
         if (c.maxWidth < 280 + 10 + 150) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
-            children: [steerField, button],
-          );
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [steerField, button]);
         }
         return Row(
           spacing: 10,

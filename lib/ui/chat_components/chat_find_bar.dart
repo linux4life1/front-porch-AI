@@ -9,17 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_find_controller.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Platform label for the find shortcut, mirroring chatRegenShortcutLabel.
 String get chatFindShortcutLabel => Platform.isMacOS ? '⌘F' : 'Ctrl+F';
 
-/// ⌘F / Ctrl+F opens find-in-chat. Read at the HardwareKeyboard like the
-/// regen shortcut — focus can sit in the composer or a bubble, and page-level
-/// CallbackShortcuts went dead there before (macOS error sound, 2026-08).
-bool handleChatFindShortcut(
-  KeyEvent event,
-  State host,
-  ChatFindController find,
-) {
+bool handleChatFindShortcut(KeyEvent event, State host, ChatFindController find) {
   if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.keyF) {
     return false;
   }
@@ -36,17 +28,10 @@ bool handleChatFindShortcut(
 
 const double _kBarWidth = 464;
 
-/// Below this the input gets its own row (the fixed controls need ~290).
 const double _kOneRowMinWidth = 400;
 
-/// Stack wrapper: transcript + the find bar overlaid top-right of it
-/// (never over the sidebar — it rides the transcript column).
 class ChatFindLayer extends StatelessWidget {
-  const ChatFindLayer({
-    super.key,
-    required this.controller,
-    required this.transcript,
-  });
+  const ChatFindLayer({super.key, required this.controller, required this.transcript});
 
   final ChatFindController controller;
   final Widget transcript;
@@ -64,11 +49,7 @@ class ChatFindLayer extends StatelessWidget {
                 top: 10,
                 right: 16,
                 child: ConstrainedBox(
-                  // Narrow windows: never wider than the transcript (the
-                  // web bar's max-width: calc(100% - 32px)).
-                  constraints: BoxConstraints(
-                    maxWidth: (box.maxWidth - 32).clamp(0, _kBarWidth),
-                  ),
+                  constraints: BoxConstraints(maxWidth: (box.maxWidth - 32).clamp(0, _kBarWidth)),
                   child: Material(
                     color: Colors.transparent,
                     child: ChatFindBar(controller: controller),
@@ -83,8 +64,6 @@ class ChatFindLayer extends StatelessWidget {
   }
 }
 
-/// The find bar: input, Aa / .* toggles, honest counter, prev/next, close —
-/// states mirror the reviewed mockup (docs/design/mockups/chat-find-bar.html).
 class ChatFindBar extends StatelessWidget {
   const ChatFindBar({super.key, required this.controller});
 
@@ -97,18 +76,12 @@ class ChatFindBar extends StatelessWidget {
       builder: (context, _) {
         final slow = controller.tooSlow;
         final bad = controller.badPattern || slow;
-        final wild =
-            controller.hasQuery &&
-            !controller.regexOn &&
-            controller.text.text.contains('*');
-        final modeChip =
-            controller.regexOn && controller.text.text.trim().isNotEmpty
+        final wild = controller.hasQuery && !controller.regexOn && controller.text.text.contains('*');
+        final modeChip = controller.regexOn && controller.text.text.trim().isNotEmpty
             ? '.* regex'
             : wild
             ? '✱ word wildcard'
             : null;
-        // One tap region with the field: clicking Aa / .* / the arrows
-        // must not unfocus the input, or Enter and Esc stop working.
         return TextFieldTapRegion(
           child: Container(
             width: _kBarWidth,
@@ -118,11 +91,7 @@ class ChatFindBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.borderOf(context)),
               boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.45),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
+                BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 24, offset: const Offset(0, 10)),
               ],
             ),
             child: Column(
@@ -135,39 +104,21 @@ class ChatFindBar extends StatelessWidget {
                       controller: controller.text,
                       focusNode: controller.focus,
                       onChanged: (v) => controller.scheduleScan(),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textPrimary(context),
-                      ),
+                      style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
                       decoration: InputDecoration(
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 9,
-                        ),
-                        hintText: controller.waiting
-                            ? 'Waiting for older history…'
-                            : 'Find in chat…',
-                        hintStyle: TextStyle(
-                          color: AppColors.textTertiary(context),
-                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                        hintText: controller.waiting ? 'Waiting for older history…' : 'Find in chat…',
+                        hintStyle: TextStyle(color: AppColors.textTertiary(context)),
                         filled: true,
                         fillColor: AppColors.backgroundOf(context),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(
-                            color: bad
-                                ? AppColors.logError
-                                : AppColors.borderOf(context),
-                          ),
+                          borderSide: BorderSide(color: bad ? AppColors.logError : AppColors.borderOf(context)),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(
-                            color: bad
-                                ? AppColors.logError
-                                : AppColors.porchHoneyOf(context),
-                          ),
+                          borderSide: BorderSide(color: bad ? AppColors.logError : AppColors.porchHoneyOf(context)),
                         ),
                       ),
                     );
@@ -217,39 +168,19 @@ class ChatFindBar extends StatelessWidget {
                                 overflow: TextOverflow.clip,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color:
-                                      bad ||
-                                          (controller.hasQuery &&
-                                              controller.matches.isEmpty)
+                                  color: bad || (controller.hasQuery && controller.matches.isEmpty)
                                       ? AppColors.logError
                                       : AppColors.textSecondary(context),
                                 ),
                               ),
                       ),
                       const SizedBox(width: 6),
-                      _icon(
-                        context,
-                        Icons.arrow_upward,
-                        'Previous (⇧↵)',
-                        () => controller.step(-1),
-                      ),
+                      _icon(context, Icons.arrow_upward, 'Previous (⇧↵)', () => controller.step(-1)),
                       const SizedBox(width: 4),
-                      _icon(
-                        context,
-                        Icons.arrow_downward,
-                        'Next (↵)',
-                        () => controller.step(1),
-                      ),
+                      _icon(context, Icons.arrow_downward, 'Next (↵)', () => controller.step(1)),
                       const SizedBox(width: 4),
-                      _icon(
-                        context,
-                        Icons.close,
-                        'Close (Esc)',
-                        controller.close,
-                      ),
+                      _icon(context, Icons.close, 'Close (Esc)', controller.close),
                     ];
-                    // Too narrow for one row: the field takes the full width
-                    // and the controls wrap underneath instead of crushing it.
                     if (box.maxWidth < _kOneRowMinWidth) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -281,18 +212,12 @@ class ChatFindBar extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       runSpacing: 2,
                       children: [
-                        if (modeChip != null) ...[
-                          _chip(context, modeChip),
-                          const SizedBox(width: 8),
-                        ],
+                        if (modeChip != null) ...[_chip(context, modeChip), const SizedBox(width: 8)],
                         if (controller.waiting && controller.totalCount > 0)
                           Text(
                             'Paging in history — '
                             '${controller.loadedCount} / ${controller.totalCount}',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              color: AppColors.textTertiary(context),
-                            ),
+                            style: TextStyle(fontSize: 10.5, color: AppColors.textTertiary(context)),
                           ),
                       ],
                     ),
@@ -325,18 +250,14 @@ class ChatFindBar extends StatelessWidget {
           decoration: BoxDecoration(
             color: active ? honey : AppColors.surfaceContainerOf(context),
             borderRadius: BorderRadius.circular(7),
-            border: Border.all(
-              color: active ? honey : AppColors.borderOf(context),
-            ),
+            border: Border.all(color: active ? honey : AppColors.borderOf(context)),
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: active
-                  ? AppColors.inkOn(honey)
-                  : AppColors.textSecondary(context),
+              color: active ? AppColors.inkOn(honey) : AppColors.textSecondary(context),
             ),
           ),
         ),
@@ -344,12 +265,7 @@ class ChatFindBar extends StatelessWidget {
     );
   }
 
-  Widget _icon(
-    BuildContext context,
-    IconData icon,
-    String tooltip,
-    VoidCallback onTap,
-  ) {
+  Widget _icon(BuildContext context, IconData icon, String tooltip, VoidCallback onTap) {
     return Tooltip(
       message: tooltip,
       child: InkWell(

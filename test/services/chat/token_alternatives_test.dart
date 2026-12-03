@@ -13,17 +13,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/token_alternatives.dart';
 
-Map<String, Object> tok(
-  String t,
-  double p, [
-  Map<String, double> alts = const {},
-]) => {
+Map<String, Object> tok(String t, double p, [Map<String, double> alts = const {}]) => {
   'token': t,
   'logprob': math.log(p),
   'top_logprobs': [
     {'token': t, 'logprob': math.log(p)},
-    for (final e in alts.entries)
-      {'token': e.key, 'logprob': math.log(e.value)},
+    for (final e in alts.entries) {'token': e.key, 'logprob': math.log(e.value)},
   ],
 };
 
@@ -45,9 +40,7 @@ void main() {
     expect(found.map((a) => a.token), [' sat', ' porch']);
     expect(found[0].offset, body.indexOf(' sat'));
     expect(found[0].alts.map((a) => a.token), [' stood', ' leaned']);
-    expect(found[1].alts.map((a) => a.token), [
-      ' steps',
-    ], reason: 'alternatives under 2% are not offered');
+    expect(found[1].alts.map((a) => a.token), [' steps'], reason: 'alternatives under 2% are not offered');
   });
 
   test('reasoning tokens before the answer do not shift the places', () {
@@ -99,13 +92,7 @@ void main() {
     final meta = <String, dynamic>{
       kTokenAltsKey: [for (final a in found) a.toJson()],
     };
-    final m = ChatMessage(
-      text: body,
-      sender: 'Nia',
-      isUser: false,
-      metadata: meta,
-      swipeMetadata: [meta],
-    );
+    final m = ChatMessage(text: body, sender: 'Nia', isUser: false, metadata: meta, swipeMetadata: [meta]);
     expect(tokenAlternativesOf(m).map((a) => a.token), [' sat', ' porch']);
 
     m.text = 'She sat on the old porch.';

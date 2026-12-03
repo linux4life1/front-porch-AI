@@ -18,32 +18,17 @@
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// Fixed oMLX localhost endpoint, shared by the "Test Connection" probe and
-/// the model picker's fetch — both force this URL when the oMLX backend is
-/// active instead of whatever is in the API URL field.
 const kModelSettingsOmlxUrl = 'http://localhost:8000/v1';
 
-/// The URL a probe or model list asks: the fixed oMLX endpoint when oMLX is
-/// [activeBackend], else the typed [apiUrl].
 String remoteProbeUrl(BackendType activeBackend, String apiUrl) =>
     activeBackend == BackendType.omlx ? kModelSettingsOmlxUrl : apiUrl.trim();
 
-/// Key for a probe of [apiUrl]: what is typed in the box, else what the
-/// app itself would send there. The box stays blank on a SuperGrok
-/// sign-in, so the typed text alone probes api.x.ai with no credentials.
-String remoteProbeKey(
-  StorageService storage, {
-  required String typedKey,
-  required String apiUrl,
-}) {
+String remoteProbeKey(StorageService storage, {required String typedKey, required String apiUrl}) {
   final typed = typedKey.trim();
   if (typed.isNotEmpty) return typed;
   return storage.backendSettings.remoteApiKeyFor(apiUrl);
 }
 
-/// Saves the remote API boxes. The URL is left alone while oMLX is
-/// [activeBackend] (it uses a fixed localhost URL), and a blank key box
-/// keeps the saved key.
 void saveRemoteApiSettings(
   StorageService storage, {
   required BackendType activeBackend,
@@ -51,7 +36,6 @@ void saveRemoteApiSettings(
   required String apiKey,
   required String modelName,
 }) {
-  // Never overwrite the user's remote API URL when oMLX is active (it uses a fixed localhost URL)
   if (activeBackend != BackendType.omlx) {
     storage.backendSettings.setRemoteApiUrl(apiUrl.trim());
   }

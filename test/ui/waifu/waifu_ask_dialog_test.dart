@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/waifu/waifu.dart';
 
-/// Her ask names her, shows the whole command, and answers from the keys.
 void main() {
   const longCommand =
       'npm install --save-dev typescript@5 eslint prettier '
@@ -24,10 +23,7 @@ void main() {
                 context: context,
                 builder: (_) => const WaifuAskDialog(
                   name: 'Mira',
-                  request: WaifuAskRequest(
-                    toolName: 'bash',
-                    summary: longCommand,
-                  ),
+                  request: WaifuAskRequest(toolName: 'bash', summary: longCommand),
                 ),
               ),
             ),
@@ -45,12 +41,7 @@ void main() {
     await openAsk(tester);
     expect(find.text('Mira wants to run a command'), findsOneWidget);
     expect(find.byKey(const Key('waifu-dialog-face')), findsOneWidget);
-    expect(
-      tester
-          .widget<SelectableText>(find.byKey(const Key('waifu-ask-detail')))
-          .data,
-      longCommand,
-    );
+    expect(tester.widget<SelectableText>(find.byKey(const Key('waifu-ask-detail'))).data, longCommand);
   });
 
   testWidgets('Y allows once', (tester) async {

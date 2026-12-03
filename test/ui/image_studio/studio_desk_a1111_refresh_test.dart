@@ -17,7 +17,6 @@ import 'package:front_porch_ai/services/image_gen_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_desk.dart';
 
-/// An Automatic1111 whose LoRA list is stale until `refresh-loras` is asked.
 class _A1111 {
   _A1111._(this.server);
 
@@ -84,14 +83,11 @@ void main() {
     await storage.imageGenSettings.setLocalImageGenUrl(a1111.url);
   });
 
-  test(
-    'the service asks the server to look at its Lora folder again',
-    () async {
-      final service = ImageGenService(storage);
-      expect(await service.refreshA1111Loras(a1111.url), isTrue);
-      expect(a1111.asked, ['POST /sdapi/v1/refresh-loras']);
-    },
-  );
+  test('the service asks the server to look at its Lora folder again', () async {
+    final service = ImageGenService(storage);
+    expect(await service.refreshA1111Loras(a1111.url), isTrue);
+    expect(a1111.asked, ['POST /sdapi/v1/refresh-loras']);
+  });
 
   test('a server that does not answer is left as it was', () async {
     final service = ImageGenService(storage);
@@ -100,9 +96,7 @@ void main() {
     expect(await service.refreshA1111Loras(url), isFalse);
   });
 
-  testWidgets('a re-check asks first, so a file downloaded since is listed', (
-    tester,
-  ) async {
+  testWidgets('a re-check asks first, so a file downloaded since is listed', (tester) async {
     final service = ImageGenService(storage);
     await tester.binding.setSurfaceSize(const Size(1200, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -113,22 +107,16 @@ void main() {
             ChangeNotifierProvider<StorageService>.value(value: storage),
             ChangeNotifierProvider<ImageGenService>.value(value: service),
           ],
-          child: const Scaffold(
-            body: SingleChildScrollView(child: StudioDesk()),
-          ),
+          child: const Scaffold(body: SingleChildScrollView(child: StudioDesk())),
         ),
       ),
     );
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Check'));
     for (var i = 0; i < 30; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
       if (find.textContaining('2 LoRAs').evaluate().isNotEmpty) break;
     }

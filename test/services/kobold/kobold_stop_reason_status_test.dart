@@ -1,19 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// When KoboldCpp stops on its own (out of graphics memory, a model it cannot
-// read, dying in the middle of a reply), the app works out a plain sentence
-// saying why (KoboldService.lastFailure). Only the engine log showed it:
-// every screen just said "Stopped". The sentence now goes on the status line
-// the app already has (modelLoadingStatus, which the desktop's cards and
-// home screen and the phone all read), set by the exit and cleared by the
-// next Start or Stop (maintainer's ruling, 2026-10-05).
-//
-// The real KoboldService runs: startKobold -> _spawn -> Process.start, and
-// the real stopKobold is the Stop button. The "engine" is a shell script
-// that prints what KoboldCpp prints when it runs out of graphics memory and
-// exits, so a real process ends on its own. POSIX only.
-
 import 'dart:async';
 import 'dart:io';
 
@@ -21,8 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:path/path.dart' as p;
 
-import '../kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
 Future<void> _until(bool Function() done) async {
   for (var i = 0; i < 300 && !done(); i++) {
@@ -45,7 +31,6 @@ void main() {
     storage = await createStorageService();
     kobold = KoboldService(storage);
     dir = Directory.systemTemp.createTempSync('fpai_stop_reason_');
-    // What KoboldCpp prints when the card has no room, then its exit.
     dies = p.join(dir.path, 'koboldcpp-dies');
     File(dies).writeAsStringSync(
       '#!/bin/sh\n'
@@ -55,9 +40,7 @@ void main() {
       'exit 1\n',
     );
     sleeps = p.join(dir.path, 'koboldcpp-sleeps');
-    File(sleeps).writeAsStringSync(
-      "#!/bin/sh\ntrap 'exit 0' TERM\nwhile :; do sleep 1; done\n",
-    );
+    File(sleeps).writeAsStringSync("#!/bin/sh\ntrap 'exit 0' TERM\nwhile :; do sleep 1; done\n");
     await Process.run('chmod', ['755', dies, sleeps]);
     model = p.join(dir.path, 'model.gguf');
     File(model).writeAsBytesSync([...'GGUF'.codeUnits, 3, 0, 0, 0]);
@@ -68,18 +51,11 @@ void main() {
     kobold.dispose();
     final left = await Process.run('pgrep', ['-f', RegExp.escape(dir.path)]);
     dir.deleteSync(recursive: true);
-    expect(
-      (left.stdout as String).trim(),
-      isEmpty,
-      reason: 'no engine is left running after the test',
-    );
+    expect((left.stdout as String).trim(), isEmpty, reason: 'no engine is left running after the test');
   });
 
-  final skipOnWindows = Platform.isWindows
-      ? 'the engine here is a shell script'
-      : false;
+  final skipOnWindows = Platform.isWindows ? 'the engine here is a shell script' : false;
 
-  /// Starts the engine that dies, and waits until its exit has been noted.
   Future<void> startAndDie() async {
     final started = await kobold.startKobold(dies, model, port: 5993);
     expect(started.started, isTrue, reason: 'it was spawned');

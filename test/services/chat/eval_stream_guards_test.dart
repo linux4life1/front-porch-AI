@@ -17,13 +17,7 @@ void main() {
 
   test('think dump needs an open fence AND no JSON yet', () {
     expect(thinkDumpExceeded('<think>${'x' * 100}', cap: 80), isTrue);
-    expect(
-      thinkDumpExceeded(
-        '<think>${'x' * 100}</think>{"relationship_delta":0}',
-        cap: 80,
-      ),
-      isFalse,
-    );
+    expect(thinkDumpExceeded('<think>${'x' * 100}</think>{"relationship_delta":0}', cap: 80), isFalse);
     expect(thinkDumpExceeded('<think>short', cap: 80), isFalse);
   });
 

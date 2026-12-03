@@ -1,15 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Opening Settings for the first time must not save an acceleration choice
-// the user never made. On an NVIDIA card it used to save CUDA, on a Mac
-// Metal, each with a "… enabled" toast, so a fresh install read "Manual".
-// Nothing is saved now: the launch resolves the card itself, Settings shows
-// "Automatic — …", and only a real pick in the override is stored. (The AMD
-// card's twin is settings_amd_acceleration_test.dart.)
-//
-// The real Settings page and storage (see settings_page_harness.dart).
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/services.dart';
@@ -25,13 +16,7 @@ final _rtx = HardwareInfo(
   linuxDistro: 'ubuntu',
 );
 
-final _mac = HardwareInfo(
-  gpuName: 'Apple M2 Pro',
-  vramMb: 21845,
-  ramMb: 32768,
-  vendor: 'Apple',
-  hasMetal: true,
-);
+final _mac = HardwareInfo(gpuName: 'Apple M2 Pro', vramMb: 21845, ramMb: 32768, vendor: 'Apple', hasMetal: true);
 
 List<bool?> _switches(SettingsPageRig rig) {
   final b = rig.store.backendSettings;
@@ -43,9 +28,7 @@ void main() {
     ('an NVIDIA card', _rtx, 'CUDA (NVIDIA GPU detected)'),
     ('a Mac', _mac, 'Metal (Apple Silicon)'),
   ]) {
-    testWidgets('on $label the first visit saves nothing and says nothing', (
-      tester,
-    ) async {
+    testWidgets('on $label the first visit saves nothing and says nothing', (tester) async {
       final rig = await mountSettings(tester, lastUsedIsB: false, hardware: hw);
       await openLaunchOptions(tester);
       expect(_switches(rig), [null, null, null, null]);
@@ -54,9 +37,7 @@ void main() {
     });
   }
 
-  testWidgets('ROCm, switched on before, stays on after a visit', (
-    tester,
-  ) async {
+  testWidgets('ROCm, switched on before, stays on after a visit', (tester) async {
     final rig = await mountSettings(
       tester,
       lastUsedIsB: false,

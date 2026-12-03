@@ -16,20 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// recentExchange READS promptText, NOT displayText (2026-08-10).
-//
-// The two differ only for photo messages: promptText carries the
-// "[shared a photo: caption]" marker that keeps a photo turn from reading as
-// a silent user. The realism judges already saw it (they read promptText);
-// recentExchange fed needs/climax/pockets/objective-mention the bare
-// displayText, so every eval built on this window was blind to a photo the
-// exchange was about — a user who ANSWERED with a photo scored as having
-// said nothing at all (eval review Tier-3 hygiene).
-//
-// Guard proven to fail: flipping recentExchange back to displayText sends
-// the marker test red (window shows "You: " with nothing after it); restored,
-// it is green again.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -44,16 +30,9 @@ void main() {
           text: '',
           sender: 'You',
           isUser: true,
-          metadata: {
-            'is_user_image': true,
-            'image_caption': 'a sunset over the bay',
-          },
+          metadata: {'is_user_image': true, 'image_caption': 'a sunset over the bay'},
         ),
-        ChatMessage(
-          text: '*She leans in to look at the photo.*',
-          sender: 'Nia',
-          isUser: false,
-        ),
+        ChatMessage(text: '*She leans in to look at the photo.*', sender: 'Nia', isUser: false),
       ];
       final window = recentExchange(msgs);
       expect(
@@ -70,12 +49,7 @@ void main() {
 
     test('an uncaptioned photo still shows the bare marker', () {
       final window = recentExchange([
-        ChatMessage(
-          text: 'look at this',
-          sender: 'You',
-          isUser: true,
-          metadata: {'is_user_image': true},
-        ),
+        ChatMessage(text: 'look at this', sender: 'You', isUser: true, metadata: {'is_user_image': true}),
       ]);
       expect(window, 'You: look at this [shared a photo]');
     });
@@ -89,10 +63,7 @@ void main() {
     });
 
     test('the 3-turn window itself is unchanged', () {
-      final msgs = [
-        for (var i = 1; i <= 5; i++)
-          ChatMessage(text: 'turn $i', sender: 'You', isUser: true),
-      ];
+      final msgs = [for (var i = 1; i <= 5; i++) ChatMessage(text: 'turn $i', sender: 'You', isUser: true)];
       expect(
         recentExchange(msgs),
         'You: turn 3\nYou: turn 4\nYou: turn 5',

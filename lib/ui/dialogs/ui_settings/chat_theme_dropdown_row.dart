@@ -51,14 +51,11 @@ const kChatThemeBorderStyles = [
   'greekKey',
 ];
 
-/// A Chat Theme override row (Font, Border): label, a dropdown of [options]
-/// showing [value], and — while [overridden] — a reset button.
 class ChatThemeDropdownRow extends StatelessWidget {
   final String label;
   final String value;
   final List<String> options;
 
-  /// Style for each option's text in the menu.
   final TextStyle Function(String option) optionStyle;
   final bool overridden;
   final ValueChanged<String> onChanged;
@@ -82,13 +79,7 @@ class ChatThemeDropdownRow extends StatelessWidget {
       child: Row(
         children: [
           const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 13,
-            ),
-          ),
+          Text(label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
           const Spacer(),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -100,10 +91,7 @@ class ChatThemeDropdownRow extends StatelessWidget {
               child: DropdownButton<String>(
                 value: value,
                 dropdownColor: AppColors.surfaceContainerOf(context),
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
                 items: options
                     .map(
                       (o) => DropdownMenuItem(
@@ -122,11 +110,7 @@ class ChatThemeDropdownRow extends StatelessWidget {
           ),
           if (overridden)
             IconButton(
-              icon: Icon(
-                Icons.restart_alt,
-                size: 14,
-                color: AppColors.porchAmberOf(context),
-              ),
+              icon: Icon(Icons.restart_alt, size: 14, color: AppColors.porchAmberOf(context)),
               onPressed: onReset,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),

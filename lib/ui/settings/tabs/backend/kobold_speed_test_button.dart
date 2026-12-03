@@ -11,22 +11,12 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'kobold_speed_test_dialog.dart';
 
-/// The Local model card's speed test, in auto mode: the button, why it
-/// cannot run now, and how the last test of [model] ended. Auto mode shows
-/// outcome words only, so nothing here names a setting.
 class KoboldSpeedTestButton extends StatefulWidget {
-  const KoboldSpeedTestButton({
-    super.key,
-    required this.test,
-    required this.model,
-    required this.phase,
-  });
+  const KoboldSpeedTestButton({super.key, required this.test, required this.model, required this.phase});
 
   final KoboldSpeedTest test;
   final String model;
 
-  /// The engine's phase: why the test cannot run is asked again when it
-  /// changes, as when the model finishes loading.
   final KoboldPhase phase;
 
   @override
@@ -37,7 +27,6 @@ class _KoboldSpeedTestButtonState extends State<KoboldSpeedTestButton> {
   String? _why;
   bool _wasRunning = false;
 
-  /// Which ask is the latest: an older answer that lands late is dropped.
   int _asked = 0;
 
   @override
@@ -93,9 +82,7 @@ class _KoboldSpeedTestButtonState extends State<KoboldSpeedTestButton> {
       mainAxisSize: MainAxisSize.min,
       children: [
         KeButton(
-          t.running
-              ? 'Testing speed settings…'
-              : 'Find the fastest settings for this computer',
+          t.running ? 'Testing speed settings…' : 'Find the fastest settings for this computer',
           key: const ValueKey('local-model-speed-test'),
           kind: KeButtonKind.amberOutline,
           onPressed: why != null ? null : () => showKoboldSpeedTest(context, t),

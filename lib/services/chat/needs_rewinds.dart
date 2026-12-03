@@ -26,9 +26,7 @@ class NeedsRewinds {
 
   final RealismScope _scope;
 
-  /// A swipe's refractory receipt for every co-present body but [speakerId].
-  final void Function(ChatMessage msg, String speakerId)
-  restoreRefractoryAfterBeat;
+  final void Function(ChatMessage msg, String speakerId) restoreRefractoryAfterBeat;
 
   bool get _needsSimEnabled => _scope.needsSimEnabled();
   NeedsSimulation get _needsSimulation => _scope.needs();
@@ -37,12 +35,8 @@ class NeedsRewinds {
   String _getCharacterIdFromCard(CharacterCard c) => _scope.characterIdFor(c);
   String _getCurrentSpeakerIdForRealism() => _scope.groups.currentSpeakerId();
   Map<String, int> _getGroupNeeds(String id) => _scope.groups.needsOf(id);
-  void _setGroupNeeds(String id, Map<String, int> needs) =>
-      _scope.groups.setNeeds(id, needs);
+  void _setGroupNeeds(String id, Map<String, int> needs) => _scope.groups.setNeeds(id, needs);
 
-  /// 1:1 regen when Needs is on: prefer the send-time pre-turn vector,
-  /// then the present-body stamp. Realism-off still has to rewind or
-  /// the replay wears a second time (80 → 78 → 76).
   void restoreBaselineForReplay(ChatMessage msg) {
     if (!_needsSimEnabled) return;
     final preTurn = msg.activeMetadata?['needs_pre_turn_vector'];
@@ -57,16 +51,10 @@ class NeedsRewinds {
     restorePresentBodiesForReplay(msg);
   }
 
-  /// Regen loads every present body from the pre-wear snapshot, then the
-  /// replayed reply wears them once.
   void restorePresentBodiesForReplay(ChatMessage msg) {
-    final before = presentBodiesFromMeta(
-      msg.activeMetadata?[kNeedsPreWearByMember],
-    );
+    final before = presentBodiesFromMeta(msg.activeMetadata?[kNeedsPreWearByMember]);
     if (before.isEmpty) return;
-    final carries = presentCarriesFromMeta(
-      msg.activeMetadata?[kNeedsPreWearCarryByMember],
-    );
+    final carries = presentCarriesFromMeta(msg.activeMetadata?[kNeedsPreWearCarryByMember]);
     if (_activeGroup == null) {
       _restoreLiveHostFromBodyMap(before, carries: carries);
       return;
@@ -74,9 +62,7 @@ class NeedsRewinds {
     final worn = <String, Map<String, int>>{};
     for (final id in before.keys) {
       final live = _getGroupNeeds(id);
-      worn[id] = live.isNotEmpty
-          ? Map<String, int>.from(live)
-          : Map<String, int>.from(before[id]!);
+      worn[id] = live.isNotEmpty ? Map<String, int>.from(live) : Map<String, int>.from(before[id]!);
     }
     final restored = presentBodiesForReplay(before: before, worn: worn);
     for (final entry in restored.entries) {
@@ -88,29 +74,18 @@ class NeedsRewinds {
     }
   }
 
-  /// 1:1 host bars live on the scalar vector, not `_groupRealism`.
   void _restoreLiveHostFromBodyMap(
     Map<String, Map<String, int>> bodies, {
     Map<String, Map<String, double>> carries = const {},
   }) {
     if (bodies.isEmpty) return;
-    final hostId = _activeCharacter != null
-        ? _getCharacterIdFromCard(_activeCharacter!)
-        : '';
-    final snap =
-        bodies[hostId] ?? (bodies.length == 1 ? bodies.values.first : null);
+    final hostId = _activeCharacter != null ? _getCharacterIdFromCard(_activeCharacter!) : '';
+    final snap = bodies[hostId] ?? (bodies.length == 1 ? bodies.values.first : null);
     if (snap == null || snap.isEmpty) return;
-    final carry =
-        carries[hostId] ?? (carries.length == 1 ? carries.values.first : null);
-    _needsSimulation.restoreFromSnapshot({
-      'vector': Map<String, int>.from(snap),
-      kNeedsWearCarryKey: ?carry,
-    });
+    final carry = carries[hostId] ?? (carries.length == 1 ? carries.values.first : null);
+    _needsSimulation.restoreFromSnapshot({'vector': Map<String, int>.from(snap), kNeedsWearCarryKey: ?carry});
   }
 
-  /// Delete gives back this beat's wear to everyone except the speaker.
-  /// [capturedBeforeRestore] is those bars before time-travel. The speaker
-  /// is refunded from their chip, which already includes wear.
   void _refundPresentWearExcept(
     ChatMessage deleted,
     String? speakerId,
@@ -119,9 +94,7 @@ class NeedsRewinds {
     if (_activeGroup == null && !_needsSimEnabled) return;
     final refunded = refundCoPresentWear(
       captured: capturedBeforeRestore,
-      preWear: presentBodiesFromMeta(
-        deleted.activeMetadata?[kNeedsPreWearByMember],
-      ),
+      preWear: presentBodiesFromMeta(deleted.activeMetadata?[kNeedsPreWearByMember]),
       worn: presentBodiesFromMeta(deleted.activeMetadata?[kNeedsWornByMember]),
       skipId: speakerId,
     );
@@ -130,24 +103,15 @@ class NeedsRewinds {
       return;
     }
     for (final entry in refunded.entries) {
-      // A body whose own Needs are off was not worn by this beat, and its
-      // bars are held: nothing to give back.
       if (!_scope.groups.needsOnFor(entry.key)) continue;
       _setGroupNeeds(entry.key, entry.value);
     }
   }
 
-  /// Live bars for everyone this reply wore, read before delete time-travel.
-  Map<String, Map<String, int>> capturePresentBeforeDelete(
-    ChatMessage deleted,
-  ) {
+  Map<String, Map<String, int>> capturePresentBeforeDelete(ChatMessage deleted) {
     final ids = <String>{
-      ...presentBodiesFromMeta(
-        deleted.activeMetadata?[kNeedsPreWearByMember],
-      ).keys,
-      ...presentBodiesFromMeta(
-        deleted.activeMetadata?[kNeedsWornByMember],
-      ).keys,
+      ...presentBodiesFromMeta(deleted.activeMetadata?[kNeedsPreWearByMember]).keys,
+      ...presentBodiesFromMeta(deleted.activeMetadata?[kNeedsWornByMember]).keys,
     };
     final out = <String, Map<String, int>>{};
     for (final id in ids) {
@@ -164,9 +128,6 @@ class NeedsRewinds {
     return out;
   }
 
-  /// A swipe shows the bodies that beat left behind, refractory included. The
-  /// speaker is restored from their own snapshot, which also includes the
-  /// scene.
   void restoreWornBodiesExceptSpeaker(ChatMessage msg, String speakerId) {
     restoreRefractoryAfterBeat(msg, speakerId);
     final worn = presentBodiesFromMeta(msg.activeMetadata?[kNeedsWornByMember]);
@@ -184,24 +145,6 @@ class NeedsRewinds {
     }
   }
 
-  /// Give back what a deleted message spent.
-  ///
-  /// A message's chips (`needs_deltas`) ARE the record of what that turn did to
-  /// the speaker's needs, so deleting it subtracts those deltas from the
-  /// CURRENT scores. Deliberately arithmetic rather than time travel: a message
-  /// buried twenty turns back rolls its cost off exactly like the newest one,
-  /// which is what the realism snapshot ("restore the state stamped on the new
-  /// last message") could never do — it only ever rewound the tail, so a reply
-  /// that cost 20 hunger kept costing it forever once deleted.
-  ///
-  /// [liveBefore] is the speaker's needs captured BEFORE the delete path's
-  /// realism time-travel ran. That restore rewinds the whole realism snapshot
-  /// (bond/trust/emotion/time) and its needs half would otherwise fight this
-  /// arithmetic, so needs are settled here and here only.
-  ///
-  /// 1:1/group parity: [groupSid] names the DELETED speaker, so a group refund
-  /// lands in their own `_groupRealism` entry exactly as a 1:1 refund lands in
-  /// the live vector.
   void revertForDeletedMessage(
     ChatMessage deleted,
     Map<String, int> liveBefore, {
@@ -209,10 +152,7 @@ class NeedsRewinds {
     Map<String, Map<String, int>> presentBeforeDelete = const {},
   }) {
     _refundPresentWearExcept(deleted, groupSid, presentBeforeDelete);
-    // The deleted speaker's own switch in a group, the chat's in a 1:1.
-    final sidOn = groupSid != null && groupSid.isNotEmpty
-        ? _scope.groups.needsOnFor(groupSid)
-        : _needsSimEnabled;
+    final sidOn = groupSid != null && groupSid.isNotEmpty ? _scope.groups.needsOnFor(groupSid) : _needsSimEnabled;
     if (!sidOn || liveBefore.isEmpty) return;
     final raw = deleted.activeMetadata?['needs_deltas'];
     if (raw is! Map || raw.isEmpty) return;
@@ -222,10 +162,7 @@ class NeedsRewinds {
     for (final entry in raw.entries) {
       final key = entry.key.toString();
       final v = entry.value;
-      // Chips are {delta, reason}; tolerate a bare number from older rows.
-      final delta = (v is Map && v['delta'] is num)
-          ? (v['delta'] as num).toInt()
-          : (v is num ? v.toInt() : 0);
+      final delta = (v is Map && v['delta'] is num) ? (v['delta'] as num).toInt() : (v is num ? v.toInt() : 0);
       if (delta == 0 || !refunded.containsKey(key)) continue;
       refunded[key] = (refunded[key]! - delta).clamp(0, 100);
       changed = true;
@@ -234,8 +171,6 @@ class NeedsRewinds {
 
     if (groupSid != null && groupSid.isNotEmpty) {
       _setGroupNeeds(groupSid, refunded);
-      // Keep the live scalars in step when the refunded speaker is the one
-      // currently loaded, or the sidebar keeps showing the stale figure.
       if (_getCurrentSpeakerIdForRealism() == groupSid) {
         _needsSimulation.restoreFromSnapshot({'vector': refunded});
       }

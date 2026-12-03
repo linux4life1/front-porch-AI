@@ -38,7 +38,6 @@ const _calls = LlmToolResponse(
 );
 const _prose = LlmToolResponse(calls: [], text: 'Sure, here you go.');
 
-/// A model whose answer to the tool-calling question waits on [answer].
 class _Model extends LLMService {
   _Model(this.backendName);
 
@@ -50,17 +49,13 @@ class _Model extends LLMService {
   final String backendName;
 
   @override
-  Stream<String> generateStream(GenerationParams params) =>
-      const Stream.empty();
+  Stream<String> generateStream(GenerationParams params) => const Stream.empty();
 
   @override
   bool get isReady => ready;
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) {
     asked++;
     return answer.future;
   }
@@ -87,21 +82,16 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('fpai wiki tools web');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          channel,
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? dir.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+    );
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     await storage.initialized;
-    kobold = KoboldService(
-      storage,
-      systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero),
-    )..setBaseUrl('http://127.0.0.1:1');
+    kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))
+      ..setBaseUrl('http://127.0.0.1:1');
     provider = LLMProvider(
       kobold,
       OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
@@ -109,20 +99,13 @@ void main() {
       BackendManager(storage),
     );
     model = _Model('Scripted');
-    chat =
-        ChatService(
-            kobold,
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setLLMProvider(provider)
-          ..testLlmServiceOverride = model
-          ..testIsLocalOverride = true;
-    final file = File(
-      p.join(dir.path, 'TheDrummer_Orion-26B-A4B-v1-IQ4_XS.gguf'),
-    )..writeAsBytesSync(List.filled(2048, 1));
+    chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setLLMProvider(provider)
+      ..testLlmServiceOverride = model
+      ..testIsLocalOverride = true;
+    final file = File(p.join(dir.path, 'TheDrummer_Orion-26B-A4B-v1-IQ4_XS.gguf'))
+      ..writeAsBytesSync(List.filled(2048, 1));
     await storage.backendSettings.setLastUsedModelPath(file.path);
     facade = WorldFromWikiFacade(provider, storage, null, chat);
   });
@@ -138,8 +121,7 @@ void main() {
 
   Future<String> gate() async => (await facade.status())['toolsGate'] as String;
 
-  Future<Map<String, dynamic>> scout() =>
-      facade.scout({'wikiUrl': 'https://bleach.fandom.com', 'name': 'Quay'});
+  Future<Map<String, dynamic>> scout() => facade.scout({'wikiUrl': 'https://bleach.fandom.com', 'name': 'Quay'});
 
   test('not running: the phone is told to start the model first', () async {
     expect(await gate(), 'notRunning');
@@ -151,11 +133,6 @@ void main() {
     expect(model.asked, 0);
   });
 
-  // Changed 2026-10-23: reading the status no longer asks the model. The
-  // maintainer ruled the wizard must not load a model until Next — on oMLX
-  // and LM Studio a tool ping is a model load, and the wizard pinged the
-  // first model in the picker the moment the page opened. The phone's Next
-  // (scout) asks instead; the old pin (status → asked) is therefore false.
   test('running: the status read asks nothing; Next (scout) asks the model '
       'and a tool call opens the wizard', () async {
     model.ready = true;
@@ -175,13 +152,10 @@ void main() {
     expect(chat.toolCallSupport, ToolCallSupport.supported);
     expect(await gate(), 'ready');
     expect((await facade.status())['toolsAdvertised'], isTrue);
-    // The gate opened: what refuses now is the sandbox's own backend (no
-    // real service behind the provider here), not the tools check.
     expect(result['error'], isNot(contains('checked for tools')));
     expect(result['error'], isNot(contains('tool-calling check')));
   });
 
-  // Changed 2026-10-23 (see above): Check now asks, the status read does not.
   test('tested and answered in words: failed, and Scout says why', () async {
     model.ready = true;
     model.answer.complete(_prose);
@@ -206,12 +180,10 @@ void main() {
     final helper = _Model('Helper')..ready = true;
     chat.testWorkerLlmServiceOverride = helper;
     model.ready = true;
-    // The sidebar pill (which checks the helper) says "no".
     helper.answer.complete(_prose);
     await chat.testToolCalling();
     expect(chat.toolCallSupport, ToolCallSupport.unsupported);
 
-    // Changed 2026-10-23 (see above): Next asks, the status read does not.
     await facade.status();
     await _settle();
     expect(model.asked, 0);
@@ -231,12 +203,10 @@ void main() {
     final helper = _Model('Helper')..ready = true;
     chat.testWorkerLlmServiceOverride = helper;
     model.ready = true;
-    // The sidebar pill (which checks the helper) says "yes".
     helper.answer.complete(_calls);
     await chat.testToolCalling();
     expect(chat.toolCallSupport, ToolCallSupport.supported);
 
-    // Changed 2026-10-23 (see above): Check now asks, the status read does not.
     model.answer.complete(_prose);
     await facade.testTools();
     await _settle();
@@ -249,7 +219,6 @@ void main() {
     expect(after['toolsGate'], 'ready');
   });
 
-  // Changed 2026-10-23 (see above): Check now asks, the status read does not.
   test('a model that passed and has since stopped is not ready', () async {
     model.ready = true;
     model.answer.complete(_calls);
@@ -279,18 +248,12 @@ void main() {
     expect(tooSmall['error'], contains('$kWorldWikiContextFloor'));
     final junk = await facade.setContext({'contextSize': 'lots'});
     expect(junk['ok'], isFalse);
-    expect(
-      storage.webSearchSettings.worldWikiContextSize,
-      65536,
-      reason: 'a refused body changes nothing',
-    );
+    expect(storage.webSearchSettings.worldWikiContextSize, 65536, reason: 'a refused body changes nothing');
 
     final back = await facade.setContext({'contextSize': 0});
     expect(back['ok'], isTrue);
     expect((await facade.status())['contextSize'], 0);
 
-    // Depth rides the same route; a bad one is refused, a missing one is
-    // left alone.
     expect((await facade.status())['depth'], 1);
     final deep = await facade.setContext({'depth': 2});
     expect(deep['ok'], isTrue);
@@ -301,31 +264,16 @@ void main() {
     expect(storage.webSearchSettings.worldWikiDepth, 2);
   });
   test('the Review step\'s actions need a written world first', () async {
-    expect(facade.startRewrite({'name': 'Seireitei', 'note': 'x'}), {
-      'ok': false,
-      'error': 'Write the world first.',
-    });
-    expect(facade.startDirection({'note': 'x'}), {
-      'ok': false,
-      'error': 'Write the world first.',
-    });
-    expect(facade.startAdd({'name': 'Kurosaki Clinic'}), {
-      'ok': false,
-      'error': 'Write the world first.',
-    });
+    expect(facade.startRewrite({'name': 'Seireitei', 'note': 'x'}), {'ok': false, 'error': 'Write the world first.'});
+    expect(facade.startDirection({'note': 'x'}), {'ok': false, 'error': 'Write the world first.'});
+    expect(facade.startAdd({'name': 'Kurosaki Clinic'}), {'ok': false, 'error': 'Write the world first.'});
     expect(
       worldDirectionSummaryFor(
-        const WorldDirection(
-          add: [(name: 'Kurosaki Clinic', place: 'Karakura Town')],
-          drop: ['Aizen'],
-        ),
+        const WorldDirection(add: [(name: 'Kurosaki Clinic', place: 'Karakura Town')], drop: ['Aizen']),
         2,
       ),
       'Rewrote 2 entries, added Kurosaki Clinic, dropped 1.',
     );
-    expect(
-      worldDirectionSummaryFor(const WorldDirection(), 0),
-      startsWith('Your note named nothing on the shelf'),
-    );
+    expect(worldDirectionSummaryFor(const WorldDirection(), 0), startsWith('Your note named nothing on the shelf'));
   });
 }

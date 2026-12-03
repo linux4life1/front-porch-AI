@@ -16,25 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The web Settings POST's Appearance branches, split out of [SettingsWriter]
-// because that file sits near the size limit. Each key mirrors the desktop
-// control it belongs to, and an unknown value is ignored rather than stored
-// (the desktop's pickers only offer keys the build knows; an older phone may
-// send one it does not). The setters own validation and notification.
-
 import 'package:flutter/material.dart' show Color;
 
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Applies the Appearance tab's keys of a web Settings POST body: the theme
-/// gallery pick, the accent (theme default or a custom `#RRGGBB`), the UI
-/// font, corners, the reset, the chat font and the six chat colours. Additive
-/// — an older PWA ignores every key.
-Future<void> applyAppearanceWrite(
-  StorageService storage,
-  Map<String, dynamic> body,
-) async {
+Future<void> applyAppearanceWrite(StorageService storage, Map<String, dynamic> body) async {
   final appearance = storage.appearance;
 
   final themeId = body['themeId'];
@@ -42,8 +29,6 @@ Future<void> applyAppearanceWrite(
     await appearance.setTheme(AppThemeId.fromKey(themeId));
   }
 
-  // '' is the picker's "theme accent" swatch; any other string must parse
-  // as #RRGGBB or it is ignored, like every other unknown value here.
   final accent = body['accent'];
   if (accent is String) {
     if (accent.isEmpty) {
@@ -59,14 +44,11 @@ Future<void> applyAppearanceWrite(
     await appearance.setFont(UiFont.fromKey(font));
   }
 
-  // The wire key is the stored one: `default` for the standard corners, not
-  // the enum's name.
   final corners = body['corners'];
   if (corners is String && UiCorners.values.any((c) => c.key == corners)) {
     await appearance.setCorners(UiCorners.fromKey(corners));
   }
 
-  // Clears the accent, font and corner picks; the theme and mode stay.
   if (body['resetAppearance'] == true) {
     await appearance.resetCustomisations();
   }
@@ -77,8 +59,6 @@ Future<void> applyAppearanceWrite(
     await ui.setGlobalChatFontFamily(chatFont);
   }
 
-  // One colour at a time, as the desktop's six rows are. Each writes for the
-  // brightness on screen, exactly like the desktop's ColorRows.
   final colors = body['chatColors'];
   if (colors is Map) {
     final setters = <String, Future<void> Function(Color)>{
@@ -95,6 +75,5 @@ Future<void> applyAppearanceWrite(
     }
   }
 
-  // "Use the theme's chat colors": forget this brightness's picks.
   if (body['resetChatColors'] == true) await ui.resetChatColors();
 }

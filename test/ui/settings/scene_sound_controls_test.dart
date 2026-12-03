@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Settings → Appearance → Scene sound (docs/design/ambient-stage.md §5):
-// off to start with, the volume slider does nothing until the switch is
-// on, both write the setting, and a drag writes the volume once, when it
-// ends, not once per step.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,7 +23,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/services/storage/settings/appearance_settings.dart';
 import 'package:front_porch_ai/ui/settings/tabs/appearance_tab/scene_sound_controls.dart';
 
-/// The real preferences, counting each write by key.
 class _CountingPrefs implements SharedPreferences {
   _CountingPrefs(this._real);
   final SharedPreferences _real;
@@ -66,12 +60,7 @@ class _CountingPrefs implements SharedPreferences {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Pumps the controls; [width] confines them to a column that wide, as the
-/// Appearance tab's Wrap does in a narrow window.
-Future<(AppearanceSettings, _CountingPrefs)> _pump(
-  WidgetTester tester, {
-  double? width,
-}) async {
+Future<(AppearanceSettings, _CountingPrefs)> _pump(WidgetTester tester, {double? width}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = _CountingPrefs(await SharedPreferences.getInstance());
   final appearance = AppearanceSettings();
@@ -109,7 +98,6 @@ void main() {
     expect(tester.widget<Slider>(_slider).onChanged, isNull);
     expect(tester.widget<Slider>(_slider).value, 0.5);
 
-    // Dragging a disabled slider changes nothing.
     await tester.drag(_slider, const Offset(60, 0));
     await tester.pump();
     expect(appearance.sceneSoundVolume, 0.5);
@@ -137,7 +125,6 @@ void main() {
       await gesture.moveBy(const Offset(5, 0));
       await tester.pump();
     }
-    // Mid-drag the thumb follows, nothing is written.
     expect(tester.widget<Slider>(_slider).value, greaterThan(0.5));
     expect(prefs.writes[key], isNull);
     expect(appearance.sceneSoundVolume, 0.5);
@@ -149,31 +136,18 @@ void main() {
     expect(prefs.getDouble(key), appearance.sceneSoundVolume);
   });
 
-  testWidgets('shares a row with the switch where there is room', (
-    tester,
-  ) async {
+  testWidgets('shares a row with the switch where there is room', (tester) async {
     await _pump(tester);
     expect(tester.getSize(_slider).width, 180);
     expect(tester.getCenter(_slider).dy, tester.getCenter(_switch).dy);
-    expect(
-      tester.getTopLeft(_slider).dx,
-      greaterThan(tester.getTopRight(_switch).dx),
-    );
+    expect(tester.getTopLeft(_slider).dx, greaterThan(tester.getTopRight(_switch).dx));
   });
 
-  testWidgets('drops under the switch, full width, in a narrow column', (
-    tester,
-  ) async {
-    // The sidebar leaves the Appearance tab about 126 px in a 400 px
-    // window: the slider moves to its own line and takes that width, so
-    // it stays usable and nothing spills past the edge.
+  testWidgets('drops under the switch, full width, in a narrow column', (tester) async {
     await _pump(tester, width: 126);
     expect(tester.takeException(), isNull);
     expect(tester.getTopRight(_slider).dx, lessThanOrEqualTo(126));
-    expect(
-      tester.getTopLeft(_slider).dy,
-      greaterThanOrEqualTo(tester.getBottomLeft(_switch).dy),
-    );
+    expect(tester.getTopLeft(_slider).dy, greaterThanOrEqualTo(tester.getBottomLeft(_switch).dy));
     expect(tester.getSize(_slider).width, 126);
   });
 }

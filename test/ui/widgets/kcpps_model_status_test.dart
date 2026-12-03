@@ -8,19 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// The preset selector's model-status row used to read the .kcpps file THREE
-// times per build: once through storage.backendSettings.kcppsModelFileExists (which parses the
-// file to find the model, then stats it) and once more through a private copy
-// of the same parser, purely to recover the basename. That is blocking JSON
-// disk I/O inside build() on a tab that rebuilds on every backend notify.
-//
-// The row now asks storage for the model path once and stats it once. This
-// pins the OUTPUT of that consolidation — the same three states the duplicated
-// parser used to produce — so the deleted private parser cannot have taken any
-// behaviour with it. (Counting the reads themselves needs an IOOverrides
-// harness this widget has no seam for; this guards the equivalence, which is
-// what the refactor could plausibly have broken.)
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -35,17 +22,15 @@ import 'package:front_porch_ai/ui/widgets/kcpps_selector.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  // StorageService._init hits the path_provider channel; without the mock the
-  // call resolves AFTER the test ends and fails it retroactively ("This test
-  // failed after it had already completed").
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 
   late Directory dir;
   late StorageService storage;
@@ -54,7 +39,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     dir = await Directory.systemTemp.createTemp('fpai_kcpps_status');
     storage = StorageService();
-    // Drain init INSIDE the test so nothing lands after it completes.
     await storage.initialized;
   });
 
@@ -63,10 +47,8 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
-  /// Writes a preset carrying [preset] keys and makes it the active one.
   Future<void> usePreset(Map<String, dynamic> preset) async {
-    final file = File(p.join(dir.path, 'launch.kcpps'))
-      ..writeAsStringSync(jsonEncode(preset));
+    final file = File(p.join(dir.path, 'launch.kcpps'))..writeAsStringSync(jsonEncode(preset));
     await storage.backendSettings.setActiveKcppsPath(file.path);
   }
 
@@ -89,8 +71,7 @@ void main() {
   }
 
   testWidgets('names the model file the preset points at', (tester) async {
-    final model = File(p.join(dir.path, 'mistral-7b.gguf'))
-      ..writeAsStringSync('gguf');
+    final model = File(p.join(dir.path, 'mistral-7b.gguf'))..writeAsStringSync('gguf');
     await usePreset({'model_param': model.path});
 
     await pump(tester);
@@ -99,8 +80,7 @@ void main() {
   });
 
   testWidgets('falls back to the legacy "model" key', (tester) async {
-    final model = File(p.join(dir.path, 'legacy.gguf'))
-      ..writeAsStringSync('gguf');
+    final model = File(p.join(dir.path, 'legacy.gguf'))..writeAsStringSync('gguf');
     await usePreset({'model': model.path});
 
     await pump(tester);
@@ -112,9 +92,7 @@ void main() {
     );
   });
 
-  testWidgets('says so when the preset names a model that is gone', (
-    tester,
-  ) async {
+  testWidgets('says so when the preset names a model that is gone', (tester) async {
     await usePreset({'model_param': p.join(dir.path, 'deleted.gguf')});
 
     await pump(tester);
@@ -122,9 +100,7 @@ void main() {
     expect(find.text('Model file not found'), findsOneWidget);
   });
 
-  testWidgets('says so when the preset defines no model at all', (
-    tester,
-  ) async {
+  testWidgets('says so when the preset defines no model at all', (tester) async {
     await usePreset({'contextsize': 4096});
 
     await pump(tester);

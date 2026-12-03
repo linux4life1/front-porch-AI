@@ -27,7 +27,6 @@ class AvatarArtStyleSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Inside the AI Character Creator a selected chip is solid amber.
     final p = CreatorPalette.maybeOf(context);
     return Wrap(
       spacing: 8,
@@ -38,20 +37,13 @@ class AvatarArtStyleSelector extends StatelessWidget {
           label: Text(style),
           selected: isSelected,
           onSelected: (_) => onChanged(style),
-          selectedColor:
-              p?.chipSelectedFill ?? accentColor.withValues(alpha: 0.15),
+          selectedColor: p?.chipSelectedFill ?? accentColor.withValues(alpha: 0.15),
           backgroundColor: p?.raise ?? AppColors.surfaceContainerOf(context),
           labelStyle: TextStyle(
-            color: isSelected
-                ? p?.chipSelectedInk ?? accentColor
-                : p?.ink ?? AppColors.textSecondary(context),
+            color: isSelected ? p?.chipSelectedInk ?? accentColor : p?.ink ?? AppColors.textSecondary(context),
             fontSize: 13,
           ),
-          side: p != null
-              ? BorderSide.none
-              : BorderSide(
-                  color: isSelected ? accentColor : AppColors.borderOf(context),
-                ),
+          side: p != null ? BorderSide.none : BorderSide(color: isSelected ? accentColor : AppColors.borderOf(context)),
         );
       }).toList(),
     );

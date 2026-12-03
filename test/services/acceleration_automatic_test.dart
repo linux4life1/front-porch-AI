@@ -1,18 +1,12 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Acceleration is worked out from the card. A CUDA, Vulkan, Metal or
-// CPU-only pick saved by an older build is dropped when the settings load,
-// so nobody is left on a forced backend they cannot see or change. ROCm,
-// the one choice the app still offers, is kept.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/services/storage_service.dart';
 
-import 'storage_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import 'storage_service_test.dart' show createStorageService, setupPathProviderMock;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

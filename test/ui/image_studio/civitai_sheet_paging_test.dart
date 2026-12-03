@@ -39,10 +39,7 @@ void main() {
   late Map<String?, String> pages;
   late Directory models;
 
-  Future<({int status, String body})> search(
-    Uri uri,
-    Map<String, String> headers,
-  ) async {
+  Future<({int status, String body})> search(Uri uri, Map<String, String> headers) async {
     asked.add(uri);
     final body = pages[uri.queryParameters['cursor']];
     if (body == null) return (status: 500, body: '');
@@ -59,23 +56,17 @@ void main() {
     pages = {};
     models = Directory.systemTemp.createTempSync('civitai-paging');
     addTearDown(() => models.deleteSync(recursive: true));
-    final checkpoints = Directory(p.join(models.path, 'checkpoints'))
-      ..createSync();
-    File(
-      p.join(checkpoints.path, 'flux1-dev.safetensors'),
-    ).writeAsStringSync('x');
+    final checkpoints = Directory(p.join(models.path, 'checkpoints'))..createSync();
+    File(p.join(checkpoints.path, 'flux1-dev.safetensors')).writeAsStringSync('x');
     SharedPreferences.setMockInitialValues({
       kStudioModelRootsKey: encodeModelRoots({'comfyui': models.path}),
     });
     FlutterSecureStorage.setMockInitialValues({});
   });
 
-  /// Real file work (the models folder scan) finishes a little at a time.
   Future<void> settle(WidgetTester tester, [int rounds = 10]) async {
     for (var i = 0; i < rounds; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 20));
     }
   }
@@ -97,14 +88,8 @@ void main() {
         ),
       ),
     );
-    // The folder scan is real file work and takes what the machine takes.
-    // Wait for it to end, up to 20 s: 100 rounds (about 2 s) ran out in
-    // full-suite runs on a busy machine while the scan was still going.
     final scan = Stopwatch()..start();
-    while (find
-            .text('Looking through the models folder…')
-            .evaluate()
-            .isNotEmpty &&
+    while (find.text('Looking through the models folder…').evaluate().isNotEmpty &&
         scan.elapsed < const Duration(seconds: 20)) {
       await settle(tester, 1);
     }
@@ -112,8 +97,7 @@ void main() {
   }
 
   final baseField = find.byKey(const Key('studio-civitai-base'));
-  String shown(WidgetTester tester) =>
-      tester.widget<TextField>(baseField).controller!.text;
+  String shown(WidgetTester tester) => tester.widget<TextField>(baseField).controller!.text;
 
   Future<void> pick(WidgetTester tester, String typed, String label) async {
     await tester.enterText(baseField, typed);
@@ -124,10 +108,7 @@ void main() {
   }
 
   Future<void> runSearch(WidgetTester tester, String words) async {
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Search LoRAs'),
-      words,
-    );
+    await tester.enterText(find.widgetWithText(TextField, 'Search LoRAs'), words);
     await tester.tap(find.text('Search'));
     await settle(tester, 5);
   }
@@ -161,10 +142,7 @@ void main() {
 
     testWidgets('nothing in 500 results with more to come says so, and '
         'Klein (all) sends all four Klein bases', (tester) async {
-      pages = {
-        null: page(const [], next: 'c1'),
-        for (var i = 1; i < 9; i++) 'c$i': page(const [], next: 'c${i + 1}'),
-      };
+      pages = {null: page(const [], next: 'c1'), for (var i = 1; i < 9; i++) 'c$i': page(const [], next: 'c${i + 1}')};
       await open(tester);
       await pick(tester, 'klein', 'Flux.2 Klein (all)');
       await runSearch(tester, 'look');
@@ -188,9 +166,7 @@ void main() {
   });
 
   group('the base picker', () {
-    testWidgets('clearing the typed words brings the whole list back', (
-      tester,
-    ) async {
+    testWidgets('clearing the typed words brings the whole list back', (tester) async {
       await open(tester);
       await tester.enterText(baseField, 'qwen');
       await tester.pump();
@@ -205,7 +181,6 @@ void main() {
       await tester.enterText(baseField, 'sdxl');
       await tester.pump();
       expect(find.text('Flux.1 Dev'), findsNothing);
-      // Select all and delete.
       await tester.enterText(baseField, '');
       await tester.pump();
       expect(find.text('Flux.1 Dev'), findsOneWidget);
@@ -237,7 +212,6 @@ void main() {
       };
       await open(tester);
 
-      // An installed base stays picked.
       await pick(tester, 'flux.1', 'Flux.1 Dev');
       await tester.tap(find.text('Only installed models'));
       await tester.pump();
@@ -248,29 +222,19 @@ void main() {
       await pick(tester, 'klein', 'Flux.2 Klein 9B');
       await tester.tap(find.text('Only installed models'));
       await tester.pump();
-      expect(
-        find.text("Flux.2 Klein 9B isn't installed — showing Any base."),
-        findsOneWidget,
-      );
+      expect(find.text("Flux.2 Klein 9B isn't installed — showing Any base."), findsOneWidget);
       expect(shown(tester), 'Any base');
 
       await tester.tap(find.text('Only installed models'));
       await tester.pump();
       expect(shown(tester), 'Any base');
       await runSearch(tester, 'look');
-      expect(
-        asked.single.queryParametersAll.containsKey('baseModels'),
-        isFalse,
-      );
+      expect(asked.single.queryParametersAll.containsKey('baseModels'), isFalse);
     });
   });
 
-  testWidgets('Save key is hidden while a key is saved, and back on Replace', (
-    tester,
-  ) async {
-    FlutterSecureStorage.setMockInitialValues({
-      'civitai_credential_local': 'saved-key',
-    });
+  testWidgets('Save key is hidden while a key is saved, and back on Replace', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({'civitai_credential_local': 'saved-key'});
     await open(tester);
     expect(find.text('API key saved'), findsOneWidget);
     expect(find.text('Save key'), findsNothing);

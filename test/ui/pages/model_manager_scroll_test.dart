@@ -17,8 +17,6 @@ import '../../golden/support/creator_test_support.dart';
 import '../../golden/support/fakes_services.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// Seeds the HuggingFace search with a page of results so the Search tab
-/// has a list to scroll.
 class _SearchableModelManager extends FakeModelManager {
   _SearchableModelManager({super.localModels});
 
@@ -43,13 +41,10 @@ class _SearchableModelManager extends FakeModelManager {
   ];
 
   @override
-  Future<List<HFModel>> searchHFModels(String query, {int limit = 20}) async =>
-      results;
+  Future<List<HFModel>> searchHFModels(String query, {int limit = 20}) async => results;
 
   @override
-  Future<Map<String, HFModel>> fetchFilesForModels(
-    List<HFModel> models,
-  ) async => {for (final m in models) m.id: m};
+  Future<Map<String, HFModel>> fetchFilesForModels(List<HFModel> models) async => {for (final m in models) m.id: m};
 }
 
 void main() {
@@ -98,8 +93,6 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Search'));
     await tester.pumpAndSettle();
 
-    // Hidden rows were mounted and laid out for every card on each scroll
-    // and window resize: 7-15 fps on Windows with a page of results.
     expect(find.byType(HFModelCard), findsWidgets);
     expect(find.byType(HFQuantRow), findsNothing);
 
@@ -109,7 +102,6 @@ void main() {
 
     await tester.tap(find.text('Model-0-GGUF'));
     await tester.pump(const Duration(milliseconds: 100));
-    // Still animating shut: the row stays until the card is fully closed.
     expect(find.byType(HFQuantRow), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byType(HFQuantRow), findsNothing);

@@ -27,7 +27,6 @@ KoboldProcessHost _host({
     baseUrl: 'http://127.0.0.1:5001',
     requestedModelPath: model,
     requestedKcppsPath: '/tmp/worker.kcpps',
-    // The role's config, staged in the admin folder (see worker_gpu_hosts).
     stageConfig: () async => KoboldStagedRole(
       filename: 'fpai-worker.kcpps',
       path: '/admin/fpai-worker.kcpps',
@@ -37,7 +36,6 @@ KoboldProcessHost _host({
       expectedModel: 'worker',
       contextSize: 16384,
     ),
-    // What the engine says once it has loaded the worker config.
     engineModel: () async => 'koboldcpp/worker',
     engineContext: () async => 16384,
     adminRetryDelay: retryDelay,
@@ -65,8 +63,6 @@ void main() {
     await host.restore();
     expect(
       hits.single,
-      // Was "worker.gguf": the swap named the model file, linked into the
-      // admin folder. It now names the config staged there.
       contains('"filename":"fpai-worker.kcpps"'),
       reason: 'prepare-worker is restore-only — must still hit admin',
     );
@@ -109,25 +105,22 @@ void main() {
     expect(starts, 1);
   });
 
-  test(
-    'two sequential unload-restore cycles do not start the process',
-    () async {
-      var starts = 0;
-      var stops = 0;
-      final host = _host(
-        isProcessRunning: () => true,
-        stopProcess: () async => stops++,
-        startProcess: () async => starts++,
-        admin: _admin((body) async => http.Response('{"success":true}', 200)),
-      );
-      await host.unload();
-      await host.restore();
-      await host.unload();
-      await host.restore();
-      expect(starts, 0);
-      expect(stops, 0);
-    },
-  );
+  test('two sequential unload-restore cycles do not start the process', () async {
+    var starts = 0;
+    var stops = 0;
+    final host = _host(
+      isProcessRunning: () => true,
+      stopProcess: () async => stops++,
+      startProcess: () async => starts++,
+      admin: _admin((body) async => http.Response('{"success":true}', 200)),
+    );
+    await host.unload();
+    await host.restore();
+    await host.unload();
+    await host.restore();
+    expect(starts, 0);
+    expect(stops, 0);
+  });
 
   test('unload refuse while process is up does not stop the process', () async {
     var stops = 0;
@@ -145,54 +138,44 @@ void main() {
     expect(starts, 0);
   });
 
-  test(
-    'restore refuse while process is up does not last-resort restart',
-    () async {
-      var starts = 0;
-      var stops = 0;
-      final host = _host(
-        isProcessRunning: () => true,
-        stopProcess: () async => stops++,
-        startProcess: () async => starts++,
-        admin: _admin((body) async {
-          throw Exception('Connection refused');
-        }),
-      );
-      await expectLater(host.restore(), throwsA(isA<Exception>()));
-      expect(starts, 0, reason: 'live process: wait/retry, do not restart');
-      expect(stops, 0);
-    },
-  );
+  test('restore refuse while process is up does not last-resort restart', () async {
+    var starts = 0;
+    var stops = 0;
+    final host = _host(
+      isProcessRunning: () => true,
+      stopProcess: () async => stops++,
+      startProcess: () async => starts++,
+      admin: _admin((body) async {
+        throw Exception('Connection refused');
+      }),
+    );
+    await expectLater(host.restore(), throwsA(isA<Exception>()));
+    expect(starts, 0, reason: 'live process: wait/retry, do not restart');
+    expect(stops, 0);
+  });
 
-  test(
-    'refuses longer than 1s recover without restart while process is up',
-    () async {
-      final began = DateTime.now();
-      var starts = 0;
-      var stops = 0;
-      final host = _host(
-        isProcessRunning: () => true,
-        retryDelay: const Duration(milliseconds: 250),
-        stopProcess: () async => stops++,
-        startProcess: () async => starts++,
-        admin: _admin((body) async {
-          if (DateTime.now().difference(began) <
-              const Duration(milliseconds: 1100)) {
-            throw Exception('Connection refused');
-          }
-          return http.Response('{"success":true}', 200);
-        }),
-      );
-      await host.unload();
-      await host.restore();
-      expect(
-        DateTime.now().difference(began) >= const Duration(seconds: 1),
-        isTrue,
-      );
-      expect(starts, 0);
-      expect(stops, 0);
-    },
-  );
+  test('refuses longer than 1s recover without restart while process is up', () async {
+    final began = DateTime.now();
+    var starts = 0;
+    var stops = 0;
+    final host = _host(
+      isProcessRunning: () => true,
+      retryDelay: const Duration(milliseconds: 250),
+      stopProcess: () async => stops++,
+      startProcess: () async => starts++,
+      admin: _admin((body) async {
+        if (DateTime.now().difference(began) < const Duration(milliseconds: 1100)) {
+          throw Exception('Connection refused');
+        }
+        return http.Response('{"success":true}', 200);
+      }),
+    );
+    await host.unload();
+    await host.restore();
+    expect(DateTime.now().difference(began) >= const Duration(seconds: 1), isTrue);
+    expect(starts, 0);
+    expect(stops, 0);
+  });
 
   test('shared lock finishes restore before the next unload starts', () async {
     final lock = KoboldAdminSwapLock();
@@ -232,10 +215,7 @@ void main() {
       startProcess: () async => starts++,
       admin: _admin((body) async => http.Response('{"success":true}', 200)),
     );
-    final occ = GpuSwapOccupancy(
-      mouth: lane('/tmp/mouth.gguf'),
-      worker: lane('/tmp/worker.gguf'),
-    );
+    final occ = GpuSwapOccupancy(mouth: lane('/tmp/mouth.gguf'), worker: lane('/tmp/worker.gguf'));
     await occ.hold(() async {});
     await occ.ensureMouth();
     await occ.hold(() async {});

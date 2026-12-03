@@ -30,11 +30,7 @@ StorageService _storage() {
   return StorageService();
 }
 
-Widget _stack(
-  FakeChatService chat,
-  PresenceWhere where,
-  StorageService storage,
-) {
+Widget _stack(FakeChatService chat, PresenceWhere where, StorageService storage) {
   return ChangeNotifierProvider<StorageService>.value(
     value: storage,
     child: SizedBox(
@@ -158,12 +154,9 @@ void main() {
   });
 }
 
-/// Compact card golden. Realism off so we do not need the full group-state
-/// surface. Away comes from stance, not from collapsed / not-next.
 class _GroupCardChat extends FakeChatService {
   _GroupCardChat() : super(timeOfDay: 'evening', dayCount: 3);
 
   @override
-  String spatialStanceForGroupCharacter(CharacterCard character) =>
-      'left the room';
+  String spatialStanceForGroupCharacter(CharacterCard character) => 'left the room';
 }

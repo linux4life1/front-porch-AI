@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The point of the @riverpod codegen standard: every provider is testable in
-// a bare ProviderContainer — no widgets, no pumping, no app bootstrap.
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,25 +29,16 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final date = DateTime(2026, 1, 15);
-    final a = container.read(
-      dailyWeatherProvider(sessionSeed: 's', dayCount: 3, date: date),
-    );
-    final b = container.read(
-      dailyWeatherProvider(sessionSeed: 's', dayCount: 3, date: date),
-    );
-    final c = container.read(
-      dailyWeatherProvider(sessionSeed: 's', dayCount: 4, date: date),
-    );
+    final a = container.read(dailyWeatherProvider(sessionSeed: 's', dayCount: 3, date: date));
+    final b = container.read(dailyWeatherProvider(sessionSeed: 's', dayCount: 3, date: date));
+    final c = container.read(dailyWeatherProvider(sessionSeed: 's', dayCount: 4, date: date));
     expect(a, same(b), reason: 'same args → memoized instance');
     expect(a == c, isFalse, reason: 'different day → new weather');
   });
 
-  test('MilestoneTimeline AsyncNotifier resolves in a bare container',
-      () async {
+  test('MilestoneTimeline AsyncNotifier resolves in a bare container', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    // A db-less feed resolves to const [] — proves the async build wires
-    // through AsyncValue with zero app bootstrap.
     final entries = await container.read(
       milestoneTimelineProvider(
         feed: MilestoneFeed(getDb: () => null, getMessages: () => const []),
@@ -62,21 +50,12 @@ void main() {
     expect(entries, isEmpty);
   });
 
-  test('DismissedAbsenceBanners: dismiss survives (keepAlive) per session',
-      () {
+  test('DismissedAbsenceBanners: dismiss survives (keepAlive) per session', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     expect(container.read(dismissedAbsenceBannersProvider), isEmpty);
-    container
-        .read(dismissedAbsenceBannersProvider.notifier)
-        .dismiss('session-1');
-    expect(
-      container.read(dismissedAbsenceBannersProvider),
-      contains('session-1'),
-    );
-    expect(
-      container.read(dismissedAbsenceBannersProvider),
-      isNot(contains('session-2')),
-    );
+    container.read(dismissedAbsenceBannersProvider.notifier).dismiss('session-1');
+    expect(container.read(dismissedAbsenceBannersProvider), contains('session-1'));
+    expect(container.read(dismissedAbsenceBannersProvider), isNot(contains('session-2')));
   });
 }

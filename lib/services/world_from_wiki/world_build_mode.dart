@@ -16,18 +16,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// How far the writer may go beyond the record it was given
-/// (docs/design/world-from-character.md §3.3). All three read the same
-/// facts and in all three a contradiction is a finding; they differ in
-/// what the model may add: nothing, texture, or new things. A null mode
-/// on the engine means the wiki's own rules, unchanged.
 enum WorldBuildMode { factsOnly, faithful, creative }
 
 extension WorldBuildModeX on WorldBuildMode {
   static WorldBuildMode fromName(String? name, {WorldBuildMode? fallback}) =>
-      WorldBuildMode.values.asNameMap()[name?.trim()] ??
-      fallback ??
-      WorldBuildMode.factsOnly;
+      WorldBuildMode.values.asNameMap()[name?.trim()] ?? fallback ?? WorldBuildMode.factsOnly;
 
   String get label => switch (this) {
     WorldBuildMode.factsOnly => 'Facts only',
@@ -35,7 +28,6 @@ extension WorldBuildModeX on WorldBuildMode {
     WorldBuildMode.creative => 'Creative',
   };
 
-  /// The tile's "What it does" line.
   String get does => switch (this) {
     WorldBuildMode.factsOnly =>
       'Restates what the chat, its Journal, Growth rings and Objectives, '
@@ -51,7 +43,6 @@ extension WorldBuildModeX on WorldBuildMode {
           'from the card.',
   };
 
-  /// The tile's "Never" line.
   String get never => switch (this) {
     WorldBuildMode.factsOnly =>
       'A new name, place, event or detail. A sentence the lines do not '
@@ -66,30 +57,23 @@ extension WorldBuildModeX on WorldBuildMode {
           'Shelf and are marked at Review.',
   };
 
-  /// The one line under the three tiles.
   static const String explainer =
       'All three read the same record. They differ in what the model may '
       'add: nothing, texture, or new things. Whatever is added is marked, '
       'so you can drop it before Mint.';
 
-  /// Whether the fill loop may hunt for cards the index only hints at.
   bool get fills => this == WorldBuildMode.creative;
 
-  /// Whether the scout may keep a card that names no page of the index.
   bool get allowsUnsourced => this == WorldBuildMode.creative;
 
-  /// Whether a climate may be guessed from the card when the chat shows
-  /// no weather.
   bool get guessesClimate => this == WorldBuildMode.creative;
 
-  /// What an entry's "added" verdict is called on the Review step.
   String get addedLabel => switch (this) {
     WorldBuildMode.factsOnly => 'beyond the lines',
     WorldBuildMode.faithful => 'rounded out',
     WorldBuildMode.creative => 'extrapolated',
   };
 
-  /// The lines the write header carries for this mode.
   String get writeRule => switch (this) {
     WorldBuildMode.factsOnly =>
       'FACTS ONLY: the SOURCE LINES under each card are the whole truth. '
@@ -109,7 +93,6 @@ extension WorldBuildModeX on WorldBuildMode {
           'fit the world. The user is {{user}}; never give them a name.',
   };
 
-  /// The entry reviewer's rule for this mode, and what to report as added.
   String get reviewRule => switch (this) {
     WorldBuildMode.factsOnly =>
       'This world is FACTS ONLY: an entry fails when any sentence states '
@@ -128,7 +111,6 @@ extension WorldBuildModeX on WorldBuildMode {
           'roleplay use alone.',
   };
 
-  /// The shelf reviewer's line for this mode.
   String get shelfRule => switch (this) {
     WorldBuildMode.creative =>
       'Cards marked invented were proposed from the premise, not the '
@@ -139,7 +121,6 @@ extension WorldBuildModeX on WorldBuildMode {
           'the record does not belong on this shelf.',
   };
 
-  /// The Review step's verdict for a card nothing in the record supports.
   String get missCopy => switch (this) {
     WorldBuildMode.creative => 'no source lines; written from the premise',
     _ => 'nothing in the chat to write this from',

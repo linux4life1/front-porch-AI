@@ -43,12 +43,9 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('fpai idle settings');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     db = AppDatabase.forTesting();
@@ -56,12 +53,7 @@ void main() {
     await storage.initialized;
     router = Router();
     WebSettingsRoutes(
-      WebServerDeps(
-        storage: storage,
-        db: db,
-        auth: AuthService(db),
-        settingsFacade: SettingsFacade(storage, _Llm()),
-      ),
+      WebServerDeps(storage: storage, db: db, auth: AuthService(db), settingsFacade: SettingsFacade(storage, _Llm())),
       router,
     );
   });
@@ -90,14 +82,11 @@ void main() {
     expect(body['koboldIdleUnloadChoices'], [0, 10, 30, 60]);
   });
 
-  test(
-    'POST stores a choice in the desktop setting, no password asked',
-    () async {
-      final body = await call('POST', {'koboldIdleUnloadMinutes': 30});
-      expect(body['koboldIdleUnloadMinutes'], 30);
-      expect(storage.backendSettings.idleUnloadMinutes, 30);
-    },
-  );
+  test('POST stores a choice in the desktop setting, no password asked', () async {
+    final body = await call('POST', {'koboldIdleUnloadMinutes': 30});
+    expect(body['koboldIdleUnloadMinutes'], 30);
+    expect(storage.backendSettings.idleUnloadMinutes, 30);
+  });
 
   test('a value that is not a choice is not stored', () async {
     await call('POST', {'koboldIdleUnloadMinutes': 30});

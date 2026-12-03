@@ -31,11 +31,7 @@ void main() {
       ChangeNotifierProvider<StorageService>.value(
         value: storage,
         child: const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: AppSystemSection(),
-            ),
-          ),
+          home: Scaffold(body: SingleChildScrollView(child: AppSystemSection())),
         ),
       ),
     );

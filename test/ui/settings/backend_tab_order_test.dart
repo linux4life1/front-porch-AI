@@ -48,16 +48,11 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: _Store()),
-          ChangeNotifierProvider<LLMProvider>.value(
-            value: FakeLLMProvider(activeBackend: BackendType.openRouter),
-          ),
+          ChangeNotifierProvider<LLMProvider>.value(value: FakeLLMProvider(activeBackend: BackendType.openRouter)),
           ChangeNotifierProvider<BackendManager>.value(value: _Mgr()),
-          ChangeNotifierProvider<OpenRouterService>.value(
-            value: OpenRouterService(),
-          ),
+          ChangeNotifierProvider<OpenRouterService>.value(value: OpenRouterService()),
           ChangeNotifierProvider(
-            create: (_) =>
-                OpenCodeManager(rootPath: '', remoteLookup: () async => null),
+            create: (_) => OpenCodeManager(rootPath: '', remoteLookup: () async => null),
           ),
         ],
         child: MaterialApp(
@@ -94,47 +89,22 @@ void main() {
     expect(find.text('API Key'), findsOneWidget);
     expect(find.text('Check Connection'), findsOneWidget);
 
-    final speech = tester.getTopLeft(
-      find.byKey(const Key('chat-speech-section')),
-    );
+    final speech = tester.getTopLeft(find.byKey(const Key('chat-speech-section')));
     final api = tester.getTopLeft(find.byType(RemoteApiSection));
     final apiKey = tester.getTopLeft(find.text('API Key'));
     final check = tester.getTopLeft(find.text('Check Connection'));
     final side = tester.getTopLeft(find.byKey(const Key('side-jobs-section')));
-    final openCode = tester.getTopLeft(
-      find.byKey(const Key('opencode-managed-section')),
-    );
+    final openCode = tester.getTopLeft(find.byKey(const Key('opencode-managed-section')));
 
     expect(speech.dy < api.dy, isTrue, reason: 'chips header above API fields');
-    expect(
-      api.dy < apiKey.dy,
-      isTrue,
-      reason: 'API fields stay in the chat stack',
-    );
-    expect(
-      apiKey.dy < check.dy,
-      isTrue,
-      reason: 'H0: key immediately before check',
-    );
-    expect(
-      check.dy < side.dy,
-      isTrue,
-      reason: 'H0: Side jobs after chat stack',
-    );
-    expect(
-      openCode.dy > check.dy,
-      isTrue,
-      reason: 'OpenCode is not between chips and key',
-    );
-    expect(
-      openCode.dy < side.dy,
-      isTrue,
-      reason: 'OpenCode stays above Side jobs',
-    );
+    expect(api.dy < apiKey.dy, isTrue, reason: 'API fields stay in the chat stack');
+    expect(apiKey.dy < check.dy, isTrue, reason: 'H0: key immediately before check');
+    expect(check.dy < side.dy, isTrue, reason: 'H0: Side jobs after chat stack');
+    expect(openCode.dy > check.dy, isTrue, reason: 'OpenCode is not between chips and key');
+    expect(openCode.dy < side.dy, isTrue, reason: 'OpenCode stays above Side jobs');
     expect(find.byType(WorkerBackendSection), findsOneWidget);
     expect(
-      tester.getTopLeft(find.byType(WorkerBackendSection)).dy >
-          tester.getTopLeft(find.byType(RemoteApiSection)).dy,
+      tester.getTopLeft(find.byType(WorkerBackendSection)).dy > tester.getTopLeft(find.byType(RemoteApiSection)).dy,
       isTrue,
     );
   });

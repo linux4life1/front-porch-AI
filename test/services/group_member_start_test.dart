@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A group's new chats start each member from the member's own copy
-// (docs/design/group-editor.md A5). An older group's stored start was moved
-// onto the copies once, by the v67 upgrade; after that only the copy counts.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -32,54 +28,30 @@ import 'package:front_porch_ai/services/chat/doors/entry/group_start_seeds.dart'
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// A group whose new chats start Ana (with a seed) and not Bo (none).
 final _blob = buildGroupRealismBlobs(
   seeds: {
-    'ana': {
-      ...defaultGroupMemberRealismSeed(),
-      'affection': 61,
-      'longTermScore': 70,
-      'trust': 40,
-      'emotion': 'joyful',
-    },
+    'ana': {...defaultGroupMemberRealismSeed(), 'affection': 61, 'longTermScore': 70, 'trust': 40, 'emotion': 'joyful'},
   },
   needsEnabled: true,
   timeOfDay: 'morning',
   dayCount: 1,
 );
 
-FrontPorchExtensions _ext(String? json) => json == null
-    ? FrontPorchExtensions()
-    : FrontPorchExtensions.fromJson(jsonDecode(json) as Map<String, dynamic>);
+FrontPorchExtensions _ext(String? json) =>
+    json == null ? FrontPorchExtensions() : FrontPorchExtensions.fromJson(jsonDecode(json) as Map<String, dynamic>);
 
 void main() {
   group('the upgrade moves a stored start onto the member copy', () {
     test('a member with a seed keeps Realism and their start; one the blob '
         'does not name starts from the default seed with Realism on, as a '
         'group with any seed ran its whole cast', () {
-      final ana = memberCopyFromGroupSeed(
-        FrontPorchExtensions(),
-        _blob.defaultMemberJson,
-        'ana',
-      );
+      final ana = memberCopyFromGroupSeed(FrontPorchExtensions(), _blob.defaultMemberJson, 'ana');
       expect(ana.realismEnabled, isTrue);
       expect((ana.shortTermBond, ana.longTermBond), (61, 70));
       expect(ana.characterEmotion, 'joyful');
-      final bo = memberCopyFromGroupSeed(
-        FrontPorchExtensions(realismEnabled: true),
-        _blob.defaultMemberJson,
-        'bo',
-      );
-      expect(
-        bo.realismEnabled,
-        isTrue,
-        reason: 'a group storing any seed switched Realism on for every member',
-      );
-      expect(
-        (bo.shortTermBond, bo.longTermBond),
-        isNot((61, 70)),
-        reason: 'Bo does not take Ana\'s start',
-      );
+      final bo = memberCopyFromGroupSeed(FrontPorchExtensions(realismEnabled: true), _blob.defaultMemberJson, 'bo');
+      expect(bo.realismEnabled, isTrue, reason: 'a group storing any seed switched Realism on for every member');
+      expect((bo.shortTermBond, bo.longTermBond), isNot((61, 70)), reason: 'Bo does not take Ana\'s start');
     });
 
     test('a member keyed by their avatar basename (older libraries) keeps '
@@ -92,21 +64,12 @@ void main() {
         timeOfDay: 'morning',
         dayCount: 1,
       );
-      final ana = memberCopyFromGroupSeed(
-        FrontPorchExtensions(),
-        legacy.defaultMemberJson,
-        'mem-ana',
-        legacyId: 'Ana',
-      );
+      final ana = memberCopyFromGroupSeed(FrontPorchExtensions(), legacy.defaultMemberJson, 'mem-ana', legacyId: 'Ana');
       expect((ana.realismEnabled, ana.shortTermBond), (true, 35));
     });
 
     test('a group that started without Realism leaves every member off', () {
-      final ext = memberCopyFromGroupSeed(
-        FrontPorchExtensions(realismEnabled: true),
-        '{}',
-        'ana',
-      );
+      final ext = memberCopyFromGroupSeed(FrontPorchExtensions(realismEnabled: true), '{}', 'ana');
       expect(ext.realismEnabled, isFalse);
     });
 
@@ -126,11 +89,7 @@ void main() {
       final db = AppDatabase.forTesting(sameIsolate: true);
       addTearDown(db.close);
       await db.insertGroup(
-        GroupsCompanion.insert(
-          id: 'g',
-          name: 'Pair',
-          defaultMemberRealismState: Value(_blob.defaultMemberJson),
-        ),
+        GroupsCompanion.insert(id: 'g', name: 'Pair', defaultMemberRealismState: Value(_blob.defaultMemberJson)),
       );
       for (final id in ['ana', 'bo']) {
         await db.insertGroupMember(
@@ -138,15 +97,11 @@ void main() {
             id: id,
             groupId: 'g',
             name: id,
-            frontPorchExtensions: Value(
-              jsonEncode(FrontPorchExtensions(realismEnabled: true).toJson()),
-            ),
+            frontPorchExtensions: Value(jsonEncode(FrontPorchExtensions(realismEnabled: true).toJson())),
           ),
         );
       }
-      Future<List<String?>> read() async => [
-        for (final r in await db.getGroupMembers('g')) r.frontPorchExtensions,
-      ];
+      Future<List<String?>> read() async => [for (final r in await db.getGroupMembers('g')) r.frontPorchExtensions];
       await migrateGroupSeedsToMemberCopies(db);
       final once = await read();
       expect(_ext(once[0]).realismEnabled, isTrue);
@@ -158,27 +113,15 @@ void main() {
   });
 
   group('a new chat starts members from their copies only', () {
-    GroupChat group() => GroupChat(
-      id: 'g',
-      name: 'Pair',
-      defaultMemberRealismState: _blob.defaultMemberJson,
-    );
+    GroupChat group() => GroupChat(id: 'g', name: 'Pair', defaultMemberRealismState: _blob.defaultMemberJson);
 
-    CharacterCard card(String id, FrontPorchExtensions ext) =>
-        CharacterCard(name: id)
-          ..dbId = id
-          ..frontPorchExtensions = ext;
+    CharacterCard card(String id, FrontPorchExtensions ext) => CharacterCard(name: id)
+      ..dbId = id
+      ..frontPorchExtensions = ext;
 
     test('Realism on or off, bond and Needs come from the copy', () {
       final seeds = groupStartSeeds(group(), [
-        card(
-          'ana',
-          FrontPorchExtensions(
-            realismEnabled: true,
-            shortTermBond: 12,
-            needsSimEnabled: false,
-          ),
-        ),
+        card('ana', FrontPorchExtensions(realismEnabled: true, shortTermBond: 12, needsSimEnabled: false)),
         card('bo', FrontPorchExtensions()),
       ], groupMemberStoreId);
       expect(seeds.keys, ['ana'], reason: 'Bo has Realism off');

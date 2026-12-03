@@ -26,108 +26,54 @@ void main() {
   group('fromJson verification', () {
     test('BackporchUser gold / blue / silver / missing', () {
       expect(
-        BackporchUser.fromJson({
-          'id': '1',
-          'displayName': 'SosukeAizen',
-          'verification': 'gold',
-        }).verification,
+        BackporchUser.fromJson({'id': '1', 'displayName': 'SosukeAizen', 'verification': 'gold'}).verification,
         'gold',
       );
       expect(
-        BackporchUser.fromJson({
-          'id': '1',
-          'displayName': 'Trusted',
-          'verification': 'blue',
-        }).verification,
+        BackporchUser.fromJson({'id': '1', 'displayName': 'Trusted', 'verification': 'blue'}).verification,
         'blue',
       );
       expect(
-        BackporchUser.fromJson({
-          'id': '1',
-          'displayName': 'SAMF',
-          'verification': 'silver',
-        }).verification,
+        BackporchUser.fromJson({'id': '1', 'displayName': 'SAMF', 'verification': 'silver'}).verification,
         'silver',
       );
-      expect(
-        BackporchUser.fromJson({'id': '1', 'displayName': 'Ada'}).verification,
-        isNull,
-      );
+      expect(BackporchUser.fromJson({'id': '1', 'displayName': 'Ada'}).verification, isNull);
     });
 
     test('StoopCreatorRef gold / blue / silver / missing', () {
       expect(
-        StoopCreatorRef.fromJson({
-          'id': '1',
-          'displayName': 'SosukeAizen',
-          'verification': 'gold',
-        }).verification,
+        StoopCreatorRef.fromJson({'id': '1', 'displayName': 'SosukeAizen', 'verification': 'gold'}).verification,
         'gold',
       );
       expect(
-        StoopCreatorRef.fromJson({
-          'id': '1',
-          'displayName': 'Trusted',
-          'verification': 'blue',
-        }).verification,
+        StoopCreatorRef.fromJson({'id': '1', 'displayName': 'Trusted', 'verification': 'blue'}).verification,
         'blue',
       );
       expect(
-        StoopCreatorRef.fromJson({
-          'id': '1',
-          'displayName': 'SAMF',
-          'verification': 'silver',
-        }).verification,
+        StoopCreatorRef.fromJson({'id': '1', 'displayName': 'SAMF', 'verification': 'silver'}).verification,
         'silver',
       );
-      expect(
-        StoopCreatorRef.fromJson({
-          'id': '1',
-          'displayName': 'Ada',
-        }).verification,
-        isNull,
-      );
+      expect(StoopCreatorRef.fromJson({'id': '1', 'displayName': 'Ada'}).verification, isNull);
     });
 
     test('StoopCreator and StoopFollowedCreator gold / missing', () {
       expect(
-        StoopCreator.fromJson({
-          'id': '1',
-          'displayName': 'SosukeAizen',
-          'verification': 'gold',
-        }).verification,
+        StoopCreator.fromJson({'id': '1', 'displayName': 'SosukeAizen', 'verification': 'gold'}).verification,
         'gold',
       );
+      expect(StoopCreator.fromJson({'id': '1', 'displayName': 'Ada'}).verification, isNull);
       expect(
-        StoopCreator.fromJson({'id': '1', 'displayName': 'Ada'}).verification,
-        isNull,
-      );
-      expect(
-        StoopFollowedCreator.fromJson({
-          'id': '1',
-          'displayName': 'Trusted',
-          'verification': 'blue',
-        }).verification,
+        StoopFollowedCreator.fromJson({'id': '1', 'displayName': 'Trusted', 'verification': 'blue'}).verification,
         'blue',
       );
-      expect(
-        StoopFollowedCreator.fromJson({
-          'id': '1',
-          'displayName': 'Ada',
-        }).verification,
-        isNull,
-      );
+      expect(StoopFollowedCreator.fromJson({'id': '1', 'displayName': 'Ada'}).verification, isNull);
     });
 
     test('card creator ref rides the nested object', () {
       final card = StoopCard.fromJson({
         'id': 'c1',
         'name': 'Misty',
-        'creator': {
-          'id': '1',
-          'displayName': 'SosukeAizen',
-          'verification': 'gold',
-        },
+        'creator': {'id': '1', 'displayName': 'SosukeAizen', 'verification': 'gold'},
       });
       expect(card.creator?.verification, 'gold');
 

@@ -20,20 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for chat bubble surfaces.
-//
-// MessageBubble is the highest-value chat component — it embeds realism chips,
-// TTS controls, alternate-greeting swipes, and the action-suggestion row. These
-// goldens freeze the bubble layout in light + dark for both the user and AI sides,
-// and specifically assert the realism-chip row (bond/trust/emotion/needs deltas)
-// so a regression that silently drops chips fails loudly here.
-//
-// Provider tree required by MessageBubble:
-//   StorageService (bubbleOpacity, textScale, colors)
-//   TtsService     (isSpeaking/isGenerating/currentMessageId/generationProgress)
-//   ChatService    (isGroupMode, messages, isGenerating, suggestedActions, …)
-//   UserPersonaService (personas — empty list → no-op persona row)
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -51,14 +37,11 @@ import '../support/creator_test_support.dart';
 import '../support/fakes.dart';
 import '../support/golden_app.dart';
 
-/// Sync StorageService — defaults only (bubbleOpacity 1.0, textScale 1.0).
-/// The async init is irrelevant for a static golden.
 StorageService _storage() {
   SharedPreferences.setMockInitialValues({});
   return StorageService();
 }
 
-/// Wrap a MessageBubble in the full provider tree it requires.
 Widget _bubbleTree({
   required ChatMessage message,
   required FakeChatService chat,
@@ -72,18 +55,11 @@ Widget _bubbleTree({
       ChangeNotifierProvider<StorageService>.value(value: storage),
       ChangeNotifierProvider<TtsService>.value(value: tts),
       ChangeNotifierProvider<ChatService>.value(value: chat),
-      ChangeNotifierProvider<UserPersonaService>.value(
-        value: FakeUserPersonaService(),
-      ),
+      ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
     ],
     child: SizedBox(
       width: 680,
-      child: MessageBubble(
-        message: message,
-        index: index,
-        character: character,
-        chatService: chat,
-      ),
+      child: MessageBubble(message: message, index: index, character: character, chatService: chat),
     ),
   );
 }
@@ -92,11 +68,7 @@ void main() {
   setupPathProviderMock();
 
   testWidgets('MessageBubble — user message', (tester) async {
-    final msg = ChatMessage(
-      text: 'What do you know about the lighthouse?',
-      sender: 'User',
-      isUser: true,
-    );
+    final msg = ChatMessage(text: 'What do you know about the lighthouse?', sender: 'User', isUser: true);
     final chat = FakeChatService(messages: [msg]);
     addTearDown(chat.dispose);
     final tts = FakeTtsService();
@@ -106,12 +78,7 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: _bubbleTree(
-        message: msg,
-        chat: chat,
-        tts: tts,
-        storage: storage,
-      ),
+      child: _bubbleTree(message: msg, chat: chat, tts: tts, storage: storage),
       group: 'chat',
       name: 'bubble_user',
       surface: const Size(720, 160),
@@ -125,10 +92,7 @@ void main() {
       sender: 'Aria Vale',
       isUser: false,
     );
-    final chat = FakeChatService(
-      activeCharacter: character,
-      messages: [msg],
-    );
+    final chat = FakeChatService(activeCharacter: character, messages: [msg]);
     addTearDown(chat.dispose);
     final tts = FakeTtsService();
     addTearDown(tts.dispose);
@@ -137,13 +101,7 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: _bubbleTree(
-        message: msg,
-        chat: chat,
-        tts: tts,
-        storage: storage,
-        character: character,
-      ),
+      child: _bubbleTree(message: msg, chat: chat, tts: tts, storage: storage, character: character),
       group: 'chat',
       name: 'bubble_ai_plain',
       surface: const Size(720, 200),
@@ -153,8 +111,7 @@ void main() {
   testWidgets('MessageBubble — AI message with realism chips', (tester) async {
     final character = CharacterCard(name: 'Aria Vale');
     final msg = ChatMessage(
-      text:
-          '"You came," she said, turning from the lamp. "I wasn\'t sure you would."',
+      text: '"You came," she said, turning from the lamp. "I wasn\'t sure you would."',
       sender: 'Aria Vale',
       isUser: false,
       metadata: {
@@ -181,13 +138,7 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: _bubbleTree(
-        message: msg,
-        chat: chat,
-        tts: tts,
-        storage: storage,
-        character: character,
-      ),
+      child: _bubbleTree(message: msg, chat: chat, tts: tts, storage: storage, character: character),
       group: 'chat',
       name: 'bubble_ai_realism',
       surface: const Size(720, 380),

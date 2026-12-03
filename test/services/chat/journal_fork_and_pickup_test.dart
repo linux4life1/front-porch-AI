@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Fable mediums: fork must copy diary embeddings (cosine resurface), and
-// pickup must retire every owner's placement card in the session (Bob
-// picking up Alice's keys).
-
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
@@ -39,11 +35,7 @@ void main() {
     final parent = (await store.cardsFor('parent', 'alice')).single;
     await db.updateJournalCard(
       parent.id,
-      JournalMemoriesCompanion(
-        embedding: Value(blob),
-        dimensions: const Value(4),
-        accessCount: const Value(7),
-      ),
+      JournalMemoriesCompanion(embedding: Value(blob), dimensions: const Value(4), accessCount: const Value(7)),
     );
 
     await store.copySessionTo('parent', 'fork', cursor: 10);

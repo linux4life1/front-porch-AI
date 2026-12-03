@@ -16,30 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Public result types for AuthService (kept out of the service file so the
-// implementation stays under the 500-line cap).
+enum LoginStatus { success, invalidCredentials, totpRequired, lockedOut, rateLimited, notSetUp }
 
-/// Outcome of a login attempt.
-enum LoginStatus {
-  success,
-  invalidCredentials,
-  totpRequired,
-  lockedOut,
-  rateLimited,
-  notSetUp,
-}
-
-/// Outcome of first-run account setup (audit P0.5).
-enum SetupStatus {
-  success,
-  alreadyConfigured,
-  invalidInput,
-
-  /// Remote/LAN/proxied client must supply the desktop-shown one-time token.
-  tokenRequired,
-  invalidToken,
-  rateLimited,
-}
+enum SetupStatus { success, alreadyConfigured, invalidInput, tokenRequired, invalidToken, rateLimited }
 
 class LoginResult {
   const LoginResult(this.status, {this.token, this.retryAfterSeconds});
@@ -48,14 +27,12 @@ class LoginResult {
   final int? retryAfterSeconds;
 }
 
-/// Result of beginning TOTP enrollment — secret + QR URI for the authenticator.
 class TotpEnrollment {
   const TotpEnrollment(this.secret, this.provisioningUri);
   final String secret;
   final String provisioningUri;
 }
 
-/// Outcome of a credential change (or another re-authenticated operation).
 enum CredentialChangeStatus {
   success,
   invalidCurrentPassword,
@@ -64,18 +41,15 @@ enum CredentialChangeStatus {
   notSetUp,
   lockedOut,
 
-  /// 2FA is already on — re-enroll is refused; disable first, then enroll.
   alreadyEnabled,
 }
 
-/// Outcome of begin TOTP enrollment (password step-up required).
 class TotpBeginResult {
   const TotpBeginResult(this.status, {this.enrollment});
   final CredentialChangeStatus status;
   final TotpEnrollment? enrollment;
 }
 
-/// Outcome of confirm TOTP enrollment (password step-up required).
 class TotpConfirmResult {
   const TotpConfirmResult(this.status, {this.recoveryCodes});
   final CredentialChangeStatus status;

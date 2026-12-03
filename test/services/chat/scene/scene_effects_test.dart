@@ -16,17 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The Ambient Stage's moving weather (docs/design/ambient-stage.md, PR 2):
-// the seeded generator, the budgets, the scatter and the motion match the
-// shared vectors the web sim is pinned to as well
-// (test/fixtures/ambient/scene_effects_vectors.json). The generator, the
-// seed hash, the scatter and the first flash's time come from the design
-// prototype's own code; the motion vectors (steps, respawns, flashes) come
-// from the web port, since the prototype drew respawns from Math.random and
-// timed flashes by the wall clock, and this Dart sim must reproduce them.
-// Plus the High Contrast cap in the gate, what travels on the wire, and the
-// readability floor under the thickest cloud and fog.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -43,18 +32,11 @@ import 'package:front_porch_ai/services/storage/settings/appearance_settings.dar
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 final Map<String, dynamic> _vectors =
-    jsonDecode(
-          File(
-            'test/fixtures/ambient/scene_effects_vectors.json',
-          ).readAsStringSync(),
-        )
-        as Map<String, dynamic>;
+    jsonDecode(File('test/fixtures/ambient/scene_effects_vectors.json').readAsStringSync()) as Map<String, dynamic>;
 
-List<Map<String, dynamic>> get _cases =>
-    (_vectors['cases'] as List).cast<Map<String, dynamic>>();
+List<Map<String, dynamic>> get _cases => (_vectors['cases'] as List).cast<Map<String, dynamic>>();
 
-List<double> _nums(Object? list) =>
-    (list as List).map((n) => (n as num).toDouble()).toList();
+List<double> _nums(Object? list) => (list as List).map((n) => (n as num).toDouble()).toList();
 
 SceneEffectsSim _simFor(Map<String, dynamic> c) => SceneEffectsSim(
   spec: SceneEffectSpec.forCondition(c['condition'] as String),
@@ -77,28 +59,16 @@ void main() {
       expect(fnv1a32(e.key), e.value, reason: '"${e.key}"');
     }
     expect(
-      sceneSeed(
-        sessionSeed: 'porch-chat',
-        dayCount: 12,
-        daypart: 'evening',
-        condition: 'rain',
-      ),
+      sceneSeed(sessionSeed: 'porch-chat', dayCount: 12, daypart: 'evening', condition: 'rain'),
       fnv['porch-chat|day-12|evening|rain'],
     );
   });
 
   test('every condition carries the budgets the web is pinned to', () {
     final specs = (_vectors['specs'] as Map).cast<String, Object?>();
-    expect(
-      specs.keys.toSet(),
-      WeatherCondition.values.map((c) => c.name).toSet(),
-    );
+    expect(specs.keys.toSet(), WeatherCondition.values.map((c) => c.name).toSet());
     for (final e in specs.entries) {
-      expect(
-        SceneEffectSpec.forCondition(e.key).toWire(),
-        e.value,
-        reason: e.key,
-      );
+      expect(SceneEffectSpec.forCondition(e.key).toWire(), e.value, reason: e.key);
     }
     expect(_vectors['particleCap'], kSceneParticleCap);
     expect(_vectors['fogBlobs'], kSceneFogBlobs);
@@ -118,10 +88,7 @@ void main() {
     expect(rain.particlesFor(400, 300), 42, reason: 'a quarter of it');
     expect(snow.particlesFor(800, 600), 106);
     expect(storm.particlesFor(800, 600), 312);
-    expect(
-      storm.particlesFor(800, 600),
-      greaterThan(rain.particlesFor(800, 600)),
-    );
+    expect(storm.particlesFor(800, 600), greaterThan(rain.particlesFor(800, 600)));
     for (final s in [rain, storm, snow]) {
       expect(s.particlesFor(3840, 2160), kSceneParticleCap);
       expect(s.particlesFor(0, 0), 0);
@@ -172,8 +139,6 @@ void main() {
       for (var i = 0; i < drops.length; i++) {
         final got = [sim.drops[i].x, sim.drops[i].y];
         if (name == 'snow') {
-          // Sway goes through sin(), which two maths libraries may round a
-          // last bit apart; everything else is exact.
           expect(got[0], closeTo(drops[i][0], 1e-6));
           expect(got[1], closeTo(drops[i][1], 1e-6));
         } else {
@@ -181,9 +146,7 @@ void main() {
         }
       }
       expect([for (final k in sim.clouds.take(2)) k.x], _nums(after['clouds']));
-      expect([
-        for (final f in sim.fogBlobs.take(2)) f.x,
-      ], _nums(after['fogBlobs']));
+      expect([for (final f in sim.fogBlobs.take(2)) f.x], _nums(after['fogBlobs']));
       expect(flashes, (after['flashes'] as List).map(_nums).toList());
       expect(sim.flash, after['flash']);
     }
@@ -192,12 +155,7 @@ void main() {
   test('the same seed and steps give the same sky; another seed does not', () {
     final spec = SceneEffectSpec.forCondition('storm');
     SceneEffectsSim run(int seed) {
-      final sim = SceneEffectsSim(
-        spec: spec,
-        seed: seed,
-        width: 900,
-        height: 700,
-      );
+      final sim = SceneEffectsSim(spec: spec, seed: seed, width: 900, height: 700);
       for (var i = 0; i < 200; i++) {
         sim.advance(i.isEven ? 1 / 60 : 1 / 24);
       }
@@ -215,12 +173,7 @@ void main() {
   });
 
   test('the storm flashes on its seeded schedule and fades fast', () {
-    final sim = SceneEffectsSim(
-      spec: SceneEffectSpec.forCondition('storm'),
-      seed: 1234,
-      width: 800,
-      height: 600,
-    );
+    final sim = SceneEffectsSim(spec: SceneEffectSpec.forCondition('storm'), seed: 1234, width: 800, height: 600);
     final fired = <SceneFlash>[];
     sim.onFlash = fired.add;
     final first = sim.nextFlashAt;
@@ -236,12 +189,8 @@ void main() {
       sim.advance(1 / 30);
     }
     expect(sim.flash, 0, reason: 'gone within a third of a second');
-    final rain = SceneEffectsSim(
-      spec: SceneEffectSpec.forCondition('rain'),
-      seed: 1234,
-      width: 800,
-      height: 600,
-    )..onFlash = fired.add;
+    final rain = SceneEffectsSim(spec: SceneEffectSpec.forCondition('rain'), seed: 1234, width: 800, height: 600)
+      ..onFlash = fired.add;
     for (var i = 0; i < 900; i++) {
       rain.advance(1 / 30);
     }
@@ -261,17 +210,8 @@ void main() {
   });
 
   test('the gate holds High Contrast to Tint only and seeds from the chat', () {
-    const day = DailyWeather(
-      condition: WeatherCondition.rain,
-      temp: TempBand.cold,
-      season: 'autumn',
-    );
-    const segment = SegmentWeather(
-      day: day,
-      segment: DaySegment.night,
-      condition: WeatherCondition.storm,
-      tempC: 3,
-    );
+    const day = DailyWeather(condition: WeatherCondition.rain, temp: TempBand.cold, season: 'autumn');
+    const segment = SegmentWeather(day: day, segment: DaySegment.night, condition: WeatherCondition.storm, tempC: 3);
     SceneTokens? at(AmbientScene scene, AppThemeId theme) => SceneGate.resolve(
       level: scene,
       theme: theme,
@@ -286,40 +226,27 @@ void main() {
     for (final theme in AppThemeId.values) {
       final hc = theme == AppThemeId.highContrast;
       final effects = at(AmbientScene.effects, theme)!;
-      expect(
-        effects.level,
-        hc ? SceneLevel.tint : SceneLevel.effects,
-        reason: theme.label,
-      );
+      expect(effects.level, hc ? SceneLevel.tint : SceneLevel.effects, reason: theme.label);
       expect(effects.hasEffects, !hc, reason: theme.label);
       expect(at(AmbientScene.tint, theme)!.level, SceneLevel.tint);
       expect(at(AmbientScene.off, theme), isNull);
     }
     final s = at(AmbientScene.effects, AppThemeId.values.first)!;
-    expect(
-      s.seed,
-      sceneSeed(
-        sessionSeed: 'chat-1',
-        dayCount: 12,
-        daypart: 'night',
-        condition: 'storm',
-      ),
-    );
+    expect(s.seed, sceneSeed(sessionSeed: 'chat-1', dayCount: 12, daypart: 'night', condition: 'storm'));
     expect(s.effects, SceneEffectSpec.forCondition('storm'));
     expect(s.pauseWhileGenerating, isFalse);
   });
 
   test('what moves travels top-level, its paints in each mode', () {
-    SceneTokens at(bool dark, {SceneLevel level = SceneLevel.effects}) =>
-        SceneSim.resolve(
-          daypart: 'night',
-          condition: WeatherCondition.storm,
-          temp: TempBand.cold,
-          dark: dark,
-          level: level,
-          seed: 3682408742,
-          pauseWhileGenerating: false,
-        );
+    SceneTokens at(bool dark, {SceneLevel level = SceneLevel.effects}) => SceneSim.resolve(
+      daypart: 'night',
+      condition: WeatherCondition.storm,
+      temp: TempBand.cold,
+      dark: dark,
+      level: level,
+      seed: 3682408742,
+      pauseWhileGenerating: false,
+    );
     final s = at(true);
     expect(s.hasEffects, isTrue);
     final w = SceneTokens.wireOf(dark: s, light: at(false));
@@ -327,34 +254,18 @@ void main() {
     expect(w['seed'], 3682408742);
     expect(w['pauseWhileGenerating'], false);
     final e = (w['effects'] as Map).cast<String, Object?>();
-    expect(e, {
-      'kind': 'rain',
-      'density': 0.00065,
-      'clouds': 9,
-      'fog': false,
-      'lightning': true,
-      'wind': 0.42,
-    });
+    expect(e, {'kind': 'rain', 'density': 0.00065, 'clouds': 9, 'fog': false, 'lightning': true, 'wind': 0.42});
     final css = RegExp(r'^(#[0-9a-f]{6}|rgba\(\d+, \d+, \d+, [0-9.]+\))$');
-    Map<String, Object?> paintsOf(String mode) =>
-        ((w[mode] as Map)['paints'] as Map).cast<String, Object?>();
+    Map<String, Object?> paintsOf(String mode) => ((w[mode] as Map)['paints'] as Map).cast<String, Object?>();
     for (final mode in ['dark', 'light']) {
       final paints = paintsOf(mode);
-      expect(paints.keys.toSet(), {
-        'rain',
-        'snow',
-        'cloud',
-        'fog',
-        'fogClear',
-        'flash',
-      });
+      expect(paints.keys.toSet(), {'rain', 'snow', 'cloud', 'fog', 'fogClear', 'flash'});
       for (final p in paints.values) {
         expect(p, matches(css));
       }
     }
     expect(paintsOf('dark'), isNot(paintsOf('light')));
     expect(paintsOf('dark')['rain'], WebThemeTokens.css(s.paints.rain));
-    // jsonEncode is what the web socket does with it.
     expect(() => jsonEncode(w), returnsNormally);
 
     final tint = at(true, level: SceneLevel.tint);
@@ -370,25 +281,8 @@ void main() {
   });
 
   test('the thickest cloud and fog keep canvas text at the theme floor', () {
-    // The moving weather paints behind the bubbles like the tint, so the
-    // chat's own canvas text must keep the theme's promised floor (AA 4.5:1;
-    // High Contrast's 7:1 never applies, see below) over every cell. Both
-    // surfaces stack clouds then fog over the tinted ground; no condition
-    // draws both, so each is checked alone over the ground: the thickest
-    // cloud (0.75 of its paint) and the thickest fog blob at its centre
-    // (0.5 of its paint).
-    const dayparts = [
-      'dawn',
-      'morning',
-      'late_morning',
-      'afternoon',
-      'evening',
-      'night',
-    ];
+    const dayparts = ['dawn', 'morning', 'late_morning', 'afternoon', 'evening', 'night'];
     for (final theme in AppThemeId.values) {
-      // High Contrast is held to Tint only by the gate (pinned above), so
-      // no cloud or fog is ever drawn over it; its tint floor lives in
-      // scene_sim_test.
       if (theme == AppThemeId.highContrast) continue;
       final floor = AppearanceSettings.accentMinRatio(theme);
       for (final dark in [true, false]) {
@@ -396,18 +290,12 @@ void main() {
         for (final d in dayparts) {
           for (final c in WeatherCondition.values) {
             for (final t in TempBand.values) {
-              final s = SceneSim.resolve(
-                daypart: d,
-                condition: c,
-                temp: t,
-                dark: dark,
-              );
+              final s = SceneSim.resolve(daypart: d, condition: c, temp: t, dark: dark);
               final ground = s.compositeOver(p.background);
               final cloud = s.paints.cloud;
               final fog = s.paints.fog;
               final peaks = <String, Color>{
-                if (s.effects.clouds > 0)
-                  'cloud': cloud.withValues(alpha: cloud.a * 0.75),
+                if (s.effects.clouds > 0) 'cloud': cloud.withValues(alpha: cloud.a * 0.75),
                 if (s.effects.fog) 'fog': fog.withValues(alpha: fog.a * 0.5),
               };
               for (final e in peaks.entries) {
@@ -430,20 +318,8 @@ void main() {
   });
 
   test('a tint-only scene keeps the tint wire it shipped with', () {
-    // The gate's effects parameters default, so a tint-only caller reads as
-    // before; nothing moves at Tint only, so it carries no seed and no
-    // paints, on any theme, and High Contrast's capped scene matches.
-    const day = DailyWeather(
-      condition: WeatherCondition.rain,
-      temp: TempBand.cold,
-      season: 'autumn',
-    );
-    final plain = SceneGate.resolve(
-      level: AmbientScene.tint,
-      day: day,
-      daypart: 'evening',
-      dark: true,
-    )!;
+    const day = DailyWeather(condition: WeatherCondition.rain, temp: TempBand.cold, season: 'autumn');
+    final plain = SceneGate.resolve(level: AmbientScene.tint, day: day, daypart: 'evening', dark: true)!;
     expect(plain.seed, 0);
     expect(plain.level, SceneLevel.tint);
     for (final theme in AppThemeId.values) {
@@ -470,18 +346,10 @@ void main() {
     expect(capped, plain);
     final w = SceneTokens.wireOf(
       dark: plain,
-      light: SceneGate.resolve(
-        level: AmbientScene.tint,
-        day: day,
-        daypart: 'evening',
-        dark: false,
-      )!,
+      light: SceneGate.resolve(level: AmbientScene.tint, day: day, daypart: 'evening', dark: false)!,
     );
     for (final mode in ['dark', 'light']) {
-      expect(
-        (w[mode] as Map).keys,
-        unorderedEquals(['layers', 'haze', 'hazeCentre', 'hazeEdge']),
-      );
+      expect((w[mode] as Map).keys, unorderedEquals(['layers', 'haze', 'hazeCentre', 'hazeEdge']));
     }
   });
 }

@@ -29,10 +29,7 @@ void main() {
         r'C:\exports\Front Porch characters (3).PORCHPACK',
         '/exports/hero.png',
       ]);
-      expect(plan.porchPaths, [
-        '/exports/Aria Vale.porch',
-        r'C:\exports\Front Porch characters (3).PORCHPACK',
-      ]);
+      expect(plan.porchPaths, ['/exports/Aria Vale.porch', r'C:\exports\Front Porch characters (3).PORCHPACK']);
       expect(plan.pngPaths, ['/exports/hero.png']);
       expect(plan.rejectedNames, isEmpty);
       expect(plan.hasImportable, isTrue);
@@ -47,11 +44,7 @@ void main() {
     });
 
     test('batches mixed PNG and BYAF drops', () {
-      final plan = planHomeDrop([
-        '/lib/one.png',
-        '/lib/two.BYAF',
-        '/lib/three.png',
-      ]);
+      final plan = planHomeDrop(['/lib/one.png', '/lib/two.BYAF', '/lib/three.png']);
       expect(plan.pngPaths, ['/lib/one.png', '/lib/three.png']);
       expect(plan.byafPaths, ['/lib/two.BYAF']);
       expect(plan.isMixed, isTrue);
@@ -81,10 +74,7 @@ void main() {
       final plan = planHomeDrop(['hero.png', 'readme.md']);
       expect(plan.pngPaths, ['hero.png']);
       expect(plan.rejectedNames, ['readme.md']);
-      expect(
-        plan.rejectMessage,
-        'Skipped readme.md (not a PNG card, .byaf or .porch file).',
-      );
+      expect(plan.rejectMessage, 'Skipped readme.md (not a PNG card, .byaf or .porch file).');
     });
 
     test('empty drop is a no-op', () {
@@ -97,25 +87,16 @@ void main() {
   group('planHomeDropSources', () {
     test('rejects folders instead of walking them', () {
       final plan = planHomeDropSources(const [
-        HomeDropSource(
-          label: 'cards',
-          path: '/Users/me/cards',
-          isDirectory: true,
-        ),
+        HomeDropSource(label: 'cards', path: '/Users/me/cards', isDirectory: true),
         HomeDropSource(label: 'Ada.png', path: '/Users/me/Ada.png'),
       ]);
       expect(plan.pngPaths, ['/Users/me/Ada.png']);
       expect(plan.rejectedNames, ['cards']);
-      expect(
-        plan.rejectMessage,
-        'Skipped cards (not a PNG card, .byaf or .porch file).',
-      );
+      expect(plan.rejectMessage, 'Skipped cards (not a PNG card, .byaf or .porch file).');
     });
 
     test('rejects an item with no path', () {
-      final plan = planHomeDropSources(const [
-        HomeDropSource(label: 'mystery', path: ''),
-      ]);
+      final plan = planHomeDropSources(const [HomeDropSource(label: 'mystery', path: '')]);
       expect(plan.hasImportable, isFalse);
       expect(plan.rejectedNames, ['mystery']);
     });

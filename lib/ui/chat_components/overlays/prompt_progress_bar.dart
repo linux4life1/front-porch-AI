@@ -20,10 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The prompt-reading bar: a solid fill for tokens the backend confirmed and
-/// a lighter fill ahead of it for the estimate, so a guess never reads as
-/// fact. Tweened so the 250ms rebuild ticks glide; keyed by [passEpoch] so a
-/// new pass rebuilds at its start instead of sweeping backwards.
 class PromptProgressBar extends StatelessWidget {
   const PromptProgressBar({
     super.key,
@@ -50,9 +46,7 @@ class PromptProgressBar extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ColoredBox(
-              color: AppColors.borderOf(context).withValues(alpha: 0.08),
-            ),
+            ColoredBox(color: AppColors.borderOf(context).withValues(alpha: 0.08)),
             _fill(animated, color.withValues(alpha: 0.35)),
             _fill(confirmed, color),
           ],

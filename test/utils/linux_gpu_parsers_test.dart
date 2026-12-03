@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The graphics card read from what Linux's own tools and driver files print.
-// The AMD lines are this app's maintainer's RX 6900 XT as lspci and the
-// driver print them; the others are the same tools' lines for an NVIDIA
-// laptop with Intel graphics and two Intel-only machines. The old reader
-// cut the AMD line at the colon inside "2f:00.0" and dropped every bracket,
-// which threw away "AMD/ATI" and "Radeon": the card came out Unknown.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
@@ -48,21 +41,12 @@ void main() {
     });
 
     test('a laptop\'s NVIDIA "3D controller" wins over its Intel graphics', () {
-      expect(lspciGpu(_nvidiaLaptop), (
-        name: 'NVIDIA GeForce RTX 3050 Mobile',
-        vendor: 'Nvidia',
-      ));
+      expect(lspciGpu(_nvidiaLaptop), (name: 'NVIDIA GeForce RTX 3050 Mobile', vendor: 'Nvidia'));
     });
 
     test('an Intel-only machine, with and without a bracketed name', () {
-      expect(lspciGpu(_intelOnly), (
-        name: 'Intel UHD Graphics',
-        vendor: 'Intel',
-      ));
-      expect(lspciGpu(_noBrackets), (
-        name: 'Intel HD Graphics 620',
-        vendor: 'Intel',
-      ));
+      expect(lspciGpu(_intelOnly), (name: 'Intel UHD Graphics', vendor: 'Intel'));
+      expect(lspciGpu(_noBrackets), (name: 'Intel HD Graphics 620', vendor: 'Intel'));
     });
 
     test('no graphics line: nothing', () {
@@ -86,10 +70,7 @@ void main() {
         '73A5,\tC0,\tAMD Radeon RX 6950 XT\n'
         '73AE,\t00,\tAMD Radeon Pro V620\n'
         '73AF,\tC0,\tAMD Radeon RX 6900 XT\n';
-    expect(
-      amdgpuIdsName(ids, device: '0x73af', revision: '0xc0'),
-      'AMD Radeon RX 6900 XT',
-    );
+    expect(amdgpuIdsName(ids, device: '0x73af', revision: '0xc0'), 'AMD Radeon RX 6900 XT');
     expect(
       amdgpuIdsName(ids, device: '0x73af', revision: '0xc1'),
       'AMD Radeon RX 6900 XT',
@@ -118,11 +99,7 @@ void main() {
         ),
         100300,
       );
-      expect(
-        kfdGfxTargetVersion('gfx_target_version 0\nvendor_id 0\n'),
-        isNull,
-        reason: 'the processor\'s node',
-      );
+      expect(kfdGfxTargetVersion('gfx_target_version 0\nvendor_id 0\n'), isNull, reason: 'the processor\'s node');
     });
   });
 }

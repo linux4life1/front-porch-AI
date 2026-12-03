@@ -5,6 +5,5 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/widgets/porch_snack_bar.dart';
 
-/// "`name` created successfully!" after either character creator finishes.
 SnackBar characterCreatedSnackBar(BuildContext context, String name) =>
     porchSnackBar(context, '$name created successfully!');

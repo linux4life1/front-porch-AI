@@ -21,7 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// A row of pick chips. Single choice when [multi] is false.
 class SetupChipRow extends StatelessWidget {
   final Map<String, String> options;
   final Set<String> selected;
@@ -52,18 +51,12 @@ class SetupChipRow extends StatelessWidget {
   );
 }
 
-/// A labelled block inside a step card: key label, then the control.
 class SetupField extends StatelessWidget {
   final String label;
   final String? hint;
   final Widget child;
 
-  const SetupField({
-    super.key,
-    required this.label,
-    this.hint,
-    required this.child,
-  });
+  const SetupField({super.key, required this.label, this.hint, required this.child});
 
   @override
   Widget build(BuildContext context) => Column(
@@ -74,14 +67,7 @@ class SetupField extends StatelessWidget {
           StoryKeyLabel(label),
           if (hint != null) ...[
             const SizedBox(width: 6),
-            Text(
-              hint!,
-              style: StudioType.ui(
-                context,
-                size: 11,
-                color: StudioColors.faintOf(context),
-              ),
-            ),
+            Text(hint!, style: StudioType.ui(context, size: 11, color: StudioColors.faintOf(context))),
           ],
         ],
       ),
@@ -91,19 +77,12 @@ class SetupField extends StatelessWidget {
   );
 }
 
-/// Muted one-line explanation under a control.
 class SetupNote extends StatelessWidget {
   final String text;
 
   const SetupNote(this.text, {super.key});
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: StudioType.ui(
-      context,
-      size: 12,
-      color: StudioColors.mutedOf(context),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Text(text, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)));
 }

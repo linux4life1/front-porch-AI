@@ -11,8 +11,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 
-/// What happens to a turn is narrated around the coworker, never put in
-/// their mouth as a reply bubble.
 void main() {
   late Directory root;
 
@@ -30,9 +28,7 @@ void main() {
     client: OpenCodeClient(
       baseUri: Uri.parse('http://127.0.0.1:4096'),
       directory: root.path,
-      clientFactory: () => MockClient(
-        (req) async => http.Response(req.method == 'GET' ? '[]' : 'true', 200),
-      ),
+      clientFactory: () => MockClient((req) async => http.Response(req.method == 'GET' ? '[]' : 'true', 200)),
     ),
   );
 
@@ -88,10 +84,7 @@ void main() {
     final session = WaifuSession(
       folderRoot: folder,
       coworker: CharacterCard(name: 'Mira'),
-      transcript: [
-        const WaifuMessage.user('go'),
-        WaifuStage.of(sessionFor('Mira')).snag('boom'),
-      ],
+      transcript: [const WaifuMessage.user('go'), WaifuStage.of(sessionFor('Mira')).snag('boom')],
     );
     await store.saveLast(session);
     final back = (await store.loadSession(folder))!.transcript.last;

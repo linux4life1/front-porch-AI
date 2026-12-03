@@ -18,7 +18,6 @@ SharedPreferences? _prefs;
 
 String _prefKey() => isPreRelease ? 'beta_$_kMenusKey' : _kMenusKey;
 
-/// Load saved menus into the process maps. Call once after prefs exist.
 void attachReasoningEffortMenuStore(SharedPreferences? prefs) {
   _prefs = prefs;
   persistReasoningEffortMenuHook = persistReasoningEffortMenu;
@@ -33,14 +32,9 @@ void attachReasoningEffortMenuStore(SharedPreferences? prefs) {
       decoded.forEach((key, value) {
         if (key is! String || value is! Map) return;
         final efforts =
-            (value['efforts'] as List?)
-                ?.map((e) => e.toString())
-                .where(kReasoningEffortRank.containsKey)
-                .toSet() ??
+            (value['efforts'] as List?)?.map((e) => e.toString()).where(kReasoningEffortRank.containsKey).toSet() ??
             <String>{};
         if (efforts.isNotEmpty) {
-          // A previous poke that stored the host enum (Gemma-on-Nano,
-          // 2026-08-25) must not keep showing Minimal…Max after this fix.
           rememberReasoningEffortsForModel(
             key,
             isGenericProviderEffortSchema(efforts) ? const {'none'} : efforts,
@@ -57,12 +51,9 @@ void attachReasoningEffortMenuStore(SharedPreferences? prefs) {
     } finally {
       endReasoningEffortCatalogBatch();
     }
-  } catch (_) {
-    // Corrupt blob — ignore; next poke rewrites it.
-  }
+  } catch (_) { /* no-op */ }
 }
 
-/// Write [model]'s current in-memory menu (and probed flag) to prefs.
 void persistAllReasoningEffortMenus() {
   if (_prefs == null) return;
   Map<String, dynamic> all = {};
@@ -74,26 +65,20 @@ void persistAllReasoningEffortMenus() {
         all = decoded.map((k, v) => MapEntry(k.toString(), v));
       }
     }
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
   for (final e in kLearnedReasoningEffortsByModel.entries) {
-    final prev = all[e.key] is Map
-        ? Map<String, dynamic>.from(all[e.key] as Map)
-        : <String, dynamic>{};
+    final prev = all[e.key] is Map ? Map<String, dynamic>.from(all[e.key] as Map) : <String, dynamic>{};
     prev['efforts'] = e.value.toList();
     if (kMandatoryReasoningModels.contains(e.key)) prev['mandatory'] = true;
     all[e.key] = prev;
   }
   for (final m in kMandatoryReasoningModels) {
-    final prev = all[m] is Map
-        ? Map<String, dynamic>.from(all[m] as Map)
-        : <String, dynamic>{};
+    final prev = all[m] is Map ? Map<String, dynamic>.from(all[m] as Map) : <String, dynamic>{};
     prev['mandatory'] = true;
     all[m] = prev;
   }
   for (final m in reasoningEffortProbedModels()) {
-    final prev = all[m] is Map
-        ? Map<String, dynamic>.from(all[m] as Map)
-        : <String, dynamic>{};
+    final prev = all[m] is Map ? Map<String, dynamic>.from(all[m] as Map) : <String, dynamic>{};
     prev['probed'] = true;
     all[m] = prev;
   }
@@ -112,7 +97,7 @@ void persistReasoningEffortMenu(String model, {required bool probed}) {
         all = decoded.map((k, v) => MapEntry(k.toString(), v));
       }
     }
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
   final efforts = kLearnedReasoningEffortsByModel[model];
   all[model] = {
     if (efforts != null && efforts.isNotEmpty) 'efforts': efforts.toList(),

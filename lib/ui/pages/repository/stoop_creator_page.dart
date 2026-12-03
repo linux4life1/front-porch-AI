@@ -22,9 +22,6 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_profile_header.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A creator's public profile: the shared identity header (avatar, join date,
-/// bio, links, lifetime stats) with Follow + Share, and a grid of their
-/// approved cards.
 class StoopCreatorPage extends StatefulWidget {
   final String creatorId;
   const StoopCreatorPage({super.key, required this.creatorId});
@@ -48,7 +45,6 @@ class _StoopCreatorPageState extends State<StoopCreatorPage> {
   @override
   void initState() {
     super.initState();
-    // Live vote/download counters on this creator's card grid.
     _statsSub = StoopMessageSocket.onCardStats.listen((s) {
       final cards = _profile?.cards;
       if (cards != null && s.applyTo(cards) && mounted) setState(() {});
@@ -120,8 +116,7 @@ class _StoopCreatorPageState extends State<StoopCreatorPage> {
           _following = !want;
           _followers += want ? -1 : 1;
         });
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Follow failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Follow failed: $e')));
       }
     } finally {
       if (mounted) setState(() => _followBusy = false);
@@ -151,8 +146,7 @@ class _StoopCreatorPageState extends State<StoopCreatorPage> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (p != null)
-              StoopVerifiedBadge(verification: p.verification, size: 18),
+            if (p != null) StoopVerifiedBadge(verification: p.verification, size: 18),
           ],
         ),
       ),
@@ -171,11 +165,7 @@ class _StoopCreatorPageState extends State<StoopCreatorPage> {
         if (p.cards.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
-            child: stoopEmpty(
-              context,
-              glyph: '🏮',
-              title: 'No published cards yet',
-            ),
+            child: stoopEmpty(context, glyph: '🏮', title: 'No published cards yet'),
           )
         else
           SliverPadding(
@@ -188,10 +178,7 @@ class _StoopCreatorPageState extends State<StoopCreatorPage> {
                 mainAxisSpacing: 16,
               ),
               delegate: SliverChildBuilderDelegate(
-                (_, i) => StoopCardTile(
-                  card: p.cards[i],
-                  onTap: () => _openCard(p.cards[i]),
-                ),
+                (_, i) => StoopCardTile(card: p.cards[i], onTap: () => _openCard(p.cards[i])),
                 childCount: p.cards.length,
               ),
             ),
@@ -213,26 +200,17 @@ class _StoopCreatorPageState extends State<StoopCreatorPage> {
                     onPressed: _followBusy ? null : _toggleFollow,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: stoopTealText(context),
-                      side: BorderSide(
-                        color: AppColors.stoopTeal.withValues(alpha: 0.45),
-                      ),
+                      side: BorderSide(color: AppColors.stoopTeal.withValues(alpha: 0.45)),
                     ),
                     child: const Text('Following'),
                   )
                 : StoopAmberButton(
                     label: 'Follow',
                     onPressed: _followBusy ? null : _toggleFollow,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 10,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                   ),
           OutlinedButton.icon(
-            onPressed: () => stoopCopyCreatorLink(
-              context,
-              id: p.id,
-              displayName: p.displayName,
-            ),
+            onPressed: () => stoopCopyCreatorLink(context, id: p.id, displayName: p.displayName),
             icon: const Icon(Icons.link_rounded, size: 16),
             label: const Text('Share'),
             style: OutlinedButton.styleFrom(

@@ -22,20 +22,10 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/pages/worlds/worlds.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Inner width below which the header stacks its actions under the title.
 const double _kStackBelow = 560;
 
-/// Hero header for World Management: animated glow, globe avatar, stat
-/// chips, and the Import / Starter worlds / From Wiki / New World actions.
-/// [onNewWorld] receives the header's build context (the create dialog
-/// anchors there).
 class WorldManagementHeroHeader extends StatelessWidget {
-  const WorldManagementHeroHeader({
-    super.key,
-    required this.glow,
-    required this.repo,
-    required this.onNewWorld,
-  });
+  const WorldManagementHeroHeader({super.key, required this.glow, required this.repo, required this.onNewWorld});
 
   final Animation<double> glow;
   final WorldRepository repo;
@@ -62,29 +52,18 @@ class WorldManagementHeroHeader extends StatelessWidget {
                 AppColors.backgroundOf(context).withValues(alpha: 0.95),
               ],
             ),
-            border: Border.all(
-              color: accentColor.withValues(alpha: 0.15 + glow.value * 0.1),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: accentColor.withValues(alpha: 0.06),
-                blurRadius: 30,
-                spreadRadius: -8,
-              ),
-            ],
+            border: Border.all(color: accentColor.withValues(alpha: 0.15 + glow.value * 0.1)),
+            boxShadow: [BoxShadow(color: accentColor.withValues(alpha: 0.06), blurRadius: 30, spreadRadius: -8)],
           ),
           child: LayoutBuilder(
             builder: (context, box) {
               final lead = <Widget>[
-                // Avatar with glow
                 Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: accentColor.withValues(
-                          alpha: 0.25 + glow.value * 0.15,
-                        ),
+                        color: accentColor.withValues(alpha: 0.25 + glow.value * 0.15),
                         blurRadius: 24,
                         spreadRadius: -2,
                       ),
@@ -93,19 +72,11 @@ class WorldManagementHeroHeader extends StatelessWidget {
                   child: Container(
                     width: 88,
                     height: 88,
-                    decoration: BoxDecoration(
-                      color: InkColors.washOf(context, 0.15, 0.08),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.language,
-                      size: 48,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    decoration: BoxDecoration(color: InkColors.washOf(context, 0.15, 0.08), shape: BoxShape.circle),
+                    child: Icon(Icons.language, size: 48, color: AppColors.textPrimary(context)),
                   ),
                 ),
                 const SizedBox(width: 24),
-                // Info
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,24 +91,18 @@ class WorldManagementHeroHeader extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      // Stats chips
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
                         children: [
-                          // Top-level worlds only: places inside a world
-                          // are not worlds of their own.
                           _WorldStatChip(
                             key: const Key('worlds-count-chip'),
                             icon: Icons.public,
-                            label: _worldsLabel(
-                              topLevelWorldCount(repo.placeWorlds),
-                            ),
+                            label: _worldsLabel(topLevelWorldCount(repo.placeWorlds)),
                           ),
                           _WorldStatChip(
                             icon: Icons.library_books,
-                            label:
-                                '${repo.worlds.expand((w) => w.lorebook.entries).length} lore entries',
+                            label: '${repo.worlds.expand((w) => w.lorebook.entries).length} lore entries',
                           ),
                         ],
                       ),
@@ -147,10 +112,7 @@ class WorldManagementHeroHeader extends StatelessWidget {
               ];
               final actions = <Widget>[
                 IconButton(
-                  icon: Icon(
-                    Icons.travel_explore,
-                    color: AppColors.formAccentOf(context),
-                  ),
+                  icon: Icon(Icons.travel_explore, color: AppColors.formAccentOf(context)),
                   tooltip: 'Import Place (.fpworld)',
                   onPressed: () => importFpWorldFlow(context, repo),
                 ),
@@ -171,11 +133,8 @@ class WorldManagementHeroHeader extends StatelessWidget {
                     foregroundColor: AppColors.formAccentOf(context),
                     side: BorderSide(color: AppColors.formAccentOf(context)),
                   ),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const WorldFromWikiPage(),
-                    ),
-                  ),
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorldFromWikiPage())),
                 ),
                 OutlinedButton.icon(
                   key: const Key('worlds-from-character'),
@@ -186,11 +145,7 @@ class WorldManagementHeroHeader extends StatelessWidget {
                     side: BorderSide(color: AppColors.formAccentOf(context)),
                   ),
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const WorldFromWikiPage(
-                        source: WorldWizardSource.character,
-                      ),
-                    ),
+                    MaterialPageRoute(builder: (_) => const WorldFromWikiPage(source: WorldWizardSource.character)),
                   ),
                 ),
                 ElevatedButton.icon(
@@ -199,10 +154,7 @@ class WorldManagementHeroHeader extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accentColor,
                     foregroundColor: AppColors.onAccentOf(context),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   ),
                   onPressed: () => onNewWorld(context),
                 ),
@@ -211,16 +163,10 @@ class WorldManagementHeroHeader extends StatelessWidget {
                 return Row(
                   children: [
                     ...lead,
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 8,
-                      children: actions,
-                    ),
+                    Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: actions),
                   ],
                 );
               }
-              // A narrow window stacks the actions under the title and
-              // wraps them, instead of squeezing the title to nothing.
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -259,21 +205,13 @@ class _WorldStatChip extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: AppColors.textTertiary(context)),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.textTertiary(context),
-            ),
-          ),
+          Text(label, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
         ],
       ),
     );
   }
 }
 
-/// Places / lore entries / custom climates strip beneath the hero header.
-/// Collapses to nothing while the library has no worlds.
 class WorldManagementStatsSection extends StatelessWidget {
   const WorldManagementStatsSection({super.key, required this.repo});
 
@@ -288,9 +226,7 @@ class WorldManagementStatsSection extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppColors.cardOf(
-            context,
-          ).withValues(alpha: AppColors.isLight(context) ? 0.8 : 0.6),
+          color: AppColors.cardOf(context).withValues(alpha: AppColors.isLight(context) ? 0.8 : 0.6),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.borderOf(context)),
         ),
@@ -305,22 +241,14 @@ class WorldManagementStatsSection extends StatelessWidget {
             ),
             _WorldStatItem(
               icon: Icons.library_books,
-              value: repo.placeWorlds
-                  .expand((w) => w.lorebook.entries)
-                  .length
-                  .toString(),
+              value: repo.placeWorlds.expand((w) => w.lorebook.entries).length.toString(),
               label: 'Lore Entries',
               color: AppColors.formAccentOf(context),
             ),
             _WorldStatItem(
               icon: Icons.thermostat,
               value: repo.placeWorlds
-                  .where(
-                    (w) =>
-                        w.biomeId != null &&
-                        w.biomeId!.isNotEmpty &&
-                        w.biomeId != 'temperate',
-                  )
+                  .where((w) => w.biomeId != null && w.biomeId!.isNotEmpty && w.biomeId != 'temperate')
                   .length
                   .toString(),
               label: 'Custom climates',
@@ -334,12 +262,7 @@ class WorldManagementStatsSection extends StatelessWidget {
 }
 
 class _WorldStatItem extends StatelessWidget {
-  const _WorldStatItem({
-    required this.icon,
-    required this.value,
-    required this.label,
-    required this.color,
-  });
+  const _WorldStatItem({required this.icon, required this.value, required this.label, required this.color});
 
   final IconData icon;
   final String value;
@@ -362,19 +285,9 @@ class _WorldStatItem extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           value,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
         ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary(context),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
       ],
     );
   }

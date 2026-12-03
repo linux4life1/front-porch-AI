@@ -67,10 +67,7 @@ void main() {
       looks++;
       await Future<void>.delayed(const Duration(milliseconds: 30));
       final port = runningPort;
-      return [
-        if (port != null)
-          ComfyProcessSnapshot(command: 'python main.py --port $port'),
-      ];
+      return [if (port != null) ComfyProcessSnapshot(command: 'python main.py --port $port')];
     },
     desktopPort: () async => null,
     fallbackPorts: const [],
@@ -94,9 +91,7 @@ void main() {
 
   Future<void> settleReal(WidgetTester tester, [int rounds = 15]) async {
     for (var i = 0; i < rounds; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 40)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
       await tester.pump();
     }
   }
@@ -108,9 +103,7 @@ void main() {
       'another port within 30 s more', (tester) async {
     final first = (await tester.runAsync(_comfy))!;
     await storage.imageGenSettings.setImageGenBackend('comfyui');
-    await storage.imageGenSettings.adoptFoundComfyUiUrl(
-      'http://127.0.0.1:${first.port}',
-    );
+    await storage.imageGenSettings.adoptFoundComfyUiUrl('http://127.0.0.1:${first.port}');
     final original = debugPrint;
     debugPrint = (message, {wrapWidth}) => logged.add(message ?? '');
     try {
@@ -132,26 +125,20 @@ void main() {
         await tester.pump(Duration(seconds: wait));
         await settleReal(tester, 8);
       }
-      expect(
-        storage.imageGenSettings.comfyUiUrl,
-        'http://127.0.0.1:${second.port}',
-      );
+      expect(storage.imageGenSettings.comfyUiUrl, 'http://127.0.0.1:${second.port}');
       expect(said('ComfyUI: answering'), 2);
       expect(said('ComfyUI: not answering'), 1);
       expect(reachable, findsOneWidget);
     } finally {
       debugPrint = original;
     }
-    // Closing the desk with ComfyUI up leaves no check pending.
     await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('ten taps on Check run one look', (tester) async {
     final dead = (await tester.runAsync(_deadPort))!;
     await storage.imageGenSettings.setImageGenBackend('comfyui');
-    await storage.imageGenSettings.adoptFoundComfyUiUrl(
-      'http://127.0.0.1:$dead',
-    );
+    await storage.imageGenSettings.adoptFoundComfyUiUrl('http://127.0.0.1:$dead');
     await openDesk(tester);
     await settleReal(tester);
     final before = looks;

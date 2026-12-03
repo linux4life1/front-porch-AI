@@ -18,8 +18,5 @@
 
 import 'package:flutter/widgets.dart';
 
-/// [duration], or none when the OS asks for reduced motion.
 Duration waifuMotion(BuildContext context, Duration duration) =>
-    MediaQuery.maybeDisableAnimationsOf(context) == true
-    ? Duration.zero
-    : duration;
+    MediaQuery.maybeDisableAnimationsOf(context) == true ? Duration.zero : duration;

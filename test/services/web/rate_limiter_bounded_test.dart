@@ -28,15 +28,14 @@ void main() {
       limiter.ipAllowed(ip); // a read must never mint an entry
       limiter.recordFailure('probe$i', '$ip-$i');
       limiter.recordSetupAttempt('$ip-setup-$i');
-      // Creep the clock so the sweep also has genuinely aged-out entries to
-      // prune, the way a real sustained attack looks.
       clock = clock.add(const Duration(milliseconds: 50));
     }
 
     expect(
       limiter.trackedKeys,
       lessThan(20000),
-      reason: '40k unique attacker-chosen keys were tracked forever — this is '
+      reason:
+          '40k unique attacker-chosen keys were tracked forever — this is '
           'the unbounded growth that ends in the app being OOM-killed',
     );
   });
@@ -49,7 +48,6 @@ void main() {
     expect(limiter.trackedKeys, greaterThan(0));
 
     clock = clock.add(const Duration(hours: 2));
-    // A read prunes the window it looks at; the key goes with the last hit.
     expect(limiter.ipAllowed('203.0.113.9'), isTrue);
     expect(limiter.lockoutFor('someone'), isNull);
   });
@@ -65,14 +63,12 @@ void main() {
     expect(lock, isNotNull, reason: 'six failures must lock the account out');
     expect(lock!.inSeconds, greaterThan(0));
 
-    // The same IP hammering many usernames trips the sliding-window cap.
     for (var i = 0; i < 60; i++) {
       limiter.recordFailure('guess$i', '192.168.1.20');
     }
     expect(limiter.ipAllowed('192.168.1.20'), isFalse);
     expect(limiter.ipAllowed('192.168.1.21'), isTrue);
 
-    // A successful login clears that user's streak.
     limiter.recordSuccess('lisa');
     expect(limiter.lockoutFor('lisa'), isNull);
   });

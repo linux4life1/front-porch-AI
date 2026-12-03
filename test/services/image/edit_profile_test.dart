@@ -22,7 +22,6 @@ void main() {
       expect(kEditRecommendedShift, 3.0);
       expect(kEditRecommendedSeedMode, 2); // SCALE_ALIKE
       expect(kEditRecommendedSteps, 20);
-      // "Do what I asked": multi-change edits are under-driven below full.
       expect(kEditRecommendedStrength, 1.0);
     });
   });
@@ -39,14 +38,11 @@ void main() {
 
     test('edit knobs are SEPARATE from the txt2img knobs (no clobber)', () {
       final s = ImageGenSettings();
-      // The Create/txt2img defaults are the lightning-friendly low values and
-      // must not be affected by the edit recipe living alongside them.
       expect(s.imageGenSteps, isNot(kEditRecommendedSteps));
       expect(s.editSampler, isNot(s.drawThingsSampler));
     });
 
-    test('setting an edit knob never writes the txt2img twin, and vice versa',
-        () async {
+    test('setting an edit knob never writes the txt2img twin, and vice versa', () async {
       final s = ImageGenSettings(); // prefs null → writes only the in-memory field
       final createSampler = s.drawThingsSampler;
       final createCfg = s.imageGenCfgScale;
@@ -60,24 +56,20 @@ void main() {
       await s.setEditShift(1.5);
       await s.setEditSeedMode(0);
 
-      // Edit side took the new values...
       expect(s.editSampler, 5);
       expect(s.editCfgScale, 9.0);
       expect(s.editSteps, 28);
       expect(s.editShift, 1.5);
       expect(s.editSeedMode, 0);
-      // ...and the Create/txt2img side is untouched.
       expect(s.drawThingsSampler, createSampler);
       expect(s.imageGenCfgScale, createCfg);
       expect(s.imageGenSteps, createSteps);
       expect(s.drawThingsShift, createShift);
       expect(s.drawThingsSeedMode, createSeedMode);
 
-      // The reverse: tuning Create leaves the edit knobs alone.
       await s.setImageGenCfgScale(7.0);
       expect(s.editCfgScale, 9.0);
 
-      // "Use recommended" restores the edit recipe (and still not Create).
       await s.resetEditKnobsToRecommended();
       expect(s.editSampler, kEditRecommendedSamplerInt);
       expect(s.editCfgScale, kEditRecommendedCfg);

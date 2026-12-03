@@ -25,10 +25,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: StoopReportControl(
-            user: _user(verified: false),
-            onReport: () => opened = true,
-          ),
+          body: StoopReportControl(user: _user(verified: false), onReport: () => opened = true),
         ),
       ),
     );
@@ -45,10 +42,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: StoopReportControl(
-            user: _user(verified: true),
-            onReport: () => opened = true,
-          ),
+          body: StoopReportControl(user: _user(verified: true), onReport: () => opened = true),
         ),
       ),
     );
@@ -58,9 +52,7 @@ void main() {
   });
 
   testWidgets('empty reason keeps the dialog open', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: StoopReportDialog())),
-    );
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: StoopReportDialog())));
     await tester.tap(find.text('Submit report'));
     await tester.pump();
     expect(find.text('Please add a reason.'), findsOneWidget);

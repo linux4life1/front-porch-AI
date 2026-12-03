@@ -24,11 +24,6 @@ import 'package:front_porch_ai/services/web/util/json_response.dart';
 import 'package:front_porch_ai/services/web/util/request_body.dart';
 import 'package:front_porch_ai/utils/emotion_labels.dart';
 
-/// Portrait and expression authoring the web never had: attach a portrait
-/// (the desktop Review step's Upload source, and the Avatar Gallery's missing
-/// Set/Replace), re-tag an expression image, and import an emotion-named ZIP
-/// sprite pack. Every verb mirrors a desktop method on
-/// [CharacterAuthoringFacade]; nothing is reimplemented here.
 class WebCharacterAvatarRoutes {
   WebCharacterAvatarRoutes(this._authoring, Router router) {
     router.post('/api/characters/<id>/portrait', _portrait);
@@ -38,15 +33,10 @@ class WebCharacterAvatarRoutes {
 
   final CharacterAuthoringFacade _authoring;
 
-  /// Raw bytes; the client crops before uploading (the desktop crops in
-  /// `ImageCropDialog`, the web in `ImageCropModal` — the 8b precedent).
   Future<shelf.Response> _portrait(shelf.Request request, String id) async {
     final List<int> bytes;
     try {
-      bytes = await RequestBody.readBytes(
-        request,
-        maxBytes: RequestBody.uploadMaxBytes,
-      );
+      bytes = await RequestBody.readBytes(request, maxBytes: RequestBody.uploadMaxBytes);
     } catch (_) {
       return JsonResponse.error(413, 'File too large');
     }
@@ -56,13 +46,7 @@ class WebCharacterAvatarRoutes {
     return JsonResponse.ok({'ok': true});
   }
 
-  /// `{ "label": "<EmotionLabels value or empty>" }`; an unknown label is a
-  /// 400, a missing card or avatar a 404.
-  Future<shelf.Response> _label(
-    shelf.Request request,
-    String id,
-    String avatarId,
-  ) async {
+  Future<shelf.Response> _label(shelf.Request request, String id, String avatarId) async {
     final Map<String, dynamic> body;
     try {
       body = await RequestBody.readJsonMap(request);
@@ -78,15 +62,10 @@ class WebCharacterAvatarRoutes {
     return JsonResponse.ok({'avatars': await _authoring.avatars(id)});
   }
 
-  /// Raw ZIP bytes. Each image file whose base name matches an emotion label
-  /// becomes an expression avatar; the desktop's enable flip rides along.
   Future<shelf.Response> _importZip(shelf.Request request, String id) async {
     final List<int> bytes;
     try {
-      bytes = await RequestBody.readBytes(
-        request,
-        maxBytes: RequestBody.uploadMaxBytes,
-      );
+      bytes = await RequestBody.readBytes(request, maxBytes: RequestBody.uploadMaxBytes);
     } catch (_) {
       return JsonResponse.error(413, 'File too large');
     }

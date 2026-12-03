@@ -31,17 +31,11 @@ void main() {
   late CivitaiRoutes routes;
   final swept = <String>[];
 
-  /// The models folders the person saved besides the ComfyUI one.
   var saved = <String>[];
 
   CivitaiVersion version() {
     final raw =
-        jsonDecode(
-              File(
-                'test/fixtures/civitai/version_128713.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+        jsonDecode(File('test/fixtures/civitai/version_128713.json').readAsStringSync()) as Map<String, dynamic>;
     final f = (raw['files'] as List).first as Map<String, dynamic>;
     f['sizeKB'] = payload.length / 1024;
     (f['hashes'] as Map)['SHA256'] = sha256.convert(payload).toString();
@@ -54,7 +48,6 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     root = Directory(p.join(dir.path, 'data'))..createSync();
     bigDrive = p.join(dir.path, 'big', 'checkpoints');
-    // The config's folder is a real one on the other drive.
     Directory(bigDrive).createSync(recursive: true);
     host = await CivitaiFileHost.start();
     host.serve('/file', payload);
@@ -65,21 +58,17 @@ void main() {
       Router(),
       auth: harness.auth,
       adultAllowed: () => false,
-      relay: CivitaiRelay(
-        memoryCivitaiStore({'civitai_credential_local': 'k'}),
-      ),
+      relay: CivitaiRelay(memoryCivitaiStore({'civitai_credential_local': 'k'})),
       rootFor: (_) => root.path,
       rootGone: (_) async => false,
       trustedRootsFor: () async => saved,
-      typeFoldersFor: (backend, _) async =>
-          backend == 'comfyui' ? {'checkpoints': bigDrive} : const {},
+      typeFoldersFor: (backend, _) async => backend == 'comfyui' ? {'checkpoints': bigDrive} : const {},
       sweep: (folder) async {
         swept.add(folder);
         return 0;
       },
-      versionFetch:
-          ({required versionId, required adult, authorization}) async =>
-              CivitaiVersionLookup(CivitaiLookupKind.ok, version()),
+      versionFetch: ({required versionId, required adult, authorization}) async =>
+          CivitaiVersionLookup(CivitaiLookupKind.ok, version()),
       downloads: CivitaiDownloads(
         run: (plan, {onProgress, cancel, onStarted}) => downloadCivitaiPlan(
           CivitaiDownloadPlan(
@@ -103,9 +92,7 @@ void main() {
 
   Future<Map<String, dynamic>> settle(String id) async {
     for (var i = 0; i < 100; i++) {
-      final res = await routes.downloadStatus(
-        civitaiRequest('GET', '/api/image/civitai/download/status?job=$id'),
-      );
+      final res = await routes.downloadStatus(civitaiRequest('GET', '/api/image/civitai/download/status?job=$id'));
       final json = await civitaiJson(res);
       if (json['state'] != 'running') return json;
       await Future<void>.delayed(const Duration(milliseconds: 40));
@@ -113,70 +100,45 @@ void main() {
     fail('the download never finished');
   }
 
-  test(
-    'a checkpoint lands in the config\'s checkpoints folder, not under the models folder',
-    () async {
-      final res = await routes.download(
-        civitaiRequest(
-          'POST',
-          '/api/image/civitai/download',
-          body: {
-            'versionId': 128713,
-            'filename': file,
-            'lora': false,
-            'backend': 'comfyui',
-          },
-        ),
-      );
-      expect(res.statusCode, 202);
-      final id = (await civitaiJson(res))['jobId'] as String;
-      expect((await settle(id))['state'], 'done');
-      expect(File(p.join(bigDrive, file)).readAsBytesSync(), payload);
-      expect(
-        File(p.join(root.path, 'checkpoints', file)).existsSync(),
-        isFalse,
-      );
-      expect(swept, containsAll([root.path, bigDrive]));
-    },
-  );
+  test('a checkpoint lands in the config\'s checkpoints folder, not under the models folder', () async {
+    final res = await routes.download(
+      civitaiRequest(
+        'POST',
+        '/api/image/civitai/download',
+        body: {'versionId': 128713, 'filename': file, 'lora': false, 'backend': 'comfyui'},
+      ),
+    );
+    expect(res.statusCode, 202);
+    final id = (await civitaiJson(res))['jobId'] as String;
+    expect((await settle(id))['state'], 'done');
+    expect(File(p.join(bigDrive, file)).readAsBytesSync(), payload);
+    expect(File(p.join(root.path, 'checkpoints', file)).existsSync(), isFalse);
+    expect(swept, containsAll([root.path, bigDrive]));
+  });
 
-  test(
-    'a config folder that is not a models folder the person saved is refused',
-    () async {
-      saved = [];
-      final res = await routes.download(
-        civitaiRequest(
-          'POST',
-          '/api/image/civitai/download',
-          body: {
-            'versionId': 128713,
-            'filename': file,
-            'lora': false,
-            'backend': 'comfyui',
-          },
-        ),
-      );
-      expect(res.statusCode, 400);
-      final refused = await civitaiJson(res);
-      expect(refused['error'], contains('not in your models folder'));
-      // The phone is told it was refused, never where the folder is.
-      expect(jsonEncode(refused), isNot(contains(bigDrive)));
-      expect(jsonEncode(refused), isNot(contains('folder"')));
-      expect(File(p.join(bigDrive, file)).existsSync(), isFalse);
-      expect(
-        File(p.join(root.path, 'checkpoints', file)).existsSync(),
-        isFalse,
-      );
-    },
-  );
+  test('a config folder that is not a models folder the person saved is refused', () async {
+    saved = [];
+    final res = await routes.download(
+      civitaiRequest(
+        'POST',
+        '/api/image/civitai/download',
+        body: {'versionId': 128713, 'filename': file, 'lora': false, 'backend': 'comfyui'},
+      ),
+    );
+    expect(res.statusCode, 400);
+    final refused = await civitaiJson(res);
+    expect(refused['error'], contains('not in your models folder'));
+    expect(jsonEncode(refused), isNot(contains(bigDrive)));
+    expect(jsonEncode(refused), isNot(contains('folder"')));
+    expect(File(p.join(bigDrive, file)).existsSync(), isFalse);
+    expect(File(p.join(root.path, 'checkpoints', file)).existsSync(), isFalse);
+  });
 
   test('the installed list reads the config\'s checkpoints folder', () async {
     File(p.join(bigDrive, 'far_away.safetensors'))
       ..createSync(recursive: true)
       ..writeAsStringSync('w');
-    final res = await routes.installedFiles(
-      civitaiRequest('GET', '/api/image/civitai/installed?backend=comfyui'),
-    );
+    final res = await routes.installedFiles(civitaiRequest('GET', '/api/image/civitai/installed?backend=comfyui'));
     final json = await civitaiJson(res);
     expect(json['models'], contains('far_away.safetensors'));
   });

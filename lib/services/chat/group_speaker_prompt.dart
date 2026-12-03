@@ -20,10 +20,6 @@ import 'package:front_porch_ai/services/chat/scene_guest_prompt.dart';
 
 String _safeName(String name) => clipGuestCite(name, max: 80);
 
-/// FPAI's own group rules for a normal (non-Director) group turn. Like
-/// [kDirectorSceneRules] they ride after whichever base prompt won, so a
-/// custom Group System Prompt only restyles the cast. No formatting words:
-/// style belongs to the base the user may replace.
 const String kGroupSceneRules =
     '[Group scene]\n'
     'This is a group roleplay with {{user}}. Each reply is written by one '
@@ -32,10 +28,6 @@ const String kGroupSceneRules =
     'included. React to what the others just said, without putting words '
     'in their mouths.';
 
-/// Director Mode's own rules. They ride after whichever base prompt won —
-/// the built-in one or a group's custom one — so a custom Group System
-/// Prompt restyles the cast without putting {{user}} back in the scene.
-/// No formatting words: style belongs to the base the user may replace.
 const String kDirectorSceneRules =
     '[Director Mode]\n'
     '{{user}} is directing this scene from outside it and is not a '
@@ -48,14 +40,9 @@ const String kDirectorSceneRules =
     'the scene should go. Act on them through the characters; never quote '
     'them or mention a director.';
 
-/// A group's base prompt with the mode's FPAI rules appended:
-/// [kDirectorSceneRules] while [directing], [kGroupSceneRules] otherwise.
 String withGroupSceneRules(String systemPrompt, {required bool directing}) =>
     '$systemPrompt\n\n${directing ? kDirectorSceneRules : kGroupSceneRules}';
 
-/// Full-cast roll call for the system head. Same bytes every speaker.
-/// [visitorNames] (soft members) are marked so the model knows who is
-/// passing through.
 String buildGroupRosterLine({
   required List<String> memberNames,
   required String userName,
@@ -64,8 +51,7 @@ String buildGroupRosterLine({
 }) {
   final names = [
     for (final n in memberNames)
-      if (_safeName(n).isNotEmpty)
-        visitorNames.contains(n) ? '${_safeName(n)} (visitor)' : _safeName(n),
+      if (_safeName(n).isNotEmpty) visitorNames.contains(n) ? '${_safeName(n)} (visitor)' : _safeName(n),
   ];
   if (!observerMode) {
     final user = _safeName(userName);
@@ -75,8 +61,6 @@ String buildGroupRosterLine({
   return 'Also present: ${names.join(', ')}.';
 }
 
-/// Everyone the speaker must not write for: the other members, plus the
-/// user unless they are directing from outside the scene.
 List<String> groupTurnOthers({
   required List<String> otherMemberNames,
   required String userName,
@@ -94,14 +78,11 @@ List<String> groupTurnOthers({
 }
 
 String _turnNote(String head, String speaker, List<String> others) {
-  final ban = others.isEmpty
-      ? ''
-      : ' Do NOT write, speak, or narrate anything for ${others.join(' or ')}.';
+  final ban = others.isEmpty ? '' : ' Do NOT write, speak, or narrate anything for ${others.join(' or ')}.';
   return '[$head Reply ONLY as $speaker: their own dialogue, actions, and '
       'thoughts.$ban]\n';
 }
 
-/// Identity line for a soft group member (tier lite).
 String buildLiteGroupTurnNote({
   required String speakerName,
   required List<String> otherMemberNames,
@@ -112,15 +93,10 @@ String buildLiteGroupTurnNote({
   return _turnNote(
     'SCENE GUEST TURN. You are $speaker, a visitor in this scene.',
     speaker,
-    groupTurnOthers(
-      otherMemberNames: otherMemberNames,
-      userName: userName,
-      observerMode: observerMode,
-    ),
+    groupTurnOthers(otherMemberNames: otherMemberNames, userName: userName, observerMode: observerMode),
   );
 }
 
-/// Identity line for a full group member.
 String buildSpeakerTurnNote({
   required String speakerName,
   required List<String> otherMemberNames,
@@ -131,20 +107,11 @@ String buildSpeakerTurnNote({
   return _turnNote(
     'GROUP TURN. You are $speaker.',
     speaker,
-    groupTurnOthers(
-      otherMemberNames: otherMemberNames,
-      userName: userName,
-      observerMode: observerMode,
-    ),
+    groupTurnOthers(otherMemberNames: otherMemberNames, userName: userName, observerMode: observerMode),
   );
 }
 
-/// Continue's guard in a group: the partial below is [speakerName]'s alone,
-/// and nobody in [others] may speak in the extension.
-String groupContinueRule({
-  required String speakerName,
-  required List<String> others,
-}) {
+String groupContinueRule({required String speakerName, required List<String> others}) {
   final speaker = _safeName(speakerName);
   final ban = others.isEmpty ? 'anyone else' : others.join(' or ');
   return '\n[CRITICAL RULE: The text below is an incomplete reply from '
@@ -154,21 +121,11 @@ String groupContinueRule({
       'Stop if it would need someone else to speak.]\n';
 }
 
-/// `{name}'s Persona: {personality}` — speaker only.
-String buildSpeakerPersonaLine({
-  required String name,
-  required String personality,
-}) {
+String buildSpeakerPersonaLine({required String name, required String personality}) {
   return "${_safeName(name)}'s Persona: $personality";
 }
 
-/// The speaker's example dialogue, framed so it cannot pass for the
-/// newest lines of the chat it sits next to. `<START>` separators are
-/// dropped: the transcript has its own.
-String buildSpeakerExamplesBlock({
-  required String name,
-  required String examples,
-}) {
+String buildSpeakerExamplesBlock({required String name, required String examples}) {
   final lines = [
     for (final l in examples.split('\n'))
       if (l.trim().toUpperCase() != '<START>') l,
@@ -179,13 +136,7 @@ String buildSpeakerExamplesBlock({
       'scene):\n$body]\n';
 }
 
-/// The speaker's own instructions: the group override or the card's
-/// system prompt, then the card's post-history instructions.
-String buildSpeakerInstructionsBlock({
-  required String name,
-  String instructions = '',
-  String postHistory = '',
-}) {
+String buildSpeakerInstructionsBlock({required String name, String instructions = '', String postHistory = ''}) {
   final parts = [
     if (instructions.trim().isNotEmpty) instructions.trim(),
     if (postHistory.trim().isNotEmpty) postHistory.trim(),
@@ -194,9 +145,6 @@ String buildSpeakerInstructionsBlock({
   return '[Instructions for ${_safeName(name)}]\n${parts.join('\n')}\n';
 }
 
-/// One group turn card, after the transcript: who speaks and how. Starts
-/// on its own line so it never glues onto the last message. This turn's
-/// notes are not in it; they keep the author-note seat near the end.
 String buildGroupTurnCard({
   required String turnNote,
   required String personaLine,

@@ -14,8 +14,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 typedef _Folder = ({String name, List<CharacterCard> cards});
 
 CharacterCard _card(String name, {DateTime? createdAt}) =>
-    CharacterCard(name: name, imagePath: '/library/$name.png')
-      ..createdAt = createdAt;
+    CharacterCard(name: name, imagePath: '/library/$name.png')..createdAt = createdAt;
 
 List<String> _order(
   List<_Folder> folders,
@@ -33,14 +32,8 @@ List<String> _order(
 
 void main() {
   test('name sorts folders A→Z, ignoring case and creation order', () {
-    // The issue's own example: made in the order C, A, B.
-    final folders = <_Folder>[
-      (name: 'C', cards: const []),
-      (name: 'a', cards: const []),
-      (name: 'B', cards: const []),
-    ];
+    final folders = <_Folder>[(name: 'C', cards: const []), (name: 'a', cards: const []), (name: 'B', cards: const [])];
     expect(_order(folders, CharacterSortMode.name), ['a', 'B', 'C']);
-    // The input list is left alone (the grid hands over the service's list).
     expect(folders.map((f) => f.name), ['C', 'a', 'B']);
   });
 
@@ -48,10 +41,7 @@ void main() {
     final old = _card('Old');
     final fresh = _card('Fresh');
     final quiet = _card('Quiet'); // never chatted
-    final activity = {
-      old.stableGroupId: DateTime(2026, 9, 1),
-      fresh.stableGroupId: DateTime(2026, 10, 4),
-    };
+    final activity = {old.stableGroupId: DateTime(2026, 9, 1), fresh.stableGroupId: DateTime(2026, 10, 4)};
     final folders = <_Folder>[
       (name: 'Empty B', cards: const []),
       (name: 'Mixed', cards: [old, quiet]),
@@ -80,11 +70,7 @@ void main() {
         ],
       ),
     ];
-    expect(_order(folders, CharacterSortMode.importDate), [
-      'Autumn',
-      'Spring',
-      'Empty',
-    ]);
+    expect(_order(folders, CharacterSortMode.importDate), ['Autumn', 'Spring', 'Empty']);
   });
 
   test('messages: the total of everything inside decides', () {
@@ -98,12 +84,7 @@ void main() {
       (name: 'Zero', cards: [_card('Silent')]),
       (name: 'Empty', cards: const []),
     ];
-    expect(_order(folders, CharacterSortMode.messages, messageCount: counts), [
-      'Nine',
-      'Seven',
-      'Zero',
-      'Empty',
-    ]);
+    expect(_order(folders, CharacterSortMode.messages, messageCount: counts), ['Nine', 'Seven', 'Zero', 'Empty']);
   });
 
   test('group chats sort A→Z (they keep no dates or counts to sort by)', () {
@@ -112,11 +93,7 @@ void main() {
       GroupChat(id: 'group_1', name: 'Alpha Crew'),
       GroupChat(id: 'group_3', name: 'Middle Crew'),
     ];
-    expect(sortGroups(groups).map((g) => g.name), [
-      'Alpha Crew',
-      'Middle Crew',
-      'zeta crew',
-    ]);
+    expect(sortGroups(groups).map((g) => g.name), ['Alpha Crew', 'Middle Crew', 'zeta crew']);
     expect(groups.first.name, 'zeta crew', reason: 'input left alone');
   });
 }

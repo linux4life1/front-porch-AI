@@ -28,10 +28,6 @@ import 'package:front_porch_ai/ui/pages/worlds/world_library_rows.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/group_setting_picker/group_setting_tiles.dart';
 
-/// Where a group's new chats meet: one world (radio), the place inside it
-/// the chats start at (its starred place unless another is picked), and any
-/// lore-only worlds. Shared by the Create Group wizard, Edit Group and the
-/// in-chat Group Settings so the three can never disagree.
 class GroupSettingPicker extends StatefulWidget {
   const GroupSettingPicker({
     super.key,
@@ -46,16 +42,12 @@ class GroupSettingPicker extends StatefulWidget {
   final GroupWorldChoice value;
   final ValueChanged<GroupWorldChoice> onChanged;
 
-  /// Every world and place in the library (`WorldRepository.placeWorlds`).
   final List<World> places;
 
-  /// The climate a slot id brings, for display; null when it has none.
   final String? Function(String id) weatherOf;
 
-  /// World id → the members whose cards already link it.
   final Map<String, List<String>> suggestedBy;
 
-  /// Whose new chats these are, for the copy: 'the group' or a character.
   final String owner;
 
   @override
@@ -87,19 +79,14 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
       ...roots.where((w) => widget.suggestedBy.containsKey(w.id)),
       ...roots.where((w) => !widget.suggestedBy.containsKey(w.id)),
     ];
-    final setting = widget.value.settingId == null
-        ? null
-        : _lookup(widget.value.settingId!);
+    final setting = widget.value.settingId == null ? null : _lookup(widget.value.settingId!);
     final root = setting == null ? null : topWorldOf(setting, _lookup);
 
     final worlds = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const GroupPickerHeading('World'),
-        for (final w in ordered) ...[
-          _worldTile(w, rows, selected: root?.id == w.id),
-          const SizedBox(height: 8),
-        ],
+        for (final w in ordered) ...[_worldTile(w, rows, selected: root?.id == w.id), const SizedBox(height: 8)],
         GroupChoiceTile(
           key: const ValueKey('group-setting-world-none'),
           title: 'No world',
@@ -111,10 +98,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
     );
     final start = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const GroupPickerHeading('Start at'),
-        _placePanel(context, root, rows),
-      ],
+      children: [const GroupPickerHeading('Start at'), _placePanel(context, root, rows)],
     );
 
     return Column(
@@ -153,9 +137,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
       title: w.name,
       subtitle: [
         weather ?? 'No weather',
-        placeCount == 0
-            ? 'no places yet'
-            : '$placeCount place${placeCount == 1 ? '' : 's'}',
+        placeCount == 0 ? 'no places yet' : '$placeCount place${placeCount == 1 ? '' : 's'}',
         '$facts fact${facts == 1 ? '' : 's'}',
       ].join(' · '),
       chips: [if (who != null && who.isNotEmpty) 'Linked by ${who.join(', ')}'],
@@ -170,16 +152,11 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
   Widget _placePanel(BuildContext context, World? root, List<World> rows) {
     Widget note(String text) => Padding(
       padding: const EdgeInsets.all(12),
-      child: Text(
-        text,
-        style: TextStyle(color: AppColors.textSecondary(context)),
-      ),
+      child: Text(text, style: TextStyle(color: AppColors.textSecondary(context))),
     );
     final Widget body;
     if (root == null) {
-      body = note(
-        'No world picked. New chats have no weather and no world lore.',
-      );
+      body = note('No world picked. New chats have no weather and no world lore.');
     } else {
       final places = placesInside(root, rows, _lookup);
       if (places.isEmpty) {
@@ -189,9 +166,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
         );
       } else {
         final star = startingPlaceOf(root, _lookup);
-        final picked = widget.value.settingId == root.id
-            ? star.id
-            : widget.value.settingId;
+        final picked = widget.value.settingId == root.id ? star.id : widget.value.settingId;
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -201,20 +176,14 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
                 framed: false,
                 indent: worldChain(p, _lookup).length - 2,
                 title: p.name,
-                subtitle: p.description.trim().isEmpty
-                    ? null
-                    : _firstLine(p.description),
+                subtitle: p.description.trim().isEmpty ? null : _firstLine(p.description),
                 chips: [if (p.id == star.id) 'Default'],
                 leading: Icon(
                   p.id == star.id ? Icons.star_rounded : Icons.star_border,
                   size: 16,
-                  color: p.id == star.id
-                      ? AppColors.formAccentOf(context)
-                      : AppColors.textTertiary(context),
+                  color: p.id == star.id ? AppColors.formAccentOf(context) : AppColors.textTertiary(context),
                 ),
                 selected: p.id == picked,
-                // The starred place is stored as the world itself, so the
-                // group follows the star if the author moves it later.
                 onTap: () => _emit(settingId: p.id == star.id ? root.id : p.id),
               ),
           ],
@@ -259,10 +228,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
                     child: Text(
                       'Also read lore from '
                       '${count == 0 ? '(none)' : '($count)'}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary(context),
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                     ),
                   ),
                   Icon(
@@ -280,10 +246,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
               child: Text(
                 'These worlds add their lorebook only. They never set the '
                 'weather or the starting place.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context)),
               ),
             ),
             if (options.isEmpty)
@@ -335,9 +298,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
         settingId: settingId,
         loreIds: [
           for (final id in widget.value.loreIds)
-            if (settingId == null ||
-                _lookup(settingId) == null ||
-                topWorldOf(_lookup(settingId)!, _lookup).id != id)
+            if (settingId == null || _lookup(settingId) == null || topWorldOf(_lookup(settingId)!, _lookup).id != id)
               id,
         ],
       ),
@@ -347,9 +308,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
   void _toggleLore(String id) {
     final lore = [...widget.value.loreIds];
     if (!lore.remove(id)) lore.add(id);
-    widget.onChanged(
-      GroupWorldChoice(settingId: widget.value.settingId, loreIds: lore),
-    );
+    widget.onChanged(GroupWorldChoice(settingId: widget.value.settingId, loreIds: lore));
   }
 
   static String _firstLine(String text) {
@@ -358,7 +317,6 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
   }
 }
 
-/// One plain sentence saying where new chats start and what they read.
 String groupSettingSummary(
   GroupWorldChoice choice,
   World? Function(String id) lookup,
@@ -370,44 +328,29 @@ String groupSettingSummary(
     buf.write('New chats start with no world.');
   } else {
     final root = topWorldOf(setting, lookup);
-    final start = setting.id == root.id
-        ? startingPlaceOf(root, lookup)
-        : setting;
+    final start = setting.id == root.id ? startingPlaceOf(root, lookup) : setting;
     buf.write(
-      start.id == root.id
-          ? 'New chats start in ${root.name}.'
-          : 'New chats start at ${start.name} in ${root.name}.',
+      start.id == root.id ? 'New chats start in ${root.name}.' : 'New chats start at ${start.name} in ${root.name}.',
     );
     final weather = weatherOf(start.id);
     buf.write(weather == null ? ' No weather.' : ' Weather: $weather.');
   }
   final lore = [for (final id in choice.loreIds) ?lookup(id)?.name];
   if (lore.isNotEmpty) {
-    final names = lore.length == 1
-        ? lore.first
-        : '${lore.sublist(0, lore.length - 1).join(', ')} and ${lore.last}';
+    final names = lore.length == 1 ? lore.first : '${lore.sublist(0, lore.length - 1).join(', ')} and ${lore.last}';
     final them = lore.length == 1 ? 'it' : 'them';
     buf.write(' Also reads lore from $names, with no weather from $them.');
   }
   return buf.toString();
 }
 
-/// The picker's `weatherOf`: the climate a slot's chain authors, named.
 String? Function(String id) groupWeatherLabels(WorldRepository repo) => (id) {
   final author = repo.climateAuthorFor(id);
   if (author == null) return null;
-  return Biome.resolve(
-    biomeId: author.biomeId,
-    biomeJson: author.biomeJson,
-  ).displayName;
+  return Biome.resolve(biomeId: author.biomeId, biomeJson: author.biomeJson).displayName;
 };
 
-/// Top-level world id → the members whose cards link it (or a place in
-/// it), for the picker's "Linked by" hint.
-Map<String, List<String>> worldsLinkedByMembers(
-  List<CharacterCard> members,
-  WorldRepository repo,
-) {
+Map<String, List<String>> worldsLinkedByMembers(List<CharacterCard> members, WorldRepository repo) {
   final out = <String, List<String>>{};
   for (final m in members) {
     for (final ref in m.worldNames) {

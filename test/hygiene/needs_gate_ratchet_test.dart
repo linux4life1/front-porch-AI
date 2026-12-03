@@ -8,25 +8,7 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// Needs run behind one gate. `NeedsPass._needsActive` (lib/services/chat/
-// needs_pass.dart, read as `NeedsPass.active`) is the Realism engine AND the
-// chat's Needs switch AND the global Needs switch read live; every way Needs run (the
-// pre-turn stamp, the prompt lines, the judge, the clock's wear, the chip,
-// Reprocess Needs) reads it, so off means off. Needs v2 added the clock's
-// wear with its own check of the stored switch alone, and a v1.5.0 user
-// with Realism off saw "Bladder −1" under a reply. This guard keeps a
-// new Needs pass from doing that again.
-//
-// The stored switch, `_needsSimEnabled`, may still be read as a condition
-// where it means "this chat keeps Needs state", not "run Needs now": the
-// files below, each with its reason. Anywhere else in the ChatService
 // library or its chat leaves, a condition on it (as the field, or as a
-// leaf's `RealismScope.needsSimEnabled()` read) is a Needs pass that
-// bypassed the gate. The
-// public `needsSimEnabled` is the same switch, for the Needs toggle to
-// show its position; a leaf service must not run from it, and the bars
-// (desktop sidebar, the phone's feed) show from `needsActive`, or they sit
-// frozen with Needs off and read as live (maintainer, 2026-10-08).
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,38 +16,24 @@ import '../helpers/source_ratchet.dart';
 
 const _pass = 'lib/services/chat/needs_pass.dart';
 
-/// The ChatService library (the shell and its parts) and its chat leaves.
-List<String> _chatServiceLibrary() => [
-  'lib/services/chat_service.dart',
-  ...dartFiles('lib/services/chat'),
-];
+List<String> _chatServiceLibrary() => ['lib/services/chat_service.dart', ...dartFiles('lib/services/chat')];
 
-/// Files that read the stored switch as a condition, and why that is right.
 const _stateAndRewinds = <String, String>{
   _pass: 'the gate itself',
-  'lib/services/chat/needs_rewinds.dart':
-      'rewinds (restore, refund) of a stamp a reply carries, refunds a delete',
+  'lib/services/chat/needs_rewinds.dart': 'rewinds (restore, refund) of a stamp a reply carries, refunds a delete',
   'lib/services/chat/doors/entry/chat_entry.dart': 'seeds the bars at open',
   'lib/services/chat/doors/entry/group_entry.dart': 'seeds the bars at open',
-  'lib/services/chat/doors/cast/cast_controller.dart':
-      'seeds a soft member who becomes full',
+  'lib/services/chat/doors/cast/cast_controller.dart': 'seeds a soft member who becomes full',
   'lib/services/chat/doors/entry/group_roster.dart': 'seeds a member who joins',
   'lib/services/chat/doors/realism/needs_seeds.dart': 'seeds from a greeting',
   'lib/services/chat/doors/session/session_seed.dart': 'seeds from an import',
-  'lib/services/chat/doors/session/session_scalars.dart':
-      'restores the bars from a session',
-  'lib/services/chat/doors/session/new_chat.dart':
-      'saves the bars with a session',
-  'lib/services/chat/doors/realism/realism_restores.dart':
-      'restores the bars from a message\'s snapshot on rewind',
-  'lib/services/chat/doors/realism/regen_baseline.dart':
-      'rewinds a regen to its stamp',
-  'lib/services/chat/doors/turn/turn_stops.dart':
-      'rewinds a delete to its stamp',
+  'lib/services/chat/doors/session/session_scalars.dart': 'restores the bars from a session',
+  'lib/services/chat/doors/session/new_chat.dart': 'saves the bars with a session',
+  'lib/services/chat/doors/realism/realism_restores.dart': 'restores the bars from a message\'s snapshot on rewind',
+  'lib/services/chat/doors/realism/regen_baseline.dart': 'rewinds a regen to its stamp',
+  'lib/services/chat/doors/turn/turn_stops.dart': 'rewinds a delete to its stamp',
 };
 
-/// Files where only one function may read the stored switch, because the
-/// rest of the file runs Needs behind the gate (capture reads needsActive).
 const _stateAndRewindFunctions = <String, (String, String)>{
   'lib/services/chat/realism_snapshot.dart': (
     'restampPostGen',
@@ -73,23 +41,13 @@ const _stateAndRewindFunctions = <String, (String, String)>{
   ),
 };
 
-/// [name] used as a condition: in an `if` / `while` / `assert` head,
-/// beside `&&` / `||` (on either line of a wrapped condition), or before
-/// `?`. `(?!\w)` ends the name (a `\b` cannot follow a closing paren).
 RegExp _asCondition(String name) => RegExp(
   '(?:if|while|assert)\\s*\\([^;{\\n]*$name(?!\\w)'
   '|$name\\s*(?:&&|\\|\\||\\?)'
   '|(?:&&|\\|\\|)\\s*!?$name(?!\\w)',
 );
 
-/// Inside the library the switch is read as the field or as the bare
-/// public getter (an extension that keeps to public members, for the
-/// golden fake); a chat leaf reads it through its scope's
-/// `needsSimEnabled()` call. `card.needsSimEnabled` is the card's seed, not
-/// the chat's.
-final _storedSwitchAsCondition = _asCondition(
-  r'(?:(?<![.\w])_?needsSimEnabled|[\w.]*\.needsSimEnabled\(\))',
-);
+final _storedSwitchAsCondition = _asCondition(r'(?:(?<![.\w])_?needsSimEnabled|[\w.]*\.needsSimEnabled\(\))');
 final _publicSwitchAsCondition = _asCondition(r'\.needsSimEnabled');
 final _gateDefinition = RegExp(r'bool get _needsActive\b');
 
@@ -112,9 +70,7 @@ void main() {
       final source = DartSource.read(path);
       final allowedIn = _stateAndRewindFunctions[path]?.$1;
       for (final hit in source.hits(_storedSwitchAsCondition)) {
-        if (source
-            .enclosingFunctions(hit.offset)
-            .any((f) => f.name == allowedIn)) {
+        if (source.enclosingFunctions(hit.offset).any((f) => f.name == allowedIn)) {
           continue;
         }
         problems.add('$path:${hit.line}: ${hit.text.trim()}');
@@ -134,8 +90,6 @@ void main() {
 
   test('a leaf service does not run Needs, and the UI does not show the '
       'bars, from the public switch', () {
-    // Files that read the public switch as a condition, and why that is
-    // right (a card's own `needsSimEnabled` is a seed). None today.
     const seeds = <String, String>{};
     final problems = <String>[];
     for (final path in [...dartFiles('lib/services'), ...dartFiles('lib/ui')]) {
@@ -159,23 +113,17 @@ void main() {
   });
 
   test('every file allowed to read the stored switch still does', () {
-    // A stale entry would quietly widen the allow-list.
     final unused = <String>[];
     for (final path in _stateAndRewinds.keys) {
       if (DartSource.read(path).hits(_storedSwitchAsCondition).isEmpty) {
         unused.add(path);
       }
     }
-    for (final MapEntry(key: path, value: (name, _))
-        in _stateAndRewindFunctions.entries) {
+    for (final MapEntry(key: path, value: (name, _)) in _stateAndRewindFunctions.entries) {
       final source = DartSource.read(path);
       final used = source
           .hits(_storedSwitchAsCondition)
-          .any(
-            (hit) => source
-                .enclosingFunctions(hit.offset)
-                .any((f) => f.name == name),
-          );
+          .any((hit) => source.enclosingFunctions(hit.offset).any((f) => f.name == name));
       if (!used) unused.add('$path $name');
     }
     expect(unused, isEmpty, reason: 'drop these from _stateAndRewinds');

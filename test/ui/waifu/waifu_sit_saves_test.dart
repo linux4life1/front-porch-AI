@@ -15,12 +15,9 @@ class _BrokenStore extends WaifuStore {
   _BrokenStore() : super(Directory.systemTemp.path);
 
   @override
-  Future<void> saveLast(WaifuSession session) async =>
-      throw const FileSystemException('disk full');
+  Future<void> saveLast(WaifuSession session) async => throw const FileSystemException('disk full');
 }
 
-/// Hands the test every save the page starts, so it can wait for them
-/// instead of polling the disk against a wall clock.
 class _WatchedStore extends WaifuStore {
   _WatchedStore(super.directory);
 
@@ -56,16 +53,12 @@ void main() {
     if (await storeDir.exists()) await storeDir.delete(recursive: true);
   });
 
-  testWidgets('sitting down parks the folder before any chat turn', (
-    tester,
-  ) async {
+  testWidgets('sitting down parks the folder before any chat turn', (tester) async {
     final store = _WatchedStore(storeDir.path);
     final session = WaifuSession(
       folderRoot: p.join(storeDir.path, 'new-project'),
       coworker: CharacterCard(name: 'Iris'),
     );
-    // Every write must land before the read and before tearDown deletes
-    // the folder under it.
     final list = (await tester.runAsync(() async {
       await tester.pumpWidget(
         MaterialApp(
@@ -96,11 +89,7 @@ void main() {
     test('each setting change is saved', () async {
       final store = WaifuStore(p.join(root.path, 'waifu'));
       final folder = p.join(root.path, 'toy');
-      final c = WaifuSessionController(
-        session: _session(folder),
-        store: store,
-        releaseTools: () async {},
-      );
+      final c = WaifuSessionController(session: _session(folder), store: store, releaseTools: () async {});
       addTearDown(c.dispose);
       await c.setMode(WaifuMode.plan);
       await c.setPreserveThinking(true);
@@ -114,10 +103,7 @@ void main() {
     });
 
     test('with no model, send keeps the words and says so', () async {
-      final c = WaifuSessionController(
-        session: _session('/tmp/waifu-none'),
-        releaseTools: () async {},
-      );
+      final c = WaifuSessionController(session: _session('/tmp/waifu-none'), releaseTools: () async {});
       addTearDown(c.dispose);
       var taken = false;
       final sent = await c.send('fix it', onAccepted: () => taken = true);
@@ -127,23 +113,15 @@ void main() {
     });
 
     test('queue, receipt and photo changes go through the controller', () {
-      final c = WaifuSessionController(
-        session: _session('/tmp/waifu-q'),
-        releaseTools: () async {},
-      );
+      final c = WaifuSessionController(session: _session('/tmp/waifu-q'), releaseTools: () async {});
       addTearDown(c.dispose);
       var repaints = 0;
       c.addListener(() => repaints++);
-      c.session.queued.addAll(const [
-        WaifuQueuedFollowUp(text: 'one'),
-        WaifuQueuedFollowUp(text: 'two'),
-      ]);
+      c.session.queued.addAll(const [WaifuQueuedFollowUp(text: 'one'), WaifuQueuedFollowUp(text: 'two')]);
       c.removeQueued(0);
       expect(c.session.queued.single.text, 'two');
 
-      c.session.turnWrites.add(
-        const WaifuWriteRecord(relativePath: 'a.dart', before: '', after: 'x'),
-      );
+      c.session.turnWrites.add(const WaifuWriteRecord(relativePath: 'a.dart', before: '', after: 'x'));
       c.dismissReceipt();
       expect(c.session.turnWrites, isEmpty);
 
@@ -161,72 +139,49 @@ void main() {
     testWidgets('a failed save shows a snackbar', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          home: WaifuPage(
-            session: _session('/tmp/waifu-broken'),
-            store: _BrokenStore(),
-          ),
+          home: WaifuPage(session: _session('/tmp/waifu-broken'), store: _BrokenStore()),
         ),
       );
       await tester.pump();
       await tester.pump();
-      expect(
-        find.textContaining('Could not save this session'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Could not save this session'), findsOneWidget);
       expect(find.textContaining('disk full'), findsOneWidget);
     });
 
-    testWidgets(
-      'resuming a damaged session reports it instead of opening blank',
-      (tester) async {
-        final store = WaifuStore(p.join(root.path, 'waifu'));
-        final toy = p.join(root.path, 'toy');
-        await tester.runAsync(() async {
-          await Directory(
-            p.join(store.directory, 'sessions'),
-          ).create(recursive: true);
-          await File(
-            p.join(
-              store.directory,
-              'sessions',
-              '${waifuSessionSlug(toy)}.json',
-            ),
-          ).writeAsString('{"folderRoot": "$toy", "transcript": [');
-        });
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: WaifuHomeView(
-                store: store,
-                projects: [
-                  WaifuProject(
-                    folderRoot: toy,
-                    title: '',
-                    coworker: CharacterCard(name: 'Mira'),
-                    touchedMs: 1,
-                  ),
-                ],
-              ),
+    testWidgets('resuming a damaged session reports it instead of opening blank', (tester) async {
+      final store = WaifuStore(p.join(root.path, 'waifu'));
+      final toy = p.join(root.path, 'toy');
+      await tester.runAsync(() async {
+        await Directory(p.join(store.directory, 'sessions')).create(recursive: true);
+        await File(
+          p.join(store.directory, 'sessions', '${waifuSessionSlug(toy)}.json'),
+        ).writeAsString('{"folderRoot": "$toy", "transcript": [');
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: WaifuHomeView(
+              store: store,
+              projects: [
+                WaifuProject(
+                  folderRoot: toy,
+                  title: '',
+                  coworker: CharacterCard(name: 'Mira'),
+                  touchedMs: 1,
+                ),
+              ],
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-        await tester.runAsync(
-          () => tester.tap(find.byKey(const Key('waifu-resume'))),
-        );
-        for (
-          var i = 0;
-          i < 50 && find.byType(SnackBar).evaluate().isEmpty;
-          i++
-        ) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)),
-          );
-          await tester.pump();
-        }
-        expect(find.textContaining('saved session is damaged'), findsOneWidget);
-        expect(find.byType(WaifuPage), findsNothing);
-      },
-    );
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => tester.tap(find.byKey(const Key('waifu-resume'))));
+      for (var i = 0; i < 50 && find.byType(SnackBar).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      expect(find.textContaining('saved session is damaged'), findsOneWidget);
+      expect(find.byType(WaifuPage), findsNothing);
+    });
   });
 }

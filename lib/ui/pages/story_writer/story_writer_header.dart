@@ -24,8 +24,6 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The Write header: ‹ › scene walking, the scene title (tap to jump), the
-/// running-step chip and the scene menu.
 class StoryWriterHeader extends StatelessWidget {
   final StoryProject project;
   final StoryScene scene;
@@ -63,19 +61,14 @@ class StoryWriterHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final refs = project.orderedScenes.toList();
-    final at = refs.indexWhere(
-      (r) => r.act == actIndex && r.index == sceneIndex,
-    );
+    final at = refs.indexWhere((r) => r.act == actIndex && r.index == sceneIndex);
     final prev = at > 0 ? refs[at - 1] : null;
     final next = at >= 0 && at < refs.length - 1 ? refs[at + 1] : null;
     final written = project.beatsWritten(actIndex, sceneIndex);
     final studio = project.engineMode == StoryEngineMode.studio;
     final subtitle = [
-      beats.isEmpty
-          ? 'No beats yet'
-          : 'Beat ${(written + 1).clamp(1, beats.length)} of ${beats.length}',
-      if (studio && project.lensesEnabled)
-        StoryLenses.resolve(project, scene.lens).name,
+      beats.isEmpty ? 'No beats yet' : 'Beat ${(written + 1).clamp(1, beats.length)} of ${beats.length}',
+      if (studio && project.lensesEnabled) StoryLenses.resolve(project, scene.lens).name,
       if (scene.location.isNotEmpty) scene.location,
     ].join(' · ');
     return Container(
@@ -88,9 +81,7 @@ class StoryWriterHeader extends StatelessWidget {
           StoryIconButton(
             Icons.chevron_left,
             tooltip: prev == null ? 'First scene' : 'Previous scene',
-            onPressed: prev == null
-                ? null
-                : () => onPickScene?.call(prev.act, prev.index),
+            onPressed: prev == null ? null : () => onPickScene?.call(prev.act, prev.index),
           ),
           Expanded(
             child: InkWell(
@@ -106,20 +97,12 @@ class StoryWriterHeader extends StatelessWidget {
                       '${project.sceneLabel(actIndex, sceneIndex)} · '
                       '${scene.title.isEmpty ? 'Untitled scene' : scene.title}',
                       overflow: TextOverflow.ellipsis,
-                      style: StudioType.ui(
-                        context,
-                        size: 15,
-                        weight: FontWeight.w700,
-                      ),
+                      style: StudioType.ui(context, size: 15, weight: FontWeight.w700),
                     ),
                     Text(
                       subtitle,
                       overflow: TextOverflow.ellipsis,
-                      style: StudioType.ui(
-                        context,
-                        size: 12.5,
-                        color: StudioColors.mutedOf(context),
-                      ),
+                      style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
                     ),
                   ],
                 ),
@@ -129,13 +112,10 @@ class StoryWriterHeader extends StatelessWidget {
           StoryIconButton(
             Icons.chevron_right,
             tooltip: next == null ? 'Last scene' : 'Next scene',
-            onPressed: next == null
-                ? null
-                : () => onPickScene?.call(next.act, next.index),
+            onPressed: next == null ? null : () => onPickScene?.call(next.act, next.index),
           ),
           const SizedBox(width: 8),
-          if (pipeline.isRunning)
-            StoryChip('● ${pipeline.currentStep}', tone: 'amber'),
+          if (pipeline.isRunning) StoryChip('● ${pipeline.currentStep}', tone: 'amber'),
           StoryMenuButton(
             key: const ValueKey('story-scene-menu'),
             entries: [
@@ -149,22 +129,9 @@ class StoryWriterHeader extends StatelessWidget {
                 enabled: !pipeline.isRunning,
                 onSelect: () => onPlanBeats(beats.isNotEmpty),
               ),
-              StoryMenuEntry(
-                'Change lens…',
-                enabled: studio && project.lensesEnabled,
-                onSelect: onChangeLens,
-              ),
-              StoryMenuEntry(
-                'Copy scene text',
-                divider: true,
-                enabled: written > 0,
-                onSelect: onCopyScene,
-              ),
-              StoryMenuEntry(
-                'Export scene…',
-                enabled: written > 0,
-                onSelect: onExportScene,
-              ),
+              StoryMenuEntry('Change lens…', enabled: studio && project.lensesEnabled, onSelect: onChangeLens),
+              StoryMenuEntry('Copy scene text', divider: true, enabled: written > 0, onSelect: onCopyScene),
+              StoryMenuEntry('Export scene…', enabled: written > 0, onSelect: onExportScene),
               StoryMenuEntry(
                 'Rewrite scene…',
                 divider: true,

@@ -22,15 +22,11 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/journal_store.dart';
 
-/// One "Our Story" timeline entry (living-time-features.md §7 v1).
 class MilestoneEntry {
-  /// 'ring' | 'chance' | 'objective' | 'memory' | 'dream' | 'ambition' |
-  /// 'milestone' | 'promise'
   final String kind;
   final String text;
   final int? storyDay;
 
-  /// Message position for tap-to-jump, when a receipt exists.
   final int? position;
   final String? emotion;
   final DateTime? wallTime;
@@ -45,23 +41,9 @@ class MilestoneEntry {
   });
 }
 
-/// Pure read-model aggregator over data the app already persists — growth
-/// rings, salient journal cards (pinned / strong-feeling / dreams),
-/// Chance Time narrations, and achieved objectives. ZERO new writes in v1
-/// (threshold-crossing milestone cards are the documented v1.5 follow-up).
-///
-/// Ordering: story position where a receipt exists (cards, rings, chance
-/// narrations); entries that only know wall-clock time (objectives, ringless
-/// receipts) are interleaved via the cards' own (wallTime → position) index —
-/// the diary doubles as the mapping between real time and story position.
 class MilestoneFeed {
   final AppDatabase? Function() getDb;
 
-  /// Live message list, read at fetch time (NOT stored): messages must
-  /// never be a Riverpod family key — ChatService.messages returns a fresh
-  /// List.unmodifiable copy per call, and identity-keyed caching on it
-  /// respawned the timeline provider on every rebuild (the eternal
-  /// 'Our Story' spinner on any busy session).
   final List<ChatMessage> Function() getMessages;
 
   MilestoneFeed({required this.getDb, required this.getMessages});
@@ -71,10 +53,7 @@ class MilestoneFeed {
     try {
       final list = jsonDecode(sourceIdsJson);
       if (list is! List || list.isEmpty) return null;
-      return list
-          .whereType<num>()
-          .map((n) => n.toInt())
-          .fold<int?>(null, (max, v) => max == null || v > max ? v : max);
+      return list.whereType<num>().map((n) => n.toInt()).fold<int?>(null, (max, v) => max == null || v > max ? v : max);
     } catch (_) {
       return null;
     }
@@ -91,25 +70,17 @@ class MilestoneFeed {
     }
   }
 
-  Future<List<MilestoneEntry>> entriesFor({
-    required String sessionId,
-    required String characterId,
-  }) async {
+  Future<List<MilestoneEntry>> entriesFor({required String sessionId, required String characterId}) async {
     final messages = getMessages();
     final db = getDb();
     if (db == null) return const [];
 
     final entries = <MilestoneEntry>[];
-    // Wall-time → story-position index, built from every card that carries
-    // both (used to interleave position-less sources).
     final timeIndex = <(DateTime, int)>[];
 
     for (final card in await db.getJournalCards(sessionId, characterId)) {
       final pos = _maxPosition(card.sourceMessageIds);
       if (pos != null) timeIndex.add((card.createdAt, pos));
-      // Card kinds (Living Time): dreams §1, ambition progress + waypoint
-      // milestones §6 — all timeline-salient by nature; plain cards need
-      // pinning or a strong feeling to make the cut.
       final kind = switch (_kindOf(card)) {
         'dream' => 'dream',
         'ambition' => 'ambition',
@@ -117,8 +88,7 @@ class MilestoneFeed {
         'promise' => 'promise',
         _ => 'memory',
       };
-      final salient =
-          card.pinned || card.emotionIntensity == 'strong' || kind != 'memory';
+      final salient = card.pinned || card.emotionIntensity == 'strong' || kind != 'memory';
       if (!salient) continue;
       final (day, _) = JournalStore.stampOf(card);
       entries.add(
@@ -158,14 +128,8 @@ class MilestoneFeed {
       );
     }
 
-    for (final o in await db.getObjectivesForCharacter(
-      characterId,
-      chatId: sessionId,
-    )) {
+    for (final o in await db.getObjectivesForCharacter(characterId, chatId: sessionId)) {
       if (o.active) continue;
-      // v58: the goal sync records how a goal ended. A goal finished with
-      // steps still open is achieved; one let go is not, whatever its steps.
-      // Rows retired before v58 have no status: all steps done is the rule.
       bool achieved;
       if (o.status == 'done') {
         achieved = true;
@@ -174,22 +138,13 @@ class MilestoneFeed {
       } else {
         try {
           final tasks = jsonDecode(o.tasks);
-          achieved =
-              tasks is List &&
-              tasks.isNotEmpty &&
-              tasks.every((t) => t is Map && t['completed'] == true);
+          achieved = tasks is List && tasks.isNotEmpty && tasks.every((t) => t is Map && t['completed'] == true);
         } catch (_) {
           achieved = false;
         }
       }
       if (!achieved) continue;
-      entries.add(
-        MilestoneEntry(
-          kind: 'objective',
-          text: 'Objective achieved: ${o.objective}',
-          wallTime: o.createdAt,
-        ),
-      );
+      entries.add(MilestoneEntry(kind: 'objective', text: 'Objective achieved: ${o.objective}', wallTime: o.createdAt));
     }
 
     timeIndex.sort((a, b) => a.$1.compareTo(b.$1));

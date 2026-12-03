@@ -21,7 +21,6 @@ const _calls = LlmToolResponse(
   text: '',
 );
 
-/// Lets every timer queued for "next turn" run.
 Future<void> _settle() async {
   for (var i = 0; i < 20; i++) {
     await Future<void>.delayed(Duration.zero);
@@ -29,40 +28,34 @@ Future<void> _settle() async {
 }
 
 void main() {
-  test(
-    'a model the record moved to under a running test is tested next',
-    () async {
-      final probe = ToolTransportProbe();
-      var identity = 'Kobold|m1';
-      final asked = <String>[];
-      late final ToolSupportTester tester;
-      tester = ToolSupportTester(
-        probe: probe,
-        fireToolEval: (_, _) async {
-          asked.add(identity);
-          if (asked.length == 1) {
-            // The record moves while the first question is out, and the
-            // storage notification that says so arrives right then.
-            identity = 'Kobold|m2';
-            tester.onBackendMaybeChanged();
-          }
-          return _calls;
-        },
-        getBackendIdentity: () => identity,
-        isBackendReady: () => true,
-        isBusy: () => false,
-        onNotify: () {},
-      );
+  test('a model the record moved to under a running test is tested next', () async {
+    final probe = ToolTransportProbe();
+    var identity = 'Kobold|m1';
+    final asked = <String>[];
+    late final ToolSupportTester tester;
+    tester = ToolSupportTester(
+      probe: probe,
+      fireToolEval: (_, _) async {
+        asked.add(identity);
+        if (asked.length == 1) {
+          identity = 'Kobold|m2';
+          tester.onBackendMaybeChanged();
+        }
+        return _calls;
+      },
+      getBackendIdentity: () => identity,
+      isBackendReady: () => true,
+      isBusy: () => false,
+      onNotify: () {},
+    );
 
-      tester.onBackendMaybeChanged();
-      await _settle();
+    tester.onBackendMaybeChanged();
+    await _settle();
 
-      expect(asked, ['Kobold|m1', 'Kobold|m2']);
-      expect(probe.supportFor('Kobold|m2'), ToolCallSupport.supported);
-      // The first answer came from before the move: not recorded for either.
-      expect(probe.supportFor('Kobold|m1'), ToolCallSupport.untested);
-    },
-  );
+    expect(asked, ['Kobold|m1', 'Kobold|m2']);
+    expect(probe.supportFor('Kobold|m2'), ToolCallSupport.supported);
+    expect(probe.supportFor('Kobold|m1'), ToolCallSupport.untested);
+  });
 
   test('a model that answers nothing is asked twice, not on every '
       'notification', () async {
@@ -80,14 +73,11 @@ void main() {
       onNotify: () {},
     );
 
-    // The engine's own log lines notify all day long.
     for (var i = 0; i < 30; i++) {
       tester.onBackendMaybeChanged();
       await Future<void>.delayed(Duration.zero);
     }
 
-    // The first question, and the one retry that follows at once; the next
-    // ones wait their turn.
     expect(asked, 2);
     expect(probe.supportFor('Kobold|m1'), ToolCallSupport.untested);
   });
@@ -106,27 +96,19 @@ void main() {
       isBackendReady: () => true,
       isBusy: () => false,
       onNotify: () {},
-      retryGaps: const [
-        Duration.zero,
-        Duration(milliseconds: 40),
-        Duration(milliseconds: 40),
-      ],
+      retryGaps: const [Duration.zero, Duration(milliseconds: 40), Duration(milliseconds: 40)],
     );
     addTearDown(tester.dispose);
 
-    // The first retry rides the next notification...
     tester.onBackendMaybeChanged();
     await Future<void>.delayed(Duration.zero);
     tester.onBackendMaybeChanged();
     await Future<void>.delayed(Duration.zero);
     expect(asked, 2);
 
-    // ...the later ones wait their gap and then go by themselves, on an
-    // engine that has gone quiet.
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(asked, 4);
 
-    // After the last gap the model is left alone.
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(asked, 4);
   });
@@ -155,83 +137,67 @@ void main() {
 
     metadata.complete(true); // the list answers while the question is out
     await _settle();
-    expect(
-      probe.supportFor(identity),
-      ToolCallSupport.untested,
-      reason: 'the live question is the one that decides',
-    );
+    expect(probe.supportFor(identity), ToolCallSupport.untested, reason: 'the live question is the one that decides');
 
-    // And when that question settles nothing, the list's answer is not
-    // kept either.
     ping.complete(const LlmToolResponse(calls: [], text: ''));
     await _settle();
     expect(probe.supportFor(identity), ToolCallSupport.untested);
   });
 
-  test(
-    'a question that ends after the tester is disposed does not notify',
-    () async {
-      final probe = ToolTransportProbe();
-      final answer = Completer<LlmToolResponse?>();
-      var notifies = 0;
-      final tester = ToolSupportTester(
-        probe: probe,
-        fireToolEval: (_, _) => answer.future,
-        getBackendIdentity: () => 'Kobold|m1',
-        isBackendReady: () => true,
-        isBusy: () => false,
-        onNotify: () => notifies++,
-      );
+  test('a question that ends after the tester is disposed does not notify', () async {
+    final probe = ToolTransportProbe();
+    final answer = Completer<LlmToolResponse?>();
+    var notifies = 0;
+    final tester = ToolSupportTester(
+      probe: probe,
+      fireToolEval: (_, _) => answer.future,
+      getBackendIdentity: () => 'Kobold|m1',
+      isBackendReady: () => true,
+      isBusy: () => false,
+      onNotify: () => notifies++,
+    );
 
-      tester.onBackendMaybeChanged();
-      await _settle();
-      expect(tester.isTesting, isTrue);
-      final before = notifies;
+    tester.onBackendMaybeChanged();
+    await _settle();
+    expect(tester.isTesting, isTrue);
+    final before = notifies;
 
-      tester.dispose();
-      answer.complete(_calls);
-      await _settle();
+    tester.dispose();
+    answer.complete(_calls);
+    await _settle();
 
-      expect(notifies, before, reason: 'nobody is left to be told');
-    },
-  );
+    expect(notifies, before, reason: 'nobody is left to be told');
+  });
 
   group('after a tap has asked a live question', () {
     const here = 'Remote API|https://x/v1|some/model|';
     const there = 'Remote API|https://x/v1|other/model|';
     const empty = LlmToolResponse(calls: [], text: '');
 
-    test(
-      'a provider-list answer that arrives later is not the verdict',
-      () async {
-        final probe = ToolTransportProbe();
-        final listAnswer = Completer<bool?>();
-        final tester = ToolSupportTester(
-          probe: probe,
-          fireToolEval: (_, _) async => empty,
-          getBackendIdentity: () => here,
-          isBackendReady: () => true,
-          isBusy: () => false,
-          onNotify: () {},
-          fetchMetadataToolVerdict: () => listAnswer.future,
-          retryGaps: const [],
-        );
-        addTearDown(tester.dispose);
+    test('a provider-list answer that arrives later is not the verdict', () async {
+      final probe = ToolTransportProbe();
+      final listAnswer = Completer<bool?>();
+      final tester = ToolSupportTester(
+        probe: probe,
+        fireToolEval: (_, _) async => empty,
+        getBackendIdentity: () => here,
+        isBackendReady: () => true,
+        isBusy: () => false,
+        onNotify: () {},
+        fetchMetadataToolVerdict: () => listAnswer.future,
+        retryGaps: const [],
+      );
+      addTearDown(tester.dispose);
 
-        tester.onBackendMaybeChanged(); // asks the provider's list; slow
-        await _settle();
-        await tester.test(force: true); // the tap: a live question, no answer
-        expect(probe.supportFor(here), ToolCallSupport.untested);
+      tester.onBackendMaybeChanged(); // asks the provider's list; slow
+      await _settle();
+      await tester.test(force: true); // the tap: a live question, no answer
+      expect(probe.supportFor(here), ToolCallSupport.untested);
 
-        listAnswer.complete(true); // the list answers after the live question
-        await _settle();
-        expect(
-          probe.supportFor(here),
-          ToolCallSupport.untested,
-          reason: 'only a live question settles it',
-        );
-      },
-    );
+      listAnswer.complete(true); // the list answers after the live question
+      await _settle();
+      expect(probe.supportFor(here), ToolCallSupport.untested, reason: 'only a live question settles it');
+    });
 
     test('the next try asks the model, not the provider list', () async {
       final probe = ToolTransportProbe();
@@ -239,7 +205,6 @@ void main() {
       var pings = 0;
       final tester = ToolSupportTester(
         probe: probe,
-        // The first live question settles nothing; the second finds calls.
         fireToolEval: (_, _) async => ++pings < 2 ? empty : _calls,
         getBackendIdentity: () => here,
         isBackendReady: () => true,
@@ -265,42 +230,39 @@ void main() {
       expect(probe.supportFor(here), ToolCallSupport.supported);
     });
 
-    test(
-      'the provider list is asked again once the model has changed',
-      () async {
-        final probe = ToolTransportProbe();
-        var identity = here;
-        var lists = 0;
-        final tester = ToolSupportTester(
-          probe: probe,
-          fireToolEval: (_, _) async => empty,
-          getBackendIdentity: () => identity,
-          isBackendReady: () => true,
-          isBusy: () => false,
-          onNotify: () {},
-          fetchMetadataToolVerdict: () async {
-            lists++;
-            return false;
-          },
-          retryGaps: const [Duration.zero, Duration.zero],
-        );
-        addTearDown(tester.dispose);
+    test('the provider list is asked again once the model has changed', () async {
+      final probe = ToolTransportProbe();
+      var identity = here;
+      var lists = 0;
+      final tester = ToolSupportTester(
+        probe: probe,
+        fireToolEval: (_, _) async => empty,
+        getBackendIdentity: () => identity,
+        isBackendReady: () => true,
+        isBusy: () => false,
+        onNotify: () {},
+        fetchMetadataToolVerdict: () async {
+          lists++;
+          return false;
+        },
+        retryGaps: const [Duration.zero, Duration.zero],
+      );
+      addTearDown(tester.dispose);
 
-        await tester.test(force: true);
-        expect(lists, 0);
+      await tester.test(force: true);
+      expect(lists, 0);
 
-        identity = there; // another model: its list answer is welcome
-        tester.onBackendMaybeChanged();
-        await _settle();
-        expect(lists, 1);
-        expect(probe.supportFor(there), ToolCallSupport.unsupported);
+      identity = there; // another model: its list answer is welcome
+      tester.onBackendMaybeChanged();
+      await _settle();
+      expect(lists, 1);
+      expect(probe.supportFor(there), ToolCallSupport.unsupported);
 
-        identity = here; // and back: the tap's hold is gone
-        tester.onBackendMaybeChanged();
-        await _settle();
-        expect(lists, 2, reason: 'the list may be asked about it again');
-        expect(probe.supportFor(here), ToolCallSupport.unsupported);
-      },
-    );
+      identity = here; // and back: the tap's hold is gone
+      tester.onBackendMaybeChanged();
+      await _settle();
+      expect(lists, 2, reason: 'the list may be asked about it again');
+      expect(probe.supportFor(here), ToolCallSupport.unsupported);
+    });
   });
 }

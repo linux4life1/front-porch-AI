@@ -24,14 +24,7 @@ import 'package:front_porch_ai/ui/pages/worlds/world_library_rows.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// "Where does it happen?": the library as a tree, roots with their places
-/// indented, the starting place starred. Picking a root starts the story at
-/// its starred place; picking a place inside starts it there. Resolves to
-/// the chosen world, or null.
-Future<World?> showStoryWorldPicker(
-  BuildContext context, {
-  required List<World> places,
-}) {
+Future<World?> showStoryWorldPicker(BuildContext context, {required List<World> places}) {
   final rows = libraryDisplayOrder(places);
   final byId = {for (final w in places) w.id: w};
   final starts = {
@@ -46,11 +39,7 @@ Future<World?> showStoryWorldPicker(
         ? Text(
             'No worlds in the library yet. Make one on the Worlds page, or '
             'add a starter world.',
-            style: StudioType.ui(
-              context,
-              size: 12.5,
-              color: StudioColors.mutedOf(context),
-            ),
+            style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
           )
         : Column(
             mainAxisSize: MainAxisSize.min,
@@ -59,11 +48,7 @@ Future<World?> showStoryWorldPicker(
               Text(
                 'Pick a world, or a place inside one. The story starts there '
                 'and reads the whole world.',
-                style: StudioType.ui(
-                  context,
-                  size: 12.5,
-                  color: StudioColors.mutedOf(context),
-                ),
+                style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
               ),
               const SizedBox(height: 8),
               for (final w in rows)
@@ -71,11 +56,7 @@ Future<World?> showStoryWorldPicker(
                   world: w,
                   root: topWorldOf(w, (id) => byId[id]),
                   isStart: starts.values.contains(w.id),
-                  // Only a place inside the world earns a chip; a world
-                  // that starts at itself has nothing to point at.
-                  startName: w.isLocation || starts[w.id] == w.id
-                      ? null
-                      : byId[starts[w.id]]?.name,
+                  startName: w.isLocation || starts[w.id] == w.id ? null : byId[starts[w.id]]?.name,
                   depth: worldChain(w, (id) => byId[id]).length - 1,
                   placeCount: w.isLocation
                       ? 0
@@ -86,9 +67,7 @@ Future<World?> showStoryWorldPicker(
                 ),
             ],
           ),
-    actions: (ctx) => [
-      StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx)),
-    ],
+    actions: (ctx) => [StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx))],
   );
 }
 
@@ -125,12 +104,7 @@ class _WorldPickRow extends StatelessWidget {
       onTap: onPick,
       borderRadius: BorderRadius.circular(10),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          10 + 22.0 * depth,
-          isRoot ? 8 : 6,
-          10,
-          isRoot ? 8 : 6,
-        ),
+        padding: EdgeInsets.fromLTRB(10 + 22.0 * depth, isRoot ? 8 : 6, 10, isRoot ? 8 : 6),
         child: Row(
           children: [
             if (isRoot)
@@ -139,26 +113,15 @@ class _WorldPickRow extends StatelessWidget {
               Icon(
                 isStart ? Icons.star : Icons.star_border,
                 size: 14,
-                color: isStart
-                    ? StudioColors.honeyOf(context)
-                    : StudioColors.lineOf(context),
+                color: isStart ? StudioColors.honeyOf(context) : StudioColors.lineOf(context),
               ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    world.name,
-                    style: StudioType.ui(
-                      context,
-                      weight: isRoot ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
-                  Text(
-                    detail,
-                    style: StudioType.ui(context, size: 12, color: muted),
-                  ),
+                  Text(world.name, style: StudioType.ui(context, weight: isRoot ? FontWeight.w600 : FontWeight.w500)),
+                  Text(detail, style: StudioType.ui(context, size: 12, color: muted)),
                 ],
               ),
             ),

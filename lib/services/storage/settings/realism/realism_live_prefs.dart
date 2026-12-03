@@ -25,12 +25,4 @@ export 'classic_lust_setting.dart';
 export 'realism_allowed_setting.dart';
 export 'time_skip_bridge_setting.dart';
 
-/// The Realism switches that read their preference live, with no load step:
-/// one place for `RealismSettings` to take them from, so the settings class
-/// itself stays under the 500-line cap as switches are added.
-abstract class RealismLivePrefs
-    with
-        SettingsBase,
-        TimeSkipBridgeSetting,
-        RealismAllowedSetting,
-        ClassicLustSetting {}
+abstract class RealismLivePrefs with SettingsBase, TimeSkipBridgeSetting, RealismAllowedSetting, ClassicLustSetting {}

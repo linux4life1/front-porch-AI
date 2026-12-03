@@ -46,21 +46,16 @@ const _ordinals = [
 
 String _chapterWord(int n) => n <= _ordinals.length ? _ordinals[n - 1] : '$n';
 
-/// Scenes with prose, in story order.
 List<SceneRef> storyChapters(StoryProject project) => [
   for (final ref in project.orderedScenes)
     if (project.sceneHasProse(ref.act, ref.index)) ref,
 ];
 
-/// Scroll mode: one continuous column with a heading per chapter (a scene
-/// with prose). A tap in the middle hides the controls; the chapter buttons
-/// sit at the bottom.
 class StoryScrollBody extends StatelessWidget {
   final StoryProject project;
   final List<SceneRef> chapters;
   final ScrollController controller;
 
-  /// One key per entry of [chapters], on that chapter's column.
   final List<GlobalKey> chapterKeys;
   final int scrollChapter;
   final bool hudHidden;
@@ -137,11 +132,7 @@ class StoryScrollBody extends StatelessWidget {
                               padding: const EdgeInsets.only(bottom: 14),
                               child: SelectableText(
                                 para.trim(),
-                                style: StudioType.prose(
-                                  context,
-                                  size: 17,
-                                  height: 1.75,
-                                ),
+                                style: StudioType.prose(context, size: 17, height: 1.75),
                               ),
                             ),
                         ],
@@ -156,9 +147,7 @@ class StoryScrollBody extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   color: StudioColors.sideOf(context),
-                  border: Border(
-                    top: BorderSide(color: StudioColors.lineOf(context)),
-                  ),
+                  border: Border(top: BorderSide(color: StudioColors.lineOf(context))),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -166,17 +155,13 @@ class StoryScrollBody extends StatelessWidget {
                     StoryButton.ghost(
                       'Ch. $scrollChapter',
                       icon: Icons.chevron_left,
-                      onPressed: scrollChapter > 0
-                          ? () => onJumpToChapter(scrollChapter - 1)
-                          : null,
+                      onPressed: scrollChapter > 0 ? () => onJumpToChapter(scrollChapter - 1) : null,
                     ),
                     const SizedBox(width: 8),
                     StoryButton.ghost(
                       'Ch. ${scrollChapter + 2}',
                       icon: Icons.chevron_right,
-                      onPressed: scrollChapter < chapters.length - 1
-                          ? () => onJumpToChapter(scrollChapter + 1)
-                          : null,
+                      onPressed: scrollChapter < chapters.length - 1 ? () => onJumpToChapter(scrollChapter + 1) : null,
                     ),
                   ],
                 ),

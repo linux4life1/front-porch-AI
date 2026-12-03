@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The shelf's one status line, shared by the desktop shelf and the relay's
-// story list. The wizard's step (null once finished) is what says a story is
-// still a draft — the browser journey caught a draft with its idea filled in
-// reading "Bible ready".
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/story.dart';
@@ -53,20 +48,14 @@ void main() {
     final p = StoryProject(title: 'T')
       ..engineMode = StoryEngineMode.studio
       ..acts = [StoryAct(number: 1, title: 'One', description: '')]
-      ..sequences = [
-        StorySequence(number: 1, act: 1, title: 'A'),
-        StorySequence(number: 2, act: 1, title: 'B'),
-      ];
+      ..sequences = [StorySequence(number: 1, act: 1, title: 'A'), StorySequence(number: 2, act: 1, title: 'B')];
     expect(p.hasUnoutlined, isTrue);
     p.scenes = {
       0: [StoryScene(number: 1, title: 'Porch', id: 's1', sequence: 1)],
     };
     expect(p.hasUnoutlined, isTrue, reason: 'sequence 2 has no scenes');
-    p.scenes[0]!.add(
-      StoryScene(number: 2, title: 'Road', id: 's2', sequence: 2),
-    );
+    p.scenes[0]!.add(StoryScene(number: 2, title: 'Road', id: 's2', sequence: 2));
     expect(p.hasUnoutlined, isFalse);
-    // Quick: an act with no scenes.
     final q = StoryProject(title: 'Q')
       ..engineMode = StoryEngineMode.quick
       ..acts = [StoryAct(number: 1, title: 'One', description: '')];
@@ -83,18 +72,8 @@ void main() {
       ..scenes = {
         0: [StoryScene(number: 1, title: 'Porch', id: 's1', sequence: 1)],
       };
-    expect(
-      storyRewriteSceneBody(p, 0, 0),
-      'Its 0 words will be replaced. The beats stay.',
-    );
-    p.continuity.add(
-      ContinuityFact(
-        category: 'Object',
-        key: 'The letters',
-        value: 'In his coat.',
-        sceneId: 's1',
-      ),
-    );
+    expect(storyRewriteSceneBody(p, 0, 0), 'Its 0 words will be replaced. The beats stay.');
+    p.continuity.add(ContinuityFact(category: 'Object', key: 'The letters', value: 'In his coat.', sceneId: 's1'));
     expect(
       storyRewriteSceneBody(p, 0, 0),
       'Its 0 words will be replaced. The beats stay. 1 continuity fact '

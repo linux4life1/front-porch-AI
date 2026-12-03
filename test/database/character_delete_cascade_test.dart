@@ -31,31 +31,11 @@ void main() {
   setUp(() => db = AppDatabase.forTesting(sameIsolate: true));
   tearDown(() async => db.close());
 
-  /// A character with one chat and one row in every table that chat owns.
-  /// [charId] is the characters.id UUID; [embedId] is the stableGroupId the
-  /// derived tables key on (they are deliberately different keys).
-  Future<void> seed({
-    required String charId,
-    required String sessionId,
-    required String embedId,
-  }) async {
+  Future<void> seed({required String charId, required String sessionId, required String embedId}) async {
     await db
         .into(db.characters)
-        .insert(
-          CharactersCompanion.insert(
-            id: charId,
-            name: charId,
-            imagePath: Value('/tmp/$embedId.png'),
-          ),
-        );
-    await db
-        .into(db.sessions)
-        .insert(
-          SessionsCompanion.insert(
-            id: sessionId,
-            characterId: Value(charId),
-          ),
-        );
+        .insert(CharactersCompanion.insert(id: charId, name: charId, imagePath: Value('/tmp/$embedId.png')));
+    await db.into(db.sessions).insert(SessionsCompanion.insert(id: sessionId, characterId: Value(charId)));
     await db
         .into(db.messages)
         .insert(
@@ -87,9 +67,7 @@ void main() {
             content: 'She trusts him now.',
           ),
         );
-    await db
-        .into(db.growthState)
-        .insert(GrowthStateCompanion.insert(sessionId: sessionId));
+    await db.into(db.growthState).insert(GrowthStateCompanion.insert(sessionId: sessionId));
     await db
         .into(db.messageEmbeddings)
         .insert(
@@ -99,8 +77,6 @@ void main() {
             characterId: Value(embedId),
             positionStart: 0,
             positionEnd: 1,
-            // The row carries the conversation text itself — this is what
-            // survived the message delete and kept reaching other prompts.
             content: 'the deleted conversation, verbatim',
             embedding: Uint8List.fromList(const [1, 2, 3, 4]),
             dimensions: 1,
@@ -118,13 +94,7 @@ void main() {
         );
     await db
         .into(db.chatWorlds)
-        .insert(
-          ChatWorldsCompanion.insert(
-            id: 'cw-$sessionId',
-            chatId: sessionId,
-            worldId: 'world-1',
-          ),
-        );
+        .insert(ChatWorldsCompanion.insert(id: 'cw-$sessionId', chatId: sessionId, worldId: 'world-1'));
     await db
         .into(db.chatBiomeSpans)
         .insert(
@@ -147,42 +117,27 @@ void main() {
   }
 
   Future<Map<String, int>> leftovers(String sessionId, String charId) async {
-    Future<int> count(String sql) async =>
-        (await db.customSelect(sql).getSingle()).read<int>('c');
+    Future<int> count(String sql) async => (await db.customSelect(sql).getSingle()).read<int>('c');
     return {
-      'sessions': await count(
-        "SELECT COUNT(*) AS c FROM sessions WHERE id = '$sessionId'",
-      ),
-      'messages': await count(
-        "SELECT COUNT(*) AS c FROM messages WHERE session_id = '$sessionId'",
-      ),
+      'sessions': await count("SELECT COUNT(*) AS c FROM sessions WHERE id = '$sessionId'"),
+      'messages': await count("SELECT COUNT(*) AS c FROM messages WHERE session_id = '$sessionId'"),
       'journal_memories': await count(
         "SELECT COUNT(*) AS c FROM journal_memories "
         "WHERE session_id = '$sessionId'",
       ),
-      'growth_rings': await count(
-        "SELECT COUNT(*) AS c FROM growth_rings WHERE session_id = '$sessionId'",
-      ),
-      'growth_state': await count(
-        "SELECT COUNT(*) AS c FROM growth_state WHERE session_id = '$sessionId'",
-      ),
+      'growth_rings': await count("SELECT COUNT(*) AS c FROM growth_rings WHERE session_id = '$sessionId'"),
+      'growth_state': await count("SELECT COUNT(*) AS c FROM growth_state WHERE session_id = '$sessionId'"),
       'message_embeddings': await count(
         "SELECT COUNT(*) AS c FROM message_embeddings "
         "WHERE session_id = '$sessionId'",
       ),
-      'objectives': await count(
-        "SELECT COUNT(*) AS c FROM objectives WHERE chat_id = '$sessionId'",
-      ),
-      'chat_worlds': await count(
-        "SELECT COUNT(*) AS c FROM chat_worlds WHERE chat_id = '$sessionId'",
-      ),
+      'objectives': await count("SELECT COUNT(*) AS c FROM objectives WHERE chat_id = '$sessionId'"),
+      'chat_worlds': await count("SELECT COUNT(*) AS c FROM chat_worlds WHERE chat_id = '$sessionId'"),
       'chat_biome_spans': await count(
         "SELECT COUNT(*) AS c FROM chat_biome_spans "
         "WHERE chat_id = '$sessionId'",
       ),
-      'avatar_images': await count(
-        "SELECT COUNT(*) AS c FROM avatar_images WHERE character_id = '$charId'",
-      ),
+      'avatar_images': await count("SELECT COUNT(*) AS c FROM avatar_images WHERE character_id = '$charId'"),
     };
   }
 
@@ -205,16 +160,13 @@ void main() {
         'chat_biome_spans': 0,
         'avatar_images': 0,
       },
-      reason: 'a leftover message_embeddings row still holds the deleted '
+      reason:
+          'a leftover message_embeddings row still holds the deleted '
           "chat's text and is still retrievable by any character that lists "
           'this one as a memory source',
     );
 
-    // The character row itself stays, flagged — that is the point of the soft
-    // delete (the flag has to travel with the DB so a merge cannot resurrect).
-    final flagged = await db
-        .customSelect("SELECT deleted_at FROM characters WHERE id = 'uuid-a'")
-        .getSingle();
+    final flagged = await db.customSelect("SELECT deleted_at FROM characters WHERE id = 'uuid-a'").getSingle();
     expect(flagged.data['deleted_at'], isNotNull);
   });
 
@@ -226,12 +178,11 @@ void main() {
     expect(
       (await leftovers('sess-b', 'uuid-b')).values.toSet(),
       {0},
-      reason: 'the hard path must not leave a different set of orphans behind '
+      reason:
+          'the hard path must not leave a different set of orphans behind '
           'than the soft path',
     );
-    final rows = await db
-        .customSelect("SELECT COUNT(*) AS c FROM characters WHERE id = 'uuid-b'")
-        .getSingle();
+    final rows = await db.customSelect("SELECT COUNT(*) AS c FROM characters WHERE id = 'uuid-b'").getSingle();
     expect(rows.read<int>('c'), 0);
   });
 
@@ -241,10 +192,8 @@ void main() {
 
     await db.softDeleteCharacterById('uuid-c');
 
-    expect(
-      (await leftovers('sess-d', 'uuid-d')).values.toSet(),
-      {1},
-      reason: 'the cascade is scoped to the deleted character\'s own chats',
-    );
+    expect((await leftovers('sess-d', 'uuid-d')).values.toSet(), {
+      1,
+    }, reason: 'the cascade is scoped to the deleted character\'s own chats');
   });
 }

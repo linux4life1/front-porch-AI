@@ -20,13 +20,11 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Mute, Send (only while listening with the mic open) and End.
 class CallControls extends StatelessWidget {
   const CallControls({super.key, required this.stt, required this.onEnd});
 
   final SttService stt;
 
-  /// Tears the call down and leaves the overlay.
   final VoidCallback onEnd;
 
   @override
@@ -40,9 +38,7 @@ class CallControls extends StatelessWidget {
           context,
           icon: isMuted ? Icons.mic_off : Icons.mic,
           label: isMuted ? 'Unmute' : 'Mute',
-          color: isMuted
-              ? AppColors.porchHoneyOf(context)
-              : AppColors.textSecondary(context),
+          color: isMuted ? AppColors.porchHoneyOf(context) : AppColors.textSecondary(context),
           onTap: () => stt.call.toggleMute(),
         ),
         const SizedBox(width: 32),
@@ -57,15 +53,7 @@ class CallControls extends StatelessWidget {
           ),
           const SizedBox(width: 32),
         ],
-        _controlButton(
-          context,
-          icon: Icons.call_end,
-          label: 'End',
-          // End-call red rides the shared AppColors red accent (bondNeg) —
-          // universal live-call semantics, not new off-palette chrome.
-          color: AppColors.bondNegOf(context),
-          onTap: onEnd,
-        ),
+        _controlButton(context, icon: Icons.call_end, label: 'End', color: AppColors.bondNegOf(context), onTap: onEnd),
       ],
     );
   }
@@ -89,10 +77,7 @@ class CallControls extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: color.withValues(alpha: 0.12),
-              border: Border.all(
-                color: color.withValues(alpha: 0.35),
-                width: 1.5,
-              ),
+              border: Border.all(color: color.withValues(alpha: 0.35), width: 1.5),
             ),
             child: Icon(icon, color: color, size: size * 0.45),
           ),
@@ -100,11 +85,7 @@ class CallControls extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           label,
-          style: TextStyle(
-            color: color.withValues(alpha: 0.8),
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-          ),
+          style: TextStyle(color: color.withValues(alpha: 0.8), fontSize: 11, fontWeight: FontWeight.w500),
         ),
       ],
     );

@@ -29,11 +29,6 @@ import 'package:front_porch_ai/ui/character_creator/widgets/review_rewrite_card.
 import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The Review step's Lorebook card (docs/design/creator-ui-spec.md, "Review
-/// step"): up to three entry rows and "and {n} more"; "Open the lorebook
-/// editor" lists every entry with its keep checkbox (an unchecked entry is
-/// left out of the saved character) and opens any of them for editing; an
-/// entry edited by hand says so and survives "Rewrite the lorebook".
 class ReviewLorebookSection extends StatefulWidget {
   const ReviewLorebookSection({super.key, required this.state});
 
@@ -51,10 +46,7 @@ class _ReviewLorebookSectionState extends State<ReviewLorebookSection> {
   Future<void> _edit(int i) async {
     final book = _s.generatedCard?.lorebook;
     if (book == null || i >= book.entries.length) return;
-    final edited = await showLorebookEntryDialog(
-      context: context,
-      existing: book.entries[i],
-    );
+    final edited = await showLorebookEntryDialog(context: context, existing: book.entries[i]);
     if (edited == null || !mounted) return;
     book.entries[i] = edited;
     _s.notify();
@@ -84,20 +76,13 @@ class _ReviewLorebookSectionState extends State<ReviewLorebookSection> {
         height: 36,
         child: TextButton(
           key: const ValueKey('review-lorebook-editor'),
-          onPressed: writing
-              ? null
-              : () => setState(() => _editorOpen = !_editorOpen),
+          onPressed: writing ? null : () => setState(() => _editorOpen = !_editorOpen),
           style: TextButton.styleFrom(
             foregroundColor: amber,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          child: Text(
-            'Open the lorebook editor',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
+          child: Text('Open the lorebook editor', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         ),
       ),
       children: [
@@ -113,9 +98,7 @@ class _ReviewLorebookSectionState extends State<ReviewLorebookSection> {
                   entry: entries[i],
                   editedByHand: isHandEdited(entries[i]),
                   onEdit: () => _edit(i),
-                  kept: _editorOpen
-                      ? (_s.lorebookEntryEnabled[i] ?? true)
-                      : null,
+                  kept: _editorOpen ? (_s.lorebookEntryEnabled[i] ?? true) : null,
                   onToggle: _editorOpen
                       ? (v) {
                           _s.lorebookEntryEnabled[i] = v;
@@ -124,13 +107,7 @@ class _ReviewLorebookSectionState extends State<ReviewLorebookSection> {
                       : null,
                 ),
               if (more > 0)
-                Text(
-                  'and $more more',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: StudioColors.faintOf(context),
-                  ),
-                ),
+                Text('and $more more', style: TextStyle(fontSize: 12, color: StudioColors.faintOf(context))),
             ],
           ),
         ),

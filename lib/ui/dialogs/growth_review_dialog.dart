@@ -21,23 +21,15 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Growth review-first mode (docs/design/boons-and-bogies.md, default OFF):
-/// the pending [GrowthReviewBatch] rendered for approval. Proposals speak
-/// plain words — new / stronger / reworded / outgrown — the engine vocabulary
-/// stays in the code. Every proposal ships checked; unchecking drops just
-/// that one. Apply commits the accepted set through the same applier
-/// autonomous mode uses; Discard writes nothing (the reviewed window counts
-/// as handled either way). Mirrors JournalReviewDialog.
 class GrowthReviewDialog extends StatefulWidget {
   final GrowthReview review;
 
   const GrowthReviewDialog({super.key, required this.review});
 
-  static Future<void> show(BuildContext context, GrowthReview review) =>
-      showDialog(
-        context: context,
-        builder: (_) => GrowthReviewDialog(review: review),
-      );
+  static Future<void> show(BuildContext context, GrowthReview review) => showDialog(
+    context: context,
+    builder: (_) => GrowthReviewDialog(review: review),
+  );
 
   @override
   State<GrowthReviewDialog> createState() => _GrowthReviewDialogState();
@@ -51,7 +43,6 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
     final accent = AppColors.porchHoneyOf(context);
     final batch = widget.review.pending;
     if (batch == null) {
-      // Settled elsewhere (other window / session switch) — nothing to show.
       return const SizedBox.shrink();
     }
 
@@ -73,18 +64,11 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
                 Expanded(
                   child: Text(
                     'Growth to review',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                   ),
                 ),
                 IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  icon: Icon(Icons.close, color: AppColors.iconSecondary(context)),
                   onPressed: _busy ? null : () => Navigator.of(context).pop(),
                 ),
               ],
@@ -93,10 +77,7 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
               padding: const EdgeInsets.only(left: 30, bottom: 10),
               child: Text(
                 'Uncheck anything that doesn\'t ring true, then apply.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
               ),
             ),
             Flexible(
@@ -136,10 +117,8 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
                         },
                         body: switch (op.action) {
                           GrowthOpAction.add => op.text,
-                          GrowthOpAction.reinforce =>
-                            '${op.oldContent} — seen again',
-                          GrowthOpAction.revise =>
-                            '${op.oldContent}\n→ ${op.text}',
+                          GrowthOpAction.reinforce => '${op.oldContent} — seen again',
+                          GrowthOpAction.revise => '${op.oldContent}\n→ ${op.text}',
                           GrowthOpAction.retire => op.oldContent ?? '',
                         },
                         struck: op.action == GrowthOpAction.retire,
@@ -153,12 +132,7 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
               children: [
                 TextButton(
                   onPressed: _busy ? null : () => _settle(apply: false),
-                  child: Text(
-                    'Discard all',
-                    style: TextStyle(
-                      color: AppColors.negativeAccentOf(context),
-                    ),
-                  ),
+                  child: Text('Discard all', style: TextStyle(color: AppColors.negativeAccentOf(context))),
                 ),
                 const Spacer(),
                 FilledButton.icon(
@@ -200,9 +174,7 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerOf(context),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppColors.borderOf(context).withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,11 +193,7 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        icon,
-                        size: 13,
-                        color: AppColors.iconSecondary(context),
-                      ),
+                      Icon(icon, size: 13, color: AppColors.iconSecondary(context)),
                       const SizedBox(width: 5),
                       Text(
                         title,
@@ -244,9 +212,7 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
                       fontSize: 12,
                       height: 1.35,
                       decoration: struck ? TextDecoration.lineThrough : null,
-                      color: checked
-                          ? AppColors.textPrimary(context)
-                          : AppColors.textTertiary(context),
+                      color: checked ? AppColors.textPrimary(context) : AppColors.textTertiary(context),
                     ),
                   ),
                 ],

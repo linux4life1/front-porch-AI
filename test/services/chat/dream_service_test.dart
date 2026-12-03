@@ -21,13 +21,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/dream_service.dart';
 
 void main() {
-  DreamService svc({
-    bool enabled = true,
-    Future<String?> Function(String prompt)? fire,
-  }) => DreamService(
-    fireEval: fire ?? (_) async => null,
-    isEnabled: () => enabled,
-  );
+  DreamService svc({bool enabled = true, Future<String?> Function(String prompt)? fire}) =>
+      DreamService(fireEval: fire ?? (_) async => null, isEnabled: () => enabled);
 
   group('DreamService.checkRollover (session-scoped bookkeeping)', () {
     test('first sight of a session only anchors — never fires', () {
@@ -48,8 +43,6 @@ void main() {
       s.checkRollover(sessionId: 'a', dayCount: 1);
       s.checkRollover(sessionId: 'a', dayCount: 1);
       expect(s.pending, isFalse);
-      // Switching to a session already on day 9 must not fire for days that
-      // "passed" while the app was elsewhere.
       s.checkRollover(sessionId: 'b', dayCount: 9);
       expect(s.pending, isFalse);
     });
@@ -92,20 +85,10 @@ void main() {
       expect(out, goodDream);
     });
 
-    test('wrapping quotes, code fences, and a leading label are stripped',
-        () async {
-      for (final raw in [
-        '"$goodDream"',
-        '```\n$goodDream\n```',
-        'Dream: $goodDream',
-      ]) {
+    test('wrapping quotes, code fences, and a leading label are stripped', () async {
+      for (final raw in ['"$goodDream"', '```\n$goodDream\n```', 'Dream: $goodDream']) {
         final s = svc(fire: (_) async => raw);
-        final out = await s.generateDream(
-          characterName: 'Alice',
-          memoryFragments: const [],
-          emotion: '',
-          recap: '',
-        );
+        final out = await s.generateDream(characterName: 'Alice', memoryFragments: const [], emotion: '', recap: '');
         expect(out, goodDream, reason: 'raw: $raw');
       }
     });
@@ -114,20 +97,14 @@ void main() {
       for (final raw in [null, 'ok', 'x' * 800]) {
         final s = svc(fire: (_) async => raw);
         expect(
-          await s.generateDream(
-            characterName: 'Alice',
-            memoryFragments: const [],
-            emotion: '',
-            recap: '',
-          ),
+          await s.generateDream(characterName: 'Alice', memoryFragments: const [], emotion: '', recap: ''),
           isNull,
           reason: 'raw: ${raw == null ? 'null' : '${raw.length} chars'}',
         );
       }
     });
 
-    test('prompt contains only the given fragments and forbids invention',
-        () async {
+    test('prompt contains only the given fragments and forbids invention', () async {
       String? captured;
       final s = svc(
         fire: (p) async {

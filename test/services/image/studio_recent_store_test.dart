@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Image Studio's Recent shelf (issue #667): every Create and Edit result is
-// kept on disk, trimmed to the user's limit, starred pictures never trimmed.
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -53,14 +50,13 @@ void main() {
 
   Uint8List png(int n) => Uint8List.fromList([137, 80, 78, 71, n]);
 
-  Future<StudioRecentEntry> add(int n, {bool edit = false}) async =>
-      (await store.add(
-        png(n),
-        prompt: 'prompt $n',
-        mode: edit ? 'edit' : 'create',
-        style: 'cinematic',
-        model: 'juggernaut',
-      ))!;
+  Future<StudioRecentEntry> add(int n, {bool edit = false}) async => (await store.add(
+    png(n),
+    prompt: 'prompt $n',
+    mode: edit ? 'edit' : 'create',
+    style: 'cinematic',
+    model: 'juggernaut',
+  ))!;
 
   test('a kept picture comes back newest first with its prompt', () async {
     final first = await add(1);
@@ -87,18 +83,9 @@ void main() {
       await add(n);
     }
     final listed = await store.list();
-    expect(listed.map((e) => e.prompt), [
-      'prompt 6',
-      'prompt 5',
-      'prompt 4',
-      'prompt 1',
-    ]);
+    expect(listed.map((e) => e.prompt), ['prompt 6', 'prompt 5', 'prompt 4', 'prompt 1']);
     expect(listed.last.kept, isTrue);
-    // The trimmed pictures' notes go with them.
-    expect(
-      dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json')),
-      hasLength(4),
-    );
+    expect(dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json')), hasLength(4));
   });
 
   test('keep all never trims; off holds only the newest', () async {
@@ -120,11 +107,7 @@ void main() {
     }
     expect(await store.list(), hasLength(4));
     expect(await store.setKept(starred.name, false), isNull);
-    expect((await store.list()).map((e) => e.prompt), [
-      'prompt 4',
-      'prompt 3',
-      'prompt 2',
-    ]);
+    expect((await store.list()).map((e) => e.prompt), ['prompt 4', 'prompt 3', 'prompt 2']);
   });
 
   test('clear removes only unstarred pictures', () async {
@@ -159,8 +142,7 @@ void main() {
 
   test('the limit only takes the choices the shelf offers', () async {
     SharedPreferences.setMockInitialValues({});
-    final settings = ImageGenSettings()
-      ..initializeBase(await SharedPreferences.getInstance(), () {});
+    final settings = ImageGenSettings()..initializeBase(await SharedPreferences.getInstance(), () {});
     settings.load();
     expect(settings.studioRecentLimit, kStudioRecentDefault);
     expect(await settings.setStudioRecentLimit(7), isFalse);
@@ -178,26 +160,18 @@ void main() {
     expect(other.existsSync(), isTrue);
   });
 
-  test(
-    'pictures kept before sources were recorded read as Studio or Edits',
-    () async {
-      for (final (ms, mode) in [
-        (1700000001000, 'create'),
-        (1700000002000, 'edit'),
-      ]) {
-        File(p.join(dir.path, 'rec_$ms.png')).writeAsBytesSync(png(ms % 7));
-        File(
-          p.join(dir.path, 'rec_$ms.json'),
-        ).writeAsStringSync('{"prompt":"old $mode","mode":"$mode"}');
-      }
-      final listed = await store.list();
-      final made = listed.firstWhere((e) => e.prompt == 'old create');
-      final edited = listed.firstWhere((e) => e.prompt == 'old edit');
-      expect(made.source, ImageSourceKind.studio);
-      expect(edited.source, ImageSourceKind.edit);
-      expect(edited.sourceLine, 'Image Studio · Edit');
-    },
-  );
+  test('pictures kept before sources were recorded read as Studio or Edits', () async {
+    for (final (ms, mode) in [(1700000001000, 'create'), (1700000002000, 'edit')]) {
+      File(p.join(dir.path, 'rec_$ms.png')).writeAsBytesSync(png(ms % 7));
+      File(p.join(dir.path, 'rec_$ms.json')).writeAsStringSync('{"prompt":"old $mode","mode":"$mode"}');
+    }
+    final listed = await store.list();
+    final made = listed.firstWhere((e) => e.prompt == 'old create');
+    final edited = listed.firstWhere((e) => e.prompt == 'old edit');
+    expect(made.source, ImageSourceKind.studio);
+    expect(edited.source, ImageSourceKind.edit);
+    expect(edited.sourceLine, 'Image Studio · Edit');
+  });
 
   test('a source and name are kept in the notes and read back', () async {
     final kept = await store.add(
@@ -216,8 +190,7 @@ void main() {
 
   test('the chosen source chip is remembered on this computer', () async {
     SharedPreferences.setMockInitialValues({});
-    final settings = ImageGenSettings()
-      ..initializeBase(await SharedPreferences.getInstance(), () {});
+    final settings = ImageGenSettings()..initializeBase(await SharedPreferences.getInstance(), () {});
     settings.load();
     expect(settings.studioRecentSource, isEmpty);
     await settings.setStudioRecentSource('creator');
@@ -229,9 +202,7 @@ void main() {
     const name = 'rec_1700000003000.png';
     final notes = File(p.join(dir.path, 'rec_1700000003000.json'));
     File(p.join(dir.path, name)).writeAsBytesSync(png(3));
-    notes.writeAsStringSync(
-      '{"prompt":"from later","mode":"create","source":"mural","subject":"Wall"}',
-    );
+    notes.writeAsStringSync('{"prompt":"from later","mode":"create","source":"mural","subject":"Wall"}');
     expect((await store.list()).single.source, ImageSourceKind.studio);
     await store.setKept(name, true);
     final kept = jsonDecode(notes.readAsStringSync()) as Map<String, dynamic>;

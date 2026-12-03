@@ -18,13 +18,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_recap_reopen_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_recap_reopen_').path;
+    }
+    return null;
+  });
 }
 
 class _SilentLlm extends LLMService {
@@ -39,12 +40,7 @@ class _SilentLlm extends LLMService {
 }
 
 ChatService _chat(AppDatabase db, StorageService storage) {
-  return ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )
+  return ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
     ..setDatabase(db)
     ..setCharacterRepository(CharacterRepository(db, storage))
     ..testLlmServiceOverride = _SilentLlm();

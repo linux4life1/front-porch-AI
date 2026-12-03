@@ -33,21 +33,18 @@ const _notice = 'You stopped this reply before it was written.';
 const _reply = '*She sets the lemonade down.* Well, hello there.';
 
 class _ScriptedLlm extends LLMService {
-  /// When set, the next bond check streams a line and waits here.
   bool holdNextEval = false;
   Completer<void>? _hold;
   bool get holding => _hold != null;
   bool _stopped = false;
   int replies = 0;
 
-  /// The stop aborted the request: end the held check with nothing more.
   void releaseAsStopped() {
     _stopped = true;
     _hold?.complete();
     _hold = null;
   }
 
-  /// Back to answering normally (the user tries again).
   void answerAgain() => _stopped = false;
 
   @override
@@ -101,13 +98,10 @@ void main() {
     await tester.runAsync(() async {
       dir = await Directory.systemTemp.createTemp('fpai_stopped_reply_');
       const channel = MethodChannel('plugins.flutter.io/path_provider');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            channel,
-            (call) async => call.method == 'getApplicationDocumentsDirectory'
-                ? dir.path
-                : null,
-          );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+      );
       SharedPreferences.setMockInitialValues({
         'update_auto_check': false,
         'realism_default': true,
@@ -117,16 +111,10 @@ void main() {
       final storage = StorageService();
       await storage.initialized;
       llm = _ScriptedLlm();
-      chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(db),
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setCharacterRepository(CharacterRepository(db, storage))
-            ..testLlmServiceOverride = llm;
+      chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setCharacterRepository(CharacterRepository(db, storage))
+        ..testLlmServiceOverride = llm;
       await chat.setActiveCharacter(
         CharacterCard(
           name: 'June',
@@ -156,11 +144,7 @@ void main() {
                 Expanded(
                   child: Stack(
                     children: [
-                      if (chat.isEvaluatingRealism)
-                        RealismProcessingOverlay(
-                          chatService: chat,
-                          isGreeting: false,
-                        ),
+                      if (chat.isEvaluatingRealism) RealismProcessingOverlay(chatService: chat, isGreeting: false),
                     ],
                   ),
                 ),
@@ -173,13 +157,9 @@ void main() {
     );
   }
 
-  /// Real time for the database; test time for timers started by a tap
-  /// (which run in the test's clock, like the evals' dispatch stagger).
   Future<void> settle(WidgetTester tester, bool Function() done) async {
     for (var i = 0; i < 400 && !done(); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump(const Duration(milliseconds: 50));
     }
     await tester.pump();
@@ -187,19 +167,14 @@ void main() {
 
   bool idle() => !chat.isGenerating && !chat.isSettlingTurn;
 
-  /// Sends a line, presses the overlay's button mid bond check, and lets
-  /// the aborted turn finish. Returns once the chat is idle again.
   Future<void> sendAndStop(WidgetTester tester) async {
     llm.holdNextEval = true;
     late Future<void> send;
     await tester.runAsync(() async {
       send = chat.sendMessage('Evening, June.');
     });
-    // The button shows once the check has streamed text (a 150 ms notify).
     await settle(tester, () => llm.holding);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pump();
 
     expect(find.text(_stopLabel), findsOneWidget);
@@ -224,11 +199,8 @@ void main() {
     expect(find.text(_notice), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
 
-    // The old line cleared itself after 3 s. This one waits for the user.
     await tester.pump(const Duration(seconds: 10));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pump();
     expect(find.text(_notice), findsOneWidget);
 
@@ -249,7 +221,6 @@ void main() {
     await sendAndStop(tester);
     expect(find.text(_notice), findsOneWidget);
 
-    // Try again, and stop that one too.
     llm.answerAgain();
     llm.holdNextEval = true;
     late Future<void> retry;
@@ -257,9 +228,7 @@ void main() {
       retry = chat.regenerateLastMessage();
     });
     await settle(tester, () => llm.holding);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pump();
     expect(find.text(_notice), findsNothing, reason: 'Try again cleared it');
 

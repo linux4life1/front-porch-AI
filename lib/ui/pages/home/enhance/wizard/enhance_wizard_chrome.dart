@@ -20,11 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-// Wizard chrome for EnhanceWizardPage: the creator-pattern step indicator +
-// per-step nav buttons, and the shared step scaffolding (scroll frame,
-// headings, callouts) the step bodies compose.
-
-/// The centered, width-capped scrolling column every text step sits in.
 class EnhanceStepScroll extends StatelessWidget {
   const EnhanceStepScroll({super.key, required this.children});
 
@@ -37,17 +32,13 @@ class EnhanceStepScroll extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: children,
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
         ),
       ),
     );
   }
 }
 
-/// A step's title line.
 class EnhanceStepHeading extends StatelessWidget {
   const EnhanceStepHeading({super.key, required this.text});
 
@@ -59,17 +50,12 @@ class EnhanceStepHeading extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary(context),
-        ),
+        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
       ),
     );
   }
 }
 
-/// A step's explanatory paragraph.
 class EnhanceStepBody extends StatelessWidget {
   const EnhanceStepBody({super.key, required this.text});
 
@@ -79,26 +65,13 @@ class EnhanceStepBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 13,
-          height: 1.5,
-          color: AppColors.textSecondary(context),
-        ),
-      ),
+      child: Text(text, style: TextStyle(fontSize: 13, height: 1.5, color: AppColors.textSecondary(context))),
     );
   }
 }
 
-/// A tinted, bordered note with a leading icon; amber unless [accent].
 class EnhanceCallout extends StatelessWidget {
-  const EnhanceCallout({
-    super.key,
-    required this.icon,
-    required this.text,
-    this.accent,
-  });
+  const EnhanceCallout({super.key, required this.icon, required this.text, this.accent});
 
   final IconData icon;
   final String text;
@@ -120,14 +93,7 @@ class EnhanceCallout extends StatelessWidget {
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: AppColors.textPrimary(context),
-              ),
-            ),
+            child: Text(text, style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textPrimary(context))),
           ),
         ],
       ),
@@ -135,15 +101,8 @@ class EnhanceCallout extends StatelessWidget {
   }
 }
 
-/// Step indicator — exact pattern from character_creator_page.dart
-/// (horizontal dots + labels + connecting lines in the AppBar, driven by
-/// the current step int; the mandated wizard chrome).
 class EnhanceStepIndicator extends StatelessWidget {
-  const EnhanceStepIndicator({
-    super.key,
-    required this.labels,
-    required this.currentStep,
-  });
+  const EnhanceStepIndicator({super.key, required this.labels, required this.currentStep});
 
   final List<String> labels;
   final int currentStep;
@@ -153,10 +112,7 @@ class EnhanceStepIndicator extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < labels.length; i++) ...[
-          if (i > 0) _stepLine(context),
-          _stepDot(context, i, labels[i]),
-        ],
+        for (var i = 0; i < labels.length; i++) ...[if (i > 0) _stepLine(context), _stepDot(context, i, labels[i])],
       ],
     );
   }
@@ -164,12 +120,8 @@ class EnhanceStepIndicator extends StatelessWidget {
   Widget _stepDot(BuildContext context, int step, String label) {
     final isActive = currentStep >= step;
     final isCurrent = currentStep == step;
-    final dotColor = isActive
-        ? AppColors.porchAmberOf(context)
-        : AppColors.surfaceContainerOf(context);
-    final numberOrCheckColor = isActive
-        ? AppColors.onAccentOf(context)
-        : AppColors.textTertiary(context);
+    final dotColor = isActive ? AppColors.porchAmberOf(context) : AppColors.surfaceContainerOf(context);
+    final numberOrCheckColor = isActive ? AppColors.onAccentOf(context) : AppColors.textTertiary(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -182,17 +134,12 @@ class EnhanceStepIndicator extends StatelessWidget {
             color: dotColor,
             border: isCurrent
                 ? Border.all(color: AppColors.textPrimary(context), width: 2)
-                : Border.all(
-                    color: AppColors.borderOf(context).withValues(alpha: 0.3),
-                  ),
+                : Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.3)),
           ),
           child: Center(
             child: isActive && !isCurrent
                 ? Icon(Icons.check, size: 14, color: numberOrCheckColor)
-                : Text(
-                    '${step + 1}',
-                    style: TextStyle(fontSize: 11, color: numberOrCheckColor),
-                  ),
+                : Text('${step + 1}', style: TextStyle(fontSize: 11, color: numberOrCheckColor)),
           ),
         ),
         const SizedBox(height: 2),
@@ -200,9 +147,7 @@ class EnhanceStepIndicator extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 10,
-            color: isActive
-                ? AppColors.textSecondary(context)
-                : AppColors.textTertiary(context),
+            color: isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
           ),
         ),
       ],
@@ -219,7 +164,6 @@ class EnhanceStepIndicator extends StatelessWidget {
   }
 }
 
-/// The only control while the interview runs: Cancel.
 class EnhanceWizardCancelBar extends StatelessWidget {
   const EnhanceWizardCancelBar({super.key, required this.onCancel});
 
@@ -239,9 +183,7 @@ class EnhanceWizardCancelBar extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.textSecondary(context),
               side: BorderSide(color: AppColors.borderOf(context)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
           ),
         ),
@@ -250,9 +192,6 @@ class EnhanceWizardCancelBar extends StatelessWidget {
   }
 }
 
-/// Bottom nav — modeled exactly on character_creator_page.dart: an optional
-/// Back and the step's primary action ([nextLabel] / [nextIcon] / [onNext],
-/// null greys it out). [saving] swaps the primary icon for a spinner.
 class EnhanceWizardNavBar extends StatelessWidget {
   const EnhanceWizardNavBar({
     super.key,
@@ -289,9 +228,7 @@ class EnhanceWizardNavBar extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textSecondary(context),
                     side: BorderSide(color: AppColors.borderOf(context)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
               ),
@@ -302,19 +239,13 @@ class EnhanceWizardNavBar extends StatelessWidget {
               child: ElevatedButton.icon(
                 onPressed: onNext,
                 icon: saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Icon(nextIcon, size: 20),
                 label: Text(nextLabel, style: const TextStyle(fontSize: 16)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.porchAmberOf(context),
                   foregroundColor: AppColors.onAccentOf(context),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),

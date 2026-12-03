@@ -19,18 +19,10 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Pairs a downloaded vision projector with the models downloaded from the
-/// same repo, so a vision model works without picking its projector by
-/// hand. A model that already has a projector chosen keeps it.
 class ProjectorPairing {
   ProjectorPairing._();
 
-  /// Model path → projector path for every completed model task whose repo
-  /// also has a completed projector task, skipping models in [existing].
-  static Map<String, String> pairs(
-    Iterable<DownloadTask> completed, {
-    required Map<String, String> existing,
-  }) {
+  static Map<String, String> pairs(Iterable<DownloadTask> completed, {required Map<String, String> existing}) {
     final projectors = <String, String>{};
     for (final t in completed) {
       if (t.repoId != null && GgufSplit.isProjector(t.filename)) {

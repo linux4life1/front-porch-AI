@@ -23,14 +23,8 @@ void main() {
     await Directory(p.join(root.path, '.cache')).create();
     await Directory(p.join(root.path, '.git')).create();
     final listing = await listWaifuDirectory(root.path);
-    expect(
-      listing.directories.map((e) => e.name),
-      containsAll(['Documents', '.cache', '.git']),
-    );
+    expect(listing.directories.map((e) => e.name), containsAll(['Documents', '.cache', '.git']));
     expect(listing.visible().map((e) => e.name).toList(), ['Documents']);
-    expect(
-      listing.visible(includeHidden: true).map((e) => e.name),
-      containsAll(['Documents', '.cache', '.git']),
-    );
+    expect(listing.visible(includeHidden: true).map((e) => e.name), containsAll(['Documents', '.cache', '.git']));
   });
 }

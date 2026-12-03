@@ -24,8 +24,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 import 'growth_panel.dart';
 
-/// Compact modal editor for one ring: the sentence + its category.
-/// Returns (text, category) or null on cancel.
 class GrowthRingEditorDialog extends StatefulWidget {
   final String title;
   final String initialContent;
@@ -45,11 +43,8 @@ class GrowthRingEditorDialog extends StatefulWidget {
     String initialCategory = 'trait',
   }) => showDialog<(String, String)>(
     context: context,
-    builder: (_) => GrowthRingEditorDialog(
-      title: title,
-      initialContent: initialContent,
-      initialCategory: initialCategory,
-    ),
+    builder: (_) =>
+        GrowthRingEditorDialog(title: title, initialContent: initialContent, initialCategory: initialCategory),
   );
 
   @override
@@ -57,11 +52,8 @@ class GrowthRingEditorDialog extends StatefulWidget {
 }
 
 class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
-  late final TextEditingController _content = TextEditingController(
-    text: widget.initialContent,
-  );
-  late final String _startCategory =
-      kGrowthCategories.contains(widget.initialCategory)
+  late final TextEditingController _content = TextEditingController(text: widget.initialContent);
+  late final String _startCategory = kGrowthCategories.contains(widget.initialCategory)
       ? widget.initialCategory
       : 'trait';
   late String _category = _startCategory;
@@ -74,12 +66,8 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    // A typed or re-categorised ring asks before Escape, a click outside or
-    // Cancel drops it.
     return UnsavedChangesGuard(
-      isDirty: () =>
-          _content.text.trim() != widget.initialContent.trim() ||
-          _category != _startCategory,
+      isDirty: () => _content.text.trim() != widget.initialContent.trim() || _category != _startCategory,
       child: _dialog(context),
     );
   }
@@ -89,10 +77,7 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
     return AlertDialog(
       backgroundColor: AppColors.cardOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      title: Text(
-        widget.title,
-        style: TextStyle(fontSize: 16, color: AppColors.textPrimary(context)),
-      ),
+      title: Text(widget.title, style: TextStyle(fontSize: 16, color: AppColors.textPrimary(context))),
       content: SizedBox(
         width: 380,
         child: Column(
@@ -105,24 +90,15 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
               minLines: 2,
               maxLines: 4,
               maxLength: GrowthPhysics.kRingMaxChars,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
               decoration: InputDecoration(
                 hintText:
                     'One sentence of change — "Has started guarding '
                     '{{user}}\'s sleep."',
-                hintStyle: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textTertiary(context),
-                ),
+                hintStyle: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
                 filled: true,
                 fillColor: AppColors.surfaceContainerOf(context),
-                counterStyle: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textTertiary(context),
-                ),
+                counterStyle: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(color: AppColors.borderOf(context)),
@@ -154,10 +130,7 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
                       ),
                     ),
                     selected: _category == c,
-                    selectedColor: GrowthPanel.categoryAccent(
-                      context,
-                      c,
-                    ).withValues(alpha: 0.18),
+                    selectedColor: GrowthPanel.categoryAccent(context, c).withValues(alpha: 0.18),
                     backgroundColor: AppColors.surfaceContainerOf(context),
                     onSelected: (_) => setState(() => _category = c),
                   ),
@@ -169,18 +142,13 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).maybePop(),
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: accent),
           onPressed: _content.text.trim().isEmpty
               ? null
-              : () => Navigator.of(
-                  context,
-                ).pop((_content.text.trim(), _category)),
+              : () => Navigator.of(context).pop((_content.text.trim(), _category)),
           child: const Text('Save'),
         ),
       ],

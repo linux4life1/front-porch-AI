@@ -27,16 +27,8 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:intl/intl.dart';
 
-/// The Book step's second card when the source is a character: the
-/// library as tiles, then that character's 1:1 chats as rows with Card
-/// only first, and the one warning line for the picked chat (design §5).
 class BookSourceSection extends StatelessWidget {
-  const BookSourceSection({
-    super.key,
-    required this.state,
-    required this.wide,
-    required this.depth,
-  });
+  const BookSourceSection({super.key, required this.state, required this.wide, required this.depth});
 
   final WorldFromWikiState state;
   final bool wide;
@@ -68,9 +60,7 @@ class BookSourceSection extends StatelessWidget {
               prefixIcon: const Icon(Icons.search, size: 18),
               filled: true,
               fillColor: StudioColors.bgOf(context),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
             ),
             onChanged: (v) {
               pick.query = v;
@@ -81,29 +71,18 @@ class BookSourceSection extends StatelessWidget {
           if (pick.loading)
             Text('Loading your characters…', style: TextStyle(color: muted))
           else if (pick.characters.isEmpty)
-            Text(
-              'No characters yet. Make or import one first, then come back.',
-              style: TextStyle(color: muted),
-            )
+            Text('No characters yet. Make or import one first, then come back.', style: TextStyle(color: muted))
           else if (shown.isEmpty)
-            Text(
-              'No character matches that search.',
-              style: TextStyle(color: muted),
-            )
+            Text('No character matches that search.', style: TextStyle(color: muted))
           else
             LayoutBuilder(
               builder: (context, box) {
                 final cols = wide ? 4 : 1;
-                final w = cols == 1
-                    ? box.maxWidth
-                    : (box.maxWidth - 10 * (cols - 1)) / cols;
+                final w = cols == 1 ? box.maxWidth : (box.maxWidth - 10 * (cols - 1)) / cols;
                 return Wrap(
                   spacing: 10,
                   runSpacing: 10,
-                  children: [
-                    for (final c in shown.take(24))
-                      SizedBox(width: w, child: _characterTile(context, c)),
-                  ],
+                  children: [for (final c in shown.take(24)) SizedBox(width: w, child: _characterTile(context, c))],
                 );
               },
             ),
@@ -160,9 +139,7 @@ class BookSourceSection extends StatelessWidget {
                 key: Key('world-from-character-chat-${r.sessionId}'),
                 selected: pick.sessionId == r.sessionId,
                 icon: Icons.chat_bubble_outline,
-                title: r.sessionName.trim().isEmpty
-                    ? 'Untitled chat'
-                    : r.sessionName,
+                title: r.sessionName.trim().isEmpty ? 'Untitled chat' : r.sessionName,
                 subtitle:
                     '${DateFormat.yMMMd().format(r.createdAt)} · '
                     '${r.messageCount} message${r.messageCount == 1 ? '' : 's'}',
@@ -175,10 +152,7 @@ class BookSourceSection extends StatelessWidget {
             ],
             if (pick.chats.length > 8) ...[
               const SizedBox(height: 6),
-              Text(
-                'Showing the newest 8 of ${pick.chats.length} chats.',
-                style: TextStyle(fontSize: 12, color: muted),
-              ),
+              Text('Showing the newest 8 of ${pick.chats.length} chats.', style: TextStyle(fontSize: 12, color: muted)),
             ],
             ..._warning(context, pick.warning(depth)),
           ],
@@ -194,11 +168,7 @@ class BookSourceSection extends StatelessWidget {
           Text(
             line,
             key: const Key('world-from-character-length-warning'),
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.4,
-              color: StudioColors.honeyOf(context),
-            ),
+            style: TextStyle(fontSize: 12, height: 1.4, color: StudioColors.honeyOf(context)),
           ),
         ];
 
@@ -229,18 +199,12 @@ class BookSourceSection extends StatelessWidget {
                 Text(
                   c.name,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: StudioColors.inkOf(context),
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
                 ),
                 Text(
                   [
-                    chats == 0
-                        ? 'no chats yet'
-                        : '$chats chat${chats == 1 ? '' : 's'}',
-                    if (lore > 0)
-                      '$lore lore ${lore == 1 ? 'entry' : 'entries'}',
+                    chats == 0 ? 'no chats yet' : '$chats chat${chats == 1 ? '' : 's'}',
+                    if (lore > 0) '$lore lore ${lore == 1 ? 'entry' : 'entries'}',
                     if (c.isLite) 'model-made',
                   ].join(' · '),
                   overflow: TextOverflow.ellipsis,
@@ -258,22 +222,13 @@ class BookSourceSection extends StatelessWidget {
     final path = c.imagePath;
     final initials = c.name.trim().isEmpty
         ? '?'
-        : c.name
-              .trim()
-              .split(RegExp(r'\s+'))
-              .take(2)
-              .map((w) => w[0].toUpperCase())
-              .join();
+        : c.name.trim().split(RegExp(r'\s+')).take(2).map((w) => w[0].toUpperCase()).join();
     final fallback = CircleAvatar(
       radius: 17,
       backgroundColor: StudioColors.raiseOf(context),
       child: Text(
         initials,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: StudioColors.inkOf(context),
-        ),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
       ),
     );
     if (path == null || path.isEmpty) return fallback;
@@ -307,11 +262,7 @@ class BookSourceSection extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 18,
-            color: selected ? StudioColors.amberOf(context) : muted,
-          ),
+          Icon(icon, size: 18, color: selected ? StudioColors.amberOf(context) : muted),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -320,15 +271,9 @@ class BookSourceSection extends StatelessWidget {
                 Text(
                   title,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: StudioColors.inkOf(context),
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
                 ),
-                Text(
-                  subtitle,
-                  style: TextStyle(fontSize: 12, color: muted, height: 1.35),
-                ),
+                Text(subtitle, style: TextStyle(fontSize: 12, color: muted, height: 1.35)),
               ],
             ),
           ),
@@ -349,7 +294,6 @@ class BookSourceSection extends StatelessWidget {
   }
 }
 
-/// A chat row's words, shared with tests: "12 Oct 2026 · 212 messages".
 String worldChatRowSubtitle(StoryChatSourceRow r) =>
     '${DateFormat.yMMMd().format(r.createdAt)} · '
     '${r.messageCount} message${r.messageCount == 1 ? '' : 's'}';

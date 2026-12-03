@@ -16,19 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Audio-drama scripts route each labelled line to that character's voice;
-// ordinary prose keeps the quote-based split. Proven red by making the
-// script detector return null.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story_narration_service.dart';
 
 void main() {
-  final cast = [
-    StoryCastMember(name: 'Mara Vell', voiceModel: 'voice-mara'),
-    StoryCastMember(name: 'Joss Rane'),
-  ];
+  final cast = [StoryCastMember(name: 'Mara Vell', voiceModel: 'voice-mara'), StoryCastMember(name: 'Joss Rane')];
 
   test('script lines are voiced by speaker label', () {
     const script =
@@ -45,7 +38,6 @@ void main() {
     ]);
     expect(segments[1].voiceKey, 'voice-mara');
     expect(segments[1].characterName, 'Mara Vell');
-    // Joss has no voice picked: narrator voice, but still his line.
     expect(segments[2].voiceKey, isNull);
     expect(segments[2].characterName, 'Joss Rane');
     expect(segments[0].voiceKey, isNull);

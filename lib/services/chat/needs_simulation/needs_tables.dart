@@ -16,17 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Static Needs tables backing [NeedsSimulation]'s public constants.
 abstract final class NeedsTables {
-  static const List<String> needKeys = [
-    'hunger',
-    'bladder',
-    'energy',
-    'social',
-    'fun',
-    'hygiene',
-    'comfort',
-  ];
+  static const List<String> needKeys = ['hunger', 'bladder', 'energy', 'social', 'fun', 'hygiene', 'comfort'];
 
   static const Map<String, int> needDefaults = {
     'hunger': 75,
@@ -38,18 +29,6 @@ abstract final class NeedsTables {
     'comfort': 70,
   };
 
-  /// Stepped background prose per need, worst-first (index 0 = empty, 1 =
-  /// crisis, 2 = strong, 3 = moderate, 4 = mild; the bands are
-  /// [NeedsSimulation.needStepUpperBounds]). PRONOUN-FREE by design
-  /// (docs/design/prompt-state-injection.md §3): these lines render directly
-  /// inside the composed state block right after a header that names the
-  /// character ("Hunger: [line]"), so gendered or generic pronouns here would
-  /// clash with the named, gendered header on small models (the "their
-  /// stomach… she said" template-paste read). Keep any new lines pronoun-free
-  /// participial/nominal phrases for the same reason. ({{user}} macros are
-  /// fine — the block is macro-resolved.) The mild line always says it is not
-  /// pressing, so a small model does not escalate it. Bladder lines say "a
-  /// bathroom" and leave the rest to the model, the Sims way.
   static const Map<String, List<String>> needSteppedText = {
     'hunger': [
       '''Starving to the point of collapse: grey-faced, vision swimming, knees going. A real physical crisis, not a mood.''',
@@ -102,19 +81,6 @@ abstract final class NeedsTables {
     ],
   };
 
-  /// Hygiene descriptions for a character with "enjoys low hygiene" set. For
-  /// them the whole scale is inverted: being DIRTY is comfort, being CLEAN is
-  /// the aversive state. The normal [needSteppedText] is all phrased "dirty =
-  /// bad", so reusing it after the step inversion would describe a freshly-
-  /// scrubbed character as "feeling filthy" — the exact opposite of the truth.
-  /// This list is worst-first like the others (index 0 = scrubbed unbearably
-  /// clean → index 4 = only faintly too fresh). This is an ODOR/MUSK preference
-  /// ONLY: the character is soothed by their own unwashed body scent and put off
-  /// by feeling soap-clean. It is NOT a drive to make a mess — no seeking dirt,
-  /// mud, or filth acts (a character once dumped a mop bucket over themselves off
-  /// the old wording). The distress is missing their natural scent; the comfort
-  /// is simply remaining unwashed and musky. Pronoun-free like
-  /// [needSteppedText] (rendered right after a named header).
   static const List<String> hygieneSteppedTextWhenEnjoysLow = [
     '''Stripped of every trace of natural scent: raw, exposed and unsettled; nothing feels right until it returns. (About missing a natural body scent, never about seeking out filth.)''',
     '''Scrubbed and scentless in a way that feels wrong on the skin: exposed and on edge without the familiar scent. (About missing a natural body scent, never about seeking out filth.)''',
@@ -123,13 +89,6 @@ abstract final class NeedsTables {
     '''A faint just-washed freshness. A touch too clean for comfort; barely registers.''',
   ];
 
-  // Mandatory "this just happened" events fired when a HARD-EVENT need bottoms
-  // out (≤0). Neutral voice (they/them). Each line carries its OWN observable
-  // evidence, so the injection wrapper stays generic (no bladder-centric list).
-  // Deliberately NO social/fun entries — moods, not discrete events.
-  // Hygiene still GETS a beat (they notice they reek, they hate it) but
-  // has no recovery floor — the meter stays at 0 until they actually wash.
-  // Enjoys-low-hygiene skips the beat (0 hygiene is comfort for them).
   static const Map<String, String> needCatastropheText = {
     'hunger':
         '''Starvation buckles them — they sag, grey-faced and unsteady, and have to catch themselves on the nearest support just to stay upright. Their body has hit its limit and it shows.''',
@@ -143,27 +102,7 @@ abstract final class NeedsTables {
         '''The strain becomes unbearable — the cramped position, the temperature, the pressure, the restraint, whatever is causing it. They have to shift, break contact with the source, or otherwise ease it; they can't simply hold still through it any longer.''',
   };
 
-  /// Recovery floor by need CLASS after a catastrophe (no magic per-need +N):
-  ///   body-reset — a physiological event that (partly) empties the meter:
-  ///     bladder (just went → nearly empty), hunger (stabilized, not fed),
-  ///     energy (came to groggy, NOT a full rest — user said collapse-and-groggy,
-  ///     not fall-asleep).
-  ///   crisis-vent — a behavioral/sensory peak with only partial relief:
-  ///     comfort (the moment passes; nothing was actually fixed).
-  /// Hygiene is deliberately ABSENT: noticing they reek does not clean them.
-  static const Map<String, int> needPostCatastropheFloor = {
-    'bladder': 85,
-    'hunger': 70,
-    'energy': 65,
-    'comfort': 60,
-  };
+  static const Map<String, int> needPostCatastropheFloor = {'bladder': 85, 'hunger': 70, 'energy': 65, 'comfort': 60};
 
-  /// The only needs that fire a hard catastrophe (see [needCatastropheText]).
-  static const List<String> catastropheNeeds = [
-    'bladder',
-    'energy',
-    'hunger',
-    'comfort',
-    'hygiene',
-  ];
+  static const List<String> catastropheNeeds = ['bladder', 'energy', 'hunger', 'comfort', 'hygiene'];
 }

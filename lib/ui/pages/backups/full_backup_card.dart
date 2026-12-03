@@ -29,11 +29,9 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/picker_prefs.dart';
 import 'package:front_porch_ai/utils/utils.dart' show formatRelativeTime;
 
-/// Full backup to a file the user keeps anywhere, and restore from one.
 class FullBackupCard extends StatefulWidget {
   const FullBackupCard({super.key, required this.onChanged});
 
-  /// Called after a restore was staged, so the page can show the banner.
   final VoidCallback onChanged;
 
   @override
@@ -66,7 +64,6 @@ class _FullBackupCardState extends State<FullBackupCard> {
         folder,
         includeSecrets: _includeSecrets,
         onFile: (done, total) {
-          // One repaint per percent, not one per file.
           final next = (done * 100 ~/ total) / 100;
           if (mounted && next != _progress) setState(() => _progress = next);
         },
@@ -114,11 +111,7 @@ class _FullBackupCardState extends State<FullBackupCard> {
       actions: [
         Builder(builder: (ctx) => warmDialogCancel(ctx, value: false)),
         Builder(
-          builder: (ctx) => warmDialogConfirm(
-            ctx,
-            label: 'Restore',
-            onPressed: () => Navigator.of(ctx).pop(true),
-          ),
+          builder: (ctx) => warmDialogConfirm(ctx, label: 'Restore', onPressed: () => Navigator.of(ctx).pop(true)),
         ),
       ],
     );
@@ -152,9 +145,7 @@ class _FullBackupCardState extends State<FullBackupCard> {
           'Downloaded models and engines are left out; the app gets them '
           'again. Keep it on another drive, or use it to move to a new '
           'computer.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.textSecondary(context),
-          ),
+          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textSecondary(context)),
         ),
         const SizedBox(height: 12),
         Material(
@@ -168,9 +159,7 @@ class _FullBackupCardState extends State<FullBackupCard> {
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _includeSecrets,
-                  onChanged: _busy
-                      ? null
-                      : (v) => setState(() => _includeSecrets = v ?? false),
+                  onChanged: _busy ? null : (v) => setState(() => _includeSecrets = v ?? false),
                   title: const Text('Include API keys and sign-ins'),
                   subtitle: const Text(
                     'Anyone with the file can use them. Leave this off for a '
@@ -198,10 +187,7 @@ class _FullBackupCardState extends State<FullBackupCard> {
                     ),
                   ],
                 ),
-                if (_busy) ...[
-                  const SizedBox(height: 12),
-                  LinearProgressIndicator(value: _progress, color: accent),
-                ],
+                if (_busy) ...[const SizedBox(height: 12), LinearProgressIndicator(value: _progress, color: accent)],
               ],
             ),
           ),

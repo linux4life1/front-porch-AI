@@ -27,8 +27,6 @@ import 'package:front_porch_ai/services/storage/storage.dart';
 import 'package:front_porch_ai/services/web/facade/image/image_desk_rules.dart';
 import 'package:front_porch_ai/services/web/facade/image/image_pack_workspace.dart';
 
-/// The Image Studio desk on the phone: model, graph and slot picks, graph
-/// uploads, and the picture an Edit works on.
 class ImageStudioDesk {
   ImageStudioDesk(this._image, this._storage, this._ws, this._savedImageFile);
 
@@ -41,35 +39,26 @@ class ImageStudioDesk {
 
   Future<void> _setWorkflow(bool edit, String id) {
     _ws.requireIdleImageSettings();
-    return edit
-        ? _s.setComfyEditWorkflowId(id)
-        : _s.setComfyCreateWorkflowId(id);
+    return edit ? _s.setComfyEditWorkflowId(id) : _s.setComfyCreateWorkflowId(id);
   }
 
   Future<void> _setChoice(bool edit, String id, String token, String file) {
     _ws.requireIdleImageSettings();
-    return edit
-        ? _s.setComfyEditModelChoice(id, token, file)
-        : _s.setComfyCreateModelChoice(id, token, file);
+    return edit ? _s.setComfyEditModelChoice(id, token, file) : _s.setComfyCreateModelChoice(id, token, file);
   }
 
-  /// The model files the graph on the desk loads, as the readiness rule read
-  /// them. Empty when Comfy cannot be read.
   Future<List<ComfyModelSlot>> _deskSlots(bool edit) async {
     final report = await checkStudioReady(settings: _s, edit: edit);
     return report.readiness.slots;
   }
 
-  /// Fills the graph's empty text-encoder and VAE slots from the installed
-  /// files, as the desktop desk does. A slot that holds a file is left alone.
   Future<void> _fillSupport(bool edit) async {
     if (_s.imageGenBackend != 'comfyui') return;
     final id = edit ? _s.comfyEditWorkflowId : _s.comfyCreateWorkflowId;
     if (id.isEmpty || id == kComfyUploadedWorkflowId) return;
     final tokens = [
       for (final slot in await _deskSlots(edit))
-        if (slot.token.contains('CLIP') || slot.token.contains('VAE'))
-          slot.token,
+        if (slot.token.contains('CLIP') || slot.token.contains('VAE')) slot.token,
     ];
     final primary = studioPrimaryFor(_s, edit: edit);
     if (tokens.isEmpty || primary.isEmpty) return;
@@ -87,21 +76,11 @@ class ImageStudioDesk {
     }
   }
 
-  /// Picks the primary model, the way the desktop desk does. A saved,
-  /// template or legacy Comfy graph keeps its graph and takes the file in its
-  /// own slot. A bundled graph follows the file's family, except that a file
-  /// of no known family stays on the graph it was chosen on.
   Future<void> pickModel({required bool edit, required String file}) async {
     _ws.requireIdleImageSettings();
-    final before = ImageModelFamily.detectFromName(
-      studioPrimaryFor(_s, edit: edit),
-    );
+    final before = ImageModelFamily.detectFromName(studioPrimaryFor(_s, edit: edit));
     await _pickModel(edit: edit, file: file);
-    final after = ImageModelFamily.detectFromName(
-      studioPrimaryFor(_s, edit: edit),
-    );
-    // "Use anyway" belongs to the model it was pressed for: it is dropped when
-    // the model changes to another family.
+    final after = ImageModelFamily.detectFromName(studioPrimaryFor(_s, edit: edit));
     final key = _s.k('image_studio_lora_override_family');
     final override = _s.prefs?.getString(key) ?? '';
     if (before != after && override.isNotEmpty && override != after.name) {
@@ -132,63 +111,35 @@ class ImageStudioDesk {
         : workflowForModel(edit: edit, file: name);
     if (id != current) await _setWorkflow(edit, id);
     final token = keep
-        ? deskPrimaryToken(
-            workflowId: id,
-            file: name,
-            slots: await _deskSlots(edit),
-          )
+        ? deskPrimaryToken(workflowId: id, file: name, slots: await _deskSlots(edit))
         : deskComfyToken(workflowId: id, file: name);
     await _setChoice(edit, id, token, name);
     await _fillSupport(edit);
   }
 
-  /// Chooses a graph. The file already on the desk moves along only to a
-  /// bundled graph of its own family; a saved or template graph keeps the
-  /// files it has and empty slots are filled.
   Future<void> pickGraph({required bool edit, required String id}) async {
     _ws.requireIdleImageSettings();
     final graph = _cleanName(id);
-    final uploaded = edit
-        ? _s.comfyEditUploadedWorkflow
-        : _s.comfyCreateUploadedWorkflow;
-    final bundled = edit
-        ? kComfyEditPresets.any((p) => p.id == graph)
-        : kComfyCreatePresets.any((p) => p.id == graph);
+    final uploaded = edit ? _s.comfyEditUploadedWorkflow : _s.comfyCreateUploadedWorkflow;
+    final bundled = edit ? kComfyEditPresets.any((p) => p.id == graph) : kComfyCreatePresets.any((p) => p.id == graph);
     final known =
-        bundled ||
-        graph.startsWith('comfy:') ||
-        (graph == kComfyUploadedWorkflowId && uploaded.trim().isNotEmpty);
+        bundled || graph.startsWith('comfy:') || (graph == kComfyUploadedWorkflowId && uploaded.trim().isNotEmpty);
     if (!known) {
-      throw const DeskRefused(
-        'unknown_graph',
-        'That graph is not on the list.',
-      );
+      throw const DeskRefused('unknown_graph', 'That graph is not on the list.');
     }
     final file = studioPrimaryFor(_s, edit: edit);
-    final chosen = isGgufFile(file) && graph == 'sd'
-        ? workflowForModel(edit: edit, file: file)
-        : graph;
+    final chosen = isGgufFile(file) && graph == 'sd' ? workflowForModel(edit: edit, file: file) : graph;
     await _setWorkflow(edit, chosen);
     if (file.isNotEmpty &&
         _s.imageGenBackend == 'comfyui' &&
         !deskKeepsWorkflow(chosen) &&
         workflowForModel(edit: edit, file: file) == chosen) {
-      await _setChoice(
-        edit,
-        chosen,
-        deskComfyToken(workflowId: chosen, file: file),
-        file,
-      );
+      await _setChoice(edit, chosen, deskComfyToken(workflowId: chosen, file: file), file);
     }
     await _fillSupport(edit);
   }
 
-  /// Sets one text-encoder, VAE or other slot of the graph on the desk.
-  Future<void> pickSupport({
-    required bool edit,
-    required String token,
-    required String file,
-  }) async {
+  Future<void> pickSupport({required bool edit, required String token, required String file}) async {
     _ws.requireIdleImageSettings();
     final slot = _cleanName(token);
     if (!RegExp(r'^%MODEL_[A-Z0-9_]+%$').hasMatch(slot)) {
@@ -200,20 +151,12 @@ class ImageStudioDesk {
 
   String _cleanName(String value) {
     final name = value.trim();
-    if (name.isEmpty ||
-        name.length > 300 ||
-        name.contains(RegExp(r'[\x00-\x1f]'))) {
+    if (name.isEmpty || name.length > 300 || name.contains(RegExp(r'[\x00-\x1f]'))) {
       throw const DeskRefused('bad_request', 'That name is not usable.');
     }
     return name;
   }
 
-  /// Stores a graph file the phone sent (`.json`, or a PNG Comfy saved).
-  ///
-  /// Nothing is stored when the file is not a graph, is too large, or is
-  /// meant for the other mode and [useFor] does not say which mode to use it
-  /// for. [edit] is the mode the desk is on. The answer says which mode the
-  /// graph is for (`create`, `edit` or `unstated`) and whether it was stored.
   Future<Map<String, dynamic>> saveGraphFile({
     required List<int> bytes,
     required String name,
@@ -222,34 +165,23 @@ class ImageStudioDesk {
   }) async {
     _ws.requireIdleImageSettings();
     if (bytes.length > kMaxDeskGraphBytes) {
-      throw const DeskRefused(
-        'too_large',
-        'That file is too large to use.',
-        413,
-      );
+      throw const DeskRefused('too_large', 'That file is too large to use.', 413);
     }
     final json = workflowJsonFromBytes(bytes);
     if (json == null || workflowNodeCount(json) == 0) {
       final png = bytes.length >= 4 && bytes[0] == 137 && bytes[1] == 80;
       throw DeskRefused(
         png ? 'no_graph_in_image' : 'not_graph',
-        png
-            ? 'That image has no ComfyUI workflow saved inside it.'
-            : 'That file isn’t a ComfyUI graph.',
+        png ? 'That image has no ComfyUI workflow saved inside it.' : 'That file isn’t a ComfyUI graph.',
       );
     }
     final stance = deskGraphStance(json);
     if (useFor != null && useFor != 'create' && useFor != 'edit') {
       throw const DeskRefused('bad_request', 'Use it for Create or for Edit.');
     }
-    final target =
-        useFor ?? (stance == (edit ? 'edit' : 'create') ? stance : null);
+    final target = useFor ?? (stance == (edit ? 'edit' : 'create') ? stance : null);
     if (target == null) {
-      return {
-        'stored': false,
-        'stance': stance,
-        'nodes': workflowNodeCount(json),
-      };
+      return {'stored': false, 'stance': stance, 'nodes': workflowNodeCount(json)};
     }
     final forEdit = target == 'edit';
     final title = name.trim().isEmpty ? 'workflow' : name.trim();
@@ -263,17 +195,9 @@ class ImageStudioDesk {
       _ws.requireIdleImageSettings();
       await _s.setComfyCreateWorkflowId(kComfyUploadedWorkflowId);
     }
-    return {
-      'stored': true,
-      'stance': stance,
-      'mode': target,
-      'nodes': workflowNodeCount(json),
-      'title': shown,
-    };
+    return {'stored': true, 'stance': stance, 'mode': target, 'nodes': workflowNodeCount(json), 'title': shown};
   }
 
-  /// The picture an Edit works on, or a Create varies: a picture this app
-  /// saved (by file name) or one the phone sent (a data URL).
   Future<Uint8List?> reference(Map<String, dynamic> f) async {
     final saved = f['referenceFilename']?.toString() ?? '';
     final sent = f['referenceImage']?.toString() ?? '';

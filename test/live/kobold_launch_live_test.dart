@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The app's own launch path against a REAL KoboldCpp: KoboldService starts
-// the engine from the config it stages, and the engine is asked what it
-// actually loaded. Skipped unless KOBOLD_LIVE_BIN and KOBOLD_LIVE_MODEL are
-// set; see kobold_engine_live_test.dart.
-
 @Tags(['kobold_live'])
 library;
 
@@ -36,12 +31,9 @@ void main() {
     root = Directory(temp.resolveSymbolicLinksSync());
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     await storage.initialized;
@@ -59,12 +51,7 @@ void main() {
   });
 
   Map<String, dynamic> staged() =>
-      (jsonDecode(
-                File(
-                  p.join(koboldAdminDirFor(storage), kStagedChatConfig),
-                ).readAsStringSync(),
-              )
-              as Map)
+      (jsonDecode(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as Map)
           .cast<String, dynamic>();
 
   bool printed(Pattern what) => kobold.logs.any((l) => l.contains(what));
@@ -91,9 +78,8 @@ void main() {
       final b = storage.backendSettings;
       await b.setContextSize(4096);
       await b.setBlasBatchSize(1536);
-      final legacy = File(
-        p.join(storage.binDir.path, 'fpai_batch_override.kcpps'),
-      )..writeAsStringSync('{"blasbatchsize": 8192}');
+      final legacy = File(p.join(storage.binDir.path, 'fpai_batch_override.kcpps'))
+        ..writeAsStringSync('{"blasbatchsize": 8192}');
 
       await start();
 
@@ -107,10 +93,7 @@ void main() {
       expect(config['model_param'], liveEngineModel);
       expect(config['jinja'], isTrue);
 
-      final reply = await livePost(port, '/api/v1/generate', {
-        'prompt': 'Count: one, two, three,',
-        'max_length': 8,
-      });
+      final reply = await livePost(port, '/api/v1/generate', {'prompt': 'Count: one, two, three,', 'max_length': 8});
       expect(
         ((reply as Map)['results'] as List).single['text'],
         isNotEmpty,
@@ -146,7 +129,6 @@ void main() {
     'a preset is run as its author wrote it, with the model and the chat '
     'template the app adds',
     () async {
-      // A hand-made preset: no model, a context size unlike Settings'.
       final preset = File(p.join(storage.binDir.path, 'mine.kcpps'))
         ..writeAsStringSync('{"contextsize": 2048, "noswa": true}');
       await storage.backendSettings.setContextSize(8192);
@@ -157,7 +139,6 @@ void main() {
       final config = staged();
       expect(config['model_param'], liveEngineModel);
       expect(config['jinja'], isTrue);
-      // The author's file is untouched.
       expect(preset.readAsStringSync(), '{"contextsize": 2048, "noswa": true}');
     },
     timeout: _slow,
@@ -168,9 +149,6 @@ void main() {
     'a preset\'s own settings reach the real engine as written, including '
     'ones the app has no control for',
     () async {
-      // A MoE layer count beside a layer count, a cache size past the app's
-      // own range, and context shift off with fast forward on. The launch
-      // used to turn these into "all layers", 20, and on.
       final preset = File(p.join(storage.binDir.path, 'tuned.kcpps'))
         ..writeAsStringSync(
           jsonEncode({
@@ -186,10 +164,8 @@ void main() {
 
       await start(preset: preset.path);
 
-      // KoboldCpp lists the settings it was started with.
-      String? received(String name) => RegExp(
-        '\\b${RegExp.escape(name)}=([^,)]+)',
-      ).firstMatch(kobold.logs.join('\n'))?.group(1);
+      String? received(String name) =>
+          RegExp('\\b${RegExp.escape(name)}=([^,)]+)').firstMatch(kobold.logs.join('\n'))?.group(1);
       expect(received('moecpu'), '12');
       expect(received('smartcache'), '30');
       expect(received('noshift'), 'True');
@@ -199,9 +175,6 @@ void main() {
       expect(printed(RegExp(r'offloaded 7/\d+ layers')), isTrue);
       expect(await liveContextSize(port), 2048);
 
-      // Staged beside the app's own files: the author's file plus the model,
-      // the chat template, the listen address and KoboldCpp's own idle unload
-      // switched off, and nothing else.
       expect(staged(), {
         'contextsize': 2048,
         'gpulayers': 7,
@@ -224,15 +197,8 @@ void main() {
     'a preset that asks for KoboldCpp\'s own idle unload is launched with it '
     'off: the staged config starts the real engine, which reports 0',
     () async {
-      // 300 would unload the model behind the app's back after five idle
-      // minutes, and nothing would load it again.
-      final body = jsonEncode({
-        'contextsize': 2048,
-        'noswa': true,
-        'adminunloadtimeout': 300,
-      });
-      final preset = File(p.join(storage.binDir.path, 'sleepy.kcpps'))
-        ..writeAsStringSync(body);
+      final body = jsonEncode({'contextsize': 2048, 'noswa': true, 'adminunloadtimeout': 300});
+      final preset = File(p.join(storage.binDir.path, 'sleepy.kcpps'))..writeAsStringSync(body);
 
       await start(preset: preset.path);
 
@@ -254,21 +220,13 @@ void main() {
     'a preset that owns its model: the real engine loads that model, and '
     'the app records it as the one in use',
     () async {
-      // The same model under another name, so the engine's answer shows
-      // which path it was given.
-      final owned = Link(p.join(root.path, 'owned-by-preset.gguf'))
-        ..createSync(liveEngineModel);
+      final owned = Link(p.join(root.path, 'owned-by-preset.gguf'))..createSync(liveEngineModel);
       final b = storage.backendSettings;
       await b.setLastUsedModelPath(liveEngineModel);
       await b.setActiveKcppsPath(
-        (File(p.join(storage.binDir.path, 'owner.kcpps'))..writeAsStringSync(
-              jsonEncode({
-                'model_param': owned.path,
-                'contextsize': 2048,
-                'noswa': true,
-              }),
-            ))
-            .path,
+        (File(
+          p.join(storage.binDir.path, 'owner.kcpps'),
+        )..writeAsStringSync(jsonEncode({'model_param': owned.path, 'contextsize': 2048, 'noswa': true}))).path,
       );
 
       final result = await kobold.launch(exe, port: port);
@@ -291,20 +249,12 @@ void main() {
       final b = storage.backendSettings;
       await b.setActiveKcppsPath(
         (File(p.join(storage.binDir.path, 'theirs.kcpps'))..writeAsStringSync(
-              jsonEncode({
-                'model_param': '/another/computer/big.gguf',
-                'contextsize': 2048,
-                'noswa': true,
-              }),
+              jsonEncode({'model_param': '/another/computer/big.gguf', 'contextsize': 2048, 'noswa': true}),
             ))
             .path,
       );
 
-      final result = await kobold.launch(
-        exe,
-        pickedModel: liveEngineModel,
-        port: port,
-      );
+      final result = await kobold.launch(exe, pickedModel: liveEngineModel, port: port);
       await waitForLiveModel(port);
 
       expect(result.message, contains('big.gguf'));

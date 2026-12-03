@@ -10,9 +10,6 @@ import 'package:front_porch_ai/services/web/facade/facades.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
-/// The phone Image Studio's actions on the desk: choosing a model, graph or
-/// encoder by the desktop's own rules, storing a graph file, and writing a
-/// prompt. The phone sends what the person chose; the rules stay here.
 class ImageDeskRoutes {
   ImageDeskRoutes(Router router, {required this.deps, required this.image}) {
     router.post('/api/image/studio/pick', _pick);
@@ -30,12 +27,7 @@ class ImageDeskRoutes {
     final confirmed = body['confirmed'];
     final comfyUrl = body['comfyUrl'];
     if (confirmed is! bool || comfyUrl is! String) {
-      return refused(
-        const DeskRefused(
-          'bad_request',
-          'Choose whether to use existing GGUF support.',
-        ),
-      );
+      return refused(const DeskRefused('bad_request', 'Choose whether to use existing GGUF support.'));
     }
     try {
       image.setExistingLoaderSupport(comfyUrl: comfyUrl, confirmed: confirmed);
@@ -45,29 +37,18 @@ class ImageDeskRoutes {
     return JsonResponse.ok({'confirmed': confirmed});
   }
 
-  /// Longest instruction "Write it for me" is given.
   static const int maxInstruction = 2000;
 
-  static shelf.Response refused(DeskRefused e) =>
-      JsonResponse.error(e.status, e.message, extra: {'code': e.code});
+  static shelf.Response refused(DeskRefused e) => JsonResponse.error(e.status, e.message, extra: {'code': e.code});
 
-  /// The JSON body, or the response that says why there is none.
-  Future<(Map<String, dynamic>?, shelf.Response?)> _body(
-    shelf.Request request,
-  ) async {
+  Future<(Map<String, dynamic>?, shelf.Response?)> _body(shelf.Request request) async {
     try {
-      final body = await RequestBody.readJsonMap(
-        request,
-        maxBytes: RequestBody.uploadMaxBytes,
-      );
+      final body = await RequestBody.readJsonMap(request, maxBytes: RequestBody.uploadMaxBytes);
       return (body, null);
     } on BodyTooLarge {
       return (null, refused(const DeskRefused('too_large', 'Too large.', 413)));
     } on FormatException {
-      return (
-        null,
-        refused(const DeskRefused('bad_request', 'That request was not JSON.')),
-      );
+      return (null, refused(const DeskRefused('bad_request', 'That request was not JSON.')));
     }
   }
 
@@ -82,18 +63,9 @@ class ImageDeskRoutes {
         case 'graph':
           await image.pickGraph(edit: edit, id: '${body['id'] ?? ''}');
         case 'support':
-          await image.pickSupport(
-            edit: edit,
-            token: '${body['token'] ?? ''}',
-            file: '${body['file'] ?? ''}',
-          );
+          await image.pickSupport(edit: edit, token: '${body['token'] ?? ''}', file: '${body['file'] ?? ''}');
         default:
-          return refused(
-            const DeskRefused(
-              'bad_request',
-              'Pick a model, a graph or a slot.',
-            ),
-          );
+          return refused(const DeskRefused('bad_request', 'Pick a model, a graph or a slot.'));
       }
     } on DeskRefused catch (e) {
       return refused(e);
@@ -101,24 +73,16 @@ class ImageDeskRoutes {
     return JsonResponse.ok(image.config());
   }
 
-  /// Storing a graph file changes what ComfyUI runs on this computer, so it
-  /// needs the web login password (and the 2FA code, when there is one).
   Future<shelf.Response> _graph(shelf.Request request) async {
     final (body, failed) = await _body(request);
     if (body == null) return failed!;
-    final denied = await denyUnlessSteppedUp(
-      auth: deps.auth,
-      body: body,
-      request: request,
-    );
+    final denied = await denyUnlessSteppedUp(auth: deps.auth, body: body, request: request);
     if (denied != null) return denied;
     final List<int> bytes;
     try {
       bytes = base64Decode('${body['data'] ?? ''}');
     } on FormatException {
-      return refused(
-        const DeskRefused('not_graph', 'That file isn’t a ComfyUI graph.'),
-      );
+      return refused(const DeskRefused('not_graph', 'That file isn’t a ComfyUI graph.'));
     }
     try {
       final stored = await image.saveGraphFile(
@@ -138,15 +102,11 @@ class ImageDeskRoutes {
     if (body == null) return failed!;
     final chat = deps.chatFacade;
     if (chat == null) {
-      return refused(
-        const DeskRefused('no_chat', 'Open a chat first, then try again.', 409),
-      );
+      return refused(const DeskRefused('no_chat', 'Open a chat first, then try again.', 409));
     }
     final instruction = '${body['instruction'] ?? ''}';
     if (instruction.length > maxInstruction) {
-      return refused(
-        const DeskRefused('too_large', 'That is too long to work from.', 413),
-      );
+      return refused(const DeskRefused('too_large', 'That is too long to work from.', 413));
     }
     final subject = '${body['subject'] ?? 'free'}';
     if (!const {'free', 'char', 'persona'}.contains(subject)) {
@@ -155,11 +115,7 @@ class ImageDeskRoutes {
     final prompt = await chat.craftStudioPrompt(subject, instruction);
     if (prompt == null || prompt.trim().isEmpty) {
       return refused(
-        const DeskRefused(
-          'no_prompt',
-          'Image generation is not set up, so no prompt could be written.',
-          409,
-        ),
+        const DeskRefused('no_prompt', 'Image generation is not set up, so no prompt could be written.', 409),
       );
     }
     return JsonResponse.ok({'prompt': prompt.trim()});

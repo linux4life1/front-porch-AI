@@ -1,20 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A KoboldCpp on loopback for the speed test, and the app's own pieces wired
-// to it the way the app wires them: real storage, the real KoboldCpp service
-// (its process left out, see ProcesslessKobold), the real LLMProvider with
-// its swap hosts, its staging and its speed test.
-//
-// The engine copies what the test depends on from KoboldCpp 1.122.1: a
-// `reload_config` is answered at once and acted on half a second later by
-// a new model process that reads the staged file by name; a timing prompt
-// (`/api/v1/generate`) is read and written, and the speed line KoboldCpp
-// prints after it ("Processed:N in Xs ..., Generated:N/N in Ys") is printed
-// through the service's own output reader. The speeds follow the config the
-// engine really loaded, from [speedsOf]: a try that loaded the wrong config
-// is timed as that config.
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -29,9 +15,7 @@ import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/grow_model_file.dart';
 import 'loopback_kobold.dart' show ProcesslessKobold;
 
-/// Prompt read and reply written per second for a loaded config.
-typedef SpeedsOf =
-    ({double read, double write}) Function(Map<String, dynamic> loaded);
+typedef SpeedsOf = ({double read, double write}) Function(Map<String, dynamic> loaded);
 
 class SpeedEngine {
   SpeedEngine._(this._server, this.adminDir, this.speedsOf);
@@ -47,41 +31,27 @@ class SpeedEngine {
   String get baseUrl => 'http://127.0.0.1:${_server.port}';
   Future<void> close() => _server.close(force: true);
 
-  /// What the engine prints, as KoboldCpp's console would hand it over.
   void Function(String output)? printed;
 
-  /// Called as a timing prompt is read, before its answer: a test can hold
-  /// it there.
   Future<void> Function(int timing)? beforeTiming;
 
-  /// Called as a reload is asked for: true refuses it (`{"success": false}`,
-  /// as KoboldCpp answers a reload it will not do) and nothing changes.
   bool Function(String name)? refuseReload;
 
-  /// Staged files it was asked to reload, in order.
   final reloads = <String>[];
 
-  /// The config it runs now, as read from the staged file.
   Map<String, dynamic> loaded = {};
   int timings = 0;
   DateTime _started = DateTime.now();
 
-  String get _model =>
-      'koboldcpp/${p.basenameWithoutExtension(loaded['model_param']?.toString() ?? 'none')}';
+  String get _model => 'koboldcpp/${p.basenameWithoutExtension(loaded['model_param']?.toString() ?? 'none')}';
 
   void _serve() => _server.listen((r) async {
     final body = await utf8.decodeStream(r);
     final Object? answer = switch (r.uri.path) {
       '/api/admin/reload_config' => _reload(body),
-      '/api/extra/perf' => {
-        'uptime': DateTime.now().difference(_started).inMilliseconds / 1000,
-        'idle': 1,
-        'queue': 0,
-      },
+      '/api/extra/perf' => {'uptime': DateTime.now().difference(_started).inMilliseconds / 1000, 'idle': 1, 'queue': 0},
       '/api/v1/model' => {'result': _model},
-      '/api/extra/true_max_context_length' => {
-        'value': loaded['contextsize'] ?? 16384,
-      },
+      '/api/extra/true_max_context_length' => {'value': loaded['contextsize'] ?? 16384},
       '/api/extra/version' => {'result': 'KoboldCpp', 'version': '1.122.1'},
       '/v1/chat/completions' => {
         'choices': [
@@ -108,9 +78,7 @@ class SpeedEngine {
     if (refuseReload?.call(name) ?? false) return {'success': false};
     Timer(const Duration(milliseconds: 500), () {
       _started = DateTime.now();
-      loaded =
-          (jsonDecode(File(p.join(adminDir, name)).readAsStringSync()) as Map)
-              .cast<String, dynamic>();
+      loaded = (jsonDecode(File(p.join(adminDir, name)).readAsStringSync()) as Map).cast<String, dynamic>();
     });
     return {'success': true};
   }
@@ -146,9 +114,6 @@ class _EngineFile extends BackendManager {
   String? get backendPath => exe;
 }
 
-/// The app's pieces on a [SpeedEngine], files under [root]: an NVIDIA card,
-/// KoboldCpp 1.122.1, and Qwen3 14B (a real header grown to its real size)
-/// running in auto mode, chat's own config loaded.
 class SpeedTestRig {
   SpeedTestRig._(this.root, this.storage, this.engine, this.kobold, this.llm);
 
@@ -157,16 +122,11 @@ class SpeedTestRig {
   static Future<SpeedTestRig> start(Directory root, SpeedsOf speedsOf) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     HttpOverrides.global = null;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null,
-        );
-    SharedPreferences.setMockInitialValues({
-      'character_evolution_enabled': false,
-    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? root.path : null,
+    );
+    SharedPreferences.setMockInitialValues({'character_evolution_enabled': false});
     final storage = StorageService();
     await storage.initialized;
     final b = storage.backendSettings;
@@ -174,24 +134,13 @@ class SpeedTestRig {
     await storage.binDir.create(recursive: true);
     final adminDir = koboldAdminDirFor(storage);
     await Directory(adminDir).create(recursive: true);
-    final exe = File(p.join(storage.binDir.path, 'koboldcpp'))
-      ..writeAsBytesSync(List.filled(64, 1));
-    await KoboldBinaryVersion.write(
-      storage.binDir.path,
-      version: '1.122.1',
-      size: 64,
-    );
+    final exe = File(p.join(storage.binDir.path, 'koboldcpp'))..writeAsBytesSync(List.filled(64, 1));
+    await KoboldBinaryVersion.write(storage.binDir.path, version: '1.122.1', size: 64);
     await b.setLastUsedModelPath(await modelFile(root, 'Qwen3-14B'));
     final engine = await SpeedEngine.start(adminDir, speedsOf);
     final kobold = ProcesslessKobold(storage)
       ..setBaseUrl(engine.baseUrl)
-      ..hardwareInfo = (() => HardwareInfo(
-        gpuName: card,
-        vramMb: 24564,
-        ramMb: 65536,
-        vendor: 'Nvidia',
-        hasCuda: true,
-      ))
+      ..hardwareInfo = (() => HardwareInfo(gpuName: card, vramMb: 24564, ramMb: 65536, vendor: 'Nvidia', hasCuda: true))
       ..freeBeforeLaunch = (graphics: 23000, system: 60000);
     engine.printed = kobold.debugEngineSaid;
     final llm = LLMProvider(
@@ -202,7 +151,6 @@ class SpeedTestRig {
     );
     kobold.debugMarkProcessRunning();
     await kobold.debugMarkModelReady();
-    // The engine runs chat's own config, as after a launch.
     await llm.reloadChatKobold();
     engine.reloads.clear();
     return SpeedTestRig._(root, storage, engine, kobold, llm);
@@ -217,7 +165,6 @@ class SpeedTestRig {
   KoboldSpeedTest get test => llm.koboldSpeedTest!;
   String get model => storage.backendSettings.lastUsedModelPath!;
 
-  /// Waits until the test is over.
   Future<void> finished() async {
     final end = DateTime.now().add(const Duration(minutes: 2));
     while (test.running) {
@@ -231,16 +178,9 @@ class SpeedTestRig {
     await engine.close();
   }
 
-  /// The header [fixture] grown to its model's real size in [dir], as
-  /// `[name].gguf` (the fixture's own name by default).
-  static Future<String> modelFile(
-    Directory dir,
-    String fixture, {
-    String? name,
-  }) async {
+  static Future<String> modelFile(Directory dir, String fixture, {String? name}) async {
     const fx = 'test/fixtures/gguf_headers';
-    final side =
-        jsonDecode(File('$fx/$fixture.json').readAsStringSync()) as Map;
+    final side = jsonDecode(File('$fx/$fixture.json').readAsStringSync()) as Map;
     final file = File(p.join(dir.path, '${name ?? fixture}.gguf'));
     final raf = await file.open(mode: FileMode.write);
     await raf.writeFrom(File('$fx/$fixture.gguf').readAsBytesSync());

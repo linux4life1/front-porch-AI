@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The Chance Time spin (`chance_spin.dart`): outcome first, the plan lands
-// on the slot it was given for every seed; the stepped sim reproduces the
-// shared vectors (test/fixtures/chaos/chance_spin_vectors.json) the web
-// twin is pinned to; the last peg passes late so the finish is a near
-// miss, not a dead second; the landing fires once; reduce motion's jump
-// lands settled with nothing swung.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -30,12 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/chaos/chance_spin.dart';
 
 final Map<String, dynamic> _vectors =
-    jsonDecode(
-          File(
-            'test/fixtures/chaos/chance_spin_vectors.json',
-          ).readAsStringSync(),
-        )
-        as Map<String, dynamic>;
+    jsonDecode(File('test/fixtures/chaos/chance_spin_vectors.json').readAsStringSync()) as Map<String, dynamic>;
 
 Matcher _near(num v) => closeTo(v, 1e-9);
 
@@ -45,11 +33,7 @@ void main() {
       for (var seed = 1; seed <= 200; seed++) {
         for (var slot = 0; slot < kChanceWheelSlots; slot++) {
           final plan = ChanceSpinPlan.draw(seed: seed * 7919, slot: slot);
-          expect(
-            chanceSlotUnderPointer(plan.total),
-            slot,
-            reason: 'seed ${seed * 7919} slot $slot',
-          );
+          expect(chanceSlotUnderPointer(plan.total), slot, reason: 'seed ${seed * 7919} slot $slot');
           expect(plan.turns, inInclusiveRange(4, 6));
           expect(plan.within, inInclusiveRange(0.25, 0.75));
         }
@@ -71,10 +55,7 @@ void main() {
     test('the plans draw the recorded turns, stop and total', () {
       for (final raw in _vectors['plans'] as List) {
         final v = raw as Map<String, dynamic>;
-        final plan = ChanceSpinPlan.draw(
-          seed: v['seed'] as int,
-          slot: v['slot'] as int,
-        );
+        final plan = ChanceSpinPlan.draw(seed: v['seed'] as int, slot: v['slot'] as int);
         expect(plan.turns, v['turns'], reason: 'seed ${v['seed']}');
         expect(plan.within, _near(v['within'] as num));
         expect(plan.total, _near(v['total'] as num));
@@ -84,10 +65,7 @@ void main() {
 
     test('the stepped sim reproduces every sample', () {
       final first = (_vectors['plans'] as List).first as Map<String, dynamic>;
-      final plan = ChanceSpinPlan.draw(
-        seed: first['seed'] as int,
-        slot: first['slot'] as int,
-      );
+      final plan = ChanceSpinPlan.draw(seed: first['seed'] as int, slot: first['slot'] as int);
       final dt = _vectors['dt'] as double;
       final sim = ChanceSpinSim(plan)..start();
       var steps = 0;
@@ -106,11 +84,7 @@ void main() {
         }
         expect(sim.angle, _near(s['angle'] as num), reason: 't=${s['time']}');
         expect(sim.omega, _near(s['omega'] as num), reason: 't=${s['time']}');
-        expect(
-          sim.pointer,
-          _near(s['pointer'] as num),
-          reason: 't=${s['time']}',
-        );
+        expect(sim.pointer, _near(s['pointer'] as num), reason: 't=${s['time']}');
         expect(sim.clicks, s['clicks'], reason: 't=${s['time']}');
         expect(sim.phase.name, s['phase'], reason: 't=${s['time']}');
       }
@@ -146,10 +120,7 @@ void main() {
       expect(seen, contains(ChanceSpinPhase.slowing));
       expect(seen, contains(ChanceSpinPhase.landing));
       expect(seen.last, ChanceSpinPhase.reveal);
-      expect(
-        seen.indexOf(ChanceSpinPhase.landing),
-        greaterThan(seen.indexOf(ChanceSpinPhase.slowing)),
-      );
+      expect(seen.indexOf(ChanceSpinPhase.landing), greaterThan(seen.indexOf(ChanceSpinPhase.slowing)));
       expect(sim.clicks, greaterThan(kChanceWheelSlots * 4));
     });
 
@@ -179,7 +150,6 @@ void main() {
       expect(sim.omega, 0);
       expect(sim.clicks, 0);
       expect(chanceSlotUnderPointer(sim.angle), 6);
-      // A later step never re-fires the landing.
       expect(sim.step(1 / 60), isFalse);
     });
   });

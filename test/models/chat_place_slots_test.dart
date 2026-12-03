@@ -12,19 +12,13 @@ import 'package:front_porch_ai/models/world.dart';
 void main() {
   group('partitionLinkedPlaces', () {
     test('first climate-enabled becomes primary; rest lore', () {
-      final slots = partitionLinkedPlaces(
-        worldIds: ['a', 'b', 'c'],
-        isClimateEnabled: (id) => id == 'b' || id == 'c',
-      );
+      final slots = partitionLinkedPlaces(worldIds: ['a', 'b', 'c'], isClimateEnabled: (id) => id == 'b' || id == 'c');
       expect(slots.primaryId, 'b');
       expect(slots.loreIds, ['a', 'c']);
     });
 
     test('all climate-off → primary empty, all lore', () {
-      final slots = partitionLinkedPlaces(
-        worldIds: ['x', 'y'],
-        isClimateEnabled: (_) => false,
-      );
+      final slots = partitionLinkedPlaces(worldIds: ['x', 'y'], isClimateEnabled: (_) => false);
       expect(slots.primaryId, isNull);
       expect(slots.loreIds, ['x', 'y']);
     });
@@ -32,10 +26,10 @@ void main() {
 
   group('primaryWorldAllowsClimate', () {
     World place({required bool climate}) => World(
-          name: 'P',
-          lorebook: Lorebook(entries: []),
-          climateEnabled: climate,
-        );
+      name: 'P',
+      lorebook: Lorebook(entries: []),
+      climateEnabled: climate,
+    );
 
     test('primary empty → weather off', () {
       expect(primaryWorldAllowsClimate(null), isFalse);
@@ -52,23 +46,17 @@ void main() {
 
   group('attachedWorldsAllowClimate (legacy)', () {
     World place({required bool climate, String name = 'P'}) => World(
-          name: name,
-          lorebook: Lorebook(entries: []),
-          climateEnabled: climate,
-        );
+      name: name,
+      lorebook: Lorebook(entries: []),
+      climateEnabled: climate,
+    );
 
     test('no attached worlds → weather off (no temperate fallback)', () {
       expect(attachedWorldsAllowClimate(const []), isFalse);
     });
 
     test('lore-only list still reports climate if any climate-on present', () {
-      // Legacy helper is flat; weather gate must use primaryWorldAllowsClimate.
-      expect(
-        attachedWorldsAllowClimate([
-          place(name: 'Mars', climate: true),
-        ]),
-        isTrue,
-      );
+      expect(attachedWorldsAllowClimate([place(name: 'Mars', climate: true)]), isTrue);
     });
   });
 }

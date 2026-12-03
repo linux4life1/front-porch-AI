@@ -12,8 +12,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 
-/// A relaunch must reach the same OpenCode session, or the model forgets
-/// the whole conversation the transcript still shows.
 void main() {
   late Directory dir;
 
@@ -46,25 +44,19 @@ void main() {
     expect((await store.loadSession(folder))!.openCodeSessionId, isNull);
   });
 
-  test(
-    'getSession returns a known session and null for an unknown one',
-    () async {
-      final client = OpenCodeClient(
-        baseUri: Uri.parse('http://127.0.0.1:4096'),
-        directory: dir.path,
-        clientFactory: () => MockClient((req) async {
-          if (req.url.path == '/session/ses_keep') {
-            return http.Response(
-              jsonEncode({'id': 'ses_keep', 'title': 'Mira'}),
-              200,
-            );
-          }
-          return http.Response('{"name":"NotFoundError"}', 404);
-        }),
-      );
-      final known = await client.getSession('ses_keep');
-      expect(known?.id, 'ses_keep');
-      expect(await client.getSession('ses_gone'), isNull);
-    },
-  );
+  test('getSession returns a known session and null for an unknown one', () async {
+    final client = OpenCodeClient(
+      baseUri: Uri.parse('http://127.0.0.1:4096'),
+      directory: dir.path,
+      clientFactory: () => MockClient((req) async {
+        if (req.url.path == '/session/ses_keep') {
+          return http.Response(jsonEncode({'id': 'ses_keep', 'title': 'Mira'}), 200);
+        }
+        return http.Response('{"name":"NotFoundError"}', 404);
+      }),
+    );
+    final known = await client.getSession('ses_keep');
+    expect(known?.id, 'ses_keep');
+    expect(await client.getSession('ses_gone'), isNull);
+  });
 }

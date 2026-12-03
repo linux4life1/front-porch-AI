@@ -40,10 +40,7 @@ void main() {
       expect(AmbitionService.parseAdvance('2 solid', 3), (2, 20));
       expect(AmbitionService.parseAdvance('1: MAJOR', 3), (1, 35));
       expect(AmbitionService.parseAdvance('3 - small.', 3), (3, 10));
-      expect(
-        AmbitionService.parseAdvance('Answer: 2 solid step forward', 3),
-        (2, 20),
-      );
+      expect(AmbitionService.parseAdvance('Answer: 2 solid step forward', 3), (2, 20));
     });
   });
 
@@ -71,19 +68,17 @@ void main() {
     });
     tearDown(() async => db.close());
 
-    AmbitionService svc(String? verdict, {void Function()? onWaypoint}) =>
-        AmbitionService(
-          journalStore: journal,
-          growthStore: growth,
-          fireEval: (_) async => verdict,
-          getMaxCards: () => 30,
-          onWaypoint: onWaypoint,
-        );
+    AmbitionService svc(String? verdict, {void Function()? onWaypoint}) => AmbitionService(
+      journalStore: journal,
+      growthStore: growth,
+      fireEval: (_) async => verdict,
+      getMaxCards: () => 30,
+      onWaypoint: onWaypoint,
+    );
 
     Future<Map<String, dynamic>> ambitionMeta() async {
       for (final card in await journal.cardsFor(sid, cid)) {
-        final meta =
-            jsonDecode(card.metadata ?? '{}') as Map<String, dynamic>;
+        final meta = jsonDecode(card.metadata ?? '{}') as Map<String, dynamic>;
         if (meta['kind'] == 'ambition') return meta;
       }
       return const {};
@@ -102,8 +97,7 @@ void main() {
       expect(meta['progress'], 20);
     });
 
-    test('crossing 25 plants a waypoint milestone card + fires the kick',
-        () async {
+    test('crossing 25 plants a waypoint milestone card + fires the kick', () async {
       var kicked = false;
       final s = svc('1 solid', onWaypoint: () => kicked = true);
       for (var i = 0; i < 2; i++) {
@@ -117,10 +111,7 @@ void main() {
       }
       expect((await ambitionMeta())['progress'], 40);
       expect(kicked, isTrue);
-      final kinds = [
-        for (final c in await journal.cardsFor(sid, cid))
-          (jsonDecode(c.metadata ?? '{}') as Map)['kind'],
-      ];
+      final kinds = [for (final c in await journal.cardsFor(sid, cid)) (jsonDecode(c.metadata ?? '{}') as Map)['kind']];
       expect(kinds, contains('milestone'));
     });
 
@@ -138,7 +129,6 @@ void main() {
       expect((await ambitionMeta())['progress'], 100);
       final rings = await growth.ringsFor(sid, cid);
       expect(rings.map((r) => r.content).join(), contains('bakery'));
-      // Achieved → excluded from further eval prompts (open list empty).
       await s.onQuestAchieved(
         sessionId: sid,
         characterId: cid,

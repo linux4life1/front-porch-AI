@@ -13,23 +13,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart'
-    show
-        minutesFromTimePassed,
-        slotClockAfter,
-        slotClockBefore,
-        timePassedLabel;
+    show minutesFromTimePassed, slotClockAfter, slotClockBefore, timePassedLabel;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_drift_chip_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_drift_chip_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -99,11 +96,7 @@ void main() {
   late _ScriptedLlm llm;
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -123,25 +116,16 @@ void main() {
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db!),
-            storage,
-            WorldRepository(storage, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db!), storage, WorldRepository(storage, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     final nia = CharacterCard(
       name: 'Nia',
       firstMessage: 'Evening.',
       imagePath: '/tmp/nia-drift-chip.png',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        needsSimEnabled: true,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
     );
     await repo.addCharacter(nia);
     await chat!.setActiveCharacter(nia);
@@ -152,64 +136,42 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  test(
-    'presence-drift chip matches the reply pair after send, regen, and swipe',
-    () async {
-      await boot();
-      llm.nextMinutes = 30;
-      await chat!.sendMessage('How long has it been?');
-      await drainTurn();
-      final first = lastBot();
-      _expectChipMatchesPair(
-        first,
-        reason: 'send stamps a chip that names the before→after minutes',
-      );
-      final firstChip = first.activeMetadata?['time_passed'];
-      final firstAfter = slotClockAfter(first.activeMetadata);
+  test('presence-drift chip matches the reply pair after send, regen, and swipe', () async {
+    await boot();
+    llm.nextMinutes = 30;
+    await chat!.sendMessage('How long has it been?');
+    await drainTurn();
+    final first = lastBot();
+    _expectChipMatchesPair(first, reason: 'send stamps a chip that names the before→after minutes');
+    final firstChip = first.activeMetadata?['time_passed'];
+    final firstAfter = slotClockAfter(first.activeMetadata);
 
-      llm.nextMinutes = 5;
-      await chat!.regenerateLastMessage();
-      await drainTurn();
-      expect(lastBot().swipes.length, greaterThan(1));
-      _expectChipMatchesPair(
-        lastBot(),
-        reason: 'regen swipe stamps its own pair, not the rejected swipe\'s',
-      );
-      expect(
-        lastBot().activeMetadata?['time_passed'],
-        isNot(firstChip),
-        reason: '5 min regen must not keep the 30 min chip',
-      );
+    llm.nextMinutes = 5;
+    await chat!.regenerateLastMessage();
+    await drainTurn();
+    expect(lastBot().swipes.length, greaterThan(1));
+    _expectChipMatchesPair(lastBot(), reason: 'regen swipe stamps its own pair, not the rejected swipe\'s');
+    expect(
+      lastBot().activeMetadata?['time_passed'],
+      isNot(firstChip),
+      reason: '5 min regen must not keep the 30 min chip',
+    );
 
-      final idx = chat!.messages.indexOf(lastBot());
-      await chat!.swipeMessage(idx, -1);
-      await drainTurn();
-      _expectChipMatchesPair(
-        lastBot(),
-        reason: 'swiped-back reply keeps a chip consistent with ITS pair',
-      );
-      expect(lastBot().activeMetadata?['time_passed'], firstChip);
-      expect(slotClockAfter(lastBot().activeMetadata), firstAfter);
-    },
-  );
+    final idx = chat!.messages.indexOf(lastBot());
+    await chat!.swipeMessage(idx, -1);
+    await drainTurn();
+    _expectChipMatchesPair(lastBot(), reason: 'swiped-back reply keeps a chip consistent with ITS pair');
+    expect(lastBot().activeMetadata?['time_passed'], firstChip);
+    expect(slotClockAfter(lastBot().activeMetadata), firstAfter);
+  });
 
-  test(
-    'presence-drift Away path (with_user false) still matches the pair',
-    () async {
-      await boot();
-      llm.withUser = false;
-      llm.nextMinutes = 30;
-      await chat!.sendMessage('Where did you go?');
-      await drainTurn();
-      expect(
-        chat!.relationshipService.withUser,
-        isFalse,
-        reason: 'with_user: false must land on the Away glance',
-      );
-      _expectChipMatchesPair(
-        lastBot(),
-        reason: 'Away path still stamps a chip that names the pair minutes',
-      );
-    },
-  );
+  test('presence-drift Away path (with_user false) still matches the pair', () async {
+    await boot();
+    llm.withUser = false;
+    llm.nextMinutes = 30;
+    await chat!.sendMessage('Where did you go?');
+    await drainTurn();
+    expect(chat!.relationshipService.withUser, isFalse, reason: 'with_user: false must land on the Away glance');
+    _expectChipMatchesPair(lastBot(), reason: 'Away path still stamps a chip that names the pair minutes');
+  });
 }

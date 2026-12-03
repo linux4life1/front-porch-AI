@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for the World Management page pieces: hero header + stats strip
-// and the create/edit World dialog (draft, basics, climate, lorebook).
-
 export 'world_basics_section.dart';
 export 'world_climate_section.dart';
 export 'world_dialog_wording.dart';

@@ -16,25 +16,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The `golden` CI job and the Update Goldens workflow run
-// `flutter test --tags golden test/golden`: the path keeps flutter test from
-// loading every one of the ~1700 test files to find the tagged ones, which
-// took 15 to 20 minutes and hit the step's limit (PR #626, 2026-10-26). The
-// path is only safe while every golden-tagged test lives under test/golden.
-// This guard fails the moment one lands elsewhere, with the fix in the
-// message, so a pixel golden never silently stops running in CI.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('every golden-tagged test file lives under test/golden/', () {
-    // Every spelling the tree uses or could use: a file-level Tags
-    // annotation or a tags argument on a test or group, the tag name in
-    // either quote style, the list optionally const.
-    final tagged = RegExp(
-      r"""(@Tags\(\s*(const\s+)?\[[^\]]*["']golden["']|tags:\s*(const\s+)?\[?["']golden["'])""",
-    );
+    final tagged = RegExp(r"""(@Tags\(\s*(const\s+)?\[[^\]]*["']golden["']|tags:\s*(const\s+)?\[?["']golden["'])""");
     final strays = <String>[];
     var underGolden = 0;
     for (final entity in Directory('test').listSync(recursive: true)) {

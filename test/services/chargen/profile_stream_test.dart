@@ -35,15 +35,10 @@ void main() {
     expect(closed.writing, ProfileField.description);
     expect(closed.finished, {ProfileField.description});
 
-    final opened = parseProfileStream(
-      _answer.substring(0, _answer.indexOf('Dry')),
-    );
+    final opened = parseProfileStream(_answer.substring(0, _answer.indexOf('Dry')));
     expect(opened.writing, ProfileField.personality);
     expect(opened.personality, '');
-    expect(
-      opened.description,
-      'Tall, with a crooked nose.\nShe wears "lucky" boots.',
-    );
+    expect(opened.description, 'Tall, with a crooked nose.\nShe wears "lucky" boots.');
   });
 
   test('the whole answer reads all three fields', () {
@@ -66,8 +61,7 @@ void main() {
   });
 
   test('a stray unescaped quote inside a value stays in the text', () {
-    const raw =
-        '{"description": "She is 5\'9" and lean", "personality": "Calm."}';
+    const raw = '{"description": "She is 5\'9" and lean", "personality": "Calm."}';
     final v = parseProfileStream(raw);
     expect(v.description, 'She is 5\'9" and lean');
     expect(v.personality, 'Calm.');

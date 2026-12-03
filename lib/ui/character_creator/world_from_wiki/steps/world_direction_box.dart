@@ -8,17 +8,13 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_state.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// What the reviewers did this run, in plain lines; empty when every
-/// entry passed first time and the shelf was never sent back.
 List<String> worldReviewFindings(WorldFromWikiState state) {
   final lines = <String>[];
   if (state.shelfNotes.isNotEmpty) {
     final first = state.shelfNotes.first;
     final short = first.contains(';') ? first.split(';').first : first;
     lines.add(
-      state.shelfRevised
-          ? 'The shelf was sent back and revised: $short.'
-          : 'The shelf reviewer noted: $short.',
+      state.shelfRevised ? 'The shelf was sent back and revised: $short.' : 'The shelf reviewer noted: $short.',
     );
   }
   final notes = state.engine?.entryNotes.values ?? const <WorldEntryNote>[];
@@ -42,8 +38,6 @@ List<String> worldReviewFindings(WorldFromWikiState state) {
   return lines;
 }
 
-/// The Review step's head: the reviewers' findings, and the author's
-/// direction box with its scope and the send-back button.
 class WorldDirectionBox extends StatefulWidget {
   const WorldDirectionBox({super.key, required this.state});
 
@@ -87,8 +81,7 @@ class _WorldDirectionBoxState extends State<WorldDirectionBox> {
                   ),
                   const Spacer(),
                   TextButton(
-                    onPressed: () =>
-                        setState(() => _findingsOpen = !_findingsOpen),
+                    onPressed: () => setState(() => _findingsOpen = !_findingsOpen),
                     child: Text(_findingsOpen ? 'Hide' : 'Show'),
                   ),
                 ],
@@ -109,10 +102,7 @@ class _WorldDirectionBoxState extends State<WorldDirectionBox> {
                       child: Text(
                         '•  $f',
                         key: const Key('world-review-findings'),
-                        style: TextStyle(
-                          color: StudioColors.proseOf(context),
-                          height: 1.45,
-                        ),
+                        style: TextStyle(color: StudioColors.proseOf(context), height: 1.45),
                       ),
                     ),
               ],
@@ -132,11 +122,7 @@ class _WorldDirectionBoxState extends State<WorldDirectionBox> {
             children: [
               Text(
                 'Your direction',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  color: ink,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: ink),
               ),
               const SizedBox(height: 4),
               Text(
@@ -162,9 +148,7 @@ class _WorldDirectionBoxState extends State<WorldDirectionBox> {
                   hintStyle: TextStyle(color: muted),
                   filled: true,
                   fillColor: StudioColors.bgOf(context),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
               const SizedBox(height: 10),
@@ -180,18 +164,13 @@ class _WorldDirectionBoxState extends State<WorldDirectionBox> {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      'Apply to',
-                      style: TextStyle(color: muted, fontSize: 13),
-                    ),
+                    Text('Apply to', style: TextStyle(color: muted, fontSize: 13)),
                     _scope(context, 'The cards my note names', false),
                     _scope(context, 'The whole world', true),
                     ListenableBuilder(
                       listenable: state.directionController,
                       builder: (context, _) {
-                        final canSend =
-                            !state.busy &&
-                            state.directionController.text.trim().isNotEmpty;
+                        final canSend = !state.busy && state.directionController.text.trim().isNotEmpty;
                         return OutlinedButton.icon(
                           key: const Key('world-from-wiki-send-back'),
                           onPressed: canSend
@@ -205,9 +184,7 @@ class _WorldDirectionBoxState extends State<WorldDirectionBox> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: amber,
                             side: BorderSide(color: amber, width: 1.5),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                         );
                       },
@@ -226,10 +203,7 @@ class _WorldDirectionBoxState extends State<WorldDirectionBox> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Radio<bool>(
-          value: wholeWorld,
-          activeColor: StudioColors.amberOf(context),
-        ),
+        Radio<bool>(value: wholeWorld, activeColor: StudioColors.amberOf(context)),
         Text(label, style: TextStyle(color: StudioColors.inkOf(context))),
       ],
     );

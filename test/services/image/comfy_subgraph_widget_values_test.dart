@@ -4,11 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/image/image.dart';
 
-Map<String, dynamic> _workflow({
-  List<Object?>? widgets,
-  Map<String, Object?>? named,
-  bool externalWidth = false,
-}) => {
+Map<String, dynamic> _workflow({List<Object?>? widgets, Map<String, Object?>? named, bool externalWidth = false}) => {
   'nodes': [
     {
       'id': 1,
@@ -127,7 +123,6 @@ Map<String, dynamic> _workflow({
           },
         ],
         'links': [
-          // The non-owner consumers precede the promoted widget owners.
           [113, -10, 0, 92, 0, 'INT'],
           [114, -10, 1, 93, 0, 'INT'],
           [104, -10, 0, 71, 0, 'INT'],
@@ -177,14 +172,9 @@ Map<String, dynamic> _objectInfo() => {
   },
 };
 
-Map _inputs(Map<String, dynamic> graph, String id) =>
-    graph[id]['inputs'] as Map;
+Map _inputs(Map<String, dynamic> graph, String id) => graph[id]['inputs'] as Map;
 
-void _expectDimensions(
-  Map<String, dynamic> graph,
-  Object width,
-  Object height,
-) {
+void _expectDimensions(Map<String, dynamic> graph, Object width, Object height) {
   expect(_inputs(graph, '88_71')['width'], width);
   expect(_inputs(graph, '88_71')['height'], height);
   expect(_inputs(graph, '88_92')['source'], width);
@@ -192,22 +182,19 @@ void _expectDimensions(
 }
 
 void main() {
-  test(
-    'promoted defaults reach every consumer and retain the prompt chain',
-    () {
-      final graph = convertComfyUiToApi(_workflow(), objectInfo: _objectInfo());
-      _expectDimensions(graph, 1024, 768);
-      expect(_inputs(graph, '88_90')['string_a'], '%PROMPT%');
-      expect(_inputs(graph, '88_94')['string'], ['88_90', 0]);
-      expect(_inputs(graph, '88_94')['replace'], ['88_92', 0]);
-      expect(_inputs(graph, '88_95')['prompt'], ['88_94', 0]);
-      expect(_inputs(graph, '88_96')['on_true'], ['88_95', 0]);
-      expect(_inputs(graph, '88_97')['text'], ['88_96', 0]);
-      expect(_inputs(graph, '88_98')['positive'], ['88_97', 0]);
-      expect(_inputs(graph, '88_98')['latent_image'], ['88_71', 0]);
-      expect(_inputs(graph, '99')['images'], ['88_98', 0]);
-    },
-  );
+  test('promoted defaults reach every consumer and retain the prompt chain', () {
+    final graph = convertComfyUiToApi(_workflow(), objectInfo: _objectInfo());
+    _expectDimensions(graph, 1024, 768);
+    expect(_inputs(graph, '88_90')['string_a'], '%PROMPT%');
+    expect(_inputs(graph, '88_94')['string'], ['88_90', 0]);
+    expect(_inputs(graph, '88_94')['replace'], ['88_92', 0]);
+    expect(_inputs(graph, '88_95')['prompt'], ['88_94', 0]);
+    expect(_inputs(graph, '88_96')['on_true'], ['88_95', 0]);
+    expect(_inputs(graph, '88_97')['text'], ['88_96', 0]);
+    expect(_inputs(graph, '88_98')['positive'], ['88_97', 0]);
+    expect(_inputs(graph, '88_98')['latent_image'], ['88_71', 0]);
+    expect(_inputs(graph, '99')['images'], ['88_98', 0]);
+  });
 
   test('positional and named parent overrides reach non-owner consumers', () {
     final graph = convertComfyUiToApi(
@@ -218,66 +205,60 @@ void main() {
   });
 
   test('external links win over promoted widget defaults and overrides', () {
-    final graph = convertComfyUiToApi(
-      _workflow(widgets: [896, 512], externalWidth: true),
-      objectInfo: _objectInfo(),
-    );
+    final graph = convertComfyUiToApi(_workflow(widgets: [896, 512], externalWidth: true), objectInfo: _objectInfo());
     _expectDimensions(graph, ['1', 0], 512);
   });
 
   test('fallback widget order also propagates dimension defaults', () {
     _expectDimensions(convertComfyUiToApi(_workflow()), 1024, 768);
   });
-  test(
-    'promoted defaults use serialized slots after seed and dynamic controls',
-    () {
-      final ui = _workflow();
-      final parent = (ui['nodes'] as List)[1] as Map;
-      parent['properties']['proxyWidgets'] = [
-        [71, 'mode.width'],
-        [71, 'mode.height'],
-        [90, 'string_a'],
-      ];
-      final sg = ui['definitions']['subgraphs'][0] as Map;
-      final owner = (sg['nodes'] as List).first as Map;
-      owner['type'] = 'DimensionSelector';
-      owner['inputs'][0]['name'] = 'mode.width';
-      owner['inputs'][1]['name'] = 'mode.height';
-      owner['widgets_values'] = [123, 'randomize', 'on', 1280, 720, 1];
-      final info = _objectInfo();
-      info['DimensionSelector'] = {
-        'input': {
-          'required': {
-            'seed': ['INT', {}],
-            'mode': [
-              'COMFY_DYNAMICCOMBO_V3',
-              {
-                'options': [
-                  {
-                    'key': 'on',
-                    'inputs': {
-                      'required': {
-                        'width': ['INT', {}],
-                        'height': ['INT', {}],
-                      },
+  test('promoted defaults use serialized slots after seed and dynamic controls', () {
+    final ui = _workflow();
+    final parent = (ui['nodes'] as List)[1] as Map;
+    parent['properties']['proxyWidgets'] = [
+      [71, 'mode.width'],
+      [71, 'mode.height'],
+      [90, 'string_a'],
+    ];
+    final sg = ui['definitions']['subgraphs'][0] as Map;
+    final owner = (sg['nodes'] as List).first as Map;
+    owner['type'] = 'DimensionSelector';
+    owner['inputs'][0]['name'] = 'mode.width';
+    owner['inputs'][1]['name'] = 'mode.height';
+    owner['widgets_values'] = [123, 'randomize', 'on', 1280, 720, 1];
+    final info = _objectInfo();
+    info['DimensionSelector'] = {
+      'input': {
+        'required': {
+          'seed': ['INT', {}],
+          'mode': [
+            'COMFY_DYNAMICCOMBO_V3',
+            {
+              'options': [
+                {
+                  'key': 'on',
+                  'inputs': {
+                    'required': {
+                      'width': ['INT', {}],
+                      'height': ['INT', {}],
                     },
                   },
-                ],
-              },
-            ],
-            'batch_size': ['INT', {}],
-          },
+                },
+              ],
+            },
+          ],
+          'batch_size': ['INT', {}],
         },
-      };
-      final graph = convertComfyUiToApi(ui, objectInfo: info);
-      expect(_inputs(graph, '88_71')['mode.width'], 1280);
-      expect(_inputs(graph, '88_71')['mode.height'], 720);
-      expect(_inputs(graph, '88_71')['seed'], 123);
-      expect(_inputs(graph, '88_71')['batch_size'], 1);
-      expect(_inputs(graph, '88_92')['source'], 1280);
-      expect(_inputs(graph, '88_93')['source'], 720);
-    },
-  );
+      },
+    };
+    final graph = convertComfyUiToApi(ui, objectInfo: info);
+    expect(_inputs(graph, '88_71')['mode.width'], 1280);
+    expect(_inputs(graph, '88_71')['mode.height'], 720);
+    expect(_inputs(graph, '88_71')['seed'], 123);
+    expect(_inputs(graph, '88_71')['batch_size'], 1);
+    expect(_inputs(graph, '88_92')['source'], 1280);
+    expect(_inputs(graph, '88_93')['source'], 720);
+  });
   test('without proxies null preview widgets do not shadow real defaults', () {
     final ui = _workflow();
     ((ui['nodes'] as List)[1] as Map).remove('properties');

@@ -53,9 +53,7 @@ Widget _form({required bool enabled}) => MaterialApp(
 );
 
 void main() {
-  testWidgets('Porch Life chips stay up with the Realism Engine off', (
-    tester,
-  ) async {
+  testWidgets('Porch Life chips stay up with the Realism Engine off', (tester) async {
     await tester.pumpWidget(_form(enabled: false));
     await tester.pumpAndSettle();
 
@@ -72,16 +70,12 @@ void main() {
     expect(find.text('Realism Verification (Director/Verifier)'), findsNothing);
   });
 
-  testWidgets('engine-only seeds appear only when the switch is on', (
-    tester,
-  ) async {
+  testWidgets('engine-only seeds appear only when the switch is on', (tester) async {
     await tester.pumpWidget(_form(enabled: true));
     await tester.pumpAndSettle();
 
     expect(find.text('Short-Term Bond'), findsOneWidget);
     expect(find.text('Starting Emotion'), findsOneWidget);
-    // 2026-10-24: no per-card Afterglow switch any more; Porch Life
-    // Afterglow (with 18+ on) is the one gate.
     expect(find.text('Afterglow (intimacy pacing)'), findsNothing);
     expect(find.text('Pockets & Wardrobe'), findsOneWidget);
     expect(find.text('Chaos Mode (Chance Time)'), findsOneWidget);

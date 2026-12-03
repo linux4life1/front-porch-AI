@@ -20,18 +20,13 @@ void main() {
   List<TraitKitEntry>? last;
   var host = <TraitKitEntry>[];
 
-  Future<void> pump(
-    WidgetTester tester, {
-    List<TraitKitEntry> values = const [],
-  }) {
+  Future<void> pump(WidgetTester tester, {List<TraitKitEntry> values = const []}) {
     host = [...values];
     return tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
             child: StatefulBuilder(
-              // The real callers hold the list and echo it back; without a
-              // host the rows never re-render and tap-targets vanish.
               builder: (context, setState) => TraitKitEditor(
                 values: host,
                 onChanged: (v) {
@@ -48,9 +43,7 @@ void main() {
 
   setUp(() => last = null);
 
-  testWidgets('Add appends an unpinned empty boon and the counter is honest', (
-    tester,
-  ) async {
+  testWidgets('Add appends an unpinned empty boon and the counter is honest', (tester) async {
     await pump(tester);
     expect(find.text('0 of 6'), findsOneWidget);
     await tester.tap(find.text('Add trait'));
@@ -61,14 +54,10 @@ void main() {
     expect(last!.single.pinned, isFalse);
   });
 
-  testWidgets('a card-authored entry shows its text in the field', (
-    tester,
-  ) async {
+  testWidgets('a card-authored entry shows its text in the field', (tester) async {
     await pump(
       tester,
-      values: [
-        TraitKitEntry(kind: 'bogey', text: 'bad temper', tier: 'established'),
-      ],
+      values: [TraitKitEntry(kind: 'bogey', text: 'bad temper', tier: 'established')],
     );
     expect(find.text('bad temper'), findsOneWidget);
     expect(find.text('1 of 6'), findsOneWidget);
@@ -83,9 +72,7 @@ void main() {
     expect(last!.last.text, 'steady hands');
   });
 
-  testWidgets('a fresh Novice bogey stays unpinned (ruling 2026-11-21)', (
-    tester,
-  ) async {
+  testWidgets('a fresh Novice bogey stays unpinned (ruling 2026-11-21)', (tester) async {
     await pump(tester);
     await tester.tap(find.text('Add trait'));
     await tester.pump();
@@ -94,16 +81,10 @@ void main() {
     await tester.tap(find.text('Bogey'));
     await tester.pumpAndSettle();
     expect(last!.single.kind, 'bogey');
-    expect(
-      last!.single.pinned,
-      isFalse,
-      reason: 'a Novice flaw is authored fragile; pinning it would lie',
-    );
+    expect(last!.single.pinned, isFalse, reason: 'a Novice flaw is authored fragile; pinning it would lie');
   });
 
-  testWidgets('a fresh Skilled bogey arrives pinned (§4 default)', (
-    tester,
-  ) async {
+  testWidgets('a fresh Skilled bogey arrives pinned (§4 default)', (tester) async {
     await pump(tester);
     await tester.tap(find.text('Add trait'));
     await tester.pump();
@@ -116,21 +97,13 @@ void main() {
     await tester.tap(find.text('Bogey'));
     await tester.pumpAndSettle();
     expect(last!.single.kind, 'bogey');
-    expect(
-      last!.single.pinned,
-      isTrue,
-      reason: 'a bogey the author calls a habit arrives pinned',
-    );
+    expect(last!.single.pinned, isTrue, reason: 'a bogey the author calls a habit arrives pinned');
   });
 
-  testWidgets('kind change on a written row keeps the author\'s pin', (
-    tester,
-  ) async {
+  testWidgets('kind change on a written row keeps the author\'s pin', (tester) async {
     await pump(
       tester,
-      values: [
-        TraitKitEntry(kind: 'boon', text: 'steady hands', pinned: false),
-      ],
+      values: [TraitKitEntry(kind: 'boon', text: 'steady hands', pinned: false)],
     );
     await tester.tap(find.byTooltip('Kind'));
     await tester.pumpAndSettle();
@@ -146,17 +119,12 @@ void main() {
     );
   });
 
-  testWidgets('the tier menu sets the starting tier, and caps at Skilled', (
-    tester,
-  ) async {
+  testWidgets('the tier menu sets the starting tier, and caps at Skilled', (tester) async {
     await pump(tester);
     await tester.tap(find.text('Add trait'));
     await tester.pump();
     await tester.tap(find.byTooltip('Starting tier'));
     await tester.pumpAndSettle();
-    // Seed cap (ruling 8, amended 2026-11-21): exactly two options, and no
-    // label says Master — a card seeds a habit, never a mastery. The closed
-    // row already reads Novice, so its menu twin makes that one appear twice.
     expect(find.text('Novice — starts faint'), findsNWidgets(2));
     expect(find.text('Skilled — a known habit'), findsOneWidget);
     expect(
@@ -169,17 +137,10 @@ void main() {
     expect(last!.last.tier, 'developing');
   });
 
-  testWidgets('the closed controls show their value, not just arrows', (
-    tester,
-  ) async {
-    // The maintainer read the shipped editor as hiding everything: tier
-    // was a bare chevron, and the kind badge looked like a static label.
-    // Both must state what they are with the menu shut.
+  testWidgets('the closed controls show their value, not just arrows', (tester) async {
     await pump(
       tester,
-      values: [
-        TraitKitEntry(kind: 'bogey', text: 'bad temper', tier: 'established'),
-      ],
+      values: [TraitKitEntry(kind: 'bogey', text: 'bad temper', tier: 'established')],
     );
     expect(
       find.text('Skilled — a known habit'),
@@ -189,11 +150,7 @@ void main() {
           'tier in full, and a pre-cap established entry '
           'reads as its capped Skilled',
     );
-    expect(
-      find.text('Bogey'),
-      findsOneWidget,
-      reason: 'the kind chip reads as a dropdown, and says Bogey',
-    );
+    expect(find.text('Bogey'), findsOneWidget, reason: 'the kind chip reads as a dropdown, and says Bogey');
     expect(
       find.text('BETA'),
       findsNothing,
@@ -210,9 +167,7 @@ void main() {
       tester,
       values: [TraitKitEntry(kind: 'bogey', text: 'bad temper', pinned: true)],
     );
-    await tester.tap(
-      find.byTooltip('Pinned — a seeded flaw never fades. Tap to unpin.'),
-    );
+    await tester.tap(find.byTooltip('Pinned — a seeded flaw never fades. Tap to unpin.'));
     await tester.pump();
     expect(last!.single.pinned, isFalse);
   });
@@ -234,17 +189,11 @@ void main() {
   testWidgets('Add stops at six and says so', (tester) async {
     await pump(
       tester,
-      values: List.generate(
-        6,
-        (i) => TraitKitEntry(kind: 'boon', text: 'trait $i'),
-      ),
+      values: List.generate(6, (i) => TraitKitEntry(kind: 'boon', text: 'trait $i')),
     );
     expect(find.text('6 of 6'), findsOneWidget);
     final button = tester.widget<TextButton>(
-      find.ancestor(
-        of: find.text('Add — kit is full'),
-        matching: find.byType(TextButton),
-      ),
+      find.ancestor(of: find.text('Add — kit is full'), matching: find.byType(TextButton)),
     );
     expect(
       button.onPressed,
@@ -258,58 +207,29 @@ void main() {
   testWidgets('a fourth bogey warns before seeding drops it', (tester) async {
     await pump(
       tester,
-      values: List.generate(
-        4,
-        (i) => TraitKitEntry(kind: 'bogey', text: 'bogey $i'),
-      ),
+      values: List.generate(4, (i) => TraitKitEntry(kind: 'bogey', text: 'bogey $i')),
     );
     expect(find.textContaining('at most 3 active bogies'), findsOneWidget);
   });
 
   group('#763: the pin follows the default, the link, the scope hint', () {
-    testWidgets('a written Skilled row flipped to Bogey arrives pinned', (
-      tester,
-    ) async {
+    testWidgets('a written Skilled row flipped to Bogey arrives pinned', (tester) async {
       await pump(
         tester,
-        values: [
-          TraitKitEntry(
-            kind: 'boon',
-            text: 'snaps when cornered',
-            tier: 'developing',
-          ),
-        ],
+        values: [TraitKitEntry(kind: 'boon', text: 'snaps when cornered', tier: 'developing')],
       );
       await tester.tap(find.byTooltip('Kind'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bogey'));
       await tester.pumpAndSettle();
       expect(last!.single.kind, 'bogey');
-      expect(
-        last!.single.pinned,
-        isTrue,
-        reason: 'the pin still was the default, so it follows the default',
-      );
+      expect(last!.single.pinned, isTrue, reason: 'the pin still was the default, so it follows the default');
     });
 
-    testWidgets('a pin the author set against the default stays', (
-      tester,
-    ) async {
-      // The author UNpinned a Skilled bogey (the default pins it). Making
-      // it Novice and back keeps it unpinned: a pin that differs from the
-      // default is theirs. (Decided from the entry alone, so a pin that
-      // happens to equal the new default reads as the default — the price
-      // of no per-row state a removed row could shift onto a neighbour.)
+    testWidgets('a pin the author set against the default stays', (tester) async {
       await pump(
         tester,
-        values: [
-          TraitKitEntry(
-            kind: 'bogey',
-            text: 'snaps when cornered',
-            tier: 'developing',
-            pinned: false,
-          ),
-        ],
+        values: [TraitKitEntry(kind: 'bogey', text: 'snaps when cornered', tier: 'developing', pinned: false)],
       );
       await tester.tap(find.byTooltip('Starting tier'));
       await tester.pumpAndSettle();
@@ -320,16 +240,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Boon').last);
       await tester.pumpAndSettle();
-      expect(
-        last!.single.pinned,
-        isFalse,
-        reason: 'the author unpinned it; no default re-pins it',
-      );
+      expect(last!.single.pinned, isFalse, reason: 'the author unpinned it; no default re-pins it');
     });
 
-    testWidgets('a bogey links to a boon in the kit, and shows the hint', (
-      tester,
-    ) async {
+    testWidgets('a bogey links to a boon in the kit, and shows the hint', (tester) async {
       await pump(
         tester,
         values: [

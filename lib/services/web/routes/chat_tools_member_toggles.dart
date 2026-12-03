@@ -18,17 +18,12 @@
 
 import 'package:front_porch_ai/services/web/facade/chat_tools_facade.dart';
 
-/// The toggles that act on one group member, by name: each takes the member's
-/// id and answers false when it is not one of the group's.
-final memberToggles =
-    <String, Future<bool> Function(ChatToolsFacade, String, bool)>{
-      'memberPockets': (f, id, v) => f.setMemberPockets(id, v),
-      'memberAfterglow': (f, id, v) => f.setMemberAfterglow(id, v),
-      'memberRealism': (f, id, v) => f.setMemberRealism(id, v),
-      'memberNeeds': (f, id, v) => f.setMemberNeeds(id, v),
-      // Ruling 18's mid-chat switch, per member (spec §10 phase 4).
-      'memberBoonsBogies': (f, id, v) => f.setMemberBb(id, v),
-      // PR 5b: Chaos per member (docs/design/chaos-per-character.md).
-      'memberChaos': (f, id, v) => f.setMemberChaos(id, v),
-      'memberChaosNsfw': (f, id, v) => f.setMemberChaosNsfw(id, v),
-    };
+final memberToggles = <String, Future<bool> Function(ChatToolsFacade, String, bool)>{
+  'memberPockets': (f, id, v) => f.setMemberPockets(id, v),
+  'memberAfterglow': (f, id, v) => f.setMemberAfterglow(id, v),
+  'memberRealism': (f, id, v) => f.setMemberRealism(id, v),
+  'memberNeeds': (f, id, v) => f.setMemberNeeds(id, v),
+  'memberBoonsBogies': (f, id, v) => f.setMemberBb(id, v),
+  'memberChaos': (f, id, v) => f.setMemberChaos(id, v),
+  'memberChaosNsfw': (f, id, v) => f.setMemberChaosNsfw(id, v),
+};

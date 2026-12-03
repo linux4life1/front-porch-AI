@@ -26,13 +26,14 @@ import 'package:front_porch_ai/services/world_repository.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_fork_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_fork_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -44,18 +45,11 @@ void main() {
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
     final storage = StorageService();
-    final chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db);
     addTearDown(chat.dispose);
     final router = Router();
-    WebChatRoutes(
-      ChatFacade(chat, CharacterRepository(db, storage), null, null, null),
-      router,
-    );
+    WebChatRoutes(ChatFacade(chat, CharacterRepository(db, storage), null, null, null), router);
     final res = await router.call(
       shelf.Request(
         'POST',
@@ -65,9 +59,7 @@ void main() {
       ),
     );
     expect(res.statusCode, 400);
-    expect(jsonDecode(await res.readAsString()), {
-      'error': 'index is required',
-    });
+    expect(jsonDecode(await res.readAsString()), {'error': 'index is required'});
   });
 
   test('fork with no open session returns null and does not notify', () async {
@@ -75,19 +67,11 @@ void main() {
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
     final storage = StorageService();
-    final chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db);
     addTearDown(chat.dispose);
     var notified = 0;
-    final facade = ChatSessionFacade(
-      chat,
-      CharacterRepository(db, storage),
-      () => notified++,
-    );
+    final facade = ChatSessionFacade(chat, CharacterRepository(db, storage), () => notified++);
     expect(await facade.fork(0), isNull);
     expect(notified, 0);
   });

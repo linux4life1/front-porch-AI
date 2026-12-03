@@ -25,22 +25,11 @@ import 'world_from_wiki_depth.dart';
 import 'world_from_wiki_ops.dart';
 import 'world_from_wiki_tools.dart';
 
-/// What the World from Wiki engine reads: an index for the scout, and one
-/// article per title for the writer, the entry reviewer and the climate
-/// call. The wiki is one source; a character and one of their chats is
-/// another (docs/design/world-from-character.md §3.1). Everything after
-/// the index — shelf, write, review, mint — never asks which.
 abstract class WorldSource {
-  /// 'wiki' or 'character'; the relay and the progress copy read it.
   String get kind;
 
-  /// Where this world comes from, in the user's words: the wiki's host,
-  /// or "Ines Calder's chat".
   String get label;
 
-  /// Hooks the source onto the run it serves. A source that needs the
-  /// model (the chat Skim) keeps these; the wiki ignores them. Called
-  /// before every scout, write and climate pass; must be idempotent.
   void bind({
     required LLMService llm,
     required WorldWikiBudget budget,
@@ -50,34 +39,21 @@ abstract class WorldSource {
     bool Function()? isAborted,
   }) {}
 
-  /// The index: titles, their tags, whether the order means anything.
   Future<WikiStudioCatalog> catalog({String? seedQuery});
 
-  /// One title's text, or '' when the source has nothing under it.
   Future<String> article(String title);
 
-  /// Titles that speak to the weather, most useful first. With
-  /// [allowGuess] a source may offer what a climate could be guessed from
-  /// when the record shows no weather; without it, only real evidence.
   Future<List<String>> climateTitles({bool allowGuess = false});
 
-  /// Plain words for the Review step's Add when [name] has no page.
-  String missingPageCopy(String name) =>
-      'The source has nothing called "$name", so nothing was written.';
+  String missingPageCopy(String name) => 'The source has nothing called "$name", so nothing was written.';
 
-  /// The most cards a shelf holds at [depth]; a chat yields fewer than a
-  /// wiki (docs/design/world-from-character.md §3.3).
   int cardTarget(WorldWikiDepth depth) => depth.cardTarget;
 
-  /// What the first scout call asks for at [depth].
   (int, int) scoutRange(WorldWikiDepth depth) => depth.scoutRange;
 
-  /// Whether Deep is offered for this source.
   bool get offersDeep => true;
 }
 
-/// The wiki as a [WorldSource]: the studio index and full articles, as the
-/// engine has always read them.
 class WikiWorldSource extends WorldSource {
   WikiWorldSource(this.wiki);
 
@@ -90,8 +66,7 @@ class WikiWorldSource extends WorldSource {
   String get label => wikiHostLabel(wiki.getBaseUrl());
 
   @override
-  Future<WikiStudioCatalog> catalog({String? seedQuery}) =>
-      wiki.listStudioTitles(seedQuery: seedQuery);
+  Future<WikiStudioCatalog> catalog({String? seedQuery}) => wiki.listStudioTitles(seedQuery: seedQuery);
 
   @override
   Future<String> article(String title) async {

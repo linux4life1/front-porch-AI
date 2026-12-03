@@ -28,9 +28,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/hf_model_card.dart';
 import 'package:front_porch_ai/ui/widgets/hf_readme_dialog.dart';
 
-/// The Model Manager's "Search / Download" tab: HuggingFace search bar,
-/// error strip, and the result cards with their queue-download buttons. The
-/// search state lives in [controller], owned by the page.
 class ModelManagerSearchTab extends StatelessWidget {
   const ModelManagerSearchTab({
     super.key,
@@ -42,40 +39,27 @@ class ModelManagerSearchTab extends StatelessWidget {
   final ModelSearchController controller;
   final ModelManager modelManager;
 
-  /// Graphics memory in MB; 0 when it could not be read, which the quant
-  /// rows show as "fit unknown" rather than a guess.
   final int availableVram;
 
   void _onDownload(BuildContext context, HfQuant quant) {
     final modelManager = Provider.of<ModelManager>(context, listen: false);
     modelManager.queueQuant(quant);
-    // Downloading a model IS local intent: fetch the managed engine alongside
-    // it (a no-op when installed/downloading/remote) so both finish together
-    // instead of the engine wait landing right when the user starts chatting.
     Provider.of<BackendManager>(context, listen: false).ensureEngineInstalled();
   }
 
   @override
   Widget build(BuildContext context) {
-    // The fit estimate is for the context size chat will actually load.
-    final contextSize = Provider.of<StorageService>(
-      context,
-    ).backendSettings.contextSize;
+    final contextSize = Provider.of<StorageService>(context).backendSettings.contextSize;
     final downloadingFiles = modelManager.downloadingFiles;
     final downloadedFiles = modelManager.downloadedFilenames;
     return Column(
       children: [
-        // Search bar
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerOf(context),
-            border: Border(
-              bottom: BorderSide(
-                color: AppColors.borderOf(context).withValues(alpha: 0.3),
-              ),
-            ),
+            border: Border(bottom: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.3))),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,9 +74,7 @@ class ModelManagerSearchTab extends StatelessWidget {
                         border: Border.all(
                           color: controller.focusNode.hasFocus
                               ? AppColors.porchAmberOf(context)
-                              : AppColors.borderOf(
-                                  context,
-                                ).withValues(alpha: 0.4),
+                              : AppColors.borderOf(context).withValues(alpha: 0.4),
                         ),
                       ),
                       child: TextField(
@@ -100,18 +82,10 @@ class ModelManagerSearchTab extends StatelessWidget {
                         focusNode: controller.focusNode,
                         decoration: InputDecoration(
                           hintText: 'Search HuggingFace models...',
-                          hintStyle: TextStyle(
-                            color: AppColors.textTertiary(context),
-                          ),
-                          prefixIcon: Icon(
-                            Icons.search,
-                            color: AppColors.iconSecondary(context),
-                          ),
+                          hintStyle: TextStyle(color: AppColors.textTertiary(context)),
+                          prefixIcon: Icon(Icons.search, color: AppColors.iconSecondary(context)),
                           border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         ),
                         style: TextStyle(color: AppColors.textPrimary(context)),
                         onSubmitted: (_) => controller.search(modelManager),
@@ -120,40 +94,25 @@ class ModelManagerSearchTab extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton.icon(
-                    onPressed: controller.isSearching
-                        ? null
-                        : () => controller.search(modelManager),
+                    onPressed: controller.isSearching ? null : () => controller.search(modelManager),
                     icon: controller.isSearching
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.search, size: 18),
-                    label: Text(
-                      controller.isSearching ? 'Searching...' : 'Search',
-                    ),
+                    label: Text(controller.isSearching ? 'Searching...' : 'Search'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.porchAmberOf(context),
                       foregroundColor: AppColors.onAccentOf(context),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              ModelSearchFilters(
-                options: controller.options,
-                onChanged: (o) => controller.setOptions(o, modelManager),
-              ),
+              ModelSearchFilters(options: controller.options, onChanged: (o) => controller.setOptions(o, modelManager)),
             ],
           ),
         ),
 
-        // Error message
         if (controller.error != null)
           Container(
             width: double.infinity,
@@ -161,26 +120,15 @@ class ModelManagerSearchTab extends StatelessWidget {
             color: StatusColors.errorPanelOf(context),
             child: Row(
               children: [
-                Icon(
-                  Icons.error_outline,
-                  color: StatusColors.dangerOf(context),
-                  size: 16,
-                ),
+                Icon(Icons.error_outline, color: StatusColors.dangerOf(context), size: 16),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    controller.error!,
-                    style: TextStyle(
-                      color: StatusColors.dangerOf(context),
-                      fontSize: 12,
-                    ),
-                  ),
+                  child: Text(controller.error!, style: TextStyle(color: StatusColors.dangerOf(context), fontSize: 12)),
                 ),
               ],
             ),
           ),
 
-        // Results
         Expanded(
           child: controller.isSearching
               ? Center(
@@ -189,20 +137,14 @@ class ModelManagerSearchTab extends StatelessWidget {
                     children: [
                       const CircularProgressIndicator(),
                       const SizedBox(height: 16),
-                      Text(
-                        'Searching HuggingFace...',
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
+                      Text('Searching HuggingFace...', style: TextStyle(color: AppColors.textSecondary(context))),
                     ],
                   ),
                 )
               : controller.results.isEmpty
               ? const ModelManagerEmptyState(
                   title: 'Search for models',
-                  subtitle:
-                      'Enter a model name or architecture to search HuggingFace',
+                  subtitle: 'Enter a model name or architecture to search HuggingFace',
                 )
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
@@ -210,24 +152,17 @@ class ModelManagerSearchTab extends StatelessWidget {
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final model = controller.results[index];
-                    final modelWithFiles =
-                        controller.modelsWithFiles[model.id] ?? model;
+                    final modelWithFiles = controller.modelsWithFiles[model.id] ?? model;
                     return HFModelCard(
                       model: modelWithFiles,
                       availableVramMb: availableVram,
                       contextSize: contextSize,
-                      onDownload: (file) =>
-                          _onDownload(context, HfQuant.group([file]).single),
+                      onDownload: (file) => _onDownload(context, HfQuant.group([file]).single),
                       onDownloadQuant: (quant) => _onDownload(context, quant),
-                      onShowModelCard: (repoId) => showHfReadme(
-                        context,
-                        repoId: repoId,
-                        load: modelManager.fetchModelCard,
-                      ),
+                      onShowModelCard: (repoId) =>
+                          showHfReadme(context, repoId: repoId, load: modelManager.fetchModelCard),
                       downloadingFiles: downloadingFiles,
                       downloadedFiles: downloadedFiles,
-                      // ModelManager only notifies on queue state changes;
-                      // the row of a file in flight redraws on these ticks.
                       progressTicks: modelManager.downloadManager,
                     );
                   },

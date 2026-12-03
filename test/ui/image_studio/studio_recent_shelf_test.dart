@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Issue #667: the desktop Studio's Recent shelf shows pictures kept on disk,
-// so a picture made before the Studio closed is there when it opens again.
-
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -30,20 +27,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/services.dart'
-    show
-        BackendManager,
-        ImageGenMode,
-        ImageGenService,
-        KoboldService,
-        LLMProvider,
-        OpenRouterService;
+    show BackendManager, ImageGenMode, ImageGenService, KoboldService, LLMProvider, OpenRouterService;
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/ui/image_studio/image_studio.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_expression_tab.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_recent_link.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_recent_shelf.dart';
 
-// A real PNG (1x1) so the thumbnail decodes.
 final _png = Uint8List.fromList(const [
   137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, //
   0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, //
@@ -66,9 +56,7 @@ void main() {
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
   }
@@ -80,8 +68,6 @@ void main() {
     ),
   );
 
-  // The shelf reads the disk as it mounts; mount it on the real clock so
-  // that read finishes.
   Future<void> mount(WidgetTester tester, Widget shelf) async {
     await tester.runAsync(() async {
       await tester.pumpWidget(host(shelf));
@@ -90,22 +76,10 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('pictures kept before the Studio opened come back on tap', (
-    tester,
-  ) async {
+  testWidgets('pictures kept before the Studio opened come back on tap', (tester) async {
     await tester.runAsync(() async {
-      await rememberStudioResult(
-        storage,
-        _png,
-        prompt: 'porch swing at dusk',
-        edit: false,
-      );
-      await rememberStudioResult(
-        storage,
-        _png,
-        prompt: 'make her laugh',
-        edit: true,
-      );
+      await rememberStudioResult(storage, _png, prompt: 'porch swing at dusk', edit: false);
+      await rememberStudioResult(storage, _png, prompt: 'make her laugh', edit: true);
     });
     StudioRecentEntry? restored;
     Uint8List? bytes;
@@ -120,9 +94,7 @@ void main() {
     );
 
     expect(find.text('Recent · 2 of 50'), findsOneWidget);
-    final listed = await tester.runAsync(
-      () => StudioRecentStore.of(storage).list(),
-    );
+    final listed = await tester.runAsync(() => StudioRecentStore.of(storage).list());
     final older = listed!.last;
     await tester.tap(find.byKey(ValueKey('studio-recent-${older.name}')));
     await settle(tester);
@@ -131,25 +103,17 @@ void main() {
     expect(bytes, _png);
   });
 
-  testWidgets('a picture made while the shelf is open appears on it', (
-    tester,
-  ) async {
+  testWidgets('a picture made while the shelf is open appears on it', (tester) async {
     await mount(tester, StudioRecentShelf(onRestore: (entry, bytes) {}));
     expect(find.textContaining('Pictures you make land here'), findsOneWidget);
 
-    await tester.runAsync(
-      () => rememberStudioResult(storage, _png, prompt: 'new', edit: false),
-    );
+    await tester.runAsync(() => rememberStudioResult(storage, _png, prompt: 'new', edit: false));
     await settle(tester);
     expect(find.text('Recent · 1 of 50'), findsOneWidget);
   });
 
-  testWidgets('choosing Off hides unstarred pictures and stores the choice', (
-    tester,
-  ) async {
-    await tester.runAsync(
-      () => rememberStudioResult(storage, _png, prompt: 'one', edit: false),
-    );
+  testWidgets('choosing Off hides unstarred pictures and stores the choice', (tester) async {
+    await tester.runAsync(() => rememberStudioResult(storage, _png, prompt: 'one', edit: false));
     await mount(tester, StudioRecentShelf(onRestore: (entry, bytes) {}));
     await tester.tap(find.byKey(const Key('studio-recent-limit')));
     await tester.pumpAndSettle();
@@ -162,56 +126,34 @@ void main() {
     expect(find.textContaining('Recent is off'), findsOneWidget);
   });
 
-  // Issue #775: a picture made outside the Studio (here a character creator
-  // draft the generator kept) is on the shelf, and once brought back it can
-  // be the Create reference and the expression pack's source.
-  testWidgets('a picture kept elsewhere comes back as a reference and source', (
-    tester,
-  ) async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => root.path,
-        );
+  testWidgets('a picture kept elsewhere comes back as a reference and source', (tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => root.path,
+    );
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     storage.imageGenSettings.initializeBase(prefs, storage.notifyListeners);
     storage.imageGenSettings.load();
     await storage.imageGenSettings.setImageGenBackend('a1111');
     final draft = await tester.runAsync(() async {
-      keepGeneratedPicture(
-        storage,
-        _png,
-        prompt: 'a creator draft',
-        edit: false,
-      );
+      keepGeneratedPicture(storage, _png, prompt: 'a creator draft', edit: false);
       return (await StudioRecentStore.of(storage).list()).single;
     });
     await tester.binding.setSurfaceSize(const Size(1040, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final llm = LLMProvider(
-      KoboldService(storage),
-      OpenRouterService(),
-      storage,
-      BackendManager(storage),
-    );
+    final llm = LLMProvider(KoboldService(storage), OpenRouterService(), storage, BackendManager(storage));
     await tester.runAsync(() async {
       await tester.pumpWidget(
         MultiProvider(
           providers: [
             ChangeNotifierProvider<StorageService>.value(value: storage),
-            ChangeNotifierProvider<ImageGenService>(
-              create: (_) => ImageGenService(storage),
-            ),
+            ChangeNotifierProvider<ImageGenService>(create: (_) => ImageGenService(storage)),
             ChangeNotifierProvider<LLMProvider>.value(value: llm),
           ],
           child: const MaterialApp(
             home: Scaffold(
-              body: ImageStudio(
-                mode: ImageGenMode.characterPortrait,
-                characterName: 'Ada',
-                characterDbId: 'ada-id',
-              ),
+              body: ImageStudio(mode: ImageGenMode.characterPortrait, characterName: 'Ada', characterDbId: 'ada-id'),
             ),
           ),
         ),
@@ -220,19 +162,14 @@ void main() {
     });
     await settle(tester);
 
-    final useLast = find.widgetWithText(
-      TextButton,
-      'Use the last picture I made',
-    );
+    final useLast = find.widgetWithText(TextButton, 'Use the last picture I made');
     expect(tester.widget<TextButton>(useLast).onPressed, isNull);
 
     final thumb = find.byKey(ValueKey('studio-recent-${draft!.name}'));
     await tester.ensureVisible(thumb);
     await tester.tap(thumb);
     await settle(tester);
-    final pack = tester.widget<StudioExpressionTab>(
-      find.byType(StudioExpressionTab, skipOffstage: false),
-    );
+    final pack = tester.widget<StudioExpressionTab>(find.byType(StudioExpressionTab, skipOffstage: false));
     expect(pack.lastStudioImage, _png);
 
     await tester.ensureVisible(useLast);
@@ -240,15 +177,11 @@ void main() {
     await tester.pump();
     expect(find.text('Replace'), findsOneWidget);
     expect(find.text('How different from the photo?'), findsOneWidget);
-    // Let the thumbnail's tooltip delay run out before teardown.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
   });
 
-  // Recent sorted by source: one chip per source, a source with none greyed.
-  testWidgets('the source chips sort the shelf and remember the choice', (
-    tester,
-  ) async {
+  testWidgets('the source chips sort the shelf and remember the choice', (tester) async {
     final kept = await tester.runAsync(() async {
       final creator = await rememberStudioResult(
         storage,
@@ -273,9 +206,7 @@ void main() {
     expect(chat, findsOneWidget);
     final creatorMark = find.byIcon(Icons.person_add_alt_outlined);
     expect(creatorMark, findsOneWidget);
-    final guests = tester.widget<ChoiceChip>(
-      find.byKey(const Key('studio-recent-source-guest')),
-    );
+    final guests = tester.widget<ChoiceChip>(find.byKey(const Key('studio-recent-source-guest')));
     expect(guests.onSelected, isNull);
 
     await tester.tap(find.byKey(const Key('studio-recent-source-creator')));
@@ -283,18 +214,14 @@ void main() {
     expect(creator, findsOneWidget);
     expect(chat, findsNothing);
     expect(storage.imageGenSettings.studioRecentSource, 'creator');
-    // Within one source the corner marks would say the same thing.
     expect(creatorMark, findsNothing);
   });
 
-  testWidgets('a picture brought back shows where it came from', (
-    tester,
-  ) async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => root.path,
-        );
+  testWidgets('a picture brought back shows where it came from', (tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => root.path,
+    );
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     storage.imageGenSettings.initializeBase(prefs, storage.notifyListeners);
@@ -310,29 +237,18 @@ void main() {
     );
     await tester.binding.setSurfaceSize(const Size(1040, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final llm = LLMProvider(
-      KoboldService(storage),
-      OpenRouterService(),
-      storage,
-      BackendManager(storage),
-    );
+    final llm = LLMProvider(KoboldService(storage), OpenRouterService(), storage, BackendManager(storage));
     await tester.runAsync(() async {
       await tester.pumpWidget(
         MultiProvider(
           providers: [
             ChangeNotifierProvider<StorageService>.value(value: storage),
-            ChangeNotifierProvider<ImageGenService>(
-              create: (_) => ImageGenService(storage),
-            ),
+            ChangeNotifierProvider<ImageGenService>(create: (_) => ImageGenService(storage)),
             ChangeNotifierProvider<LLMProvider>.value(value: llm),
           ],
           child: const MaterialApp(
             home: Scaffold(
-              body: ImageStudio(
-                mode: ImageGenMode.characterPortrait,
-                characterName: 'Ada',
-                characterDbId: 'ada-id',
-              ),
+              body: ImageStudio(mode: ImageGenMode.characterPortrait, characterName: 'Ada', characterDbId: 'ada-id'),
             ),
           ),
         ),
@@ -351,9 +267,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('a picture brought back keeps the screen from a late result', (
-    tester,
-  ) async {
+  testWidgets('a picture brought back keeps the screen from a late result', (tester) async {
     late BuildContext ctx;
     await tester.pumpWidget(
       host(
@@ -367,16 +281,9 @@ void main() {
     );
     final link = StudioRecentLink();
     addTearDown(link.dispose);
-    final restored = await tester.runAsync(
-      () => rememberStudioResult(storage, _png, prompt: 'older', edit: false),
-    );
+    final restored = await tester.runAsync(() => rememberStudioResult(storage, _png, prompt: 'older', edit: false));
     await tester.runAsync(() async {
-      final fresh = link.remember(
-        ctx,
-        Uint8List.fromList(_png),
-        'fresh',
-        onChanged: () {},
-      );
+      final fresh = link.remember(ctx, Uint8List.fromList(_png), 'fresh', onChanged: () {});
       link.shown = restored; // the user taps a shelf picture meanwhile
       await fresh;
     });

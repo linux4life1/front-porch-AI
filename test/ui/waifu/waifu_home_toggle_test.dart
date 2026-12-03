@@ -21,9 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/ui/pages/home/widgets/home_mode_toggle.dart';
 
 void main() {
-  testWidgets('Waifu Coder is a sibling of Chats and Porch Stories', (
-    tester,
-  ) async {
+  testWidgets('Waifu Coder is a sibling of Chats and Porch Stories', (tester) async {
     var waifuTapped = false;
     await tester.pumpWidget(
       MaterialApp(
@@ -50,26 +48,19 @@ void main() {
     expect(waifuTapped, isTrue);
   });
 
-  testWidgets(
-    'legacy two-callback constructor still builds with a Waifu Coder button',
-    (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: HomeModeToggle(
-                showStories: false,
-                onShowChats: _noop,
-                onShowStories: _noop,
-              ),
-            ),
+  testWidgets('legacy two-callback constructor still builds with a Waifu Coder button', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: HomeModeToggle(showStories: false, onShowChats: _noop, onShowStories: _noop),
           ),
         ),
-      );
-      expect(find.text('Waifu Coder'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    expect(find.text('Waifu Coder'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 void _noop() {}

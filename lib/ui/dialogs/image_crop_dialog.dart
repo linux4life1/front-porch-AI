@@ -27,29 +27,12 @@ import 'package:front_porch_ai/ui/dialogs/image_crop_overlay.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Interactive image crop — blank-slate rewrite (2026-08-14) replacing the
-/// crop_your_image package after the Discord report; presets, fill choices,
-/// the circle guide and unlimited padding landed in the same-day A–E batch.
-///
-/// The model has NO zoom: the whole image is always visible, and the crop
-/// box may be dragged PAST the image edges — the view auto-refits so there
-/// is always room to keep pulling (up to the output-size cap), and the
-/// overhang previews as, and saves as, the chosen fill. All geometry lives
-/// in [crop_geometry.dart] as pure source-space math; this widget is only
-/// paint + gestures.
-///
-/// Returns the cropped PNG bytes on "Crop & Save", or null on cancel.
 class ImageCropDialog extends StatefulWidget {
-  /// The raw image bytes to crop.
   final Uint8List imageBytes;
 
   const ImageCropDialog({super.key, required this.imageBytes});
 
-  /// Show the dialog and return cropped bytes, or null if cancelled.
-  static Future<Uint8List?> show(
-    BuildContext context, {
-    required Uint8List imageBytes,
-  }) {
+  static Future<Uint8List?> show(BuildContext context, {required Uint8List imageBytes}) {
     return showDialog<Uint8List?>(
       context: context,
       barrierDismissible: false,
@@ -62,8 +45,6 @@ class ImageCropDialog extends StatefulWidget {
 }
 
 class _ImageCropDialogState extends State<ImageCropDialog> {
-  /// Fraction of the viewport's shortest side kept as breathing room around
-  /// the fitted content (image ∪ crop box).
   static const _marginFraction = 0.06;
   static const _grabRadius = 14.0;
 
@@ -87,10 +68,7 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
     try {
       final codec = await ui.instantiateImageCodec(widget.imageBytes);
       final frame = await codec.getNextFrame();
-      final size = Size(
-        frame.image.width.toDouble(),
-        frame.image.height.toDouble(),
-      );
+      final size = Size(frame.image.width.toDouble(), frame.image.height.toDouble());
       frame.image.dispose();
       codec.dispose();
       if (!mounted) return;
@@ -111,12 +89,7 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
       _aspect = aspect;
       _circle = circle;
       if (aspect != null) {
-        _cropSrc = aspectFitRect(
-          _cropSrc!,
-          aspect,
-          world: cropWorldRect(_imageSize!),
-          minSize: _minSizeSrc,
-        );
+        _cropSrc = aspectFitRect(_cropSrc!, aspect, world: cropWorldRect(_imageSize!), minSize: _minSizeSrc);
       }
     });
   }
@@ -155,14 +128,9 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
     }
   }
 
-  // ── Geometry for the current layout ───────────────────────────────────────
-
   ({Rect imageVp, Rect worldSrc, double scale}) _layout(Size viewportSize) {
     final viewport = Offset.zero & viewportSize;
     final inset = _marginFraction * viewportSize.shortestSide;
-    // Fit the UNION of image and crop box, so pulling the box past an edge
-    // auto-refits the view — there is always room to keep pulling, up to
-    // the world cap. Nothing on screen is ever cut off.
     final unionSrc = (Offset.zero & _imageSize!).expandToInclude(_cropSrc!);
     final fitted = containFitRect(unionSrc.size, viewport.deflate(inset));
     final scale = fitted.width / unionSrc.width;
@@ -172,11 +140,7 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
       _imageSize!.width * scale,
       _imageSize!.height * scale,
     );
-    return (
-      imageVp: imageVp,
-      worldSrc: cropWorldRect(_imageSize!),
-      scale: scale,
-    );
+    return (imageVp: imageVp, worldSrc: cropWorldRect(_imageSize!), scale: scale);
   }
 
   Rect _srcToVp(Rect src, Rect imageVp, double scale) => Rect.fromLTWH(
@@ -187,24 +151,18 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
   );
 
   MouseCursor _cursorFor(CropHandle? handle) => switch (handle) {
-    CropHandle.topLeft ||
-    CropHandle.bottomRight => SystemMouseCursors.resizeUpLeftDownRight,
-    CropHandle.topRight ||
-    CropHandle.bottomLeft => SystemMouseCursors.resizeUpRightDownLeft,
+    CropHandle.topLeft || CropHandle.bottomRight => SystemMouseCursors.resizeUpLeftDownRight,
+    CropHandle.topRight || CropHandle.bottomLeft => SystemMouseCursors.resizeUpRightDownLeft,
     CropHandle.top || CropHandle.bottom => SystemMouseCursors.resizeUpDown,
     CropHandle.left || CropHandle.right => SystemMouseCursors.resizeLeftRight,
     CropHandle.move => SystemMouseCursors.move,
     null => SystemMouseCursors.basic,
   };
 
-  /// Under a locked aspect only corners resize; edge grabs are ignored.
   CropHandle? _filterHandle(CropHandle? h) {
     if (h == null || _aspect == null) return h;
     return switch (h) {
-      CropHandle.top ||
-      CropHandle.bottom ||
-      CropHandle.left ||
-      CropHandle.right => null,
+      CropHandle.top || CropHandle.bottom || CropHandle.left || CropHandle.right => null,
       _ => h,
     };
   }
@@ -217,18 +175,14 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
         return MouseRegion(
           cursor: _cursorFor(_activeHandle ?? _hoverHandle),
           onHover: (e) {
-            final h = _filterHandle(
-              hitTestCropHandle(e.localPosition, cropVp, _grabRadius),
-            );
+            final h = _filterHandle(hitTestCropHandle(e.localPosition, cropVp, _grabRadius));
             if (h != _hoverHandle) setState(() => _hoverHandle = h);
           },
           child: GestureDetector(
             key: const ValueKey('crop_stage'),
             behavior: HitTestBehavior.opaque,
             onPanStart: (d) => setState(() {
-              _activeHandle = _filterHandle(
-                hitTestCropHandle(d.localPosition, cropVp, _grabRadius),
-              );
+              _activeHandle = _filterHandle(hitTestCropHandle(d.localPosition, cropVp, _grabRadius));
             }),
             onPanUpdate: (d) {
               final handle = _activeHandle;
@@ -298,31 +252,20 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
         autofocus: true,
         child: Dialog(
           backgroundColor: AppColors.surfaceOf(context),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: SizedBox(
             width: dialogWidth,
             height: dialogHeight,
             child: Column(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 16,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                   decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: AppColors.borderOf(context)),
-                    ),
+                    border: Border(bottom: BorderSide(color: AppColors.borderOf(context))),
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.crop,
-                        color: AppColors.porchAmberOf(context),
-                        size: 22,
-                      ),
+                      Icon(Icons.crop, color: AppColors.porchAmberOf(context), size: 22),
                       const SizedBox(width: 10),
                       Text(
                         'Crop Your Image',
@@ -334,28 +277,19 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
                       ),
                       const Spacer(),
                       IconButton(
-                        icon: Icon(
-                          Icons.close,
-                          color: AppColors.iconSecondary(context),
-                        ),
+                        icon: Icon(Icons.close, color: AppColors.iconSecondary(context)),
                         onPressed: () => Navigator.of(context).pop(null),
                       ),
                     ],
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 8,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                   child: Text(
                     'Drag the box or pull its corners. Keep pulling past the '
                     'picture\'s edges to add background around it — what you '
                     'see is exactly what gets saved.',
-                    style: TextStyle(
-                      color: AppColors.textSecondary(context),
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
                   ),
                 ),
                 if (_imageSize != null)
@@ -363,16 +297,12 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
                     aspect: _aspect,
                     circle: _circle,
                     fill: _fill,
-                    onSelectPreset: (aspect, circle) =>
-                        _selectPreset(aspect, circle: circle),
+                    onSelectPreset: (aspect, circle) => _selectPreset(aspect, circle: circle),
                     onSelectFill: (fill) => setState(() => _fill = fill),
                   ),
                 Expanded(
                   child: Container(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 8,
-                    ),
+                    margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.borderOf(context)),
@@ -385,14 +315,10 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
                                     padding: const EdgeInsets.all(24),
                                     child: SelectableText(
                                       _error!,
-                                      style: TextStyle(
-                                        color: AppColors.textSecondary(context),
-                                      ),
+                                      style: TextStyle(color: AppColors.textSecondary(context)),
                                     ),
                                   )
-                                : CircularProgressIndicator(
-                                    color: AppColors.porchAmberOf(context),
-                                  ),
+                                : CircularProgressIndicator(color: AppColors.porchAmberOf(context)),
                           )
                         : _buildStage(context),
                   ),
@@ -402,18 +328,14 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: SelectableText(
                       _error!,
-                      style: TextStyle(
-                        color: AppColors.textSecondary(context),
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
                     ),
                   ),
                 CropFooterBar(
                   isCropping: _isCropping,
                   ready: _imageSize != null,
                   sizeReadout: sizeReadout,
-                  onReset: () =>
-                      setState(() => _cropSrc = Offset.zero & _imageSize!),
+                  onReset: () => setState(() => _cropSrc = Offset.zero & _imageSize!),
                   onCancel: () => Navigator.of(context).pop(null),
                   onCropAndSave: _onCropAndSave,
                 ),

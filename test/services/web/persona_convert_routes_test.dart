@@ -51,29 +51,13 @@ void main() {
     }
     final png = img.encodePng(img.Image(width: 5, height: 4));
     final picture = File(p.join(root.path, 'jo.png'))..writeAsBytesSync(png);
-    final withPicture = await personas.createPersona(
-      '',
-      'Jo',
-      '',
-      picture.path,
-    );
+    final withPicture = await personas.createPersona('', 'Jo', '', picture.path);
     final without = await personas.createPersona('', 'Kit', '', null);
 
     final router = Router();
-    WebPersonaConvertRoutes(
-      PersonaConversionFacade(
-        CharacterRepository(db, storage),
-        personas,
-        storage,
-      ),
-      router,
-    );
-    Future<shelf.Response> get(String id) => router.call(
-      shelf.Request(
-        'GET',
-        Uri.parse('http://localhost/api/persona-convert/persona/$id/portrait'),
-      ),
-    );
+    WebPersonaConvertRoutes(PersonaConversionFacade(CharacterRepository(db, storage), personas, storage), router);
+    Future<shelf.Response> get(String id) =>
+        router.call(shelf.Request('GET', Uri.parse('http://localhost/api/persona-convert/persona/$id/portrait')));
 
     final ok = await get(withPicture);
     expect(ok.statusCode, 200);

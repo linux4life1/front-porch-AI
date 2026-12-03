@@ -1,19 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A reload of chat that KoboldCpp could not load, where the old model is kept
-// running (see kobold_reload_keeps_engine_test): the choice the pick stored
-// goes back to what KoboldCpp is actually running, so every screen names the
-// running model. The words still say why the new one was not loaded.
-//
-// What the engine runs is what the service recorded as loaded before the
-// reload, checked against what the engine itself reports: a record the engine
-// does not agree with is not put back, and neither is a choice that changed
-// while the reload was in flight.
-//
-// The engine is a real HTTP server on loopback (see loopback_kobold.dart);
-// the app's own reload, storage and swap code run against it.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,16 +25,13 @@ void main() {
     rig = await KoboldRig.start(root);
     oldModel = rig.gguf('old.gguf');
     oldPreset = rig.preset('Old.kcpps', {'contextsize': 8192}).path;
-    // Chat runs the old model on the old preset: as the user chose it, and as
-    // a launch recorded it.
     await backend().setLastUsedModelPath(oldModel);
     await backend().setActiveKcppsPath(oldPreset);
     await rig.storage.presetSettings.setModelPreset(oldModel, oldPreset);
     rig.kobold.noteAdminLoadedPair(modelPath: oldModel, kcppsPath: oldPreset);
-    File(p.join(rig.engine.adminDir, kStagedChatConfig)).writeAsStringSync(
-      jsonEncode({'model_param': oldModel, 'contextsize': 8192}),
-    );
-    // KoboldCpp goes back to this when a config does not load.
+    File(
+      p.join(rig.engine.adminDir, kStagedChatConfig),
+    ).writeAsStringSync(jsonEncode({'model_param': oldModel, 'contextsize': 8192}));
     rig.engine.model = rig.engine.startupModel = 'koboldcpp/old';
   });
 
@@ -56,19 +40,11 @@ void main() {
     root.deleteSync(recursive: true);
   });
 
-  /// A file a fresh start would refuse: not a GGUF.
-  String broken(String name) => (File(
-    p.join(root.path, name),
-  )..writeAsBytesSync('XXXX'.codeUnits + List.filled(32, 0))).path;
+  String broken(String name) =>
+      (File(p.join(root.path, name))..writeAsBytesSync('XXXX'.codeUnits + List.filled(32, 0))).path;
 
-  /// The model the staged chat config loads: what an idle unload loads back.
   String stagedModel() =>
-      (jsonDecode(
-                File(
-                  p.join(rig.engine.adminDir, kStagedChatConfig),
-                ).readAsStringSync(),
-              )
-              as Map)['model_param']
+      (jsonDecode(File(p.join(rig.engine.adminDir, kStagedChatConfig)).readAsStringSync()) as Map)['model_param']
           as String;
 
   void expectChoiceIsTheOldOne() {
@@ -83,11 +59,7 @@ void main() {
       final newModel = broken('new.gguf');
       rig.engine.failing.add(kStagedChatConfig);
       await selectKoboldModel(rig.storage, newModel);
-      expect(
-        backend().lastUsedModelPath,
-        newModel,
-        reason: 'the pick is stored',
-      );
+      expect(backend().lastUsedModelPath, newModel, reason: 'the pick is stored');
 
       final result = await rig.provider.reloadChatKobold();
 
@@ -113,10 +85,7 @@ void main() {
 
     test('a preset that asks KoboldCpp to run a program, picked: refused '
         'before anything is sent, and the choice goes back', () async {
-      final risky = rig.preset('Risky.kcpps', {
-        'contextsize': 8192,
-        'mcpfile': 'https://example.com/servers.json',
-      });
+      final risky = rig.preset('Risky.kcpps', {'contextsize': 8192, 'mcpfile': 'https://example.com/servers.json'});
       await chooseKoboldPreset(rig.storage, risky.path);
       expect(backend().activeKcppsPath, risky.path);
       expect(links()[oldModel], risky.path, reason: 'the pick wrote its link');
@@ -131,47 +100,25 @@ void main() {
     test('a preset that names a model KoboldCpp could not load: the model '
         'and the preset in use are the running ones again', () async {
       final newModel = broken('new.gguf');
-      final owns = rig.preset('Owns.kcpps', {
-        'model_param': newModel,
-        'contextsize': 8192,
-      });
+      final owns = rig.preset('Owns.kcpps', {'model_param': newModel, 'contextsize': 8192});
       rig.engine.failing.add(kStagedChatConfig);
       await chooseKoboldPreset(rig.storage, owns.path);
-      expect(
-        backend().lastUsedModelPath,
-        newModel,
-        reason: 'the preset owns it',
-      );
+      expect(backend().lastUsedModelPath, newModel, reason: 'the preset owns it');
 
       final result = await rig.provider.reloadChatKobold();
 
       expect(result?.refusal, contains('The previous one is still running'));
       expectChoiceIsTheOldOne();
-      expect(
-        links()[newModel],
-        owns.path,
-        reason: 'what the user linked to the new model is theirs, and stays',
-      );
+      expect(links()[newModel], owns.path, reason: 'what the user linked to the new model is theirs, and stays');
     });
 
     test('exactly the recorded pair goes back, not what the preset would '
         'resolve to now: a preset whose model was missing at launch', () async {
-      // The engine was started on this preset while its model was missing, so
-      // it ran the last-used model with the preset's settings: the record
-      // says (old model, preset).
       final missing = p.join(root.path, 'named-by-preset.gguf');
-      final preset = rig.preset('Names a model.kcpps', {
-        'model_param': missing,
-        'contextsize': 8192,
-      });
+      final preset = rig.preset('Names a model.kcpps', {'model_param': missing, 'contextsize': 8192});
       await backend().setActiveKcppsPath(preset.path);
       await rig.storage.presetSettings.setModelPreset(oldModel, preset.path);
-      rig.kobold.noteAdminLoadedPair(
-        modelPath: oldModel,
-        kcppsPath: preset.path,
-      );
-      // It has appeared on disk since, so the rule for which model a launch
-      // loads would now pick it.
+      rig.kobold.noteAdminLoadedPair(modelPath: oldModel, kcppsPath: preset.path);
       rig.gguf('named-by-preset.gguf');
       rig.engine.failing.add(kStagedChatConfig);
       await selectKoboldModel(rig.storage, broken('new.gguf'));
@@ -180,18 +127,10 @@ void main() {
 
       expect(result?.refusal, contains('The previous one is still running'));
       expect(rig.engine.model, 'koboldcpp/old');
-      expect(
-        backend().lastUsedModelPath,
-        oldModel,
-        reason: 'KoboldCpp runs the old model, whatever the preset names',
-      );
+      expect(backend().lastUsedModelPath, oldModel, reason: 'KoboldCpp runs the old model, whatever the preset names');
       expect(backend().activeKcppsPath, preset.path);
       expect(links()[oldModel], preset.path);
-      expect(
-        links()[missing],
-        isNull,
-        reason: 'no link is made for a model that is not the one running',
-      );
+      expect(links()[missing], isNull, reason: 'no link is made for a model that is not the one running');
     });
 
     test('a second model that does not load goes back too: the record was '
@@ -233,8 +172,6 @@ void main() {
     });
 
     test('a record the engine does not agree with is not put back', () async {
-      // The engine went back to a model other than the one recorded: say, a
-      // helper model was loaded when the reload came.
       rig.engine.model = rig.engine.startupModel = 'koboldcpp/helper';
       final newModel = broken('new.gguf');
       rig.engine.failing.add(kStagedChatConfig);

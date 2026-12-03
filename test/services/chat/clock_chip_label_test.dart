@@ -20,28 +20,21 @@ void main() {
     final named = t.clock.add(const Duration(hours: 2));
     await t.applyReconciledClock(named);
     expect(t.clock, named);
-    expect(
-      t.bodyTimeLabel,
-      '2 hr 30 min',
-      reason: 'chip must equal sidebar delta after a 2h named-time correction',
-    );
+    expect(t.bodyTimeLabel, '2 hr 30 min', reason: 'chip must equal sidebar delta after a 2h named-time correction');
   });
 
-  test(
-    'named-time reconcile leaves Next morning and skip labels alone',
-    () async {
-      final t = makeService();
-      seedFixed(t, timeOfDay: 'night');
-      await runEval(
-        t,
-        oneShotText: '{"minutes_elapsed": 0, "new_day": true}',
-        recent: 'User: good night\nNia: sleep well, see you in the morning',
-      );
-      expect(t.bodyTimeLabel, 'Next morning');
-      await t.applyReconciledClock(t.clock.add(const Duration(hours: 1)));
-      expect(t.bodyTimeLabel, 'Next morning');
-    },
-  );
+  test('named-time reconcile leaves Next morning and skip labels alone', () async {
+    final t = makeService();
+    seedFixed(t, timeOfDay: 'night');
+    await runEval(
+      t,
+      oneShotText: '{"minutes_elapsed": 0, "new_day": true}',
+      recent: 'User: good night\nNia: sleep well, see you in the morning',
+    );
+    expect(t.bodyTimeLabel, 'Next morning');
+    await t.applyReconciledClock(t.clock.add(const Duration(hours: 1)));
+    expect(t.bodyTimeLabel, 'Next morning');
+  });
 
   test('stall backstop chip is the snap delta, not same moment', () async {
     final t = makeService();
@@ -58,13 +51,7 @@ void main() {
     expect(
       t.bodyTimeLabel,
       timePassedLabel(
-        minutes: DateTime.utc(
-          2026,
-          7,
-          2,
-          11,
-          30,
-        ).difference(DateTime.utc(2026, 7, 2, 9, 0)).inMinutes,
+        minutes: DateTime.utc(2026, 7, 2, 11, 30).difference(DateTime.utc(2026, 7, 2, 9, 0)).inMinutes,
         nextMorning: false,
         isSkip: false,
       ),

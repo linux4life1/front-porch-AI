@@ -24,14 +24,11 @@ import 'package:front_porch_ai/ui/pages/story_dashboard/story_studio_actions.dar
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The Overview's "Up next" card: where the story stands and the one thing
-/// to do next.
 class StudioUpNextCard extends StatelessWidget {
   final StoryProject project;
   final StoryPipelineService pipeline;
   final StoryStudioActions actions;
 
-  /// Opens the reader once the whole story is written.
   final VoidCallback onRead;
 
   const StudioUpNextCard({
@@ -46,26 +43,14 @@ class StudioUpNextCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final running = pipeline.isRunning;
     final next = nextUnwrittenScene(project);
-    final seq = next == null
-        ? null
-        : project.sequences
-              .where((s) => s.number == next.scene.sequence)
-              .firstOrNull;
+    final seq = next == null ? null : project.sequences.where((s) => s.number == next.scene.sequence).firstOrNull;
     final String title;
     final String detail;
     final Widget primary;
-    // While the bible is building, the interviews fill the cast long before
-    // the arc and its review land — the card must not flip to "Bible ready"
-    // in the middle of that.
     if (project.acts.isEmpty && (project.cast.isEmpty || running)) {
       title = running ? 'Building the story bible…' : 'The bible is not built';
-      detail = running
-          ? pipeline.statusMessage
-          : 'Cast, themes, threads and lore come from your idea.';
-      primary = StoryButton.primary(
-        'Build the bible',
-        onPressed: running ? null : actions.runStoryArchitect,
-      );
+      detail = running ? pipeline.statusMessage : 'Cast, themes, threads and lore come from your idea.';
+      primary = StoryButton.primary('Build the bible', onPressed: running ? null : actions.runStoryArchitect);
     } else if (project.acts.isEmpty) {
       title = 'Bible ready';
       detail = 'Next: the acts and the first sequence\'s scenes.';
@@ -75,11 +60,7 @@ class StudioUpNextCard extends StatelessWidget {
         onPressed: running ? null : () => actions.buildActs(project),
       );
     } else if (next == null && project.hasUnoutlined) {
-      title = project.orderedScenes.isEmpty
-          ? 'Acts ready'
-          : 'Next part not outlined yet';
-      // The acts land before the sequences are planned; while that runs the
-      // card carries the engine's status line instead of an offer.
+      title = project.orderedScenes.isEmpty ? 'Acts ready' : 'Next part not outlined yet';
       detail = running
           ? pipeline.statusMessage
           : 'Continue writing outlines what comes next and writes its first '
@@ -96,12 +77,9 @@ class StudioUpNextCard extends StatelessWidget {
           'Director for changes.';
       primary = StoryButton.primary('Read', onPressed: onRead);
     } else {
-      final beats =
-          project.beats[StoryProjectShape.sceneKey(next.act, next.index)] ??
-          const [];
+      final beats = project.beats[StoryProjectShape.sceneKey(next.act, next.index)] ?? const [];
       final written = project.beatsWritten(next.act, next.index);
-      title =
-          '${project.sceneLabel(next.act, next.index)} · ${next.scene.title}';
+      title = '${project.sceneLabel(next.act, next.index)} · ${next.scene.title}';
       detail = [
         beats.isEmpty
             ? 'beats not planned yet'
@@ -109,12 +87,9 @@ class StudioUpNextCard extends StatelessWidget {
             ? 'beat ${written + 1} of ${beats.length}'
             : '${beats.length} beats planned',
         if (project.lensesEnabled && next.scene.lens.isNotEmpty)
-          StoryLenses.forProject(project)
-                  .where(
-                    (l) => l.id == StoryLenses.normalizeId(next.scene.lens),
-                  )
-                  .firstOrNull
-                  ?.name ??
+          StoryLenses.forProject(
+                project,
+              ).where((l) => l.id == StoryLenses.normalizeId(next.scene.lens)).firstOrNull?.name ??
               '',
         if (next.scene.castNames.isNotEmpty) next.scene.castNames.join(', '),
       ].where((s) => s.isNotEmpty).join(' · ');
@@ -130,10 +105,7 @@ class StudioUpNextCard extends StatelessWidget {
         Row(
           children: [
             const Expanded(child: StoryKeyLabel('Up next')),
-            if (seq != null)
-              StoryChip(
-                'Sequence ${seq.number} of ${project.sequences.length}',
-              ),
+            if (seq != null) StoryChip('Sequence ${seq.number} of ${project.sequences.length}'),
           ],
         ),
         Row(
@@ -142,18 +114,8 @@ class StudioUpNextCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: StudioType.ui(context, weight: FontWeight.w700),
-                  ),
-                  Text(
-                    detail,
-                    style: StudioType.ui(
-                      context,
-                      size: 12,
-                      color: StudioColors.mutedOf(context),
-                    ),
-                  ),
+                  Text(title, style: StudioType.ui(context, weight: FontWeight.w700)),
+                  Text(detail, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
                 ],
               ),
             ),
@@ -161,11 +123,7 @@ class StudioUpNextCard extends StatelessWidget {
               StoryButton(
                 'Autopilot…',
                 key: const ValueKey('story-autopilot'),
-                onPressed:
-                    running ||
-                        next == null &&
-                            project.acts.isNotEmpty &&
-                            !project.hasUnoutlined
+                onPressed: running || next == null && project.acts.isNotEmpty && !project.hasUnoutlined
                     ? null
                     : () => actions.autopilot(project),
               ),
@@ -179,14 +137,9 @@ class StudioUpNextCard extends StatelessWidget {
   }
 }
 
-/// The next scene with unwritten beats (or none planned), in story order.
-({int act, int index, StoryScene scene})? nextUnwrittenScene(
-  StoryProject project,
-) {
+({int act, int index, StoryScene scene})? nextUnwrittenScene(StoryProject project) {
   for (final ref in project.orderedScenes) {
-    final count =
-        project.beats[StoryProjectShape.sceneKey(ref.act, ref.index)]?.length ??
-        0;
+    final count = project.beats[StoryProjectShape.sceneKey(ref.act, ref.index)]?.length ?? 0;
     if (count == 0 || project.beatsWritten(ref.act, ref.index) < count) {
       return (act: ref.act, index: ref.index, scene: ref.scene);
     }

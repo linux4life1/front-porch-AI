@@ -24,25 +24,16 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'create_group_chat_page.dart';
 
-/// The group lorebook and the Inherit switch. Worlds have their own step
-/// (Setting) since a group meets in one world.
 class GroupLoreStep extends StatelessWidget {
-  const GroupLoreStep({
-    super.key,
-    required this.draft,
-    required this.actions,
-    this.showNav = true,
-  });
+  const GroupLoreStep({super.key, required this.draft, required this.actions, this.showNav = true});
 
   final GroupWizardDraft draft;
   final GroupWizardActions actions;
 
-  /// False when the Prompts & Lore step hosts this one.
   final bool showNav;
 
   @override
   Widget build(BuildContext context) {
-    // Matched-on-keys entries; always-on entries keep the amber marker.
     final loreEnabledAccent = AppColors.journalAccentOf(context);
 
     return Column(
@@ -51,10 +42,7 @@ class GroupLoreStep extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                'Group Lorebook',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-              ),
+              child: Text('Group Lorebook', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             ),
             ElevatedButton.icon(
               onPressed: () => _showLoreEntryEditor(context),
@@ -65,9 +53,7 @@ class GroupLoreStep extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         if (draft.groupLoreEntries.isEmpty)
-          const Text(
-            'No group lore entries yet. These take highest priority in prompts.',
-          )
+          const Text('No group lore entries yet. These take highest priority in prompts.')
         else
           ...draft.groupLoreEntries.asMap().entries.map((e) {
             final i = e.key;
@@ -106,9 +92,7 @@ class GroupLoreStep extends StatelessWidget {
                         child: Text(
                           entry.displayName,
                           style: TextStyle(
-                            color: entry.enabled
-                                ? AppColors.textPrimary(context)
-                                : AppColors.textSecondary(context),
+                            color: entry.enabled ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
@@ -116,14 +100,9 @@ class GroupLoreStep extends StatelessWidget {
                       ),
                       if (entry.constant)
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: AccentColors.amberOf(
-                              context,
-                            ).withValues(alpha: 0.15),
+                            color: AccentColors.amberOf(context).withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -137,21 +116,14 @@ class GroupLoreStep extends StatelessWidget {
                         ),
                       if (!entry.constant)
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: loreEnabledAccent.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             'Depth ${entry.stickyDepth}',
-                            style: TextStyle(
-                              color: loreEnabledAccent,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: TextStyle(color: loreEnabledAccent, fontSize: 9, fontWeight: FontWeight.w600),
                           ),
                         ),
                       const SizedBox(width: 4),
@@ -167,32 +139,19 @@ class GroupLoreStep extends StatelessWidget {
                             });
                           },
                           activeTrackColor: AppColors.porchAmberOf(context),
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
+                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                       ),
                       IconButton(
-                        icon: Icon(
-                          Icons.edit_outlined,
-                          size: 16,
-                          color: AppColors.textTertiary(context),
-                        ),
-                        onPressed: () => _showLoreEntryEditor(
-                          context,
-                          existing: entry,
-                          index: i,
-                        ),
+                        icon: Icon(Icons.edit_outlined, size: 16, color: AppColors.textTertiary(context)),
+                        onPressed: () => _showLoreEntryEditor(context, existing: entry, index: i),
                         tooltip: 'Edit entry',
                         visualDensity: VisualDensity.compact,
                         constraints: const BoxConstraints(),
                         padding: const EdgeInsets.all(4),
                       ),
                       IconButton(
-                        icon: Icon(
-                          Icons.delete_outline,
-                          size: 16,
-                          color: StatusColors.dangerOf(context),
-                        ),
+                        icon: Icon(Icons.delete_outline, size: 16, color: StatusColors.dangerOf(context)),
                         onPressed: () => draft.deleteLoreEntry(i),
                         tooltip: 'Delete entry',
                         visualDensity: VisualDensity.compact,
@@ -209,20 +168,14 @@ class GroupLoreStep extends StatelessWidget {
                       children: entry.keys
                           .map(
                             (k) => Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1,
-                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                               decoration: BoxDecoration(
                                 color: InkColors.washOf(context, 0.05, 0.04),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 k.trim(),
-                                style: TextStyle(
-                                  color: InkColors.mutedTextOf(context, 0.54),
-                                  fontSize: 10,
-                                ),
+                                style: TextStyle(color: InkColors.mutedTextOf(context, 0.54), fontSize: 10),
                               ),
                             ),
                           )
@@ -240,29 +193,15 @@ class GroupLoreStep extends StatelessWidget {
             'When on, member cards and their attached worlds contribute lore in addition to the group lorebook above.',
           ),
           value: draft.inheritCharacterLorebooks,
-          onChanged: (v) =>
-              draft.update(() => draft.inheritCharacterLorebooks = v),
+          onChanged: (v) => draft.update(() => draft.inheritCharacterLorebooks = v),
         ),
-        if (showNav)
-          GroupWizardNavButtons(
-            draft: draft,
-            actions: actions,
-            currentStep: GroupWizardSteps.promptsLore,
-          ),
+        if (showNav) GroupWizardNavButtons(draft: draft, actions: actions, currentStep: GroupWizardSteps.promptsLore),
       ],
     );
   }
 
-  Future<void> _showLoreEntryEditor(
-    BuildContext context, {
-    LorebookEntry? existing,
-    int? index,
-  }) async {
-    final result = await showLorebookEntryDialog(
-      context: context,
-      existing: existing,
-      showEnabled: true,
-    );
+  Future<void> _showLoreEntryEditor(BuildContext context, {LorebookEntry? existing, int? index}) async {
+    final result = await showLorebookEntryDialog(context: context, existing: existing, showEnabled: true);
     if (result != null) {
       draft.putLoreEntry(result, index);
     }

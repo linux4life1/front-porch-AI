@@ -28,9 +28,6 @@ import '../sidebar_tokens.dart';
 import 'objective_add_goal.dart';
 import 'objective_task_row.dart';
 
-/// Objectives panel — primary quest, task generation/list, secondary
-/// objectives, and the add-goal field. Lives in its own SidebarBody
-/// accordion (collapsed by default); the accordion provides collapse.
 class ObjectivePanel extends StatefulWidget {
   final ChatService chatService;
   const ObjectivePanel({super.key, required this.chatService});
@@ -56,16 +53,13 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
         final pObj = chatService.primaryObjective;
         final secondaries = chatService.secondaryObjectives;
 
-        final List<Map<String, dynamic>> primaryTasks = pObj != null
-            ? chatService.tasksForObjective(pObj)
-            : const [];
+        final List<Map<String, dynamic>> primaryTasks = pObj != null ? chatService.tasksForObjective(pObj) : const [];
         final completedCount = completedQuestTaskCount(primaryTasks);
         final countable = countableQuestTaskCount(primaryTasks);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
             SidebarSubHeader(
               icon: Icons.flag,
               label: 'Objectives',
@@ -73,27 +67,19 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
               trailing: pObj != null
                   ? Text(
                       '$completedCount/$countable',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textTertiary(context),
-                      ),
+                      style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
                     )
                   : null,
             ),
-            // Their own goals won and let go in this chat.
             if (!chatService.objectiveTally.isEmpty) ...[
               const SizedBox(height: 4),
               Text(
                 chatService.objectiveTally.label,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 10, color: AppColors.textSecondary(context)),
               ),
             ],
             const SizedBox(height: 10),
 
-            // Primary Objective Display
             if (pObj != null) ...[
               Text(
                 'PRIMARY QUEST',
@@ -110,19 +96,11 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                 decoration: BoxDecoration(
                   color: AppColors.taskAccentOf(context).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: AppColors.taskAccentOf(
-                      context,
-                    ).withValues(alpha: 0.3),
-                  ),
+                  border: Border.all(color: AppColors.taskAccentOf(context).withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.star,
-                      size: 14,
-                      color: AppColors.taskAccentOf(context),
-                    ),
+                    Icon(Icons.star, size: 14, color: AppColors.taskAccentOf(context)),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -138,19 +116,12 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                       onTap: () => chatService.clearObjective(pObj),
                       child: Padding(
                         padding: const EdgeInsets.all(4),
-                        child: Icon(
-                          Icons.close,
-                          size: 14,
-                          color: AppColors.negativeAccentOf(context),
-                        ),
+                        child: Icon(Icons.close, size: 14, color: AppColors.negativeAccentOf(context)),
                       ),
                     ),
                   ],
                 ),
               ),
-              // Which ambition this quest is a step toward (v46). Sits under
-              // the goal, aligned past the star, so the mountain reads as
-              // context for the switchback rather than a second heading.
               Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: AmbitionServedChip(servedAmbition: pObj.servedAmbition),
@@ -160,31 +131,19 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                 child: ObjectiveSetAsideTag(dormant: objectiveIsDormant(pObj)),
               ),
 
-              // NSFW toggle
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    size: 14,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.iconSecondary(context)),
                   const SizedBox(width: 4),
-                  Text(
-                    'NSFW Tasks',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ),
+                  Text('NSFW Tasks', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                   const Spacer(),
                   SizedBox(
                     height: 24,
                     child: Switch(
                       value: chatService.objectiveNsfwTasks,
                       activeTrackColor: AppColors.porchAmberOf(context),
-                      onChanged: (v) =>
-                          setState(() => chatService.objectiveNsfwTasks = v),
+                      onChanged: (v) => setState(() => chatService.objectiveNsfwTasks = v),
                     ),
                   ),
                 ],
@@ -213,19 +172,12 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                             ? SizedBox(
                                 width: 14,
                                 height: 14,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.textPrimary(context),
-                                ),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary(context)),
                               )
                             : const Icon(Icons.auto_awesome, size: 14),
-                        label: Text(
-                          _generatingTasks ? 'Generating...' : 'Generate Tasks',
-                        ),
+                        label: Text(_generatingTasks ? 'Generating...' : 'Generate Tasks'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.surfaceContainerOf(
-                            context,
-                          ),
+                          backgroundColor: AppColors.surfaceContainerOf(context),
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           textStyle: const TextStyle(fontSize: 12),
                         ),
@@ -242,20 +194,18 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                         value: chatService.objectiveTaskCount,
                         underline: const SizedBox.shrink(),
                         dropdownColor: AppColors.surfaceContainerOf(context),
-                        style: TextStyle(
-                          color: AppColors.textPrimary(context),
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
                         isDense: true,
-                        items: [3, 4, 5, 6, 7, 8, 10]
-                            .map(
-                              (n) =>
-                                  DropdownMenuItem(value: n, child: Text('$n')),
-                            )
-                            .toList(),
-                        onChanged: (v) => setState(
-                          () => chatService.objectiveTaskCount = v ?? 5,
-                        ),
+                        items: [
+                          3,
+                          4,
+                          5,
+                          6,
+                          7,
+                          8,
+                          10,
+                        ].map((n) => DropdownMenuItem(value: n, child: Text('$n'))).toList(),
+                        onChanged: (v) => setState(() => chatService.objectiveTaskCount = v ?? 5),
                       ),
                     ),
                   ],
@@ -268,14 +218,8 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                   Expanded(
                     child: AppTextField(
                       controller: _manualTaskController,
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontSize: 11,
-                      ),
-                      decoration: objectiveFieldDecoration(
-                        context,
-                        'Add a task manually...',
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontSize: 11),
+                      decoration: objectiveFieldDecoration(context, 'Add a task manually...'),
                       onSubmitted: (text) async {
                         if (text.trim().isEmpty) return;
                         await chatService.addManualTask(pObj, text);
@@ -293,11 +237,7 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                     },
                     child: Padding(
                       padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        Icons.add_circle_outline,
-                        size: 18,
-                        color: AppColors.taskAccentOf(context),
-                      ),
+                      child: Icon(Icons.add_circle_outline, size: 18, color: AppColors.taskAccentOf(context)),
                     ),
                   ),
                 ],
@@ -311,10 +251,7 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                   final completed = objectiveTaskIsCompleted(task);
                   final stale = objectiveTaskIsStale(task);
                   final isCurrent =
-                      objectiveTaskIsOpen(task) &&
-                      primaryTasks
-                          .take(i)
-                          .every((t) => !objectiveTaskIsOpen(t));
+                      objectiveTaskIsOpen(task) && primaryTasks.take(i).every((t) => !objectiveTaskIsOpen(t));
 
                   return EditableTaskRow(
                     key: ValueKey('task_$i'),
@@ -324,34 +261,21 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                     isCurrent: isCurrent,
                     onToggle: () => chatService.toggleTask(pObj, i),
                     onDelete: () => chatService.removeTask(pObj, i),
-                    onEdit: (newText) =>
-                        chatService.updateTask(pObj, i, newText),
+                    onEdit: (newText) => chatService.updateTask(pObj, i, newText),
                   );
                 }),
 
                 const SizedBox(height: 8),
-                // Two rows so a narrow sidebar never overflows (was fixed
-                // 80px slider + labels + "Check now" → +13px overflow).
                 Row(
                   children: [
-                    Text(
-                      'Check every',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textSecondary(context),
-                      ),
-                    ),
+                    Text('Check every', style: TextStyle(fontSize: 10, color: AppColors.textSecondary(context))),
                     Expanded(
                       child: SliderTheme(
                         data: SliderThemeData(
                           trackHeight: 2,
-                          thumbShape: const RoundSliderThumbShape(
-                            enabledThumbRadius: 5,
-                          ),
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
                           activeTrackColor: AppColors.textTertiary(context),
-                          inactiveTrackColor: AppColors.borderOf(
-                            context,
-                          ).withValues(alpha: 0.2),
+                          inactiveTrackColor: AppColors.borderOf(context).withValues(alpha: 0.2),
                           thumbColor: AppColors.textSecondary(context),
                           overlayShape: SliderComponentShape.noOverlay,
                         ),
@@ -360,17 +284,13 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                           min: 1,
                           max: 10,
                           divisions: 9,
-                          onChanged: (v) =>
-                              chatService.updateCheckFrequency(pObj, v.round()),
+                          onChanged: (v) => chatService.updateCheckFrequency(pObj, v.round()),
                         ),
                       ),
                     ),
                     Text(
                       '${pObj.checkFrequency} msgs',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 10, color: AppColors.textSecondary(context)),
                     ),
                   ],
                 ),
@@ -382,38 +302,25 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
                           child: SizedBox(
                             width: 12,
                             height: 12,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 1.5,
-                              color: AppColors.bondHighOf(context),
-                            ),
+                            child: CircularProgressIndicator(strokeWidth: 1.5, color: AppColors.bondHighOf(context)),
                           ),
                         )
                       : TextButton.icon(
                           onPressed: () => chatService.forceCheckCompletion(),
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.bondHighOf(context),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 0,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             visualDensity: VisualDensity.compact,
                           ),
-                          icon: const Icon(
-                            Icons.check_circle_outline,
-                            size: 12,
-                          ),
-                          label: const Text(
-                            'Check now',
-                            style: TextStyle(fontSize: 10),
-                          ),
+                          icon: const Icon(Icons.check_circle_outline, size: 12),
+                          label: const Text('Check now', style: TextStyle(fontSize: 10)),
                         ),
                 ),
               ],
             ],
 
-            // Secondary Objectives
             if (secondaries.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
@@ -427,15 +334,9 @@ class _ObjectivePanelState extends State<ObjectivePanel> {
               ),
               const SizedBox(height: 4),
               for (final sObj in secondaries)
-                SecondaryObjectiveRow(
-                  key: ValueKey(sObj.id),
-                  chatService: chatService,
-                  objective: sObj,
-                ),
+                SecondaryObjectiveRow(key: ValueKey(sObj.id), chatService: chatService, objective: sObj),
             ],
 
-            // Add-goal field + buttons, and the starting-quest copy on a chat
-            // that has none yet (objective_add_goal.dart).
             ObjectiveAddGoal(chatService: chatService),
           ],
         );

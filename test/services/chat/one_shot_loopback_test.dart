@@ -33,13 +33,10 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('fpai_oneshot_loopback');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          channel,
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? dir.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+    );
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
@@ -54,15 +51,9 @@ void main() {
       storage,
       BackendManager(storage),
     );
-    chat =
-        ChatService(
-            kobold,
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setLLMProvider(provider);
+    chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setLLMProvider(provider);
   });
 
   tearDown(() async {
@@ -72,7 +63,6 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  /// Point the Custom backend at [url], with tool calls proven for it.
   Future<void> customAt(String url) async {
     await storage.backendSettings.setRemoteApiUrl(url);
     expect(provider.activeBackend, BackendType.openRouter);

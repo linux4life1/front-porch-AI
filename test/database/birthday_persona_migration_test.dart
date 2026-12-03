@@ -19,21 +19,13 @@ void main() {
   test('a persona that never mentions birthday reads back NULL', () async {
     await db.insertPersona(PersonasCompanion.insert(id: 'p-old'));
     final row = await db
-        .customSelect(
-          'SELECT birthday FROM personas WHERE id = ?',
-          variables: [Variable('p-old')],
-        )
+        .customSelect('SELECT birthday FROM personas WHERE id = ?', variables: [Variable('p-old')])
         .getSingle();
     expect(row.read<String?>('birthday'), isNull);
   });
 
   test('a set birthday round-trips', () async {
-    await db.insertPersona(
-      PersonasCompanion.insert(
-        id: 'p-yes',
-        birthday: const Value('1998-03-15'),
-      ),
-    );
+    await db.insertPersona(PersonasCompanion.insert(id: 'p-yes', birthday: const Value('1998-03-15')));
     final loaded = await db.getAllPersonas();
     final p = loaded.singleWhere((e) => e.id == 'p-yes');
     expect(p.birthday, '1998-03-15');

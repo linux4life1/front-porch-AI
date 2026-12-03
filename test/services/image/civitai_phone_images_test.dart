@@ -67,19 +67,11 @@ class _Relay extends CivitaiRelay {
     required bool adult,
     required bool lora,
     String baseModel = '',
-  }) async => CivitaiSearchPlan(
-    uri: uri,
-    authorization: null,
-    log: 'test',
-    needsCredential: false,
-  );
+  }) async => CivitaiSearchPlan(uri: uri, authorization: null, log: 'test', needsCredential: false);
 }
 
-CivitaiCredentialStore _emptyStore() => CivitaiCredentialStore(
-  readKey: (_) async => null,
-  writeKey: (_, _) async {},
-  deleteKey: (_) async {},
-);
+CivitaiCredentialStore _emptyStore() =>
+    CivitaiCredentialStore(readKey: (_) async => null, writeKey: (_, _) async {}, deleteKey: (_) async {});
 
 void main() {
   group('a picture in a listing', () {
@@ -87,12 +79,7 @@ void main() {
       final body = _listing(_pictures);
 
       final off = parseCivitaiModels(body, includeAdult: false).single;
-      expect(off.imageUrls, [
-        '$_cdn/pg.jpeg',
-        '$_cdn/r.jpeg',
-        '$_cdn/legacy-none.jpeg',
-        '$_cdn/unrated.jpeg',
-      ]);
+      expect(off.imageUrls, ['$_cdn/pg.jpeg', '$_cdn/r.jpeg', '$_cdn/legacy-none.jpeg', '$_cdn/unrated.jpeg']);
       expect(off.previewUrl, '$_cdn/pg.jpeg');
 
       final on = parseCivitaiModels(body, includeAdult: true).single;
@@ -110,15 +97,9 @@ void main() {
   });
 
   group('the search route', () {
-    Future<Map<String, dynamic>> search(
-      CivitaiFileHost host,
-      String body,
-    ) async {
+    Future<Map<String, dynamic>> search(CivitaiFileHost host, String body) async {
       host.routes['/models'] = (request) async {
-        request.response.headers.contentType = ContentType(
-          'application',
-          'json',
-        );
+        request.response.headers.contentType = ContentType('application', 'json');
         request.response.write(body);
         await request.response.close();
       };
@@ -172,18 +153,12 @@ void main() {
     });
   });
 
-  test(
-    'the Content-Security-Policy lets pictures load from that host only',
-    () {
-      const csp = SecurityHeaders.contentSecurityPolicy;
-      final imgSrc = csp
-          .split(';')
-          .map((d) => d.trim())
-          .firstWhere((d) => d.startsWith('img-src'));
+  test('the Content-Security-Policy lets pictures load from that host only', () {
+    const csp = SecurityHeaders.contentSecurityPolicy;
+    final imgSrc = csp.split(';').map((d) => d.trim()).firstWhere((d) => d.startsWith('img-src'));
 
-      expect(imgSrc, "img-src 'self' data: blob: https://image.civitai.com");
-      expect(csp, contains("default-src 'self'"));
-      expect(csp, contains("connect-src 'self'"));
-    },
-  );
+    expect(imgSrc, "img-src 'self' data: blob: https://image.civitai.com");
+    expect(csp, contains("default-src 'self'"));
+    expect(csp, contains("connect-src 'self'"));
+  });
 }

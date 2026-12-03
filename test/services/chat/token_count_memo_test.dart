@@ -32,16 +32,11 @@ void main() {
   });
 
   test('history consults the memo before the Kobold tokenizer', () {
-    final src = File(
-      'lib/services/chat/doors/turn/history_window.dart',
-    ).readAsStringSync();
+    final src = File('lib/services/chat/doors/turn/history_window.dart').readAsStringSync();
     final start = src.indexOf('Future<int> _countTokens');
     final body = src.substring(start, src.indexOf('\n  }', start));
     expect(body.contains('_tokenCountMemo.lookup'), isTrue);
-    expect(
-      body.indexOf('_tokenCountMemo.lookup'),
-      lessThan(body.indexOf('_koboldService.countTokens')),
-    );
+    expect(body.indexOf('_tokenCountMemo.lookup'), lessThan(body.indexOf('_koboldService.countTokens')));
     expect(body.contains('_tokenCountMemo.remember'), isTrue);
   });
 }

@@ -31,49 +31,40 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 class _RealHttpOverrides extends HttpOverrides {}
 
-Future<T> _withRealHttp<T>(Future<T> Function() body) =>
-    HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
+Future<T> _withRealHttp<T>(Future<T> Function() body) => HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const fallback = [
-    ImageModelInfo(id: 'bundled-qwen', name: 'Bundled Qwen', isPaid: false),
-  ];
+  const fallback = [ImageModelInfo(id: 'bundled-qwen', name: 'Bundled Qwen', isPaid: false)];
 
-  test(
-    'fixture body contributes a model that is not in the fallback',
-    () async {
-      final models = await loadNanoImageCatalog(
-        fetchBody: () async => jsonEncode({
-          'data': [
-            {'id': 'only-in-fixture', 'name': 'Fixture Only', 'isPaid': false},
-          ],
-        }),
-        fallback: fallback,
-      );
-      expect(models.map((m) => m.id), contains('only-in-fixture'));
-      expect(models.single.isPaid, isFalse);
-      expect(models.map((m) => m.id), isNot(contains('bundled-qwen')));
-    },
-  );
+  test('fixture body contributes a model that is not in the fallback', () async {
+    final models = await loadNanoImageCatalog(
+      fetchBody: () async => jsonEncode({
+        'data': [
+          {'id': 'only-in-fixture', 'name': 'Fixture Only', 'isPaid': false},
+        ],
+      }),
+      fallback: fallback,
+    );
+    expect(models.map((m) => m.id), contains('only-in-fixture'));
+    expect(models.single.isPaid, isFalse);
+    expect(models.map((m) => m.id), isNot(contains('bundled-qwen')));
+  });
 
-  test(
-    'a failed fetch returns the fallback and does not fetch again',
-    () async {
-      var calls = 0;
-      final models = await loadNanoImageCatalog(
-        fetchBody: () async {
-          calls++;
-          throw const SocketException('offline');
-        },
-        fallback: fallback,
-      );
-      expect(calls, 1);
-      expect(models, isNotEmpty);
-      expect(models.single.id, 'bundled-qwen');
-    },
-  );
+  test('a failed fetch returns the fallback and does not fetch again', () async {
+    var calls = 0;
+    final models = await loadNanoImageCatalog(
+      fetchBody: () async {
+        calls++;
+        throw const SocketException('offline');
+      },
+      fallback: fallback,
+    );
+    expect(calls, 1);
+    expect(models, isNotEmpty);
+    expect(models.single.id, 'bundled-qwen');
+  });
 
   test('fetchImageModels reads a loopback fixture and falls back on 500', () {
     return _withRealHttp(() async {
@@ -105,40 +96,13 @@ void main() {
 
   group('family detection', () {
     test('qwen, z-image, and kontext are known; a stranger stays unknown', () {
-      expect(
-        ImageModelFamily.detectFromName('qwen_image_edit.safetensors'),
-        ModelFamily.qwen,
-      );
-      expect(
-        ImageModelFamily.detectFromName('z-image-turbo.safetensors'),
-        ModelFamily.zImage,
-      );
-      expect(
-        ImageModelFamily.detectFromName('z_image_base.ckpt'),
-        ModelFamily.zImage,
-      );
-      expect(
-        ImageModelFamily.detectFromName('flux-kontext-dev.safetensors'),
-        ModelFamily.kontext,
-      );
-      expect(
-        ImageModelFamily.detectFromMetadata({
-          'modelspec.architecture': 'qwen-image',
-        }),
-        ModelFamily.qwen,
-      );
-      expect(
-        ImageModelFamily.detectFromMetadata({
-          'ss_base_model_version': 'z-image-turbo',
-        }),
-        ModelFamily.zImage,
-      );
-      expect(
-        ImageModelFamily.detectFromMetadata({
-          'modelspec.architecture': 'flux-kontext',
-        }),
-        ModelFamily.kontext,
-      );
+      expect(ImageModelFamily.detectFromName('qwen_image_edit.safetensors'), ModelFamily.qwen);
+      expect(ImageModelFamily.detectFromName('z-image-turbo.safetensors'), ModelFamily.zImage);
+      expect(ImageModelFamily.detectFromName('z_image_base.ckpt'), ModelFamily.zImage);
+      expect(ImageModelFamily.detectFromName('flux-kontext-dev.safetensors'), ModelFamily.kontext);
+      expect(ImageModelFamily.detectFromMetadata({'modelspec.architecture': 'qwen-image'}), ModelFamily.qwen);
+      expect(ImageModelFamily.detectFromMetadata({'ss_base_model_version': 'z-image-turbo'}), ModelFamily.zImage);
+      expect(ImageModelFamily.detectFromMetadata({'modelspec.architecture': 'flux-kontext'}), ModelFamily.kontext);
 
       const stranger = 'grandmas_recipe_lora_f16.ckpt';
       expect(ImageModelFamily.detectFromName(stranger), ModelFamily.unknown);

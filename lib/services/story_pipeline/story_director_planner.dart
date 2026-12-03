@@ -22,8 +22,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 
-/// The Director: plan a change, let the user tick what they want, undo it.
-/// Applying a plan is [StoryDirectorApplier].
 class StoryDirectorPlanner {
   StoryDirectorPlanner(this._ctx, this._llm, this._agent);
 
@@ -31,8 +29,6 @@ class StoryDirectorPlanner {
   final StoryLlmCaller _llm;
   final StoryAgent _agent;
 
-  /// Propose a plan for [directive]. With [refinement], the current plan is
-  /// revised instead of replaced. Nothing changes until [StoryDirectorApplier.apply].
   Future<void> plan(
     StoryProject project,
     String directive, {
@@ -43,17 +39,13 @@ class StoryDirectorPlanner {
     if (request.isEmpty) return;
     _ctx.running = true;
     try {
-      final previousPlan = refinement.trim().isEmpty
-          ? null
-          : project.directorPlan;
+      final previousPlan = refinement.trim().isEmpty ? null : project.directorPlan;
       final places = StoryWorldContext.places(_ctx.worldFor(project));
       final text = await _agent.run(
         project,
         stage: 'Director',
         tool: StoryTools.director,
-        status: refinement.trim().isEmpty
-            ? 'Planning the change…'
-            : 'Revising the plan…',
+        status: refinement.trim().isEmpty ? 'Planning the change…' : 'Revising the plan…',
         validate: StoryDirector.check,
         prompt: (previous, feedback) => DirectorPrompts.planner(
           project,
@@ -94,9 +86,7 @@ class StoryDirectorPlanner {
         await _llm.log(project, check.entry);
         plan.review = verdict.pass
             ? 'consistent'
-            : (verdict.problems.isNotEmpty
-                  ? verdict.problems.join(' ')
-                  : verdict.critique);
+            : (verdict.problems.isNotEmpty ? verdict.problems.join(' ') : verdict.critique);
         await _ctx.repository.saveProject(project);
       }
       _ctx.setStatus(
@@ -113,7 +103,6 @@ class StoryDirectorPlanner {
     }
   }
 
-  /// Re-evaluate the locks after the user flips "Protect written prose".
   Future<void> setProtection(StoryProject project, bool protect) async {
     final plan = project.directorPlan;
     if (plan == null) return;
@@ -122,11 +111,7 @@ class StoryDirectorPlanner {
     _ctx.notify();
   }
 
-  Future<void> setActionEnabled(
-    StoryProject project,
-    int index,
-    bool enabled,
-  ) async {
+  Future<void> setActionEnabled(StoryProject project, int index, bool enabled) async {
     final plan = project.directorPlan;
     if (plan == null || index < 0 || index >= plan.actions.length) return;
     plan.actions[index].enabled = enabled;
@@ -141,7 +126,6 @@ class StoryDirectorPlanner {
     _ctx.notify();
   }
 
-  /// Put the story back as it was before the last applied plan.
   Future<bool> undo(StoryProject project) async {
     final id = project.dbId;
     if (id == null) return false;

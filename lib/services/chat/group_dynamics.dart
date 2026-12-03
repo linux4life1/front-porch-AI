@@ -20,7 +20,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/group_lite.dart';
 import 'package:front_porch_ai/services/chat/relationship_tiers.dart';
 
-/// How one group member feels about another, on the bond scale (±300).
 typedef GroupFeeling = ({
   String memberId,
   String name,
@@ -28,33 +27,19 @@ typedef GroupFeeling = ({
   int tier,
   String tierName,
 
-  /// The next-tier target the bar fills toward (the denominator the bond
-  /// bars show), not the +/-300 ceiling.
   int target,
   double progress,
 });
 
-/// The Group Dynamics read: one member's feelings toward each other full
-/// member. The data is the hidden `relationships` map the char-to-char judge
-/// and the keyword floor keep (`cast_feelings_judge.dart`); the sidebars show
-/// it read-only, on desktop and the PWA alike.
 class GroupDynamics {
   const GroupDynamics({required this.tracked, required this.feelings});
 
-  /// Nothing to show for this member (a lite guest, or no group).
   static const none = GroupDynamics(tracked: true, feelings: []);
 
-  /// False when the group is outside 2 to 4 full members: feelings between
-  /// characters are not tracked then, and the sidebar says so rather than
-  /// listing neutral rows nothing moves.
   final bool tracked;
 
-  /// Toward each other full member, in roster order.
   final List<GroupFeeling> feelings;
 
-  /// Build the read for [focused] from the roster and [relationships] (the
-  /// member's `relationships` map, keyed by [idOf] of the other member). A
-  /// member the map does not hold yet reads neutral, as the seeding does.
   static GroupDynamics of({
     required CharacterCard focused,
     required List<CharacterCard> roster,

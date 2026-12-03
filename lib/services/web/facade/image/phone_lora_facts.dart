@@ -18,21 +18,9 @@
 
 import 'package:front_porch_ai/services/image/image.dart';
 
-/// Phone JSON for a LoRA family fact. [meta] is true only when the
-/// family came from the file's own metadata, which is what makes a
-/// mismatch certain.
-List<Map<String, Object>> phoneLoraFacts({
-  List<LoraOption> options = const [],
-  List<DeskLoraCheck> checks = const [],
-}) {
+List<Map<String, Object>> phoneLoraFacts({List<LoraOption> options = const [], List<DeskLoraCheck> checks = const []}) {
   return [
-    for (final row in options)
-      {
-        'file': row.name,
-        'family': row.family.name,
-        'meta': row.familyFromMetadata,
-      },
-    for (final row in checks)
-      {'file': row.file, 'family': row.family.name, 'meta': row.metadataBacked},
+    for (final row in options) {'file': row.name, 'family': row.family.name, 'meta': row.familyFromMetadata},
+    for (final row in checks) {'file': row.file, 'family': row.family.name, 'meta': row.metadataBacked},
   ];
 }

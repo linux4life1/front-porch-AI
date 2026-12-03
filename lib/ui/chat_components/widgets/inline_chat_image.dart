@@ -26,10 +26,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// A locally generated image inside a chat bubble (from `/image` or the Image
-/// Studio's "Send to chat"). Left-click opens a zoomable full-size viewer;
-/// right-click opens a context menu with Save image as… / Show in folder /
-/// Copy prompt (the same showMenu-at-cursor pattern as the home grid cards).
 class InlineChatImage extends StatefulWidget {
   final String path;
   final String? prompt;
@@ -41,18 +37,12 @@ class InlineChatImage extends StatefulWidget {
 }
 
 class _InlineChatImageState extends State<InlineChatImage> {
-  // Statted ONCE per element lifetime, not per build: this widget lives
-  // inside message bubbles, which rebuild on every streaming token batch —
-  // a per-build existsSync here is the exact bug class of the 20260716
-  // sluggishness regression (see the io-lint CI gate).
   late bool _exists;
 
   @override
   void initState() {
     super.initState();
-    _exists = File(
-      widget.path,
-    ).existsSync(); // io-ok: once per element, not per build
+    _exists = File(widget.path).existsSync(); // io-ok: once per element, not per build
   }
 
   @override
@@ -73,19 +63,11 @@ class _InlineChatImageState extends State<InlineChatImage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.broken_image_outlined,
-              size: 16,
-              color: AppColors.textTertiary(context),
-            ),
+            Icon(Icons.broken_image_outlined, size: 16, color: AppColors.textTertiary(context)),
             const SizedBox(width: 6),
             Text(
               'Image file missing',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 12,
-                fontStyle: FontStyle.italic,
-              ),
+              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, fontStyle: FontStyle.italic),
             ),
           ],
         ),
@@ -104,10 +86,8 @@ class _InlineChatImageState extends State<InlineChatImage> {
             child: Image.file(
               file,
               fit: BoxFit.contain,
-              errorBuilder: (context, error, stack) => Icon(
-                Icons.broken_image_outlined,
-                color: AppColors.textTertiary(context),
-              ),
+              errorBuilder: (context, error, stack) =>
+                  Icon(Icons.broken_image_outlined, color: AppColors.textTertiary(context)),
             ),
           ),
         ),
@@ -124,36 +104,24 @@ class _InlineChatImageState extends State<InlineChatImage> {
         child: GestureDetector(
           onTap: () => Navigator.of(context).pop(),
           onSecondaryTapUp: (details) => _showContextMenu(context, details),
-          child: InteractiveViewer(
-            maxScale: 6,
-            child: Image.file(file, fit: BoxFit.contain),
-          ),
+          child: InteractiveViewer(maxScale: 6, child: Image.file(file, fit: BoxFit.contain)),
         ),
       ),
     );
   }
 
-  Future<void> _showContextMenu(
-    BuildContext context,
-    TapUpDetails details,
-  ) async {
+  Future<void> _showContextMenu(BuildContext context, TapUpDetails details) async {
     final position = details.globalPosition;
     final hasPrompt = (widget.prompt ?? '').trim().isNotEmpty;
     final choice = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(
-        position.dx,
-        position.dy,
-        position.dx,
-        position.dy,
-      ),
+      position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
       color: AppColors.surfaceContainerOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       items: [
         _item(context, 'save', Icons.save_alt, 'Save image as…'),
         _item(context, 'folder', Icons.folder_open, 'Show in folder'),
-        if (hasPrompt)
-          _item(context, 'widget.prompt', Icons.copy, 'Copy widget.prompt'),
+        if (hasPrompt) _item(context, 'widget.prompt', Icons.copy, 'Copy widget.prompt'),
       ],
     );
     if (choice == null || !context.mounted) return;
@@ -165,27 +133,17 @@ class _InlineChatImageState extends State<InlineChatImage> {
       case 'widget.prompt':
         await Clipboard.setData(ClipboardData(text: widget.prompt!.trim()));
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Prompt copied to clipboard')),
-          );
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Prompt copied to clipboard')));
         }
     }
   }
 
-  PopupMenuItem<String> _item(
-    BuildContext context,
-    String value,
-    IconData icon,
-    String label,
-  ) {
+  PopupMenuItem<String> _item(BuildContext context, String value, IconData icon, String label) {
     return PopupMenuItem(
       value: value,
       child: ListTile(
         leading: Icon(icon, color: AppColors.iconSecondary(context), size: 20),
-        title: Text(
-          label,
-          style: TextStyle(color: AppColors.textPrimary(context)),
-        ),
+        title: Text(label, style: TextStyle(color: AppColors.textPrimary(context))),
         dense: true,
         contentPadding: EdgeInsets.zero,
       ),
@@ -206,21 +164,15 @@ class _InlineChatImageState extends State<InlineChatImage> {
     final out = target;
     try {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Saved to ${p.basename(out)}')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved to ${p.basename(out)}')));
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Couldn’t save image: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn’t save image: $e')));
       }
     }
   }
 
-  /// Reveal the image in the platform file manager (Windows/macOS select the
-  /// file; Linux file managers have no portable "select", so open the folder).
   Future<void> _revealInFolder() async {
     try {
       if (Platform.isWindows) {

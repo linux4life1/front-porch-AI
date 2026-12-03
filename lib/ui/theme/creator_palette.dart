@@ -21,15 +21,6 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'studio_colors.dart';
 
-/// The colours a widget shared with the rest of the app needs when it is
-/// drawn inside the AI Character Creator (docs/design/creator-ui-spec.md).
-///
-/// `CreatorTheme` puts [CreatorPalette.studio] on its theme. A shared widget
-/// reads [maybeOf] and falls back to its own `AppColors` value when it is
-/// null, so every screen outside the creator draws exactly as before. A
-/// widget that lives in the creator but is also hosted elsewhere (the
-/// Backend & Model step inside AI Enhance) reads [of], which falls back to
-/// [CreatorPalette.app].
 @immutable
 class CreatorPalette extends ThemeExtension<CreatorPalette> {
   const CreatorPalette({
@@ -55,75 +46,50 @@ class CreatorPalette extends ThemeExtension<CreatorPalette> {
     required this.warn,
   });
 
-  /// Page background.
   final Color bg;
 
-  /// App bar, menus.
   final Color side;
 
-  /// Cards and panels.
   final Color card;
 
-  /// Chips, toggles, steer fields, upcoming step dots.
   final Color raise;
 
-  /// Text field fill.
   final Color fieldFill;
 
-  /// Text field border at rest.
   final Color fieldBorder;
 
-  /// Borders and dividers.
   final Color line;
 
-  /// Text.
   final Color ink;
 
-  /// Secondary text, icon buttons.
   final Color prose;
 
-  /// Subtitles, captions.
   final Color muted;
 
-  /// Placeholders, counts.
   final Color faint;
 
-  /// Labels above fields.
   final Color label;
 
-  /// Small accent icons (the random-name dice).
   final Color iconAccent;
 
-  /// Primary and outlined actions, switches.
   final Color amber;
 
-  /// Text on an amber fill.
   final Color amberInk;
 
-  /// A selected chip's fill.
   final Color chipSelectedFill;
 
-  /// A selected chip's text.
   final Color chipSelectedInk;
 
-  /// Stop, delete, errors.
   final Color bad;
 
-  /// Ready / good status.
   final Color ok;
 
-  /// Starting / loading status.
   final Color warn;
 
-  /// The creator's palette, or null outside the creator.
-  static CreatorPalette? maybeOf(BuildContext context) =>
-      Theme.of(context).extension<CreatorPalette>();
+  static CreatorPalette? maybeOf(BuildContext context) => Theme.of(context).extension<CreatorPalette>();
 
-  /// The creator's palette inside the creator; the app's colours elsewhere.
-  static CreatorPalette of(BuildContext context) =>
-      maybeOf(context) ?? CreatorPalette.app(context);
+  static CreatorPalette of(BuildContext context) => maybeOf(context) ?? CreatorPalette.app(context);
 
-  /// The studio palette, per the spec's palette roles.
   factory CreatorPalette.studio(BuildContext context) => CreatorPalette(
     bg: StudioColors.bgOf(context),
     side: StudioColors.sideOf(context),
@@ -147,8 +113,6 @@ class CreatorPalette extends ThemeExtension<CreatorPalette> {
     warn: StudioColors.honeyOf(context),
   );
 
-  /// The app's own colours for the same roles, for creator widgets hosted
-  /// outside the creator.
   factory CreatorPalette.app(BuildContext context) => CreatorPalette(
     bg: AppColors.backgroundOf(context),
     side: AppColors.surfaceOf(context),
@@ -162,11 +126,7 @@ class CreatorPalette extends ThemeExtension<CreatorPalette> {
     muted: AppColors.textTertiary(context),
     faint: AppColors.textTertiary(context),
     label: AppColors.textPrimary(context),
-    iconAccent: AppColors.resolve(
-      context,
-      Colors.amberAccent,
-      Colors.amber.shade700,
-    ),
+    iconAccent: AppColors.resolve(context, Colors.amberAccent, Colors.amber.shade700),
     amber: AppColors.porchAmberOf(context),
     amberInk: AppColors.onChaosAccent,
     chipSelectedFill: AppColors.porchAmberOf(context),
@@ -176,14 +136,7 @@ class CreatorPalette extends ThemeExtension<CreatorPalette> {
     warn: Colors.orange.shade300,
   );
 
-  /// The spec's field label: 11px / 600, 0.4px tracking. Callers pass the
-  /// text upper-cased.
-  TextStyle get labelStyle => TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0.4,
-    color: label,
-  );
+  TextStyle get labelStyle => TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.4, color: label);
 
   @override
   CreatorPalette copyWith({
@@ -259,8 +212,6 @@ class CreatorPalette extends ThemeExtension<CreatorPalette> {
   }
 }
 
-/// `context.creatorPalette` reads [CreatorPalette.maybeOf]: the creator's
-/// palette inside the AI Character Creator, null everywhere else.
 extension CreatorPaletteLookup on BuildContext {
   CreatorPalette? get creatorPalette => CreatorPalette.maybeOf(this);
 }

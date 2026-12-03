@@ -35,7 +35,6 @@ import 'package:front_porch_ai/services/waifu/waifu_store.dart';
 import 'package:front_porch_ai/services/waifu/waifu_todos.dart';
 import 'package:front_porch_ai/services/waifu/waifu_tool_rows.dart';
 
-/// OpenCode client facade. Send records the user line first, then forwards.
 class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
   WaifuHarness({
     required this.session,
@@ -65,8 +64,6 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
   final WaifuSession session;
   final WaifuOpenCodeSeat seat;
 
-  /// Runs a turn with the model loaded: OpenCode asks the app's KoboldCpp
-  /// itself, so a model unloaded for being idle is loaded back first.
   final Future<void> Function(Future<void> Function() turn)? keepLoaded;
   final WaifuStore? store;
   void Function()? onChanged;
@@ -77,8 +74,6 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
   int? _liveIndex;
   String? _lastAssistantMessageId;
 
-  /// First OpenCode message of this turn's coding pass (else of the turn).
-  /// Revert removes that message and everything after it: the whole turn.
   String? _turnCodingId;
   String? _turnFirstId;
   var _canRedo = false;
@@ -87,34 +82,24 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
 
   WaifuTodos get todos => session.todos;
   bool get isRunning => session.running;
-  bool get canUndo =>
-      !session.running &&
-      seat.sessionId != null &&
-      _lastAssistantMessageId != null &&
-      !_canRedo;
+  bool get canUndo => !session.running && seat.sessionId != null && _lastAssistantMessageId != null && !_canRedo;
   bool get canRedo => !session.running && seat.sessionId != null && _canRedo;
 
-  /// Takes effect on the next send: the seat restarts the serve with the
-  /// new fence and resumes the same OpenCode session.
   void applyPathMode(WaifuPathMode next) {
     session.pathMode = next;
     _emit();
   }
 
-  /// Plan/Build pick the agent per prompt; Yolo is answered per ask, so a
-  /// switch mid-turn already covers the next tool call.
   void applyMode(WaifuMode next) {
     session.mode = next;
     _emit();
   }
 
-  /// Library tools are MCP servers in the serve config: next send reseats.
   void applyToolsOptIn(bool optIn) {
     session.mcpOptIn = optIn;
     _emit();
   }
 
-  /// Tool turn: OpenCode text is Thought until idle starts the voice pass.
   void beginCodingPass() => _voicePass = false;
 
   void refreshMeter() => _emit();
@@ -162,27 +147,18 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
     _emit();
   }
 
-  Future<void> send(
-    String task, {
-    Uint8List? imagePng,
-    String? imagePath,
-  }) async {
+  Future<void> send(String task, {Uint8List? imagePng, String? imagePath}) async {
     var text = task.trim();
     if (text.isEmpty && imagePng == null) return;
     if (session.running) {
       session.queued.add(
-        WaifuQueuedFollowUp(
-          text: text.isEmpty ? '(photo)' : text,
-          imagePng: imagePng,
-          imagePath: imagePath,
-        ),
+        WaifuQueuedFollowUp(text: text.isEmpty ? '(photo)' : text, imagePng: imagePng, imagePath: imagePath),
       );
       _emit();
       return;
     }
     if (text.isEmpty) text = '(photo)';
     if (!session.toolsSupported) {
-      // The banner already says so; the turn must not run regardless.
       session.transcript
         ..add(WaifuMessage.user(text, imagePath: imagePath))
         ..add(_stage.noTools());
@@ -206,7 +182,6 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
       try {
         await (hold == null ? turn() : hold(turn));
       } on LlmToolTransportException catch (e) {
-        // The model could not be loaded back; the words say what to do.
         session.transcript.add(_stage.cannotReachModel(e.message));
       }
       await store?.saveLast(session);
@@ -266,7 +241,6 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
         session.transcript.add(_stage.quietFinish());
       }
     } on OpenCodeStreamClosed catch (e) {
-      // The serve is gone. Next send sits down again and resumes the session.
       seat.drop();
       session.transcript.add(_stage.lostLine(e));
     } catch (e) {
@@ -275,24 +249,13 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
   }
 
   @override
-  void onTextDelta(
-    String delta, {
-    String messageId = '',
-    bool thinking = false,
-  }) {
+  void onTextDelta(String delta, {String messageId = '', bool thinking = false}) {
     if (messageId.isNotEmpty) onToolMessage(messageId);
     if (delta.isEmpty) return;
     if (thinking && waifuThinkingNoise(delta)) return;
-    final asThink = waifuDeltaGoesToThought(
-      voicePass: _voicePass,
-      thinking: thinking,
-    );
+    final asThink = waifuDeltaGoesToThought(voicePass: _voicePass, thinking: thinking);
     final idx = _ensureLiveAssistant(thinking: asThink);
-    session.transcript[idx] = _think.applyDelta(
-      session.transcript[idx],
-      delta,
-      thinking: asThink,
-    );
+    session.transcript[idx] = _think.applyDelta(session.transcript[idx], delta, thinking: asThink);
     _emit();
   }
 
@@ -311,24 +274,11 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
     bool pending = false,
     String callId = '',
   }) {
-    waifuUpsertToolRow(
-      session.transcript,
-      name: name,
-      detail: detail,
-      ok: ok,
-      pending: pending,
-      callId: callId,
-    );
+    waifuUpsertToolRow(session.transcript, name: name, detail: detail, ok: ok, pending: pending, callId: callId);
     final idx = _ensureLiveAssistant(thinking: false);
     session.transcript[idx] = waifuWithToolChip(
       session.transcript[idx],
-      WaifuToolChip(
-        name: name,
-        detail: detail,
-        ok: ok,
-        pending: pending,
-        callId: callId,
-      ),
+      WaifuToolChip(name: name, detail: detail, ok: ok, pending: pending, callId: callId),
     );
     _emit();
   }
@@ -342,12 +292,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
   void onTodo(List<OpenCodeTodoItem> todos) {
     if (todos.isEmpty) return;
     session.todos.write([
-      for (var i = 0; i < todos.length; i++)
-        {
-          'id': '${i + 1}',
-          'content': todos[i].content,
-          'status': todos[i].status,
-        },
+      for (var i = 0; i < todos.length; i++) {'id': '${i + 1}', 'content': todos[i].content, 'status': todos[i].status},
     ]);
     unawaited(waifuSaveTodos(session.folderRoot, session.todos));
     _emit();
@@ -361,18 +306,13 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
       final start = cur.thinkingStartMs;
       var next = cur;
       if (start != null && cur.thinkingMs == 0) {
-        next = next.copyWith(
-          thinkingMs: DateTime.now().millisecondsSinceEpoch - start,
-        );
+        next = next.copyWith(thinkingMs: DateTime.now().millisecondsSinceEpoch - start);
       }
-      if (_voicePass &&
-          next.text.trim().isEmpty &&
-          next.reasoning.trim().isNotEmpty) {
+      if (_voicePass && next.text.trim().isEmpty && next.reasoning.trim().isNotEmpty) {
         next = next.copyWith(text: next.reasoning.trim());
       }
       session.transcript[idx] = next;
     }
-    // Voice plugin starts a new OpenCode assistant after coding idle.
     _liveIndex = null;
     _voicePass = true;
     _emit();
@@ -394,9 +334,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
       }
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    session.transcript.add(
-      WaifuMessage.assistant('', thinkingStartMs: thinking ? now : null),
-    );
+    session.transcript.add(WaifuMessage.assistant('', thinkingStartMs: thinking ? now : null));
     _liveIndex = session.transcript.length - 1;
     return _liveIndex!;
   }
@@ -425,12 +363,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
       response = 'once';
     } else {
       final decision =
-          await onAsk?.call(
-            WaifuAskRequest(
-              toolName: ask.permission,
-              summary: ask.patterns.join('\n'),
-            ),
-          ) ??
+          await onAsk?.call(WaifuAskRequest(toolName: ask.permission, summary: ask.patterns.join('\n'))) ??
           WaifuAskDecision.deny;
       response = switch (decision) {
         WaifuAskDecision.allowOnce => 'once',
@@ -438,11 +371,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
         WaifuAskDecision.deny => 'reject',
       };
     }
-    await client.respondPermission(
-      sessionId: id,
-      permissionId: ask.permissionId,
-      response: response,
-    );
+    await client.respondPermission(sessionId: id, permissionId: ask.permissionId, response: response);
   }
 
   WaifuStage get _stage => WaifuStage.of(session);

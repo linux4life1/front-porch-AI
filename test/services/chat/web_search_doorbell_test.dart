@@ -14,10 +14,7 @@ class _CaptureLlm extends LLMService {
   final List<GenerationParams> seen = [];
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     seen.add(params);
     return const LlmToolResponse(calls: [], text: '');
   }
@@ -79,9 +76,7 @@ void main() {
     const window = 'Sam: who is her sister\nMara: Yoruichi\nSam: $lastLine';
     final jobs = catalogDoorbellJobs(
       mouth: mouth(),
-      catalog: buildToolCatalog(
-        inProcess: [inProcessWebSearchTool(), inProcessWikiSearchTool()],
-      ),
+      catalog: buildToolCatalog(inProcess: [inProcessWebSearchTool(), inProcessWikiSearchTool()]),
       lastUserMessage: lastLine,
       wikiWindow: window,
     );

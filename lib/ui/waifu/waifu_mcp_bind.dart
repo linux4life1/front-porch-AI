@@ -25,10 +25,8 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 
-/// Character-chat MCP servers are gone. Kept so older call sites compile.
 Map<String, dynamic> openCodeMcpFromServers(Iterable<Object> _) => const {};
 
-/// Points OpenCode at the Porch tools adapter when opt-in and cards exist.
 Future<Map<String, dynamic>> waifuOpenCodeMcpMap(
   BuildContext? context, {
   required bool optIn,

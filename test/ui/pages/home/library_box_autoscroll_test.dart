@@ -15,33 +15,23 @@ void main() {
   late GestureLibrary lib;
 
   setUp(() async {
-    lib = await GestureLibrary.create([
-      for (var i = 0; i < 42; i++) 'C${i.toString().padLeft(2, '0')}',
-    ]);
+    lib = await GestureLibrary.create([for (var i = 0; i < 42; i++) 'C${i.toString().padLeft(2, '0')}']);
   });
 
   tearDown(() => lib.dispose());
 
-  testWidgets('a box at the bottom edge scrolls the grid and keeps picking', (
-    tester,
-  ) async {
+  testWidgets('a box at the bottom edge scrolls the grid and keeps picking', (tester) async {
     await lib.pump(tester, size: const Size(1400, 760));
     final grid = find.byType(GridView);
     final position = tester
-        .state<ScrollableState>(
-          find.descendant(of: grid, matching: find.byType(Scrollable)),
-        )
+        .state<ScrollableState>(find.descendant(of: grid, matching: find.byType(Scrollable)))
         .position;
     expect(position.pixels, 0);
     expect(find.text('C41'), findsNothing, reason: 'last row not built yet');
 
     final start = tester.getCenter(find.text('C00'));
     final bottom = tester.getBottomLeft(grid).dy - 8;
-    final mouse = await tester.startGesture(
-      start,
-      kind: PointerDeviceKind.mouse,
-      buttons: kPrimaryButton,
-    );
+    final mouse = await tester.startGesture(start, kind: PointerDeviceKind.mouse, buttons: kPrimaryButton);
     await mouse.moveTo(Offset(start.dx + 40, bottom - 100));
     await tester.pump();
     await mouse.moveTo(Offset(start.dx + 40, bottom));

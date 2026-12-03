@@ -26,10 +26,6 @@ import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 import 'avatar_creation_controller.dart';
 import 'avatar_studio_line.dart';
 
-/// Compact mirror of Image Studio's engine controls — backend picker, live
-/// connection dot, Test, CREATE-model picker, and a gear that jumps to the
-/// full Image Studio settings dialog. A VIEW over the SAME persisted settings
-/// the Studio owns, never a second config surface.
 class EngineStrip extends StatelessWidget {
   const EngineStrip({super.key, required this.controller});
 
@@ -43,9 +39,7 @@ class EngineStrip extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.creatorPalette?.card ?? AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(
-          color: context.creatorPalette?.line ?? AppColors.borderOf(context),
-        ),
+        border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,9 +56,7 @@ class EngineStrip extends StatelessWidget {
                 TextButton(
                   onPressed: c.testingConnection ? null : c.refreshEngine,
                   style: TextButton.styleFrom(
-                    foregroundColor:
-                        context.creatorPalette?.prose ??
-                        AppColors.textSecondary(context),
+                    foregroundColor: context.creatorPalette?.prose ?? AppColors.textSecondary(context),
                     visualDensity: VisualDensity.compact,
                   ),
                   child: const Text('Test', style: TextStyle(fontSize: 12)),
@@ -74,16 +66,10 @@ class EngineStrip extends StatelessWidget {
                 icon: Icon(
                   Icons.tune,
                   size: 18,
-                  color:
-                      context.creatorPalette?.muted ??
-                      AppColors.iconSecondary(context),
+                  color: context.creatorPalette?.muted ?? AppColors.iconSecondary(context),
                 ),
                 onPressed: () async {
-                  await showDialog(
-                    context: context,
-                    builder: (_) => const ImageGenSettingsDialog(),
-                  );
-                  // The dialog may have changed backend/URL/model — re-probe.
+                  await showDialog(context: context, builder: (_) => const ImageGenSettingsDialog());
                   c.refreshEngine();
                 },
               ),
@@ -97,9 +83,7 @@ class EngineStrip extends StatelessWidget {
             'per task, so a model left in the Edit tab can\'t poison base '
             'generation here.',
             style: TextStyle(
-              color:
-                  context.creatorPalette?.muted ??
-                  AppColors.textTertiary(context),
+              color: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
               fontSize: 10.5,
               height: 1.35,
             ),
@@ -123,16 +107,9 @@ class EngineStrip extends StatelessWidget {
     return DropdownButtonHideUnderline(
       child: DropdownButton<ImageGenBackend>(
         value: c.backend,
-        dropdownColor:
-            context.creatorPalette?.raise ??
-            AppColors.surfaceContainerOf(context),
-        style: TextStyle(
-          color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-          fontSize: 12.5,
-        ),
-        items: ImageGenBackend.values
-            .map((b) => DropdownMenuItem(value: b, child: Text(b.label)))
-            .toList(),
+        dropdownColor: context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
+        style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 12.5),
+        items: ImageGenBackend.values.map((b) => DropdownMenuItem(value: b, child: Text(b.label))).toList(),
         onChanged: c.running
             ? null
             : (b) {
@@ -147,11 +124,7 @@ class EngineStrip extends StatelessWidget {
   Widget _connectionStatus(BuildContext context, AvatarCreationController c) {
     if (c.backend == ImageGenBackend.remote) {
       final ready = c.engineReady;
-      return _statusDot(
-        context,
-        ok: ready,
-        text: ready ? 'API configured' : 'API key or model missing',
-      );
+      return _statusDot(context, ok: ready, text: ready ? 'API configured' : 'API key or model missing');
     }
     if (c.testingConnection) {
       return SizedBox(
@@ -159,19 +132,14 @@ class EngineStrip extends StatelessWidget {
         height: 14,
         child: CircularProgressIndicator(
           strokeWidth: 2,
-          color:
-              context.creatorPalette?.amber ?? AppColors.formAccentOf(context),
+          color: context.creatorPalette?.amber ?? AppColors.formAccentOf(context),
         ),
       );
     }
     if (c.connectionOk == null) {
       return Text(
         'Not tested',
-        style: TextStyle(
-          color:
-              context.creatorPalette?.muted ?? AppColors.textTertiary(context),
-          fontSize: 12,
-        ),
+        style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 12),
       );
     }
     return _statusDot(
@@ -181,15 +149,8 @@ class EngineStrip extends StatelessWidget {
     );
   }
 
-  Widget _statusDot(
-    BuildContext context, {
-    required bool ok,
-    required String text,
-  }) {
-    // logReady = the app-wide green "connected" status hue (AppColors const).
-    final color = ok
-        ? AppColors.logReady
-        : context.creatorPalette?.amber ?? AppColors.formAccentOf(context);
+  Widget _statusDot(BuildContext context, {required bool ok, required String text}) {
+    final color = ok ? AppColors.logReady : context.creatorPalette?.amber ?? AppColors.formAccentOf(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -22,7 +22,6 @@ class KcppsChatTemplateField extends StatefulWidget {
   final String engineDir;
   final String path;
 
-  /// The model the preset loads: the template is checked against it.
   final String modelPath;
   final ValueChanged<String> onChanged;
   final Future<String?> Function()? pickFile;
@@ -53,23 +52,14 @@ class _ChatTemplateFieldState extends State<KcppsChatTemplateField> {
   Future<void> _check() async {
     final path = widget.path;
     final model = widget.modelPath;
-    final warning = await koboldTemplateWarning(
-      engineDir: widget.engineDir,
-      templatePath: _file,
-      modelPath: model,
-    );
-    // A later pick or model change has its own check under way.
+    final warning = await koboldTemplateWarning(engineDir: widget.engineDir, templatePath: _file, modelPath: model);
     if (!mounted || path != widget.path || model != widget.modelPath) return;
     setState(() => _warning = warning);
   }
 
   Future<void> _useAnyway() async {
     try {
-      await acceptKoboldTemplate(
-        engineDir: widget.engineDir,
-        templatePath: _file,
-        modelPath: widget.modelPath,
-      );
+      await acceptKoboldTemplate(engineDir: widget.engineDir, templatePath: _file, modelPath: widget.modelPath);
       if (mounted) setState(() => _warning = null);
     } on FileSystemException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -122,35 +112,19 @@ class _ChatTemplateFieldState extends State<KcppsChatTemplateField> {
         runSpacing: 8,
         children: [
           KeButton(
-            widget.path.isEmpty
-                ? 'Choose .jinja file…'
-                : p.basename(widget.path),
+            widget.path.isEmpty ? 'Choose .jinja file…' : p.basename(widget.path),
             onPressed: _busy ? null : _choose,
           ),
           if (widget.path.isNotEmpty)
-            KeButton(
-              'Use embedded template',
-              onPressed: _busy ? null : () => widget.onChanged(''),
-            ),
+            KeButton('Use embedded template', onPressed: _busy ? null : () => widget.onChanged('')),
         ],
       ),
       if (widget.path.isNotEmpty)
-        SelectableText(
-          widget.path,
-          style: keText(
-            context,
-            size: 12,
-            color: AppColors.slateMutedOf(context),
-          ),
-        ),
+        SelectableText(widget.path, style: keText(context, size: 12, color: AppColors.slateMutedOf(context))),
       Text(
         'An optional .jinja file overrides the template embedded in the GGUF. '
         'Save the preset, then stop and restart KoboldCpp to apply a template change.',
-        style: keText(
-          context,
-          size: 12,
-          color: AppColors.slateFaintOf(context),
-        ),
+        style: keText(context, size: 12, color: AppColors.slateFaintOf(context)),
       ),
       if (_warning case final warning?)
         Wrap(
@@ -160,18 +134,13 @@ class _ChatTemplateFieldState extends State<KcppsChatTemplateField> {
           children: [
             Text(
               warning.message(koboldModelName(widget.modelPath)),
-              style: keText(
-                context,
-                size: 12,
-                color: AppColors.porchAmberOf(context),
-              ),
+              style: keText(context, size: 12, color: AppColors.porchAmberOf(context)),
             ),
             KeButton('Use anyway', onPressed: _useAnyway),
           ],
         ),
       if (_busy) const Text('Importing template…'),
-      if (_error != null)
-        Text(_error!, style: TextStyle(color: AppColors.logError)),
+      if (_error != null) Text(_error!, style: TextStyle(color: AppColors.logError)),
     ],
   );
 }

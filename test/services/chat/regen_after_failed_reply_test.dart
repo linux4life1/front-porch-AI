@@ -16,15 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Regenerate after a reply that failed with a server error. The failure
-// leaves `user -> empty reply -> error banner`; Regenerate used to do
-// nothing there, because only `user -> banner` was recognised. It now drops
-// both and answers the user line again, as the same speaker (in a group the
-// member who failed, not the next one in the rotation).
-//
-// Real ChatService, real HTTP to the FakeBackendServer, whose
-// failChatCompletionContaining answers the conversation call with a 500.
-
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -41,23 +32,21 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
-/// The goal check runs only with a provider wired, as in the app; this one
-/// never starts or probes an engine.
 class _QuietBackend extends BackendManager {
   _QuietBackend(super.storage);
 
   @override
-  String? get backendPath =>
-      p.join(Directory.systemTemp.path, 'fake-koboldcpp');
+  String? get backendPath => p.join(Directory.systemTemp.path, 'fake-koboldcpp');
 
   @override
   Future<void> checkBackendAvailability() async {}
@@ -84,26 +73,14 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     backend = await FakeBackendServer.start(replyPieces: const [_reply]);
     db = AppDatabase.forTesting();
     final storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     await storage.initialized;
   });
 
@@ -113,8 +90,6 @@ void main() {
     await db.close();
   });
 
-  /// Sends [line] with its conversation call failing, and checks the
-  /// failure left `user -> empty [speaker] reply -> banner`.
   Future<void> sendThatFails(String line, String speaker) async {
     backend.failChatCompletionContaining = line;
     await chat.sendMessage(line);
@@ -127,8 +102,6 @@ void main() {
     expect(m[m.length - 3].isUser, isTrue);
   }
 
-  /// After the regenerate: the user line answered by [speaker], no banner
-  /// and no empty bubble left on screen or in the saved chat.
   Future<void> expectAnsweredBy(String line, String speaker) async {
     final m = chat.messages;
     expect(m.last.sender, speaker, reason: 'the same speaker answers');
@@ -169,9 +142,6 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('1:1: a quest the failed turn finished is open again', () async {
-    // The pre-reply goal check finishes the quest; that change rides the
-    // turn's reply so deleting the reply reopens it. Here it rode the empty
-    // bubble of the failed turn, which Regenerate drops.
     backend.objectiveCheckVerdict = '1: YES';
     final storage = StorageService();
     final provider = LLMProvider(
@@ -198,9 +168,7 @@ void main() {
     await chat.updateCheckFrequency(chat.activeObjectives.single, 1);
     const line = 'Want some lemonade?';
     await sendThatFails(line, 'Keeper');
-    final ghostOps = chat
-        .messages[chat.messages.length - 2]
-        .activeMetadata?['objective_turn_ops'];
+    final ghostOps = chat.messages[chat.messages.length - 2].activeMetadata?['objective_turn_ops'];
     expect(ghostOps, isNotEmpty, reason: 'the quest change rode the ghost');
     expect(chat.activeObjectives, isEmpty, reason: 'the check finished it');
 
@@ -230,11 +198,7 @@ void main() {
       );
     }
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-fail',
-        name: 'Porch Duet',
-        turnOrder: TurnOrder.roundRobin,
-      ),
+      GroupChat(id: 'grp-fail', name: 'Porch Duet', turnOrder: TurnOrder.roundRobin),
       groupRepo: GroupChatRepository(StorageService(), db),
     );
     const line = 'Evening, you two.';

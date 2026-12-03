@@ -12,8 +12,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 
-/// The mode, scope and tools switches must change what OpenCode does, not
-/// only what the sidebar shows.
 void main() {
   late Directory root;
 
@@ -25,11 +23,7 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
-  const backend = OpenCodePorchBackend(
-    baseUrl: 'http://127.0.0.1:5001/v1',
-    apiKey: 'x',
-    modelId: 'local',
-  );
+  const backend = OpenCodePorchBackend(baseUrl: 'http://127.0.0.1:5001/v1', apiKey: 'x', modelId: 'local');
 
   group('a scope change reaches the serve and keeps the session', () {
     late HttpServer serve;
@@ -39,12 +33,9 @@ void main() {
     late WaifuSession session;
 
     setUp(() async {
-      // The test binding swaps in an HttpClient that answers 400; this group
-      // talks to a real socket.
       HttpOverrides.global = null;
       hits = [];
       spawns = 0;
-      // Plays the OpenCode HTTP API on a real loopback socket.
       serve = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       serve.listen((req) async {
         hits.add('${req.method} ${req.uri.path}');
@@ -86,15 +77,10 @@ void main() {
     });
 
     Future<Map<String, dynamic>> config() async =>
-        jsonDecode(await File(manager.closet.configFilePath).readAsString())
-            as Map<String, dynamic>;
+        jsonDecode(await File(manager.closet.configFilePath).readAsString()) as Map<String, dynamic>;
 
     test('Jail to Disk restarts the serve and resumes the session', () async {
-      final seat = WaifuOpenCodeSeat(
-        session: session,
-        manager: manager,
-        backend: backend,
-      );
+      final seat = WaifuOpenCodeSeat(session: session, manager: manager, backend: backend);
       expect(await seat.ensure(), isNotNull);
       expect(seat.sessionId, 'ses_1');
       expect(spawns, 1);
@@ -116,11 +102,7 @@ void main() {
     });
 
     test('library tools need a restart; Plan, Build and Yolo do not', () async {
-      final seat = WaifuOpenCodeSeat(
-        session: session,
-        manager: manager,
-        backend: backend,
-      );
+      final seat = WaifuOpenCodeSeat(session: session, manager: manager, backend: backend);
       await seat.ensure();
       session.mode = WaifuMode.yolo;
       expect(seat.needsReseat, isFalse);
@@ -131,35 +113,32 @@ void main() {
     });
   });
 
-  test(
-    'Plan cannot edit or run commands; Build asks; Yolo is not baked in',
-    () {
-      final closet = OpenCodeCloset(root.path);
-      Map<String, dynamic> agent(WaifuMode mode, String name) =>
-          (buildWaifuOpenCodeConfigMap(
-                    closet: closet,
-                    coworker: CharacterCard(name: 'Mira'),
-                    backend: backend,
-                    pathMode: WaifuPathMode.folderJail,
-                    mode: mode,
-                  )['agent']
-                  as Map)[name]
-              as Map<String, dynamic>;
+  test('Plan cannot edit or run commands; Build asks; Yolo is not baked in', () {
+    final closet = OpenCodeCloset(root.path);
+    Map<String, dynamic> agent(WaifuMode mode, String name) =>
+        (buildWaifuOpenCodeConfigMap(
+                  closet: closet,
+                  coworker: CharacterCard(name: 'Mira'),
+                  backend: backend,
+                  pathMode: WaifuPathMode.folderJail,
+                  mode: mode,
+                )['agent']
+                as Map)[name]
+            as Map<String, dynamic>;
 
-      final plan = agent(WaifuMode.plan, 'plan');
-      expect(plan['permission']['edit'], 'deny');
-      expect(plan['permission']['bash'], 'deny');
-      expect(plan['permission']['task'], 'deny');
-      expect(plan['permission']['read'], 'ask');
-      expect(plan['prompt'], contains('Plan mode'));
-      expect(plan['prompt'], isNot(contains('keep calling write')));
+    final plan = agent(WaifuMode.plan, 'plan');
+    expect(plan['permission']['edit'], 'deny');
+    expect(plan['permission']['bash'], 'deny');
+    expect(plan['permission']['task'], 'deny');
+    expect(plan['permission']['read'], 'ask');
+    expect(plan['prompt'], contains('Plan mode'));
+    expect(plan['prompt'], isNot(contains('keep calling write')));
 
-      final build = agent(WaifuMode.yolo, 'waifu');
-      expect(build['permission']['edit'], 'ask');
-      expect(build['permission']['bash']['rm -fr *'], 'deny');
-      expect(build['prompt'], contains('Stay inside the project folder'));
-    },
-  );
+    final build = agent(WaifuMode.yolo, 'waifu');
+    expect(build['permission']['edit'], 'ask');
+    expect(build['permission']['bash']['rm -fr *'], 'deny');
+    expect(build['prompt'], contains('Stay inside the project folder'));
+  });
 
   test('Yolo answers asks in Dart, so a switch lands mid-session', () async {
     final hits = <http.Request>[];

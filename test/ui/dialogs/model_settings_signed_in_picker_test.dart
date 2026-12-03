@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A signed-in host (SuperGrok) keeps the key box blank on purpose. The
-// dialog's model list must still go out with the session's credentials —
-// it used to send the blank box and come back "No models available".
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -77,8 +73,7 @@ void main() {
     final storage = FakeStorageService();
     await storage.backendSettings.setBackendType('openRouter');
     await storage.backendSettings.setRemoteApiUrl(url);
-    storage.backendSettings.bearerOverlay = (u) =>
-        u.startsWith(url) ? 'session-token' : null;
+    storage.backendSettings.bearerOverlay = (u) => u.startsWith(url) ? 'session-token' : null;
     final llm = FakeLLMProvider(activeBackend: BackendType.openRouter);
     final openRouter = OpenRouterService();
     final mm = _ModelsManager();

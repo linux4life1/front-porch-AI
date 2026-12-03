@@ -27,13 +27,6 @@ import 'package:front_porch_ai/services/chat/scene/scene_rng.dart';
 import 'package:front_porch_ai/ui/theme/chance_time_palette.dart';
 import 'chance_time_result_card.dart' show ChanceTimeRevealEffect;
 
-/// The Chance Time wheel's particles, as Flame particle systems: sparks off
-/// the rim while the wheel is fast, the landed slot's emoji flying out, and
-/// the reveal in each result's own key. A bad result never gets anything
-/// festive: Misfortune is grey ash and nothing else.
-///
-/// Positions are in the game's pixels; [centre] is the wheel's centre and
-/// [radius] its current radius, so a burst scales with the wheel.
 class ChanceWheelBursts {
   ChanceWheelBursts(this._rng);
 
@@ -41,7 +34,6 @@ class ChanceWheelBursts {
 
   double _r() => _rng.next();
 
-  /// A few sparks shed off the rim, tangential to the spin.
   ParticleSystemComponent sparks({
     required Vector2 centre,
     required double radius,
@@ -65,10 +57,7 @@ class ChanceWheelBursts {
             acceleration: Vector2(0, radius * 1.2),
             child: CircleParticle(
               radius: radius * 0.018,
-              paint: Paint()
-                ..color = _r() < 0.5
-                    ? ChanceTimePalette.gold
-                    : ChanceTimePalette.goldPale,
+              paint: Paint()..color = _r() < 0.5 ? ChanceTimePalette.gold : ChanceTimePalette.goldPale,
             ),
           );
         },
@@ -76,7 +65,6 @@ class ChanceWheelBursts {
     );
   }
 
-  /// The landed slot's emoji, thrown up out of the wheel and tumbling.
   ParticleSystemComponent emojiFlight({
     required Vector2 centre,
     required double radius,
@@ -103,15 +91,8 @@ class ChanceWheelBursts {
           child: ComputedParticle(
             renderer: (canvas, particle) {
               final alpha = (1 - particle.progress).clamp(0.0, 1.0);
-              canvas.saveLayer(
-                null,
-                Paint()
-                  ..color = ChanceTimePalette.onGold.withValues(alpha: alpha),
-              );
-              painter.paint(
-                canvas,
-                Offset(-painter.width / 2, -painter.height / 2),
-              );
+              canvas.saveLayer(null, Paint()..color = ChanceTimePalette.onGold.withValues(alpha: alpha));
+              painter.paint(canvas, Offset(-painter.width / 2, -painter.height / 2));
               canvas.restore();
             },
           ),
@@ -120,9 +101,6 @@ class ChanceWheelBursts {
     );
   }
 
-  /// The reveal for [effect]: confetti for Fortune, ash for Misfortune,
-  /// a shower of sparks for Chaos (its strobe is the game's), motes
-  /// orbiting the wheel for Wild Card.
   ParticleSystemComponent reveal({
     required ChanceTimeRevealEffect effect,
     required Vector2 centre,
@@ -158,10 +136,7 @@ class ChanceWheelBursts {
                 renderer: (canvas, particle) {
                   final fade = (2 * (1 - particle.progress)).clamp(0.0, 1.0);
                   paint.color = paint.color.withValues(alpha: fade);
-                  canvas.drawRect(
-                    Rect.fromCenter(center: Offset.zero, width: w, height: h),
-                    paint,
-                  );
+                  canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: w, height: h), paint);
                 },
               ),
             ),
@@ -178,10 +153,7 @@ class ChanceWheelBursts {
         count: 50,
         lifespan: 3.5,
         generator: (_) {
-          final paint = Paint()
-            ..color = _r() < 0.2
-                ? ChanceTimePalette.ashEmber
-                : ChanceTimePalette.ash;
+          final paint = Paint()..color = _r() < 0.2 ? ChanceTimePalette.ashEmber : ChanceTimePalette.ash;
           final seed = _r() * 9;
           return AcceleratedParticle(
             position: Vector2((_r() - 0.5) * radius * 3.2, -radius * 1.8),
@@ -191,14 +163,8 @@ class ChanceWheelBursts {
               renderer: (canvas, particle) {
                 final t = particle.progress;
                 final drift = sin(t * 12 + seed) * radius * 0.08;
-                paint.color = paint.color.withValues(
-                  alpha: (0.85 * (1 - t)).clamp(0.0, 1.0),
-                );
-                canvas.drawCircle(
-                  Offset(drift, 0),
-                  radius * (0.015 + seed * 0.003),
-                  paint,
-                );
+                paint.color = paint.color.withValues(alpha: (0.85 * (1 - t)).clamp(0.0, 1.0));
+                canvas.drawCircle(Offset(drift, 0), radius * (0.015 + seed * 0.003), paint);
               },
             ),
           );
@@ -221,10 +187,7 @@ class ChanceWheelBursts {
             acceleration: Vector2(0, radius * 1.2),
             child: CircleParticle(
               radius: radius * 0.02,
-              paint: Paint()
-                ..color = i % 3 == 0
-                    ? ChanceTimePalette.goldPale
-                    : ChanceTimePalette.gold,
+              paint: Paint()..color = i % 3 == 0 ? ChanceTimePalette.goldPale : ChanceTimePalette.gold,
             ),
           );
         },
@@ -249,9 +212,7 @@ class ChanceWheelBursts {
               final t = particle.progress;
               final a = a0 + va * t * 3;
               final r = (r0 + 0.35 * t * 3) * radius;
-              paint.color = ChanceTimePalette.wildCard.withValues(
-                alpha: (0.9 * (1 - t)).clamp(0.0, 1.0),
-              );
+              paint.color = ChanceTimePalette.wildCard.withValues(alpha: (0.9 * (1 - t)).clamp(0.0, 1.0));
               canvas.drawCircle(Offset(cos(a) * r, sin(a) * r), size, paint);
             },
           );

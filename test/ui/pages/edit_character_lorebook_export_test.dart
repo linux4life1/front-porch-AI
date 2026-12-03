@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Export on the character editor's Lorebook tab writes a SillyTavern
-// world-info file that the same tab's Import file can read back.
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -43,11 +40,7 @@ class _RepoWithCover extends FakeCharacterRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<void> pumpEditor(
-    WidgetTester tester, {
-    required CharacterCard card,
-    required Size surface,
-  }) async {
+  Future<void> pumpEditor(WidgetTester tester, {required CharacterCard card, required Size surface}) async {
     await tester.binding.setSurfaceSize(surface);
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -76,9 +69,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Export file writes world-info JSON the importer can read', (
-    tester,
-  ) async {
+  testWidgets('Export file writes world-info JSON the importer can read', (tester) async {
     Uint8List? savedBytes;
     String? savedName;
     String? savedTitle;
@@ -122,7 +113,6 @@ void main() {
 
     expect(find.text('Export file'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    // Dialog width is 780. The four labels have to share that line.
     final actionTops = [
       tester.getRect(find.text('Import file')).top,
       tester.getRect(find.text('Export file')).top,
@@ -133,7 +123,6 @@ void main() {
 
     await tester.tap(find.text('Export file'));
     await tester.pumpAndSettle();
-    // Entries start ticked. Confirm the picker before the save dialog.
     await tester.tap(find.widgetWithText(FilledButton, 'Export'));
     await tester.pumpAndSettle();
 
@@ -143,8 +132,7 @@ void main() {
     expect(savedExtensions, ['json']);
     expect(savedBytes, isNotNull);
 
-    final decoded =
-        jsonDecode(utf8.decode(savedBytes!)) as Map<String, dynamic>;
+    final decoded = jsonDecode(utf8.decode(savedBytes!)) as Map<String, dynamic>;
     expect(decoded['entries'], isA<Map>());
     expect(decoded['name'], 'Pier & Lantern');
     final restored = Lorebook.fromJson(decoded);
@@ -156,9 +144,7 @@ void main() {
     expect(find.text('Exported 1 entry.'), findsOneWidget);
   });
 
-  testWidgets('an empty lorebook does not open the save dialog', (
-    tester,
-  ) async {
+  testWidgets('an empty lorebook does not open the save dialog', (tester) async {
     var saved = false;
     PickerPrefs.testSaveFileOverride =
         ({

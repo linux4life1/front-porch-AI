@@ -22,18 +22,9 @@ import 'package:front_porch_ai/ui/character_creator/widgets/creator_input_label.
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/synced_text_field.dart';
 
-/// The facts card's pieces (docs/design/creator-ui-spec.md, "Field"): the
-/// spec label 6px above its control, a 40px field (`bg`, 1px `line`, radius
-/// 10, 12px side padding, 14px ink) and its read-only twin.
+Widget factLabelled(String label, Widget child) =>
+    Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [CreatorInputLabel(label), child]);
 
-/// [label] over [child].
-Widget factLabelled(String label, Widget child) => Column(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  spacing: 6,
-  children: [CreatorInputLabel(label), child],
-);
-
-/// An editable fact. Synced, so a rebuild per keystroke keeps the caret.
 Widget factField(
   BuildContext context, {
   Key? key,
@@ -54,7 +45,6 @@ Widget factField(
   ),
 );
 
-/// A fact shown as a field but edited elsewhere (the opening stance).
 Widget factReadOnly(BuildContext context, String value) => Container(
   height: 40,
   alignment: Alignment.centerLeft,
@@ -73,9 +63,6 @@ Widget factReadOnly(BuildContext context, String value) => Container(
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/// Work days as a person says them, the twin of the phone's `workDaysText`:
-/// runs of days collapse ("Mon–Fri", "Mon–Thu, Sat"), one day is its name,
-/// all seven are "Every day", and none is the Mon–Fri default.
 String workDaysText(List<int>? days) {
   final set = {...?days}.where((d) => d >= 1 && d <= 7).toList()..sort();
   if (set.isEmpty) return 'Mon–Fri';
@@ -83,11 +70,7 @@ String workDaysText(List<int>? days) {
   final runs = <String>[];
   var start = set.first;
   var prev = start;
-  void close() => runs.add(
-    start == prev
-        ? _weekdays[start - 1]
-        : '${_weekdays[start - 1]}–${_weekdays[prev - 1]}',
-  );
+  void close() => runs.add(start == prev ? _weekdays[start - 1] : '${_weekdays[start - 1]}–${_weekdays[prev - 1]}');
   for (final d in set.skip(1)) {
     if (d == prev + 1) {
       prev = d;
@@ -100,13 +83,7 @@ String workDaysText(List<int>? days) {
   return runs.join(', ');
 }
 
-/// [field] with a muted [suffix] beside it, or under it when the two do
-/// not fit side by side with the field at least 120px wide.
-Widget factFieldWithSuffix(
-  BuildContext context, {
-  required Widget field,
-  required String suffix,
-}) {
+Widget factFieldWithSuffix(BuildContext context, {required Widget field, required String suffix}) {
   final style = TextStyle(fontSize: 13, color: StudioColors.mutedOf(context));
   final text = Text(suffix, style: style);
   return LayoutBuilder(
@@ -127,11 +104,7 @@ Widget factFieldWithSuffix(
           ],
         );
       }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 4,
-        children: [field, text],
-      );
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [field, text]);
     },
   );
 }

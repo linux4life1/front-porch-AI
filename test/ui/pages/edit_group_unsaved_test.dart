@@ -26,8 +26,7 @@ class _RecordingGroups extends FakeGroupChatRepository {
   Future<void> save(GroupChat group) async => saved = group;
 
   @override
-  Future<List<GroupMember>> getMembersForGroup(String groupId) async =>
-      const [];
+  Future<List<GroupMember>> getMembersForGroup(String groupId) async => const [];
 }
 
 Future<_RecordingGroups> _openEditGroup(WidgetTester tester) async {
@@ -49,8 +48,6 @@ Future<_RecordingGroups> _openEditGroup(WidgetTester tester) async {
   for (final s in [groups, chat, storage, worlds, characters]) {
     addTearDown(s.dispose);
   }
-  // Never opened (only a member edit touches it), so never closed: drift's
-  // close wall-hangs under testWidgets.
   final database = db.AppDatabase.forTesting();
 
   await tester.pumpWidget(
@@ -67,11 +64,8 @@ Future<_RecordingGroups> _openEditGroup(WidgetTester tester) async {
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => EditGroupPage(group: group),
-                ),
-              ),
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EditGroupPage(group: group))),
               child: const Text('open'),
             ),
           ),
@@ -97,18 +91,14 @@ Future<void> _back(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('back from an untouched group leaves without asking', (
-    tester,
-  ) async {
+  testWidgets('back from an untouched group leaves without asking', (tester) async {
     await _openEditGroup(tester);
     await _back(tester);
     expect(find.text(_question), findsNothing);
     expect(find.text('Edit Porch Regulars'), findsNothing);
   });
 
-  testWidgets('a renamed group asks on back; Save leaves without asking', (
-    tester,
-  ) async {
+  testWidgets('a renamed group asks on back; Save leaves without asking', (tester) async {
     final groups = await _openEditGroup(tester);
     await tester.enterText(find.byType(EditableText).first, 'Night Owls');
     await tester.pump();
@@ -138,10 +128,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.edit_outlined).first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Edit Lorebook Entry'), findsOneWidget);
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Fog.'),
-      'Fog, thick.',
-    );
+    await tester.enterText(find.widgetWithText(TextField, 'Fog.'), 'Fog, thick.');
     await tester.tap(find.text('Save').last);
     await tester.pump(const Duration(milliseconds: 300));
 

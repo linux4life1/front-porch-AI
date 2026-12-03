@@ -18,13 +18,14 @@ import '../../helpers/skip_reader_answers.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_lite_skip_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_lite_skip_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -57,11 +58,7 @@ void main() {
   ChatService? chat;
 
   Future<void> drain() async {
-    for (
-      var i = 0;
-      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -82,25 +79,16 @@ void main() {
     db = AppDatabase.forTesting();
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db!),
-            storage,
-            WorldRepository(storage, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = _ScriptedLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db!), storage, WorldRepository(storage, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = _ScriptedLlm();
     await storage.initialized;
     final host = CharacterCard(
       name: 'Flora',
       firstMessage: 'Evening.',
       imagePath: '/tmp/flora-lite-skip.png',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        needsSimEnabled: true,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
     );
     final guest = CharacterCard(
       name: 'Riley',
@@ -124,11 +112,7 @@ void main() {
     await chat!.speakGuestNow(guest);
     await drain();
     final lite = chat!.messages.lastWhere((m) => m.sender == 'Riley');
-    expect(
-      lite.activeMetadata?['time_skip_to'],
-      skipTo,
-      reason: 'lite turn after an OOC skip keeps time_skip_to',
-    );
+    expect(lite.activeMetadata?['time_skip_to'], skipTo, reason: 'lite turn after an OOC skip keeps time_skip_to');
     expect(lite.activeMetadata?['time_passed'], chip);
   });
 }

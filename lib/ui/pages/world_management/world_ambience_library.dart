@@ -27,40 +27,19 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'world_ambience_audio.dart';
 
-/// The inline custom-sound library inside the World editor's ambience
-/// section: the MP3s already stored under `$rootPath/audio/`, newest
-/// first, so one upload is reusable by every later world or place.
-///
-/// It is a panel, not a dialog — the editor is itself a dialog, and a
-/// second modal on top of it both reads as slop and fights the theme.
-/// The styling follows the ambience section's own vocabulary (the
-/// "what it sounds like" card: tinted surface, accent hairline when a
-/// pick is selected). Tapping a row assigns it; ▶ auditions it first.
-/// The list is height-capped and scrolls, so a big library never takes
-/// over the editor.
 class WorldAmbienceLibraryPanel extends StatefulWidget {
-  const WorldAmbienceLibraryPanel({
-    super.key,
-    required this.selected,
-    required this.onPicked,
-    required this.onDismiss,
-  });
+  const WorldAmbienceLibraryPanel({super.key, required this.selected, required this.onPicked, required this.onDismiss});
 
-  /// The sound currently assigned, or null. Highlights its row.
   final String? selected;
 
-  /// A stored sound was chosen (bare name under the audio dir).
   final ValueChanged<String> onPicked;
 
-  /// Collapse the panel (Done, or ESC/close affordance).
   final VoidCallback onDismiss;
 
-  /// List height cap: past a handful of rows it scrolls.
   static const double kMaxListHeight = 232;
 
   @override
-  State<WorldAmbienceLibraryPanel> createState() =>
-      _WorldAmbienceLibraryPanelState();
+  State<WorldAmbienceLibraryPanel> createState() => _WorldAmbienceLibraryPanelState();
 }
 
 class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
@@ -87,10 +66,7 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
     super.dispose();
   }
 
-  Future<void> _audition(
-    BuildContext context,
-    ({String name, int bytes, int modifiedMs}) s,
-  ) async {
+  Future<void> _audition(BuildContext context, ({String name, int bytes, int modifiedMs}) s) async {
     final storage = Provider.of<StorageService>(context, listen: false);
     if (_auditioning == s.name) {
       await _player?.stop();
@@ -105,9 +81,7 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
       if (mounted) setState(() => _auditioning = s.name);
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not play that file here.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not play that file here.')));
     }
   }
 
@@ -120,9 +94,7 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerOf(context).withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: AppColors.borderOf(context).withValues(alpha: 0.5),
-        ),
+        border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,10 +120,7 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   foregroundColor: AppColors.formAccentOf(context),
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
                 label: const Text('From a file…'),
               ),
@@ -161,13 +130,7 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
           if (sounds == null)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 14),
-              child: Center(
-                child: SizedBox(
-                  height: 18,
-                  width: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
+              child: Center(child: SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))),
             )
           else if (sounds.isEmpty)
             Padding(
@@ -175,18 +138,12 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
               child: Text(
                 'Nothing stored yet. "From a file…" picks an MP3 once; '
                 'after that it lives here for every world.',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 12,
-                  height: 1.4,
-                ),
+                style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.4),
               ),
             )
           else
             ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxHeight: WorldAmbienceLibraryPanel.kMaxListHeight,
-              ),
+              constraints: const BoxConstraints(maxHeight: WorldAmbienceLibraryPanel.kMaxListHeight),
               child: ListView.separated(
                 shrinkWrap: true,
                 padding: EdgeInsets.zero,
@@ -213,10 +170,7 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
     );
   }
 
-  Widget _row(
-    BuildContext context,
-    ({String name, int bytes, int modifiedMs}) s,
-  ) {
+  Widget _row(BuildContext context, ({String name, int bytes, int modifiedMs}) s) {
     final isSelected = widget.selected == s.name;
     final isPlaying = _auditioning == s.name;
     return InkWell(
@@ -226,14 +180,10 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.formAccentOf(context).withValues(alpha: 0.10)
-              : Colors.transparent,
+          color: isSelected ? AppColors.formAccentOf(context).withValues(alpha: 0.10) : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected
-                ? AppColors.formAccentOf(context)
-                : AppColors.borderOf(context).withValues(alpha: 0.4),
+            color: isSelected ? AppColors.formAccentOf(context) : AppColors.borderOf(context).withValues(alpha: 0.4),
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -246,13 +196,9 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
               child: Padding(
                 padding: const EdgeInsets.all(4),
                 child: Icon(
-                  isPlaying
-                      ? Icons.stop_circle_outlined
-                      : Icons.play_circle_outline,
+                  isPlaying ? Icons.stop_circle_outlined : Icons.play_circle_outline,
                   size: 22,
-                  color: isPlaying
-                      ? AppColors.formAccentOf(context)
-                      : AppColors.textSecondary(context),
+                  color: isPlaying ? AppColors.formAccentOf(context) : AppColors.textSecondary(context),
                 ),
               ),
             ),
@@ -276,21 +222,14 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
                   Text(
                     '${(s.bytes / (1024 * 1024)).toStringAsFixed(1)} MB'
                     ' · ${_ago(s.modifiedMs)}',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                   ),
                 ],
               ),
             ),
             if (isSelected) ...[
               const SizedBox(width: 8),
-              Icon(
-                Icons.check_circle,
-                size: 18,
-                color: AppColors.formAccentOf(context),
-              ),
+              Icon(Icons.check_circle, size: 18, color: AppColors.formAccentOf(context)),
             ],
           ],
         ),
@@ -306,23 +245,17 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
       await _load();
       if (context.mounted) widget.onPicked(result.name!);
       if (result.note != null && context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(result.note!)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.note!)));
       }
       return;
     }
     if (result.error != null && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(result.error!)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.error!)));
     }
   }
 
   static String _ago(int modifiedMs) {
-    final age = DateTime.now().difference(
-      DateTime.fromMillisecondsSinceEpoch(modifiedMs),
-    );
+    final age = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(modifiedMs));
     if (age.inDays <= 0) return 'today';
     if (age.inDays == 1) return 'yesterday';
     return '${age.inDays} days ago';

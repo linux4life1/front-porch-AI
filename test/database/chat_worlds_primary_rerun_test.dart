@@ -19,8 +19,7 @@ void main() {
   setUp(() => db = AppDatabase.forTesting(sameIsolate: true));
   tearDown(() async => db.close());
 
-  Future<void> rerunFrom51() =>
-      db.migration.onUpgrade(Migrator(db), 51, db.schemaVersion);
+  Future<void> rerunFrom51() => db.migration.onUpgrade(Migrator(db), 51, db.schemaVersion);
 
   Future<int> primaryFlag(String chatId, String worldId) async {
     final row = await db
@@ -34,18 +33,8 @@ void main() {
   }
 
   test('re-run of v52 keeps a user-cleared Setting as lore', () async {
-    await db.insertWorld(
-      WorldsCompanion.insert(
-        id: 'earth',
-        name: 'Earth',
-        climateEnabled: const Value(true),
-      ),
-    );
-    await db.setChatWorldAttachments(
-      'chat-lore',
-      primaryId: null,
-      loreIds: ['earth'],
-    );
+    await db.insertWorld(WorldsCompanion.insert(id: 'earth', name: 'Earth', climateEnabled: const Value(true)));
+    await db.setChatWorldAttachments('chat-lore', primaryId: null, loreIds: ['earth']);
     expect(await primaryFlag('chat-lore', 'earth'), 0);
 
     await rerunFrom51();
@@ -60,20 +49,8 @@ void main() {
   });
 
   test('the real first pass still backfills first climate-enabled', () async {
-    await db.insertWorld(
-      WorldsCompanion.insert(
-        id: 'soul',
-        name: 'Soul',
-        climateEnabled: const Value(false),
-      ),
-    );
-    await db.insertWorld(
-      WorldsCompanion.insert(
-        id: 'mars',
-        name: 'Mars',
-        climateEnabled: const Value(true),
-      ),
-    );
+    await db.insertWorld(WorldsCompanion.insert(id: 'soul', name: 'Soul', climateEnabled: const Value(false)));
+    await db.insertWorld(WorldsCompanion.insert(id: 'mars', name: 'Mars', climateEnabled: const Value(true)));
     await db.customStatement('ALTER TABLE chat_worlds DROP COLUMN is_primary');
     await db.customStatement(
       "INSERT INTO chat_worlds (id, chat_id, world_id, sort_order) VALUES "

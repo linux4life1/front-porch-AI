@@ -2,40 +2,31 @@ import 'dart:convert';
 
 import 'package:front_porch_ai/utils/think_tags.dart';
 
-/// A utility for sanitizing and recovering broken JSON outputs from LLMs.
 class JsonSanitizer {
-  /// Cleans markdown boundaries, trailing commas, and inline unescaped newlines.
   static String sanitize(String input) {
     if (input.isEmpty) return input;
 
-    // 1. Strip thought blocks and markdown fences.
-    var cleaned = stripThinkBlocks(input)
-        .replaceAll(RegExp(r'^```json\s*', multiLine: true), '')
-        .replaceAll(RegExp(r'^```\s*$', multiLine: true), '');
+    var cleaned = stripThinkBlocks(
+      input,
+    ).replaceAll(RegExp(r'^```json\s*', multiLine: true), '').replaceAll(RegExp(r'^```\s*$', multiLine: true), '');
 
     final jsonMarker = RegExp(r'JSON:\s*').firstMatch(cleaned);
     if (jsonMarker != null) {
       cleaned = cleaned.substring(jsonMarker.end).trim();
     }
 
-    // Attempt to extract the JSON object bounding box
     final jsonStart = cleaned.indexOf('{');
     final jsonEnd = cleaned.lastIndexOf('}');
     if (jsonStart >= 0 && jsonEnd > jsonStart) {
       cleaned = cleaned.substring(jsonStart, jsonEnd + 1);
     }
 
-    // 2. Remove trailing commas for objects and arrays
     cleaned = cleaned.replaceAll(RegExp(r',\s*}'), '}');
     cleaned = cleaned.replaceAll(RegExp(r',\s*]'), ']');
 
-    // 3. Fix literal newlines and tabs inside string values
     return escapeControlCharsInStrings(cleaned).trim();
   }
 
-  /// Escapes literal newlines, carriage returns and tabs that sit inside JSON
-  /// string values, which models emit and `json.decode` rejects. Tracks
-  /// backslash escapes so a value ending in `\\` still closes its string.
   static String escapeControlCharsInStrings(String input) {
     final buf = StringBuffer();
     var inString = false;
@@ -66,9 +57,6 @@ class JsonSanitizer {
     return buf.toString();
   }
 
-  /// Whether [text] (already think-stripped) opens with `{` and that object
-  /// has closed, so a stream can stop early. Doubled `{{` / `}}` outside
-  /// strings are template macros like `{{char}}`, not structure.
   static bool hasCompleteObject(String text) {
     if (!text.startsWith('{')) return false;
     var depth = 0;
@@ -100,8 +88,6 @@ class JsonSanitizer {
     return false;
   }
 
-  /// Attempts to parse JSON, returning null if it utterly fails.
-  /// Automatically runs the sanitizer before parsing.
   static Map<String, dynamic>? tryParse(String input) {
     try {
       final cleaned = sanitize(input);

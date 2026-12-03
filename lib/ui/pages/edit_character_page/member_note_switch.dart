@@ -21,10 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_form_kit.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A group member's Author's Note: its label with the on/off switch, then
-/// [child] (the note and its Strength), greyed in place while off. Edit
-/// group and the member editor's "In the group" both build it, so the two
-/// cannot drift. Off keeps the text and starts new chats without it.
 class MemberNoteSwitch extends StatelessWidget {
   const MemberNoteSwitch({
     super.key,

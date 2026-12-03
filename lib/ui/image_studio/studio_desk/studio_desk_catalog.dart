@@ -12,8 +12,6 @@ import 'package:front_porch_ai/ui/image_studio/studio_desk_copy.dart';
 
 import 'studio_desk_host.dart';
 
-/// The files, samplers and LoRA facts the connected backend lists.
-/// Reading never writes a setting.
 class StudioDeskCatalog {
   StudioDeskCatalog(
     this._host, {
@@ -24,13 +22,9 @@ class StudioDeskCatalog {
 
   final StudioDeskHost _host;
 
-  /// How a local backend's model files are listed.
-  final Future<List<String>> Function(ImageGenService gen, String url)
-  listA1111Models;
-  final Future<List<String>> Function(ImageGenService gen, String url)
-  listDrawThingsModels;
+  final Future<List<String>> Function(ImageGenService gen, String url) listA1111Models;
+  final Future<List<String>> Function(ImageGenService gen, String url) listDrawThingsModels;
 
-  /// Called after new LoRA facts are remembered, so Ready is judged again.
   final VoidCallback onLoraFacts;
 
   List<String> _models = const [];
@@ -53,7 +47,6 @@ class StudioDeskCatalog {
 
   List<String> get models => _models;
 
-  /// The Remote host's image models with their sizes and prices.
   List<ImageModelInfo> get remoteModels => _remoteModels;
   List<String> get checkpoints => _checkpoints;
   List<String> get unet => _unet;
@@ -75,16 +68,11 @@ class StudioDeskCatalog {
     return (_catalogUrl ?? '').startsWith('up:');
   }
 
-  /// Why Change model is empty, once a local backend answered a listing.
-  /// Null while it is unread or not answering, which says nothing of its
-  /// folder.
   String? emptyListWords(String backend, StudioReadyReport? report) {
     if (backend == 'remote' || !reachable(backend, report)) return null;
     return studioNothingListedWords(backend);
   }
 
-  /// Draw Things shows its file counts after a listing, or after Check
-  /// says the server is up. A failed Check stays down.
   bool get _drawThingsListed {
     final mark = _catalogUrl ?? '';
     if (mark.isEmpty || mark.startsWith('down:')) return false;
@@ -92,11 +80,8 @@ class StudioDeskCatalog {
     return _models.isNotEmpty || _loras.isNotEmpty;
   }
 
-  /// Forgets which address was listed, so the next refresh lists again.
   void forgetListing() => _host.rebuildState(() => _catalogUrl = null);
 
-  /// The LoRAs on the stove with the family facts known so far: a name guess
-  /// until Comfy's metadata (or Draw Things' catalog) has been read.
   List<DeskLoraCheck> loraChecks(ImageGenSettings settings) {
     final stored = storedLoraFacts(settings);
     return [
@@ -104,10 +89,7 @@ class StudioDeskCatalog {
         if (slot.file.trim().isNotEmpty)
           stored[slot.file] ??
               _loraFacts[slot.file] ??
-              DeskLoraCheck(
-                slot.file,
-                ImageModelFamily.detectFromName(slot.file),
-              ),
+              DeskLoraCheck(slot.file, ImageModelFamily.detectFromName(slot.file)),
     ];
   }
 
@@ -176,17 +158,8 @@ class StudioDeskCatalog {
     });
   }
 
-  /// Lists what the connected backend has. Reading never writes a setting.
-  /// A [soft] read (a Change sheet opening or refreshing) lists again but
-  /// never takes files away: one that fails, or comes back empty, leaves what
-  /// was listed, where Check says the backend is not answering.
-  Future<void> refresh(
-    ImageGenSettings settings, {
-    bool force = false,
-    bool soft = false,
-  }) async {
+  Future<void> refresh(ImageGenSettings settings, {bool force = false, bool soft = false}) async {
     final backend = settings.imageGenBackend;
-    // One backend's files never show (or survive a soft read) on another's.
     if (_listedBackend != null && _listedBackend != backend) {
       _catalogPending = null;
       _applyCatalog();
@@ -202,11 +175,7 @@ class StudioDeskCatalog {
     }
   }
 
-  Future<void> _refreshLocal(
-    ImageGenSettings settings, {
-    required bool force,
-    bool soft = false,
-  }) async {
+  Future<void> _refreshLocal(ImageGenSettings settings, {required bool force, bool soft = false}) async {
     final backend = settings.imageGenBackend;
     final drawThings = backend == 'drawthings';
     final url = drawThings
@@ -228,19 +197,10 @@ class StudioDeskCatalog {
       listing = drawThingsLoraListing(await gen.fetchDrawThingsLoras(url));
       modelVersions = await gen.fetchDrawThingsModelVersions(url);
     }
-    final samplers = up && !drawThings
-        ? await gen.fetchA1111Samplers(url)
-        : const <String>[];
-    final schedulers = up && !drawThings
-        ? await gen.fetchA1111Schedulers(url)
-        : const <String>[];
-    // Automatic1111's own LoRA list, so the slots can be filled from it.
-    // A server lists the LoRAs it found at start, so a re-check (and a finished
-    // download) asks it to look at the folder again before listing.
+    final samplers = up && !drawThings ? await gen.fetchA1111Samplers(url) : const <String>[];
+    final schedulers = up && !drawThings ? await gen.fetchA1111Schedulers(url) : const <String>[];
     if (force && up && !drawThings) await refreshA1111LorasAt(url);
-    final a1111Loras = up && !drawThings
-        ? [for (final l in await gen.fetchA1111Loras(url)) l.name]
-        : const <String>[];
+    final a1111Loras = up && !drawThings ? [for (final l in await gen.fetchA1111Loras(url)) l.name] : const <String>[];
     if (!_host.mounted || settings.imageGenBackend != backend) return;
     final loras = drawThings ? listing.names : a1111Loras;
     _applyCatalog(
@@ -251,22 +211,13 @@ class StudioDeskCatalog {
       url: force ? (up ? 'up:$url' : 'down:$url') : url,
     );
     if (drawThings && !(soft && loras.isEmpty)) {
-      _rememberLoraFacts(
-        listing.facts,
-        dtLoraVersions: listing.versions,
-        dtModelVersions: modelVersions,
-      );
+      _rememberLoraFacts(listing.facts, dtLoraVersions: listing.versions, dtModelVersions: modelVersions);
     }
   }
 
-  Future<void> _refreshComfy(
-    ImageGenSettings settings, {
-    required bool force,
-  }) async {
+  Future<void> _refreshComfy(ImageGenSettings settings, {required bool force}) async {
     final url = settings.comfyUiUrl;
     if (!force && (_catalogUrl == url || _catalogPending == url)) return;
-    // Marked as listed only once it has been: a ComfyUI that was down is
-    // asked again on the next look, not only after Check.
     _catalogPending = url;
     final service = ComfyUiService(baseUrl: url);
     final catalog = await service.fetchCatalogIfUp();
@@ -295,12 +246,7 @@ class StudioDeskCatalog {
     await _readLoraFacts(settings, service);
   }
 
-  /// The Remote API's image models, for the host chosen on the stove.
-  Future<void> _refreshRemote(
-    ImageGenSettings settings, {
-    required bool force,
-    bool soft = false,
-  }) async {
+  Future<void> _refreshRemote(ImageGenSettings settings, {required bool force, bool soft = false}) async {
     final url = settings.imageRemoteApiUrl;
     if (!force && _catalogUrl == url) return;
     _catalogUrl = url;
@@ -317,18 +263,13 @@ class StudioDeskCatalog {
     );
   }
 
-  Future<void> _readLoraFacts(
-    ImageGenSettings settings,
-    ComfyUiService service,
-  ) async {
+  Future<void> _readLoraFacts(ImageGenSettings settings, ComfyUiService service) async {
     final checks = await deskLoraChecks(settings: settings, comfy: service);
     if (!_host.mounted) return;
     final stored = storedLoraFacts(settings);
     final changed = checks.any((row) {
       final was = stored[row.file];
-      return was == null ||
-          was.family != row.family ||
-          was.metadataBacked != row.metadataBacked;
+      return was == null || was.family != row.family || was.metadataBacked != row.metadataBacked;
     });
     if (changed) await saveLoraFacts(settings, checks);
     if (!_host.mounted) return;

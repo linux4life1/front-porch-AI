@@ -25,9 +25,6 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../studio_widgets.dart';
 
-/// The Expressions tab's draft column: import target, image prompt, source
-/// portrait and the desk. The tab owns every value; this only shows them and
-/// reports taps.
 class ExpressionDraftPane extends StatelessWidget {
   const ExpressionDraftPane({
     super.key,
@@ -79,32 +76,23 @@ class ExpressionDraftPane extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (repository == null)
-            const Text(
-              'Character library is unavailable. Open Studio from a library character to build a pack.',
-            )
+            const Text('Character library is unavailable. Open Studio from a library character to build a pack.')
           else if (repository.characters.isEmpty)
-            const Text(
-              'Your character library is empty. Add a character before building a pack.',
-            )
+            const Text('Your character library is empty. Add a character before building a pack.')
           else
             DropdownButtonFormField<String>(
               key: const Key('expression-character'),
               initialValue: card?.dbId,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Import expressions into',
-              ),
+              decoration: const InputDecoration(labelText: 'Import expressions into'),
               items: [
                 for (final c in repository.characters)
-                  if (c.dbId != null)
-                    DropdownMenuItem(value: c.dbId, child: Text(c.name)),
+                  if (c.dbId != null) DropdownMenuItem(value: c.dbId, child: Text(c.name)),
               ],
               onChanged: frozen || loading || crafting
                   ? null
                   : (id) {
-                      final chosen = repository.characters
-                          .where((c) => c.dbId == id)
-                          .firstOrNull;
+                      final chosen = repository.characters.where((c) => c.dbId == id).firstOrNull;
                       if (chosen != null) {
                         onSelectCharacter(chosen);
                       }
@@ -112,9 +100,7 @@ class ExpressionDraftPane extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           if (edit)
-            const Text(
-              'Each expression supplies its own edit instruction. No base prompt is needed.',
-            )
+            const Text('Each expression supplies its own edit instruction. No base prompt is needed.')
           else ...[
             TextField(
               key: const Key('expression-description'),
@@ -129,14 +115,10 @@ class ExpressionDraftPane extends StatelessWidget {
               ),
             ),
             TextButton(
-              onPressed: frozen || crafting || card == null
-                  ? null
-                  : onWritePrompt,
+              onPressed: frozen || crafting || card == null ? null : onWritePrompt,
               child: Text(crafting ? 'Writing prompt…' : 'Write it for me'),
             ),
-            const Text(
-              'Leave blank to prepare an image prompt automatically when starting.',
-            ),
+            const Text('Leave blank to prepare an image prompt automatically when starting.'),
           ],
           const SizedBox(height: 12),
           Text('Source: $sourceCaption'),
@@ -149,19 +131,12 @@ class ExpressionDraftPane extends StatelessWidget {
             spacing: 8,
             children: [
               TextButton(
-                onPressed: frozen || loading || card == null
-                    ? null
-                    : onUsePortrait,
+                onPressed: frozen || loading || card == null ? null : onUsePortrait,
                 child: const Text('Use character portrait'),
               ),
+              TextButton(onPressed: frozen || loading ? null : onUpload, child: const Text('Upload source')),
               TextButton(
-                onPressed: frozen || loading ? null : onUpload,
-                child: const Text('Upload source'),
-              ),
-              TextButton(
-                onPressed: frozen || loading || lastStudioImage == null
-                    ? null
-                    : onUseLast,
+                onPressed: frozen || loading || lastStudioImage == null ? null : onUseLast,
                 child: const Text('Use last Studio picture'),
               ),
             ],
@@ -173,9 +148,7 @@ class ExpressionDraftPane extends StatelessWidget {
           if (loading) const LinearProgressIndicator(),
           if (error.isNotEmpty) Text(error),
           const SizedBox(height: 12),
-          Text(
-            edit ? 'Pack uses the Edit model and workflow.' : kStudioCreatePack,
-          ),
+          Text(edit ? 'Pack uses the Edit model and workflow.' : kStudioCreatePack),
           const SizedBox(height: 8),
           StudioDesk(editMode: edit, showGenerate: false),
         ],

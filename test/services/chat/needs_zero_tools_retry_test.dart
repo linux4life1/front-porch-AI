@@ -42,19 +42,10 @@ void main() {
     });
 
     test('true when any need moved', () {
-      expect(
-        needsImpactHasNonZeroDelta(
-          '{"hunger_delta":0,"bladder_delta":60,"reason":"peed"}',
-        ),
-        isTrue,
-      );
+      expect(needsImpactHasNonZeroDelta('{"hunger_delta":0,"bladder_delta":60,"reason":"peed"}'), isTrue);
     });
   });
 
-  // Needs v2 (2026-10-06): the clock charges the span in code, so a quiet
-  // beat is a legitimate all-zero and common. The text retry after tools
-  // zeros would fire on most quiet turns and double the eval cost on local
-  // models; it is kept only for the away prompt, which expects restorations.
   group('tools all-zero is a quiet beat', () {
     test('keeps the tools zeros instead of retrying as text', () async {
       var textCalls = 0;
@@ -67,9 +58,7 @@ void main() {
               '"comfort_delta":10,"reason":"relieved herself in the scene"}';
         },
       );
-      final raw = await e.evaluateNeedsImpactCall(
-        'she pees on him, riding hard',
-      );
+      final raw = await e.evaluateNeedsImpactCall('she pees on him, riding hard');
       expect(textCalls, 0);
       expect(needsImpactHasNonZeroDelta(raw!), isFalse);
     });
@@ -93,32 +82,26 @@ void main() {
       expect(raw, contains('"bladder_delta":70'));
     });
 
-    test(
-      'quiet all-zero after tools+text is kept — no inventing a swing',
-      () async {
-        var textCalls = 0;
-        final e = _engine(
-          toolArgs: _zeroArgs,
-          onText: (p) {
-            textCalls++;
-            if (p.prompt.contains('failed read') ||
-                p.prompt.contains('always moves at least one need')) {
-              return '{"hunger_delta":0,"energy_delta":-5,"hygiene_delta":0,'
-                  '"fun_delta":8,"social_delta":12,"bladder_delta":60,'
-                  '"comfort_delta":4,"reason":"invented"}';
-            }
-            return '{"hunger_delta":0,"energy_delta":0,"hygiene_delta":0,'
-                '"fun_delta":0,"social_delta":0,"bladder_delta":0,'
-                '"comfort_delta":0,"reason":"no notable need impact"}';
-          },
-        );
-        final raw = await e.evaluateNeedsImpactCall(
-          'they sit together a while',
-        );
-        expect(textCalls, 0);
-        expect(needsImpactHasNonZeroDelta(raw!), isFalse);
-      },
-    );
+    test('quiet all-zero after tools+text is kept — no inventing a swing', () async {
+      var textCalls = 0;
+      final e = _engine(
+        toolArgs: _zeroArgs,
+        onText: (p) {
+          textCalls++;
+          if (p.prompt.contains('failed read') || p.prompt.contains('always moves at least one need')) {
+            return '{"hunger_delta":0,"energy_delta":-5,"hygiene_delta":0,'
+                '"fun_delta":8,"social_delta":12,"bladder_delta":60,'
+                '"comfort_delta":4,"reason":"invented"}';
+          }
+          return '{"hunger_delta":0,"energy_delta":0,"hygiene_delta":0,'
+              '"fun_delta":0,"social_delta":0,"bladder_delta":0,'
+              '"comfort_delta":0,"reason":"no notable need impact"}';
+        },
+      );
+      final raw = await e.evaluateNeedsImpactCall('they sit together a while');
+      expect(textCalls, 0);
+      expect(needsImpactHasNonZeroDelta(raw!), isFalse);
+    });
 
     test('does not retry when tools already reported a scene delta', () async {
       var textCalls = 0;
@@ -136,13 +119,8 @@ void main() {
   });
 }
 
-LlmEvalEngine _engine({
-  required Map<String, dynamic> toolArgs,
-  required String Function(GenerationParams) onText,
-}) {
-  final base = createTestLlmEvalEngine(
-    activeChar: CharacterCard(name: 'Jennifer'),
-  );
+LlmEvalEngine _engine({required Map<String, dynamic> toolArgs, required String Function(GenerationParams) onText}) {
+  final base = createTestLlmEvalEngine(activeChar: CharacterCard(name: 'Jennifer'));
   return LlmEvalEngine(
     getActiveCharacter: () => CharacterCard(name: 'Jennifer'),
     getActiveGroup: () => null,
@@ -185,8 +163,7 @@ class _TextLlm extends LLMService {
   String get backendName => 'fake';
 
   @override
-  Stream<String> generateStream(GenerationParams params) =>
-      Stream.value(_onText(params));
+  Stream<String> generateStream(GenerationParams params) => Stream.value(_onText(params));
 
   @override
   void addListener(VoidCallback listener) {}

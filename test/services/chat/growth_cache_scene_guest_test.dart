@@ -47,13 +47,12 @@ class _PorchLlm extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_growguest_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_growguest_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late ChatService chat;
@@ -68,16 +67,10 @@ void main() {
     db = AppDatabase.forTesting();
     final storage = StorageService();
     final repo = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = _PorchLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = _PorchLlm();
     await storage.initialized;
     final host = CharacterCard(
       name: 'Flora',
@@ -85,11 +78,7 @@ void main() {
       imagePath: 'grow-flora.png',
       frontPorchExtensions: FrontPorchExtensions(realismEnabled: false),
     );
-    final guest = CharacterCard(
-      name: 'Riley',
-      firstMessage: 'Hi.',
-      imagePath: 'grow-riley.png',
-    );
+    final guest = CharacterCard(name: 'Riley', firstMessage: 'Hi.', imagePath: 'grow-riley.png');
     await repo.addCharacter(host);
     await repo.addCharacter(guest);
     await chat.setActiveCharacter(host);
@@ -99,11 +88,7 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> settle() async {
-    for (
-      var i = 0;
-      i < 600 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 600 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
   }
@@ -118,8 +103,6 @@ void main() {
     expect(chat.messages[replyIndex].isUser, isFalse);
     await chat.flushPendingSaves();
 
-    // The host grew from that reply (cites it); the guest's ring is planted
-    // by hand, cites nothing, and must survive any rewrite.
     await GrowthStore(getDb: () => db).addRing(
       sessionId: chat.currentSessionId!,
       characterId: chat.characterIdFor(host),
@@ -127,32 +110,17 @@ void main() {
       category: 'habit',
       sourcePositions: [replyIndex],
     );
-    await chat.plantGrowthRingFor(
-      chat.characterIdFor(guest),
-      'Riley has learned the old porch songs.',
-    );
+    await chat.plantGrowthRingFor(chat.characterIdFor(guest), 'Riley has learned the old porch songs.');
     expect(chat.growthRingCountFor(host), 1, reason: 'precondition');
     expect(chat.growthRingCountFor(guest), 1, reason: 'precondition');
 
     chat.deleteMessage(replyIndex);
-    // The purge and rebuild run after the delete returns; wait for the cache
-    // to settle on the outcome (or time out and let the expects name it).
-    bool settled() =>
-        chat.growthRingCountFor(host) == 0 &&
-        chat.growthRingCountFor(guest) == 1;
+    bool settled() => chat.growthRingCountFor(host) == 0 && chat.growthRingCountFor(guest) == 1;
     for (var i = 0; i < 400 && !settled(); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
 
-    expect(
-      chat.growthRingCountFor(host),
-      0,
-      reason: 'the ring citing the deleted reply is purged and re-cached',
-    );
-    expect(
-      chat.growthRingCountFor(guest),
-      1,
-      reason: 'the rebuilt cache must still count the Scene Guest',
-    );
+    expect(chat.growthRingCountFor(host), 0, reason: 'the ring citing the deleted reply is purged and re-cached');
+    expect(chat.growthRingCountFor(guest), 1, reason: 'the rebuilt cache must still count the Scene Guest');
   });
 }

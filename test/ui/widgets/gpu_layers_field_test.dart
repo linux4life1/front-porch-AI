@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The graphics-memory control: Automatic by default, a layer box when the
-// user takes over, and the one-time note for people moved to Automatic.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
@@ -40,12 +37,7 @@ void main() {
   testWidgets('someone moved to Automatic sees what their number was, and '
       '"Got it" reports back', (tester) async {
     var dismissed = 0;
-    await pump(
-      tester,
-      manual: false,
-      retired: 40,
-      onDismiss: () => dismissed++,
-    );
+    await pump(tester, manual: false, retired: 40, onDismiss: () => dismissed++);
 
     expect(find.textContaining('GPU layers was set to 40.'), findsOneWidget);
     expect(find.textContaining('Set layers myself'), findsWidgets);
@@ -54,9 +46,7 @@ void main() {
     expect(dismissed, 1);
   });
 
-  testWidgets('taking over shows the layer box and not the note', (
-    tester,
-  ) async {
+  testWidgets('taking over shows the layer box and not the note', (tester) async {
     bool? asked;
     await pump(tester, manual: false, onManual: (v) => asked = v);
     await tester.tap(find.byKey(const ValueKey('gpu-layers-manual-switch')));

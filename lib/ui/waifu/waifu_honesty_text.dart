@@ -21,8 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Sit-down honesty body with closed `**…**` rendered as weight, not sludge.
-/// One bullet per line of [text]; `**bold**` runs stay bold.
 class WaifuHonestyText extends StatelessWidget {
   const WaifuHonestyText({super.key, required this.text});
 
@@ -62,9 +60,7 @@ class WaifuHonestyText extends StatelessWidget {
           for (final s in waifuEmphasisSpans(line))
             TextSpan(
               text: s.text,
-              style: s.bold
-                  ? const TextStyle(fontWeight: FontWeight.w800)
-                  : null,
+              style: s.bold ? const TextStyle(fontWeight: FontWeight.w800) : null,
             ),
         ],
       ),

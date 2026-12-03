@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Phone twin of the desktop bubble's Pockets & Wardrobe receipt chips and
-// Director verifier chip (message_bubble.realism_chips.dart). The chat
-// facade's state feed is what the PWA renders, so both must ride it, and a
-// malformed value from an older or newer writer must not break the feed.
-
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -29,8 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show RealismVerification;
+import 'package:front_porch_ai/services/chat/chat.dart' show RealismVerification;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
 
@@ -38,13 +32,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_pocket_chip_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_pocket_chip_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -66,15 +61,9 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!);
+    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo!);
     await storage!.initialized;
     final card = CharacterCard(
       name: 'Wardrobe Tester',
@@ -91,15 +80,12 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  /// Stamps [extra] onto the map the desktop bubble reads, then returns the
-  /// chips the phone gets for that message.
   Map<String, dynamic> phoneChipsWith(Map<String, dynamic> extra) {
     final msg = chat!.messages.last;
     expect(msg.isUser, isFalse, reason: 'the greeting is the AI reply');
     msg.activeMetadata = {...?msg.activeMetadata, ...extra};
     final facade = ChatFacade(chat!, repo!, null, null, null);
-    final msgs = (facade.state()['messages'] as List)
-        .cast<Map<String, dynamic>>();
+    final msgs = (facade.state()['messages'] as List).cast<Map<String, dynamic>>();
     return Map<String, dynamic>.from((msgs.last['chips'] as Map?) ?? const {});
   }
 
@@ -107,10 +93,7 @@ void main() {
     final chips = phoneChipsWith({
       'pocket_changes': [' picked up: car keys ', '', 7, 'put on: barn coat'],
     });
-    expect(chips['pocketChanges'], [
-      'picked up: car keys',
-      'put on: barn coat',
-    ]);
+    expect(chips['pocketChanges'], ['picked up: car keys', 'put on: barn coat']);
     expect(
       chips.containsKey('bondDelta'),
       isFalse,
@@ -130,22 +113,18 @@ void main() {
     expect(chips['directorStatus'], 'corrected');
     expect(chips['directorPasses'], 2);
     expect(chips['directorReason'], 'Trust moved too far for a greeting.');
-    // Same as the desktop bubble: a verified reply is a scored reply.
     expect(chips['bondDelta'], 0);
     expect(chips['trustDelta'], 0);
   });
 
-  test(
-    'an accepted verdict with no reason or passes still sends the status',
-    () {
-      final chips = phoneChipsWith({
-        RealismVerification.kMetaKey: {'status': 'accepted'},
-      });
-      expect(chips['directorStatus'], 'accepted');
-      expect(chips['directorPasses'], 0);
-      expect(chips.containsKey('directorReason'), isFalse);
-    },
-  );
+  test('an accepted verdict with no reason or passes still sends the status', () {
+    final chips = phoneChipsWith({
+      RealismVerification.kMetaKey: {'status': 'accepted'},
+    });
+    expect(chips['directorStatus'], 'accepted');
+    expect(chips['directorPasses'], 0);
+    expect(chips.containsKey('directorReason'), isFalse);
+  });
 
   test('malformed values are skipped, not thrown', () {
     final chips = phoneChipsWith({

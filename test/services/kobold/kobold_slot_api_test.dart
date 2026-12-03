@@ -52,18 +52,15 @@ void main() {
     expect(loaded.ok, isFalse);
   });
 
-  test(
-    'a save that runs out of memory answers not ok, with the cache size',
-    () async {
-      engine.live = ['a', 'b'];
-      engine.failSaves = true;
+  test('a save that runs out of memory answers not ok, with the cache size', () async {
+    engine.live = ['a', 'b'];
+    engine.failSaves = true;
 
-      final saved = await api.save(0);
+    final saved = await api.save(0);
 
-      expect(saved.ok, isFalse);
-      expect(saved.tokens, 2);
-    },
-  );
+    expect(saved.ok, isFalse);
+    expect(saved.tokens, 2);
+  });
 
   test('clear frees every slot', () async {
     engine.live = ['a'];
@@ -89,18 +86,10 @@ void main() {
 
   test('a busy engine is told apart from one that failed', () async {
     engine.loadStatus = 503;
-    await expectLater(
-      api.load(0),
-      throwsA(isA<KoboldSlotException>().having((e) => e.busy, 'busy', isTrue)),
-    );
+    await expectLater(api.load(0), throwsA(isA<KoboldSlotException>().having((e) => e.busy, 'busy', isTrue)));
 
     engine.loadStatus = 500;
-    await expectLater(
-      api.load(0),
-      throwsA(
-        isA<KoboldSlotException>().having((e) => e.busy, 'busy', isFalse),
-      ),
-    );
+    await expectLater(api.load(0), throwsA(isA<KoboldSlotException>().having((e) => e.busy, 'busy', isFalse)));
   });
 
   test('an engine that is gone is a failure, not a hang', () async {
@@ -110,22 +99,12 @@ void main() {
   });
 
   test('a call that is not answered in time is a failure', () async {
-    final slow = KoboldHttpSlotApi(
-      () => engine.baseUrl,
-      timeout: const Duration(milliseconds: 100),
-    );
-    engine.beforeReply = (_) =>
-        Future<void>.delayed(const Duration(seconds: 1));
-    // A chat holds the engine's lock; the call waits behind it, as it would
-    // in KoboldCpp.
-    final holding = HttpClient()
-        .postUrl(Uri.parse('${engine.baseUrl}/v1/chat/completions'))
-        .then((r) {
-          r.write(
-            '{"stream":false,"messages":[{"role":"user","content":"x"}]}',
-          );
-          return r.close();
-        });
+    final slow = KoboldHttpSlotApi(() => engine.baseUrl, timeout: const Duration(milliseconds: 100));
+    engine.beforeReply = (_) => Future<void>.delayed(const Duration(seconds: 1));
+    final holding = HttpClient().postUrl(Uri.parse('${engine.baseUrl}/v1/chat/completions')).then((r) {
+      r.write('{"stream":false,"messages":[{"role":"user","content":"x"}]}');
+      return r.close();
+    });
     while (engine.arrived.isEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }

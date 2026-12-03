@@ -21,19 +21,14 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// How a persona becomes a character: straight into the manual wizard, or
-/// through the AI creator, which fills in what a persona does not carry.
 enum PersonaToCharacterMode { manual, aiAssist }
 
-/// The user's answer to [showPersonaToCharacterDialog].
 class PersonaToCharacterChoice {
   const PersonaToCharacterChoice(this.mode, {required this.swapMacros});
   final PersonaToCharacterMode mode;
   final bool swapMacros;
 }
 
-/// Confirms "Use as Persona". Null when cancelled, otherwise whether to swap
-/// `{{char}}` and `{{user}}` (only asked when the text uses them).
 Future<bool?> showCharacterToPersonaDialog(
   BuildContext context, {
   required String characterName,
@@ -51,14 +46,11 @@ Future<bool?> showCharacterToPersonaDialog(
           'Greetings, scenario, lorebook and Porch Life stay with the '
           'character, which is not changed.',
       hasMacros: hasMacros,
-      actions: (swap) => [
-        (label: 'Create Persona', key: 'persona-convert-confirm', value: swap),
-      ],
+      actions: (swap) => [(label: 'Create Persona', key: 'persona-convert-confirm', value: swap)],
     ),
   );
 }
 
-/// Asks how to make a character from a persona. Null when cancelled.
 Future<PersonaToCharacterChoice?> showPersonaToCharacterDialog(
   BuildContext context, {
   required String personaName,
@@ -80,18 +72,12 @@ Future<PersonaToCharacterChoice?> showPersonaToCharacterDialog(
         (
           label: 'Manual',
           key: 'persona-to-char-manual',
-          value: PersonaToCharacterChoice(
-            PersonaToCharacterMode.manual,
-            swapMacros: swap,
-          ),
+          value: PersonaToCharacterChoice(PersonaToCharacterMode.manual, swapMacros: swap),
         ),
         (
           label: 'AI Assist',
           key: 'persona-to-char-ai',
-          value: PersonaToCharacterChoice(
-            PersonaToCharacterMode.aiAssist,
-            swapMacros: swap,
-          ),
+          value: PersonaToCharacterChoice(PersonaToCharacterMode.aiAssist, swapMacros: swap),
         ),
       ],
     ),
@@ -144,10 +130,7 @@ class _ConvertDialogState extends State<_ConvertDialog> {
               activeColor: accent,
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: Text(
-                'Swap {{char}} and {{user}}',
-                style: TextStyle(color: AppColors.textPrimary(context)),
-              ),
+              title: Text('Swap {{char}} and {{user}}', style: TextStyle(color: AppColors.textPrimary(context))),
               subtitle: Text(
                 'Keeps lines like "{{char}} is {{user}}\'s neighbour" '
                 'pointing at the right people.',

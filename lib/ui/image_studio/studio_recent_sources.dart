@@ -24,8 +24,6 @@ import 'package:front_porch_ai/ui/theme/ink_colors.dart';
 
 import 'studio_recent_thumb.dart' show studioRecentStamp;
 
-/// The line icon for each source: the shelf's marks and the line on the
-/// picture on show use the same one (the phone draws the same shapes).
 IconData studioSourceIcon(ImageSourceKind kind) => switch (kind) {
   ImageSourceKind.studio => Icons.auto_awesome_outlined,
   ImageSourceKind.edit => Icons.edit_outlined,
@@ -35,16 +33,8 @@ IconData studioSourceIcon(ImageSourceKind kind) => switch (kind) {
   ImageSourceKind.story => Icons.menu_book_outlined,
 };
 
-/// The Recent shelf's source chips: All, then every source in a fixed order,
-/// each with its count. A source with no pictures keeps its chip, disabled,
-/// so the row never moves. [selected] null is All.
 class StudioRecentSourceChips extends StatelessWidget {
-  const StudioRecentSourceChips({
-    super.key,
-    required this.entries,
-    required this.selected,
-    required this.onSelected,
-  });
+  const StudioRecentSourceChips({super.key, required this.entries, required this.selected, required this.onSelected});
 
   final List<StudioRecentEntry> entries;
   final ImageSourceKind? selected;
@@ -59,19 +49,13 @@ class StudioRecentSourceChips extends StatelessWidget {
       child: Row(
         children: [
           _chip(context, null, 'All', entries.length),
-          for (final kind in ImageSourceKind.values)
-            _chip(context, kind, kind.label, count(kind)),
+          for (final kind in ImageSourceKind.values) _chip(context, kind, kind.label, count(kind)),
         ],
       ),
     );
   }
 
-  Widget _chip(
-    BuildContext context,
-    ImageSourceKind? kind,
-    String label,
-    int count,
-  ) {
+  Widget _chip(BuildContext context, ImageSourceKind? kind, String label, int count) {
     final on = kind == selected;
     final accent = AppColors.formAccentOf(context);
     final enabled = on || kind == null || count > 0;
@@ -85,15 +69,10 @@ class StudioRecentSourceChips extends StatelessWidget {
         visualDensity: VisualDensity.compact,
         materialTapTargetSize: MaterialTapTargetSize.padded,
         shape: StadiumBorder(
-          side: BorderSide(
-            color: on ? accent : AppColors.borderOf(context),
-            width: on ? 1.5 : 1,
-          ),
+          side: BorderSide(color: on ? accent : AppColors.borderOf(context), width: on ? 1.5 : 1),
         ),
         color: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? accent.withValues(alpha: 0.16)
-              : Colors.transparent,
+          (states) => states.contains(WidgetState.selected) ? accent.withValues(alpha: 0.16) : Colors.transparent,
         ),
         label: Row(
           mainAxisSize: MainAxisSize.min,
@@ -107,13 +86,7 @@ class StudioRecentSourceChips extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Text(
-              '$count',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
+            Text('$count', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
           ],
         ),
       ),
@@ -121,43 +94,27 @@ class StudioRecentSourceChips extends StatelessWidget {
   }
 }
 
-/// Where the picture on show came from, laid along its bottom edge: the
-/// source's icon, "Character creator · Ada" and when. Shown over the picture
-/// only; the picture itself is never changed.
 class StudioSourceLine extends StatelessWidget {
   const StudioSourceLine({super.key, required this.entry, this.now});
 
   final StudioRecentEntry entry;
 
-  /// "Now" for the time wording; the real clock when null.
   final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(
-      color: InkColors.onImage,
-      fontSize: 12,
-      fontWeight: FontWeight.w500,
-      height: 1.3,
-    );
+    const style = TextStyle(color: InkColors.onImage, fontSize: 12, fontWeight: FontWeight.w500, height: 1.3);
     return Container(
       key: const Key('studio-source-line'),
       color: InkColors.dim(0.66),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       child: Row(
         children: [
-          Icon(
-            studioSourceIcon(entry.source),
-            size: 14,
-            color: InkColors.onImage,
-          ),
+          Icon(studioSourceIcon(entry.source), size: 14, color: InkColors.onImage),
           const SizedBox(width: 6),
           Expanded(child: Text(entry.sourceLine, style: style, maxLines: 2)),
           const SizedBox(width: 8),
-          Text(
-            studioRecentStamp(entry.createdAt, now ?? DateTime.now()),
-            style: style,
-          ),
+          Text(studioRecentStamp(entry.createdAt, now ?? DateTime.now()), style: style),
         ],
       ),
     );

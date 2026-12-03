@@ -1,16 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// One rule for who sets the context (maintainer ruling O, 2026-10-05): the
-// chosen preset does, while KoboldCpp is the backend and a preset is chosen
-// (koboldPresetOwnsContext). The phone's Settings save already followed it
-// (settings_context_lock_test). The Local model card's context route refused
-// on any backend once a preset path was set, so a preset left chosen on a
-// remote backend locked the user's own context there. It now follows the
-// same rule.
-//
-// The real facade and routes, on the real LLM provider and storage.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -34,7 +24,6 @@ void main() {
   test('the rule: KoboldCpp is the backend and a preset is chosen', () {
     for (final (backend, preset, owns) in [
       ('kobold', '/p/Long chats.kcpps', true),
-      // An old stored name runs KoboldCpp too.
       ('pseudoRemote', '/p/Long chats.kcpps', true),
       ('kobold', null, false),
       ('kobold', '', false),
@@ -72,12 +61,7 @@ void main() {
           rig.storage,
           FakeModelManager(
             localModels: [
-              LocalModelInfo(
-                path: model,
-                filename: p.basename(model),
-                sizeBytes: 36,
-                modified: DateTime(2026),
-              ),
+              LocalModelInfo(path: model, filename: p.basename(model), sizeBytes: 36, modified: DateTime(2026)),
             ],
           ),
         ),

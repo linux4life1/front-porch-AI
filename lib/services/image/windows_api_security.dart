@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The Win32 calls that read who owns a path and who may change it, who a
-// process is, when it started, and who listens on a port. Same rules as
-// windows_api.dart: each call is a method, the libraries open on first use.
-
 import 'dart:ffi';
 import 'dart:typed_data';
 
@@ -20,48 +16,33 @@ class Win32SecurityApi {
   static final DynamicLibrary _adv = DynamicLibrary.open('advapi32.dll');
   static final DynamicLibrary _ip = DynamicLibrary.open('iphlpapi.dll');
 
-  static final _closeHandle = _k32
-      .lookupFunction<Int32 Function(IntPtr), int Function(int)>(
-        'CloseHandle',
-        isLeaf: true,
-      );
-  static final _openProcess = _k32
-      .lookupFunction<
-        IntPtr Function(Uint32, Int32, Uint32),
-        int Function(int, int, int)
-      >('OpenProcess', isLeaf: true);
-  static final _currentProcess = _k32
-      .lookupFunction<IntPtr Function(), int Function()>(
-        'GetCurrentProcess',
-        isLeaf: true,
-      );
+  static final _closeHandle = _k32.lookupFunction<Int32 Function(IntPtr), int Function(int)>(
+    'CloseHandle',
+    isLeaf: true,
+  );
+  static final _openProcess = _k32.lookupFunction<IntPtr Function(Uint32, Int32, Uint32), int Function(int, int, int)>(
+    'OpenProcess',
+    isLeaf: true,
+  );
+  static final _currentProcess = _k32.lookupFunction<IntPtr Function(), int Function()>(
+    'GetCurrentProcess',
+    isLeaf: true,
+  );
   static final _processTimes = _k32
       .lookupFunction<
-        Int32 Function(
-          IntPtr,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-        ),
-        int Function(
-          int,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-          Pointer<Uint64>,
-        )
+        Int32 Function(IntPtr, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>),
+        int Function(int, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>)
       >('GetProcessTimes', isLeaf: true);
   static final _localFree = _k32
-      .lookupFunction<
-        Pointer<Void> Function(Pointer<Void>),
-        Pointer<Void> Function(Pointer<Void>)
-      >('LocalFree', isLeaf: true);
+      .lookupFunction<Pointer<Void> Function(Pointer<Void>), Pointer<Void> Function(Pointer<Void>)>(
+        'LocalFree',
+        isLeaf: true,
+      );
   static final _openToken = _adv
-      .lookupFunction<
-        Int32 Function(IntPtr, Uint32, Pointer<IntPtr>),
-        int Function(int, int, Pointer<IntPtr>)
-      >('OpenProcessToken', isLeaf: true);
+      .lookupFunction<Int32 Function(IntPtr, Uint32, Pointer<IntPtr>), int Function(int, int, Pointer<IntPtr>)>(
+        'OpenProcessToken',
+        isLeaf: true,
+      );
   static final _tokenInfo = _adv
       .lookupFunction<
         Int32 Function(IntPtr, Int32, Pointer<Uint8>, Uint32, Pointer<Uint32>),
@@ -107,34 +88,16 @@ class Win32SecurityApi {
       >('ConvertSidToStringSidW', isLeaf: true);
   static final _tcpTable = _ip
       .lookupFunction<
-        Uint32 Function(
-          Pointer<Uint8>,
-          Pointer<Uint32>,
-          Int32,
-          Uint32,
-          Int32,
-          Uint32,
-        ),
+        Uint32 Function(Pointer<Uint8>, Pointer<Uint32>, Int32, Uint32, Int32, Uint32),
         int Function(Pointer<Uint8>, Pointer<Uint32>, int, int, int, int)
       >('GetExtendedTcpTable', isLeaf: true);
 
-  /// The owner and DACL of the object behind [handle]. Null on failure.
   (WindowsSecurity?, int err) security(int handle) {
     final owner = calloc<Pointer<Void>>();
     final dacl = calloc<Pointer<Void>>();
     final sd = calloc<Pointer<Void>>();
     try {
-      // File object, owner and DACL.
-      final err = _securityInfo(
-        handle,
-        1,
-        0x1 | 0x4,
-        owner,
-        nullptr,
-        dacl,
-        nullptr,
-        sd,
-      );
+      final err = _securityInfo(handle, 1, 0x1 | 0x4, owner, nullptr, dacl, nullptr, sd);
       if (err != 0) return (null, err);
       try {
         final ownerSid = _sidString(owner.value);
@@ -159,9 +122,7 @@ class Win32SecurityApi {
     final info = calloc<Uint8>(12);
     try {
       if (_aclInfo(acl, info, 12, 2) == 0) return null;
-      final count = ByteData.sublistView(
-        info.asTypedList(12),
-      ).getUint32(0, Endian.little);
+      final count = ByteData.sublistView(info.asTypedList(12)).getUint32(0, Endian.little);
       final out = <WindowsAce>[];
       final ace = calloc<Pointer<Void>>();
       try {
@@ -171,14 +132,9 @@ class Win32SecurityApi {
           final head = ByteData.sublistView(at.asTypedList(8));
           final type = head.getUint8(0);
           final size = head.getUint16(2, Endian.little);
-          // Types that carry a plain SID after the mask (allowed, denied and
-          // their callback forms). Others cannot be read, so they are kept as
-          // an entry that names no one.
           const plain = {0, 1, 9, 10};
           if (!plain.contains(type) || size < 12) {
-            out.add(
-              WindowsAce(type: type, flags: head.getUint8(1), mask: 0, sid: ''),
-            );
+            out.add(WindowsAce(type: type, flags: head.getUint8(1), mask: 0, sid: ''));
             continue;
           }
           final sid = _sidString((at + 8).cast<Void>());
@@ -215,7 +171,6 @@ class Win32SecurityApi {
     }
   }
 
-  /// The user SID of the process token behind [process] (a process handle).
   String? processUserSid(int process) {
     final tok = calloc<IntPtr>();
     try {
@@ -229,10 +184,7 @@ class Win32SecurityApi {
           final buf = calloc<Uint8>(size);
           try {
             if (_tokenInfo(tok.value, 1, buf, size, need) == 0) return null;
-            // TOKEN_USER: a pointer to the SID first.
-            final sidPtr = Pointer<Pointer<Void>>.fromAddress(
-              buf.address,
-            ).value;
+            final sidPtr = Pointer<Pointer<Void>>.fromAddress(buf.address).value;
             return _sidString(sidPtr);
           } finally {
             calloc.free(buf);
@@ -250,8 +202,6 @@ class Win32SecurityApi {
 
   String? currentUserSid() => processUserSid(_currentProcess());
 
-  /// The user SID of process [pid]; null when it cannot be opened (access
-  /// denied: it is not ours).
   String? pidUserSid(int pid) {
     final h = _openProcess(0x1000, 0, pid);
     if (h == 0) return null;
@@ -276,7 +226,6 @@ class Win32SecurityApi {
     }
   }
 
-  /// The listening TCP table for [family] (2 = IPv4, 23 = IPv6), as bytes.
   Uint8List? tcpListenerTable(int family) {
     var size = 0;
     final sizePtr = calloc<Uint32>();
@@ -285,7 +234,6 @@ class Win32SecurityApi {
         sizePtr.value = size;
         final buf = size == 0 ? nullptr.cast<Uint8>() : calloc<Uint8>(size);
         try {
-          // Listener table, owner process ids.
           final err = _tcpTable(buf, sizePtr, 0, family, 3, 0);
           if (err == 0) {
             return Uint8List.fromList(buf.asTypedList(sizePtr.value));
@@ -303,8 +251,6 @@ class Win32SecurityApi {
   }
 }
 
-/// The process ids listening on [port] in a `MIB_TCPTABLE_OWNER_PID`
-/// ([v6] false) or `MIB_TCP6TABLE_OWNER_PID` ([v6] true) table.
 Set<int> parseTcpListenerTable(Uint8List table, int port, {required bool v6}) {
   final data = ByteData.sublistView(table);
   if (table.length < 4) return {};

@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/image/comfy_gguf_city96_gate.dart';
-import 'package:front_porch_ai/services/image/comfy_gguf_city96_write.dart'
-    show kCity96OthersCanWrite;
+import 'package:front_porch_ai/services/image/comfy_gguf_city96_write.dart' show kCity96OthersCanWrite;
 import 'package:front_porch_ai/ui/dialogs/city96_loader_dialog.dart';
 
 void main() {
@@ -21,8 +20,7 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () async =>
-                result = await showCity96LoaderDialog(context, question),
+            onPressed: () async => result = await showCity96LoaderDialog(context, question),
             child: const Text('go'),
           ),
         ),
@@ -40,10 +38,7 @@ void main() {
   }
 
   testWidgets('Update loader answers yes', (tester) async {
-    expect(
-      await ask(tester, () => tester.tap(find.text('Update loader'))),
-      isTrue,
-    );
+    expect(await ask(tester, () => tester.tap(find.text('Update loader'))), isTrue);
   });
 
   testWidgets('Not now answers no', (tester) async {
@@ -66,11 +61,7 @@ void main() {
           builder: (context) => TextButton(
             onPressed: () => showCity96LoaderDialog(
               context,
-              City96Question(
-                loaderPath: question.loaderPath,
-                comfyUrl: question.comfyUrl,
-                othersCanWrite: others,
-              ),
+              City96Question(loaderPath: question.loaderPath, comfyUrl: question.comfyUrl, othersCanWrite: others),
             ),
             child: const Text('go'),
           ),

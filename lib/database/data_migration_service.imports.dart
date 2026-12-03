@@ -38,11 +38,6 @@ extension _DataMigrationImports on DataMigrationService {
         final card = await v2Service.readCard(entity.path);
         if (card == null) continue;
 
-        // Idempotent re-run guard: if a prior (aborted) migration already
-        // imported this card, skip it. Characters are stored with the PNG
-        // basename as imagePath, so that's the dedup key. Without this, a
-        // migration that threw on a LATER step re-imported every character on
-        // the next launch, multiplying duplicates each time.
         final basename = card.imagePath != null
             ? card.imagePath!.split(RegExp(r'[/\\]')).last
             : entity.path.split(RegExp(r'[/\\]')).last;
@@ -63,76 +58,47 @@ extension _DataMigrationImports on DataMigrationService {
             postHistoryInstructions: Value(card.postHistoryInstructions),
             alternateGreetings: Value(jsonEncode(card.alternateGreetings)),
             tags: Value(jsonEncode(card.tags)),
-            imagePath: Value(
-              card.imagePath != null
-                  ? card.imagePath!.split(RegExp(r'[/\\]')).last
-                  : null,
-            ),
+            imagePath: Value(card.imagePath != null ? card.imagePath!.split(RegExp(r'[/\\]')).last : null),
             ttsVoice: Value(card.ttsVoice),
-            lorebook: Value(
-              card.lorebook != null
-                  ? jsonEncode(card.lorebook!.toJson())
-                  : null,
-            ),
+            lorebook: Value(card.lorebook != null ? jsonEncode(card.lorebook!.toJson()) : null),
             worldNames: Value(jsonEncode(card.worldNames)),
-            loreWorldNames: Value(
-              card.loreWorldNames == null
-                  ? null
-                  : jsonEncode(card.loreWorldNames),
-            ),
+            loreWorldNames: Value(card.loreWorldNames == null ? null : jsonEncode(card.loreWorldNames)),
           ),
         );
         debugPrint('DB_MIGRATION: Imported character: ${card.name}');
       } catch (e) {
-        debugPrint(
-          'DB_MIGRATION: Failed to import character ${entity.path}: $e',
-        );
+        debugPrint('DB_MIGRATION: Failed to import character ${entity.path}: $e');
       }
     }
   }
-
-  // ── Chat Sessions ─────────────────────────────────────────────────────
 
   Future<void> _migrateChatSessions() async {
     final prefs = await SharedPreferences.getInstance();
     final rootPath = prefs.getString('root_path');
     final docsDir = await getApplicationDocumentsDirectory();
-    final chatsPath = rootPath != null
-        ? '$rootPath/chats'
-        : '${docsDir.path}/chats';
+    final chatsPath = rootPath != null ? '$rootPath/chats' : '${docsDir.path}/chats';
 
     final chatsDir = Directory(chatsPath);
     if (!await chatsDir.exists()) return;
 
-    // Each subdirectory under chats/ is a character ID
     await for (final charDir in chatsDir.list()) {
       if (charDir is! Directory) continue;
 
       final charId = charDir.path.split(Platform.pathSeparator).last;
 
-      // Skip the 'groups' subdirectory – that's handled separately
       if (charId == 'groups') continue;
 
-      // Try to find the matching character in the DB by imagePath
-      final character = await _db.getCharacterByImagePath(
-        // The charId is the basename-without-extension of the PNG
-        // We need to find a character whose imagePath ends with this
-        charId,
-      );
+      final character = await _db.getCharacterByImagePath(charId);
 
-      // Look up character ID from the database (now String UUID)
       String? dbCharacterId;
       if (character != null) {
         dbCharacterId = character.id;
       } else {
-        // Try a broader search — charId might be the filename without extension
         final allChars = await _db.getAllCharacters();
         for (final c in allChars) {
           if (c.imagePath != null) {
             final basename = c.imagePath!.split(Platform.pathSeparator).last;
-            final nameNoExt = basename
-                .replaceAll('.png', '')
-                .replaceAll('.PNG', '');
+            final nameNoExt = basename.replaceAll('.png', '').replaceAll('.PNG', '');
             if (nameNoExt == charId) {
               dbCharacterId = c.id;
               break;
@@ -141,21 +107,16 @@ extension _DataMigrationImports on DataMigrationService {
         }
       }
 
-      // Determine if this is a group chat directory
       String? groupId;
       if (charId.startsWith('group_')) {
         groupId = charId.replaceFirst('group_', '');
       }
 
-      // Import each session file
       await for (final entity in charDir.list()) {
         if (entity is! File || !entity.path.endsWith('.json')) continue;
 
         try {
-          final sessionId = entity.path
-              .split(Platform.pathSeparator)
-              .last
-              .replaceAll('.json', '');
+          final sessionId = entity.path.split(Platform.pathSeparator).last.replaceAll('.json', '');
 
           final content = await entity.readAsString();
           final decoded = jsonDecode(content);
@@ -173,10 +134,6 @@ extension _DataMigrationImports on DataMigrationService {
           } else if (decoded is Map) {
             final rawMessages = decoded['messages'];
             if (rawMessages is! List) {
-              // A map-shaped session file whose transcript is not under
-              // 'messages' used to import as a 0-message session and then have
-              // its file deleted — the conversation vanished from disk and
-              // from the DB at once. Treat it as un-imported and keep it.
               _unimportedFiles.add(entity.path);
               debugPrint(
                 'DB_MIGRATION: Session ${entity.path} has no "messages" list '
@@ -195,11 +152,9 @@ extension _DataMigrationImports on DataMigrationService {
             continue;
           }
 
-          // Parse timestamp from session ID
           final timestamp = int.tryParse(sessionId) ?? 0;
           final createdAt = DateTime.fromMillisecondsSinceEpoch(timestamp);
 
-          // Insert session
           await _db.insertSession(
             SessionsCompanion.insert(
               id: sessionId,
@@ -216,7 +171,6 @@ extension _DataMigrationImports on DataMigrationService {
             ),
           );
 
-          // Insert messages in batch
           final messageBatch = <MessagesCompanion>[];
           for (int i = 0; i < msgList.length; i++) {
             final m = msgList[i];
@@ -240,28 +194,20 @@ extension _DataMigrationImports on DataMigrationService {
             await _db.insertMessages(messageBatch);
           }
 
-          debugPrint(
-            'DB_MIGRATION: Imported session $sessionId with ${msgList.length} messages',
-          );
+          debugPrint('DB_MIGRATION: Imported session $sessionId with ${msgList.length} messages');
         } catch (e) {
           _unimportedFiles.add(entity.path);
-          debugPrint(
-            'DB_MIGRATION: Failed to import session ${entity.path}: $e',
-          );
+          debugPrint('DB_MIGRATION: Failed to import session ${entity.path}: $e');
         }
       }
     }
   }
 
-  // ── Group Chats ───────────────────────────────────────────────────────
-
   Future<void> _migrateGroupChats() async {
     final prefs = await SharedPreferences.getInstance();
     final rootPath = prefs.getString('root_path');
     final docsDir = await getApplicationDocumentsDirectory();
-    final groupsPath = rootPath != null
-        ? '$rootPath/chats/groups'
-        : '${docsDir.path}/chats/groups';
+    final groupsPath = rootPath != null ? '$rootPath/chats/groups' : '${docsDir.path}/chats/groups';
 
     final groupsDir = Directory(groupsPath);
     if (!await groupsDir.exists()) return;
@@ -275,9 +221,6 @@ extension _DataMigrationImports on DataMigrationService {
           GroupsCompanion.insert(
             id: json['id'] ?? '',
             name: json['name'] ?? 'Group Chat',
-            // Legacy JSON groups predate decoupled group_members. Write dead '[]'.
-            // Members (if any) would have referenced library; clean break means these
-            // ancient groups import as empty-member shells (user re-creates via modern UI).
             characterIds: const Value('[]'),
             turnOrder: Value(json['turn_order'] ?? 'roundRobin'),
             autoAdvance: Value(json['auto_advance'] ?? false),
@@ -285,12 +228,7 @@ extension _DataMigrationImports on DataMigrationService {
             firstMessage: Value(json['first_message'] ?? ''),
             scenario: Value(json['scenario'] ?? ''),
             systemPrompt: Value(json['system_prompt'] ?? ''),
-            // These are existing groups: one saved before the field existed
-            // always inherited, so a missing key keeps it on (only NEW
-            // groups default off).
-            inheritCharacterLorebooks: Value(
-              json['inherit_character_lorebooks'] as bool? ?? true,
-            ),
+            inheritCharacterLorebooks: Value(json['inherit_character_lorebooks'] as bool? ?? true),
           ),
         );
         debugPrint('DB_MIGRATION: Imported group: ${json['name']}');
@@ -301,15 +239,11 @@ extension _DataMigrationImports on DataMigrationService {
     }
   }
 
-  // ── Worlds ────────────────────────────────────────────────────────────
-
   Future<void> _migrateWorlds() async {
     final prefs = await SharedPreferences.getInstance();
     final rootPath = prefs.getString('root_path');
     final docsDir = await getApplicationDocumentsDirectory();
-    final worldsPath = rootPath != null
-        ? '$rootPath/worlds'
-        : '${docsDir.path}/worlds';
+    final worldsPath = rootPath != null ? '$rootPath/worlds' : '${docsDir.path}/worlds';
 
     final worldsDir = Directory(worldsPath);
     if (!await worldsDir.exists()) return;
@@ -326,13 +260,9 @@ extension _DataMigrationImports on DataMigrationService {
           WorldsCompanion(
             name: Value(json['name'] ?? 'New World'),
             description: Value(json['description'] ?? ''),
-            lorebook: Value(
-              json['lorebook'] != null ? jsonEncode(json['lorebook']) : null,
-            ),
+            lorebook: Value(json['lorebook'] != null ? jsonEncode(json['lorebook']) : null),
             linkedCharacterName: Value(json['linked_character_name']),
-            climateEnabled: rawClimate is bool
-                ? Value(rawClimate)
-                : const Value.absent(),
+            climateEnabled: rawClimate is bool ? Value(rawClimate) : const Value.absent(),
           ),
         );
         debugPrint('DB_MIGRATION: Imported world: ${json['name']}');
@@ -342,8 +272,6 @@ extension _DataMigrationImports on DataMigrationService {
       }
     }
   }
-
-  // ── Folders ───────────────────────────────────────────────────────────
 
   Future<void> _migrateFolders() async {
     final prefs = await SharedPreferences.getInstance();
@@ -357,39 +285,27 @@ extension _DataMigrationImports on DataMigrationService {
       final json = jsonDecode(await foldersFile.readAsString());
       final foldersList = json['folders'] as List? ?? [];
 
-      // Map old string IDs to new UUID IDs
       final idMap = <String, String>{};
 
-      // First pass: insert top-level folders (no parentId)
       for (final f in foldersList) {
         if (f['parentId'] != null) continue;
-        final newId = await _db.insertFolder(
-          FoldersCompanion(name: Value(f['name'] ?? '')),
-        );
+        final newId = await _db.insertFolder(FoldersCompanion(name: Value(f['name'] ?? '')));
         idMap[f['id']] = newId;
       }
 
-      // Second pass: insert child folders
       for (final f in foldersList) {
         if (f['parentId'] == null) continue;
         final parentId = idMap[f['parentId']];
-        final newId = await _db.insertFolder(
-          FoldersCompanion(
-            name: Value(f['name'] ?? ''),
-            parentId: Value(parentId),
-          ),
-        );
+        final newId = await _db.insertFolder(FoldersCompanion(name: Value(f['name'] ?? ''), parentId: Value(parentId)));
         idMap[f['id']] = newId;
       }
 
-      // Now update characters with their folder assignments
       for (final f in foldersList) {
         final folderId = idMap[f['id']];
         if (folderId == null) continue;
 
         final charPaths = List<String>.from(f['characterPaths'] ?? []);
         for (final charPath in charPaths) {
-          // Find the character in the DB by imagePath containing this filename
           final allChars = await _db.getAllCharacters();
           for (final c in allChars) {
             if (c.imagePath != null && c.imagePath!.endsWith(charPath)) {
@@ -414,8 +330,6 @@ extension _DataMigrationImports on DataMigrationService {
     }
   }
 
-  // ── User Personas ─────────────────────────────────────────────────────
-
   Future<void> _migratePersonas() async {
     final prefs = await SharedPreferences.getInstance();
     final activeId = prefs.getString('active_persona_id') ?? '';
@@ -429,8 +343,7 @@ extension _DataMigrationImports on DataMigrationService {
     for (final str in jsonList) {
       try {
         final json = jsonDecode(str);
-        final id =
-            json['id'] ?? DateTime.now().millisecondsSinceEpoch.toString();
+        final id = json['id'] ?? DateTime.now().millisecondsSinceEpoch.toString();
         await _db.insertPersona(
           PersonasCompanion.insert(
             id: id,
@@ -448,11 +361,6 @@ extension _DataMigrationImports on DataMigrationService {
     }
   }
 
-  /// The pre-list persona prefs, `user_name` and `user_persona`. The persona
-  /// service seeds the default "User" on an empty library by itself, and this
-  /// migration runs on every new install, so it must add a persona only to
-  /// carry real old data, and never beside one already there: either way a
-  /// new install showed two "User" personas from its second launch on.
   Future<void> _migrateLegacyPersonaFields(SharedPreferences prefs) async {
     final name = prefs.getString('user_name') ?? '';
     final description = prefs.getString('user_persona') ?? '';
@@ -472,8 +380,6 @@ extension _DataMigrationImports on DataMigrationService {
       return;
     }
 
-    // The service's seed got here first. Put the old name on it while it is
-    // still the untouched seed; anything else was written by the user.
     final seed = live.length == 1 ? live.single : null;
     final untouched =
         seed != null &&
@@ -489,10 +395,6 @@ extension _DataMigrationImports on DataMigrationService {
       );
       return;
     }
-    await _db.updatePersona(
-      seed
-          .toCompanion(false)
-          .copyWith(name: Value(carriedName), persona: Value(description)),
-    );
+    await _db.updatePersona(seed.toCompanion(false).copyWith(name: Value(carriedName), persona: Value(description)));
   }
 }

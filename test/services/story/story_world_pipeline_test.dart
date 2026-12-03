@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Stories set in Worlds, slice 2 (docs/design/stories-in-worlds.md §3.2):
-// a real StoryPipelineService whose world is Greenhollow Estate from the
-// shipped starter asset, and a scripted model. Both engines: the bible
-// reads the setting brief and appends to the copied lore, the planner names
-// places and the scenes keep their ids, the writer sees the place's own
-// prose and that place's lore first. The Director resolves a place too.
-
 // ignore_for_file: must_call_super
 
 import 'dart:convert';
@@ -41,36 +34,25 @@ import 'package:front_porch_ai/services/story/story.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_story_world_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_story_world_').path;
+    }
+    return null;
+  });
 }
 
-/// Greenhollow Estate as the library would hold it: the root with its six
-/// entries and three places with five more, the Conservatory starred.
 ({World root, List<World> places, StoryWorldBrief brief}) greenhollow() {
-  final raw = jsonDecode(
-    File('assets/worlds/starter/greenhollow.fpworld').readAsStringSync(),
-  );
+  final raw = jsonDecode(File('assets/worlds/starter/greenhollow.fpworld').readAsStringSync());
   final pkg = decodeFpWorld(Map<String, dynamic>.from(raw as Map));
   final root = pkg.world..biomeId = pkg.biome?['id']?.toString();
-  final places = [
-    for (final child in pkg.locations)
-      decodeFpWorld(child).world..parentWorldId = root.id,
-  ];
+  final places = [for (final child in pkg.locations) decodeFpWorld(child).world..parentWorldId = root.id];
   final start = places.firstWhere((p) => p.id == root.defaultPlaceId);
-  return (
-    root: root,
-    places: places,
-    brief: StoryWorldBrief(chain: [start, root], places: places),
-  );
+  return (root: root, places: places, brief: StoryWorldBrief(chain: [start, root], places: places));
 }
 
-/// Answers by what the prompt contains and keeps every prompt it saw.
 class _ScriptLlm extends LLMService {
   _ScriptLlm(this.reply);
   final String Function(String prompt) reply;
@@ -110,27 +92,16 @@ class _Harness {
   Future<void> dispose() => db.close();
 }
 
-Future<_Harness> _harness(
-  StoryWorldBrief world,
-  String Function(String prompt) reply,
-) async {
+Future<_Harness> _harness(StoryWorldBrief world, String Function(String prompt) reply) async {
   final db = AppDatabase.forTesting(sameIsolate: true);
   final repo = StoryRepository(db);
   final storage = StorageService();
   final memory = MemoryService(EmbeddingService(storage), storage, db);
   final llm = _ScriptLlm(reply);
-  return _Harness(
-    db,
-    repo,
-    llm,
-    StoryPipelineService(repo, llm, memory, db, worldBrief: (_) => world),
-  );
+  return _Harness(db, repo, llm, StoryPipelineService(repo, llm, memory, db, worldBrief: (_) => world));
 }
 
-// ── Studio script ──────────────────────────────────────────────────────
-
-const _foundation =
-    '''<response><genre_label>Cozy mystery</genre_label><mood_label>Warm</mood_label>
+const _foundation = '''<response><genre_label>Cozy mystery</genre_label><mood_label>Warm</mood_label>
 <genre_classification>Estate mystery.</genre_classification>
 <tone_and_atmosphere>Gentle, wry.</tone_and_atmosphere>
 <writing_style_description>Close third.</writing_style_description>
@@ -148,8 +119,7 @@ String _interview() =>
     '<appearance>Grey, upright.</appearance><vocal_cadence>Clipped.</vocal_cadence>'
     '<core_yearning>To be trusted.</core_yearning></response>';
 
-const _arc =
-    '''<response><global_arc><core_thematic_argument>A locked door keeps nobody safe.</core_thematic_argument>
+const _arc = '''<response><global_arc><core_thematic_argument>A locked door keeps nobody safe.</core_thematic_argument>
 <starting_value_state>Order</starting_value_state><ending_value_state>Trust</ending_value_state>
 <inciting_incident>The library stands open.</inciting_incident>
 <major_surprises_and_twists>The cook has the second key.</major_surprises_and_twists></global_arc>
@@ -196,8 +166,6 @@ String _studio(String prompt) {
   return '<response><status>PASS</status></response>';
 }
 
-// ── Quick script ───────────────────────────────────────────────────────
-
 String _quick(String prompt) {
   if (prompt.contains('Input Concept:')) {
     return '<response><concept>The open library.</concept><status_quo>Marigold keeps the house.</status_quo>'
@@ -216,8 +184,7 @@ String _quick(String prompt) {
         '<scene><number>2</number><title>What the gardener keeps</title><description>A visit.</description><active_thread_ids>t1</active_thread_ids><location>new: the Gatehouse — dusk</location><cast_names>Marigold Finch</cast_names><valence>-2</valence></scene>'
         '</scenes></response>';
   }
-  if (prompt.contains('Break it into') ||
-      prompt.contains('Break this scene into')) {
+  if (prompt.contains('Break it into') || prompt.contains('Break this scene into')) {
     return '<response><beats><beat><number>1</number><type>Action</type><description>She counts the pans.</description><emotional_shift>calm to unease</emotional_shift><valence>1</valence><pacing>1</pacing></beat></beats></response>';
   }
   if (prompt.contains('Return ONLY the polished prose text')) {
@@ -227,7 +194,6 @@ String _quick(String prompt) {
   return '';
 }
 
-/// The topic of each `- topic: detail` line in a lore block.
 List<String> _topics(String block) => [
   for (final line in block.split('\n'))
     if (line.startsWith('- ')) line.substring(2).split(':').first.trim(),
@@ -269,7 +235,6 @@ void main() {
     expect(foundation, contains('World: Greenhollow Estate'));
     expect(foundation, contains('- The Kitchens:'));
     expect(foundation, contains(StoryWorldContext.foundationRules.first));
-    // Eleven copied entries first, then the bible's own, never replaced.
     expect(p.lore.where(isWorldLore), hasLength(11));
     expect(p.lore.last.topic, 'The library key');
     expect(p.lore.length, 12);
@@ -302,7 +267,6 @@ void main() {
     expect(topics.length, greaterThanOrEqualTo(2));
     expect(kitchensTopics, containsAll(topics.take(2)));
 
-    // A planner-invented place gets the world at large, never another room.
     await h.pipeline.runBeatDirector(p, 0, 1);
     final gatehouse = h.llm.last(StudioProsePrompts.beatsRole);
     expect(gatehouse, contains('Greenhollow Estate: A rambling'));
@@ -310,38 +274,26 @@ void main() {
     await h.dispose();
   });
 
-  test(
-    'Studio without a world is unchanged: no world blocks, lore as before',
-    () async {
-      final empty = StoryWorldBrief(chain: const [], places: const []);
-      final h = await _harness(empty, _studio);
-      final p = await h.repo.createProject(title: 'No World');
-      p
-        ..engineMode = StoryEngineMode.studio
-        ..targetWords = 30000
-        ..reviewEnabled = false
-        ..concept = 'A house.';
-      await h.repo.saveProject(p);
-      await h.pipeline.runStoryArchitect(p);
-      await h.pipeline.runActStructurer(p);
-      await h.pipeline.planSequenceScenes(p, 1);
-      expect(
-        h.llm.last(StudioBiblePrompts.foundationRole),
-        isNot(contains('<setting_world>')),
-      );
-      expect(
-        h.llm.last(StudioStructurePrompts.scenesRole),
-        isNot(contains('<places>')),
-      );
-      expect(p.lore.map((e) => e.topic), ['The library key']);
-      expect(p.scenes[0]!.first.placeId, '');
-      expect(
-        p.scenes[0]!.first.location,
-        'Early morning, the long table laid.',
-      );
-      await h.dispose();
-    },
-  );
+  test('Studio without a world is unchanged: no world blocks, lore as before', () async {
+    final empty = StoryWorldBrief(chain: const [], places: const []);
+    final h = await _harness(empty, _studio);
+    final p = await h.repo.createProject(title: 'No World');
+    p
+      ..engineMode = StoryEngineMode.studio
+      ..targetWords = 30000
+      ..reviewEnabled = false
+      ..concept = 'A house.';
+    await h.repo.saveProject(p);
+    await h.pipeline.runStoryArchitect(p);
+    await h.pipeline.runActStructurer(p);
+    await h.pipeline.planSequenceScenes(p, 1);
+    expect(h.llm.last(StudioBiblePrompts.foundationRole), isNot(contains('<setting_world>')));
+    expect(h.llm.last(StudioStructurePrompts.scenesRole), isNot(contains('<places>')));
+    expect(p.lore.map((e) => e.topic), ['The library key']);
+    expect(p.scenes[0]!.first.placeId, '');
+    expect(p.scenes[0]!.first.location, 'Early morning, the long table laid.');
+    await h.dispose();
+  });
 
   test('Quick: the architect reads the world, locations resolve to places, '
       'and the drafter sees where it is and the lore that applies', () async {
@@ -364,10 +316,7 @@ void main() {
 
     await h.pipeline.runActStructurer(p);
     await h.pipeline.runSceneWeaver(p, 0);
-    expect(
-      h.llm.last('creating scenes for ACT'),
-      contains('PLACES IN THE WORLD'),
-    );
+    expect(h.llm.last('creating scenes for ACT'), contains('PLACES IN THE WORLD'));
     final scenes = p.scenes[0]!;
     expect(scenes[0].placeId, kitchens.id);
     expect(scenes[0].location, 'The Kitchens — morning, the bread oven lit');
@@ -390,16 +339,10 @@ void main() {
     final p = StoryProject(title: 'T', worldId: g.brief.start!.id);
     p.acts = [StoryAct(number: 1, title: 'One', description: '')];
     p.sequences = [StorySequence(number: 1, act: 1, title: 'Seq')];
-    p.scenes[0] = [
-      StoryScene(number: 1, id: 's1', sequence: 1, location: 'The porch'),
-    ];
+    p.scenes[0] = [StoryScene(number: 1, id: 's1', sequence: 1, location: 'The porch')];
     final outcome = StoryDirectorApply.apply(
       p,
-      DirectorAction(
-        type: DirectorActionType.modifyScene,
-        sceneId: 's1',
-        details: {'place': 'the old orchard'},
-      ),
+      DirectorAction(type: DirectorActionType.modifyScene, sceneId: 's1', details: {'place': 'the old orchard'}),
       world: g.brief,
     );
     expect(outcome.error, isNull);

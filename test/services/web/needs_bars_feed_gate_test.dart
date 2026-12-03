@@ -21,30 +21,22 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/chat_realism_read.dart';
 import 'package:front_porch_ai/services/web/facade/chat_tools_facade.dart';
 import 'package:front_porch_ai/services/chat/refractory.dart' show Refractory;
-import 'package:front_porch_ai/ui/chat_components/sidebar/character_state/character_state.dart'
-    show BondBars;
+import 'package:front_porch_ai/ui/chat_components/sidebar/character_state/character_state.dart' show BondBars;
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_needs_feed_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_needs_feed_').path;
+    }
+    return null;
+  });
 }
 
-const _bars = {
-  'hunger': 80,
-  'bladder': 80,
-  'energy': 80,
-  'social': 80,
-  'fun': 80,
-  'hygiene': 80,
-  'comfort': 80,
-};
+const _bars = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -64,24 +56,15 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     final repo = CharacterRepository(db!, storage!);
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo);
+    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo);
     await storage!.initialized;
     final carmen = CharacterCard(
       name: 'Carmen',
       firstMessage: 'Evening.',
       imagePath: '/tmp/carmen-needs-feed.png',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        needsSimEnabled: true,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
     );
     await repo.addCharacter(carmen);
     await chat!.setActiveCharacter(carmen);
@@ -104,28 +87,17 @@ void main() {
     expect(feedSendsBars(), isTrue);
   });
 
-  test(
-    'Porch Life Needs off: no bars, on again: bars, Realism stays',
-    () async {
-      await boot();
-      await storage!.realismSettings.setNeedsSimDefault(false);
-      expect(feedSendsBars(), isFalse);
-      expect(
-        chat!.realismEnabled,
-        isTrue,
-        reason: 'Realism does not need Needs',
-      );
-      expect(
-        chat!.needsSimEnabled,
-        isTrue,
-        reason: 'the chat keeps its switch',
-      );
-      expect(chat!.needsSimulation.vector, _bars, reason: 'hidden, not erased');
+  test('Porch Life Needs off: no bars, on again: bars, Realism stays', () async {
+    await boot();
+    await storage!.realismSettings.setNeedsSimDefault(false);
+    expect(feedSendsBars(), isFalse);
+    expect(chat!.realismEnabled, isTrue, reason: 'Realism does not need Needs');
+    expect(chat!.needsSimEnabled, isTrue, reason: 'the chat keeps its switch');
+    expect(chat!.needsSimulation.vector, _bars, reason: 'hidden, not erased');
 
-      await storage!.realismSettings.setNeedsSimDefault(true);
-      expect(feedSendsBars(), isTrue);
-    },
-  );
+    await storage!.realismSettings.setNeedsSimDefault(true);
+    expect(feedSendsBars(), isTrue);
+  });
 
   test("this chat's Needs off with Realism on: no bars", () async {
     await boot();
@@ -141,8 +113,6 @@ void main() {
     expect(feedSendsBars(), isFalse);
   });
 
-  // The phone's Lust line follows Afterglow in this chat, as the desktop's
-  // Lust bar does: Porch Life (with 18+) allows it and the chat's switch is on.
   test("the Lust line's flag follows Porch Life and this chat's own "
       'switch', () async {
     await boot();
@@ -157,8 +127,6 @@ void main() {
     expect(lustOn(), isFalse, reason: "this chat's switch is off");
   });
 
-  // The phone's line under Lust is the desktop's recovery chip, in its words,
-  // while Afterglow runs. The group twin: needs_bars_group_gate_test.dart.
   test("the recovery line under Lust follows Afterglow, in the desktop's "
       'words', () async {
     await boot();
@@ -173,14 +141,8 @@ void main() {
     expect(line(), isEmpty, reason: 'Porch Life Afterglow off');
   });
 
-  // Off hides Lust and recovery and keeps them (zeroing them was a bug): the
-  // desktop's Lust bar, the phone's insight feed and its chat tools show
-  // neither while this chat's switch is off, and both where they were once
-  // it is back on.
   testWidgets("this chat's Afterglow off hides Lust and recovery on the "
-      "desktop and in the phone's feeds; on shows them where they were", (
-    tester,
-  ) async {
+      "desktop and in the phone's feeds; on shows them where they were", (tester) async {
     await tester.runAsync(boot);
     final c = chat!;
     try {
@@ -192,8 +154,7 @@ void main() {
       c.nsfwService.setRefractory(Refractory.fromMinutes(30));
       final chip = c.nsfwService.refractoryWords.chip;
       Map<String, dynamic> feed() => ChatRealismRead(c).snapshot();
-      Map<dynamic, dynamic> tools() =>
-          ChatToolsFacade(c, storage!, null).state()['nsfw'] as Map;
+      Map<dynamic, dynamic> tools() => ChatToolsFacade(c, storage!, null).state()['nsfw'] as Map;
       Future<void> desktop() async {
         await tester.pumpWidget(
           MaterialApp(

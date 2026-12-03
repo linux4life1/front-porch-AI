@@ -37,8 +37,6 @@ import 'package:front_porch_ai/services/caption/local_caption_service.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.input_actions.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The message box's minimum height in lines (1–8), dragged on the bar's
-/// handle and remembered across launches. [update] is the page's setState.
 class ComposerHeight {
   ComposerHeight({required this.update});
 
@@ -47,7 +45,6 @@ class ComposerHeight {
   int minLines = 1;
   double _dragAccumulator = 0;
 
-  /// Restore the remembered height.
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     update(() {
@@ -60,10 +57,8 @@ class ComposerHeight {
     await prefs.setInt('input_min_lines', value);
   }
 
-  /// A drag on the handle starts or ends.
   void resetDrag() => _dragAccumulator = 0;
 
-  /// The handle moved [deltaPixels] (up is negative = taller).
   void drag(double deltaPixels) {
     _dragAccumulator -= deltaPixels;
     final pixelsPerLine = 8.0;
@@ -79,7 +74,6 @@ class ComposerHeight {
   }
 }
 
-/// The whole visible input bar — the old "── Input bar ──" Column.
 class ChatInputBar extends StatelessWidget {
   const ChatInputBar({
     super.key,
@@ -101,12 +95,10 @@ class ChatInputBar extends StatelessWidget {
   final String? pendingImageBlindReason;
   final VoidCallback onRemoveImage;
 
-  /// A photo dropped on the composer.
   final Future<void> Function(Uint8List bytes) onImage;
   final VoidCallback onResizeReset;
   final ValueChanged<double> onResize;
 
-  /// The chat-management menu, left of the action buttons.
   final Widget menu;
   final ChatInputActionStrip actions;
 
@@ -118,7 +110,6 @@ class ChatInputBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Resize handle — drag up/down to adjust input height
           MouseRegion(
             cursor: SystemMouseCursors.resizeRow,
             child: GestureDetector(
@@ -143,14 +134,10 @@ class ChatInputBar extends StatelessWidget {
               ),
             ),
           ),
-          // Pending photo attachment preview (remove ✕ + blind-model note:
-          // offline-captioner fallback when installed, warning otherwise)
           if (pendingImageBytes != null)
             Builder(
               builder: (context) {
-                LocalCaptionService.instance.configure(
-                  Provider.of<StorageService>(context, listen: false).rootPath,
-                );
+                LocalCaptionService.instance.configure(Provider.of<StorageService>(context, listen: false).rootPath);
                 return PendingImageChip(
                   bytes: pendingImageBytes!,
                   visionOk: pendingImageVisionOk,
@@ -159,8 +146,6 @@ class ChatInputBar extends StatelessWidget {
                 );
               },
             ),
-          // Offline captioner at work — sending is quiet for a few seconds
-          // while the photo is described, so say what's happening.
           AnimatedBuilder(
             animation: LocalCaptionService.instance,
             builder: (context, _) {
@@ -169,20 +154,14 @@ class ChatInputBar extends StatelessWidget {
               }
               return Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 color: AppColors.surfaceContainerOf(context),
                 child: Row(
                   children: [
                     SizedBox(
                       width: 14,
                       height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: StatusColors.infoOf(context),
-                      ),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: StatusColors.infoOf(context)),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -205,27 +184,19 @@ class ChatInputBar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
             decoration: BoxDecoration(
               color: AppColors.surfaceContainerOf(context),
-              border: Border(
-                top: BorderSide(
-                  color: AppColors.borderOf(context).withValues(alpha: 0.35),
-                ),
-              ),
+              border: Border(top: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.35))),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
 
               children: [
-                // Persona Switcher
                 Consumer<UserPersonaService>(
                   builder: (context, personaService, _) {
                     final persona = personaService.persona;
                     return Padding(
                       padding: const EdgeInsets.only(right: 8.0, bottom: 6),
                       child: GestureDetector(
-                        onTap: () => showDialog(
-                          context: context,
-                          builder: (_) => const UserPersonaDialog(),
-                        ),
+                        onTap: () => showDialog(context: context, builder: (_) => const UserPersonaDialog()),
                         child: CircleAvatar(
                           radius: 16,
                           backgroundColor: InkColors.gripOf(context),
@@ -233,11 +204,7 @@ class ChatInputBar extends StatelessWidget {
                               ? portraitAvatarImage(File(persona.avatarPath!))
                               : null,
                           child: persona.avatarPath == null
-                              ? Icon(
-                                  Icons.person,
-                                  size: 18,
-                                  color: AppColors.iconSecondary(context),
-                                )
+                              ? Icon(Icons.person, size: 18, color: AppColors.iconSecondary(context))
                               : null,
                         ),
                       ),

@@ -30,9 +30,6 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 import 'entry_door.dart';
 
-/// One-time, idempotent re-key of group stores from a legacy name/
-/// stableGroupId onto [groupMemberStoreId] (UUID when the member has one).
-/// The session store runs it after each group blob load.
 class GroupStoreMigrate {
   GroupStoreMigrate(this._door, this._d);
 
@@ -48,9 +45,6 @@ class GroupStoreMigrate {
   List<CharacterCard> get _groupCharacters => _session.groupCharacters;
   GrowthDesk get _growthDesk => _s.growthDesk();
 
-  /// Move live maps + definition blobs. Persist the group row when
-  /// definition keys moved. Returns true when a session-scoped map moved
-  /// (caller persists the session once).
   Future<bool> rekeyGroupStores() async {
     if (_activeGroup == null) return false;
     final members = _groupCharacters;
@@ -59,22 +53,10 @@ class GroupStoreMigrate {
     var sessionChanged = false;
     sessionChanged |= migrateGroupStoreKeys(_groupStore.members, members);
     sessionChanged |= migrateGroupStoreKeys(_group.authorNotes, members);
-    sessionChanged |= migrateGroupStoreKeys(
-      _group.authorNoteStrengths,
-      members,
-    );
-    sessionChanged |= migrateGroupStoreKeys(
-      _group.characterSystemPrompts,
-      members,
-    );
-    sessionChanged |= migrateGroupStoreKeys(
-      _group.characterRAGPriorities,
-      members,
-    );
-    sessionChanged |= migrateGroupStoreKeys(
-      _s.objectives().groupObjectives,
-      members,
-    );
+    sessionChanged |= migrateGroupStoreKeys(_group.authorNoteStrengths, members);
+    sessionChanged |= migrateGroupStoreKeys(_group.characterSystemPrompts, members);
+    sessionChanged |= migrateGroupStoreKeys(_group.characterRAGPriorities, members);
+    sessionChanged |= migrateGroupStoreKeys(_s.objectives().groupObjectives, members);
     sessionChanged |= _rekeyGroupMemberRelationships(members);
 
     if (_rekeyGroupDefinitionBlobs(members)) {
@@ -96,8 +78,6 @@ class GroupStoreMigrate {
     return sessionChanged;
   }
 
-  /// Session-scoped journal / growth / embeddings. Other chats that
-  /// still key a same-name member stay put. Safe to repeat.
   Future<void> _rekeyGroupMemoryRows(Iterable<CharacterCard> members) async {
     final sid = _session.currentSessionId;
     if (sid == null) return;
@@ -106,8 +86,6 @@ class GroupStoreMigrate {
       for (final member in members) {
         final dest = groupMemberStoreId(member);
         final fromIds = <String>{member.stableGroupId};
-        // Avatar-less members were also keyed by display name
-        // (embeddings especially). Re-key those rows too.
         final path = member.imagePath;
         if (path == null || path.isEmpty) {
           fromIds.add(member.name);
@@ -125,18 +103,12 @@ class GroupStoreMigrate {
     if (moved) await _growthDesk.refreshCache();
   }
 
-  /// Fill the existing [ObjectivesDoor.groupObjectives] map from DB after rekey.
-  /// Session-scoped rows and card-level (`chat_id IS NULL`) rows.
-  Future<void> _hydrateGroupObjectivesFromDb(
-    Iterable<CharacterCard> members,
-  ) async {
+  Future<void> _hydrateGroupObjectivesFromDb(Iterable<CharacterCard> members) async {
     final sid = _session.currentSessionId;
     try {
       for (final member in members) {
         final id = groupMemberStoreId(member);
-        final sessionRows = sid != null
-            ? await _db.getObjectivesForCharacter(id, chatId: sid)
-            : const <Objective>[];
+        final sessionRows = sid != null ? await _db.getObjectivesForCharacter(id, chatId: sid) : const <Objective>[];
         final cardRows = await _db.getObjectivesForCharacter(id);
         _s.objectives().groupObjectives[id] = [...sessionRows, ...cardRows];
       }
@@ -145,8 +117,6 @@ class GroupStoreMigrate {
     }
   }
 
-  /// Session-scoped rows always move. Card-level rows move only when
-  /// no library character already owns that legacy key.
   Future<void> _rekeyGroupObjectiveRows(Iterable<CharacterCard> members) async {
     final sid = _session.currentSessionId;
     try {
@@ -158,10 +128,7 @@ class GroupStoreMigrate {
           await _db.rekeyObjectiveCharacterId(legacy, dest, chatId: sid);
         }
         final clash =
-            _s.characters()?.characters.any(
-              (c) => c.stableGroupId == legacy && c.dbId != member.dbId,
-            ) ??
-            false;
+            _s.characters()?.characters.any((c) => c.stableGroupId == legacy && c.dbId != member.dbId) ?? false;
         if (!clash) {
           await _db.rekeyObjectiveCharacterId(legacy, dest);
         }
@@ -179,9 +146,7 @@ class GroupStoreMigrate {
       final rels = state.relationships;
       if (rels == null || rels.isEmpty) continue;
       if (!rels.keys.any(idMap.containsKey)) continue;
-      state.relationships = {
-        for (final e in rels.entries) idMap[e.key] ?? e.key: e.value,
-      };
+      state.relationships = {for (final e in rels.entries) idMap[e.key] ?? e.key: e.value};
       changed = true;
     }
     return changed;
@@ -196,9 +161,7 @@ class GroupStoreMigrate {
       if (raw.isEmpty || raw == '{}') return {};
       try {
         final decoded = jsonDecode(raw);
-        return decoded is Map
-            ? Map<String, dynamic>.from(decoded)
-            : <String, dynamic>{};
+        return decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{};
       } catch (_) {
         return {};
       }

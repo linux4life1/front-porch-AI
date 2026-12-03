@@ -14,8 +14,7 @@ void main() {
     sessionId: 'ses_1',
   );
 
-  WaifuMessage last(WaifuHarness h) =>
-      h.session.transcript.lastWhere((m) => m.kind == WaifuMsgKind.assistant);
+  WaifuMessage last(WaifuHarness h) => h.session.transcript.lastWhere((m) => m.kind == WaifuMsgKind.assistant);
 
   test('native think then unquoted wrap-up is still spoken, not Thought', () {
     final h = harness();
@@ -53,9 +52,6 @@ void main() {
     expect(kWaifuPorchPolicy, contains('adult or erotic'));
     expect(kWaifuPorchPolicy, contains('Do not lecture about safety'));
     expect(kWaifuVoicePreamble, contains('Speak as this character'));
-    expect(
-      RegExp(r'\bshe\b', caseSensitive: false).hasMatch(kWaifuOpenCodePreamble),
-      isFalse,
-    );
+    expect(RegExp(r'\bshe\b', caseSensitive: false).hasMatch(kWaifuOpenCodePreamble), isFalse);
   });
 }

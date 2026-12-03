@@ -40,8 +40,7 @@ void main() {
 
   test('proxy widget order overrides subgraph input order', () {
     final ui = _subgraphUi(twoInstances: false);
-    final instance =
-        (ui['nodes'] as List).firstWhere((n) => n['id'] == 2) as Map;
+    final instance = (ui['nodes'] as List).firstWhere((n) => n['id'] == 2) as Map;
     instance['properties'] = {
       'proxyWidgets': [
         [13, 'weight_dtype'],
@@ -77,18 +76,13 @@ void main() {
     for (final count in [2, 3, 4]) {
       final kind = ['', '', 'Dual', 'Triple', 'Quadruple'][count];
       final loader = '${kind}CLIPLoaderGGUF';
-      final inputs = {
-        for (var i = 1; i <= count; i++) 'clip_name$i': 'clip$i.gguf',
-      };
+      final inputs = {for (var i = 1; i <= count; i++) 'clip_name$i': 'clip$i.gguf'};
       final graph = adaptComfyApiWorkflow({
         '1': {'class_type': loader, 'inputs': inputs},
       });
       expect(graph.slots.length, count);
       for (var i = 1; i <= count; i++) {
-        expect(
-          (graph.template['1'] as Map)['inputs']['clip_name$i'],
-          '%MODEL_CLIP$i%',
-        );
+        expect((graph.template['1'] as Map)['inputs']['clip_name$i'], '%MODEL_CLIP$i%');
       }
     }
   });
@@ -141,8 +135,7 @@ Map<String, dynamic> _subgraphUi({required bool twoInstances}) {
     'id': id,
     'type': 'sg',
     'inputs': [
-      for (final input in inputs)
-        {...input, if (input['name'] == 'image') 'link': id == 2 ? 1 : 2},
+      for (final input in inputs) {...input, if (input['name'] == 'image') 'link': id == 2 ? 1 : 2},
     ],
     'widgets_values': values,
   };

@@ -25,23 +25,13 @@ void main() {
     final key = GlobalKey();
     await tester.pumpWidget(_app(key, List.filled(8, 'line').join('\n')));
     await tester.pump();
-    final controller = tester
-        .widget<SingleChildScrollView>(
-          find.byKey(const Key('live-thought-scroll')),
-        )
-        .controller!;
+    final controller = tester.widget<SingleChildScrollView>(find.byKey(const Key('live-thought-scroll'))).controller!;
     expect(controller.offset, 0);
 
-    await tester.pumpWidget(
-      _app(key, '${List.filled(40, 'later think token').join('\n')}\nTHE END'),
-    );
+    await tester.pumpWidget(_app(key, '${List.filled(40, 'later think token').join('\n')}\nTHE END'));
     await tester.pump();
     await tester.pump();
-    expect(
-      controller.offset,
-      greaterThan(0),
-      reason: 'new think tokens must pull the pane to the end',
-    );
+    expect(controller.offset, greaterThan(0), reason: 'new think tokens must pull the pane to the end');
   });
 
   testWidgets('a user scroll-up is not yanked back', (tester) async {
@@ -53,21 +43,13 @@ void main() {
     await tester.pumpWidget(_app(key, text));
     await tester.pump();
     await tester.pump();
-    final controller = tester
-        .widget<SingleChildScrollView>(
-          find.byKey(const Key('live-thought-scroll')),
-        )
-        .controller!;
+    final controller = tester.widget<SingleChildScrollView>(find.byKey(const Key('live-thought-scroll'))).controller!;
     controller.jumpTo(0);
     await tester.pump();
 
     await tester.pumpWidget(_app(key, '$text\nmore'));
     await tester.pump();
     await tester.pump();
-    expect(
-      controller.offset,
-      0,
-      reason: 'option B inside the think pane: user scroll wins',
-    );
+    expect(controller.offset, 0, reason: 'option B inside the think pane: user scroll wins');
   });
 }

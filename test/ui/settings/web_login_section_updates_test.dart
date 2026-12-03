@@ -16,9 +16,6 @@ import 'package:front_porch_ai/services/web/auth/auth_service.dart';
 import 'package:front_porch_ai/services/web/auth/password_hasher.dart';
 import 'package:front_porch_ai/ui/settings/widgets/web_login_section.dart';
 
-/// The real service, except its FIRST account read (made before the phone's
-/// setup, so it truly finds no account) is held back until released — so a
-/// stale read lands after the fresh one, deterministically.
 class _SlowFirstRead extends AuthService {
   _SlowFirstRead(super.db, {super.passwordHasher});
 
@@ -44,21 +41,13 @@ void main() {
 
   setUp(() {
     db = AppDatabase.forTesting();
-    // Real Argon2id at its test cost (the app's cost is pinned elsewhere).
-    auth = AuthService(
-      db,
-      passwordHasher: const PasswordHasher(security: Argon2Security.test),
-    );
+    auth = AuthService(db, passwordHasher: const PasswordHasher(security: Argon2Security.test));
   });
   tearDown(() => db.close());
 
-  /// Let the card's database reads finish on the real clock, then redraw,
-  /// until [finder] shows (bounded generously for a busy runner).
   Future<void> pumpUntil(WidgetTester tester, Finder finder) async {
     for (var i = 0; i < 500 && finder.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 20));
     }
   }
@@ -74,7 +63,6 @@ void main() {
     await pumpUntil(tester, none);
     expect(none, findsOneWidget);
 
-    // The phone's first-run setup, with the code the desktop shows.
     final status = await tester.runAsync(() async {
       final code = await auth.setupTokenForDesktop();
       return auth.setupAccount('porch', 'password123', setupToken: code);
@@ -86,7 +74,6 @@ void main() {
     expect(signedIn, findsOneWidget);
     expect(none, findsNothing);
 
-    // The inverse: the login goes away while the card is open.
     await tester.runAsync(auth.resetAccount);
     await pumpUntil(tester, none);
     expect(none, findsOneWidget);
@@ -95,20 +82,14 @@ void main() {
 
   testWidgets('a read from before the phone\'s login that lands late does '
       'not put "No web login yet" back', (tester) async {
-    final slow = _SlowFirstRead(
-      db,
-      passwordHasher: const PasswordHasher(security: Argon2Security.test),
-    );
+    final slow = _SlowFirstRead(db, passwordHasher: const PasswordHasher(security: Argon2Security.test));
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: WebLoginSection(auth: slow)),
       ),
     );
-    // The opening read has seen "no account" and is now held.
     for (var i = 0; i < 500 && !slow.firstReadDone.isCompleted; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 20));
     }
     expect(slow.firstReadDone.isCompleted, isTrue);
@@ -121,12 +102,9 @@ void main() {
     await pumpUntil(tester, signedIn);
     expect(signedIn, findsOneWidget);
 
-    // Now the stale "no account" read finishes, last.
     slow.release.complete();
     for (var i = 0; i < 25; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 20));
     }
     expect(signedIn, findsOneWidget);

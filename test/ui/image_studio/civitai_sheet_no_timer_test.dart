@@ -16,25 +16,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_civitai_get.dart';
 
 void main() {
-  testWidgets('a sheet closed mid folder scan leaves no timer pending', (
-    tester,
-  ) async {
+  testWidgets('a sheet closed mid folder scan leaves no timer pending', (tester) async {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
 
     await tester.pumpWidget(
       MaterialApp(
-        home: StudioCivitaiGet(
-          lora: true,
-          adult: false,
-          adultAllowed: false,
-          backend: 'comfyui',
-          onInstalled: (_) {},
-        ),
+        home: StudioCivitaiGet(lora: true, adult: false, adultAllowed: false, backend: 'comfyui', onInstalled: (_) {}),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Get a LoRA from CivitAI'), findsOneWidget);
-    // The test ends with the scan still under way.
   });
 }

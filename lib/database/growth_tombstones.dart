@@ -16,36 +16,18 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Receipts for vanished Growth Rings. A ring row that is deleted leaves no
-// trace of its own, and the six rows that went missing from a live library on
-// 2026-11-28 could not be blamed on anything: the app keeps no log file, so
-// every delete path was invisible after the fact. This is the durable answer —
-// an `AFTER DELETE` trigger on growth_rings copies each dying row into
-// growth_tombstones along with the caller the code just named, so the next
-// disappearance arrives with a name attached, including deletes this repo's
-// Dart never issued (an older build on the same file, an external raw-SQL
-// writer). Deliberately raw DDL: no Drift table declaration, so no codegen and
-// no second place to keep in step.
-
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
-/// Caller stamped on a tombstone when no Dart path named itself.
 const kGrowthDeleteUnattributed = 'unattributed';
 
-/// Tombstones kept before the oldest are pruned (one chat's whole life is a
-/// few dozen rows, so this is years of receipts and a few hundred KB).
 const kGrowthTombstoneKeep = 500;
 
 const _tombstoneUuid = Uuid();
 
-/// Token for this process launch, copied into every tombstone this process
-/// stamps. A tombstone whose `instance_id` is not the current one was written
-/// by another copy of the app (or an earlier launch of this one).
 final String _tombstoneInstanceId = _tombstoneUuid.v4();
 
-/// One vanished ring, as the trigger recorded it.
 class GrowthTombstone {
   const GrowthTombstone({
     required this.ringRowid,
@@ -82,11 +64,8 @@ class GrowthTombstone {
   final String? sourceMessageIds;
   final String? metadata;
 
-  /// Who asked for the delete (`timeline-sweep@pos=74`), or
-  /// [kGrowthDeleteUnattributed] when nothing named itself.
   final String caller;
 
-  /// The launch that stamped the caller; null when the caller is unattributed.
   final String? instanceId;
   final int deletedAt;
 
@@ -113,20 +92,14 @@ class GrowthTombstone {
   };
 }
 
-/// Serializes caller stamping in this process: two overlapping deletes cannot
-/// cross-blame each other for the caller in the shared context row.
 Future<void> _stampLock = Future<void>.value();
 
 Future<T> _serializedOnStampLock<T>(Future<T> Function() body) {
   final run = _stampLock.then((_) => body());
-  // The next waiter runs whatever this one did, error included.
   _stampLock = run.then((_) {}, onError: (_) {});
   return run;
 }
 
-/// The `AFTER DELETE` trigger body, kept apart so [GrowthTombstones
-/// .ensureGrowthTombstoneSchema] can leave it out of the batch when
-/// `growth_rings` is still in its pre-v68 shape.
 const _growthTombstoneTriggerDdl =
     '''
   CREATE TRIGGER IF NOT EXISTS growth_rings_tombstone
@@ -150,27 +123,9 @@ const _growthTombstoneTriggerDdl =
   END
 ''';
 
-/// The receipt table, its context row, and the trigger that fills them.
 extension GrowthTombstones on DatabaseConnectionUser {
-  /// Create the tombstone table, the caller-context row and the trigger.
-  /// Idempotent, and safe on every open: an upgrade can re-enter a step that
-  /// already ran, and an older binary can stamp `user_version` back down.
-  ///
-  /// One batched statement on purpose: this runs in the create path of every
-  /// fresh library and again on every launch through the repair pass, and the
-  /// round trips there sit in front of the first query the app answers.
-  /// [ringsAreCurrentShape] skips the shape probe for a caller that created
-  /// `growth_rings` itself in the same migration.
-  /// One statement each on purpose: Drift's `customStatement` prepares, so a
-  /// multi-statement string is a syntax error. [ringsAreCurrentShape] skips the
-  /// `pragma_table_info` probe, whose stream is the slow part of this on a
-  /// create path that just made `growth_rings` itself.
-  Future<void> ensureGrowthTombstoneSchema({
-    bool ringsAreCurrentShape = false,
-  }) async {
-    final mayStamp =
-        ringsAreCurrentShape ||
-        (await _growthRingColumns()).contains('advance_count');
+  Future<void> ensureGrowthTombstoneSchema({bool ringsAreCurrentShape = false}) async {
+    final mayStamp = ringsAreCurrentShape || (await _growthRingColumns()).contains('advance_count');
     if (!mayStamp) {
       debugPrint(
         '[Growth] tombstone trigger deferred: growth_rings has no '
@@ -210,9 +165,7 @@ extension GrowthTombstones on DatabaseConnectionUser {
         stamped_at INTEGER
       )
     ''');
-    await customStatement(
-      'INSERT OR IGNORE INTO growth_delete_context (id) VALUES (1)',
-    );
+    await customStatement('INSERT OR IGNORE INTO growth_delete_context (id) VALUES (1)');
     if (mayStamp) {
       try {
         await customStatement(_growthTombstoneTriggerDdl);
@@ -232,14 +185,7 @@ extension GrowthTombstones on DatabaseConnectionUser {
     }
   }
 
-  /// Run [body] with [caller] named as the deleter of `growth_rings` rows, so
-  /// every tombstone the body writes carries it, then clear it again. The
-  /// clear matters: a stale name left behind would blame the last honest path
-  /// for the next quiet delete.
-  Future<T> withGrowthDeleteCaller<T>(
-    String caller,
-    Future<T> Function() body,
-  ) => _serializedOnStampLock(() async {
+  Future<T> withGrowthDeleteCaller<T>(String caller, Future<T> Function() body) => _serializedOnStampLock(() async {
     await _writeGrowthDeleteCaller(caller);
     try {
       return await body();
@@ -252,13 +198,7 @@ extension GrowthTombstones on DatabaseConnectionUser {
     }
   });
 
-  /// The most recent [limit] receipts, newest first, optionally narrowed to one
-  /// chat or one ring id.
-  Future<List<GrowthTombstone>> growthTombstonesFor({
-    String? sessionId,
-    String? ringId,
-    int limit = 50,
-  }) async {
+  Future<List<GrowthTombstone>> growthTombstonesFor({String? sessionId, String? ringId, int limit = 50}) async {
     try {
       final where = <String>[];
       final vars = <Variable<Object>>[];
@@ -283,23 +223,15 @@ extension GrowthTombstones on DatabaseConnectionUser {
     }
   }
 
-  /// `customStatement` binds raw values (unlike `customSelect`/`customUpdate`,
-  /// which take [Variable]s), so the list here stays plain Dart.
   Future<void> _writeGrowthDeleteCaller(String caller) => customStatement(
     'UPDATE growth_delete_context SET caller = ?, instance_id = ?, '
     'stamped_at = ? WHERE id = 1',
-    [
-      caller,
-      caller == kGrowthDeleteUnattributed ? null : _tombstoneInstanceId,
-      DateTime.now().millisecondsSinceEpoch,
-    ],
+    [caller, caller == kGrowthDeleteUnattributed ? null : _tombstoneInstanceId, DateTime.now().millisecondsSinceEpoch],
   );
 
   Future<Set<String>> _growthRingColumns() async {
     try {
-      final rows = await customSelect(
-        "SELECT name FROM pragma_table_info('growth_rings')",
-      ).get();
+      final rows = await customSelect("SELECT name FROM pragma_table_info('growth_rings')").get();
       return {for (final r in rows) r.data['name'] as String};
     } catch (e) {
       debugPrint('[Growth] ⚠ growth_rings not readable for tombstones: $e');

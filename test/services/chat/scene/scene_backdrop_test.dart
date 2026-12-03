@@ -13,11 +13,8 @@ import 'package:front_porch_ai/services/chat/scene/scene_backdrop.dart';
 import 'package:front_porch_ai/utils/world_cover.dart';
 import 'package:image/image.dart' as img;
 
-String _cover(int shade) => encodeWorldCoverDataUrl(
-  img.encodePng(
-    img.Image(width: 4, height: 4)..clear(img.ColorRgb8(shade, shade, shade)),
-  ),
-)!;
+String _cover(int shade) =>
+    encodeWorldCoverDataUrl(img.encodePng(img.Image(width: 4, height: 4)..clear(img.ColorRgb8(shade, shade, shade))))!;
 
 World _place(String id, {String? cover, String? parent}) => World(
   id: id,
@@ -32,10 +29,7 @@ void main() {
   final roomCover = _cover(200);
 
   test('the Setting place with a picture is the backdrop', () {
-    final chain = [
-      _place('room', cover: roomCover, parent: 'town'),
-      _place('town', cover: townCover),
-    ];
+    final chain = [_place('room', cover: roomCover, parent: 'town'), _place('town', cover: townCover)];
     final backdrop = sceneBackdropOf(chain);
     expect(backdrop?.placeId, 'room');
     expect(backdrop?.placeName, 'room');
@@ -57,10 +51,7 @@ void main() {
   });
 
   test('a cover that is a path, not a data URL, counts as none', () {
-    final chain = [
-      _place('room', cover: '/pictures/room.png', parent: 'town'),
-      _place('town', cover: townCover),
-    ];
+    final chain = [_place('room', cover: '/pictures/room.png', parent: 'town'), _place('town', cover: townCover)];
     expect(sceneBackdropOf(chain)?.placeId, 'town');
   });
 
@@ -73,7 +64,6 @@ void main() {
     expect(wire['url'], '$kSceneBackdropRoute?id=town&v=${before.version}');
     expect(before, isNot(equals(after)));
     expect(sceneBackdropWire(after)['url'], isNot(wire['url']));
-    // The same picture read twice is the same scene: no dissolve, no refetch.
     expect(before, sceneBackdropOf([_place('town', cover: townCover)]));
   });
 
@@ -81,13 +71,9 @@ void main() {
     final jpeg = sceneBackdropBytes(townCover)!;
     expect(jpeg.contentType, 'image/jpeg');
     expect(jpeg.bytes, decodeWorldCoverBytes(townCover));
-    final png = sceneBackdropBytes(
-      'data:image/png;base64,${townCover.split('base64,').last}',
-    )!;
+    final png = sceneBackdropBytes('data:image/png;base64,${townCover.split('base64,').last}')!;
     expect(png.contentType, 'image/png');
-    final svg = sceneBackdropBytes(
-      'data:image/svg+xml;base64,${townCover.split('base64,').last}',
-    )!;
+    final svg = sceneBackdropBytes('data:image/svg+xml;base64,${townCover.split('base64,').last}')!;
     expect(svg.contentType, 'image/jpeg', reason: 'never a scriptable type');
     expect(sceneBackdropBytes('not a picture'), isNull);
   });

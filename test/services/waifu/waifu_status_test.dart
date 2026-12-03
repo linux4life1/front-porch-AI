@@ -7,7 +7,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/waifu/waifu.dart';
 
-/// The line above the composer says what she is doing, in her name.
 void main() {
   WaifuSession running() => WaifuSession(
     folderRoot: '.',
@@ -22,12 +21,7 @@ void main() {
           '',
           chips: [
             WaifuToolChip(name: 'read', detail: 'lib/a.dart', ok: true),
-            WaifuToolChip(
-              name: 'bash',
-              detail: 'flutter test test/a_test.dart',
-              ok: true,
-              pending: true,
-            ),
+            WaifuToolChip(name: 'bash', detail: 'flutter test test/a_test.dart', ok: true, pending: true),
           ],
         ),
       ]);
@@ -60,14 +54,7 @@ void main() {
       ..transcript.add(
         const WaifuMessage.assistant(
           '',
-          chips: [
-            WaifuToolChip(
-              name: 'read',
-              detail: 'README.md',
-              ok: true,
-              pending: true,
-            ),
-          ],
+          chips: [WaifuToolChip(name: 'read', detail: 'README.md', ok: true, pending: true)],
         ),
       );
     await tester.pumpWidget(

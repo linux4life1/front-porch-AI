@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// AI Enhance pipeline: which stages fire per field selection, whether the chat
-// grounding actually reaches the prompts (the call-site pin — deleting the
-// injection must turn this suite red), and whether unselected fields survive
-// the shared enrichment call untouched.
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +21,6 @@ const _newScenario =
     'The bar is closing and {{char}} has locked the door with {{user}} still '
     'inside, a bottle of the good stuff already on the counter between them.';
 
-/// Scripted LLM that answers by prompt shape and records every prompt.
 class _RoutedLlm extends LLMService {
   final List<String> prompts = [];
   CharacterGenService? abortAfterFirst;
@@ -42,11 +36,7 @@ class _RoutedLlm extends LLMService {
 
   String _answer(String p) {
     if (p.contains('rewrite these three fields')) {
-      return jsonEncode({
-        'description': _newDescription,
-        'personality': _newPersonality,
-        'scenario': _newScenario,
-      });
+      return jsonEncode({'description': _newDescription, 'personality': _newPersonality, 'scenario': _newScenario});
     }
     if (p.contains('Write example dialogue exchanges')) {
       return '<START>\n{{user}}: rough night?\n{{char}}: *she slides a glass '
@@ -77,7 +67,6 @@ class _RoutedLlm extends LLMService {
       return 'The neon buzzed over the empty stools as I counted the till. '
           '"We\'re closed," I said — then saw it was {{user}} at the door.';
     }
-    // Interview answer.
     return 'I talk like the bar taught me: fast, warm, and armored. Ask the '
         'regulars — they know my voice better than my name.';
   }
@@ -90,59 +79,41 @@ class _RoutedLlm extends LLMService {
 }
 
 CharacterCard _sourceCard() => CharacterCard(
-      name: 'Nina',
-      description: 'Original description of Nina.',
-      personality: 'Original personality of Nina.',
-      scenario: 'Original scenario: a quiet bar after hours, {{user}} walks in.',
-      firstMessage: 'Original first message.',
-      mesExample: '<START>\n{{user}}: hi\n{{char}}: original example',
-      alternateGreetings: ['Original alt greeting.'],
-    );
+  name: 'Nina',
+  description: 'Original description of Nina.',
+  personality: 'Original personality of Nina.',
+  scenario: 'Original scenario: a quiet bar after hours, {{user}} walks in.',
+  firstMessage: 'Original first message.',
+  mesExample: '<START>\n{{user}}: hi\n{{char}}: original example',
+  alternateGreetings: ['Original alt greeting.'],
+);
 
 void main() {
-  test('dialogue-only run fires interview + dialogue and nothing else',
-      () async {
+  test('dialogue-only run fires interview + dialogue and nothing else', () async {
     final llm = _RoutedLlm();
     final gen = CharacterGenService(llm);
     final source = _sourceCard();
     final result = await gen.enhanceCharacter(
       source: source,
-      selection: const EnhanceSelection(
-        description: false,
-        personality: false,
-        exampleDialogue: true,
-      ),
+      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: true),
       chatGrounding: _grounding,
     );
 
     expect(result, isNotNull);
-    // 9 interview questions (no relationship, nsfw off) + 1 dialogue call.
-    // Was 7: the standard set gained the attraction and living questions.
     expect(llm.prompts.where((p) => p.contains('Question:')).length, 9);
-    expect(
-      llm.prompts.where((p) => p.contains('Write example dialogue exchanges')),
-      hasLength(1),
-    );
+    expect(llm.prompts.where((p) => p.contains('Write example dialogue exchanges')), hasLength(1));
     expect(
       llm.prompts.where((p) => p.contains('rewrite these three fields')),
       isEmpty,
       reason: 'enrichment must be skipped when no persona field is selected',
     );
-    expect(
-      llm.prompts.where((p) => p.contains('Write an opening roleplay message')),
-      isEmpty,
-    );
-    expect(
-      llm.prompts.where((p) => p.contains('WORLD-BUILDING lorebook entries')),
-      isEmpty,
-    );
+    expect(llm.prompts.where((p) => p.contains('Write an opening roleplay message')), isEmpty);
+    expect(llm.prompts.where((p) => p.contains('WORLD-BUILDING lorebook entries')), isEmpty);
 
-    // Only the selected field changed.
     expect(result!.mesExample, contains('Rough decade'));
     expect(result.description, source.description);
     expect(result.personality, source.personality);
     expect(result.scenario, source.scenario);
-    // Untouched carriers pass through verbatim.
     expect(result.firstMessage, source.firstMessage);
     expect(result.alternateGreetings, source.alternateGreetings);
     expect(result.lorebook, isNull);
@@ -153,64 +124,46 @@ void main() {
     final gen = CharacterGenService(llm);
     final result = await gen.enhanceCharacter(
       source: _sourceCard(),
-      selection: const EnhanceSelection(
-        exampleDialogue: true,
-        greetings: true,
-        lorebook: true,
-      ),
+      selection: const EnhanceSelection(exampleDialogue: true, greetings: true, lorebook: true),
       chatGrounding: _grounding,
     );
     expect(result, isNotNull);
 
     for (final p in llm.prompts.where((p) => p.contains('Question:'))) {
-      expect(p, contains('ACTUALLY been played'),
-          reason: 'interview seed lost its grounding section');
+      expect(p, contains('ACTUALLY been played'), reason: 'interview seed lost its grounding section');
       expect(p, contains(_grounding));
     }
-    final enrich =
-        llm.prompts.singleWhere((p) => p.contains('rewrite these three fields'));
+    final enrich = llm.prompts.singleWhere((p) => p.contains('rewrite these three fields'));
     expect(enrich, contains('REAL CHAT EXCERPTS'));
     expect(enrich, contains(_grounding));
 
-    final dialogue = llm.prompts
-        .singleWhere((p) => p.contains('Write example dialogue exchanges'));
+    final dialogue = llm.prompts.singleWhere((p) => p.contains('Write example dialogue exchanges'));
     expect(dialogue, contains('REAL CHAT LINES'));
     expect(dialogue, contains(_grounding));
 
-    // Greetings ride the existing characterContext seam...
-    for (final p in llm.prompts
-        .where((p) => p.contains('Write an opening roleplay message'))) {
+    for (final p in llm.prompts.where((p) => p.contains('Write an opening roleplay message'))) {
       expect(p, contains('Character Details (weave these naturally'));
       expect(p, contains(_grounding));
     }
-    // ...and the lorebook rides the existing worldLore seam.
-    final lore = llm.prompts
-        .singleWhere((p) => p.contains('WORLD-BUILDING lorebook entries'));
+    final lore = llm.prompts.singleWhere((p) => p.contains('WORLD-BUILDING lorebook entries'));
     expect(lore, contains('[ESTABLISHED WORLD LORE]'));
     expect(lore, contains(_grounding));
   });
 
-  test('unselected description/personality revert after shared enrichment',
-      () async {
+  test('unselected description/personality revert after shared enrichment', () async {
     final llm = _RoutedLlm();
     final gen = CharacterGenService(llm);
     final source = _sourceCard();
     final result = await gen.enhanceCharacter(
       source: source,
-      selection: const EnhanceSelection(
-        description: true,
-        personality: false,
-        exampleDialogue: false,
-      ),
+      selection: const EnhanceSelection(description: true, personality: false, exampleDialogue: false),
       chatGrounding: _grounding,
     );
 
     expect(result, isNotNull);
     expect(result!.description, _newDescription);
-    expect(result.personality, source.personality,
-        reason: 'unselected personality must revert to the source value');
-    expect(result.scenario, source.scenario,
-        reason: 'unselected scenario rides the preserveUserScenario gate');
+    expect(result.personality, source.personality, reason: 'unselected personality must revert to the source value');
+    expect(result.scenario, source.scenario, reason: 'unselected scenario rides the preserveUserScenario gate');
   });
 
   test('selected scenario is rewritten', () async {
@@ -224,8 +177,7 @@ void main() {
     expect(result!.scenario, _newScenario);
   });
 
-  test('greetings run regenerates first message + one alt (source had one)',
-      () async {
+  test('greetings run regenerates first message + one alt (source had one)', () async {
     final llm = _RoutedLlm();
     final gen = CharacterGenService(llm);
     final result = await gen.enhanceCharacter(
@@ -240,10 +192,7 @@ void main() {
     );
     expect(result!.firstMessage, contains('neon buzzed'));
     expect(result.alternateGreetings, hasLength(1));
-    expect(
-      llm.prompts.where((p) => p.contains('Write an opening roleplay message')),
-      hasLength(2),
-    );
+    expect(llm.prompts.where((p) => p.contains('Write an opening roleplay message')), hasLength(2));
   });
 
   test('abort mid-interview returns null', () async {
@@ -263,11 +212,7 @@ void main() {
     final gen = CharacterGenService(llm);
     final result = await gen.enhanceCharacter(
       source: _sourceCard(),
-      selection: const EnhanceSelection(
-        description: false,
-        personality: false,
-        exampleDialogue: false,
-      ),
+      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false),
       chatGrounding: _grounding,
     );
     expect(result, isNull);
@@ -278,130 +223,104 @@ void main() {
     final llm = _RoutedLlm();
     final gen = CharacterGenService(llm);
     final source = _sourceCard();
-    await gen.enhanceCharacter(
-      source: source,
-      selection: const EnhanceSelection(),
-      chatGrounding: _grounding,
-    );
+    await gen.enhanceCharacter(source: source, selection: const EnhanceSelection(), chatGrounding: _grounding);
     expect(source.description, 'Original description of Nina.');
     expect(source.personality, 'Original personality of Nina.');
     expect(source.mesExample, contains('original example'));
   });
 
-  test(
-    'greetings rewrite to Get out drops leftover source furious',
-    () async {
-      final llm = _RoutedLlm();
-      final gen = CharacterGenService(llm);
-      final furious = GreetingRealismSeed(characterEmotion: 'furious');
-      final source = CharacterCard(
-        name: 'Nina',
-        description: 'Original description of Nina.',
-        personality: 'Original personality of Nina.',
-        scenario:
-            'Original scenario: a quiet bar after hours, {{user}} walks in.',
-        firstMessage: 'Original first message.',
-        mesExample: '<START>\n{{user}}: hi\n{{char}}: original example',
-        alternateGreetings: ['Stay.'],
-        frontPorchExtensions: FrontPorchExtensions(greetingSeeds: [furious]),
-      );
-      final result = await gen.enhanceCharacter(
-        source: source,
-        selection: const EnhanceSelection(
-          description: false,
-          personality: false,
-          exampleDialogue: false,
-          greetings: true,
-          porchLife: true,
-        ),
-        chatGrounding: _grounding,
-      );
-      expect(result, isNotNull);
-      expect(result!.alternateGreetings, ['Get out.']);
-      expect(
-        result.frontPorchExtensions!.greetingSeeds,
-        isEmpty,
-        reason:
-            "['Get out.'] omit seeds must not reuse unpaired source [furious]",
-      );
-      expect(
-        greetingOverlayAt(result.frontPorchExtensions!.greetingSeeds, 1),
-        isNull,
-        reason: 'Get out overlay is not leftover furious',
-      );
-      expect(
-        source.frontPorchExtensions!.greetingSeeds.single!.characterEmotion,
-        'furious',
-        reason: 'source leftover must stay on the original card',
-      );
-    },
-  );
+  test('greetings rewrite to Get out drops leftover source furious', () async {
+    final llm = _RoutedLlm();
+    final gen = CharacterGenService(llm);
+    final furious = GreetingRealismSeed(characterEmotion: 'furious');
+    final source = CharacterCard(
+      name: 'Nina',
+      description: 'Original description of Nina.',
+      personality: 'Original personality of Nina.',
+      scenario: 'Original scenario: a quiet bar after hours, {{user}} walks in.',
+      firstMessage: 'Original first message.',
+      mesExample: '<START>\n{{user}}: hi\n{{char}}: original example',
+      alternateGreetings: ['Stay.'],
+      frontPorchExtensions: FrontPorchExtensions(greetingSeeds: [furious]),
+    );
+    final result = await gen.enhanceCharacter(
+      source: source,
+      selection: const EnhanceSelection(
+        description: false,
+        personality: false,
+        exampleDialogue: false,
+        greetings: true,
+        porchLife: true,
+      ),
+      chatGrounding: _grounding,
+    );
+    expect(result, isNotNull);
+    expect(result!.alternateGreetings, ['Get out.']);
+    expect(
+      result.frontPorchExtensions!.greetingSeeds,
+      isEmpty,
+      reason: "['Get out.'] omit seeds must not reuse unpaired source [furious]",
+    );
+    expect(
+      greetingOverlayAt(result.frontPorchExtensions!.greetingSeeds, 1),
+      isNull,
+      reason: 'Get out overlay is not leftover furious',
+    );
+    expect(
+      source.frontPorchExtensions!.greetingSeeds.single!.characterEmotion,
+      'furious',
+      reason: 'source leftover must stay on the original card',
+    );
+  });
 
-  test(
-    'character_gen_enhance copyWith leftover furious does not land on Get out',
-    () {
-      final leftover = GreetingRealismSeed(characterEmotion: 'furious');
-      final sourceExt = FrontPorchExtensions(greetingSeeds: [leftover]);
-      final card = CharacterCard(
-        name: 'Nina',
-        alternateGreetings: ['Get out.'],
-      );
-      expect(
-        sourceExt.copyWith().greetingSeeds.single!.characterEmotion,
-        'furious',
-        reason: 'bare copyWith keeps leftover source [furious]',
-      );
-      card.frontPorchExtensions = sourceExt.copyWith(
-        greetingSeeds: compactRewrittenGreetingAlts(
-          card.alternateGreetings,
-          card.frontPorchExtensions?.greetingSeeds,
-        ).seeds,
-      );
-      expect(card.alternateGreetings, ['Get out.']);
-      expect(
-        card.frontPorchExtensions!.greetingSeeds,
-        isEmpty,
-        reason:
-            "copyWith(['Get out.'], omit seeds) must not load leftover [furious]",
-      );
-      expect(
-        greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1),
-        isNull,
-        reason: 'Get out overlay is not leftover furious',
-      );
-      expect(leftover.characterEmotion, 'furious');
-    },
-  );
+  test('character_gen_enhance copyWith leftover furious does not land on Get out', () {
+    final leftover = GreetingRealismSeed(characterEmotion: 'furious');
+    final sourceExt = FrontPorchExtensions(greetingSeeds: [leftover]);
+    final card = CharacterCard(name: 'Nina', alternateGreetings: ['Get out.']);
+    expect(
+      sourceExt.copyWith().greetingSeeds.single!.characterEmotion,
+      'furious',
+      reason: 'bare copyWith keeps leftover source [furious]',
+    );
+    card.frontPorchExtensions = sourceExt.copyWith(
+      greetingSeeds: compactRewrittenGreetingAlts(
+        card.alternateGreetings,
+        card.frontPorchExtensions?.greetingSeeds,
+      ).seeds,
+    );
+    expect(card.alternateGreetings, ['Get out.']);
+    expect(
+      card.frontPorchExtensions!.greetingSeeds,
+      isEmpty,
+      reason: "copyWith(['Get out.'], omit seeds) must not load leftover [furious]",
+    );
+    expect(
+      greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1),
+      isNull,
+      reason: 'Get out overlay is not leftover furious',
+    );
+    expect(leftover.characterEmotion, 'furious');
+  });
 
-  test(
-    'character_gen_enhance copyWith authored seeds still pair on Get out',
-    () {
-      final leftover = GreetingRealismSeed(characterEmotion: 'furious');
-      final sourceExt = FrontPorchExtensions(greetingSeeds: [leftover]);
-      final authored = [GreetingRealismSeed(characterEmotion: 'cold')];
-      final card = CharacterCard(
-        name: 'Nina',
-        alternateGreetings: ['Get out.'],
-        frontPorchExtensions: FrontPorchExtensions(greetingSeeds: authored),
-      );
-      card.frontPorchExtensions = sourceExt.copyWith(
-        greetingSeeds: compactRewrittenGreetingAlts(
-          card.alternateGreetings,
-          card.frontPorchExtensions?.greetingSeeds,
-        ).seeds,
-      );
-      expect(card.alternateGreetings, ['Get out.']);
-      expect(
-        card.frontPorchExtensions!.greetingSeeds.single!.characterEmotion,
-        'cold',
-      );
-      expect(
-        greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1)!
-            .characterEmotion,
-        'cold',
-      );
-    },
-  );
+  test('character_gen_enhance copyWith authored seeds still pair on Get out', () {
+    final leftover = GreetingRealismSeed(characterEmotion: 'furious');
+    final sourceExt = FrontPorchExtensions(greetingSeeds: [leftover]);
+    final authored = [GreetingRealismSeed(characterEmotion: 'cold')];
+    final card = CharacterCard(
+      name: 'Nina',
+      alternateGreetings: ['Get out.'],
+      frontPorchExtensions: FrontPorchExtensions(greetingSeeds: authored),
+    );
+    card.frontPorchExtensions = sourceExt.copyWith(
+      greetingSeeds: compactRewrittenGreetingAlts(
+        card.alternateGreetings,
+        card.frontPorchExtensions?.greetingSeeds,
+      ).seeds,
+    );
+    expect(card.alternateGreetings, ['Get out.']);
+    expect(card.frontPorchExtensions!.greetingSeeds.single!.characterEmotion, 'cold');
+    expect(greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1)!.characterEmotion, 'cold');
+  });
 
   test('a card stamped third person past is interviewed in that voice: the '
       'standard nine, in the third person, with her pronouns', () async {
@@ -409,19 +328,12 @@ void main() {
     final source = _sourceCard();
     stampNarrativeVoice(
       source,
-      voice: const NarrativeVoice(
-        perspective: NarrativePerspective.third,
-        tense: NarrativeTense.past,
-      ),
+      voice: const NarrativeVoice(perspective: NarrativePerspective.third, tense: NarrativeTense.past),
       sex: 'female',
     );
     final result = await CharacterGenService(llm).enhanceCharacter(
       source: source,
-      selection: const EnhanceSelection(
-        description: false,
-        personality: false,
-        exampleDialogue: true,
-      ),
+      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: true),
       chatGrounding: _grounding,
     );
 
@@ -447,9 +359,6 @@ void main() {
         'voice',
       ),
     );
-    expect(
-      asked.last,
-      contains('Question: Now describe her physical appearance'),
-    );
+    expect(asked.last, contains('Question: Now describe her physical appearance'));
   });
 }

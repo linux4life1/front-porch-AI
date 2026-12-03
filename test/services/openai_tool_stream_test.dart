@@ -10,9 +10,7 @@ void main() {
   test('parser yields think-wrapped reasoning then a bash tool call', () {
     final parser = OpenAiToolStreamParser(wrap: true);
     final chunks = <String>[];
-    chunks.add(
-      parser.onDelta({'reasoning_content': 'look at the folder first'}),
-    );
+    chunks.add(parser.onDelta({'reasoning_content': 'look at the folder first'}));
     chunks.add(
       parser.onDelta({
         'tool_calls': [
@@ -43,24 +41,21 @@ void main() {
     expect(resp.reasoning, 'look at the folder first');
   });
 
-  test(
-    'consumeOpenAiToolSse forwards live chunks then the tool call',
-    () async {
-      final sse = [
-        'data: {"choices":[{"delta":{"reasoning_content":"hmm"}}]}\n',
-        'data: {"choices":[{"delta":{"content":"done"}}]}\n',
-        'data: [DONE]\n',
-      ].join();
-      final live = <String>[];
-      final resp = await consumeOpenAiToolSse(
-        Stream<List<int>>.fromIterable([utf8.encode(sse)]),
-        wrap: true,
-        onChunk: live.add,
-      );
-      expect(live.join(), contains('<think>hmm'));
-      expect(live.join(), contains('done'));
-      expect(resp!.text, 'done');
-      expect(resp.reasoning, 'hmm');
-    },
-  );
+  test('consumeOpenAiToolSse forwards live chunks then the tool call', () async {
+    final sse = [
+      'data: {"choices":[{"delta":{"reasoning_content":"hmm"}}]}\n',
+      'data: {"choices":[{"delta":{"content":"done"}}]}\n',
+      'data: [DONE]\n',
+    ].join();
+    final live = <String>[];
+    final resp = await consumeOpenAiToolSse(
+      Stream<List<int>>.fromIterable([utf8.encode(sse)]),
+      wrap: true,
+      onChunk: live.add,
+    );
+    expect(live.join(), contains('<think>hmm'));
+    expect(live.join(), contains('done'));
+    expect(resp!.text, 'done');
+    expect(resp.reasoning, 'hmm');
+  });
 }

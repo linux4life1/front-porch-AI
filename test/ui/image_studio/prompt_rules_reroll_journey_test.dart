@@ -10,9 +10,7 @@ import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 import 'package:front_porch_ai/ui/image_studio/expression_pack_widgets.dart';
 
 void main() {
-  testWidgets('seed-only reroll keeps later prompt rules active', (
-    tester,
-  ) async {
+  testWidgets('seed-only reroll keeps later prompt rules active', (tester) async {
     final prompts = <String>[];
     final session = ExpressionPackSession(
       emotions: ['happy'],
@@ -21,16 +19,10 @@ void main() {
       denoise: 0.7,
       editMode: true,
       promptRules: ExpressionPromptRules(prefix: 'First wording'),
-      generate:
-          ({
-            required prompt,
-            required negativePrompt,
-            required seed,
-            required denoise,
-          }) async {
-            prompts.add(prompt);
-            return Uint8List(0);
-          },
+      generate: ({required prompt, required negativePrompt, required seed, required denoise}) async {
+        prompts.add(prompt);
+        return Uint8List(0);
+      },
     );
     addTearDown(session.dispose);
     await session.run();
@@ -52,10 +44,7 @@ void main() {
     await tester.tap(find.text('Re-roll'));
     await tester.pumpAndSettle();
     expect(session.slots.single.customPrompt, isNull);
-    expect(
-      session.updatePromptRules(ExpressionPromptRules(prefix: 'New wording')),
-      isTrue,
-    );
+    expect(session.updatePromptRules(ExpressionPromptRules(prefix: 'New wording')), isTrue);
     await session.reroll(0);
     expect(prompts.last, startsWith('New wording'));
   });
@@ -66,9 +55,7 @@ void main() {
     final image = ImageGenService(storage);
     addTearDown(image.dispose);
     addTearDown(storage.dispose);
-    final png = Uint8List.fromList(
-      img.encodePng(img.Image(width: 32, height: 32)),
-    );
+    final png = Uint8List.fromList(img.encodePng(img.Image(width: 32, height: 32)));
     late ExpressionPackSession session;
     var calls = 0;
     session = ExpressionPackSession(
@@ -77,17 +64,11 @@ void main() {
       negativePrompt: '',
       denoise: 0.7,
       editMode: true,
-      generate:
-          ({
-            required prompt,
-            required negativePrompt,
-            required seed,
-            required denoise,
-          }) async {
-            if (++calls == 1) return png;
-            session.cancel();
-            return null;
-          },
+      generate: ({required prompt, required negativePrompt, required seed, required denoise}) async {
+        if (++calls == 1) return png;
+        session.cancel();
+        return null;
+      },
     );
     addTearDown(session.dispose);
     await session.run();

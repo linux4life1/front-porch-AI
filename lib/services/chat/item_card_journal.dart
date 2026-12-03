@@ -9,8 +9,7 @@
 // (at your option) any later version.
 
 import 'package:flutter/foundation.dart';
-import 'package:front_porch_ai/database/database.dart'
-    show AppDatabase, AppDatabaseMemoryQueries;
+import 'package:front_porch_ai/database/database.dart' show AppDatabase, AppDatabaseMemoryQueries;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/item_card_stamps.dart';
 import 'package:front_porch_ai/services/chat/journal_physics.dart';
@@ -21,9 +20,6 @@ import 'package:front_porch_ai/services/chat/session_open_window.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 import 'package:front_porch_ai/services/storage/settings/memory_settings.dart';
 
-/// Item-memory Journal cards: written from applied pocket events (only when
-/// both Pockets and the Journal are on — the caller holds that gate),
-/// retired by the eraser, stamped on the swipe, and re-planted on rewind.
 class ItemCardJournal {
   ItemCardJournal({
     required this.messages,
@@ -36,7 +32,6 @@ class ItemCardJournal {
     required this.activeCharacterName,
   });
 
-  /// The chat's in-memory message list (the same list object, not a copy).
   final List<ChatMessage> messages;
   final SessionHistoryWindow history;
   final String? Function() currentSessionId;
@@ -49,53 +44,25 @@ class ItemCardJournal {
   List<ChatMessage> get _messages => messages;
   SessionHistoryWindow get _history => history;
 
-  /// Retire every live item-memory card about [itemName] for [ownerId].
-  /// Shared by the post-gen feed (one live placement per item) and the
-  /// eraser (`PocketsLedger.removePocketItem`) so neither path leaves a
-  /// phantom diary.
   Future<void> retireFor(String ownerId, String itemName) async {
     final sid = currentSessionId();
     if (sid == null || itemName.isEmpty) return;
     final existing = await journalStore().cardsFor(sid, ownerId);
     for (final old in existing) {
-      if (JournalPhysics.isItemCard(old) &&
-          sameItem(JournalPhysics.itemOf(old) ?? '', itemName)) {
+      if (JournalPhysics.isItemCard(old) && sameItem(JournalPhysics.itemOf(old) ?? '', itemName)) {
         await journalStore().retireCard(old.id);
       }
     }
   }
 
-  /// Write this turn's item-memory cards ([itemCardsFrom] decides which
-  /// events are diary-worthy). One live placement memory per item: a new
-  /// card about the same thing retires the old one first, so "where are my
-  /// keys" always has exactly one answer in the diary. Cards carry the
-  /// canonical item name in the metadata pouch (the keyword re-warm key),
-  /// the story stamp, and the reply's **persist** position as their receipt
-  /// — a tail window must cite base+index, not the on-screen 0..23.
-  Future<void> write(
-    String ownerId,
-    List<PocketEvent> events, {
-    required bool asContinuation,
-  }) async {
-    // A retire is a hard DB delete — right while this turn stands, wrong the
-    // moment it is regenerated or tail-deleted. Stamp every card this turn is
-    // about to retire onto THIS SWIPE (same contract as pockets_after:
-    // replace on a normal turn, append on Continue) so the rewind can
-    // re-plant them without copying swipe 0's retires onto swipe 1.
+  Future<void> write(String ownerId, List<PocketEvent> events, {required bool asContinuation}) async {
     final stamps = <ItemCardStamp>[];
     final planted = <ItemCardStamp>[];
-    // Pickup writes no diary line but must retire the old placement card
-    // ("I set my keys down") or "where are my keys?" stays wrong.
     for (final e in events) {
       if (e.kind == PocketOpKind.pickup) {
         final sid = currentSessionId();
         if (sid != null) {
-          stamps.addAll(
-            itemCardStampsFrom(
-              await db().getJournalCardsForSession(sid),
-              e.item,
-            ),
-          );
+          stamps.addAll(itemCardStampsFrom(await db().getJournalCardsForSession(sid), e.item));
           await journalStore().retireItemCardsInSession(sid, e.item);
         } else {
           await retireFor(ownerId, e.item);
@@ -108,17 +75,9 @@ class ItemCardJournal {
       return;
     }
     final sid = currentSessionId()!;
-    final cite = persistTipCite(
-      base: _history.basePosition,
-      length: _messages.length,
-    );
+    final cite = persistTipCite(base: _history.basePosition, length: _messages.length);
     for (final draft in drafts) {
-      stamps.addAll(
-        itemCardStampsFrom(
-          await journalStore().cardsFor(sid, ownerId),
-          draft.item,
-        ),
-      );
+      stamps.addAll(itemCardStampsFrom(await journalStore().cardsFor(sid, ownerId), draft.item));
       await retireFor(ownerId, draft.item);
       await journalStore().addCard(
         sessionId: sid,
@@ -145,21 +104,10 @@ class ItemCardJournal {
     }
     _stamp(stamps, key: 'item_cards_retired', asContinuation: asContinuation);
     _stamp(planted, key: 'item_cards_planted', asContinuation: asContinuation);
-    debugPrint(
-      '[Journal] 📦 ${drafts.length} item card(s) for ${activeCharacterName()}',
-    );
+    debugPrint('[Journal] 📦 ${drafts.length} item card(s) for ${activeCharacterName()}');
   }
 
-  /// Ride item-card stamps on THIS SWIPE. Replace on a normal turn; append
-  /// on Continue (the first half belongs to the same swipe). Swipe-scoped
-  /// so regen of swipe 1 cannot replant swipe 0's retires. Older chats that
-  /// wrote `item_cards_retired` on shared metadata still read via the
-  /// activeMetadata → metadata fallback in [replant].
-  void _stamp(
-    List<ItemCardStamp> stamps, {
-    required String key,
-    required bool asContinuation,
-  }) {
+  void _stamp(List<ItemCardStamp> stamps, {required String key, required bool asContinuation}) {
     if (_messages.isEmpty || _messages.last.isUser) return;
     final msg = _messages.last;
     final prior = asContinuation
@@ -173,16 +121,10 @@ class ItemCardJournal {
     };
   }
 
-  /// Re-plant item cards stamped on [msg] under [key].
-  /// `item_cards_retired`: regenerate / tail-delete (`after: false`).
-  /// `item_cards_planted`: swipe-back after timeline invalidation.
-  /// Retire-first so a double regenerate cannot duplicate a card.
   Future<void> replant(ChatMessage msg, {required String key}) async {
     final sid = currentSessionId();
     if (sid == null) return;
-    final stamps = ItemCardStamp.listFrom(
-      msg.activeMetadata?[key] ?? msg.metadata?[key],
-    );
+    final stamps = ItemCardStamp.listFrom(msg.activeMetadata?[key] ?? msg.metadata?[key]);
     for (final s in stamps) {
       try {
         await retireFor(s.owner, s.item);

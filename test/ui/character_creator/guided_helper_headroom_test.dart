@@ -36,13 +36,8 @@ class _RecordingLlm extends LLMService {
 }
 
 class _FakeLLMProvider extends LLMProvider {
-  _FakeLLMProvider(
-    this._svc,
-    KoboldService k,
-    OpenRouterService o,
-    StorageService s,
-    BackendManager b,
-  ) : super(k, o, s, b);
+  _FakeLLMProvider(this._svc, KoboldService k, OpenRouterService o, StorageService s, BackendManager b)
+    : super(k, o, s, b);
   final LLMService _svc;
 
   @override
@@ -56,32 +51,29 @@ class _FakeLLMProvider extends LLMProvider {
 void main() {
   setupPathProviderMock();
 
-  test(
-    'randomizeName opts into headroom and keeps exclude (no salvage)',
-    () async {
-      final storage = await makeGoldenStorage();
-      addTearDown(storage.dispose);
-      final llm = _RecordingLlm();
-      final provider = _FakeLLMProvider(
-        llm,
-        KoboldService(storage),
-        OpenRouterService(),
-        storage,
-        BackendManager(storage),
-      );
-      addTearDown(provider.dispose);
+  test('randomizeName opts into headroom and keeps exclude (no salvage)', () async {
+    final storage = await makeGoldenStorage();
+    addTearDown(storage.dispose);
+    final llm = _RecordingLlm();
+    final provider = _FakeLLMProvider(
+      llm,
+      KoboldService(storage),
+      OpenRouterService(),
+      storage,
+      BackendManager(storage),
+    );
+    addTearDown(provider.dispose);
 
-      final state = CreatorState();
-      addTearDown(state.dispose);
-      await state.randomizeName(llmProvider: provider, storage: storage);
+    final state = CreatorState();
+    addTearDown(state.dispose);
+    await state.randomizeName(llmProvider: provider, storage: storage);
 
-      expect(llm.seen, isNotEmpty);
-      final p = llm.seen.single;
-      expect(p.mandatoryReasoningHeadroom, isTrue);
-      expect(p.reasoningEnabled, isFalse);
-      expect(p.reasoningMaxTokens, 0);
-      expect(p.salvageReasoning, isFalse);
-      expect(state.nameController.text, 'Mara Voss');
-    },
-  );
+    expect(llm.seen, isNotEmpty);
+    final p = llm.seen.single;
+    expect(p.mandatoryReasoningHeadroom, isTrue);
+    expect(p.reasoningEnabled, isFalse);
+    expect(p.reasoningMaxTokens, 0);
+    expect(p.salvageReasoning, isFalse);
+    expect(state.nameController.text, 'Mara Voss');
+  });
 }

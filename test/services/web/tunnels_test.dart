@@ -36,23 +36,21 @@ void main() {
 
   group('TailscaleProvider.classifyServeFailure', () {
     test('HTTPS-not-enabled messages map to httpsDisabled', () {
-      const a = 'HTTPS is disabled on your tailnet; enable it in the admin '
+      const a =
+          'HTTPS is disabled on your tailnet; enable it in the admin '
           'console at https://login.tailscale.com/admin/dns';
-      const b = 'error: HTTPS certificates are not available; enable the '
+      const b =
+          'error: HTTPS certificates are not available; enable the '
           'feature first';
-      expect(TailscaleProvider.classifyServeFailure(a),
-          TailscaleServeOutcome.httpsDisabled);
-      expect(TailscaleProvider.classifyServeFailure(b),
-          TailscaleServeOutcome.httpsDisabled);
+      expect(TailscaleProvider.classifyServeFailure(a), TailscaleServeOutcome.httpsDisabled);
+      expect(TailscaleProvider.classifyServeFailure(b), TailscaleServeOutcome.httpsDisabled);
     });
 
     test('unrelated errors map to failed (so we do not mis-guide the user)', () {
       const a = 'failed to connect to local tailscaled';
       const b = 'permission denied';
-      expect(TailscaleProvider.classifyServeFailure(a),
-          TailscaleServeOutcome.failed);
-      expect(TailscaleProvider.classifyServeFailure(b),
-          TailscaleServeOutcome.failed);
+      expect(TailscaleProvider.classifyServeFailure(a), TailscaleServeOutcome.failed);
+      expect(TailscaleProvider.classifyServeFailure(b), TailscaleServeOutcome.failed);
     });
   });
 

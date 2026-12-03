@@ -21,13 +21,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_overlay_1st_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_overlay_1st_').path;
+    }
+    return null;
+  });
 }
 
 class _SilentLlm extends LLMService {
@@ -52,23 +53,14 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     repo = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = _SilentLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = _SilentLlm();
     await storage.initialized;
   });
 
@@ -84,21 +76,16 @@ void main() {
     return card;
   }
 
-  /// Leaves [chat] open on Ada's transcript, overlay down.
   Future<void> openAda() async {
     await chat.setActiveCharacter(await addCard('Ada'));
     expect(chat.isLoadingSession, isFalse);
     expect(chat.messages.single.text, 'Hello from Ada.');
   }
 
-  /// Every notification during the switch, as (overlay, first line).
   List<(bool, String?)> recordFrames() {
     final frames = <(bool, String?)>[];
     chat.addListener(
-      () => frames.add((
-        chat.isLoadingSession,
-        chat.messages.isEmpty ? null : chat.messages.first.text,
-      )),
+      () => frames.add((chat.isLoadingSession, chat.messages.isEmpty ? null : chat.messages.first.text)),
     );
     return frames;
   }
@@ -113,27 +100,20 @@ void main() {
     }
   }
 
-  test(
-    'setActiveCharacter raises the overlay before its first await',
-    () async {
-      await openAda();
-      final bea = await addCard('Bea');
-      final frames = recordFrames();
+  test('setActiveCharacter raises the overlay before its first await', () async {
+    await openAda();
+    final bea = await addCard('Bea');
+    final frames = recordFrames();
 
-      final switching = chat.setActiveCharacter(bea);
-      expect(
-        chat.isLoadingSession,
-        isTrue,
-        reason: 'the pushed ChatPage paints synchronously after this call',
-      );
-      expect(chat.messages.single.text, 'Hello from Ada.');
-      await switching;
+    final switching = chat.setActiveCharacter(bea);
+    expect(chat.isLoadingSession, isTrue, reason: 'the pushed ChatPage paints synchronously after this call');
+    expect(chat.messages.single.text, 'Hello from Ada.');
+    await switching;
 
-      expect(chat.isLoadingSession, isFalse);
-      expect(chat.messages.single.text, 'Hello from Bea.');
-      expectNoUncoveredStaleFrame(frames);
-    },
-  );
+    expect(chat.isLoadingSession, isFalse);
+    expect(chat.messages.single.text, 'Hello from Bea.');
+    expectNoUncoveredStaleFrame(frames);
+  });
 
   test('setActiveGroup raises the overlay before its first await', () async {
     await openAda();
@@ -144,11 +124,7 @@ void main() {
       GroupChat(id: 'grp-ov', name: 'Porch'),
       groupRepo: GroupChatRepository(storage, db),
     );
-    expect(
-      chat.isLoadingSession,
-      isTrue,
-      reason: 'the pushed ChatPage paints synchronously after this call',
-    );
+    expect(chat.isLoadingSession, isTrue, reason: 'the pushed ChatPage paints synchronously after this call');
     expect(chat.messages.single.text, 'Hello from Ada.');
     await switching;
 

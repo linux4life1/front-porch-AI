@@ -18,26 +18,10 @@
 
 import 'package:flutter/material.dart';
 
-/// Shared prose text style, used at TWO sites that must stay byte-identical:
-/// the TextPainter measuring pass in [paginateStory] (which decides where a
-/// page break falls) and the actual on-page render in [BookPageContent]. If
-/// the two ever drift — even by a font size or letter-spacing value — the
-/// measured page break stops matching what's rendered, and prose silently
-/// overflows or underflows at page boundaries. Edit this ONE constant; never
-/// re-duplicate it at either call site.
-///
-/// It carries no colour: the render adds the theme's `BookPageColors.ink`,
-/// which does not change layout, so the measured breaks still hold.
-const TextStyle kStoryProseStyle = TextStyle(
-  fontFamily: 'Georgia',
-  fontSize: 15,
-  height: 1.75,
-  letterSpacing: 0.2,
-);
+const TextStyle kStoryProseStyle = TextStyle(fontFamily: 'Georgia', fontSize: 15, height: 1.75, letterSpacing: 0.2);
 
 enum BookPageType { title, actTitle, prose, end }
 
-/// One printed page of the book reader.
 class BookPage {
   final BookPageType type;
   final String title;

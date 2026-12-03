@@ -28,25 +28,17 @@ import 'package:front_porch_ai/ui/pages/story_setup_page.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The studio header (sketch M): ← Stories, title, where you are, the one
-/// Stop while a run is on, Setup, ⋯.
 class StudioHeader extends StatelessWidget {
   final StoryProject project;
   final StoryPipelineService pipeline;
   final StoryStudioActions actions;
 
-  const StudioHeader({
-    super.key,
-    required this.project,
-    required this.pipeline,
-    required this.actions,
-  });
+  const StudioHeader({super.key, required this.project, required this.pipeline, required this.actions});
 
   @override
   Widget build(BuildContext context) {
     final st = storyShelfStatus(project);
     final running = pipeline.isRunning;
-    // "Act II · 41,200 / 80,000" gains the unit here; the shelf has no room.
     final status = running && project.acts.isEmpty
         ? 'Building the bible…'
         : st.status.contains(' / ')
@@ -82,21 +74,13 @@ class StudioHeader extends StatelessWidget {
                       project.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: StudioType.ui(
-                        context,
-                        size: 15,
-                        weight: FontWeight.w700,
-                      ),
+                      style: StudioType.ui(context, size: 15, weight: FontWeight.w700),
                     ),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: StudioType.ui(
-                        context,
-                        size: 12.5,
-                        color: StudioColors.mutedOf(context),
-                      ),
+                      style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
                     ),
                   ],
                 ),
@@ -106,9 +90,7 @@ class StudioHeader extends StatelessWidget {
           const SizedBox(width: 8),
           if (running) ...[
             StoryChip(
-              pipeline.stopRequested
-                  ? 'Stopping after this step…'
-                  : '● ${pipeline.currentStep}',
+              pipeline.stopRequested ? 'Stopping after this step…' : '● ${pipeline.currentStep}',
               tone: 'amber',
             ),
             const SizedBox(width: 8),
@@ -125,11 +107,9 @@ class StudioHeader extends StatelessWidget {
             key: const ValueKey('studio-setup'),
             onPressed: running
                 ? null
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => StorySetupPage(projectId: project.dbId!),
-                    ),
-                  ),
+                : () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => StorySetupPage(projectId: project.dbId!))),
           ),
           StoryMenuButton(
             key: const ValueKey('studio-menu'),
@@ -149,11 +129,7 @@ class StudioHeader extends StatelessWidget {
                 enabled: project.wordCount > 0,
                 onSelect: () => actions.exportText(project),
               ),
-              StoryMenuEntry(
-                'Rename',
-                divider: true,
-                onSelect: () => renameStory(context, project),
-              ),
+              StoryMenuEntry('Rename', divider: true, onSelect: () => renameStory(context, project)),
               StoryMenuEntry(
                 'Delete story…',
                 danger: true,
@@ -168,7 +144,6 @@ class StudioHeader extends StatelessWidget {
   }
 }
 
-/// A slim status while an audiobook compiles, with Abort.
 class StudioAudiobookChip extends StatelessWidget {
   const StudioAudiobookChip({super.key});
 
@@ -179,10 +154,7 @@ class StudioAudiobookChip extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        StoryChip(
-          'Exporting audiobook ${(service.progress * 100).round()}%',
-          tone: 'honey',
-        ),
+        StoryChip('Exporting audiobook ${(service.progress * 100).round()}%', tone: 'honey'),
         StoryButton.ghost('Abort', onPressed: service.stop),
         const SizedBox(width: 4),
       ],

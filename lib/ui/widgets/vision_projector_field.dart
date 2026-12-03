@@ -29,32 +29,13 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 export 'vision_projector_field/vision_projector_field.dart';
 
-/// Optional "Vision projector (mmproj)" control for a local GGUF model.
-///
-/// Field state is driven by GGUF detection (via [VisionSupportResolver]):
-///  - embedded projector    → "vision built in" + a collapsed "use a custom
-///    projector" override for power users;
-///  - multimodal, no mmproj  → picker, "add the matching mmproj";
-///  - not detected as vision → picker anyway, "if it has a companion mmproj,
-///    select it" — the arch heuristic is conservative and misses finetunes /
-///    renamed arches, so the user's mmproj is always the authoritative signal.
-/// A status pill reflects the resolver's verdict (which trusts an attached
-/// mmproj). The picker is only ever hidden when a projector is already baked
-/// into the model file.
 class VisionProjectorField extends StatefulWidget {
-  /// The selected local model file, or null (e.g. a preset owns the model).
   final String? modelPath;
   final StorageService storage;
 
-  /// Called after the mmproj mapping changes so the parent can refresh.
   final VoidCallback? onChanged;
 
-  const VisionProjectorField({
-    super.key,
-    required this.modelPath,
-    required this.storage,
-    this.onChanged,
-  });
+  const VisionProjectorField({super.key, required this.modelPath, required this.storage, this.onChanged});
 
   @override
   State<VisionProjectorField> createState() => _VisionProjectorFieldState();
@@ -91,9 +72,7 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
       return;
     }
     setState(() => _loading = true);
-    final info = await VisionSupportResolver.instance.resolveLocalGgufInfo(
-      path,
-    );
+    final info = await VisionSupportResolver.instance.resolveLocalGgufInfo(path);
     if (!mounted) return;
     setState(() {
       _info = info;
@@ -139,7 +118,6 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
 
   @override
   Widget build(BuildContext context) {
-    // Nothing to configure when no concrete model file is selected.
     if (widget.modelPath == null) return const SizedBox.shrink();
 
     if (_loading) {
@@ -150,56 +128,33 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
             SizedBox(
               width: 14,
               height: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.iconSecondary(context),
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.iconSecondary(context)),
             ),
             const SizedBox(width: 10),
-            Text(
-              'Checking vision support…',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textTertiary(context),
-              ),
-            ),
+            Text('Checking vision support…', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
           ],
         ),
       );
     }
 
     final info = _info;
-    final support = VisionSupport.fromGguf(
-      info,
-      mmprojConfigured: _mmprojExists,
-    );
+    final support = VisionSupport.fromGguf(info, mmprojConfigured: _mmprojExists);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       margin: const EdgeInsets.only(top: 4, bottom: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(context),
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                Icons.visibility_outlined,
-                size: 16,
-                color: AppColors.iconSecondary(context),
-              ),
+              Icon(Icons.visibility_outlined, size: 16, color: AppColors.iconSecondary(context)),
               const SizedBox(width: 8),
               Text(
                 'Vision projector (mmproj)',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
               ),
               const Spacer(),
               _statusPill(context, support),
@@ -212,33 +167,21 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
     );
   }
 
-  Widget _statusPill(BuildContext context, VisionSupport support) =>
-      visionStatusPill(context, support);
+  Widget _statusPill(BuildContext context, VisionSupport support) => visionStatusPill(context, support);
 
-  /// The state-specific body: greyed built-in, enabled picker, or greyed
-  /// text-only note.
   Widget _body(BuildContext context, GgufVisionInfo? info) {
-    // Couldn't parse the file — allow a manual override just in case.
     if (info == null) {
-      return _pickerRow(
-        context,
-        hint:
-            'Could not read this model. Add an mmproj if it is a vision model.',
-      );
+      return _pickerRow(context, hint: 'Could not read this model. Add an mmproj if it is a vision model.');
     }
 
     if (info.hasEmbeddedProjector) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _note(
-            context,
-            'Vision is built into this model — no projector needed.',
-          ),
+          _note(context, 'Vision is built into this model — no projector needed.'),
           const SizedBox(height: 6),
           InkWell(
-            onTap: () =>
-                setState(() => _showCustomOverride = !_showCustomOverride),
+            onTap: () => setState(() => _showCustomOverride = !_showCustomOverride),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -248,39 +191,22 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
                   color: AppColors.iconSecondary(context),
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  'Use a custom projector',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textTertiary(context),
-                  ),
-                ),
+                Text('Use a custom projector', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
               ],
             ),
           ),
           if (_showCustomOverride) ...[
             const SizedBox(height: 6),
-            _pickerRow(
-              context,
-              hint: 'Override the built-in projector with your own mmproj.',
-            ),
+            _pickerRow(context, hint: 'Override the built-in projector with your own mmproj.'),
           ],
         ],
       );
     }
 
     if (info.needsExternalProjector) {
-      return _pickerRow(
-        context,
-        hint: 'Multimodal model — add the matching mmproj to enable vision.',
-      );
+      return _pickerRow(context, hint: 'Multimodal model — add the matching mmproj to enable vision.');
     }
 
-    // Not detected as a vision model. Detection is deliberately conservative
-    // (an arch allowlist), so it misses finetunes, renamed arches, and models
-    // whose vision config lives only in the mmproj. Still offer the picker: if
-    // the user has this model's companion mmproj, attaching it is what enables
-    // vision (KoboldCpp loads it via --mmproj) and flips the pill to supported.
     return _pickerRow(
       context,
       hint:
@@ -295,13 +221,7 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          hint,
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textTertiary(context),
-          ),
-        ),
+        Text(hint, style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -309,16 +229,12 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
               child: Text(
                 mmproj == null
                     ? 'No projector selected'
-                    : (exists
-                          ? p.basename(mmproj)
-                          : '${p.basename(mmproj)} (missing)'),
+                    : (exists ? p.basename(mmproj) : '${p.basename(mmproj)} (missing)'),
                 style: TextStyle(
                   fontSize: 12,
                   color: mmproj == null
                       ? AppColors.textTertiary(context)
-                      : (exists
-                            ? AppColors.textPrimary(context)
-                            : StatusColors.dangerOf(context)),
+                      : (exists ? AppColors.textPrimary(context) : StatusColors.dangerOf(context)),
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -351,12 +267,7 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
   Widget _note(BuildContext context, String text, {bool muted = false}) {
     return Text(
       text,
-      style: TextStyle(
-        fontSize: 12,
-        color: muted
-            ? AppColors.textTertiary(context)
-            : AppColors.textSecondary(context),
-      ),
+      style: TextStyle(fontSize: 12, color: muted ? AppColors.textTertiary(context) : AppColors.textSecondary(context)),
     );
   }
 }

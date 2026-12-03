@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Golden snapshot of CharacterCard V2.5 serialization. Character Card Forge and
-// other external tools read/write this shape via raw SQL/JSON; a silent change
-// to the exported structure (renamed key, dropped field, changed default) would
-// break interop. This freezes the on-disk shape so it can't drift unnoticed.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/character_card.dart';
 

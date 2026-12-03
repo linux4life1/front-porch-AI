@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Web Search's global default (Porch Life) + the four seed sites. Same
-// shape as chaos_global_toggle_test: miss a site and the switch is silently
-// 1:1-only. Default OFF.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -71,9 +67,7 @@ void main() {
     return storage;
   }
 
-  testWidgets('Web Search is a row on Porch Life and defaults off', (
-    tester,
-  ) async {
+  testWidgets('Web Search is a row on Porch Life and defaults off', (tester) async {
     final storage = await pump(tester);
     final scrollable = find.byType(Scrollable).first;
 

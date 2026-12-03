@@ -17,8 +17,7 @@ const _peI2i = 'qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors';
 const _klein4b = 'flux-2-klein-base-4b.safetensors';
 const _klein9b = 'flux-2-klein-9b.safetensors';
 
-bool _encoderFits(String primary, String file) =>
-    supportFileFits(primary: primary, file: file, role: 'Text encoder');
+bool _encoderFits(String primary, String file) => supportFileFits(primary: primary, file: file, role: 'Text encoder');
 
 void main() {
   group('Qwen-Image 2.1', () {
@@ -40,39 +39,19 @@ void main() {
 
     test('fills the encoder slot with the VL file and the second with pe', () {
       const files = [_peI2i, 'qwen_3_4b.safetensors', _peT2i, _vl];
-      expect(
-        pickSupportFile(primary: _qwen21, token: '%MODEL_CLIP%', files: files),
-        _vl,
-      );
-      expect(
-        pickSupportFile(
-          primary: _qwen21,
-          token: '%MODEL_CLIP_2%',
-          files: files,
-        ),
-        _peT2i,
-      );
+      expect(pickSupportFile(primary: _qwen21, token: '%MODEL_CLIP%', files: files), _vl);
+      expect(pickSupportFile(primary: _qwen21, token: '%MODEL_CLIP_2%', files: files), _peT2i);
     });
 
     test('the enhancer never fills the encoder slot', () {
-      expect(
-        pickSupportFile(
-          primary: _qwen21,
-          token: '%MODEL_CLIP%',
-          files: const [_peT2i, _peI2i],
-        ),
-        '',
-      );
+      expect(pickSupportFile(primary: _qwen21, token: '%MODEL_CLIP%', files: const [_peT2i, _peI2i]), '');
     });
   });
 
   group('Flux.2 Klein', () {
     test('takes the Qwen3 4B and 8B encoders', () {
       for (final primary in [_klein4b, _klein9b]) {
-        for (final file in [
-          'qwen_3_4b.safetensors',
-          'qwen_3_8b_fp8mixed.safetensors',
-        ]) {
+        for (final file in ['qwen_3_4b.safetensors', 'qwen_3_8b_fp8mixed.safetensors']) {
           expect(_encoderFits(primary, file), isTrue, reason: '$primary $file');
         }
       }
@@ -81,22 +60,13 @@ void main() {
     test('does not take CLIP-L or T5, and Flux.1 still refuses Qwen', () {
       expect(_encoderFits(_klein4b, 'clip_l.safetensors'), isFalse);
       expect(_encoderFits(_klein4b, 't5xxl_fp16.safetensors'), isFalse);
-      expect(
-        _encoderFits('flux1-dev.safetensors', 'qwen_3_4b.safetensors'),
-        isFalse,
-      );
+      expect(_encoderFits('flux1-dev.safetensors', 'qwen_3_4b.safetensors'), isFalse);
     });
 
     test('the encoder that matches the model size fills first', () {
       const files = ['qwen_3_8b_fp8mixed.safetensors', 'qwen_3_4b.safetensors'];
-      expect(
-        pickSupportFile(primary: _klein4b, token: '%MODEL_CLIP%', files: files),
-        'qwen_3_4b.safetensors',
-      );
-      expect(
-        pickSupportFile(primary: _klein9b, token: '%MODEL_CLIP%', files: files),
-        'qwen_3_8b_fp8mixed.safetensors',
-      );
+      expect(pickSupportFile(primary: _klein4b, token: '%MODEL_CLIP%', files: files), 'qwen_3_4b.safetensors');
+      expect(pickSupportFile(primary: _klein9b, token: '%MODEL_CLIP%', files: files), 'qwen_3_8b_fp8mixed.safetensors');
     });
 
     test('the Flux.2 VAE fills before the Flux.1 ae', () {

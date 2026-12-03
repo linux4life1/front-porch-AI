@@ -8,57 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// GROUP CARD FIELD PARITY. A group member is the group's own copy of a
-// character: its group_members row holds a whole card and its own Front
-// Porch extensions. A field the 1:1 editor sets and a 1:1 chat reads has to
-// be editable on the member (the member editor, desktop and phone) and read
-// per member when a group turn runs, or it ships 1:1-only.
-//
-// The fields come from the code, never from a list typed here: the fields
-// each card model declares and the keys its toJson writes, for
-// CharacterCard, FrontPorchExtensions and the objects nested in it
-// (RecoveryProfile, GreetingRealismSeed). Any other lib/models class a field
-// is typed with must be enumerated here too or named opaque, with a reason,
-// in the manifest.
-//
-// The manifest, docs/design/group-card-field-manifest.json, gives each field
-// the places a member's value is edited and read in a group, or one reasoned
-// exemption. A new field adds a manifest entry, not a test edit.
-//
-// WHAT A PLACE PROVES. A place is a pointer to the read or the control: the
-// named file, inside the named function, still contains the marker (comments
-// stripped, and string contents too unless the marker quotes one; whitespace
-// between tokens free). It is not proof of behaviour; the member editor
-// tests (group_member_edits_save_test, CharacterEditPage.member.test.tsx) pin
-// behaviour. Some editor marker on a member-editor surface (_editorSurfaces:
-// the desktop files the member editor renders, by name, and every file the
-// phone's member editor and Group Settings import) and some reader marker
-// outside the models, the relay and those editors must name the field
-// itself (its name or JSON key), and a place two fields claim, however its
-// marker is spaced, must say why it is shared, so an entry copied from
-// another field, or pointed at the codec or the editor's own draft, fails.
-// A noPhone reason says the phone has no such control in 1:1 either, or
-// what the phone uses, sends or reaches instead. That wording check only
-// catches a bare reason: a noPhone reason, like every exemption reason
-// (groupWide, notRead, soloOnly, origin, runtimeOnly, noEditor, shared,
-// hop), still needs a human read in review. A read that happens
-// in a helper is a chain: the group read first, then each `hop` the place
-// before it calls.
-//
-// MEMBER MODE. A control counts only where a member's editor renders it.
-// Hidden, in Dart and TSX: `{notMember && …}`, the member-false branch of a
-// ternary on a member test (`member ? A : B`, `memberGroup == null ? A : B`,
-// and the inverses), and a Dart collection-if on one (and its else). A
-// switch the member editor sets from "not a member" (`showX: member == null`
-// on desktop, `showX={!member}` on the phone) must be listed with the fields
-// it hides, none of which may claim an editor. Where such a switch is read
-// (`if (showTimeAndDay) ...[`, `showSwitch ? A : B`, `{flag && …}`), its
-// branch is hidden too, and an editor place in a Dart file that reads one
-// must name the rendering function (`in`), so a constructor parameter alone
-// never counts as the control. Not seen: a control a shared
-// sub-widget hides by some other condition, dead code after a return, and a
-// 1:1-only branch the place's function takes on its own.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -68,9 +17,6 @@ import '../helpers/dart_source.dart';
 
 const _manifestPath = 'docs/design/group-card-field-manifest.json';
 
-/// A card model whose fields are enumerated: its declared fields and the
-/// keys [toJson] writes. [decode], when set, must read every key [toJson]
-/// writes. Field keys are `<prefix>.<field>`.
 class _Model {
   const _Model(
     this.prefix,
@@ -89,7 +35,6 @@ class _Model {
   final String? toJsonPath;
   final String? decode;
 
-  /// Fields whose content is a model of its own, enumerated as that model.
   final Set<String> containers;
 }
 
@@ -125,70 +70,26 @@ const _models = [
   ),
 ];
 
-/// The phone's edit reaches a member through the relay: an entry with a
-/// web control also names the relay's read of the posted key (set) and its
-/// write of the key the page loads (get), in one of these functions.
 const _relays = <String, ({Set<String> set, Set<String> get})>{
-  'card': (
-    set: {'applyCharacterFields', 'GroupMemberEdit.update'},
-    get: {'GroupMemberEdit.detail'},
-  ),
-  'ext': (
-    set: {'frontPorchFromFields'},
-    get: {'frontPorchToJson'},
-  ),
-  'ext.recovery': (
-    set: {'RecoveryProfile.fromFields'},
-    get: {'RecoveryProfile.toFields'},
-  ),
-  'ext.greetingSeeds': (
-    set: {'GreetingRealismSeed.fromJson'},
-    get: {'GreetingRealismSeed.toFields'},
-  ),
+  'card': (set: {'applyCharacterFields', 'GroupMemberEdit.update'}, get: {'GroupMemberEdit.detail'}),
+  'ext': (set: {'frontPorchFromFields'}, get: {'frontPorchToJson'}),
+  'ext.recovery': (set: {'RecoveryProfile.fromFields'}, get: {'RecoveryProfile.toFields'}),
+  'ext.greetingSeeds': (set: {'GreetingRealismSeed.fromJson'}, get: {'GreetingRealismSeed.toFields'}),
 };
 
-/// The desktop editor's Save: an entry with a control on the Edit Character
-/// page also names where Save writes the field back onto the card.
 const _desktopEditor = 'lib/ui/pages/edit_character_page';
 const _desktopSaves = <String, Set<String>>{
-  'card': {
-    'EditCharacterCardWriter.writeFields',
-    'EditCharacterCardWriter.writeLorebook',
-  },
-  // A member's start saves to the group's seed for them, from the page.
+  'card': {'EditCharacterCardWriter.writeFields', 'EditCharacterCardWriter.writeLorebook'},
   'ext': {'EditCharacterCardWriter._writeExtensions', '_saveCharacter'},
 };
 
-const _exemptions = [
-  'groupWide',
-  'notRead',
-  'soloOnly',
-  'origin',
-  'runtimeOnly',
-];
-const _entryKeys = {
-  'editor',
-  'reader',
-  'noEditor',
-  'noPhone',
-  'note',
-  ..._exemptions,
-};
-
-// ── Reading source ───────────────────────────────────────────────────────
+const _exemptions = ['groupWide', 'notRead', 'soloOnly', 'origin', 'runtimeOnly'];
+const _entryKeys = {'editor', 'reader', 'noEditor', 'noPhone', 'note', ..._exemptions};
 
 final _dart = <String, DartSource>{};
-DartSource _source(String path) =>
-    _dart.putIfAbsent(path, () => DartSource.read(path));
+DartSource _source(String path) => _dart.putIfAbsent(path, () => DartSource.read(path));
 
-/// A file as markers see it. [code] has comments and string contents
-/// blanked; [withStrings] has only comments blanked; [strings] are the
-/// literals' spans (quote to quote). Offsets match the file.
-typedef _Read = ({
-  String code,
-  String withStrings,
-  List<({int start, int end})> strings,
-});
+typedef _Read = ({String code, String withStrings, List<({int start, int end})> strings});
 
 final _reads = <String, _Read>{};
 
@@ -210,8 +111,6 @@ _Read _read(String path) => _reads.putIfAbsent(path, () {
   return _readTs(File(path).readAsStringSync());
 });
 
-/// [ts] read like a Dart file: `//` and `/* */` comments, and string and
-/// template literal contents, recognised by a quote-aware scan.
 _Read _readTs(String ts) {
   final code = ts.codeUnits.toList();
   final kept = ts.codeUnits.toList();
@@ -248,18 +147,13 @@ _Read _readTs(String ts) {
     }
     i++;
   }
-  return (
-    code: String.fromCharCodes(code),
-    withStrings: String.fromCharCodes(kept),
-    strings: strings,
-  );
+  return (code: String.fromCharCodes(code), withStrings: String.fromCharCodes(kept), strings: strings);
 }
 
 extension<T> on T {
   R let<R>(R Function(T) f) => f(this);
 }
 
-/// The matching closer of the bracket at [open] in [code], or -1.
 int _close(String code, int open) {
   const pairs = {'(': ')', '[': ']', '{': '}'};
   final stack = <String>[];
@@ -275,18 +169,13 @@ int _close(String code, int open) {
   return -1;
 }
 
-/// The `{…}` of `class` / `extension` / `mixin` [name] in [code].
 ({int start, int end})? _typeBody(String code, String name) {
-  final head = RegExp(
-    '(?:class|extension|mixin)\\s+$name\\b[^{;]*\\{',
-  ).firstMatch(code);
+  final head = RegExp('(?:class|extension|mixin)\\s+$name\\b[^{;]*\\{').firstMatch(code);
   if (head == null) return null;
   final end = _close(code, head.end - 1);
   return end < 0 ? null : (start: head.end - 1, end: end + 1);
 }
 
-/// The body of the function, method, getter or constructor [spec] (`fn`, or
-/// `Type.fn` for one declared in that type or as `Type.fn(`) in [path].
 ({int start, int end}) _bodyOf(String path, String spec) {
   final code = _source(path).code;
   final dot = spec.indexOf('.');
@@ -299,8 +188,7 @@ int _close(String code, int open) {
   ).allMatches(code);
   final found = <({int start, int end})>[];
   for (final m in candidates) {
-    final inType =
-        within != null && m.start > within.start && m.start < within.end;
+    final inType = within != null && m.start > within.start && m.start < within.end;
     final qualified = type != null && m[0]!.startsWith('$type.');
     if (type != null && !inType && !qualified) continue;
     var i = m.end;
@@ -344,14 +232,8 @@ int _skipSpace(String code, int i) {
   return i;
 }
 
-// ── Enumerating the fields ───────────────────────────────────────────────
-
-/// A declared field: its name and its type as written.
 typedef _Decl = ({String name, String type});
 
-/// The public instance fields [className] declares, in [code] (comments and
-/// strings blanked). Handles `T a, b;`, initializers, annotations and
-/// record types; skips methods, getters, setters, constructors and statics.
 List<_Decl> _declaredFields(String code, String className) {
   final body = _typeBody(code, className);
   if (body == null) throw StateError('no class $className');
@@ -398,9 +280,7 @@ List<_Decl> _fieldsOf(String statement) {
   if (statement.isEmpty ||
       statement.startsWith(')') ||
       statement.contains('=>') ||
-      RegExp(
-        r'\b(?:static|get|set|factory|operator|typedef)\b',
-      ).hasMatch(statement)) {
+      RegExp(r'\b(?:static|get|set|factory|operator|typedef)\b').hasMatch(statement)) {
     return const [];
   }
   final parts = _splitTopLevel(statement, ',');
@@ -409,7 +289,6 @@ List<_Decl> _fieldsOf(String statement) {
   for (var p = 0; p < parts.length; p++) {
     final eq = _topLevelIndex(parts[p], '=');
     final decl = (eq < 0 ? parts[p] : parts[p].substring(0, eq)).trim();
-    // A constructor (`Name(…)`), initializer list (`) : a = b`) or method.
     if (decl.endsWith(')') || decl.contains(':')) return const [];
     final name = RegExp(r'([A-Za-z_$][\w$]*)$').firstMatch(decl)?[1];
     if (name == null) return const [];
@@ -457,7 +336,6 @@ int _topLevelIndex(String s, String c) {
   return -1;
 }
 
-/// A `'key': value` entry of a map literal, with the `if (…)` guarding it.
 typedef _MapEntry = ({String key, String value, String guard});
 
 List<_MapEntry> _mapEntries(String path, String function) {
@@ -480,11 +358,7 @@ List<_MapEntry> _mapEntries(String path, String function) {
         break;
       }
     }
-    entries.add((
-      key: s.body,
-      value: code.substring(i + 1, j).trim(),
-      guard: _guardBefore(code, s.start),
-    ));
+    entries.add((key: s.body, value: code.substring(i + 1, j).trim(), guard: _guardBefore(code, s.start)));
   }
   return entries;
 }
@@ -505,26 +379,20 @@ String _guardBefore(String code, int offset) {
   return code.substring(i + 1, close);
 }
 
-/// The field a toJson entry writes: the first declared field its value (or
-/// its guard) names; else the first `e.x` or name, so a getter shows up.
 String? _accessorOf(_MapEntry e, Set<String> declared) {
   if (e.value.startsWith('{')) return null; // a nested map: its keys follow
   for (final text in [e.value, e.guard]) {
-    final names = [
-      for (final m in RegExp(r'[A-Za-z_$][\w$]*').allMatches(text)) m[0]!,
-    ];
+    final names = [for (final m in RegExp(r'[A-Za-z_$][\w$]*').allMatches(text)) m[0]!];
     for (final n in names) {
       if (declared.contains(n)) return n;
     }
   }
-  return _codecRead.firstMatch(e.value)?[1] ??
-      _firstName.firstMatch(e.value)?[0];
+  return _codecRead.firstMatch(e.value)?[1] ?? _firstName.firstMatch(e.value)?[0];
 }
 
 final _codecRead = RegExp(r'(?<![\w$.])e\.(\w+)');
 final _firstName = RegExp(r'(?<![\w$.])[A-Za-z_$][\w$]*');
 
-/// [model]'s fields: declared ∪ written by toJson, with their JSON keys.
 ({List<_Decl> declared, Map<String, String> keys}) _fieldsOfModel(_Model m) {
   final declared = _declaredFields(_source(m.path).code, m.className);
   final names = {for (final d in declared) d.name};
@@ -536,11 +404,6 @@ final _firstName = RegExp(r'(?<![\w$.])[A-Za-z_$][\w$]*');
   return (declared: declared, keys: keys);
 }
 
-// ── Places ───────────────────────────────────────────────────────────────
-
-/// Where a field is edited or read: [marker] inside function [inFn] of
-/// [path]. [shared] says why other fields claim the same place; [hop] marks
-/// a helper the place before it calls (the read happens there, not here).
 class _Place {
   _Place(Map<String, dynamic> json)
     : path = json['path'] as String,
@@ -556,9 +419,7 @@ class _Place {
   final String? hop;
   final Set<String> unknown;
 
-  /// The same place however the marker is spaced.
-  String get identity =>
-      '$path|${inFn ?? ''}|${marker.replaceAll(RegExp(r'\s+'), '')}';
+  String get identity => '$path|${inFn ?? ''}|${marker.replaceAll(RegExp(r'\s+'), '')}';
 
   @override
   String toString() => '$path${inFn == null ? '' : ' in $inFn'} "$marker"';
@@ -566,11 +427,6 @@ class _Place {
 
 const _placeKeys = {'path', 'in', 'marker', 'shared', 'hop', 'why'};
 
-/// Where a member's value is edited on desktop: Edit Character opened on the
-/// member and the form widgets it renders, UI Settings, Group Settings, and
-/// the group's own promote and demote. Named file by file: the widgets
-/// barrel exports far more than the editor renders (a 1:1-only call
-/// overlay, for one), so an import walk would let any widget in.
 const _desktopEditorSurfaces = [
   'lib/ui/pages/edit_character_page.dart',
   'lib/ui/pages/edit_character_page/',
@@ -587,22 +443,10 @@ const _desktopEditorSurfaces = [
   'lib/services/chat/group_lite.dart',
 ];
 
-/// The phone's member editor and Group Settings: every file their relative
-/// imports reach.
-const _webEditorRoots = [
-  'web_ui/src/pages/CharacterEditPage.tsx',
-  'web_ui/src/pages/GroupEditPage.tsx',
-];
+const _webEditorRoots = ['web_ui/src/pages/CharacterEditPage.tsx', 'web_ui/src/pages/GroupEditPage.tsx'];
 
-/// The editor surfaces: the desktop list and the phone's import walk. The
-/// editor that names a field must be on one, never a codec, a decoder, the
-/// relay or a model.
-final List<String> _editorSurfaces = [
-  ..._desktopEditorSurfaces,
-  ..._webReach(_webEditorRoots),
-];
+final List<String> _editorSurfaces = [..._desktopEditorSurfaces, ..._webReach(_webEditorRoots)];
 
-/// The non-test files [roots] reach through relative `import` / `export`.
 List<String> _webReach(List<String> roots) {
   final seen = <String>{};
   final queue = [...roots];
@@ -613,13 +457,7 @@ List<String> _webReach(List<String> roots) {
     final dir = file.substring(0, file.lastIndexOf('/'));
     for (final m in spec.allMatches(_read(file).withStrings)) {
       final base = _normalize('$dir/${m[1]}');
-      for (final candidate in [
-        base,
-        '$base.tsx',
-        '$base.ts',
-        '$base/index.tsx',
-        '$base/index.ts',
-      ]) {
+      for (final candidate in [base, '$base.tsx', '$base.ts', '$base/index.tsx', '$base/index.ts']) {
         if (RegExp(r'\.tsx?$').hasMatch(candidate) &&
             !RegExp(r'\.test\.tsx?$').hasMatch(candidate) &&
             File(candidate).existsSync()) {
@@ -632,7 +470,6 @@ List<String> _webReach(List<String> roots) {
   return seen.toList()..sort();
 }
 
-/// [path] with `.` and `..` segments resolved.
 String _normalize(String path) {
   final out = <String>[];
   for (final part in path.split('/')) {
@@ -646,14 +483,8 @@ String _normalize(String path) {
   return out.join('/');
 }
 
-/// A noPhone reason says why the phone lacks the control: it lacks it in
-/// 1:1 too ("in 1:1 either"), or it names what the phone does instead.
-final _noPhoneReason = RegExp(
-  r'in 1:1 either|\bthe phone (?:uses|sends|reaches)\b',
-);
+final _noPhoneReason = RegExp(r'in 1:1 either|\bthe phone (?:uses|sends|reaches)\b');
 
-/// Never where a group reads a field: the models and codecs, the relay.
-/// A model helper counts only as a hop from a read outside these.
 const _notReaders = [
   'lib/models/',
   'lib/services/web/util/realism_extensions_json.dart',
@@ -661,20 +492,12 @@ const _notReaders = [
   'lib/services/group_member_start.dart',
 ];
 
-bool _under(String path, List<String> prefixes) =>
-    prefixes.any((p) => path.startsWith(p));
+bool _under(String path, List<String> prefixes) => prefixes.any((p) => path.startsWith(p));
 
-/// Whether [marker] names [name] as a whole token.
-bool _names(String marker, String name) =>
-    RegExp('(?<![\\w\$])${RegExp.escape(name)}(?![\\w\$])').hasMatch(marker);
+bool _names(String marker, String name) => RegExp('(?<![\\w\$])${RegExp.escape(name)}(?![\\w\$])').hasMatch(marker);
 
-List<_Place> _places(Object? json) => [
-  for (final p in (json as List?) ?? const [])
-    _Place(p as Map<String, dynamic>),
-];
+List<_Place> _places(Object? json) => [for (final p in (json as List?) ?? const []) _Place(p as Map<String, dynamic>)];
 
-/// [marker] as a pattern: free whitespace between tokens, a word token never
-/// matched inside a longer name.
 RegExp _markerPattern(String marker) {
   final tokens = RegExp(r'[\w$]+|\S').allMatches(marker).toList();
   final b = StringBuffer();
@@ -682,9 +505,7 @@ RegExp _markerPattern(String marker) {
     final t = tokens[i][0]!;
     if (i > 0) {
       final gap = marker.substring(tokens[i - 1].end, tokens[i].start);
-      final words =
-          RegExp(r'[\w$]$').hasMatch(tokens[i - 1][0]!) &&
-          RegExp(r'^[\w$]').hasMatch(t);
+      final words = RegExp(r'[\w$]$').hasMatch(tokens[i - 1][0]!) && RegExp(r'^[\w$]').hasMatch(t);
       b.write(words && gap.isNotEmpty ? r'\s+' : r'\s*');
     }
     b.write(RegExp.escape(t));
@@ -694,22 +515,13 @@ RegExp _markerPattern(String marker) {
   return RegExp('$head$b$tail');
 }
 
-// ── Member-mode hiding ───────────────────────────────────────────────────
+const _memberName = r'(?:widget\.)?(?:member|memberName|memberGroup|memberOfGroup)';
 
-/// How the member editors name "this is a member's editor".
-const _memberName =
-    r'(?:widget\.)?(?:member|memberName|memberGroup|memberOfGroup)';
-
-/// A condition true only in a member's editor, and one true only outside it.
-const _isMember =
-    '(?<![\\w\$.!])$_memberName(?:\\s*(?:!==\\s*undefined|!=\\s*null))?';
+const _isMember = '(?<![\\w\$.!])$_memberName(?:\\s*(?:!==\\s*undefined|!=\\s*null))?';
 const _notMember =
     '(?:(?<![\\w\$.])!\\s*$_memberName|(?<![\\w\$.!])$_memberName\\s*'
     '(?:===\\s*undefined|==\\s*null))';
 
-/// The end (exclusive) of the expression starting at [i]: the first `,`,
-/// `;` or `:` (when [stopAtColon]) at depth 0, or the closer of the bracket
-/// it sits in.
 int _expressionEnd(String code, int i, {required bool stopAtColon}) {
   var depth = 0;
   for (; i < code.length; i++) {
@@ -720,26 +532,16 @@ int _expressionEnd(String code, int i, {required bool stopAtColon}) {
       depth--;
     }
     if (depth == 0 && (c == ',' || c == ';' || (stopAtColon && c == ':'))) {
-      // `a ? b : c` inside the branch is nested, never the branch's own colon
-      // (the scan treats `?:` pairs lazily; good enough for JSX and Dart args).
       return i;
     }
   }
   return code.length;
 }
 
-/// Spans of [path] (Dart or TSX, string contents blanked) that render only
-/// outside a member's editor: `{notMember && X}`; the member-false branch
-/// of `isMember ? A : B` / `notMember ? A : B`; the body of a Dart
-/// collection-if on a member test, and its else.
 List<({int start, int end})> _memberHiddenRegions(String path) {
   final code = _read(path).code;
   final regions = <({int start, int end})>[];
-  // A member-hiding switch (memberHidden) is "not a member" where it is
-  // read: `if (showTimeAndDay) ...[`, `showSwitch ? A : B`, `{flag && …}`.
-  final flags = _hidingFlagNames.isEmpty
-      ? r'(?!)'
-      : '(?:widget\\.|this\\.)?(?:${_hidingFlagNames.join('|')})';
+  final flags = _hidingFlagNames.isEmpty ? r'(?!)' : '(?:widget\\.|this\\.)?(?:${_hidingFlagNames.join('|')})';
   final notMember = '(?:$_notMember|(?<![\\w\$.!])$flags(?![\\w\$]))';
   final isMember = '(?:$_isMember|!\\s*$flags(?![\\w\$]))';
   for (final m in RegExp('\\{\\s*$notMember\\s*&&').allMatches(code)) {
@@ -751,21 +553,13 @@ List<({int start, int end})> _memberHiddenRegions(String path) {
     final colon = _expressionEnd(code, thenStart, stopAtColon: true);
     if (colon >= code.length || code[colon] != ':') continue;
     final elseEnd = _expressionEnd(code, colon + 1, stopAtColon: false);
-    regions.add(
-      m[1] != null
-          ? (start: thenStart, end: colon)
-          : (start: colon + 1, end: elseEnd),
-    );
+    regions.add(m[1] != null ? (start: thenStart, end: colon) : (start: colon + 1, end: elseEnd));
   }
   if (path.endsWith('.dart')) {
-    // `if (notMember)` and `if (notMember && …)` hide their branch; `if
-    // (isMember)` hides its else.
     final collectionIf = RegExp(
       '\\bif\\s*\\(\\s*(?:($notMember)\\s*(?:\\)|&&[^)]*\\))|'
       '$isMember\\s*\\))',
     );
-    // The branch after `if (…)` or `else`: a `{…}` block, or an element
-    // up to the next `,`, `;`, `else` or closer.
     int branchEnd(int from) {
       final i = _skipSpace(code, from);
       if (i < code.length && code[i] == '{') return _close(code, i) + 1;
@@ -790,13 +584,8 @@ List<({int start, int end})> _memberHiddenRegions(String path) {
   return regions;
 }
 
-/// The member-hiding switches the manifest lists (memberHidden), set from
-/// the manifest before the tests run.
 var _hidingFlagNames = <String>{};
 
-/// Why [p] does not hold, or null. An [editor] place must also show for a
-/// member. A marker without a quote is matched against code alone; one with
-/// a quote is matched with strings kept, but may not start inside a string.
 String? _placeProblem(_Place p, {required bool editor}) {
   if (!File(p.path).existsSync()) return '${p.path} does not exist';
   if (RegExp(r'^[A-Za-z_$][\w$]*$').hasMatch(p.marker)) {
@@ -811,34 +600,23 @@ String? _placeProblem(_Place p, {required bool editor}) {
   final scope = _scopeOf(p);
   if (scope == null) return '$p: no single function named ${p.inFn}';
   final hits = [
-    for (final m in _markerPattern(
-      p.marker,
-    ).allMatches(text.substring(scope.start, scope.end)))
-      if (!read.strings.any(
-        (s) => scope.start + m.start > s.start && scope.start + m.start < s.end,
-      ))
+    for (final m in _markerPattern(p.marker).allMatches(text.substring(scope.start, scope.end)))
+      if (!read.strings.any((s) => scope.start + m.start > s.start && scope.start + m.start < s.end))
         scope.start + m.start,
   ];
   if (hits.isEmpty) return '$p is not there any more';
   if (!editor) return null;
-  // In a file that reads a member-hiding switch, a constructor parameter or
-  // field is only wiring: name the function that renders the control.
   if (p.inFn == null &&
       p.path.endsWith('.dart') &&
-      _hidingFlagNames.any(
-        (f) => RegExp('(?<![\\w\$])$f(?![\\w\$])').hasMatch(read.code),
-      )) {
+      _hidingFlagNames.any((f) => RegExp('(?<![\\w\$])$f(?![\\w\$])').hasMatch(read.code))) {
     return '$p: this file switches controls off for members; name the '
         'function that renders the control ("in")';
   }
   final hidden = _memberHiddenRegions(p.path);
-  final shown = hits.where(
-    (h) => !hidden.any((r) => h >= r.start && h < r.end),
-  );
+  final shown = hits.where((h) => !hidden.any((r) => h >= r.start && h < r.end));
   return shown.isEmpty ? '$p only renders outside a member\'s editor' : null;
 }
 
-/// The span [p] is checked in: its function's body, or the whole file.
 ({int start, int end})? _scopeOf(_Place p) {
   if (p.inFn == null) return (start: 0, end: _read(p.path).code.length);
   try {
@@ -848,24 +626,13 @@ String? _placeProblem(_Place p, {required bool editor}) {
   }
 }
 
-/// A member-hiding switch: `showX: member == null` (desktop) or
-/// `showX={!member}` (phone).
-final _hidingFlag = RegExp(
-  r'(\w+)\s*:\s*member\s*==\s*null\s*(?=[,)])|(\w+)=\{\s*!\s*member\s*\}',
-);
-
-// ── The test ─────────────────────────────────────────────────────────────
+final _hidingFlag = RegExp(r'(\w+)\s*:\s*member\s*==\s*null\s*(?=[,)])|(\w+)=\{\s*!\s*member\s*\}');
 
 void main() {
-  final manifest =
-      jsonDecode(File(_manifestPath).readAsStringSync())
-          as Map<String, dynamic>;
-  final entries = (manifest['fields'] as Map<String, dynamic>).map(
-    (k, v) => MapEntry(k, v as Map<String, dynamic>),
-  );
+  final manifest = jsonDecode(File(_manifestPath).readAsStringSync()) as Map<String, dynamic>;
+  final entries = (manifest['fields'] as Map<String, dynamic>).map((k, v) => MapEntry(k, v as Map<String, dynamic>));
   _hidingFlagNames = {
-    for (final flags
-        in (manifest['memberHidden'] as Map<String, dynamic>).values)
+    for (final flags in (manifest['memberHidden'] as Map<String, dynamic>).values)
       ...(flags as Map<String, dynamic>).keys,
   };
 
@@ -940,8 +707,7 @@ void main() {
             m[1]!,
     };
     final enumerated = {for (final m in _models) m.className};
-    final opaque = (manifest['opaqueTypes'] as Map<String, dynamic>).keys
-        .toSet();
+    final opaque = (manifest['opaqueTypes'] as Map<String, dynamic>).keys.toSet();
     final problems = <String>[];
     final used = <String>{};
     for (final MapEntry(:key, value: type) in declaredTypes.entries) {
@@ -987,10 +753,7 @@ void main() {
       final text = _read(path).withStrings;
       final body = _bodyOf(path, decode);
       final read = StringBuffer(text.substring(body.start, body.end));
-      // Top-level helpers the decoder calls (`_workDays(realism)`).
-      for (final call in RegExp(
-        r'(?<![\w$.])(_\w+)\s*\(',
-      ).allMatches(read.toString())) {
+      for (final call in RegExp(r'(?<![\w$.])(_\w+)\s*\(').allMatches(read.toString())) {
         try {
           final h = _bodyOf(path, call[1]!);
           read.write(text.substring(h.start, h.end));
@@ -1046,8 +809,7 @@ void main() {
       if (web && e.containsKey('noPhone')) {
         problems.add('$key: noPhone with a phone control');
       }
-      if (e['noPhone'] case final String why
-          when !_noPhoneReason.hasMatch(why)) {
+      if (e['noPhone'] case final String why when !_noPhoneReason.hasMatch(why)) {
         problems.add(
           '$key.noPhone: say why the phone has no such control: that it has '
           'none in 1:1 either ("in 1:1 either"), or what the phone uses, '
@@ -1073,29 +835,16 @@ void main() {
   });
 
   test('every entry names its own field, and a shared place says why', () {
-    // A place copied from another field's entry proves nothing about this
-    // one: some editor and some reader must name the field itself.
     final problems = <String>[];
     final claims = <String, List<(String, _Place)>>{};
     for (final MapEntry(:key, value: e) in entries.entries) {
       final names = [key.substring(key.lastIndexOf('.') + 1), ?jsonKeys[key]];
-      for (final (role, places) in [
-        ('editor', _places(e['editor'])),
-        ('reader', _places(e['reader'])),
-      ]) {
-        // The editor that names the field is a member-editor surface; the
-        // reader is outside the models, or a hop from a read outside them.
-        // The editor's own draft load or save is not a group read.
-        bool readsInChat(String path) =>
-            !_under(path, _notReaders) && !_under(path, _editorSurfaces);
+      for (final (role, places) in [('editor', _places(e['editor'])), ('reader', _places(e['reader']))]) {
+        bool readsInChat(String path) => !_under(path, _notReaders) && !_under(path, _editorSurfaces);
         bool counts(_Place p) => role == 'editor'
             ? _under(p.path, _editorSurfaces)
-            : readsInChat(p.path) ||
-                  (p.hop != null && readsInChat(places.first.path));
-        if (places.isNotEmpty &&
-            !places.any(
-              (p) => counts(p) && names.any((n) => _names(p.marker, n)),
-            )) {
+            : readsInChat(p.path) || (p.hop != null && readsInChat(places.first.path));
+        if (places.isNotEmpty && !places.any((p) => counts(p) && names.any((n) => _names(p.marker, n)))) {
           problems.add(
             '$key: no $role marker names ${names.join(' or ')} '
             '${role == 'editor' ? 'on a member editor (_editorSurfaces)' : 'outside the models, the relay and the editors (or as a hop from a read outside them)'}; '
@@ -1150,20 +899,17 @@ void main() {
           problems.add('$key reader: $why');
         }
         if (p.hop == null) continue;
-        // A hop is only a hop if the place before it calls it.
         final fn = p.inFn?.split('.').last;
         final before = i == 0 ? null : readers[i - 1];
         final scope = before == null ? null : _scopeOf(before);
         final calls =
             fn != null &&
             scope != null &&
-            RegExp('(?<![\\w\$])${RegExp.escape(fn)}(?![\\w\$])').hasMatch(
-              _read(before!.path).code.substring(scope.start, scope.end),
-            );
+            RegExp(
+              '(?<![\\w\$])${RegExp.escape(fn)}(?![\\w\$])',
+            ).hasMatch(_read(before!.path).code.substring(scope.start, scope.end));
         if (!calls) {
-          problems.add(
-            '$key reader: hop $p is not called from the place before it',
-          );
+          problems.add('$key reader: hop $p is not called from the place before it');
         }
       }
     }
@@ -1180,12 +926,8 @@ void main() {
 
   test("the member editor's member-mode switches hide only group fields", () {
     final hidden = (manifest['memberHidden'] as Map<String, dynamic>).map(
-      (path, flags) => MapEntry(
-        path,
-        (flags as Map<String, dynamic>).map(
-          (f, keys) => MapEntry(f, (keys as List).cast<String>()),
-        ),
-      ),
+      (path, flags) =>
+          MapEntry(path, (flags as Map<String, dynamic>).map((f, keys) => MapEntry(f, (keys as List).cast<String>()))),
     );
     final files = {
       ...hidden.keys,
@@ -1195,9 +937,7 @@ void main() {
     final problems = <String>[];
     for (final path in files) {
       if (!File(path).existsSync()) continue;
-      final found = {
-        for (final m in _hidingFlag.allMatches(_read(path).code)) m[1] ?? m[2]!,
-      };
+      final found = {for (final m in _hidingFlag.allMatches(_read(path).code)) m[1] ?? m[2]!};
       final listed = hidden[path] ?? const {};
       for (final f in found.difference(listed.keys.toSet())) {
         problems.add(
@@ -1214,9 +954,7 @@ void main() {
           if (e == null) {
             problems.add('$path $flag: no entry $k');
           } else if (_places(e['editor']).isNotEmpty) {
-            problems.add(
-              '$path $flag hides $k from a member, but $k claims an editor',
-            );
+            problems.add('$path $flag hides $k from a member, but $k claims an editor');
           }
         }
       }
@@ -1227,9 +965,7 @@ void main() {
   test("the member editors save to the member's row", () {
     final problems = <String>[
       for (final s in manifest['spine'] as List)
-        if (_placeProblem(_Place(s as Map<String, dynamic>), editor: false)
-            case final why?)
-          '${s['why']}: $why',
+        if (_placeProblem(_Place(s as Map<String, dynamic>), editor: false) case final why?) '${s['why']}: $why',
     ];
     expect(problems, isEmpty, reason: problems.join('\n'));
   });

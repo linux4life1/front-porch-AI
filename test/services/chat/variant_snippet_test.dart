@@ -22,10 +22,7 @@ void main() {
     });
 
     test('strips think tags and collapses whitespace', () {
-      expect(
-        variantSnippet('<think>plan</think>\nHello   there'),
-        'Hello there',
-      );
+      expect(variantSnippet('<think>plan</think>\nHello   there'), 'Hello there');
     });
 
     test('empty input is empty', () {
@@ -65,14 +62,7 @@ void main() {
 
     test('empty first_mes: displayed 0 Reads the Room when unauthored', () {
       expect(shouldReadRoomForGreeting(0, firstMesEmpty: true), isTrue);
-      expect(
-        shouldReadRoomForGreeting(
-          0,
-          hasAuthoredSeed: true,
-          firstMesEmpty: true,
-        ),
-        isFalse,
-      );
+      expect(shouldReadRoomForGreeting(0, hasAuthoredSeed: true, firstMesEmpty: true), isFalse);
     });
   });
 }

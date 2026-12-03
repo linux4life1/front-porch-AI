@@ -35,14 +35,9 @@ class CreatorInputLabel extends StatelessWidget {
       children: [
         Text(
           text,
-          style: TextStyle(
-            color: AppColors.textPrimary(context),
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600),
         ),
-        if (required)
-          Text(' *', style: TextStyle(color: StatusColors.dangerOf(context))),
+        if (required) Text(' *', style: TextStyle(color: StatusColors.dangerOf(context))),
       ],
     );
   }
@@ -70,15 +65,8 @@ InputDecoration creatorInputDecoration(BuildContext context, String hint) {
   );
 }
 
-/// Labelled multi-line editor with an "Expand editor" button.
 class CreatorExpandableField extends StatelessWidget {
-  const CreatorExpandableField(
-    this.label,
-    this.controller, {
-    super.key,
-    this.hint = '',
-    this.maxLines = 3,
-  });
+  const CreatorExpandableField(this.label, this.controller, {super.key, this.hint = '', this.maxLines = 3});
 
   final String label;
   final TextEditingController controller;
@@ -95,16 +83,8 @@ class CreatorExpandableField extends StatelessWidget {
             CreatorInputLabel(label),
             const Spacer(),
             IconButton(
-              onPressed: () => showExpandedEditorDialog(
-                context: context,
-                title: label,
-                controller: controller,
-              ),
-              icon: Icon(
-                Icons.open_in_full,
-                size: 16,
-                color: AppColors.textTertiary(context),
-              ),
+              onPressed: () => showExpandedEditorDialog(context: context, title: label, controller: controller),
+              icon: Icon(Icons.open_in_full, size: 16, color: AppColors.textTertiary(context)),
               tooltip: 'Expand editor',
               visualDensity: VisualDensity.compact,
             ),
@@ -114,11 +94,7 @@ class CreatorExpandableField extends StatelessWidget {
         AppTextField(
           controller: controller,
           maxLines: maxLines,
-          style: TextStyle(
-            color: AppColors.textPrimary(context),
-            fontSize: 14,
-            height: 1.5,
-          ),
+          style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, height: 1.5),
           spellCheckConfiguration: AppTextField.platformSpellCheck(),
           decoration: creatorInputDecoration(context, hint),
         ),
@@ -127,14 +103,8 @@ class CreatorExpandableField extends StatelessWidget {
   }
 }
 
-/// The Review step's compact editor for one already-written field.
 class CreatorReviewField extends StatelessWidget {
-  const CreatorReviewField(
-    this.label,
-    this.controller, {
-    super.key,
-    this.maxLines = 3,
-  });
+  const CreatorReviewField(this.label, this.controller, {super.key, this.maxLines = 3});
 
   final String label;
   final TextEditingController controller;
@@ -149,21 +119,13 @@ class CreatorReviewField extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
-              color: AppColors.formAccentOf(context),
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           AppTextField(
             controller: controller,
             maxLines: maxLines,
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 13,
-              height: 1.5,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13, height: 1.5),
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColors.surfaceContainerOf(context),
@@ -188,7 +150,6 @@ class CreatorReviewField extends StatelessWidget {
   }
 }
 
-/// The centred, scrolling, 700-wide column every form step sits in.
 class CreatorStepFrame extends StatelessWidget {
   const CreatorStepFrame({super.key, required this.children});
 
@@ -201,17 +162,13 @@ class CreatorStepFrame extends StatelessWidget {
         padding: const EdgeInsets.all(32),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 700),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: children,
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
         ),
       ),
     );
   }
 }
 
-/// A step's 28pt heading.
 class CreatorStepTitle extends StatelessWidget {
   const CreatorStepTitle(this.text, {super.key});
 
@@ -221,16 +178,11 @@ class CreatorStepTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: TextStyle(
-        fontSize: 28,
-        fontWeight: FontWeight.bold,
-        color: AppColors.textPrimary(context),
-      ),
+      style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
     );
   }
 }
 
-/// A step's secondary-coloured lead paragraph.
 class CreatorStepLead extends StatelessWidget {
   const CreatorStepLead(this.text, {super.key});
 
@@ -238,13 +190,6 @@ class CreatorStepLead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(
-        fontSize: 14,
-        color: AppColors.textSecondary(context),
-        height: 1.5,
-      ),
-    );
+    return Text(text, style: TextStyle(fontSize: 14, color: AppColors.textSecondary(context), height: 1.5));
   }
 }

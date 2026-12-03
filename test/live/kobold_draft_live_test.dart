@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The editor's draft settings against a real KoboldCpp: a preset made in the
-// editor with a draft model and tokens guessed each step is launched and
-// writes, and the model's own draft heads turned on for a model without
-// them still loads and writes. Run with:
-//   KOBOLD_LIVE_BIN=… KOBOLD_LIVE_MODEL=… flutter test --tags kobold_live \
-//     test/live/kobold_draft_live_test.dart
-
 @Tags(['kobold_live'])
 library;
 
@@ -39,12 +32,9 @@ void main() {
     root = Directory(temp.resolveSymbolicLinksSync());
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     await storage.initialized;
@@ -70,29 +60,15 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  /// A preset made and saved in the editor, chosen for chat.
-  Future<void> editorPreset(
-    String name,
-    KcppsDraft Function(KcppsDraft d) change,
-  ) async {
-    final c = KcppsEditorController(
-      storage: storage,
-      hardware: hardware,
-      kobold: kobold,
-      models: [liveEngineModel],
-    );
+  Future<void> editorPreset(String name, KcppsDraft Function(KcppsDraft d) change) async {
+    final c = KcppsEditorController(storage: storage, hardware: hardware, kobold: kobold, models: [liveEngineModel]);
     addTearDown(c.dispose);
     await c.init();
-    c.edit(
-      (d) => change(
-        d.copyWith(name: name, modelPath: liveEngineModel, contextSize: 4096),
-      ),
-    );
+    c.edit((d) => change(d.copyWith(name: name, modelPath: liveEngineModel, contextSize: 4096)));
     expect(await c.save(), KcppsSaveResult.saved);
     await storage.backendSettings.setActiveKcppsPath(c.path);
   }
 
-  /// Starts KoboldCpp on chat's preset and has it write a few tokens.
   Future<String> startAndWrite() async {
     expect((await kobold.launch(exe, port: port)).started, isTrue);
     await waitForLiveModel(port);
@@ -110,21 +86,12 @@ void main() {
   }
 
   Map<String, dynamic> stagedChat() =>
-      (readKcpps(
-                File(
-                  p.join(koboldAdminDirFor(storage), kStagedChatConfig),
-                ).readAsStringSync(),
-              )
-              as KcppsOk)
-          .raw;
+      (readKcpps(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as KcppsOk).raw;
 
   test(
     'a draft model with 3 tokens guessed each step: launched, and it writes',
     () async {
-      await editorPreset(
-        'Drafting',
-        (d) => d.copyWith(draftModelPath: liveEngineModel, draftAmount: 3),
-      );
+      await editorPreset('Drafting', (d) => d.copyWith(draftModelPath: liveEngineModel, draftAmount: 3));
 
       final text = await startAndWrite();
 
@@ -141,10 +108,7 @@ void main() {
     'the draft heads turned on for a model without them: it still loads '
     'and writes',
     () async {
-      await editorPreset(
-        'Heads',
-        (d) => d.copyWith(useMtp: true, draftAmount: 2),
-      );
+      await editorPreset('Heads', (d) => d.copyWith(useMtp: true, draftAmount: 2));
 
       final text = await startAndWrite();
 

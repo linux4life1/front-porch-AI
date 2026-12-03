@@ -18,11 +18,7 @@ import 'package:front_porch_ai/services/expression_pack_jpeg_check.dart';
 
 import '../helpers/crafted_pictures.dart';
 
-Future<void> _refusedAtOnce(
-  Uint8List bytes, {
-  bool? tooLarge,
-  String? saying,
-}) async {
+Future<void> _refusedAtOnce(Uint8List bytes, {bool? tooLarge, String? saying}) async {
   final before = ProcessInfo.maxRss;
   final watch = Stopwatch()..start();
   final done = await convertPackBase(bytes);
@@ -40,7 +36,6 @@ Future<void> _refusedAtOnce(
 Uint8List _realJpeg([int width = 64, int height = 64]) =>
     Uint8List.fromList(img.encodeJpg(img.Image(width: width, height: height)));
 
-/// Where the two bytes [a], [b] first appear in [bytes].
 int _find(Uint8List bytes, int a, int b) {
   for (var i = 0; i + 1 < bytes.length; i++) {
     if (bytes[i] == a && bytes[i + 1] == b) return i;
@@ -50,22 +45,16 @@ int _find(Uint8List bytes, int a, int b) {
 
 void main() {
   group('a JPEG', () {
-    test(
-      'of a few dozen bytes declaring 16000x16000 is refused as too large',
-      () async {
-        final tiny = tinyJpeg(16000, 16000);
-        expect(tiny.length, lessThan(64));
-        await _refusedAtOnce(tiny, tooLarge: true, saying: '16000x16000');
-      },
-    );
+    test('of a few dozen bytes declaring 16000x16000 is refused as too large', () async {
+      final tiny = tinyJpeg(16000, 16000);
+      expect(tiny.length, lessThan(64));
+      await _refusedAtOnce(tiny, tooLarge: true, saying: '16000x16000');
+    });
 
-    test(
-      'with a frame header hidden in an unknown segment is refused',
-      () async {
-        final hidden = jpegWithHiddenFrame(_realJpeg(), 7000, 7000);
-        await _refusedAtOnce(hidden, tooLarge: false);
-      },
-    );
+    test('with a frame header hidden in an unknown segment is refused', () async {
+      final hidden = jpegWithHiddenFrame(_realJpeg(), 7000, 7000);
+      await _refusedAtOnce(hidden, tooLarge: false);
+    });
   });
 
   group('a WebP', () {
@@ -73,8 +62,6 @@ void main() {
         'a picture', () async {
       final bits = webpLossyTopBits(0x4000 | 64, 0x4000 | 64);
       expect(bits.length, 74);
-      // image 4.13 reads only the 14 bits the format gives the size, so this
-      // is a 64 x 64 picture with nothing behind it, not an oversized one.
       await _refusedAtOnce(bits, tooLarge: false, saying: 'could not be read');
     });
 
@@ -111,19 +98,11 @@ void main() {
 
     refused(
       'a second frame header',
-      Uint8List.fromList([
-        ...real.sublist(0, sos),
-        ...real.sublist(sof, sof + 19),
-        ...real.sublist(sos),
-      ]),
+      Uint8List.fromList([...real.sublist(0, sos), ...real.sublist(sof, sof + 19), ...real.sublist(sos)]),
     );
     refused(
       'a frame header after the scan',
-      Uint8List.fromList([
-        ...real.sublist(0, eoi),
-        ...real.sublist(sof, sof + 19),
-        ...real.sublist(eoi),
-      ]),
+      Uint8List.fromList([...real.sublist(0, eoi), ...real.sublist(sof, sof + 19), ...real.sublist(eoi)]),
     );
     refused(
       'a segment of a kind it does not know',
@@ -168,10 +147,7 @@ void main() {
       ]),
     );
 
-    for (final (name, at, value) in [
-      ('12-bit samples', 4, 12),
-      ('a sampling factor of 5', 11, 0x55),
-    ]) {
+    for (final (name, at, value) in [('12-bit samples', 4, 12), ('a sampling factor of 5', 11, 0x55)]) {
       refused(name, () {
         final copy = Uint8List.fromList(real);
         copy[sof + at] = value;

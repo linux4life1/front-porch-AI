@@ -25,12 +25,7 @@ sealed class OpenCodeBusEvent {
 }
 
 class OpenCodeTextDelta extends OpenCodeBusEvent {
-  const OpenCodeTextDelta({
-    required this.sessionId,
-    required this.delta,
-    this.messageId = '',
-    this.thinking = false,
-  });
+  const OpenCodeTextDelta({required this.sessionId, required this.delta, this.messageId = '', this.thinking = false});
   final String sessionId;
   final String messageId;
   final String delta;
@@ -75,11 +70,7 @@ class OpenCodePermissionAsked extends OpenCodeBusEvent {
 }
 
 class OpenCodeTodoItem {
-  const OpenCodeTodoItem({
-    required this.content,
-    required this.status,
-    required this.priority,
-  });
+  const OpenCodeTodoItem({required this.content, required this.status, required this.priority});
   final String content;
   final String status;
   final String priority;
@@ -92,31 +83,20 @@ class OpenCodeTodoUpdated extends OpenCodeBusEvent {
 }
 
 class OpenCodeSessionTokens extends OpenCodeBusEvent {
-  const OpenCodeSessionTokens({
-    required this.sessionId,
-    required this.promptTokens,
-    required this.outputTokens,
-  });
+  const OpenCodeSessionTokens({required this.sessionId, required this.promptTokens, required this.outputTokens});
   final String sessionId;
   final int promptTokens;
   final int outputTokens;
 }
 
 class OpenCodeErrorEvent extends OpenCodeBusEvent {
-  const OpenCodeErrorEvent({
-    required this.message,
-    this.sessionId = '',
-    this.name = '',
-    this.aborted = false,
-  });
+  const OpenCodeErrorEvent({required this.message, this.sessionId = '', this.name = '', this.aborted = false});
   final String sessionId;
   final String message;
   final String name;
   final bool aborted;
 }
 
-/// OpenCode halt() publishes MessageAbortedError, then idle. Abort is
-/// not a spoken turn.
 bool openCodeErrorIsAbort({required String name, required String message}) {
   final blob = '$name $message'.toLowerCase();
   if (blob.contains('messageabortederror') || blob.contains('aborterror')) {
@@ -126,13 +106,8 @@ bool openCodeErrorIsAbort({required String name, required String message}) {
   return m == 'aborted' || m == 'the operation was aborted.';
 }
 
-/// Dumb consumer the UI/harness implements. OpenCode owns tools; no Dart ledger.
 abstract class OpenCodeEventSink {
-  void onTextDelta(
-    String delta, {
-    String messageId = '',
-    bool thinking = false,
-  });
+  void onTextDelta(String delta, {String messageId = '', bool thinking = false});
   void onTool({
     required String name,
     required String detail,
@@ -147,8 +122,6 @@ abstract class OpenCodeEventSink {
   void onTokens({required int promptTokens, required int outputTokens});
 }
 
-/// Optional sink side: the assistant message a tool part belongs to, so a
-/// tool-only coding step still has an id to revert to.
 abstract interface class OpenCodeToolMessageSink {
   void onToolMessage(String messageId);
 }
@@ -160,17 +133,10 @@ void dispatchOpenCodeEvent(OpenCodeBusEvent event, OpenCodeEventSink sink) {
         sink.onTextDelta(delta, messageId: messageId, thinking: thinking);
       }
     case OpenCodeToolEvent():
-      if (sink case final OpenCodeToolMessageSink m
-          when event.messageId.isNotEmpty) {
+      if (sink case final OpenCodeToolMessageSink m when event.messageId.isNotEmpty) {
         m.onToolMessage(event.messageId);
       }
-      sink.onTool(
-        name: event.name,
-        detail: event.detail,
-        ok: event.ok,
-        pending: event.pending,
-        callId: event.callId,
-      );
+      sink.onTool(name: event.name, detail: event.detail, ok: event.ok, pending: event.pending, callId: event.callId);
     case OpenCodePermissionAsked():
       sink.onPermissionAsk(event);
     case OpenCodeTodoUpdated(:final todos):
@@ -184,10 +150,7 @@ void dispatchOpenCodeEvent(OpenCodeBusEvent event, OpenCodeEventSink sink) {
   }
 }
 
-List<OpenCodeBusEvent> parseOpenCodeSse(
-  String raw, {
-  Map<String, bool>? thinkByPart,
-}) {
+List<OpenCodeBusEvent> parseOpenCodeSse(String raw, {Map<String, bool>? thinkByPart}) {
   final out = <OpenCodeBusEvent>[];
   final blocks = raw.replaceAll('\r\n', '\n').split('\n\n');
   for (final block in blocks) {
@@ -218,10 +181,7 @@ List<OpenCodeBusEvent> parseOpenCodeSse(
   return out;
 }
 
-OpenCodeBusEvent? openCodeEventFromJson(
-  Map<String, dynamic> json, {
-  Map<String, bool>? thinkByPart,
-}) {
+OpenCodeBusEvent? openCodeEventFromJson(Map<String, dynamic> json, {Map<String, bool>? thinkByPart}) {
   final type = json['type']?.toString() ?? '';
   final props = json['properties'];
   final data = json['data'];
@@ -238,8 +198,6 @@ OpenCodeBusEvent? openCodeEventFromJson(
       final partId = map['partID']?.toString() ?? '';
       final field = map['field']?.toString().toLowerCase() ?? 'text';
       final fieldThink = field == 'reasoning' || field == 'thinking';
-      // OpenCode 1.18 writes field:"text" for BOTH reasoning-delta and
-      // text-delta. The TUI keys off part.type via partID, not field.
       final think = thinkByPart?[partId] ?? fieldThink;
       if (!think && field != 'text' && !fieldThink) return null;
       return OpenCodeTextDelta(
@@ -294,11 +252,7 @@ OpenCodeSessionTokens? _sessionTokens(Map<String, dynamic> map) {
   if (cache is Map) cacheRead = _asTokenCount(cache['read']);
   final prompt = input + reasoning + cacheRead;
   if (prompt <= 0 && output <= 0) return null;
-  return OpenCodeSessionTokens(
-    sessionId: sid,
-    promptTokens: prompt,
-    outputTokens: output,
-  );
+  return OpenCodeSessionTokens(sessionId: sid, promptTokens: prompt, outputTokens: output);
 }
 
 OpenCodeErrorEvent _sessionError(Map<String, dynamic> map) {
@@ -342,49 +296,30 @@ OpenCodePermissionAsked? _permissionAsked(Map<String, dynamic> map) {
   return OpenCodePermissionAsked(
     permissionId: id,
     sessionId: inner['sessionID']?.toString() ?? '',
-    permission:
-        inner['permission']?.toString() ?? inner['action']?.toString() ?? '',
+    permission: inner['permission']?.toString() ?? inner['action']?.toString() ?? '',
     patterns: [for (final p in patterns as List? ?? const []) p.toString()],
   );
 }
 
-OpenCodeBusEvent? _partUpdated(
-  Map<String, dynamic> map,
-  Map<String, bool>? thinkByPart,
-) {
+OpenCodeBusEvent? _partUpdated(Map<String, dynamic> map, Map<String, bool>? thinkByPart) {
   final part = map['part'];
   if (part is! Map) return null;
   final partType = part['type']?.toString() ?? '';
   final partId = part['id']?.toString() ?? '';
-  final messageId =
-      part['messageID']?.toString() ?? map['messageID']?.toString() ?? '';
+  final messageId = part['messageID']?.toString() ?? map['messageID']?.toString() ?? '';
   final sessionId = map['sessionID']?.toString() ?? '';
   if (partType == 'reasoning' || partType == 'thinking') {
     if (partId.isNotEmpty) thinkByPart?[partId] = true;
     final delta = map['delta']?.toString() ?? '';
-    final text = delta.isNotEmpty
-        ? delta
-        : (part['text']?.toString() ?? part['delta']?.toString() ?? '');
+    final text = delta.isNotEmpty ? delta : (part['text']?.toString() ?? part['delta']?.toString() ?? '');
     if (text.isEmpty) return null;
-    return OpenCodeTextDelta(
-      sessionId: sessionId,
-      messageId: messageId,
-      delta: text,
-      thinking: true,
-    );
+    return OpenCodeTextDelta(sessionId: sessionId, messageId: messageId, delta: text, thinking: true);
   }
   if (partType == 'text') {
     if (partId.isNotEmpty) thinkByPart?[partId] = false;
-    // Full part.text is a snapshot. Emitting it as a delta concatenates
-    // "H"+"Hi"+"Hi.". The TUI replaces the part; we only take `delta`.
     final delta = map['delta']?.toString() ?? '';
     if (delta.isEmpty) return null;
-    return OpenCodeTextDelta(
-      sessionId: sessionId,
-      messageId: messageId,
-      delta: delta,
-      thinking: false,
-    );
+    return OpenCodeTextDelta(sessionId: sessionId, messageId: messageId, delta: delta, thinking: false);
   }
   return _toolFromPart(map);
 }
@@ -395,14 +330,10 @@ OpenCodeToolEvent? _toolFromPart(Map<String, dynamic> map) {
   final partType = part['type']?.toString() ?? '';
   if (partType != 'tool') return null;
   final state = part['state'];
-  final status = state is Map
-      ? state['status']?.toString() ?? ''
-      : state?.toString() ?? '';
+  final status = state is Map ? state['status']?.toString() ?? '' : state?.toString() ?? '';
   final pending = status == 'pending' || status == 'running';
   final ok = status == 'completed' || status == 'success';
-  final detail = state is Map
-      ? (state['title'] ?? state['output'] ?? status).toString()
-      : status;
+  final detail = state is Map ? (state['title'] ?? state['output'] ?? status).toString() : status;
   return OpenCodeToolEvent(
     sessionId: map['sessionID']?.toString() ?? '',
     name: part['tool']?.toString() ?? 'tool',
@@ -410,8 +341,7 @@ OpenCodeToolEvent? _toolFromPart(Map<String, dynamic> map) {
     ok: ok,
     pending: pending,
     callId: part['callID']?.toString() ?? '',
-    messageId:
-        part['messageID']?.toString() ?? map['messageID']?.toString() ?? '',
+    messageId: part['messageID']?.toString() ?? map['messageID']?.toString() ?? '',
   );
 }
 

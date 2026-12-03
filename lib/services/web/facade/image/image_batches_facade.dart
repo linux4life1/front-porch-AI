@@ -22,9 +22,7 @@ class ImageBatchesFacade {
         ids.any((id) => id is! String) ||
         body['kind'] is! String ||
         body['prompt'] != null && body['prompt'] is! String) {
-      throw const FormatException(
-        'Provide character IDs, a save destination and a prompt.',
-      );
+      throw const FormatException('Provide character IDs, a save destination and a prompt.');
     }
     for (final key in ['edit', 'missingOnly']) {
       if (body.containsKey(key) && body[key] is! bool) {
@@ -49,52 +47,34 @@ class ImageBatchesFacade {
     );
   }
 
-  Future<Map<String, Object>> previewBatchPrompts(
-    Map<String, dynamic> body,
-  ) async {
+  Future<Map<String, Object>> previewBatchPrompts(Map<String, dynamic> body) async {
     final rules = _rules.readPromptRules(body);
     final card = body['characterId'] is String
         ? await _characters?.getCharacterCardById(body['characterId'] as String)
         : null;
     final prompt = body['prompt'] as String? ?? '';
-    final base = imageBatchBasePrompt(
-      prompt,
-      card?.name ?? 'Character',
-      card?.description ?? '',
-    );
+    final base = imageBatchBasePrompt(prompt, card?.name ?? 'Character', card?.description ?? '');
     final editMode = (await planExpressionPack(_storage)).edit;
-    final emotions = body['set'] == 'full'
-        ? kFullExpressionSet
-        : kCuratedExpressionSet;
+    final emotions = body['set'] == 'full' ? kFullExpressionSet : kCuratedExpressionSet;
     return {
       'previews': [
         for (final emotion in emotions)
           {
             'emotion': emotion,
-            'original': originalExpressionPrompt(
-              emotion: emotion,
-              basePrompt: base,
-              editMode: editMode,
-            ),
-            'effective': composeExpressionPrompt(
-              emotion: emotion,
-              basePrompt: base,
-              editMode: editMode,
-              rules: rules,
-            ),
+            'original': originalExpressionPrompt(emotion: emotion, basePrompt: base, editMode: editMode),
+            'effective': composeExpressionPrompt(emotion: emotion, basePrompt: base, editMode: editMode, rules: rules),
           },
       ],
     };
   }
 
-  Future<void> reviewBatch(String id, Map<String, dynamic> body) =>
-      batches.decide(
-        id,
-        body['action'] as String,
-        prompt: body['prompt'] as String?,
-        newSeed: body['newSeed'] != false,
-        repository: _characters,
-      );
+  Future<void> reviewBatch(String id, Map<String, dynamic> body) => batches.decide(
+    id,
+    body['action'] as String,
+    prompt: body['prompt'] as String?,
+    newSeed: body['newSeed'] != false,
+    repository: _characters,
+  );
 
   Future<void> saveBatch() async {
     final repo = _characters;

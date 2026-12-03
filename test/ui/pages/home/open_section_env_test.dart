@@ -26,26 +26,11 @@ void main() {
 
   test('edit apply skips group and lite; otherwise opens', () {
     var opened = 0;
-    OpenSectionEnv.apply(
-      section: OpenSectionEnv.edit,
-      isGroup: false,
-      isLite: false,
-      onOpenEdit: () => opened++,
-    );
+    OpenSectionEnv.apply(section: OpenSectionEnv.edit, isGroup: false, isLite: false, onOpenEdit: () => opened++);
     expect(opened, 1);
 
-    OpenSectionEnv.apply(
-      section: OpenSectionEnv.edit,
-      isGroup: true,
-      isLite: false,
-      onOpenEdit: () => opened++,
-    );
-    OpenSectionEnv.apply(
-      section: OpenSectionEnv.edit,
-      isGroup: false,
-      isLite: true,
-      onOpenEdit: () => opened++,
-    );
+    OpenSectionEnv.apply(section: OpenSectionEnv.edit, isGroup: true, isLite: false, onOpenEdit: () => opened++);
+    OpenSectionEnv.apply(section: OpenSectionEnv.edit, isGroup: false, isLite: true, onOpenEdit: () => opened++);
     expect(opened, 1);
   });
 

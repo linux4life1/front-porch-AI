@@ -29,13 +29,11 @@ import 'package:front_porch_ai/services/embedding_service.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
 import 'package:front_porch_ai/services/chat/growth_store.dart';
-import 'package:front_porch_ai/ui/chat_components/sidebar/journal_memory/growth_panel.bb.dart'
-    show BoonBogeyCard;
+import 'package:front_porch_ai/ui/chat_components/sidebar/journal_memory/growth_panel.bb.dart' show BoonBogeyCard;
 import 'package:front_porch_ai/ui/pages/chat_page.sidebar.dart';
 
 import '../../helpers/chat_db_teardown.dart';
 
-/// RAG's service is a provider the sidebar reads; no embeddings run here.
 class _QuietEmbeddings extends EmbeddingService {
   _QuietEmbeddings(super.storage);
 
@@ -49,13 +47,12 @@ class _QuietEmbeddings extends EmbeddingService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_bb_jump_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_bb_jump_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late StorageService storage;
@@ -63,39 +60,23 @@ void main() {
   late CharacterRepository library;
   late String ownerId;
 
-  /// Porch Life allows the feature and this chat's own switch is on, so the
-  /// line and its rings are in the tree (both Porch Life switches ship off).
   Future<void> boot() async {
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
-    // sameIsolate: the widgets await Drift inside the fake-async test zone —
-    // a background-isolate DB would deadlock (see forTesting doc).
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     await storage.initialized;
     await storage.memorySettings.setCharacterEvolutionEnabled(true);
     await storage.memorySettings.setBoonsBogiesEnabled(true);
     library = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(library);
-    final host = CharacterCard(
-      name: 'Nora',
-      firstMessage: 'Evening.',
-      imagePath: 'bb-jump-nora.png',
-    );
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(library);
+    final host = CharacterCard(name: 'Nora', firstMessage: 'Evening.', imagePath: 'bb-jump-nora.png');
     await library.addCharacter(host);
     await chat.setActiveCharacter(host);
     ownerId = chat.characterIdFor(host);
   }
 
-  /// Rings written straight through the store (cache-blind), then pulled into
-  /// the session cache by a real product call the sidebar also goes through.
   Future<void> seedRings() async {
     final sessionId = chat.currentSessionId!;
     final store = GrowthStore(getDb: () => db);
@@ -120,9 +101,7 @@ void main() {
   }
 
   Future<void> settle(WidgetTester tester) async {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
   }
 
@@ -135,12 +114,8 @@ void main() {
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
           ChangeNotifierProvider<ChatService>.value(value: chat),
-          ChangeNotifierProvider<WorldRepository>.value(
-            value: WorldRepository(storage, db),
-          ),
-          ChangeNotifierProvider<EmbeddingService>.value(
-            value: _QuietEmbeddings(storage),
-          ),
+          ChangeNotifierProvider<WorldRepository>.value(value: WorldRepository(storage, db)),
+          ChangeNotifierProvider<EmbeddingService>.value(value: _QuietEmbeddings(storage)),
           ChangeNotifierProvider<CharacterRepository>.value(value: library),
         ],
         child: MaterialApp(
@@ -153,8 +128,7 @@ void main() {
               resolveCharImage: File.new,
               draft: TextEditingController(),
               onJumpToMessage: jumps.add,
-              onEditCharacter:
-                  (card, {ensureRelationshipVisible = false}) async {},
+              onEditCharacter: (card, {ensureRelationshipVisible = false}) async {},
               onAvatarsChanged: () {},
             ),
           ),
@@ -165,15 +139,11 @@ void main() {
   }
 
   Finder cardChip(String ringContent, String chipLabel) => find.descendant(
-    of: find.byWidgetPredicate(
-      (w) => w is BoonBogeyCard && w.ring.content == ringContent,
-    ),
+    of: find.byWidgetPredicate((w) => w is BoonBogeyCard && w.ring.content == ringContent),
     matching: find.text(chipLabel),
   );
 
-  testWidgets('a boon receipt chip in the sidebar seeks the transcript', (
-    tester,
-  ) async {
+  testWidgets('a boon receipt chip in the sidebar seeks the transcript', (tester) async {
     await tester.runAsync(() async {
       await boot();
       await seedRings();
@@ -203,10 +173,7 @@ void main() {
     final jumps = <int>[];
     await pumpSidebar(tester, jumps);
 
-    expect(
-      cardChip('Is very inexperienced in sexual acts', '#4'),
-      findsOneWidget,
-    );
+    expect(cardChip('Is very inexperienced in sexual acts', '#4'), findsOneWidget);
 
     await tester.tap(cardChip('Is very inexperienced in sexual acts', '#4'));
     await settle(tester);

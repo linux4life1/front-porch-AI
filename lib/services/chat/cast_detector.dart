@@ -22,36 +22,14 @@ import 'dart:developer';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 
-/// A side character the primary (host) narrated into the scene who looks like a
-/// recurring, named participant the user might want to promote to a Scene Guest.
 class DetectedCharacter {
   const DetectedCharacter({required this.name, required this.descriptor});
 
-  /// The proper name the host gave them (e.g. "Mara", "Old Bartender Greaves").
   final String name;
 
-  /// A one-line descriptor used as the mint concept (e.g. "the host's sister").
   final String descriptor;
 }
 
-/// Periodically scans the recent PRIMARY narration of a 1:1 chat for a newly
-/// introduced, recurring, NAMED side character and surfaces it as a candidate
-/// Scene Guest (Lite NPC).
-///
-/// Pure leaf, modelled exactly on [SceneGuestDirector]: it never imports
-/// `ChatService` (or any heavy service); everything it needs is injected as a
-/// small callback, so it stays unit-testable with plain closures. It does ZERO
-/// Realism / Needs work — it only reads text and proposes a name. Accepting the
-/// proposal routes back through the existing parity-safe mint+enter flow.
-///
-/// One token-cheap LLM eval per scan (reusing the injected [fireLLMEval] +
-/// [stripThinkBlocks] surface — no new LLM-firing path). It asks for any
-/// newly-introduced, named character who appears to be a RECURRING participant
-/// (not a one-off passing mention, not the host, not the user), returning strict
-/// JSON `{"name": ..., "descriptor": ...}` or `{"name": null}`. It defaults to
-/// "no detection" on empty / parse failure (the KoboldCPP empty-eval gotcha —
-/// see CLAUDE.md), then filters the candidate against the host name, the user
-/// name, the current Scene Guests, and the already-offered/ignored set.
 class CastDetector {
   CastDetector({
     required List<String> Function() getRecentPrimaryTexts,
@@ -83,19 +61,12 @@ class CastDetector {
   final List<String> Function() _getSceneGuestNames;
   final Set<String> Function() _getOfferedOrIgnoredNames;
 
-  // Tools transport (nullable — tests and tool-less hosts stay on the text
-  // path; the god wires the shared probe/door the other evals use).
   final Object? _fireToolEval;
   final ToolTransportProbe? _probe;
   final String Function()? _getBackendIdentity;
 
-  /// Run one detection pass. Returns a fresh, filtered [DetectedCharacter] or
-  /// `null` when there is nothing worth surfacing (no narration, empty/garbled
-  /// eval, no candidate, or the candidate fails a filter).
   Future<DetectedCharacter?> detect() async {
-    final texts = _getRecentPrimaryTexts()
-        .where((t) => t.trim().isNotEmpty)
-        .toList();
+    final texts = _getRecentPrimaryTexts().where((t) => t.trim().isNotEmpty).toList();
     if (texts.isEmpty) return null;
 
     final raw = _fireToolEval != null && _probe != null
@@ -104,10 +75,8 @@ class CastDetector {
             backendIdentity: _getBackendIdentity?.call() ?? '',
             debugLabel: kCastDetectTool,
             tools: kCastDetectEvalTools,
-            buildPrompt: ({required toolsMode}) =>
-                _buildPrompt(texts, toolsMode: toolsMode),
-            callToText: (resp) =>
-                realismToolCallToJson(kCastDetectTool, resp.calls),
+            buildPrompt: ({required toolsMode}) => _buildPrompt(texts, toolsMode: toolsMode),
+            callToText: (resp) => realismToolCallToJson(kCastDetectTool, resp.calls),
             fireToolEval: _fireToolEval,
             toolChoice: kCastDetectTool,
             fireTextEval: (p, {onChunk}) => _fireLLMEval(p),
@@ -122,8 +91,6 @@ class CastDetector {
     return _accept(candidate) ? candidate : null;
   }
 
-  /// Tiny extraction prompt — the recent primary narration + strict JSON (or
-  /// the tool ask; the body is byte-identical between transports).
   String _buildPrompt(List<String> texts, {required bool toolsMode}) {
     final host = _getHostName();
     final user = _getUserName();
@@ -143,21 +110,12 @@ class CastDetector {
                   'ONLY: {"name": null}'}';
   }
 
-  /// Parse the strict JSON reply into a candidate (pre-filter). Tolerant of
-  /// surrounding prose / code fences; defaults to null on any failure.
   DetectedCharacter? _parse(String text) {
     var jsonStr = text;
     if (jsonStr.contains('```')) {
-      final fence = RegExp(
-        r'```(?:json)?\s*\n?(.*?)\n?```',
-        dotAll: true,
-      ).firstMatch(jsonStr);
+      final fence = RegExp(r'```(?:json)?\s*\n?(.*?)\n?```', dotAll: true).firstMatch(jsonStr);
       if (fence != null) jsonStr = fence.group(1)!.trim();
     }
-    // Extract the FIRST balanced {...} object. A greedy `\{.*\}` would span from
-    // the first '{' to the LAST '}', so any trailing prose containing a brace
-    // (common — models append explanation despite "ONLY this JSON") yields
-    // invalid JSON and silently kills detection.
     final objStr = _firstJsonObject(jsonStr);
     if (objStr == null) return null;
 
@@ -171,15 +129,10 @@ class CastDetector {
     final rawName = obj['name'];
     if (rawName is! String) return null; // null or non-string → no detection
     final name = rawName.trim();
-    final descriptor = (obj['descriptor'] is String)
-        ? (obj['descriptor'] as String).trim()
-        : '';
+    final descriptor = (obj['descriptor'] is String) ? (obj['descriptor'] as String).trim() : '';
     return DetectedCharacter(name: name, descriptor: descriptor);
   }
 
-  /// Return the first balanced `{...}` object in [s] (brace-counting, string &
-  /// escape aware), or null if there is none. Used instead of a greedy regex so
-  /// trailing prose after the object can't break JSON decoding.
   String? _firstJsonObject(String s) {
     final start = s.indexOf('{');
     if (start < 0) return null;
@@ -211,24 +164,19 @@ class CastDetector {
     return null;
   }
 
-  /// Final filter: require a plausible proper name and reject the host, the
-  /// user, an existing Scene Guest, or anything already offered/ignored.
   bool _accept(DetectedCharacter c) {
     final name = c.name.trim();
-    // Plausible proper name: non-empty and contains at least one letter.
     if (name.isEmpty || !RegExp(r'[A-Za-z]').hasMatch(name)) return false;
 
     final lower = name.toLowerCase();
     final host = _getHostName().trim().toLowerCase();
     final user = _getUserName().trim().toLowerCase();
 
-    // Reject if it equals/contains the host or user name (either direction).
     if (_collides(lower, host) || _collides(lower, user)) {
       log('[CastDetector] Rejected "$name" (host/user collision).');
       return false;
     }
 
-    // Reject names already present as Scene Guests.
     for (final g in _getSceneGuestNames()) {
       if (_collides(lower, g.trim().toLowerCase())) {
         log('[CastDetector] Rejected "$name" (already a scene guest).');
@@ -236,7 +184,6 @@ class CastDetector {
       }
     }
 
-    // Reject anything already offered or explicitly ignored this session.
     if (_getOfferedOrIgnoredNames().contains(lower)) {
       log('[CastDetector] Rejected "$name" (already offered/ignored).');
       return false;
@@ -244,11 +191,6 @@ class CastDetector {
     return true;
   }
 
-  /// Name collision, token-aware. True when the two names are equal OR share a
-  /// significant (≥3-char, non-title) whole-word token — so "Mara" collides with
-  /// "Mara Vance" / "Dr. Mara Vance", but a raw-substring overlap does NOT
-  /// (the old `contains` logic wrongly suppressed "Fred"/"Ned" when the host was
-  /// "Ed", or "Samuel" when the host was "Sam").
   bool _collides(String a, String b) {
     final na = a.trim().toLowerCase();
     final nb = b.trim().toLowerCase();
@@ -260,11 +202,8 @@ class CastDetector {
     return ta.any(tb.contains);
   }
 
-  /// Lower-cased name tokens worth matching on: ≥3 chars and not a title/article.
-  Set<String> _significantTokens(String lowerName) => lowerName
-      .split(RegExp(r'[^a-z0-9]+'))
-      .where((t) => t.length >= 3 && !_nameStopwords.contains(t))
-      .toSet();
+  Set<String> _significantTokens(String lowerName) =>
+      lowerName.split(RegExp(r'[^a-z0-9]+')).where((t) => t.length >= 3 && !_nameStopwords.contains(t)).toSet();
 
   static const Set<String> _nameStopwords = {
     'the',

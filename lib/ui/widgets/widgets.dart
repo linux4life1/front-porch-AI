@@ -16,18 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel file for the most commonly reused UI widgets.
-//
-// Keep reusable widgets exported here so callers use one stable import rather
-// than accumulating single-file paths. Files inside this directory retain the
-// direct-import exemption because importing their own barrel would self-cycle.
-//
-// Preferred usage:
-//
-// ```dart
-// import 'package:front_porch_ai/ui/widgets/widgets.dart';
-// ```
-
 export 'character_stats_section.dart';
 export 'chip_list_editor.dart';
 export 'trait_kit_editor.dart';

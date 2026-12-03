@@ -36,20 +36,14 @@ void main() {
   tearDown(() => h.dispose());
 
   Future<(int, Object?)> get(String query) async {
-    final res = await router.call(
-      shelf.Request(
-        'GET',
-        Uri.parse('http://localhost/api/chat/context-budget$query'),
-      ),
-    );
+    final res = await router.call(shelf.Request('GET', Uri.parse('http://localhost/api/chat/context-budget$query')));
     return (res.statusCode, jsonDecode(await res.readAsString()));
   }
 
   test('a reply carries its own prompt to the phone', () async {
     final i = await h.oneToOneWithStampedReply(needsCard('Mara'));
 
-    final messages = (facade.state()['messages'] as List)
-        .cast<Map<String, dynamic>>();
+    final messages = (facade.state()['messages'] as List).cast<Map<String, dynamic>>();
     expect(messages[i]['hasContext'], isTrue);
     expect(messages[i - 1]['hasContext'], isNull, reason: 'user message');
 
@@ -58,9 +52,7 @@ void main() {
     final json = body! as Map<String, dynamic>;
     expect(json['source'], 'reply');
     expect(json['textPruned'], isFalse);
-    final texts = (json['sections'] as List)
-        .map((s) => (s as Map)['text'] as String)
-        .join('\n');
+    final texts = (json['sections'] as List).map((s) => (s as Map)['text'] as String).join('\n');
     expect(texts, contains('Long day. How are you holding up?'));
   });
 

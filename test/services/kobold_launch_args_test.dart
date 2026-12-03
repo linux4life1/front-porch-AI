@@ -47,20 +47,10 @@ import 'package:front_porch_ai/services/kobold_launch_args.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// The path_provider mock + in-memory StorageService factory.
-import 'kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import 'kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
-final _nvidia = HardwareInfo(
-  gpuName: 'RTX 3060',
-  vramMb: 12288,
-  ramMb: 32768,
-  vendor: 'Nvidia',
-  hasCuda: true,
-);
+final _nvidia = HardwareInfo(gpuName: 'RTX 3060', vramMb: 12288, ramMb: 32768, vendor: 'Nvidia', hasCuda: true);
 
-/// The header of a model file. With [slidingWindow], its metadata says the
-/// model has sliding window.
 List<int> _gguf({bool slidingWindow = false}) {
   List<int> u32(int v) => Uint8List(4)..buffer.asUint32List()[0] = v;
   List<int> u64(int v) => Uint8List(8)..buffer.asUint64List()[0] = v;
@@ -69,9 +59,6 @@ List<int> _gguf({bool slidingWindow = false}) {
     'gemma3.block_count': '4',
     'gemma3.attention.head_count': '4',
     'gemma3.embedding_length': '64',
-    // The key real model files use. An earlier version of this helper
-    // wrote `gemma3.sliding_window`, which no model has; the app read that
-    // same wrong key, so sliding window was never seen on a real model.
     if (slidingWindow) 'gemma3.attention.sliding_window': '1024',
   };
   return [
@@ -137,11 +124,8 @@ void main() {
     onNote: onNote,
   );
 
-  /// The config the launch will run, read back from where it was staged.
   Map<String, dynamic> staged(List<String> args) =>
-      (jsonDecode(File(args[args.indexOf('--config') + 1]).readAsStringSync())
-              as Map)
-          .cast<String, dynamic>();
+      (jsonDecode(File(args[args.indexOf('--config') + 1]).readAsStringSync()) as Map).cast<String, dynamic>();
 
   File preset(Map<String, dynamic> content) =>
       File('${binDir.path}/mine.kcpps')..writeAsStringSync(jsonEncode(content));
@@ -150,15 +134,7 @@ void main() {
       'folder, and nothing else', () async {
     final args = await build(port: 5002);
     final adminDir = koboldAdminDirFor(storage);
-    expect(args, [
-      '--config',
-      '$adminDir/$kStagedChatConfig',
-      '--port',
-      '5002',
-      '--admin',
-      '--admindir',
-      adminDir,
-    ]);
+    expect(args, ['--config', '$adminDir/$kStagedChatConfig', '--port', '5002', '--admin', '--admindir', adminDir]);
     expect(Directory(adminDir).existsSync(), isTrue);
   });
 
@@ -167,7 +143,6 @@ void main() {
     final config = staged(await build());
     expect(config['model_param'], '/models/mini-magnum-12b.gguf');
     expect(config['contextsize'], 8192);
-    // The caller passed 33, but nobody chose "set layers myself".
     expect(config['gpulayers'], -1);
     expect(config.containsKey('autofit'), isFalse);
     expect(config['usemmap'], isTrue);
@@ -179,17 +154,11 @@ void main() {
     expect(staged(await build(gpuLayers: 33))['gpulayers'], 33);
   });
 
-  test(
-    'the chat template is on for both the app settings and a preset',
-    () async {
-      expect(staged(await build())['jinja'], isTrue);
-      final file = preset({'model_param': '/m/a.gguf', 'jinja': false});
-      expect(
-        staged(await build(modelPath: '', kcppsPath: file.path))['jinja'],
-        isTrue,
-      );
-    },
-  );
+  test('the chat template is on for both the app settings and a preset', () async {
+    expect(staged(await build())['jinja'], isTrue);
+    final file = preset({'model_param': '/m/a.gguf', 'jinja': false});
+    expect(staged(await build(modelPath: '', kcppsPath: file.path))['jinja'], isTrue);
+  });
 
   test('a preset keeps its own settings, including ones the app does not '
       'manage', () async {
@@ -201,32 +170,23 @@ void main() {
       'noswa': true,
     });
     await storage.backendSettings.setGpuLayersManual(false);
-    final config = staged(
-      await build(modelPath: '', kcppsPath: file.path, contextSize: 8192),
-    );
+    final config = staged(await build(modelPath: '', kcppsPath: file.path, contextSize: 8192));
     expect(config['model_param'], '/m/preset-model.gguf');
     expect(config['contextsize'], 12288);
     expect(config['gpulayers'], 20);
     expect(config['defaultgenamt'], 999);
-    // The user's file is read, never edited.
     expect(jsonDecode(file.readAsStringSync())['jinja'], isNull);
   });
 
-  test(
-    'a preset with no model of its own gets the one the app picked',
-    () async {
-      final file = preset({'contextsize': 4096});
-      final config = staged(
-        await build(modelPath: '/models/picked.gguf', kcppsPath: file.path),
-      );
-      expect(config['model_param'], '/models/picked.gguf');
-    },
-  );
+  test('a preset with no model of its own gets the one the app picked', () async {
+    final file = preset({'contextsize': 4096});
+    final config = staged(await build(modelPath: '/models/picked.gguf', kcppsPath: file.path));
+    expect(config['model_param'], '/models/picked.gguf');
+  });
 
   test('a preset that cannot be read stops the launch with a plain '
       'message', () async {
-    final file = File('${binDir.path}/broken.kcpps')
-      ..writeAsStringSync('{not json');
+    final file = File('${binDir.path}/broken.kcpps')..writeAsStringSync('{not json');
     await expectLater(
       build(modelPath: '', kcppsPath: file.path),
       throwsA(
@@ -241,43 +201,22 @@ void main() {
 
   test('a preset is staged as it was written: the staged file equals the '
       'original apart from the few settings the app lays over it', () async {
-    // What the app may differ in: the model it resolved, the chat template,
-    // the vision file, the listen address, KoboldCpp's own idle unload (off),
-    // and sliding window when the file has it on together with fast forward.
-    const overlay = {
-      'model_param',
-      'jinja',
-      'mmproj',
-      'host',
-      'adminunloadtimeout',
-      'noswa',
-    };
+    const overlay = {'model_param', 'jinja', 'mmproj', 'host', 'adminunloadtimeout', 'noswa'};
     final proj = File('${binDir.path}/proj.gguf')..writeAsStringSync('x');
 
     for (final written in <Map<String, dynamic>>[
-      // CUDA with its options.
       {
         'usecuda': ['normal', '1', 'nommq', 'rowsplit'],
       },
       {
         'usecuda': ['lowvram', '0', 'mmq'],
       },
-      // Two graphics cards with a split between them.
       {
         'usevulkan': [0, 1],
         'tensor_split': [1, 1],
       },
-      // A layer count with the MoE experts of 12 layers on the CPU.
       {'gpulayers': 48, 'moecpu': 12},
-      // Sliding window with fast forward off, and sizes past the range the
-      // app's own settings offer.
-      {
-        'noswa': false,
-        'nofastforward': true,
-        'swapadding': 512,
-        'smartcache': 40,
-      },
-      // No context size: KoboldCpp's default must stay KoboldCpp's.
+      {'noswa': false, 'nofastforward': true, 'swapadding': 512, 'smartcache': 40},
       {'model_param': '/m/own.gguf', 'batchsize': 1536},
     ]) {
       final config = staged(
@@ -296,67 +235,35 @@ void main() {
       expect(config['model_param'], '/models/picked.gguf');
       expect(config['jinja'], isTrue);
       expect(config['mmproj'], proj.path);
-      // The file's own answer on sliding window stands whenever it is not
-      // "on, with fast forward on".
       expect(config['noswa'], written['noswa'], reason: '$written');
       expect(config.containsKey('contextsize'), isFalse, reason: '$written');
     }
 
-    // The one pairing the app changes: on in the file, with fast forward on.
-    final unsafe = staged(
-      await build(
-        modelPath: '',
-        kcppsPath: preset({'noswa': false, 'smartcache': 40}).path,
-      ),
-    );
-    expect(unsafe, {
-      'noswa': true,
-      'smartcache': 40,
-      'jinja': true,
-      'host': '127.0.0.1',
-      'adminunloadtimeout': 0,
-    });
+    final unsafe = staged(await build(modelPath: '', kcppsPath: preset({'noswa': false, 'smartcache': 40}).path));
+    expect(unsafe, {'noswa': true, 'smartcache': 40, 'jinja': true, 'host': '127.0.0.1', 'adminunloadtimeout': 0});
   });
 
   test('a preset that leaves sliding window to KoboldCpp is run as written, '
       'and the log says what that means for a model that has it', () async {
-    final withSwa = File('${binDir.path}/swa.gguf')
-      ..writeAsBytesSync(_gguf(slidingWindow: true));
-    final without = File('${binDir.path}/plain.gguf')
-      ..writeAsBytesSync(_gguf());
+    final withSwa = File('${binDir.path}/swa.gguf')..writeAsBytesSync(_gguf(slidingWindow: true));
+    final without = File('${binDir.path}/plain.gguf')..writeAsBytesSync(_gguf());
     final silent = preset({'contextsize': 4096});
 
     final notes = <String>[];
-    final config = staged(
-      await build(
-        modelPath: withSwa.path,
-        kcppsPath: silent.path,
-        onNote: notes.add,
-      ),
-    );
+    final config = staged(await build(modelPath: withSwa.path, kcppsPath: silent.path, onNote: notes.add));
     expect(config.containsKey('noswa'), isFalse, reason: 'nothing changed');
     expect(notes.single, contains('does not say how to handle sliding'));
     expect(notes.single, contains('"noswa": true'));
 
-    // A model without sliding window: nothing to say.
     notes.clear();
-    await build(
-      modelPath: without.path,
-      kcppsPath: silent.path,
-      onNote: notes.add,
-    );
+    await build(modelPath: without.path, kcppsPath: silent.path, onNote: notes.add);
     expect(notes, isEmpty);
 
-    // A preset that settles it, or has fast forward off: nothing to say.
     for (final settled in [
       {'noswa': true},
       {'nofastforward': true},
     ]) {
-      await build(
-        modelPath: withSwa.path,
-        kcppsPath: preset(settled).path,
-        onNote: notes.add,
-      );
+      await build(modelPath: withSwa.path, kcppsPath: preset(settled).path, onNote: notes.add);
       expect(notes, isEmpty, reason: '$settled');
     }
   });
@@ -367,11 +274,6 @@ void main() {
     expect(config['usecublas'], ['normal', '1']);
   });
 
-  // Changed 2026-10-04: this case pinned "ROCm always switches flash
-  // attention off", which also left a compressed cache that could not
-  // shrink. The maintainer ruled that ROCm follows the setting like any
-  // other card (the ROCm build ran every model tested with it on, on a real
-  // RX 6900 XT), with a fallback to off on a machine where it died.
   test('ROCm names the card and has flash attention like any other card, '
       'so a compressed cache shrinks', () async {
     await storage.backendSettings.setKvQuant(KvQuant.q8_0);
@@ -398,7 +300,6 @@ void main() {
 
   test('the older stored cache level still counts until a level is picked '
       'by name', () async {
-    // What an earlier version stored: 0 / 1 / 2 for f16, q8_0, q4_0.
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('kv_quantization_level', 2);
     expect(staged(await build())['quantkv'], 'q4_0');
@@ -411,10 +312,7 @@ void main() {
     expect(staged(await build())['batchsize'], 512);
     await storage.backendSettings.setBlasBatchSize(8192);
     expect(staged(await build())['batchsize'], 8192);
-    expect(
-      File('${binDir.path}/fpai_batch_override.kcpps').existsSync(),
-      isFalse,
-    );
+    expect(File('${binDir.path}/fpai_batch_override.kcpps').existsSync(), isFalse);
   });
 
   test('the memory lock is off by default, and stays off while KoboldCpp '
@@ -426,22 +324,17 @@ void main() {
     expect(staged(await build())['usemlock'], isTrue);
   });
 
-  test(
-    'a missing vision file is dropped rather than stopping the launch',
-    () async {
-      final config = staged(await build(mmprojPath: '/nope/proj.gguf'));
-      expect(config.containsKey('mmproj'), isFalse);
-    },
-  );
+  test('a missing vision file is dropped rather than stopping the launch', () async {
+    final config = staged(await build(mmprojPath: '/nope/proj.gguf'));
+    expect(config.containsKey('mmproj'), isFalse);
+  });
 
   test('a vision file that exists is written for the app settings and for '
       'a preset', () async {
     final proj = File('${binDir.path}/proj.gguf')..writeAsStringSync('x');
     expect(staged(await build(mmprojPath: proj.path))['mmproj'], proj.path);
     final file = preset({'model_param': '/m/a.gguf'});
-    final config = staged(
-      await build(modelPath: '', kcppsPath: file.path, mmprojPath: proj.path),
-    );
+    final config = staged(await build(modelPath: '', kcppsPath: file.path, mmprojPath: proj.path));
     expect(config['mmproj'], proj.path);
   });
 
@@ -449,7 +342,6 @@ void main() {
       'the CPU', () async {
     final config = staged(await build(hardware: _nvidia));
     expect(config['usecublas'], ['normal', '0']);
-    // Nothing detected yet: no backend setting, as before.
     final blind = staged(await build());
     expect(blind.containsKey('usecublas'), isFalse);
     expect(blind.containsKey('usevulkan'), isFalse);
@@ -468,13 +360,7 @@ void main() {
 
   test('on the app\'s own settings, a model with a sliding window starts '
       'with it off and fast forward on', () async {
-    // Gemma 3's real header: it has a sliding window. Left unsaid, current
-    // KoboldCpp turns it on with fast forward also on, which degrades the
-    // output; the app always writes one of the two safe pairings, and its
-    // default is this one.
-    final config = staged(
-      await build(modelPath: 'test/fixtures/gguf_headers/gemma-3-12b-it.gguf'),
-    );
+    final config = staged(await build(modelPath: 'test/fixtures/gguf_headers/gemma-3-12b-it.gguf'));
     expect(config['noswa'], isTrue);
     expect(config['nofastforward'], isFalse);
     expect(config['noshift'], isFalse);
@@ -520,43 +406,26 @@ void main() {
     test('is explained in plain words, for the screen that starts the '
         'engine', () async {
       expect(await koboldPresetProblem(null), isNull);
-      expect(
-        await koboldPresetProblem(preset({'contextsize': 4096}).path),
-        isNull,
-      );
+      expect(await koboldPresetProblem(preset({'contextsize': 4096}).path), isNull);
 
-      final broken = File('${binDir.path}/broken.kcpps')
-        ..writeAsStringSync('{not a config');
+      final broken = File('${binDir.path}/broken.kcpps')..writeAsStringSync('{not a config');
       final problem = await koboldPresetProblem(broken.path);
       expect(problem, contains('broken.kcpps'));
       expect(problem, contains('can\'t be read'));
       expect(problem, contains('Settings'));
 
-      expect(
-        await koboldPresetProblem('${binDir.path}/gone.kcpps'),
-        contains('could not be opened'),
-      );
+      expect(await koboldPresetProblem('${binDir.path}/gone.kcpps'), contains('could not be opened'));
     });
   });
 
-  test(
-    'what the reader changed or noticed in a preset goes to the log',
-    () async {
-      final notes = <String>[];
-      await build(
-        kcppsPath: preset({
-          // As KoboldCpp's launcher saves it: sliding window left on with
-          // fast forward, and a forced fit over a layer count.
-          'noswa': false,
-          'nofastforward': false,
-          'autofit': true,
-          'gpulayers': 30,
-        }).path,
-        onNote: notes.add,
-      );
-      expect(notes, hasLength(2));
-      expect(notes.join(' '), contains('sliding window is switched off'));
-      expect(notes.join(' '), contains('forces automatic fit'));
-    },
-  );
+  test('what the reader changed or noticed in a preset goes to the log', () async {
+    final notes = <String>[];
+    await build(
+      kcppsPath: preset({'noswa': false, 'nofastforward': false, 'autofit': true, 'gpulayers': 30}).path,
+      onNote: notes.add,
+    );
+    expect(notes, hasLength(2));
+    expect(notes.join(' '), contains('sliding window is switched off'));
+    expect(notes.join(' '), contains('forces automatic fit'));
+  });
 }

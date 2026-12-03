@@ -20,58 +20,28 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Overlay controls for the avatar gallery: ‹ › chevrons pinned bottom-left and
-/// a small "n / N" counter centered along the bottom, drawn on top of the
-/// sidebar portrait. Shown only in plain chat (expressions off) when there's
-/// more than one face in the ring.
-///
-/// Placed as the child of a `Positioned.fill` inside the portrait `Stack`.
-/// Pure presentation: the parent resolves the face ring (via `resolveFaceDisplay`)
-/// and passes the 1-based [position] + [total]; the [onFlip] callback flows
-/// through ChatService so the portrait repaints. Scrim styling mirrors the
-/// existing emotion-badge overlay.
 class LookChevronBar extends StatelessWidget {
-  const LookChevronBar({
-    super.key,
-    required this.position,
-    required this.total,
-    required this.onFlip,
-  });
+  const LookChevronBar({super.key, required this.position, required this.total, required this.onFlip});
 
-  /// 1-based position of the current face in the ring (the "n" in "n / N").
   final int position;
 
-  /// Ring length (the "N" in "n / N").
   final int total;
 
-  /// Flip by delta (-1 previous, +1 next). The parent maps this through
-  /// [flipFace] + persists the new selection.
   final ValueChanged<int> onFlip;
 
   @override
   Widget build(BuildContext context) {
     final pos = position;
-    // The pills sit on the portrait, so use a dark scrim + always-light
-    // foreground in both themes (via resolve, per the theming rule) — same
-    // treatment as the emotion-badge overlay next to it.
-    final scrim = AppColors.resolve(
-      context,
-      InkColors.dim(0.55),
-      InkColors.dim(0.4),
-    );
+    final scrim = AppColors.resolve(context, InkColors.dim(0.55), InkColors.dim(0.4));
     const fg = InkColors.onImage;
 
     return Stack(
       children: [
-        // Chevrons, bottom-left.
         Positioned(
           left: 8,
           bottom: 8,
           child: Container(
-            decoration: BoxDecoration(
-              color: scrim,
-              borderRadius: BorderRadius.circular(20),
-            ),
+            decoration: BoxDecoration(color: scrim, borderRadius: BorderRadius.circular(20)),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -81,7 +51,6 @@ class LookChevronBar extends StatelessWidget {
             ),
           ),
         ),
-        // Counter, centered along the bottom.
         Positioned(
           left: 0,
           right: 0,
@@ -89,17 +58,10 @@ class LookChevronBar extends StatelessWidget {
           child: Center(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: scrim,
-                borderRadius: BorderRadius.circular(10),
-              ),
+              decoration: BoxDecoration(color: scrim, borderRadius: BorderRadius.circular(10)),
               child: Text(
                 '$pos / $total',
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ),
           ),

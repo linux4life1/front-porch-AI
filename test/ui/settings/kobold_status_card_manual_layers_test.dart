@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The desktop "Local model" card follows "Set layers myself": switched on in
-// Advanced settings, the card says "Set up by hand in Advanced settings."
-// with the speed of the layer count set, and the verdicts move with it; off
-// again, it is back to automatic. The card works its facts out once per
-// change of what they read, so the layer settings have to be among them.
-// The phone reads the same facts (local_model_manual_layers_test.dart).
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -68,25 +61,19 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
-          ChangeNotifierProvider<KoboldService>.value(
-            value: FakeKoboldService(),
-          ),
+          ChangeNotifierProvider<KoboldService>.value(value: FakeKoboldService()),
           ChangeNotifierProvider<HardwareService>.value(value: _Hardware()),
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: KoboldStatusCard(unified: false, reloadChat: () async {}),
-            ),
+            body: SingleChildScrollView(child: KoboldStatusCard(unified: false, reloadChat: () async {})),
           ),
         ),
       ),
     );
     Future<void> settle() async {
       for (var i = 0; i < 40; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
         await tester.pump(const Duration(milliseconds: 10));
       }
     }

@@ -16,16 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// ORPHAN `</think>` IN THE EVAL LANE (1.3 sweep, _idx 150).
-//
-// utils/think_tags.dart names three leak shapes; the eval strip handled two.
-// The third — a bare closing tag whose opening tag the chat template or the
-// transport consumed (the DeepSeek-R1 / QwQ prefill shape KoboldCpp runs with
-// --jinja) — left the whole deliberation in front of the JSON. Every eval
-// extractor is a firstMatch over that string, so the model's DRAFT numbers won
-// over its final answer, and the same prompt at temp 0.1 could land on a
-// different draft each regenerate.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'llm_eval_engine_test.dart' show createTestLlmEvalEngine;
@@ -50,24 +40,18 @@ void main() {
 
     test('balanced and unclosed shapes still behave as before', () {
       final e = createTestLlmEvalEngine();
-      expect(
-        e.stripThinkBlocks('<think>draft 2</think>{"trust_delta": 7}'),
-        '{"trust_delta": 7}',
-      );
-      expect(
-        e.stripThinkBlocks('{"trust_delta": 7}<think>still musing'),
-        '{"trust_delta": 7}',
-      );
+      expect(e.stripThinkBlocks('<think>draft 2</think>{"trust_delta": 7}'), '{"trust_delta": 7}');
+      expect(e.stripThinkBlocks('{"trust_delta": 7}<think>still musing'), '{"trust_delta": 7}');
     });
 
-    test('nothing after the orphan tag leaves the text for the raw fallback',
-        () {
+    test('nothing after the orphan tag leaves the text for the raw fallback', () {
       final e = createTestLlmEvalEngine();
       const raw = 'thinking out loud, no answer yet</think>';
       expect(
         e.stripThinkBlocks(raw),
         isNotEmpty,
-        reason: 'call sites fall back to raw only when the strip empties; '
+        reason:
+            'call sites fall back to raw only when the strip empties; '
             'blanking a reply with no JSON at all would skip the eval',
       );
     });

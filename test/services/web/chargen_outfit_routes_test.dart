@@ -27,19 +27,16 @@ import 'support/chargen_relay.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_outfit_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_outfit_').path;
+    }
+    return null;
+  });
 
-  /// A saved card whose outfit was read from [first].
-  Future<String> savedCard(
-    ChargenRelay relay, {
-    String first = 'Hello.',
-  }) async {
+  Future<String> savedCard(ChargenRelay relay, {String first = 'Hello.'}) async {
     final card = CharacterCard(
       name: 'Wren',
       firstMessage: first,
@@ -63,46 +60,32 @@ void main() {
   }
 
   List<String> worn(Map<String, dynamic> r) => [
-    for (final i in ((r['inventory'] as Map?)?['worn'] as List? ?? const []))
-      (i as Map)['name'].toString(),
+    for (final i in ((r['inventory'] as Map?)?['worn'] as List? ?? const [])) (i as Map)['name'].toString(),
   ];
 
-  test(
-    'the hint asks after a new first message; Keep settles it on the card',
-    () async {
-      final relay = await ChargenRelay.start(MarkerChargenLlm());
-      final id = await savedCard(relay);
+  test('the hint asks after a new first message; Keep settles it on the card', () async {
+    final relay = await ChargenRelay.start(MarkerChargenLlm());
+    final id = await savedCard(relay);
 
-      var (code, body) = await relay.get('/api/chargen/outfit?characterId=$id');
-      expect(code, 200);
-      expect(body, {'changed': false, 'reading': false, 'error': null});
+    var (code, body) = await relay.get('/api/chargen/outfit?characterId=$id');
+    expect(code, 200);
+    expect(body, {'changed': false, 'reading': false, 'error': null});
 
-      await relay.post('/api/characters/$id', {'firstMessage': 'A new day.'});
-      (code, body) = await relay.get('/api/chargen/outfit?characterId=$id');
-      expect(body['changed'], isTrue);
+    await relay.post('/api/characters/$id', {'firstMessage': 'A new day.'});
+    (code, body) = await relay.get('/api/chargen/outfit?characterId=$id');
+    expect(body['changed'], isTrue);
 
-      // A restarted relay reads the record from the card.
-      final restarted = relay.restarted();
-      (code, body) = await relay.get(
-        '/api/chargen/outfit?characterId=$id',
-        on: restarted,
-      );
-      expect(body['changed'], isTrue);
+    final restarted = relay.restarted();
+    (code, body) = await relay.get('/api/chargen/outfit?characterId=$id', on: restarted);
+    expect(body['changed'], isTrue);
 
-      (code, body) = await relay.post('/api/chargen/outfit/keep', {
-        'characterId': id,
-      });
-      expect(code, 200, reason: '$body');
-      expect(body['changed'], isFalse);
-      (code, body) = await relay.get(
-        '/api/chargen/outfit?characterId=$id',
-        on: restarted,
-      );
-      expect(body['changed'], isFalse);
-      // Keep left the outfit alone.
-      expect(worn(await realism(relay, id)), ['wool coat']);
-    },
-  );
+    (code, body) = await relay.post('/api/chargen/outfit/keep', {'characterId': id});
+    expect(code, 200, reason: '$body');
+    expect(body['changed'], isFalse);
+    (code, body) = await relay.get('/api/chargen/outfit?characterId=$id', on: restarted);
+    expect(body['changed'], isFalse);
+    expect(worn(await realism(relay, id)), ['wool coat']);
+  });
 
   test('a re-read saves the outfit read from the new first message', () async {
     final llm = MarkerChargenLlm(
@@ -118,16 +101,10 @@ void main() {
     await relay.post('/api/characters/$id', {'firstMessage': 'Storm night.'});
 
     final done = relay.next('chargen_outfit_done');
-    final (code, body) = await relay.post('/api/chargen/outfit/reread', {
-      'characterId': id,
-    });
+    final (code, body) = await relay.post('/api/chargen/outfit/reread', {'characterId': id});
     expect(code, 200, reason: '$body');
     expect((await done)['characterId'], id);
-    // The extraction was asked about the first message as it reads now.
-    expect(
-      llm.promptWith('Seed Porch Life identity'),
-      contains('Storm night.'),
-    );
+    expect(llm.promptWith('Seed Porch Life identity'), contains('Storm night.'));
     final r = await realism(relay, id);
     expect(worn(r), ['rain slicker']);
     final (_, status) = await relay.get('/api/chargen/outfit?characterId=$id');
@@ -135,17 +112,13 @@ void main() {
   });
 
   test('a re-read with no answer changes nothing and says so', () async {
-    final llm = MarkerChargenLlm(
-      textAnswers: {'Seed Porch Life identity': '{}'},
-    );
+    final llm = MarkerChargenLlm(textAnswers: {'Seed Porch Life identity': '{}'});
     final relay = await ChargenRelay.start(llm);
     final id = await savedCard(relay);
     await relay.post('/api/characters/$id', {'firstMessage': 'Storm night.'});
 
     final failed = relay.next('chargen_outfit_error');
-    final (code, _) = await relay.post('/api/chargen/outfit/reread', {
-      'characterId': id,
-    });
+    final (code, _) = await relay.post('/api/chargen/outfit/reread', {'characterId': id});
     expect(code, 200);
     expect((await failed)['error'], contains('Nothing was changed'));
     expect(worn(await realism(relay, id)), ['wool coat']);
@@ -159,40 +132,28 @@ void main() {
     expect((await relay.get('/api/chargen/outfit')).$1, 400);
     expect((await relay.get('/api/chargen/outfit?characterId=nope')).$1, 404);
     expect((await relay.post('/api/chargen/outfit/reread', {})).$1, 400);
-    expect(
-      (await relay.post('/api/chargen/outfit/reread', {'characterId': 'x'})).$1,
-      404,
-    );
+    expect((await relay.post('/api/chargen/outfit/reread', {'characterId': 'x'})).$1, 404);
     expect((await relay.post('/api/chargen/outfit/keep', {})).$1, 400);
     expect((await relay.postRaw('/api/chargen/outfit/keep', '{oops')).$1, 400);
-    // A card the creator did not make never asks.
-    final plain = await relay.characters.persistNewCard(
-      CharacterCard(name: 'Plain', firstMessage: 'Hi.'),
-    );
-    final (_, status) = await relay.get(
-      '/api/chargen/outfit?characterId=${plain!['id']}',
-    );
+    final plain = await relay.characters.persistNewCard(CharacterCard(name: 'Plain', firstMessage: 'Hi.'));
+    final (_, status) = await relay.get('/api/chargen/outfit?characterId=${plain!['id']}');
     expect(status['changed'], isFalse);
   });
 
-  test(
-    'a created card records the first message its outfit was read from',
-    () async {
-      final relay = await ChargenRelay.start(MarkerChargenLlm());
-      final done = relay.next('chargen_done', seconds: 60);
-      final (code, body) = await relay.post('/api/chargen/create', {
-        'name': 'Aria Vale',
-        'mode': 'quick',
-        'concept': 'A lighthouse keeper.',
-      });
-      expect(code, 200, reason: '$body');
-      final id = (await done)['id'].toString();
-      // The first message it was saved with is the outfit's source.
-      var (_, status) = await relay.get('/api/chargen/outfit?characterId=$id');
-      expect(status['changed'], isFalse);
-      await relay.post('/api/characters/$id', {'firstMessage': 'Changed.'});
-      (_, status) = await relay.get('/api/chargen/outfit?characterId=$id');
-      expect(status['changed'], isTrue);
-    },
-  );
+  test('a created card records the first message its outfit was read from', () async {
+    final relay = await ChargenRelay.start(MarkerChargenLlm());
+    final done = relay.next('chargen_done', seconds: 60);
+    final (code, body) = await relay.post('/api/chargen/create', {
+      'name': 'Aria Vale',
+      'mode': 'quick',
+      'concept': 'A lighthouse keeper.',
+    });
+    expect(code, 200, reason: '$body');
+    final id = (await done)['id'].toString();
+    var (_, status) = await relay.get('/api/chargen/outfit?characterId=$id');
+    expect(status['changed'], isFalse);
+    await relay.post('/api/characters/$id', {'firstMessage': 'Changed.'});
+    (_, status) = await relay.get('/api/chargen/outfit?characterId=$id');
+    expect(status['changed'], isTrue);
+  });
 }

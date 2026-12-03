@@ -20,31 +20,12 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for stateless prop-only leaf widgets in
-// lib/ui/widgets/ and lib/ui/chat_components/widgets/.
-//
-// None of these widgets read providers at build time; all data flows through
-// constructor params. pumpAndSettle is safe (no perpetual timers/tickers).
-//
-// Cases:
-//   SettingsMenuItem   — icon + label
-//   FixationChip       — compact variant; expanded with lifespan
-//   RealismProgressRow — positive bond "Close" tier; negative trust red
-//   NsfwToggle         — off state; on state
-//   StyledDropdown     — three string options
-//   SliderWithInput    — mid-range float value (Builder for context param)
-//   LocalModelCard     — seeded Q4_K_M model, 8 GB
-//   RealismFormSection — enabled state, all required params as no-ops
-//   NeedsFormSection   — enabled state, all per-need baselines set
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/local_model_info.dart';
-import 'package:front_porch_ai/ui/chat_components/chat_components.dart'
-    show SettingsMenuItem;
-import 'package:front_porch_ai/ui/widgets/widgets.dart'
-    show FixationChip, RealismProgressRow, SliderWithInput;
+import 'package:front_porch_ai/ui/chat_components/chat_components.dart' show SettingsMenuItem;
+import 'package:front_porch_ai/ui/widgets/widgets.dart' show FixationChip, RealismProgressRow, SliderWithInput;
 import 'package:front_porch_ai/ui/widgets/local_model_card.dart';
 import 'package:front_porch_ai/ui/widgets/needs_form_section.dart';
 import 'package:front_porch_ai/ui/widgets/nsfw_toggle.dart';
@@ -112,10 +93,7 @@ void main() {
   testWidgets('SettingsMenuItem — icon + label', (tester) async {
     await expectThemedGoldens(
       tester,
-      child: const SettingsMenuItem(
-        icon: Icons.tune,
-        label: 'Realism Settings',
-      ),
+      child: const SettingsMenuItem(icon: Icons.tune, label: 'Realism Settings'),
       group: 'leaf_widgets',
       name: 'settings_menu_item',
       surface: const Size(300, 80),
@@ -135,11 +113,7 @@ void main() {
   testWidgets('FixationChip — expanded with lifespan', (tester) async {
     await expectThemedGoldens(
       tester,
-      child: const FixationChip(
-        topic: 'stargazing together',
-        lifespan: 8,
-        compact: false,
-      ),
+      child: const FixationChip(topic: 'stargazing together', lifespan: 8, compact: false),
       group: 'leaf_widgets',
       name: 'fixation_chip_expanded',
       surface: const Size(300, 100),
@@ -183,11 +157,7 @@ void main() {
   testWidgets('NsfwToggle — off state', (tester) async {
     await expectThemedGoldens(
       tester,
-      child: NsfwToggle(
-        value: false,
-        accentColor: Colors.deepPurpleAccent,
-        onChanged: (_) {},
-      ),
+      child: NsfwToggle(value: false, accentColor: Colors.deepPurpleAccent, onChanged: (_) {}),
       group: 'leaf_widgets',
       name: 'nsfw_toggle_off',
       surface: const Size(360, 90),
@@ -197,11 +167,7 @@ void main() {
   testWidgets('NsfwToggle — on state', (tester) async {
     await expectThemedGoldens(
       tester,
-      child: NsfwToggle(
-        value: true,
-        accentColor: Colors.deepPurpleAccent,
-        onChanged: (_) {},
-      ),
+      child: NsfwToggle(value: true, accentColor: Colors.deepPurpleAccent, onChanged: (_) {}),
       group: 'leaf_widgets',
       name: 'nsfw_toggle_on',
       surface: const Size(360, 90),
@@ -230,8 +196,6 @@ void main() {
   testWidgets('SliderWithInput — mid-range float', (tester) async {
     await expectThemedGoldens(
       tester,
-      // SliderWithInput requires a BuildContext constructor param (used for
-      // theming in callbacks). Builder provides it from the live widget tree.
       child: Builder(
         builder: (ctx) => SliderWithInput(
           label: 'Temperature',
@@ -255,11 +219,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 520,
-        child: LocalModelCard(
-          model: _modelFixture(),
-          availableVramMb: 8192,
-          onDelete: () {},
-        ),
+        child: LocalModelCard(model: _modelFixture(), availableVramMb: 8192, onDelete: () {}),
       ),
       group: 'leaf_widgets',
       name: 'local_model_card',
@@ -283,7 +243,6 @@ void main() {
       child: SizedBox(width: 520, child: _needsForm()),
       group: 'leaf_widgets',
       name: 'needs_form_section',
-      // Pace + per-need on/off grew this past the old 900px box (~139px overflow).
       surface: const Size(580, 1200),
     );
   });

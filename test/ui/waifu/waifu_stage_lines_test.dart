@@ -8,14 +8,13 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/waifu/waifu.dart';
 
 void main() {
-  Future<void> pumpTranscript(WidgetTester tester, WaifuSession session) =>
-      tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: WaifuTranscript(session: session, coworker: 'Mira'),
-          ),
-        ),
-      );
+  Future<void> pumpTranscript(WidgetTester tester, WaifuSession session) => tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: WaifuTranscript(session: session, coworker: 'Mira'),
+      ),
+    ),
+  );
 
   testWidgets('a stage row is centred narration, not a bubble', (tester) async {
     final session = WaifuSession(
@@ -41,16 +40,11 @@ void main() {
     expect(find.text('HTTP 500'), findsOneWidget);
   });
 
-  testWidgets('a stage row right after the user line still shows', (
-    tester,
-  ) async {
+  testWidgets('a stage row right after the user line still shows', (tester) async {
     final session = WaifuSession(
       folderRoot: '.',
       coworker: CharacterCard(name: 'Mira'),
-      transcript: [
-        const WaifuMessage.user('build it'),
-        const WaifuMessage.stage('Mira sets the keyboard down.'),
-      ],
+      transcript: [const WaifuMessage.user('build it'), const WaifuMessage.stage('Mira sets the keyboard down.')],
     );
     await pumpTranscript(tester, session);
     expect(find.text('Mira sets the keyboard down.'), findsOneWidget);

@@ -73,11 +73,8 @@ const _graph = {
   },
 };
 
-String line(StudioReadiness ready, {String primary = ''}) => studioNotReadyLine(
-  readiness: ready,
-  backendName: 'ComfyUI',
-  primaryFile: primary,
-);
+String line(StudioReadiness ready, {String primary = ''}) =>
+    studioNotReadyLine(readiness: ready, backendName: 'ComfyUI', primaryFile: primary);
 
 void main() {
   group('the line beside Generate', () {
@@ -89,9 +86,7 @@ void main() {
         objectInfo: _info,
         workflowId: id,
         liveTemplate: _graph,
-        modelChoices: const {
-          '$id/%MODEL_DIFFUSION%': 'z_image_turbo_bf16.safetensors',
-        },
+        modelChoices: const {'$id/%MODEL_DIFFUSION%': 'z_image_turbo_bf16.safetensors'},
       );
       expect(ready.kind, StudioReady.missingFile);
       expect(
@@ -109,10 +104,7 @@ void main() {
         workflowId: id,
         liveTemplate: _graph,
       );
-      expect(
-        line(ready),
-        'Not ready — choose a file for Diffusion model, Text encoder and VAE.',
-      );
+      expect(line(ready), 'Not ready — choose a file for Diffusion model, Text encoder and VAE.');
     });
 
     test('a graph that cannot be read says so', () {
@@ -146,18 +138,11 @@ void main() {
         'Not ready — this model needs a graph that loads a diffusion '
         'model. Choose one of those graphs.',
       );
-      expect(
-        line(const StudioReadiness(StudioReady.ready)),
-        'Ready to generate.',
-      );
+      expect(line(const StudioReadiness(StudioReady.ready)), 'Ready to generate.');
     });
 
     test('a backend with no model chosen says what to set up', () {
-      final ready = deskReadiness(
-        backend: 'remote',
-        primaryFile: '',
-        objectInfo: const {},
-      );
+      final ready = deskReadiness(backend: 'remote', primaryFile: '', objectInfo: const {});
       expect(
         studioNotReadyLine(readiness: ready, backendName: 'Remote'),
         'Not ready — no image model is chosen. Choose one with Change model.',
@@ -191,10 +176,7 @@ void main() {
       )!;
       final graph = substituteComfyWorkflow(req.template, req.values);
       expect(unresolvedComfyTokens(graph), isEmpty);
-      expect(
-        (graph['unet'] as Map)['inputs']['unet_name'],
-        'z_image_turbo_bf16.safetensors',
-      );
+      expect((graph['unet'] as Map)['inputs']['unet_name'], 'z_image_turbo_bf16.safetensors');
       expect((graph['vae'] as Map)['inputs']['vae_name'], 'ae.safetensors');
     });
 
@@ -202,9 +184,7 @@ void main() {
       final req = resolveComfyCreateRequest(
         workflowId: kComfyUploadedWorkflowId,
         uploadedWorkflowJson: _json,
-        modelChoices: const {
-          '$kComfyUploadedWorkflowId/%MODEL_VAE%': 'other_vae.safetensors',
-        },
+        modelChoices: const {'$kComfyUploadedWorkflowId/%MODEL_VAE%': 'other_vae.safetensors'},
         prompt: 'p',
         negative: '',
         seed: 1,
@@ -216,10 +196,7 @@ void main() {
         height: 1024,
       )!;
       final graph = substituteComfyWorkflow(req.template, req.values);
-      expect(
-        (graph['vae'] as Map)['inputs']['vae_name'],
-        'other_vae.safetensors',
-      );
+      expect((graph['vae'] as Map)['inputs']['vae_name'], 'other_vae.safetensors');
     });
 
     test('its own checkpoint wins over the global image model', () {
@@ -285,10 +262,7 @@ void main() {
         height: 512,
       )!;
       final graph = substituteComfyWorkflow(req.template, req.values);
-      expect(
-        (graph['ckpt'] as Map)['inputs']['ckpt_name'],
-        'graph_own.safetensors',
-      );
+      expect((graph['ckpt'] as Map)['inputs']['ckpt_name'], 'graph_own.safetensors');
     });
   });
 }

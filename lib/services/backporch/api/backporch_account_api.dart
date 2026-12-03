@@ -16,7 +16,6 @@ import 'package:front_porch_ai/services/backporch/api/backporch_api_types.dart';
 import 'package:front_porch_ai/services/backporch/api/backporch_transport.dart';
 import 'package:front_porch_ai/services/backporch/backporch_user.dart';
 
-/// Account, sign-in, 2FA and profile endpoints. [BackporchApi] forwards here.
 class BackporchAccountApi {
   BackporchAccountApi(this._t);
 
@@ -39,12 +38,7 @@ class BackporchAccountApi {
     return parseAuthResult(json);
   }
 
-  Future<AuthResult> login({
-    required String email,
-    required String password,
-    String? installId,
-    String? totp,
-  }) async {
+  Future<AuthResult> login({required String email, required String password, String? installId, String? totp}) async {
     final json = await _t.post('/auth/login', {
       'email': email,
       'password': password,
@@ -54,9 +48,7 @@ class BackporchAccountApi {
     return parseAuthResult(json);
   }
 
-  Future<({String secret, String otpauthUrl, String qrDataUrl})> twoFactorSetup(
-    String accessToken,
-  ) async {
+  Future<({String secret, String otpauthUrl, String qrDataUrl})> twoFactorSetup(String accessToken) async {
     final json = await _t.post('/2fa/setup', const {}, token: accessToken);
     return (
       secret: (json['secret'] ?? '').toString(),
@@ -73,33 +65,18 @@ class BackporchAccountApi {
     await _t.post('/2fa/disable', {'totp': totp}, token: accessToken);
   }
 
-  Future<({BackporchUser user, String policyVersion})> acceptPolicy(
-    String accessToken,
-    String version,
-  ) async {
-    final json = await _t.post('/auth/accept-policy', {
-      'version': version,
-    }, token: accessToken);
+  Future<({BackporchUser user, String policyVersion})> acceptPolicy(String accessToken, String version) async {
+    final json = await _t.post('/auth/accept-policy', {'version': version}, token: accessToken);
     return parseMeResult(json);
   }
 
-  Future<({BackporchUser user, String policyVersion})> setDisplayName(
-    String accessToken,
-    String displayName,
-  ) async {
-    final json = await _t.post('/auth/display-name', {
-      'displayName': displayName,
-    }, token: accessToken);
+  Future<({BackporchUser user, String policyVersion})> setDisplayName(String accessToken, String displayName) async {
+    final json = await _t.post('/auth/display-name', {'displayName': displayName}, token: accessToken);
     return parseMeResult(json);
   }
 
-  Future<({BackporchUser user, String policyVersion})> setNsfwEnabled(
-    String accessToken,
-    bool enabled,
-  ) async {
-    final json = await _t.post('/auth/nsfw', {
-      'enabled': enabled,
-    }, token: accessToken);
+  Future<({BackporchUser user, String policyVersion})> setNsfwEnabled(String accessToken, bool enabled) async {
+    final json = await _t.post('/auth/nsfw', {'enabled': enabled}, token: accessToken);
     return parseMeResult(json);
   }
 
@@ -108,10 +85,7 @@ class BackporchAccountApi {
     required String bio,
     required List<String> links,
   }) async {
-    final json = await _t.post('/me/profile', {
-      'bio': bio,
-      'links': links,
-    }, token: accessToken);
+    final json = await _t.post('/me/profile', {'bio': bio, 'links': links}, token: accessToken);
     return parseMeResult(json);
   }
 
@@ -120,21 +94,14 @@ class BackporchAccountApi {
     required Uint8List bytes,
     required String filename,
   }) async {
-    final req =
-        http.MultipartRequest('POST', Uri.parse('${_t.baseUrl}/me/avatar'))
-          ..headers['Authorization'] = 'Bearer $accessToken'
-          ..files.add(
-            http.MultipartFile.fromBytes('avatar', bytes, filename: filename),
-          );
-    final res = await http.Response.fromStream(
-      await req.send().timeout(const Duration(seconds: 60)),
-    );
+    final req = http.MultipartRequest('POST', Uri.parse('${_t.baseUrl}/me/avatar'))
+      ..headers['Authorization'] = 'Bearer $accessToken'
+      ..files.add(http.MultipartFile.fromBytes('avatar', bytes, filename: filename));
+    final res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 60)));
     return parseMeResult(_t.parse(res));
   }
 
-  Future<({BackporchUser user, String policyVersion})> deleteAvatar(
-    String accessToken,
-  ) async {
+  Future<({BackporchUser user, String policyVersion})> deleteAvatar(String accessToken) async {
     return parseMeResult(await _t.delete('/me/avatar', accessToken));
   }
 
@@ -152,9 +119,7 @@ class BackporchAccountApi {
     return parseMeResult(json);
   }
 
-  Future<({BackporchUser user, String policyVersion})> cancelEmailChange(
-    String accessToken,
-  ) async {
+  Future<({BackporchUser user, String policyVersion})> cancelEmailChange(String accessToken) async {
     return parseMeResult(await _t.delete('/auth/change-email', accessToken));
   }
 
@@ -170,10 +135,7 @@ class BackporchAccountApi {
     await _t.delete('/auth/me', accessToken);
   }
 
-  Future<void> sendAppPing({
-    required String accessToken,
-    required Map<String, dynamic> payload,
-  }) async {
+  Future<void> sendAppPing({required String accessToken, required Map<String, dynamic> payload}) async {
     await _t.post('/me/app-ping', payload, token: accessToken);
   }
 
@@ -186,9 +148,6 @@ class BackporchAccountApi {
     if (refreshToken != null) body['refreshToken'] = refreshToken;
     try {
       await _t.post('/auth/logout', body);
-    } catch (_) {
-      // The local session is cleared regardless of whether the server is
-      // reachable, so a failed logout call is non-fatal.
-    }
+    } catch (_) { /* no-op */ }
   }
 }

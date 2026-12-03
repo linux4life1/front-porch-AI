@@ -28,9 +28,6 @@ import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_stop_bar.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Bare Enter sends. Shift+Enter (or a held-down repeat) stays a newline.
-/// While an input method is composing, Enter belongs to it: it commits the
-/// candidate rather than sending half a word.
 KeyEventResult waifuComposerKeyEvent(
   KeyEvent event, {
   required bool shiftPressed,
@@ -49,7 +46,6 @@ KeyEventResult waifuComposerKeyEvent(
   return KeyEventResult.handled;
 }
 
-/// Stop bar and the growing prompt field.
 class WaifuComposer extends StatelessWidget {
   const WaifuComposer({
     super.key,
@@ -143,7 +139,7 @@ class WaifuComposer extends StatelessWidget {
                   ).rootPath;
                   LocalCaptionService.instance.configure(root);
                 } on ProviderNotFoundException {
-                  // No storage in this tree: the chip shows without captions.
+                  /* no-op */
                 }
                 return PendingImageChip(
                   bytes: pendingImage!,

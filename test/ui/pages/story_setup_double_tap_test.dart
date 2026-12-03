@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A double tap on the New Story wizard's Next / Create button. The first
-// tap's save is held (a slow disk) while the second tap lands: the wizard
-// must advance exactly one step, and Create must finish the story once
-// without touching the page after it is gone.
-
 import 'dart:async';
 import 'dart:io';
 
@@ -38,10 +33,6 @@ import 'package:front_porch_ai/ui/pages/story_dashboard_page.dart';
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// In-memory story shelf. A real drift database wall-hangs under
-/// testWidgets (see story_reader_page_interaction_test.dart), so this keeps
-/// the projects in a list. [holdNextSave] parks the next save until the test
-/// releases it, standing in for a slow disk.
 class _ShelfRepository extends ChangeNotifier implements StoryRepository {
   @override
   final List<StoryProject> projects = [];
@@ -76,21 +67,14 @@ class _ShelfRepository extends ChangeNotifier implements StoryRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// The rail and Engine step list local model files and presets; point both
-/// folders somewhere empty so the labels read "no model picked".
 class _NoModelsStorage extends FakeStorageService {
-  final Directory _empty = Directory(
-    p.join(Directory.systemTemp.path, 'fpai_story_setup_no_models'),
-  );
+  final Directory _empty = Directory(p.join(Directory.systemTemp.path, 'fpai_story_setup_no_models'));
   @override
   Directory get modelsDir => _empty;
   @override
   Directory get binDir => _empty;
 }
 
-/// The dashboard Create opens. Nothing here is a model: the dashboard only
-/// has to stand up (its auto bible run lands in noSuchMethod and is caught
-/// by the dashboard); what is pinned is the setup page's own taps.
 class _IdlePipeline extends ChangeNotifier implements StoryPipelineService {
   @override
   bool get isRunning => false;
@@ -105,7 +89,6 @@ class _IdlePipeline extends ChangeNotifier implements StoryPipelineService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Records every route the wizard replaces itself with.
 class _ReplaceCounter extends NavigatorObserver {
   int replaced = 0;
   @override
@@ -157,9 +140,7 @@ void main() {
           ChangeNotifierProvider<LLMProvider>.value(value: llm),
           ChangeNotifierProvider<StoryPipelineService>.value(value: pipeline),
           ChangeNotifierProvider<TtsService>.value(value: tts),
-          ChangeNotifierProvider<AudiobookGeneratorService>.value(
-            value: audiobook,
-          ),
+          ChangeNotifierProvider<AudiobookGeneratorService>.value(value: audiobook),
         ],
         child: MaterialApp(
           navigatorObservers: [observer],
@@ -195,9 +176,7 @@ void main() {
 
   final back = find.byKey(const ValueKey('story-setup-back'));
 
-  testWidgets('a double tap on Back goes back exactly one step', (
-    tester,
-  ) async {
+  testWidgets('a double tap on Back goes back exactly one step', (tester) async {
     await pumpSetup(tester, 2); // resumes on Shape
     expect(find.byKey(const ValueKey('story-setup-step-2')), findsOneWidget);
 
@@ -237,17 +216,13 @@ void main() {
     expect(repo.projects.single.setupStep, 2);
   });
 
-  testWidgets('a double tap on Create finishes the story once, no crash', (
-    tester,
-  ) async {
+  testWidgets('a double tap on Create finishes the story once, no crash', (tester) async {
     await pumpSetup(tester, 3); // resumes on Engine, the last step
     expect(find.text('Build the story bible'), findsOneWidget);
 
     repo.holdNextSave();
     await tester.tap(next);
     await tester.tap(next);
-    // Let the second tap (if it got through) reach the dashboard first,
-    // then the slow first save lands.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     repo.releaseHeldSave();

@@ -17,10 +17,7 @@ import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
 
 class _Store extends FakeStorageService {
-  _Store({
-    String backendType = 'openRouter',
-    String remoteApiUrl = kNanoGptApiV1,
-  }) {
+  _Store({String backendType = 'openRouter', String remoteApiUrl = kNanoGptApiV1}) {
     _backend.initializeBase(null, notifyListeners);
     _backend.setBackendType(backendType);
     _backend.setRemoteApiUrl(remoteApiUrl);
@@ -49,11 +46,7 @@ class _Mgr extends ChangeNotifier implements BackendManager {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<void> _pump(
-  WidgetTester tester, {
-  required _Store storage,
-  FakeLLMProvider? llm,
-}) async {
+Future<void> _pump(WidgetTester tester, {required _Store storage, FakeLLMProvider? llm}) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -69,12 +62,7 @@ Future<void> _pump(
 void main() {
   test('same-host helper treats empty worker as inherited', () {
     expect(
-      workerHostMatchesChat(
-        mouthType: 'openRouter',
-        mouthUrl: kNanoGptApiV1,
-        workerType: '',
-        workerUrl: '',
-      ),
+      workerHostMatchesChat(mouthType: 'openRouter', mouthUrl: kNanoGptApiV1, workerType: '', workerUrl: ''),
       isTrue,
     );
     expect(
@@ -99,27 +87,15 @@ void main() {
 
   test('second key only when host differs and vault is empty', () {
     expect(
-      workerShowsApiKeyField(
-        sameHost: true,
-        workerKind: RemoteProviderKind.openRouter,
-        vaultHasKey: false,
-      ),
+      workerShowsApiKeyField(sameHost: true, workerKind: RemoteProviderKind.openRouter, vaultHasKey: false),
       isFalse,
     );
     expect(
-      workerShowsApiKeyField(
-        sameHost: false,
-        workerKind: RemoteProviderKind.openRouter,
-        vaultHasKey: true,
-      ),
+      workerShowsApiKeyField(sameHost: false, workerKind: RemoteProviderKind.openRouter, vaultHasKey: true),
       isFalse,
     );
     expect(
-      workerShowsApiKeyField(
-        sameHost: false,
-        workerKind: RemoteProviderKind.openRouter,
-        vaultHasKey: false,
-      ),
+      workerShowsApiKeyField(sameHost: false, workerKind: RemoteProviderKind.openRouter, vaultHasKey: false),
       isTrue,
     );
   });
@@ -154,9 +130,7 @@ void main() {
     expect(find.text('Worker API URL'), findsNothing);
   });
 
-  testWidgets('H4 different host shows key when vault is empty', (
-    tester,
-  ) async {
+  testWidgets('H4 different host shows key when vault is empty', (tester) async {
     final storage = _Store();
     await storage.setWorkerBackendType('openRouter');
     await storage.setWorkerRemoteApiUrl(kOpenRouterApiV1);
@@ -169,9 +143,7 @@ void main() {
     expect(find.text('Browse models'), findsNothing);
   });
 
-  testWidgets('H4 different host with saved key hides the key field', (
-    tester,
-  ) async {
+  testWidgets('H4 different host with saved key hides the key field', (tester) async {
     final storage = _Store();
     await storage.setWorkerBackendType('openRouter');
     await storage.setWorkerRemoteApiUrl(kOpenRouterApiV1);
@@ -211,9 +183,7 @@ void main() {
     expect(find.byType(RemoteModelPickerField), findsNothing);
   });
 
-  testWidgets('switching host shows that host\'s own model in the field', (
-    tester,
-  ) async {
+  testWidgets('switching host shows that host\'s own model in the field', (tester) async {
     final storage = _Store();
     await storage.setWorkerBackendType('openRouter');
     await storage.setWorkerRemoteApiUrl(kOpenRouterApiV1);
@@ -224,10 +194,7 @@ void main() {
 
     String fieldText() => tester
         .widget<EditableText>(
-          find.descendant(
-            of: find.byKey(const Key('side-jobs-model-picker')),
-            matching: find.byType(EditableText),
-          ),
+          find.descendant(of: find.byKey(const Key('side-jobs-model-picker')), matching: find.byType(EditableText)),
         )
         .controller
         .text;

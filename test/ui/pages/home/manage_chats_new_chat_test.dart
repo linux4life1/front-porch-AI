@@ -10,11 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/ui/pages/home/dialogs/chat_history_dialog.dart';
 
-Future<void> _open(
-  WidgetTester tester,
-  List<Map<String, dynamic>> sessions,
-  Future<void> Function() onNewChat,
-) async {
+Future<void> _open(WidgetTester tester, List<Map<String, dynamic>> sessions, Future<void> Function() onNewChat) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Builder(
@@ -41,13 +37,10 @@ Future<void> _open(
 
 void main() {
   for (final count in [0, 1]) {
-    testWidgets('Start New Chat is offered with $count saved chat(s)', (
-      tester,
-    ) async {
+    testWidgets('Start New Chat is offered with $count saved chat(s)', (tester) async {
       var started = 0;
       final sessions = [
-        for (var i = 0; i < count; i++)
-          {'id': 's$i', 'preview': 'Chat $i', 'date': DateTime(2026, 10, 11)},
+        for (var i = 0; i < count; i++) {'id': 's$i', 'preview': 'Chat $i', 'date': DateTime(2026, 10, 11)},
       ];
       await _open(tester, sessions, () async => started++);
 

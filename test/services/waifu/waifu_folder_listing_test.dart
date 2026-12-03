@@ -56,21 +56,18 @@ void main() {
     expect(listing.projectHints, isEmpty);
   });
 
-  test(
-    'default start path is HOME, USERPROFILE, or systemTemp — never /Users/',
-    () {
-      final start = waifuDefaultStartPath();
-      expect(start, isNotEmpty);
-      expect(start, isNot(equals('/Users/')));
-      final home = Platform.environment['HOME'];
-      final profile = Platform.environment['USERPROFILE'];
-      if (home != null && home.isNotEmpty) {
-        expect(start, home);
-      } else if (profile != null && profile.isNotEmpty) {
-        expect(start, profile);
-      } else {
-        expect(start, Directory.systemTemp.path);
-      }
-    },
-  );
+  test('default start path is HOME, USERPROFILE, or systemTemp — never /Users/', () {
+    final start = waifuDefaultStartPath();
+    expect(start, isNotEmpty);
+    expect(start, isNot(equals('/Users/')));
+    final home = Platform.environment['HOME'];
+    final profile = Platform.environment['USERPROFILE'];
+    if (home != null && home.isNotEmpty) {
+      expect(start, home);
+    } else if (profile != null && profile.isNotEmpty) {
+      expect(start, profile);
+    } else {
+      expect(start, Directory.systemTemp.path);
+    }
+  });
 }

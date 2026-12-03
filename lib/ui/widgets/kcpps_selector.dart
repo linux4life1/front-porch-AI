@@ -6,13 +6,6 @@ import 'package:front_porch_ai/ui/widgets/guarded_picker.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// A reusable .kcpps preset selector row with model status indicator.
-///
-/// Shows a full-path chip with a [X] close button when the active preset
-/// is outside the koboldcpp bin directory, or a [DropdownButton] of local
-/// presets otherwise. A Browse button opens a file picker.
-/// Below the picker, a status line indicates whether the preset has a valid
-/// model defined and the model file exists on disk.
 class KcppsSelector extends StatefulWidget {
   const KcppsSelector({
     super.key,
@@ -32,8 +25,6 @@ class KcppsSelector extends StatefulWidget {
   final VoidCallback onExternalClear;
   final ValueChanged<String> onBrowsePicked;
 
-  /// Called when the "model defined + file exists" status changes for the
-  /// currently selected preset. [true] = valid model ready, [false] = otherwise.
   final ValueChanged<bool>? onModelStatusChanged;
 
   @override
@@ -56,19 +47,15 @@ class _KcppsSelectorState extends State<KcppsSelector> {
   void didUpdateWidget(KcppsSelector oldWidget) {
     super.didUpdateWidget(oldWidget);
     final currentPath = widget.storage.backendSettings.activeKcppsPath;
-    if (oldWidget.localPresets != widget.localPresets ||
-        _previousActivePath != currentPath) {
+    if (oldWidget.localPresets != widget.localPresets || _previousActivePath != currentPath) {
       _previousActivePath = currentPath;
       _reportStatus();
     }
   }
 
-  /// Compute whether the active preset has a valid model and fire callback
-  /// if the value changed since last report.
   void _reportStatus() {
     final valid =
-        widget.storage.backendSettings.kcppsHasModel &&
-        _modelExists.of(widget.storage.backendSettings.kcppsModelPath);
+        widget.storage.backendSettings.kcppsHasModel && _modelExists.of(widget.storage.backendSettings.kcppsModelPath);
     if (valid != _lastValidModel) {
       _lastValidModel = valid;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -82,9 +69,7 @@ class _KcppsSelectorState extends State<KcppsSelector> {
     final activePath = widget.storage.backendSettings.activeKcppsPath;
     final bgColor = AppColors.surfaceContainerOf(context);
     final isExternal =
-        activePath != null &&
-        activePath.isNotEmpty &&
-        !widget.localPresets.any((f) => f.path == activePath);
+        activePath != null && activePath.isNotEmpty && !widget.localPresets.any((f) => f.path == activePath);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,27 +77,18 @@ class _KcppsSelectorState extends State<KcppsSelector> {
       children: [
         Row(
           children: [
-            Expanded(
-              child: isExternal
-                  ? _buildExternalChip(activePath, bgColor)
-                  : _buildDropdown(bgColor),
-            ),
+            Expanded(child: isExternal ? _buildExternalChip(activePath, bgColor) : _buildDropdown(bgColor)),
             const SizedBox(width: 8),
             _buildBrowseButton(),
           ],
         ),
-        if (activePath != null && activePath.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          _buildModelStatus(),
-        ],
+        if (activePath != null && activePath.isNotEmpty) ...[const SizedBox(height: 6), _buildModelStatus()],
       ],
     );
   }
 
   Widget _buildModelStatus() {
     final hasModel = widget.storage.backendSettings.kcppsHasModel;
-    // ONE parse per build for the path; existsSync is memoized so Kobold
-    // log-line rebuilds do not re-stat a multi-GB GGUF.
     final modelPath = widget.storage.backendSettings.kcppsModelPath;
     final fileExists = _modelExists.of(modelPath);
 
@@ -163,11 +139,7 @@ class _KcppsSelectorState extends State<KcppsSelector> {
           Expanded(
             child: Text(
               activePath,
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-                fontFamily: 'monospace',
-              ),
+              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontFamily: 'monospace'),
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
             ),
@@ -178,11 +150,7 @@ class _KcppsSelectorState extends State<KcppsSelector> {
             borderRadius: BorderRadius.circular(12),
             child: Padding(
               padding: const EdgeInsets.all(2),
-              child: Icon(
-                Icons.close,
-                size: 16,
-                color: AppColors.iconSecondary(context),
-              ),
+              child: Icon(Icons.close, size: 16, color: AppColors.iconSecondary(context)),
             ),
           ),
         ],
@@ -201,34 +169,18 @@ class _KcppsSelectorState extends State<KcppsSelector> {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
-          value:
-              activePath != null &&
-                  widget.localPresets.any((f) => f.path == activePath)
-              ? activePath
-              : null,
+          value: activePath != null && widget.localPresets.any((f) => f.path == activePath) ? activePath : null,
           isExpanded: true,
-          hint: Text(
-            widget.hint,
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.textTertiary(context),
-            ),
-          ),
+          hint: Text(widget.hint, style: TextStyle(fontSize: 13, color: AppColors.textTertiary(context))),
           dropdownColor: bgColor,
           style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13),
-          icon: Icon(
-            Icons.arrow_drop_down,
-            color: AppColors.iconSecondary(context),
-          ),
+          icon: Icon(Icons.arrow_drop_down, color: AppColors.iconSecondary(context)),
           items: [
             DropdownMenuItem<String>(
               value: null,
               child: Text(
                 'None (Use App Settings)',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
               ),
             ),
             ...widget.localPresets.map((file) {
@@ -236,10 +188,7 @@ class _KcppsSelectorState extends State<KcppsSelector> {
                 value: file.path,
                 child: Text(
                   p.basename(file.path),
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
                 ),
               );
             }),

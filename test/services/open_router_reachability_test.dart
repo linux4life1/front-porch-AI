@@ -10,11 +10,8 @@ import 'package:front_porch_ai/services/services.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  OpenRouterService configured() => OpenRouterService(
-    apiUrl: 'https://openrouter.ai/api/v1',
-    apiKey: 'sk-test',
-    modelName: 'test-model',
-  );
+  OpenRouterService configured() =>
+      OpenRouterService(apiUrl: 'https://openrouter.ai/api/v1', apiKey: 'sk-test', modelName: 'test-model');
 
   test('configured without a ping is provisionally ready, not reachable', () {
     final svc = configured();
@@ -22,19 +19,12 @@ void main() {
     expect(svc.isReachable, isFalse);
     expect(svc.reachability, RemoteReachability.unknown);
     expect(svc.isReady, isTrue);
-    expect(
-      remoteBackendStatusLabel(
-        configured: svc.isConfigured,
-        reachability: svc.reachability,
-      ),
-      isNot('Ready'),
-    );
+    expect(remoteBackendStatusLabel(configured: svc.isConfigured, reachability: svc.reachability), isNot('Ready'));
   });
 
   test('a successful ping stamps reachable and keeps isReady', () async {
     final svc = configured();
-    svc.httpClientFactory = () =>
-        MockClient((_) async => http.Response('{"data":[]}', 200));
+    svc.httpClientFactory = () => MockClient((_) async => http.Response('{"data":[]}', 200));
     await svc.refreshReachability();
     expect(svc.reachability, RemoteReachability.reachable);
     expect(svc.isReachable, isTrue);
@@ -43,9 +33,7 @@ void main() {
 
   test('a failed ping stamps unreachable and isReady is false', () async {
     final svc = configured();
-    svc.httpClientFactory = () => MockClient(
-      (_) async => http.Response('{"error":{"message":"down"}}', 503),
-    );
+    svc.httpClientFactory = () => MockClient((_) async => http.Response('{"error":{"message":"down"}}', 503));
     await svc.refreshReachability();
     expect(svc.reachability, RemoteReachability.unreachable);
     expect(svc.isReachable, isFalse);
@@ -54,8 +42,7 @@ void main() {
 
   test('testConnection against the live URL stamps reachability', () async {
     final svc = configured();
-    svc.httpClientFactory = () =>
-        MockClient((_) async => http.Response('nope', 401));
+    svc.httpClientFactory = () => MockClient((_) async => http.Response('nope', 401));
     final msg = await svc.testConnection();
     expect(msg, contains('failed'));
     expect(svc.isReady, isFalse);

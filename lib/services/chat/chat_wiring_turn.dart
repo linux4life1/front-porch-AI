@@ -25,10 +25,6 @@ import 'package:front_porch_ai/services/chat/doors/turn/send_spine.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 import 'package:front_porch_ai/services/chat/llm_lanes.dart';
 
-// The Realism graph, the controls door, the model lanes, the prompt
-// assembler, the turn engine and the send spine, each built once by its
-// [ChatWiring] field from the wiring's inputs.
-
 RealismGraph buildRealismGraph(ChatWiring w) => RealismGraph(
   RealismDeps(
     session: w.session,

@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The phone's Local model card judges each context size with what the speed
-// test measured for the model, as the desktop's card and the launch do: on a
-// 16 GB NVIDIA card, Llama 3.1 8B with flash attention off (measured faster
-// there) is too big at 65,536 tokens, where auto mode's own settings make it
-// only a little slower. The model is a real header grown to its real size;
-// the preset is written by the app's own writer, as the speed test saves it.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -35,20 +28,13 @@ class _Storage extends FakeStorageService {
 
 class _Models extends FakeModelManager {
   @override
-  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) =>
-      GGUFParser.getModelArchitectureInfo(filePath);
+  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) => GGUFParser.getModelArchitectureInfo(filePath);
 }
 
 class _Hardware extends FakeHardwareService {
   _Hardware()
     : super(
-        hardwareInfo: HardwareInfo(
-          gpuName: _card,
-          vramMb: 16376,
-          ramMb: 32768,
-          vendor: 'Nvidia',
-          hasCuda: true,
-        ),
+        hardwareInfo: HardwareInfo(gpuName: _card, vramMb: 16376, ramMb: 32768, vendor: 'Nvidia', hasCuda: true),
       );
 
   @override
@@ -114,11 +100,7 @@ void main() {
           flashAttention: false,
           backend: KoboldGpuBackend.cuda,
           gpuId: 0,
-          measured: const KoboldMeasured(
-            card: _card,
-            backend: 'cuda',
-            auto: true,
-          ),
+          measured: const KoboldMeasured(card: _card, backend: 'cuda', auto: true),
         ),
       ),
     );

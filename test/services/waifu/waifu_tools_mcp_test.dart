@@ -58,11 +58,7 @@ void main() {
 
   test('opt-in with loaded cards writes a remote loopback mcp map', () async {
     await writeCard();
-    final map = await buildPorchToolsMcpMap(
-      optIn: true,
-      toolsDir: toolsDir(),
-      host: host,
-    );
+    final map = await buildPorchToolsMcpMap(optIn: true, toolsDir: toolsDir(), host: host);
     expect(map, isNotEmpty);
     final entry = map[kPorchToolsMcpName] as Map<String, dynamic>;
     expect(entry['type'], 'remote');
@@ -75,166 +71,68 @@ void main() {
   });
 
   test('empty tools/ or opt-in off stays an empty mcp map', () async {
-    expect(
-      await buildPorchToolsMcpMap(
-        optIn: true,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isEmpty,
-    );
+    expect(await buildPorchToolsMcpMap(optIn: true, toolsDir: toolsDir(), host: host), isEmpty);
     await writeCard();
-    expect(
-      await buildPorchToolsMcpMap(
-        optIn: false,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isEmpty,
-    );
-    expect(
-      await waifuOpenCodeMcpMap(
-        null,
-        optIn: true,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isNotEmpty,
-    );
+    expect(await buildPorchToolsMcpMap(optIn: false, toolsDir: toolsDir(), host: host), isEmpty);
+    expect(await waifuOpenCodeMcpMap(null, optIn: true, toolsDir: toolsDir(), host: host), isNotEmpty);
   });
 
-  test(
-    'tools/list skips disabled cards; tools/call uses execute path',
-    () async {
-      await writeCard();
-      await writeCard(name: 'off_tool', filename: 'off.json', enabled: false);
-      final listed = handlePorchToolsMcpRpc({
-        'jsonrpc': '2.0',
-        'id': 1,
-        'method': 'tools/list',
-      }, toolsDir: toolsDir());
-      final tools = (listed['result'] as Map)['tools'] as List;
-      expect(tools.map((t) => (t as Map)['name']), ['search_neokosmos']);
+  test('tools/list skips disabled cards; tools/call uses execute path', () async {
+    await writeCard();
+    await writeCard(name: 'off_tool', filename: 'off.json', enabled: false);
+    final listed = handlePorchToolsMcpRpc({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}, toolsDir: toolsDir());
+    final tools = (listed['result'] as Map)['tools'] as List;
+    expect(tools.map((t) => (t as Map)['name']), ['search_neokosmos']);
 
-      String? postedBody;
-      final called = await handlePorchToolsMcpRpcAsync(
-        {
-          'jsonrpc': '2.0',
-          'id': 2,
-          'method': 'tools/call',
-          'params': {
-            'name': 'search_neokosmos',
-            'arguments': {'query': 'Rhea'},
-          },
+    String? postedBody;
+    final called = await handlePorchToolsMcpRpcAsync(
+      {
+        'jsonrpc': '2.0',
+        'id': 2,
+        'method': 'tools/call',
+        'params': {
+          'name': 'search_neokosmos',
+          'arguments': {'query': 'Rhea'},
         },
-        toolsDir: toolsDir(),
-        send:
-            ({
-              required method,
-              required url,
-              required headers,
-              required body,
-            }) async {
-              postedBody = body;
-              return const UserToolHttpResult(
-                ok: true,
-                text: 'Rhea keeps the lantern.',
-              );
-            },
-      );
-      expect(jsonDecode(postedBody!), {
-        'tool': 'search_neokosmos',
-        'arguments': {'query': 'Rhea'},
-      });
-      final result = called['result'] as Map;
-      expect(result['isError'], isFalse);
-      expect(
-        ((result['content'] as List).first as Map)['text'],
-        contains('lantern'),
-      );
-    },
-  );
+      },
+      toolsDir: toolsDir(),
+      send: ({required method, required url, required headers, required body}) async {
+        postedBody = body;
+        return const UserToolHttpResult(ok: true, text: 'Rhea keeps the lantern.');
+      },
+    );
+    expect(jsonDecode(postedBody!), {
+      'tool': 'search_neokosmos',
+      'arguments': {'query': 'Rhea'},
+    });
+    final result = called['result'] as Map;
+    expect(result['isError'], isFalse);
+    expect(((result['content'] as List).first as Map)['text'], contains('lantern'));
+  });
 
   test('production empty map / sit-down / release stop the host', () async {
     await writeCard();
-    expect(
-      await buildPorchToolsMcpMap(
-        optIn: true,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isNotEmpty,
-    );
+    expect(await buildPorchToolsMcpMap(optIn: true, toolsDir: toolsDir(), host: host), isNotEmpty);
     expect(host.isRunning, isTrue);
 
-    expect(
-      await buildPorchToolsMcpMap(
-        optIn: false,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isEmpty,
-    );
+    expect(await buildPorchToolsMcpMap(optIn: false, toolsDir: toolsDir(), host: host), isEmpty);
     expect(host.isRunning, isFalse);
 
-    expect(
-      await buildPorchToolsMcpMap(
-        optIn: true,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isNotEmpty,
-    );
+    expect(await buildPorchToolsMcpMap(optIn: true, toolsDir: toolsDir(), host: host), isNotEmpty);
     expect(await porchToolsMcpForSitDown(optIn: false, host: host), isNull);
     expect(host.isRunning, isFalse);
 
-    expect(
-      await buildPorchToolsMcpMap(
-        optIn: true,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isNotEmpty,
-    );
+    expect(await buildPorchToolsMcpMap(optIn: true, toolsDir: toolsDir(), host: host), isNotEmpty);
     await File('${toolsDir().path}/neokosmos.json').delete();
-    expect(
-      await buildPorchToolsMcpMap(
-        optIn: true,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isEmpty,
-    );
+    expect(await buildPorchToolsMcpMap(optIn: true, toolsDir: toolsDir(), host: host), isEmpty);
     expect(host.isRunning, isFalse);
 
     await writeCard();
-    expect(
-      await buildPorchToolsMcpMap(
-        optIn: true,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isNotEmpty,
-    );
-    expect(
-      await waifuOpenCodeMcpMap(
-        null,
-        optIn: false,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isEmpty,
-    );
+    expect(await buildPorchToolsMcpMap(optIn: true, toolsDir: toolsDir(), host: host), isNotEmpty);
+    expect(await waifuOpenCodeMcpMap(null, optIn: false, toolsDir: toolsDir(), host: host), isEmpty);
     expect(host.isRunning, isFalse);
 
-    expect(
-      await buildPorchToolsMcpMap(
-        optIn: true,
-        toolsDir: toolsDir(),
-        host: host,
-      ),
-      isNotEmpty,
-    );
+    expect(await buildPorchToolsMcpMap(optIn: true, toolsDir: toolsDir(), host: host), isNotEmpty);
     await releasePorchToolsMcp(host: host);
     expect(host.isRunning, isFalse);
   });

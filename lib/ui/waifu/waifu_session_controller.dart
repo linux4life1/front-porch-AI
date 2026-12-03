@@ -24,21 +24,14 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_session_scope.dart';
 
-/// Every change to an open Waifu session goes through here, so widgets
-/// only read the session and call back. Each change is saved; a failed
-/// save is logged and handed to [onError] instead of vanishing.
 class WaifuSessionController extends ChangeNotifier {
-  WaifuSessionController({
-    required this.session,
-    this.store,
-    Future<void> Function()? releaseTools,
-  }) : _releaseTools = releaseTools ?? releasePorchToolsMcp;
+  WaifuSessionController({required this.session, this.store, Future<void> Function()? releaseTools})
+    : _releaseTools = releaseTools ?? releasePorchToolsMcp;
 
   final WaifuSession session;
   final WaifuStore? store;
   final Future<void> Function() _releaseTools;
 
-  /// Shown to the user, e.g. as a snackbar. Set by the page.
   void Function(String message)? onError;
 
   WaifuHarness? _harness;
@@ -54,7 +47,6 @@ class WaifuSessionController extends ChangeNotifier {
   bool get canUndo => _harness?.canUndo == true;
   bool get canRedo => _harness?.canRedo == true;
 
-  /// Binds the turn runner once; its progress repaints listeners.
   void attach(WaifuHarness? harness) {
     _harness = harness;
     harness?.onChanged = notifyListeners;
@@ -114,10 +106,7 @@ class WaifuSessionController extends ChangeNotifier {
     await save();
   }
 
-  Future<void> setGenSettings(
-    ChatGenerationSettings next, {
-    int? contextBudget,
-  }) async {
+  Future<void> setGenSettings(ChatGenerationSettings next, {int? contextBudget}) async {
     session.genSettings = next;
     if (contextBudget != null) session.contextBudget = contextBudget;
     notifyListeners();
@@ -130,7 +119,6 @@ class WaifuSessionController extends ChangeNotifier {
     await save();
   }
 
-  /// Resume and card edits: the voice follows the library card.
   Future<void> followLibraryCard(CharacterCard? live) async {
     if (live == null || !waifuAdoptCoworker(session, live)) return;
     notifyListeners();
@@ -145,14 +133,9 @@ class WaifuSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Sizes the meter before the first turn, then saves so a fresh session
-  /// is never stored as 0 tokens used.
   Future<void> armMeter({int mcpToolCount = 0}) async {
     if (session.tokensUsed == 0 && !session.tokensFromApi) {
-      session.tokensUsed = waifuIdleRequestTokens(
-        session,
-        mcpToolCount: mcpToolCount,
-      );
+      session.tokensUsed = waifuIdleRequestTokens(session, mcpToolCount: mcpToolCount);
     }
     _harness?.refreshMeter();
     await save();
@@ -178,7 +161,6 @@ class WaifuSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Ignored when the photo it was checked for is no longer pending.
   void setVision(Uint8List forImage, {required bool ok, String? blindReason}) {
     if (!identical(_pendingImage, forImage)) return;
     _visionOk = ok;
@@ -193,9 +175,6 @@ class WaifuSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// False when nothing went out: empty, or no model to send to. With no
-  /// model a stage line says so and the caller keeps the words.
-  /// [onAccepted] runs once the words are taken, before the turn starts.
   Future<bool> send(String text, {VoidCallback? onAccepted}) async {
     final words = text.trim();
     final photo = _pendingImage;
@@ -221,9 +200,7 @@ class WaifuSessionController extends ChangeNotifier {
     return true;
   }
 
-  /// The session's language servers, made on first use in [dirOf].
-  WaifuLangRuntime langs(String Function() dirOf) =>
-      session.langs ??= WaifuLangRuntime(directory: dirOf());
+  WaifuLangRuntime langs(String Function() dirOf) => session.langs ??= WaifuLangRuntime(directory: dirOf());
 
   void abort() => _harness?.abort();
   Future<void> undo() async => _harness?.undo();

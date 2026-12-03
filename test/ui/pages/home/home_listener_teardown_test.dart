@@ -26,12 +26,9 @@ import 'package:front_porch_ai/ui/pages/home_page.dart';
 
 import '../../../golden/support/fakes.dart';
 import '../../../golden/support/fakes_services.dart';
-import '../../../helpers/settings_page_harness.dart'
-    show IdleClassifier, IdleWebServer;
+import '../../../helpers/settings_page_harness.dart' show IdleClassifier, IdleWebServer;
 import 'home_page_harness.dart';
 
-/// Mirrors ChangeNotifier's own bookkeeping: add appends, remove drops the
-/// first equal callback and ignores one that is not there.
 mixin _Subscribers on ChangeNotifier {
   final List<VoidCallback> subscribers = [];
 
@@ -59,13 +56,8 @@ class _Characters extends CharacterRepository with _Subscribers {
 class _AppState extends AppState with _Subscribers {}
 
 void main() {
-  testWidgets('leaving Home unsubscribes it from every app-scoped notifier', (
-    tester,
-  ) async {
-    final rig = await HomeRig.build(
-      tester,
-      seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'),
-    );
+  testWidgets('leaving Home unsubscribes it from every app-scoped notifier', (tester) async {
+    final rig = await HomeRig.build(tester, seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'));
     late _Kobold kobold;
     late _Characters characters;
     final appState = _AppState();
@@ -102,19 +94,11 @@ void main() {
         ChangeNotifierProvider<OpenRouterService>.value(value: rig.openRouter),
         ChangeNotifierProvider<TtsService>(create: (_) => FakeTtsService()),
         ChangeNotifierProvider<SttService>(create: (_) => FakeSttService()),
-        ChangeNotifierProvider<HardwareService>(
-          create: (_) => FakeHardwareService(),
-        ),
+        ChangeNotifierProvider<HardwareService>(create: (_) => FakeHardwareService()),
         ChangeNotifierProvider<ModelManager>(create: (_) => FakeModelManager()),
-        ChangeNotifierProvider<ImageGenService>(
-          create: (_) => FakeImageGenService(),
-        ),
-        ChangeNotifierProvider<UpdateService>(
-          create: (_) => FakeUpdateService(),
-        ),
-        ChangeNotifierProvider<ExpressionClassifierService>(
-          create: (_) => IdleClassifier(),
-        ),
+        ChangeNotifierProvider<ImageGenService>(create: (_) => FakeImageGenService()),
+        ChangeNotifierProvider<UpdateService>(create: (_) => FakeUpdateService()),
+        ChangeNotifierProvider<ExpressionClassifierService>(create: (_) => IdleClassifier()),
         ChangeNotifierProvider<WebServerHost>(create: (_) => IdleWebServer()),
       ],
       child: MaterialApp(home: Scaffold(body: page)),
@@ -127,7 +111,6 @@ void main() {
       await tester.pumpWidget(tree(const SizedBox()));
       await tester.pump();
       expect(find.byType(HomePage), findsNothing);
-      // The leftovers must not do anything to a Home that is gone.
       kobold.notifyListeners();
       characters.notifyListeners();
       appState.notifyListeners();

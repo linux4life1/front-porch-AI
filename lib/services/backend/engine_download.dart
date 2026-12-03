@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Streams a KoboldCpp build to a sibling `.part`, checks it is whole, and
-// swaps it onto the live path. The version record and the manager's state
-// stay with BackendManager.
-
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -27,20 +23,8 @@ import 'package:path/path.dart' as path;
 
 import 'engine_files.dart';
 
-/// Reports a status line, with the fraction done when the size is known.
 typedef EngineDownloadStatus = void Function(String status, {double? progress});
 
-/// Downloads [url] to [savePath] and returns the size on disk. Throws with a
-/// user-facing message when the request is refused, the stream dies, or the
-/// file comes up short.
-///
-/// Staged into `$savePath.part` and swapped on only after the size checks
-/// pass. Writing straight onto [savePath] meant a stream that died
-/// mid-download (app quit, power loss, dropped link) left a TRUNCATED binary
-/// where the engine lives — and the availability check only tests existence,
-/// so the app reported "Ready" and Start spawned a corrupt executable.
-/// Matches the staging every other downloader in the app already does
-/// (model_fetch, download_task, caption, thumbnails).
 Future<int> downloadEngineBinary({
   required String url,
   required String savePath,
@@ -53,7 +37,6 @@ Future<int> downloadEngineBinary({
 
   onStatus('Connecting to GitHub...');
 
-  // Use a fresh client
   final client = http.Client();
   final request = http.Request('GET', Uri.parse(url));
 
@@ -63,8 +46,6 @@ Future<int> downloadEngineBinary({
 
   if (response.statusCode != 200) {
     print('AG_DEBUG: Download failed with status ${response.statusCode}');
-    // Closed here too: the finally below only covers the stream, so a
-    // refused request left the client's idle connection open.
     client.close();
     throw Exception('Failed to download backend: HTTP ${response.statusCode}');
   }
@@ -100,20 +81,14 @@ Future<int> downloadEngineBinary({
         if (contentLength > 0 && speed > 0) {
           final remainingBytes = contentLength - received;
           final remainingSeconds = remainingBytes / speed;
-          etaStr =
-              ' - ETA: ${_formatDuration(Duration(seconds: remainingSeconds.round()))}';
+          etaStr = ' - ETA: ${_formatDuration(Duration(seconds: remainingSeconds.round()))}';
         }
 
         if (contentLength > 0) {
           final progress = received / contentLength;
-          onStatus(
-            '$label: ${(progress * 100).toStringAsFixed(1)}% ($speedStr)$etaStr',
-            progress: progress,
-          );
+          onStatus('$label: ${(progress * 100).toStringAsFixed(1)}% ($speedStr)$etaStr', progress: progress);
         } else {
-          onStatus(
-            '$label: ${(received / 1024 / 1024).toStringAsFixed(1)} MB ($speedStr)',
-          );
+          onStatus('$label: ${(received / 1024 / 1024).toStringAsFixed(1)} MB ($speedStr)');
         }
 
         lastUpdateTime = now;
@@ -131,50 +106,35 @@ Future<int> downloadEngineBinary({
     await sink.close();
     client.close();
     print('AG_DEBUG: File sink closed.');
-    // Delete AFTER the handle is closed: Dart runs `finally` after the
-    // catch body, so deleting there raced the still-open sink and failed
-    // outright on Windows (sharing violation).
     if (streamFailed) {
       try {
         await file.delete();
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
     }
   }
 
-  // Verify download integrity
   if (contentLength > 0 && received < contentLength) {
-    print(
-      'AG_DEBUG: Download incomplete! Expected $contentLength bytes but received $received bytes.',
-    );
+    print('AG_DEBUG: Download incomplete! Expected $contentLength bytes but received $received bytes.');
     try {
       await file.delete();
-    } catch (_) {}
-    throw Exception(
-      'Download incomplete: received $received of $contentLength bytes. Please try again.',
-    );
+    } catch (_) { /* no-op */ }
+    throw Exception('Download incomplete: received $received of $contentLength bytes. Please try again.');
   }
 
-  // Verify the file actually exists and has content
   final fileSize = await file.length();
   print('AG_DEBUG: Final file size on disk: $fileSize bytes');
   if (fileSize < 1024 * 1024) {
-    // Sanity check: backend should be > 1MB
     print('AG_DEBUG: File suspiciously small ($fileSize bytes), deleting.');
     try {
       await file.delete();
-    } catch (_) {}
-    throw Exception(
-      'Downloaded file is too small ($fileSize bytes). The download may have failed.',
-    );
+    } catch (_) { /* no-op */ }
+    throw Exception('Downloaded file is too small ($fileSize bytes). The download may have failed.');
   }
 
-  // Only now does the complete binary become the live executable.
   await swapStagedEngineBinary(file, savePath);
   return fileSize;
 }
 
-/// Downloads [exeName] from [url] into [binDir] (creating it), then writes
-/// its version record from [version], read once the file is in place.
 Future<void> installEngineBuild({
   required Directory binDir,
   required String exeName,
@@ -197,14 +157,6 @@ Future<void> installEngineBuild({
   await recordEngineVersion(binDir.path, version(), fileSize);
 }
 
-/// Move a fully-downloaded staging file onto the live executable path. The
-/// rename is atomic on all three desktop platforms, so [livePath] only ever
-/// holds a whole binary — never the truncated remains of an interrupted
-/// download. A locked target (Windows keeps a RUNNING .exe open; Linux
-/// returns ETXTBSY) is retried once after unlinking and, failing that,
-/// reported in words a non-technical user can act on instead of a raw
-/// sharing-violation string. The staged file is left in place on failure so
-/// the download is not thrown away.
 Future<void> swapStagedEngineBinary(File staged, String livePath) async {
   try {
     await staged.rename(livePath);

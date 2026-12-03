@@ -23,13 +23,14 @@ import 'package:front_porch_ai/services/web/web_server_host.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_webstart_test_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall methodCall,
+  ) async {
+    if (methodCall.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_webstart_test_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -39,10 +40,7 @@ void main() {
     test('classifies EADDRINUSE on all three platforms', () {
       for (final code in [48, 98, 10048]) {
         final msg = WebServerHost.describeStartFailure(
-          SocketException(
-            'bind failed',
-            osError: OSError('Address already in use', code),
-          ),
+          SocketException('bind failed', osError: OSError('Address already in use', code)),
           8085,
         );
         expect(msg, contains('already in use'), reason: 'errno $code');
@@ -55,8 +53,11 @@ void main() {
       final msg = WebServerHost.describeStartFailure(
         SocketException(
           'bind failed',
-          osError: OSError('An attempt was made to access a socket in a way '
-              'forbidden by its access permissions', 10013),
+          osError: OSError(
+            'An attempt was made to access a socket in a way '
+            'forbidden by its access permissions',
+            10013,
+          ),
         ),
         8085,
       );
@@ -65,10 +66,7 @@ void main() {
     });
 
     test('classifies the 25s time-box distinctly', () {
-      final msg = WebServerHost.describeStartFailure(
-        TimeoutException('start', const Duration(seconds: 25)),
-        8085,
-      );
+      final msg = WebServerHost.describeStartFailure(TimeoutException('start', const Duration(seconds: 25)), 8085);
       expect(msg.toLowerCase(), contains('timed out'));
     });
 
@@ -87,13 +85,8 @@ void main() {
       _setupPathProviderMock();
     });
 
-    test('returns false, disables the server, and surfaces the reason',
-        () async {
-      // Camp an ephemeral loopback port so the host's bind must collide.
-      final squatter = await ServerSocket.bind(
-        InternetAddress.loopbackIPv4,
-        0,
-      );
+    test('returns false, disables the server, and surfaces the reason', () async {
+      final squatter = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       final db = AppDatabase.forTesting();
       final storage = StorageService();
       final host = WebServerHost(storage);
@@ -111,14 +104,11 @@ void main() {
       expect(
         storage.webServerSettings.webServerEnabled,
         isFalse,
-        reason: 'a failed start must flip the persisted toggle back off '
+        reason:
+            'a failed start must flip the persisted toggle back off '
             'so the app cannot crash-loop on the next launch',
       );
-      expect(
-        host.lastStartError,
-        isNotNull,
-        reason: 'the failure reason must survive for the Settings toast',
-      );
+      expect(host.lastStartError, isNotNull, reason: 'the failure reason must survive for the Settings toast');
       expect(host.lastStartError, contains('already in use'));
       expect(host.lastStartError, contains('${squatter.port}'));
     });
@@ -133,7 +123,6 @@ void main() {
         await db.close();
       });
 
-      // Ephemeral port on loopback — same isolation contract as the E2E.
       final ok = await host.startSafely(0);
 
       expect(ok, isTrue);

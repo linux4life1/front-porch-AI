@@ -23,11 +23,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Sentinel returned by [showUploadTagDialog] for "gallery look" (no emotion).
 const String kUploadTagLook = '__look__';
 
-/// Look-or-emotion chooser for a pack-OFF extra upload in the Portrait &
-/// Avatars step: [kUploadTagLook], an EmotionLabels value, or null (cancel).
 Future<String?> showUploadTagDialog(BuildContext context, Uint8List bytes) {
   return showDialog<String>(
     context: context,
@@ -46,48 +43,29 @@ Future<String?> showUploadTagDialog(BuildContext context, Uint8List bytes) {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.memory(
-                      bytes,
-                      width: 48,
-                      height: 60,
-                      fit: BoxFit.cover,
-                    ),
+                    child: Image.memory(bytes, width: 48, height: 60, fit: BoxFit.cover),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'What is this image?',
-                      style: TextStyle(
-                        color: AppColors.textPrimary(ctx),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(ctx), fontSize: 15, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 14),
               ActionChip(
-                avatar: Icon(
-                  Icons.checkroom,
-                  size: 15,
-                  color: AppColors.formAccentOf(context),
-                ),
+                avatar: Icon(Icons.checkroom, size: 15, color: AppColors.formAccentOf(context)),
                 label: const Text('Gallery look (outfit / scene — no emotion)'),
-                labelStyle: TextStyle(
-                  color: AppColors.textPrimary(ctx),
-                  fontSize: 12,
-                ),
+                labelStyle: TextStyle(color: AppColors.textPrimary(ctx), fontSize: 12),
                 backgroundColor: AppColors.surfaceContainerOf(ctx),
                 onPressed: () => Navigator.of(ctx).pop(kUploadTagLook),
               ),
               const SizedBox(height: 12),
               Text(
                 'Or tag it as an expression image:',
-                style: TextStyle(
-                  color: AppColors.textSecondary(ctx),
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.textSecondary(ctx), fontSize: 12),
               ),
               const SizedBox(height: 8),
               Flexible(
@@ -98,13 +76,8 @@ Future<String?> showUploadTagDialog(BuildContext context, Uint8List bytes) {
                     children: [
                       for (final emotion in EmotionLabels.all)
                         ActionChip(
-                          label: Text(
-                            '${EmotionLabels.emoji[emotion] ?? ''} $emotion',
-                          ),
-                          labelStyle: TextStyle(
-                            color: AppColors.textSecondary(ctx),
-                            fontSize: 11,
-                          ),
+                          label: Text('${EmotionLabels.emoji[emotion] ?? ''} $emotion'),
+                          labelStyle: TextStyle(color: AppColors.textSecondary(ctx), fontSize: 11),
                           backgroundColor: AppColors.surfaceContainerOf(ctx),
                           onPressed: () => Navigator.of(ctx).pop(emotion),
                         ),
@@ -117,10 +90,7 @@ Future<String?> showUploadTagDialog(BuildContext context, Uint8List bytes) {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => Navigator.of(ctx).pop(),
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(color: AppColors.textSecondary(ctx)),
-                  ),
+                  child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(ctx))),
                 ),
               ),
             ],

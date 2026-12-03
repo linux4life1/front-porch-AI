@@ -6,20 +6,13 @@ import 'image_studio_remote.dart';
 import 'remote_studio_copy.dart';
 import 'xai_image.dart';
 
-/// One host tile on the Remote panel.
 class RemoteHostTile {
-  const RemoteHostTile({
-    required this.host,
-    required this.sub,
-    required this.selected,
-    required this.usable,
-  });
+  const RemoteHostTile({required this.host, required this.sub, required this.selected, required this.usable});
 
   final ImageStudioRemoteHost host;
   final String sub;
   final bool selected;
 
-  /// A key is saved or the person is signed in.
   final bool usable;
 
   Map<String, Object> toJson() => {
@@ -32,7 +25,6 @@ class RemoteHostTile {
   };
 }
 
-/// A size, ratio or resolution pill: the value sent and what it reads.
 class RemoteChoice {
   const RemoteChoice(this.value, this.label, {required this.selected});
 
@@ -40,17 +32,11 @@ class RemoteChoice {
   final String label;
   final bool selected;
 
-  Map<String, Object> toJson() => {
-    'value': value,
-    'label': label,
-    'selected': selected,
-  };
+  Map<String, Object> toJson() => {'value': value, 'label': label, 'selected': selected};
 }
 
 enum RemoteSizeMode { pixels, xai, none }
 
-/// Everything Image Studio's Remote panel shows, judged once so the desktop
-/// panel and the phone show the same thing.
 class RemoteStudioPanel {
   RemoteStudioPanel._({
     required this.tiles,
@@ -82,24 +68,15 @@ class RemoteStudioPanel {
     required String xaiAspect,
     required String xaiResolution,
   }) {
-    // A custom address (chat's own, never picked here) selects no tile; the
-    // panel still names and bills that address. No address at all is the
-    // first host, which is what the panel shows and a saved key goes to.
     final known =
-        imageRemoteHostFor(selectedUrl) ??
-        (selectedUrl.trim().isEmpty ? kImageStudioRemoteHosts.first : null);
+        imageRemoteHostFor(selectedUrl) ?? (selectedUrl.trim().isEmpty ? kImageStudioRemoteHosts.first : null);
     final host = known ?? kImageStudioRemoteHosts.first;
-    final url = known == null && selectedUrl.isNotEmpty
-        ? selectedUrl
-        : host.url;
+    final url = known == null && selectedUrl.isNotEmpty ? selectedUrl : host.url;
     final tiles = [
       for (final h in kImageStudioRemoteHosts)
         RemoteHostTile(
           host: h,
-          sub: RemoteStudioCopy.hostSub(
-            signedIn: signedIn(h.url),
-            hasKey: hasKey(h.url),
-          ),
+          sub: RemoteStudioCopy.hostSub(signedIn: signedIn(h.url), hasKey: hasKey(h.url)),
           selected: known != null && h.id == host.id,
           usable: hasKey(h.url) || signedIn(h.url),
         ),
@@ -122,8 +99,7 @@ class RemoteStudioPanel {
     final size = remoteSizeFor(model, storedSize, studioSize);
     final sizes = switch (sizeMode) {
       RemoteSizeMode.xai => [
-        for (final (value, label) in xaiAspectChoices())
-          RemoteChoice(value, label, selected: value == aspect),
+        for (final (value, label) in xaiAspectChoices()) RemoteChoice(value, label, selected: value == aspect),
       ],
       RemoteSizeMode.pixels => [
         for (final value in model?.resolutions ?? const <String>[])
@@ -149,26 +125,14 @@ class RemoteStudioPanel {
       model: model,
       modelId: modelId,
       badges: model == null ? const [] : RemoteStudioCopy.badges(host, model),
-      price: model == null
-          ? ''
-          : RemoteStudioCopy.price(host, model, size: size),
+      price: model == null ? '' : RemoteStudioCopy.price(host, model, size: size),
       sizeMode: sizeMode,
       sizes: sizes,
-      resolutions: [
-        for (final r in kXaiResolutions)
-          RemoteChoice(r, r, selected: r == resolution),
-      ],
+      resolutions: [for (final r in kXaiResolutions) RemoteChoice(r, r, selected: r == resolution)],
       sizeNote: switch (sizeMode) {
-        RemoteSizeMode.xai => RemoteStudioCopy.sizeNote(
-          host,
-          model,
-          aspect: aspect,
-          resolution: resolution,
-        ),
+        RemoteSizeMode.xai => RemoteStudioCopy.sizeNote(host, model, aspect: aspect, resolution: resolution),
         RemoteSizeMode.pixels =>
-          sizes.isEmpty
-              ? 'This model lists no sizes. Nano-GPT picks one.'
-              : RemoteStudioCopy.sizeNote(host, model),
+          sizes.isEmpty ? 'This model lists no sizes. Nano-GPT picks one.' : RemoteStudioCopy.sizeNote(host, model),
         RemoteSizeMode.none => RemoteStudioCopy.openRouterSize,
       },
     );

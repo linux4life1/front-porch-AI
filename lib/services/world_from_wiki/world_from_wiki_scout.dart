@@ -26,7 +26,6 @@ import 'world_scout_fill.dart';
 import 'world_scout_review.dart';
 import 'world_progress_copy.dart';
 
-/// What one scout pass produced across every part of the index.
 class WorldScoutRun {
   const WorldScoutRun({
     this.cards = const [],
@@ -42,26 +41,16 @@ class WorldScoutRun {
   final List<WorldProposedCard> cards;
   final List<WorldProposedPlace> places;
 
-  /// The run log: one line per loop try, for the status and the relay.
   final List<String> notes;
 
-  /// True when the review pass replaced the scout's shelf with a better
-  /// one; [auditNotes] then says what was wrong with the first.
   final bool revised;
 
-  /// What the shelf review found; empty when the shelf read as a world.
-  /// With [revised] false these are the problems that remain.
   final List<String> auditNotes;
 
-  /// Plain words when the shelf is empty for a reason other than the
-  /// model's judgement.
   final String? failure;
 
-  /// How many requests the index took (1 = asked whole).
   final int parts;
 
-  /// Parts the model could not finish even at the smallest size; their
-  /// titles are missing from the shelf.
   final int partsCut;
 
   WorldScoutRun copyWith({
@@ -99,29 +88,20 @@ class WorldScoutRunner {
   final void Function(String message)? onProgress;
   final bool Function()? isAborted;
 
-  /// How long one part's call may take before it is abandoned.
   Duration callTimeout = kWorldToolCallTimeout;
 
-  /// The wait before a stumbled review, revise or fill call is asked again.
   Duration retryPause = const Duration(seconds: 2);
 
-  /// How many fill-gap calls go out at once (the engine sets a remote
-  /// provider's three; a local engine answers one at a time).
   int concurrency = 1;
 
-  /// How far the writer may go beyond the record; null is the wiki's own
-  /// rules (docs/design/world-from-character.md §3.3).
   WorldBuildMode? mode;
 
-  /// A source's own shelf size, when it is not the depth's (a chat
-  /// yields fewer cards than a wiki).
   int? cardTargetOverride;
   (int, int)? scoutRangeOverride;
 
   int get cardTarget => cardTargetOverride ?? depth.cardTarget;
   (int, int) get scoutRange => scoutRangeOverride ?? depth.scoutRange;
 
-  /// Whether a card naming no index title is kept (Creative only).
   bool get keepUnsourced => mode?.allowsUnsourced ?? false;
 
   Future<WorldScoutRun> run({
@@ -135,8 +115,7 @@ class WorldScoutRunner {
     final queue = splitWorldScoutIndex(
       lines,
       budget: budget,
-      promptFor: (part) =>
-          scoutPrompt(part, worldName: worldName, premise: premise, total: 1),
+      promptFor: (part) => scoutPrompt(part, worldName: worldName, premise: premise, total: 1),
       minParts: depth.scoutParts,
     );
     var total = queue.length;
@@ -149,25 +128,14 @@ class WorldScoutRunner {
     final places = <WorldProposedPlace>[];
     final seenPlaces = <String>{};
 
-    // On a remote provider the first parts go out together (a half asked
-    // again after a cut still goes alone, in order).
     final preAsked = <List<String>, ({LlmToolResponse? resp, Object? error})>{};
     if (concurrency > 1 && queue.length > 1) {
       final first = List<List<String>>.from(queue);
       onProgress?.call(
-        worldProgressScoutPartsOut(
-          first.length,
-          (first.fold<int>(0, (n, p) => n + p.length) / first.length).round(),
-        ),
+        worldProgressScoutPartsOut(first.length, (first.fold<int>(0, (n, p) => n + p.length) / first.length).round()),
       );
       final answers = await forEachLimited(first, concurrency, (i, part) async {
-        final prompt = scoutPrompt(
-          part,
-          worldName: worldName,
-          premise: premise,
-          index: i + 1,
-          total: first.length,
-        );
+        final prompt = scoutPrompt(part, worldName: worldName, premise: premise, index: i + 1, total: first.length);
         try {
           final resp = await _askPart(prompt);
           if (resp != null) {
@@ -203,21 +171,13 @@ class WorldScoutRunner {
       if (total > 1 && pre == null) {
         onProgress?.call(worldProgressScoutPart(asked, total, part.length));
       }
-      final prompt = scoutPrompt(
-        part,
-        worldName: worldName,
-        premise: premise,
-        index: asked,
-        total: total,
-      );
+      final prompt = scoutPrompt(part, worldName: worldName, premise: premise, index: asked, total: total);
       final reply = budget.replyFor(prompt, floor: kWorldScoutReplyFloor);
       LlmToolResponse? resp;
       try {
         if (pre != null && pre.error != null) throw pre.error!;
         resp = pre != null ? pre.resp : await _askPart(prompt);
       } catch (e) {
-        // A busy or unreachable server will not answer a smaller part
-        // either; keep what earlier parts gave and say why this stopped.
         debugPrint('[World] scout tools miss ($e)');
         return WorldScoutRun(
           cards: cards,
@@ -229,15 +189,8 @@ class WorldScoutRunner {
       }
       final got = resp == null
           ? const <WorldProposedCard>[]
-          : parseWorldScoutToolCalls(
-              resp.calls,
-              catalog: titles,
-              max: cardTarget,
-              keepUnsourced: keepUnsourced,
-            );
+          : parseWorldScoutToolCalls(resp.calls, catalog: titles, max: cardTarget, keepUnsourced: keepUnsourced);
       if (got.isEmpty && resp != null && resp.calls.isNotEmpty) {
-        // A list came back and nothing in it survived the parse: say what
-        // the first item looked like, or this reads as the model's choice.
         final raw = resp.calls.first.arguments['cards'];
         final first = raw is List && raw.isNotEmpty ? raw.first : null;
         final shown = first == null ? 'none' : jsonEncode(first);
@@ -269,13 +222,7 @@ class WorldScoutRunner {
         if (resp?.finishReason == 'length') {
           lengthCuts++;
         } else {
-          // Not cut for room: a call the server dropped or a list that
-          // would not parse. Its own words beat "give it more context".
-          firstFailure ??= worldScoutEmptyReason(
-            resp,
-            budget: reply,
-            contextTokens: budget.contextTokens,
-          );
+          firstFailure ??= worldScoutEmptyReason(resp, budget: reply, contextTokens: budget.contextTokens);
         }
         debugPrint(
           '[World] scout part of ${part.length} titles cut at $reply tokens '
@@ -284,11 +231,7 @@ class WorldScoutRunner {
         continue;
       }
       if (got.isEmpty) {
-        firstFailure ??= worldScoutEmptyReason(
-          resp,
-          budget: reply,
-          contextTokens: budget.contextTokens,
-        );
+        firstFailure ??= worldScoutEmptyReason(resp, budget: reply, contextTokens: budget.contextTokens);
         if (firstFailure != null) {
           debugPrint(
             '[World] scout part empty finish=${resp?.finishReason} '
@@ -307,21 +250,12 @@ class WorldScoutRunner {
         if (seenPlaces.add(p.key)) places.add(p);
       }
       if (total > 1 && pre == null) {
-        onProgress?.call(
-          worldProgressScoutPartDone(
-            asked,
-            total,
-            got.length,
-            partPlaces.length,
-          ),
-        );
+        onProgress?.call(worldProgressScoutPartDone(asked, total, got.length, partPlaces.length));
       }
     }
     String? failure;
     if (cards.isEmpty) {
-      failure = lengthCuts > 0
-          ? worldScoutCutCopy(contextTokens: budget.contextTokens, parts: asked)
-          : firstFailure;
+      failure = lengthCuts > 0 ? worldScoutCutCopy(contextTokens: budget.contextTokens, parts: asked) : firstFailure;
     }
     final first = WorldScoutRun(
       cards: liftPlaceHubCards(cards, places),
@@ -334,32 +268,14 @@ class WorldScoutRunner {
     final tagged = tags.values.any((t) => t.isNotEmpty);
     var run = first;
     if (depth.reviews) {
-      run = await reviewLoop(
-        run,
-        lines: lines,
-        titles: titles,
-        tagged: tagged,
-        worldName: worldName,
-        premise: premise,
-      );
+      run = await reviewLoop(run, lines: lines, titles: titles, tagged: tagged, worldName: worldName, premise: premise);
     }
     if (depth.fillRounds > 0 && (mode?.fills ?? true)) {
-      run = await fillLoop(
-        run,
-        titles: titles,
-        tags: tags,
-        worldName: worldName,
-        premise: premise,
-      );
+      run = await fillLoop(run, titles: titles, tags: tags, worldName: worldName, premise: premise);
     }
     return run;
   }
 
-  /// One part's call. A prose answer is read for a JSON shelf first (the
-  /// text floor under the native call); failing that the model is asked
-  /// once more with its thinking off and the one line that usually settles
-  /// it (gemma-4 on oMLX answered in prose two runs in four). A second
-  /// prose answer with no shelf in it stands.
   Future<LlmToolResponse?> _askPart(String prompt) async {
     LlmToolResponse? resp;
     for (var attempt = 1; attempt <= 2; attempt++) {
@@ -368,7 +284,6 @@ class WorldScoutRunner {
           : '\nAnswer ONLY with the $kWorldScoutToolName tool call — no prose, '
                 'no preamble, no markdown.';
       final sent = '$prompt$nudge';
-      // Sized from what is actually sent: the nudge costs a line.
       final want = budget.replyFor(sent, floor: kWorldScoutReplyFloor);
       final deadline = worldToolTimeoutFor(callTimeout, want);
       try {
@@ -380,9 +295,6 @@ class WorldScoutRunner {
                 minLength: 16,
                 temperature: 0.3,
                 reasoningEnabled: attempt == 1,
-                // Thinking within a budget on the first try, off on the
-                // second: unbounded thinking over a long index is what
-                // ran Kimi past the cutoff.
                 reasoningMaxTokens: attempt == 1 ? kWorldThinkTokens : 0,
                 toolChoice: kWorldScoutToolName,
               ),
@@ -390,16 +302,13 @@ class WorldScoutRunner {
             )
             .timeout(deadline);
       } on TimeoutException {
-        // A part the server never answers is asked once more, not waited
-        // on for ever; a second silence is a transport failure upstream.
         debugPrint('[World] scout part try $attempt: no answer in $deadline');
         llm.abortGeneration();
         if (attempt == 2) rethrow;
         onProgress?.call(worldProgressTimeout(deadline));
         continue;
       }
-      final prose =
-          resp != null && resp.calls.isEmpty && resp.finishReason != 'length';
+      final prose = resp != null && resp.calls.isEmpty && resp.finishReason != 'length';
       if (!prose) return resp;
       final head = resp.text.replaceAll('\n', ' ');
       debugPrint(
@@ -422,7 +331,6 @@ class WorldScoutRunner {
     return resp;
   }
 
-  /// The scout prompt for one part of the index.
   String scoutPrompt(
     List<String> part, {
     required String worldName,
@@ -434,11 +342,8 @@ class WorldScoutRunner {
         ? ' (part $index of $total — the parts are merged after; propose '
               'the cards these titles support)'
         : '';
-    // Each part is asked for its share; the parts are merged after.
     final (lo0, hi0) = scoutRange;
-    final lo = total > 1
-        ? max(kWorldScoutPartCardsMin, (lo0 / total).ceil())
-        : lo0;
+    final lo = total > 1 ? max(kWorldScoutPartCardsMin, (lo0 / total).ceil()) : lo0;
     final hi = total > 1 ? max(lo + 5, (hi0 / total).ceil()) : hi0;
     return 'World: ${worldName.trim().isEmpty ? 'Untitled' : worldName.trim()}\n'
         'Premise: ${premise.trim()}\n'

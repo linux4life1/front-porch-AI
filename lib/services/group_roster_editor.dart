@@ -23,30 +23,21 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
-import 'package:front_porch_ai/database/database.dart'
-    show AppDatabase, AppDatabaseGroupQueries, GroupMemberRow;
+import 'package:front_porch_ai/database/database.dart' show AppDatabase, AppDatabaseGroupQueries, GroupMemberRow;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_repository.dart';
 import 'package:front_porch_ai/services/chat/doors/entry/group_member_rows.dart';
 
-/// Edit group's cast changes, made on the group's rows whether or not its
-/// chat is open (the chat's own roster uses the same two row writers,
-/// [insertGroupMemberRow] and [deleteGroupMemberRows]). A removed member's
-/// copy is kept beside the group, so "Bring back a removed member" has
-/// something to bring back.
 class GroupRosterEditor {
   GroupRosterEditor({required this.db, required this.groupsDir});
 
   final AppDatabase db;
   final Directory groupsDir;
 
-  /// A group is a group while it has at least this many members.
   static const minMembers = 2;
 
-  Directory _removedDir(String groupId) =>
-      Directory(path.join(groupsDir.path, groupId, 'removed'));
+  Directory _removedDir(String groupId) => Directory(path.join(groupsDir.path, groupId, 'removed'));
 
-  /// Adds [character] to [groupId] as a full member with a copy of its card.
   Future<String> add({
     required CharacterRepository characters,
     required String groupId,
@@ -59,8 +50,6 @@ class GroupRosterEditor {
     character: character,
   );
 
-  /// Keeps a copy of [row] (and its avatar) beside the group, for
-  /// [removedMembers].
   Future<void> keepCopy(String groupId, GroupMemberRow row) async {
     final dir = _removedDir(groupId);
     await dir.create(recursive: true);
@@ -69,12 +58,9 @@ class GroupRosterEditor {
       final src = File(path.join(groupsDir.path, groupId, 'avatars', avatar));
       if (await src.exists()) await src.copy(path.join(dir.path, avatar));
     }
-    await File(
-      path.join(dir.path, '${row.id}.json'),
-    ).writeAsString(jsonEncode(row.toJson()));
+    await File(path.join(dir.path, '${row.id}.json')).writeAsString(jsonEncode(row.toJson()));
   }
 
-  /// Forgets the kept copy of [row] (it was brought back another way).
   Future<void> discardKept(String groupId, GroupMemberRow row) async {
     final dir = _removedDir(groupId);
     for (final name in [row.avatarFilename, '${row.id}.json']) {
@@ -84,17 +70,11 @@ class GroupRosterEditor {
     }
   }
 
-  /// The row of member [mid] in [groupId], or null.
   Future<GroupMemberRow?> rowOf(String groupId, String mid) async =>
       (await db.getGroupMembers(groupId)).where((r) => r.id == mid).firstOrNull;
 
-  /// How many members [groupId] has.
-  Future<int> count(String groupId) async =>
-      (await db.getGroupMembers(groupId)).length;
+  Future<int> count(String groupId) async => (await db.getGroupMembers(groupId)).length;
 
-  /// Removes member [mid]. False, and nothing changes, when that would leave
-  /// fewer than [minMembers]. The member's copy and avatar are kept for
-  /// [removedMembers].
   Future<bool> remove(String groupId, String mid) async {
     final rows = await db.getGroupMembers(groupId);
     final row = rows.where((r) => r.id == mid).firstOrNull;
@@ -110,7 +90,6 @@ class GroupRosterEditor {
     return true;
   }
 
-  /// The members removed from [groupId] and kept, oldest first.
   Future<List<GroupMemberRow>> removedMembers(String groupId) async {
     final dir = _removedDir(groupId);
     if (!await dir.exists()) return const [];
@@ -118,11 +97,7 @@ class GroupRosterEditor {
     await for (final f in dir.list()) {
       if (f is! File || !f.path.endsWith('.json')) continue;
       try {
-        out.add(
-          GroupMemberRow.fromJson(
-            jsonDecode(await f.readAsString()) as Map<String, dynamic>,
-          ),
-        );
+        out.add(GroupMemberRow.fromJson(jsonDecode(await f.readAsString()) as Map<String, dynamic>));
       } catch (e) {
         debugPrint('[Roster] a kept member could not be read: $e');
       }
@@ -131,8 +106,6 @@ class GroupRosterEditor {
     return out;
   }
 
-  /// Puts [row] back in [groupId] as it was, avatar included, and drops the
-  /// kept copy.
   Future<void> bringBack(String groupId, GroupMemberRow row) async {
     final dir = _removedDir(groupId);
     final avatar = row.avatarFilename;
@@ -145,9 +118,7 @@ class GroupRosterEditor {
         await kept.delete();
       }
     }
-    await db.insertGroupMember(
-      row.toCompanion(true).copyWith(groupId: Value(groupId)),
-    );
+    await db.insertGroupMember(row.toCompanion(true).copyWith(groupId: Value(groupId)));
     final json = File(path.join(dir.path, '${row.id}.json'));
     if (await json.exists()) await json.delete();
   }

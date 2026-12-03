@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// What the phone's Local model card and preset picker set, against a real
-// KoboldCpp: a preset picked on the phone is loaded in place, and a run of
-// context taps is loaded once, after the taps stop. Run with:
-//   KOBOLD_LIVE_BIN=… KOBOLD_LIVE_MODEL=… flutter test --tags kobold_live \
-//     test/live/kobold_web_card_live_test.dart
-
 @Tags(['kobold_live'])
 library;
 
@@ -34,11 +28,9 @@ class _Engine extends BackendManager {
   String? get backendPath => exe;
 }
 
-/// The model list is not what is tested; the header is read for real.
 class _Models extends FakeModelManager {
   @override
-  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) =>
-      GGUFParser.getModelArchitectureInfo(filePath);
+  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) => GGUFParser.getModelArchitectureInfo(filePath);
 }
 
 void main() {
@@ -58,12 +50,9 @@ void main() {
     root = Directory(temp.resolveSymbolicLinksSync());
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     await storage.initialized;
@@ -97,7 +86,6 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  /// Waits up to a minute for [done].
   Future<void> until(Future<bool> Function() done, String what) async {
     for (var i = 0; i < 120; i++) {
       if (await done()) return;
@@ -120,28 +108,21 @@ void main() {
     () async {
       await start();
       final preset = File(p.join(storage.binDir.path, 'Long chats.kcpps'))
-        ..writeAsStringSync(
-          jsonEncode({'model_param': liveEngineModel, 'contextsize': 8192}),
-        );
+        ..writeAsStringSync(jsonEncode({'model_param': liveEngineModel, 'contextsize': 8192}));
 
-      // The pick answers at once; KoboldCpp loads the preset behind it.
       expect(await facade.setChatPreset(preset.path), isTrue);
       final card = await facade.localModel();
       expect((card['preset'] as Map)['name'], 'Long chats');
       expect(card['auto'], isNull);
       await until(
-        () async =>
-            await liveContextSize(port) == 8192 &&
-            storage.backendSettings.engineContextSize == 8192,
+        () async => await liveContextSize(port) == 8192 && storage.backendSettings.engineContextSize == 8192,
         'KoboldCpp running the preset, and the app knowing it',
       );
 
-      // Back to the app's own settings, loaded in place too.
       expect(await facade.setChatPreset(null), isTrue);
       expect((await facade.localModel())['preset'], isNull);
       await until(
-        () async =>
-            await liveContextSize(port) == storage.backendSettings.contextSize,
+        () async => await liveContextSize(port) == storage.backendSettings.contextSize,
         'KoboldCpp running the app\'s own settings again',
       );
     },
@@ -166,8 +147,6 @@ void main() {
       }
       expect(context, 8192);
       expect(storage.backendSettings.engineContextSize, 8192);
-      // One reload: the engine's model process is younger than the taps,
-      // and was not replaced again for the first tap's 6,144.
       final up = await liveUptime(port);
       expect(up, isNotNull);
       await Future<void>.delayed(const Duration(seconds: 3));

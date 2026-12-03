@@ -24,9 +24,7 @@ PromptPlan _plan({required String loreBefore}) {
 
 void main() {
   test('production register keeps lore.before out of the system zone', () {
-    final src = File(
-      'lib/services/chat/doors/turn/plan_register.dart',
-    ).readAsStringSync();
+    final src = File('lib/services/chat/doors/turn/plan_register.dart').readAsStringSync();
     final systemAdd = src.indexOf("id: 'system'");
     final loreAdd = src.indexOf("id: 'lore.before'");
     final historyAdd = src.indexOf("id: 'history'");

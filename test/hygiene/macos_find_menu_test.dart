@@ -34,10 +34,6 @@ void main() {
     expect(text.contains('title="Find Next"'), isFalse);
     expect(text.contains('title="Find Previous"'), isFalse);
     expect(text.contains('title="Use Selection for Find"'), isFalse);
-    expect(
-      text.contains('title="Enter Full Screen"'),
-      isTrue,
-      reason: '⌃⌘F full screen is not Find — keep it',
-    );
+    expect(text.contains('title="Enter Full Screen"'), isTrue, reason: '⌃⌘F full screen is not Find — keep it');
   });
 }

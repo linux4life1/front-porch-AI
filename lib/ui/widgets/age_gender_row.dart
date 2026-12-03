@@ -31,21 +31,12 @@ class AgeGenderRow extends StatelessWidget {
       children: [
         Expanded(child: _field(context, ageLabel, ageController, ageHint)),
         const SizedBox(width: 12),
-        Expanded(
-          child: _field(context, genderLabel, genderController, genderHint),
-        ),
+        Expanded(child: _field(context, genderLabel, genderController, genderHint)),
       ],
     );
   }
 
-  /// One labelled box: the app's look, or the spec's Field and label inside
-  /// the AI Character Creator.
-  Widget _field(
-    BuildContext context,
-    String label,
-    TextEditingController controller,
-    String hint,
-  ) {
+  Widget _field(BuildContext context, String label, TextEditingController controller, String hint) {
     final p = CreatorPalette.maybeOf(context);
     OutlineInputBorder outline(Color c) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
@@ -59,26 +50,16 @@ class AgeGenderRow extends StatelessWidget {
           p != null ? label.toUpperCase() : label,
           style:
               p?.labelStyle ??
-              TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
+              TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600),
         ),
         SizedBox(height: p == null ? 8 : 6),
         AppTextField(
           controller: controller,
           onChanged: (_) => onChanged?.call(),
-          style: TextStyle(
-            color: p?.ink ?? AppColors.textPrimary(context),
-            fontSize: 14,
-          ),
+          style: TextStyle(color: p?.ink ?? AppColors.textPrimary(context), fontSize: 14),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(
-              color: p?.faint ?? AppColors.textTertiary(context),
-              fontSize: p == null ? 13 : 14,
-            ),
+            hintStyle: TextStyle(color: p?.faint ?? AppColors.textTertiary(context), fontSize: p == null ? 13 : 14),
             filled: true,
             fillColor: p?.fieldFill ?? AppColors.surfaceContainerOf(context),
             border: outline(line),

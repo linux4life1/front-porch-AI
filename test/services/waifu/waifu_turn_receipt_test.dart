@@ -19,30 +19,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 
-WaifuWriteRecord _rec(String path) =>
-    WaifuWriteRecord(relativePath: path, before: '', after: 'x');
+WaifuWriteRecord _rec(String path) => WaifuWriteRecord(relativePath: path, before: '', after: 'x');
 
 void main() {
   test('one file names her and the path', () {
     final writes = [_rec('lib/a.dart')];
-    expect(
-      waifuTurnReceiptHeadline(writes, name: 'Mira'),
-      'Mira changed lib/a.dart',
-    );
+    expect(waifuTurnReceiptHeadline(writes, name: 'Mira'), 'Mira changed lib/a.dart');
     expect(waifuTurnTouchedPaths(writes), ['lib/a.dart']);
   });
 
   test('two files list both paths and a count headline', () {
     final writes = [_rec('lib/a.dart'), _rec('lib/b.dart'), _rec('lib/a.dart')];
-    expect(
-      waifuTurnReceiptHeadline(writes, name: 'Mira'),
-      'Mira changed 2 files',
-    );
+    expect(waifuTurnReceiptHeadline(writes, name: 'Mira'), 'Mira changed 2 files');
     expect(waifuTurnTouchedPaths(writes), ['lib/a.dart', 'lib/b.dart']);
-    expect(
-      waifuTurnVerifyLine(['lib/a.dart', 'lib/b.dart']),
-      'Verified: lib/a.dart, lib/b.dart',
-    );
+    expect(waifuTurnVerifyLine(['lib/a.dart', 'lib/b.dart']), 'Verified: lib/a.dart, lib/b.dart');
   });
 
   test('empty writes hide the strip unless lastWrite is set', () {

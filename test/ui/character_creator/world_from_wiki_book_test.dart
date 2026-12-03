@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The Book step after the uplift: four cards with a job each, the saved
-// wikis as tiles, Depth as tiles that write the stored pick, the context
-// as pills, the Moment as a story card, and the progress card over a
-// dimmed form while Scout runs. Every colour comes from the theme; the
-// test runs the real step over a real StorageService.
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -34,22 +28,15 @@ void main() {
     await tester.runAsync(() async {
       dir = await Directory.systemTemp.createTemp('fpai wiki book');
       const channel = MethodChannel('plugins.flutter.io/path_provider');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            channel,
-            (call) async => call.method == 'getApplicationDocumentsDirectory'
-                ? dir.path
-                : null,
-          );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+      );
       SharedPreferences.setMockInitialValues({'update_auto_check': false});
       storage = StorageService();
       await storage.initialized;
-      await storage.webSearchSettings.addSavedWikiUrl(
-        'https://bleach.fandom.com',
-      );
-      await storage.webSearchSettings.addSavedWikiUrl(
-        'https://quietoak.github.io/NeokosmosWiki/',
-      );
+      await storage.webSearchSettings.addSavedWikiUrl('https://bleach.fandom.com');
+      await storage.webSearchSettings.addSavedWikiUrl('https://quietoak.github.io/NeokosmosWiki/');
     });
     addTearDown(() async => dir.delete(recursive: true));
     state = WorldFromWikiState();
@@ -95,13 +82,7 @@ void main() {
     await tester.pump();
     expect(storage.webSearchSettings.worldWikiContextSize, 131072);
 
-    await tester.tap(
-      find.byKey(
-        const Key(
-          'world-from-wiki-wiki-https://quietoak.github.io/NeokosmosWiki/',
-        ),
-      ),
-    );
+    await tester.tap(find.byKey(const Key('world-from-wiki-wiki-https://quietoak.github.io/NeokosmosWiki/')));
     await tester.pump();
     expect(state.wikiUrl, 'https://quietoak.github.io/NeokosmosWiki/');
   });
@@ -128,9 +109,7 @@ void main() {
     expect(worldScoutStageOf(state.status), 2);
   });
 
-  testWidgets('narrow: the cards stack and still show every section', (
-    tester,
-  ) async {
+  testWidgets('narrow: the cards stack and still show every section', (tester) async {
     await mount(tester, width: 420);
     expect(find.text('The world'), findsOneWidget);
     expect(find.text('What to make'), findsOneWidget);

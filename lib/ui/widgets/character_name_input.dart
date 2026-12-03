@@ -26,8 +26,6 @@ class CharacterNameInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Inside the AI Character Creator the spec's Field and label; the app's
-    // own look everywhere else.
     final p = CreatorPalette.maybeOf(context);
     OutlineInputBorder outline(Color c) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
@@ -44,11 +42,7 @@ class CharacterNameInput extends StatelessWidget {
             Tooltip(
               message: tooltip,
               child: IconButton(
-                icon: Icon(
-                  Icons.casino,
-                  color: p?.iconAccent ?? NavColors.creatorOf(context),
-                  size: 20,
-                ),
+                icon: Icon(Icons.casino, color: p?.iconAccent ?? NavColors.creatorOf(context), size: 20),
                 onPressed: onRandomize,
                 visualDensity: VisualDensity.compact,
               ),
@@ -59,16 +53,10 @@ class CharacterNameInput extends StatelessWidget {
         AppTextField(
           controller: controller,
           onChanged: onChanged,
-          style: TextStyle(
-            color: p?.ink ?? AppColors.textPrimary(context),
-            fontSize: 14,
-          ),
+          style: TextStyle(color: p?.ink ?? AppColors.textPrimary(context), fontSize: 14),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(
-              color: p?.faint ?? AppColors.textTertiary(context),
-              fontSize: p == null ? 13 : 14,
-            ),
+            hintStyle: TextStyle(color: p?.faint ?? AppColors.textTertiary(context), fontSize: p == null ? 13 : 14),
             filled: true,
             fillColor: p?.fieldFill ?? AppColors.surfaceContainerOf(context),
             border: outline(line),
@@ -85,30 +73,15 @@ class CharacterNameInput extends StatelessWidget {
   }
 }
 
-Widget _inputLabel(
-  BuildContext context,
-  CreatorPalette? p,
-  String text, {
-  bool required = false,
-}) {
+Widget _inputLabel(BuildContext context, CreatorPalette? p, String text, {bool required = false}) {
   final style = p != null
       ? p.labelStyle
-      : TextStyle(
-          color: AppColors.textPrimary(context),
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-        );
+      : TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600);
   return Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       Text(p != null ? text.toUpperCase() : text, style: style),
-      if (required)
-        Text(
-          ' *',
-          style: style.copyWith(
-            color: p?.amber ?? StatusColors.dangerOf(context),
-          ),
-        ),
+      if (required) Text(' *', style: style.copyWith(color: p?.amber ?? StatusColors.dangerOf(context))),
     ],
   );
 }

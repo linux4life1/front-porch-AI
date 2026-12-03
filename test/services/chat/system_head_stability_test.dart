@@ -31,18 +31,12 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../../helpers/chat_db_teardown.dart';
 
-/// Search is offered on eligible turns; the model never looks anything up.
 class _SearchOfferedLlm extends LLMService {
   final List<GenerationParams> streams = [];
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
-    final names = [
-      for (final tool in tools) (tool['function'] as Map?)?['name'] as String?,
-    ];
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
+    final names = [for (final tool in tools) (tool['function'] as Map?)?['name'] as String?];
     if (!names.contains(kWebSearchToolName)) return null;
     return const LlmToolResponse(calls: [], text: '');
   }
@@ -63,13 +57,14 @@ class _SearchOfferedLlm extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(pathProvider, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_system_head_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
+    call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_system_head_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late StorageService storage;
@@ -89,16 +84,10 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _SearchOfferedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.webSearchSettings.setSearchApiKey('head-stability-key');
     await storage.webSearchSettings.setWebSearchDefault(true);
@@ -114,68 +103,57 @@ void main() {
     storage.dispose();
   });
 
-  /// The reply stream of the latest turn: the one that carries a system
-  /// message (clock-only streams carry none).
-  GenerationParams replyAfter(int from) =>
-      llm.streams.skip(from).where((s) => s.systemPrompt != null).single;
+  GenerationParams replyAfter(int from) => llm.streams.skip(from).where((s) => s.systemPrompt != null).single;
 
-  test(
-    'send, Continue and regenerate share one system message; the '
-    'after-lookup line rides the tail only on turns that offer search',
-    () async {
-      await chat.setActiveCharacter(
-        CharacterCard(
-          name: 'Mara',
-          description: 'Exists only inside the system-head test.',
-          firstMessage: 'Mara waits on the porch.',
-          frontPorchExtensions: FrontPorchExtensions(
-            realismEnabled: false,
-            needsSimEnabled: false,
-            chaosModeEnabled: false,
-          ),
-        )..dbId = 'system-head-mara',
-      );
+  test('send, Continue and regenerate share one system message; the '
+      'after-lookup line rides the tail only on turns that offer search', () async {
+    await chat.setActiveCharacter(
+      CharacterCard(
+        name: 'Mara',
+        description: 'Exists only inside the system-head test.',
+        firstMessage: 'Mara waits on the porch.',
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: false,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+        ),
+      )..dbId = 'system-head-mara',
+    );
 
-      await chat.sendMessage('What is the weather doing tonight?');
-      final send = replyAfter(0);
-      expect(
-        send.prompt,
-        contains(kWebSearchCharacterLine),
-        reason: 'a direct user send still carries the line, after the chat',
-      );
-      expect(
-        send.systemPrompt,
-        isNot(contains(kWebSearchCharacterLine)),
-        reason: 'the line is off the cached head',
-      );
+    await chat.sendMessage('What is the weather doing tonight?');
+    final send = replyAfter(0);
+    expect(
+      send.prompt,
+      contains(kWebSearchCharacterLine),
+      reason: 'a direct user send still carries the line, after the chat',
+    );
+    expect(send.systemPrompt, isNot(contains(kWebSearchCharacterLine)), reason: 'the line is off the cached head');
 
-      var seen = llm.streams.length;
-      await chat.continueGeneration();
-      final cont = replyAfter(seen);
-      expect(
-        cont.systemPrompt,
-        send.systemPrompt,
-        reason:
-            'byte-identical head, or a local prefix cache re-reads the '
-            'whole transcript on every Continue',
-      );
-      expect(
-        cont.prompt,
-        isNot(contains(kWebSearchCharacterLine)),
-        reason: 'Continue does not offer a lookup, so no line',
-      );
+    var seen = llm.streams.length;
+    await chat.continueGeneration();
+    final cont = replyAfter(seen);
+    expect(
+      cont.systemPrompt,
+      send.systemPrompt,
+      reason:
+          'byte-identical head, or a local prefix cache re-reads the '
+          'whole transcript on every Continue',
+    );
+    expect(
+      cont.prompt,
+      isNot(contains(kWebSearchCharacterLine)),
+      reason: 'Continue does not offer a lookup, so no line',
+    );
 
-      seen = llm.streams.length;
-      await chat.regenerateLastMessage();
-      final regen = replyAfter(seen);
-      expect(regen.systemPrompt, send.systemPrompt);
-      expect(
-        regen.prompt,
-        contains(kWebSearchCharacterLine),
-        reason: 'a regenerate is a new try and offers the lookup again',
-      );
-      expect(httpCalls, 0, reason: 'the model declined every lookup');
-    },
-    timeout: const Timeout(Duration(minutes: 2)),
-  );
+    seen = llm.streams.length;
+    await chat.regenerateLastMessage();
+    final regen = replyAfter(seen);
+    expect(regen.systemPrompt, send.systemPrompt);
+    expect(
+      regen.prompt,
+      contains(kWebSearchCharacterLine),
+      reason: 'a regenerate is a new try and offers the lookup again',
+    );
+    expect(httpCalls, 0, reason: 'the model declined every lookup');
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

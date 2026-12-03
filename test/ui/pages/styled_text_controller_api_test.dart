@@ -61,11 +61,7 @@ void main() {
     testWidgets('accepts the standard parameters', (tester) async {
       await tester.pumpWidget(_buildApp());
       final ctrl = StyledTextController();
-      final span = ctrl.buildTextSpan(
-        context: _pumpContext(tester),
-        style: null,
-        withComposing: false,
-      );
+      final span = ctrl.buildTextSpan(context: _pumpContext(tester), style: null, withComposing: false);
       expect(span, isA<TextSpan>());
     });
 
@@ -97,13 +93,9 @@ void main() {
     });
   });
 
-  // ── StyledTextPreset — pattern matching ──
-
   group('StyledTextPreset pattern matching', () {
     test('prose matches dialogue, action, and macro markers', () {
-      final matches = StyledTextPreset.prose.pattern
-          .allMatches('say "hi" *waves* {{system}}')
-          .toList();
+      final matches = StyledTextPreset.prose.pattern.allMatches('say "hi" *waves* {{system}}').toList();
       expect(matches, hasLength(3));
       expect(matches[0].group(0), '"hi"');
       expect(matches[1].group(0), '*waves*');
@@ -111,23 +103,18 @@ void main() {
     });
 
     test('prose does not match plain text', () {
-      final matches =
-          StyledTextPreset.prose.pattern.allMatches('hello world').toList();
+      final matches = StyledTextPreset.prose.pattern.allMatches('hello world').toList();
       expect(matches, isEmpty);
     });
 
     test('macros matches only {{}} markers', () {
-      final matches = StyledTextPreset.macros.pattern
-          .allMatches('"hi" **waves** {{system}}')
-          .toList();
+      final matches = StyledTextPreset.macros.pattern.allMatches('"hi" **waves** {{system}}').toList();
       expect(matches, hasLength(1));
       expect(matches[0].group(0), '{{system}}');
     });
 
     test('macros does not match dialogue or action markers', () {
-      final matches = StyledTextPreset.macros.pattern
-          .allMatches('"hello" **world**')
-          .toList();
+      final matches = StyledTextPreset.macros.pattern.allMatches('"hello" **world**').toList();
       expect(matches, isEmpty);
     });
 
@@ -136,90 +123,63 @@ void main() {
         RegExp(r'\{[^}]+\}'),
         (ctx, match, base) => const TextStyle(color: Colors.purple),
       );
-      final matches =
-          custom.pattern.allMatches('before {custom} after').toList();
+      final matches = custom.pattern.allMatches('before {custom} after').toList();
       expect(matches, hasLength(1));
       expect(matches[0].group(0), '{custom}');
     });
   });
 
-  // ── StyledTextPreset — styler coloring (light + dark theme) ──
-
   group('StyledTextPreset styler coloring', () {
-    // Light theme
     testWidgets('prose dialogue "" — light theme', (tester) async {
       await tester.pumpWidget(_buildApp());
-      final style =
-          StyledTextPreset.prose.styler(_pumpContext(tester), '"hello"', null);
+      final style = StyledTextPreset.prose.styler(_pumpContext(tester), '"hello"', null);
       expect(style.color, const Color(0xFF92400E));
       expect(style.fontWeight, FontWeight.w500);
     });
 
     testWidgets('prose action ** — light theme', (tester) async {
       await tester.pumpWidget(_buildApp());
-      final style =
-          StyledTextPreset.prose.styler(_pumpContext(tester), '**waves**', null);
+      final style = StyledTextPreset.prose.styler(_pumpContext(tester), '**waves**', null);
       expect(style.color, const Color(0xFF1565C0));
     });
 
     testWidgets('prose macro {{}} — light theme', (tester) async {
       await tester.pumpWidget(_buildApp());
-      final style = StyledTextPreset.prose.styler(
-        _pumpContext(tester),
-        '{{system}}',
-        null,
-      );
+      final style = StyledTextPreset.prose.styler(_pumpContext(tester), '{{system}}', null);
       expect(style.color, const Color(0xFF00695C));
     });
 
     testWidgets('macros macro {{}} — light theme', (tester) async {
       await tester.pumpWidget(_buildApp());
-      final style = StyledTextPreset.macros.styler(
-        _pumpContext(tester),
-        '{{name}}',
-        null,
-      );
+      final style = StyledTextPreset.macros.styler(_pumpContext(tester), '{{name}}', null);
       expect(style.color, const Color(0xFF00695C));
     });
 
-    // Dark theme
     testWidgets('prose dialogue "" — dark theme', (tester) async {
       await tester.pumpWidget(_buildDarkApp());
-      final style =
-          StyledTextPreset.prose.styler(_pumpContext(tester), '"hello"', null);
+      final style = StyledTextPreset.prose.styler(_pumpContext(tester), '"hello"', null);
       expect(style.color, Colors.amberAccent);
       expect(style.fontWeight, FontWeight.w500);
     });
 
     testWidgets('prose action ** — dark theme', (tester) async {
       await tester.pumpWidget(_buildDarkApp());
-      final style =
-          StyledTextPreset.prose.styler(_pumpContext(tester), '**waves**', null);
+      final style = StyledTextPreset.prose.styler(_pumpContext(tester), '**waves**', null);
       expect(style.color, const Color(0xFF90CAF9));
     });
 
     testWidgets('prose macro {{}} — dark theme', (tester) async {
       await tester.pumpWidget(_buildDarkApp());
-      final style = StyledTextPreset.prose.styler(
-        _pumpContext(tester),
-        '{{system}}',
-        null,
-      );
+      final style = StyledTextPreset.prose.styler(_pumpContext(tester), '{{system}}', null);
       expect(style.color, Colors.tealAccent);
     });
 
     testWidgets('macros macro {{}} — dark theme', (tester) async {
       await tester.pumpWidget(_buildDarkApp());
-      final style = StyledTextPreset.macros.styler(
-        _pumpContext(tester),
-        '{{name}}',
-        null,
-      );
+      final style = StyledTextPreset.macros.styler(_pumpContext(tester), '{{name}}', null);
       expect(style.color, Colors.tealAccent);
     });
   });
-
-  // ── StyledTextController — preset selection ──
 
   group('StyledTextController preset selection', () {
     test('default preset is prose', () {
@@ -228,15 +188,10 @@ void main() {
     });
   });
 
-  // ── buildTextSpan — macros preset ──
-
   group('buildTextSpan — macros preset', () {
     testWidgets('highlights {{}} only', (tester) async {
       await tester.pumpWidget(_buildApp());
-      final ctrl = StyledTextController(
-        text: 'before {{macro}} after',
-        preset: StyledTextPreset.macros,
-      );
+      final ctrl = StyledTextController(text: 'before {{macro}} after', preset: StyledTextPreset.macros);
       final span = ctrl.buildTextSpan(
         context: _pumpContext(tester),
         style: const TextStyle(color: Colors.white),
@@ -251,10 +206,7 @@ void main() {
 
     testWidgets('"" and ** remain uncolored', (tester) async {
       await tester.pumpWidget(_buildApp());
-      final ctrl = StyledTextController(
-        text: '"dialogue" **action**',
-        preset: StyledTextPreset.macros,
-      );
+      final ctrl = StyledTextController(text: '"dialogue" **action**', preset: StyledTextPreset.macros);
       final span = ctrl.buildTextSpan(
         context: _pumpContext(tester),
         style: const TextStyle(color: Colors.white),
@@ -265,21 +217,17 @@ void main() {
     });
   });
 
-  // ── buildTextSpan — prose mixed patterns ──
-
   group('buildTextSpan — prose mixed patterns', () {
     testWidgets('highlights "", **, and {{}} in mixed text', (tester) async {
       await tester.pumpWidget(_buildApp());
-      final ctrl =
-          StyledTextController(text: 'She said "hi" *waved* {{system}}');
+      final ctrl = StyledTextController(text: 'She said "hi" *waved* {{system}}');
       final span = ctrl.buildTextSpan(
         context: _pumpContext(tester),
         style: const TextStyle(color: Colors.white),
         withComposing: false,
       );
       expect(span.children, hasLength(6));
-      final childrenTexts =
-          span.children!.map((c) => (c as TextSpan).text).toList();
+      final childrenTexts = span.children!.map((c) => (c as TextSpan).text).toList();
       expect(childrenTexts[0], 'She said ');
       expect(childrenTexts[1], '"hi"');
       expect(childrenTexts[2], ' ');
@@ -379,25 +327,14 @@ void main() {
 
     testWidgets('macro inside dialogue in mixed text', (tester) async {
       await tester.pumpWidget(_buildApp());
-      final ctrl = StyledTextController(
-        text: '"He said {{name}}" and *{{verb}}*',
-      );
+      final ctrl = StyledTextController(text: '"He said {{name}}" and *{{verb}}*');
       final span = ctrl.buildTextSpan(
         context: _pumpContext(tester),
         style: const TextStyle(color: Colors.white),
         withComposing: false,
       );
-      final childrenTexts =
-          span.children!.map((c) => (c as TextSpan).text).toList();
-      expect(childrenTexts, [
-        '"He said ',
-        '{{name}}',
-        '"',
-        ' and ',
-        '*',
-        '{{verb}}',
-        '*',
-      ]);
+      final childrenTexts = span.children!.map((c) => (c as TextSpan).text).toList();
+      expect(childrenTexts, ['"He said ', '{{name}}', '"', ' and ', '*', '{{verb}}', '*']);
       ctrl.dispose();
     });
 
@@ -409,8 +346,7 @@ void main() {
         style: const TextStyle(color: Colors.white),
         withComposing: false,
       );
-      final childrenTexts =
-          span.children!.map((c) => (c as TextSpan).text).toList();
+      final childrenTexts = span.children!.map((c) => (c as TextSpan).text).toList();
       expect(childrenTexts, ['"hello {{name"']);
       ctrl.dispose();
     });
@@ -423,19 +359,9 @@ void main() {
         style: const TextStyle(color: Colors.white),
         withComposing: false,
       );
-      final childrenTexts =
-          span.children!.map((c) => (c as TextSpan).text).toList();
-      expect(childrenTexts, [
-        '*waves ',
-        '"*Hello ',
-        '{{user}}',
-        '"',
-        '*',
-      ]);
-      // Verify macro keeps teal regardless of nesting
-      final macroChild = span.children!
-          .map((c) => c as TextSpan)
-          .firstWhere((c) => c.text == '{{user}}');
+      final childrenTexts = span.children!.map((c) => (c as TextSpan).text).toList();
+      expect(childrenTexts, ['*waves ', '"*Hello ', '{{user}}', '"', '*']);
+      final macroChild = span.children!.map((c) => c as TextSpan).firstWhere((c) => c.text == '{{user}}');
       expect(macroChild.style?.color, const Color(0xFF00695C));
       ctrl.dispose();
     });
@@ -448,15 +374,12 @@ void main() {
         style: const TextStyle(color: Colors.white),
         withComposing: false,
       );
-      final childrenTexts =
-          span.children!.map((c) => (c as TextSpan).text).toList();
-      // The * inside quotes is just text — the whole thing is one dialogue span
+      final childrenTexts = span.children!.map((c) => (c as TextSpan).text).toList();
       expect(childrenTexts, ['"hello *world*"']);
       ctrl.dispose();
     });
 
-    testWidgets('" inside {{}} is just text, not dialogue delimiter',
-        (tester) async {
+    testWidgets('" inside {{}} is just text, not dialogue delimiter', (tester) async {
       await tester.pumpWidget(_buildApp());
       final ctrl = StyledTextController(text: 'before {{name"value"}} after');
       final span = ctrl.buildTextSpan(
@@ -464,15 +387,12 @@ void main() {
         style: const TextStyle(color: Colors.white),
         withComposing: false,
       );
-      final childrenTexts =
-          span.children!.map((c) => (c as TextSpan).text).toList();
+      final childrenTexts = span.children!.map((c) => (c as TextSpan).text).toList();
       expect(childrenTexts, ['before ', '{{name"value"}}', ' after']);
       ctrl.dispose();
     });
 
-    testWidgets(
-        'dialogue after macro split does not start with " but is still dialogue',
-        (tester) async {
+    testWidgets('dialogue after macro split does not start with " but is still dialogue', (tester) async {
       await tester.pumpWidget(_buildApp());
       final ctrl = StyledTextController(
         text:
@@ -490,20 +410,15 @@ void main() {
         '{{char}}',
         '. \'Nie Bądź Taka\' by Lil\' Wally."',
       ]);
-      // The trailing dialogue (does not start with ") must still be amber
       expect(children[0].style?.color, const Color(0xFF92400E));
       expect(children[1].style?.color, const Color(0xFF00695C));
       expect(children[2].style?.color, const Color(0xFF92400E));
       ctrl.dispose();
     });
 
-    testWidgets(
-        'two macros in one dialogue — middle split does not start or end with delimiter',
-        (tester) async {
+    testWidgets('two macros in one dialogue — middle split does not start or end with delimiter', (tester) async {
       await tester.pumpWidget(_buildApp());
-      final ctrl = StyledTextController(
-        text: '"hello {{x}} middle {{y}} world."',
-      );
+      final ctrl = StyledTextController(text: '"hello {{x}} middle {{y}} world."');
       final span = ctrl.buildTextSpan(
         context: _pumpContext(tester),
         style: const TextStyle(color: Colors.white),
@@ -511,24 +426,14 @@ void main() {
       );
       final children = span.children!.map((c) => c as TextSpan).toList();
       final childrenTexts = children.map((c) => c.text).toList();
-      expect(childrenTexts, [
-        '"hello ',
-        '{{x}}',
-        ' middle ',
-        '{{y}}',
-        ' world."',
-      ]);
-      // Middle segment " middle " is dialogue despite no " at either edge
+      expect(childrenTexts, ['"hello ', '{{x}}', ' middle ', '{{y}}', ' world."']);
       expect(children[2].style?.color, const Color(0xFF92400E));
       ctrl.dispose();
     });
 
-    testWidgets('action after macro+dialogue split does not start with *',
-        (tester) async {
+    testWidgets('action after macro+dialogue split does not start with *', (tester) async {
       await tester.pumpWidget(_buildApp());
-      final ctrl = StyledTextController(
-        text: '*"{{x}}" and {{y}}*',
-      );
+      final ctrl = StyledTextController(text: '*"{{x}}" and {{y}}*');
       final span = ctrl.buildTextSpan(
         context: _pumpContext(tester),
         style: const TextStyle(color: Colors.white),
@@ -536,30 +441,16 @@ void main() {
       );
       final children = span.children!.map((c) => c as TextSpan).toList();
       final childrenTexts = children.map((c) => c.text).toList();
-      expect(childrenTexts, [
-        '*',
-        '"',
-        '{{x}}',
-        '"',
-        ' and ',
-        '{{y}}',
-        '*',
-      ]);
-      // The tail action " and {{y}}" — the split before {{y}} starts with ' and '
-      // which is not *, yet must be action-colored
-      final actionChild =
-          children.firstWhere((c) => c.text == ' and ');
+      expect(childrenTexts, ['*', '"', '{{x}}', '"', ' and ', '{{y}}', '*']);
+      final actionChild = children.firstWhere((c) => c.text == ' and ');
       expect(actionChild.style?.color, const Color(0xFF1565C0));
       ctrl.dispose();
     });
   });
 
-  // ── Lifecycle & spell check (with method channel mock) ──
-
   group('StyledTextController lifecycle & spell check', () {
     setUp(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('front_porch_ai/spell_check'),
         (MethodCall methodCall) async {
           if (methodCall.method != 'spellCheck') return null;
@@ -579,8 +470,7 @@ void main() {
     });
 
     tearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('front_porch_ai/spell_check'),
         null,
       );
@@ -628,13 +518,9 @@ void main() {
     });
   });
 
-  // ── tokenizeChat — localized / typographic dialogue quotes (#95) ──
-
   group('tokenizeChat localized dialogue quotes', () {
-    List<String> dialogues(String text) => tokenizeChat(text)
-        .where((t) => t.type == StyledTokenType.dialogue)
-        .map((t) => t.matchText)
-        .toList();
+    List<String> dialogues(String text) =>
+        tokenizeChat(text).where((t) => t.type == StyledTokenType.dialogue).map((t) => t.matchText).toList();
 
     test('straight double quotes still work (regression)', () {
       expect(dialogues('He said "hello" today'), ['"hello"']);
@@ -670,14 +556,8 @@ void main() {
 
     test('localized dialogue coexists with *action*', () {
       final tokens = tokenizeChat('„Hallo“ *winkt*');
-      final dlg = tokens
-          .where((t) => t.type == StyledTokenType.dialogue)
-          .map((t) => t.matchText)
-          .toList();
-      final act = tokens
-          .where((t) => t.type == StyledTokenType.action)
-          .map((t) => t.matchText)
-          .toList();
+      final dlg = tokens.where((t) => t.type == StyledTokenType.dialogue).map((t) => t.matchText).toList();
+      final act = tokens.where((t) => t.type == StyledTokenType.action).map((t) => t.matchText).toList();
       expect(dlg, ['„Hallo“']);
       expect(act, ['*winkt*']);
     });
@@ -693,7 +573,6 @@ void main() {
   group('StyledTextController priority path reads the preset', () {
     const text = '*{{char}} waves* "hi"';
 
-    // Colour of the span whose text is [piece].
     Color? colourOf(TextSpan root, String piece) {
       Color? found;
       root.visitChildren((s) {
@@ -709,49 +588,25 @@ void main() {
     for (final dark in [false, true]) {
       final theme = dark ? 'dark' : 'light';
 
-      testWidgets('studioProse uses the studio palette — $theme', (
-        tester,
-      ) async {
+      testWidgets('studioProse uses the studio palette — $theme', (tester) async {
         await tester.pumpWidget(dark ? _buildDarkApp() : _buildApp());
         final context = _pumpContext(tester);
-        final ctrl = StyledTextController(
-          text: text,
-          preset: StyledTextPreset.studioProse,
-        );
-        final span = ctrl.buildTextSpan(
-          context: context,
-          style: const TextStyle(),
-          withComposing: false,
-        );
+        final ctrl = StyledTextController(text: text, preset: StyledTextPreset.studioProse);
+        final span = ctrl.buildTextSpan(context: context, style: const TextStyle(), withComposing: false);
         expect(colourOf(span, '"hi"'), StudioColors.honeyOf(context));
         expect(colourOf(span, '{{char}}'), StudioColors.tealOf(context));
         expect(colourOf(span, ' waves*'), StudioColors.narrationOf(context));
         ctrl.dispose();
       });
 
-      testWidgets('the default preset keeps its colours — $theme', (
-        tester,
-      ) async {
+      testWidgets('the default preset keeps its colours — $theme', (tester) async {
         await tester.pumpWidget(dark ? _buildDarkApp() : _buildApp());
         final context = _pumpContext(tester);
         final ctrl = StyledTextController(text: text);
-        final span = ctrl.buildTextSpan(
-          context: context,
-          style: const TextStyle(),
-          withComposing: false,
-        );
-        expect(
-          colourOf(span, '"hi"'),
-          dark ? Colors.amberAccent : const Color(0xFF92400E),
-        );
-        expect(
-          colourOf(span, '{{char}}'),
-          dark ? Colors.tealAccent : const Color(0xFF00695C),
-        );
-        expect(
-          colourOf(span, ' waves*'),
-          dark ? const Color(0xFF90CAF9) : const Color(0xFF1565C0),
-        );
+        final span = ctrl.buildTextSpan(context: context, style: const TextStyle(), withComposing: false);
+        expect(colourOf(span, '"hi"'), dark ? Colors.amberAccent : const Color(0xFF92400E));
+        expect(colourOf(span, '{{char}}'), dark ? Colors.tealAccent : const Color(0xFF00695C));
+        expect(colourOf(span, ' waves*'), dark ? const Color(0xFF90CAF9) : const Color(0xFF1565C0));
         ctrl.dispose();
       });
     }

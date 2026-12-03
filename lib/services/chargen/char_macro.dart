@@ -18,32 +18,12 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-// Chargen callers and tests reach the fuzzy stripper through this library.
 export 'package:front_porch_ai/utils/think_tags.dart' show stripThinkBlocks;
 
-/// Pure, deterministic post-generation normalization helpers for AI-generated
-/// character cards.
-///
-/// Extracted from `character_gen_service.dart` (the god file was at its 500-line
-/// cap) so the regression-critical logic can be unit/golden-tested directly.
-/// Anchors the fix in commit 8a0844f: models were baking the literal character
-/// name into card fields instead of the portable `{{char}}` macro, and
-/// think-only greetings were being silently dropped.
-
-/// Replace literal occurrences of the character's [name] (the whole name and
-/// each significant 3+char part of it) with the portable `{{char}}` macro in a
-/// single text [field].
-///
-/// Whole name is tried first so multi-word names are caught intact, then each
-/// part. Matching is whole-word (`\b`) and case-insensitive, so a substring like
-/// "Ann" inside "Anna" or "announce" is never clobbered. An empty/whitespace
-/// name is a no-op.
 String applyCharMacro(String field, String name) {
   final full = name.trim();
   if (full.isEmpty) return field;
 
-  // Whole name first (so multi-word names are caught intact), then each part of
-  // 3+ chars (shorter parts are too collision-prone to safely replace).
   final targets = <String>[full];
   for (final part in full.split(RegExp(r'\s+'))) {
     if (part.length >= 3 && !targets.contains(part)) targets.add(part);
@@ -51,16 +31,11 @@ String applyCharMacro(String field, String name) {
 
   var out = field;
   for (final t in targets) {
-    out = out.replaceAll(
-      RegExp('\\b${RegExp.escape(t)}\\b', caseSensitive: false),
-      '{{char}}',
-    );
+    out = out.replaceAll(RegExp('\\b${RegExp.escape(t)}\\b', caseSensitive: false), '{{char}}');
   }
   return out;
 }
 
-/// Apply [applyCharMacro] to every generated text field of [card] in place, so
-/// the saved card travels well and reads consistently to the chat model.
 void applyCharMacroToCard(CharacterCard card, String name) {
   if (name.trim().isEmpty) return;
   card.description = applyCharMacro(card.description, name);
@@ -68,26 +43,13 @@ void applyCharMacroToCard(CharacterCard card, String name) {
   card.scenario = applyCharMacro(card.scenario, name);
   card.firstMessage = applyCharMacro(card.firstMessage, name);
   card.mesExample = applyCharMacro(card.mesExample, name);
-  card.alternateGreetings = card.alternateGreetings
-      .map((g) => applyCharMacro(g, name))
-      .toList();
+  card.alternateGreetings = card.alternateGreetings.map((g) => applyCharMacro(g, name)).toList();
 }
 
-/// A SINGLE-brace `{roll…}` / `{pick…}` / `{random…}` / `{dice…}` that is NOT
-/// already double-braced (negative look-around) and contains no nested braces.
 final RegExp _singleBraceDynamicMacro = RegExp(
   r'(?<!\{)\{(roll|pick|random|dice)\b([^{}]*)\}(?!\})',
   caseSensitive: false,
 );
 
-/// Repair the one macro mistake weak local models reliably make in generated
-/// content — emitting a dynamic macro with SINGLE braces (`{pick:a,b,c}`)
-/// instead of the double braces the runtime resolver needs (`{{pick:a,b,c}}`),
-/// so the "living detail" actually rotates instead of rendering as literal text.
-/// Only these four macro names are touched, and only when not already doubled,
-/// so genuine single braces in prose (and correct `{{…}}` macros) are left as-is.
-/// Used for both generated lorebook entries and generated greetings.
-String fixDynamicMacroBraces(String content) => content.replaceAllMapped(
-  _singleBraceDynamicMacro,
-  (m) => '{{${m[1]!.toLowerCase()}${m[2]}}}',
-);
+String fixDynamicMacroBraces(String content) =>
+    content.replaceAllMapped(_singleBraceDynamicMacro, (m) => '{{${m[1]!.toLowerCase()}${m[2]}}}');

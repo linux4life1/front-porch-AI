@@ -41,28 +41,16 @@ void main() {
       final p = _panel();
 
       expect(p.tiles.map((t) => t.host.id), ['nano', 'openrouter', 'xai']);
-      expect(p.tiles.map((t) => t.sub), [
-        'Key saved',
-        'Add a key',
-        'Add a key',
-      ]);
+      expect(p.tiles.map((t) => t.sub), ['Key saved', 'Add a key', 'Add a key']);
       expect(p.billing, 'Bills your Nano-GPT account per image.');
       expect(p.status, 'Reachable · 1 models');
       expect(p.needsKey, isFalse);
       expect(p.badges, ['Text to image', 'Pro included']);
       expect(p.price, 'Included with your Nano-GPT Pro plan.');
       expect(p.sizeMode, RemoteSizeMode.pixels);
-      expect(p.sizes.map((c) => c.label), [
-        '1024×1024',
-        '1024×1536',
-        '1536×1024',
-        'Auto',
-      ]);
+      expect(p.sizes.map((c) => c.label), ['1024×1024', '1024×1536', '1536×1024', 'Auto']);
       expect(p.sizes.singleWhere((c) => c.selected).value, '1024*1536');
-      expect(
-        p.sizeNote,
-        'Sizes Z-Image Turbo accepts on Nano-GPT. Other models list their own.',
-      );
+      expect(p.sizeNote, 'Sizes Z-Image Turbo accepts on Nano-GPT. Other models list their own.');
     });
 
     test('a stored size the model lists wins over the Studio size', () {
@@ -102,35 +90,19 @@ void main() {
       expect(p.billing, 'Signed in with SuperGrok.');
       expect(p.status, 'Reachable · Grok Imagine');
       expect(p.sizeTitle, 'Aspect ratio');
-      expect(p.sizes.map((c) => c.label), [
-        '1:1',
-        '2:3',
-        '3:2',
-        '9:16',
-        '16:9',
-        'Auto',
-      ]);
+      expect(p.sizes.map((c) => c.label), ['1:1', '2:3', '3:2', '9:16', '16:9', 'Auto']);
       expect(p.sizes.singleWhere((c) => c.selected).value, '2:3');
       expect(p.resolutions.singleWhere((c) => c.selected).value, '2k');
-      expect(
-        p.sizeNote,
-        'Sends 2:3 at 2k. xAI takes a shape and a resolution, not exact pixels.',
-      );
+      expect(p.sizeNote, 'Sends 2:3 at 2k. xAI takes a shape and a resolution, not exact pixels.');
       expect(p.badges, ['Text to image', 'Edit']);
     });
 
     test('a custom address picks no tile and bills that address', () {
-      final p = _panel(
-        url: 'https://example.test/v1',
-        keys: const {'https://example.test/v1'},
-      );
+      final p = _panel(url: 'https://example.test/v1', keys: const {'https://example.test/v1'});
 
       expect(p.tiles.where((t) => t.selected), isEmpty);
       expect(p.url, 'https://example.test/v1');
-      expect(
-        p.billing,
-        'Bills your Remote API account (example.test) per image.',
-      );
+      expect(p.billing, 'Bills your Remote API account (example.test) per image.');
     });
 
     test('no address at all is the first host, not a custom one', () {
@@ -196,10 +168,7 @@ void main() {
         editImage: 'data:image/png;base64,AAAA',
       );
 
-      expect(body['image'], {
-        'url': 'data:image/png;base64,AAAA',
-        'type': 'image_url',
-      });
+      expect(body['image'], {'url': 'data:image/png;base64,AAAA', 'type': 'image_url'});
       expect(body.containsKey('aspect_ratio'), isFalse);
     });
 

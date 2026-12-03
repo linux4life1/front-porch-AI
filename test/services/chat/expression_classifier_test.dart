@@ -24,8 +24,6 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/storage/settings/expression_settings.dart';
 import 'package:front_porch_ai/utils/emotion_labels.dart';
 
-/// Test factory (modeled exactly on relationship/chaos/needs).
-/// Supplies realistic defaults; live maps for any future group; override for side effects.
 ExpressionService createTestExpression({
   List<String>? notifies,
   List<String>? saves,
@@ -38,8 +36,7 @@ ExpressionService createTestExpression({
   bool isThinking = false,
   bool realismEvalCancelled = false,
   List<String>? handledCancels,
-  List<String>?
-  emotionRef, // for live mutation in tests (simulates owner emotion swap in group)
+  List<String>? emotionRef, // for live mutation in tests (simulates owner emotion swap in group)
   bool llmReady = true,
   List<String>? reclassPrompts,
 }) {
@@ -47,10 +44,8 @@ ExpressionService createTestExpression({
   final s = saves ?? <String>[];
   final h = handledCancels ?? <String>[];
 
-  // Live storage mock (only mode queried)
   final storage = _FakeStorageForExpression(mode: storageMode);
 
-  // Live messages list for mutation in tests if needed
   final live = liveMessages ?? List<ChatMessage>.from(messages);
 
   var cancelled = realismEvalCancelled;
@@ -58,9 +53,7 @@ ExpressionService createTestExpression({
   var generating = isGenerating;
   final emoRef = emotionRef ?? [characterEmotion];
 
-  // Fake llm for reclass path (records calls)
-  final fakeLlm = _FakeLlmForReclass(promptsSink: reclassPrompts)
-    ..setReady(llmReady);
+  final fakeLlm = _FakeLlmForReclass(promptsSink: reclassPrompts)..setReady(llmReady);
 
   final svc = ExpressionService(
     onNotify: () => n.add('notify'),
@@ -87,10 +80,8 @@ class _FakeStorageForExpression implements StorageService {
   _FakeStorageForExpression({required this.mode});
 
   @override
-  ExpressionSettings get expressionSettings =>
-      _FakeExpressionSettings(mode: mode);
+  ExpressionSettings get expressionSettings => _FakeExpressionSettings(mode: mode);
 
-  // Unused stubs (satisfy interface for test factory only)
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -101,9 +92,6 @@ class _FakeExpressionSettings extends ExpressionSettings {
 
   @override
   String get expressionClassificationMode => _mode;
-
-  // Other getters keep superclass defaults (false / 'sidebar' etc from fields)
-  // load() etc not called in these unit paths.
 }
 
 class _FakeLlmForReclass implements LLMService {
@@ -121,17 +109,13 @@ class _FakeLlmForReclass implements LLMService {
   bool get isReady => _ready;
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async => null;
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async => null;
 
   @override
   Stream<String> generateStream(GenerationParams params) async* {
     final p = params.prompt;
     prompts.add(p);
     _promptsSink?.add(p);
-    // Return a valid label json for the test unmapped path
     yield '{"label": "surprise"}\n';
   }
 
@@ -151,7 +135,6 @@ void main() {
     test('LLM direct match + cache hit', () {
       final svc = createTestExpression(characterEmotion: 'joy');
       expect(svc.currentExpressionLabel, 'joy');
-      // second get hits cache, no side effects
       expect(svc.currentExpressionLabel, 'joy');
     });
 
@@ -162,64 +145,34 @@ void main() {
       expect(EmotionLabels.all.contains(label), true);
     });
 
-    test(
-      'unmapped emotion triggers reclass (via fake llm) and caches neutral fallback then mapped',
-      () async {
-        final n = <String>[];
-        final prompts = <String>[];
-        final svc = createTestExpression(
-          notifies: n,
-          reclassPrompts: prompts,
-          characterEmotion: 'flibberty',
-        );
-        final first = svc.currentExpressionLabel;
-        expect(first, 'neutral'); // immediate fallback
-        // Let the fire-and-forget reclass complete (test is sync so we just check it did not explode)
-        await Future.delayed(const Duration(milliseconds: 20));
-        expect(n, isNotEmpty); // notify from reclass success path
-        final after = svc.currentExpressionLabel;
-        expect(
-          after,
-          'surprise',
-        ); // cache updated post-reclass (via notify in real would trigger re-get)
-        // assert readable prompt form (labels joined with ', ' not malformed quotes; pre-existing join('", "') fixed during extraction)
-        if (prompts.isNotEmpty) {
-          expect(prompts.first, contains('labels: "admiration, affection'));
-          expect(prompts.first, contains('neutral".'));
-        }
-      },
-    );
+    test('unmapped emotion triggers reclass (via fake llm) and caches neutral fallback then mapped', () async {
+      final n = <String>[];
+      final prompts = <String>[];
+      final svc = createTestExpression(notifies: n, reclassPrompts: prompts, characterEmotion: 'flibberty');
+      final first = svc.currentExpressionLabel;
+      expect(first, 'neutral'); // immediate fallback
+      await Future.delayed(const Duration(milliseconds: 20));
+      expect(n, isNotEmpty); // notify from reclass success path
+      final after = svc.currentExpressionLabel;
+      expect(after, 'surprise'); // cache updated post-reclass (via notify in real would trigger re-get)
+      if (prompts.isNotEmpty) {
+        expect(prompts.first, contains('labels: "admiration, affection'));
+        expect(prompts.first, contains('neutral".'));
+      }
+    });
 
-    test(
-      'ONNX path: cache hit, isGenerating keeps prior, trigger on emotion/msg change',
-      () async {
-        final svc = createTestExpression(
-          storageMode: 'onnx',
-          characterEmotion: 'sad',
-          messages: [
-            ChatMessage(
-              text: 'hi',
-              sender: 'user',
-              isUser: true,
-              characterId: null,
-            ),
-            ChatMessage(
-              text: 'hello there',
-              sender: 'char',
-              isUser: false,
-              characterId: null,
-            ),
-          ],
-        );
-        // First compute will schedule debounce + return fallback
-        final l1 = svc.currentExpressionLabel;
-        expect(
-          l1,
-          anyOf('neutral', 'sadness'),
-        ); // depends on cache timing + nuanced 'sad'->'sadness'
-        // outer getter under onnx mode (debounce/classify/last-AI/cancel/cache-post no unit coverage here; rely on low-level + manual; see qualified header)
-      },
-    );
+    test('ONNX path: cache hit, isGenerating keeps prior, trigger on emotion/msg change', () async {
+      final svc = createTestExpression(
+        storageMode: 'onnx',
+        characterEmotion: 'sad',
+        messages: [
+          ChatMessage(text: 'hi', sender: 'user', isUser: true, characterId: null),
+          ChatMessage(text: 'hello there', sender: 'char', isUser: false, characterId: null),
+        ],
+      );
+      final l1 = svc.currentExpressionLabel;
+      expect(l1, anyOf('neutral', 'sadness')); // depends on cache timing + nuanced 'sad'->'sadness'
+    });
 
     test('resolveExpressionAvatar: no avatars -> null', () {
       final svc = createTestExpression();
@@ -227,101 +180,78 @@ void main() {
       expect(svc.resolveExpressionAvatar(card), isNull);
     });
 
-    test(
-      'resolveExpressionAvatar: label match, neutral fallback, prime fallback, multi + reroll',
-      () {
-        final live = <ChatMessage>[];
-        final svc = createTestExpression(
-          characterEmotion: 'happy',
-          liveMessages: live,
-        );
-        final avatars = <AvatarImage>[
-          AvatarImage(
-            id: 'a1',
-            label: 'neutral',
-            displayOrder: 0,
-            characterId: 'c',
-            filename: 'p1',
-            createdAt: DateTime.now(),
-          ),
-          AvatarImage(
-            id: 'a2',
-            label: 'joy',
-            displayOrder: 1,
-            characterId: 'c',
-            filename: 'p2',
-            createdAt: DateTime.now(),
-          ),
-          AvatarImage(
-            id: 'a3',
-            label: 'joy',
-            displayOrder: 2,
-            characterId: 'c',
-            filename: 'p3',
-            createdAt: DateTime.now(),
-          ),
-          AvatarImage(
-            id: 'a4',
-            label: 'sad',
-            displayOrder: 3,
-            characterId: 'c',
-            filename: 'p4',
-            createdAt: DateTime.now(),
-          ),
-        ];
-        final card = CharacterCard(
-          name: 't',
-          personality: '',
-          scenario: '',
-          avatarImages: avatars,
-          primeAvatarIndex: 1,
-        );
-        // joy (mapped from happy) -> random among matches (a2 or a3)
-        final m1 = svc.resolveExpressionAvatar(card);
-        expect(m1?.id, anyOf('a2', 'a3'));
+    test('resolveExpressionAvatar: label match, neutral fallback, prime fallback, multi + reroll', () {
+      final live = <ChatMessage>[];
+      final svc = createTestExpression(characterEmotion: 'happy', liveMessages: live);
+      final avatars = <AvatarImage>[
+        AvatarImage(
+          id: 'a1',
+          label: 'neutral',
+          displayOrder: 0,
+          characterId: 'c',
+          filename: 'p1',
+          createdAt: DateTime.now(),
+        ),
+        AvatarImage(
+          id: 'a2',
+          label: 'joy',
+          displayOrder: 1,
+          characterId: 'c',
+          filename: 'p2',
+          createdAt: DateTime.now(),
+        ),
+        AvatarImage(
+          id: 'a3',
+          label: 'joy',
+          displayOrder: 2,
+          characterId: 'c',
+          filename: 'p3',
+          createdAt: DateTime.now(),
+        ),
+        AvatarImage(
+          id: 'a4',
+          label: 'sad',
+          displayOrder: 3,
+          characterId: 'c',
+          filename: 'p4',
+          createdAt: DateTime.now(),
+        ),
+      ];
+      final card = CharacterCard(name: 't', personality: '', scenario: '', avatarImages: avatars, primeAvatarIndex: 1);
+      final m1 = svc.resolveExpressionAvatar(card);
+      expect(m1?.id, anyOf('a2', 'a3'));
 
-        // Same reply, even with the reroll setting on: this resolver runs
-        // from build() per streamed token. A second call must not flicker.
-        expect(
-          svc.resolveExpressionAvatar(card, rerollIfSame: true)?.id,
-          m1?.id,
-        );
+      expect(svc.resolveExpressionAvatar(card, rerollIfSame: true)?.id, m1?.id);
 
-        // A new assistant reply is a new turn: reroll avoids last reply's pick.
-        live.add(ChatMessage(text: 'next', sender: 'char', isUser: false));
-        final m2 = svc.resolveExpressionAvatar(card, rerollIfSame: true);
-        expect(m2?.id, anyOf('a2', 'a3'));
-        expect(m2?.id, isNot(m1?.id));
+      live.add(ChatMessage(text: 'next', sender: 'char', isUser: false));
+      final m2 = svc.resolveExpressionAvatar(card, rerollIfSame: true);
+      expect(m2?.id, anyOf('a2', 'a3'));
+      expect(m2?.id, isNot(m1?.id));
 
-        // no match for current -> neutral (use unmapped emotion so no joy match)
-        final svc2 = createTestExpression(characterEmotion: 'flibberty');
-        final n = svc2.resolveExpressionAvatar(card);
-        expect(n?.label?.toLowerCase(), 'neutral');
+      final svc2 = createTestExpression(characterEmotion: 'flibberty');
+      final n = svc2.resolveExpressionAvatar(card);
+      expect(n?.label?.toLowerCase(), 'neutral');
 
-        // neutral none -> prime
-        final noNeutral = <AvatarImage>[
-          AvatarImage(
-            id: 'p1',
-            label: 'happy',
-            displayOrder: 0,
-            characterId: 'c',
-            filename: 'p',
-            createdAt: DateTime.now(),
-          ),
-        ];
-        final card2 = CharacterCard(
-          name: 't2',
-          personality: '',
-          scenario: '',
-          avatarImages: noNeutral,
-          primeAvatarIndex: 1,
-        );
-        final p = createTestExpression(
-          characterEmotion: 'foo',
-        ).resolveExpressionAvatar(card2);
-        expect(p?.id, 'p1');
-      },
-    );
+      final noNeutral = <AvatarImage>[
+        AvatarImage(
+          id: 'p1',
+          label: 'happy',
+          displayOrder: 0,
+          characterId: 'c',
+          filename: 'p',
+          createdAt: DateTime.now(),
+        ),
+      ];
+      final card2 = CharacterCard(
+        name: 't2',
+        personality: '',
+        scenario: '',
+        avatarImages: noNeutral,
+        primeAvatarIndex: 1,
+      );
+      final p = createTestExpression(characterEmotion: 'foo').resolveExpressionAvatar(card2);
+      expect(p?.id, 'p1');
+    });
 
     test('resetForFreshChat clears manual/caches/onnx/lastAvatar', () {
       final svc = createTestExpression(characterEmotion: 'angry');
@@ -343,59 +273,28 @@ void main() {
     });
 
     test('reclass guard skips when isEvaluatingRealism', () async {
-      final svc = createTestExpression(
-        isEvaluatingRealism: true,
-        characterEmotion: 'unknown',
-      );
-      final l = svc
-          .currentExpressionLabel; // triggers reclass path but guard returns early before LLM
+      final svc = createTestExpression(isEvaluatingRealism: true, characterEmotion: 'unknown');
+      final l = svc.currentExpressionLabel; // triggers reclass path but guard returns early before LLM
       expect(l, 'neutral');
     });
 
     test('reclass skips when LLM not ready (!ready edge)', () async {
-      final svc = createTestExpression(
-        llmReady: false,
-        characterEmotion: 'unknown',
-      );
-      final l = svc
-          .currentExpressionLabel; // triggers reclass path but !ready returns early, no prompt
+      final svc = createTestExpression(llmReady: false, characterEmotion: 'unknown');
+      final l = svc.currentExpressionLabel; // triggers reclass path but !ready returns early, no prompt
       expect(l, 'neutral');
     });
 
-    test(
-      '1:1 vs group parity note (chat-scoped manual/caches + derived from current emotion)',
-      () {
-        // Expression has no per-speaker label storage (unlike rel/needs).
-        // Owner (ChatService) loads per-speaker _characterEmotion for group turns/impersonate;
-        // label/avatar then compute identically.
-        // Verified via this harness (no group cbs needed for expression) + key realism/group/session tests
-        // exercising send/eval/command/avatar in both modes (no divergence introduced).
-        // simulate owner-driven group speaker emotion swap on *single* svc via live ref (owner mutates scalar then label recomputes)
-        final emo = <String>['curious'];
-        final one = createTestExpression(emotionRef: emo);
-        expect(
-          one.currentExpressionLabel,
-          anyOf('curious', 'curiosity', 'neutral'),
-        );
-        emo[0] = 'sad';
-        expect(
-          one.currentExpressionLabel,
-          'sadness',
-        ); // recomputes from mutated emotion (group speaker swap parity)
-        final grp = createTestExpression(
-          characterEmotion: 'curious',
-          messages: const [],
-        );
-        expect(
-          grp.currentExpressionLabel,
-          anyOf('curious', 'curiosity', 'neutral'),
-        );
-      },
-    );
+    test('1:1 vs group parity note (chat-scoped manual/caches + derived from current emotion)', () {
+      final emo = <String>['curious'];
+      final one = createTestExpression(emotionRef: emo);
+      expect(one.currentExpressionLabel, anyOf('curious', 'curiosity', 'neutral'));
+      emo[0] = 'sad';
+      expect(one.currentExpressionLabel, 'sadness'); // recomputes from mutated emotion (group speaker swap parity)
+      final grp = createTestExpression(characterEmotion: 'curious', messages: const []);
+      expect(grp.currentExpressionLabel, anyOf('curious', 'curiosity', 'neutral'));
+    });
   });
 
-  // A group member's face follows their own mood, not the live scalar the
-  // owner swaps per speaker, and reading it never moves the live label.
   group("labelForEmotion (a group member's own mood)", () {
     test('maps the word as the live label does, manual override first', () {
       final svc = createTestExpression(characterEmotion: 'happy');
@@ -409,20 +308,13 @@ void main() {
     test('an unmapped word is re-classified for the member and leaves the '
         "live label's cache alone", () async {
       final notifies = <String>[];
-      final svc = createTestExpression(
-        characterEmotion: 'happy',
-        notifies: notifies,
-      );
+      final svc = createTestExpression(characterEmotion: 'happy', notifies: notifies);
       expect(svc.currentExpressionLabel, 'joy');
 
       expect(svc.labelForEmotion('wibbly'), 'neutral');
       await Future.delayed(const Duration(milliseconds: 20));
       expect(notifies, isNotEmpty, reason: 'the re-classify answered');
-      expect(
-        svc.currentExpressionLabel,
-        'joy',
-        reason: "the member's answer does not land on the live label",
-      );
+      expect(svc.currentExpressionLabel, 'joy', reason: "the member's answer does not land on the live label");
     });
 
     test('resolveExpressionAvatarFor wears the label it is given', () {
@@ -444,26 +336,15 @@ void main() {
         ],
       );
       expect(svc.resolveExpressionAvatar(card)?.id, 'joy');
-      expect(
-        svc.resolveExpressionAvatarFor(card, labelOf: () => 'sadness')?.id,
-        'sadness',
-      );
+      expect(svc.resolveExpressionAvatarFor(card, labelOf: () => 'sadness')?.id, 'sadness');
     });
 
-    // A label read can ask the LLM, so nothing reads one for a character
-    // with no face to wear it.
     test('a character with no expression images never reads its label, so '
         'nothing asks the LLM', () async {
       final prompts = <String>[];
       final svc = createTestExpression(reclassPrompts: prompts);
       final bare = CharacterCard(name: 'b', personality: '', scenario: '');
-      expect(
-        svc.resolveExpressionAvatarFor(
-          bare,
-          labelOf: () => svc.labelForEmotion('wibbly'),
-        ),
-        isNull,
-      );
+      expect(svc.resolveExpressionAvatarFor(bare, labelOf: () => svc.labelForEmotion('wibbly')), isNull);
       await Future.delayed(const Duration(milliseconds: 20));
       expect(prompts, isEmpty);
 
@@ -482,10 +363,7 @@ void main() {
           ),
         ],
       );
-      svc.resolveExpressionAvatarFor(
-        faced,
-        labelOf: () => svc.labelForEmotion('wibbly'),
-      );
+      svc.resolveExpressionAvatarFor(faced, labelOf: () => svc.labelForEmotion('wibbly'));
       await Future.delayed(const Duration(milliseconds: 20));
       expect(prompts, hasLength(1), reason: 'with a face, the read asks');
     });
@@ -493,10 +371,7 @@ void main() {
     test('in ONNX mode a member word maps or reads neutral, with no LLM '
         'call, as 1:1 ONNX does', () async {
       final prompts = <String>[];
-      final svc = createTestExpression(
-        storageMode: 'onnx',
-        reclassPrompts: prompts,
-      );
+      final svc = createTestExpression(storageMode: 'onnx', reclassPrompts: prompts);
       expect(svc.labelForEmotion('sad'), 'sadness');
       expect(svc.labelForEmotion('wibbly'), 'neutral');
       await Future.delayed(const Duration(milliseconds: 20));
@@ -506,10 +381,7 @@ void main() {
     test('a skipped re-classify is asked again on a later read, and a word '
         'is asked once while in flight', () async {
       final prompts = <String>[];
-      final svc = createTestExpression(
-        isEvaluatingRealism: true,
-        reclassPrompts: prompts,
-      );
+      final svc = createTestExpression(isEvaluatingRealism: true, reclassPrompts: prompts);
       expect(svc.labelForEmotion('wibbly'), 'neutral');
       await Future.delayed(const Duration(milliseconds: 20));
       expect(prompts, isEmpty, reason: 'skipped while Realism evaluates');
@@ -524,14 +396,8 @@ void main() {
       expect(prompts, hasLength(1), reason: 'an answered word is kept');
     });
 
-    // A call that comes back with no usable label (a word outside the list,
-    // a 429, a timeout) is not retried on every rebuild: the sidebar and the
-    // phone read this per notify and per poll.
     for (final (name, llm) in [
-      (
-        'a word outside the list',
-        _CountingLlm(reply: '{"label": "nostalgia"}'),
-      ),
+      ('a word outside the list', _CountingLlm(reply: '{"label": "nostalgia"}')),
       ('an error', _CountingLlm(throws: true)),
     ]) {
       test('a model call that returns $name is made once, however often '
@@ -559,23 +425,18 @@ void main() {
       });
     }
 
-    test(
-      'a fresh chat forgets a word in flight, so it can be asked there',
-      () async {
-        final prompts = <String>[];
-        final svc = createTestExpression(reclassPrompts: prompts);
-        svc.labelForEmotion('wibbly');
-        svc.resetForFreshChat();
-        svc.labelForEmotion('wibbly');
-        await Future.delayed(const Duration(milliseconds: 20));
-        expect(prompts, hasLength(2));
-      },
-    );
+    test('a fresh chat forgets a word in flight, so it can be asked there', () async {
+      final prompts = <String>[];
+      final svc = createTestExpression(reclassPrompts: prompts);
+      svc.labelForEmotion('wibbly');
+      svc.resetForFreshChat();
+      svc.labelForEmotion('wibbly');
+      await Future.delayed(const Duration(milliseconds: 20));
+      expect(prompts, hasLength(2));
+    });
   });
 }
 
-/// A side-lane model that counts its calls and answers with [reply], or
-/// fails like a rate-limited API when [throws].
 class _CountingLlm implements LLMService {
   _CountingLlm({this.reply = '', this.throws = false});
 

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A rounded size choice. The current size is filled; the others are outlines.
 class StudioSizePill extends StatelessWidget {
   const StudioSizePill({
     super.key,
@@ -19,7 +18,6 @@ class StudioSizePill extends StatelessWidget {
   final bool selected;
   final VoidCallback onPressed;
 
-  /// The Remote API stove's 40-pixel pills; the local stoves stay compact.
   final bool tall;
 
   @override
@@ -37,10 +35,7 @@ class StudioSizePill extends StatelessWidget {
         visualDensity: tall ? VisualDensity.standard : null,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: StadiumBorder(side: BorderSide(color: accent)),
-        textStyle: TextStyle(
-          fontSize: tall ? 14 : 13,
-          fontWeight: FontWeight.w600,
-        ),
+        textStyle: TextStyle(fontSize: tall ? 14 : 13, fontWeight: FontWeight.w600),
       ),
       child: Text(label),
     );

@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Stories set in Worlds, slice 3 (docs/design/stories-in-worlds.md §5): the
-// Lore tab's world header (Refresh from world, Detach), the "from <world>"
-// chips, and the lines the shelf, Overview and scene rows read.
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -39,20 +35,12 @@ import '../../golden/support/fakes.dart';
 import '../../helpers/double_tap.dart';
 
 List<World> greenhollow() {
-  final raw = jsonDecode(
-    File('assets/worlds/starter/greenhollow.fpworld').readAsStringSync(),
-  );
+  final raw = jsonDecode(File('assets/worlds/starter/greenhollow.fpworld').readAsStringSync());
   final pkg = decodeFpWorld(Map<String, dynamic>.from(raw as Map));
   final root = pkg.world..biomeId = pkg.biome?['id']?.toString();
-  return [
-    root,
-    for (final child in pkg.locations)
-      decodeFpWorld(child).world..parentWorldId = root.id,
-  ];
+  return [root, for (final child in pkg.locations) decodeFpWorld(child).world..parentWorldId = root.id];
 }
 
-/// Counts saves; nothing is written anywhere. [hold] parks every save until
-/// [release], standing in for a slow disk so a second tap lands mid-save.
 class _CountingRepo extends ChangeNotifier implements StoryRepository {
   int saves = 0;
   Completer<void>? _gate;
@@ -107,11 +95,7 @@ void main() {
 
   late _CountingRepo repo;
 
-  Future<void> pump(
-    WidgetTester tester,
-    StoryProject p, {
-    FakeWorldRepository? worlds,
-  }) async {
+  Future<void> pump(WidgetTester tester, StoryProject p, {FakeWorldRepository? worlds}) async {
     await tester.binding.setSurfaceSize(const Size(1100, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     repo = _CountingRepo();
@@ -140,60 +124,37 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('the Lore tab names the world and chips the copied entries', (
-    tester,
-  ) async {
+  testWidgets('the Lore tab names the world and chips the copied entries', (tester) async {
     final p = project();
     await pump(tester, p);
     expect(find.byKey(const ValueKey('lore-world-card')), findsOneWidget);
-    expect(
-      find.text('Set in Greenhollow Estate · starts at The Conservatory'),
-      findsOneWidget,
-    );
+    expect(find.text('Set in Greenhollow Estate · starts at The Conservatory'), findsOneWidget);
     expect(find.textContaining('11 facts from this world'), findsOneWidget);
     expect(find.text('from Greenhollow Estate'), findsNWidgets(11));
-    // Room entries also name their room; the house's six do not.
     expect(find.text('The Kitchens'), findsNWidgets(2));
     expect(find.text('The Conservatory'), findsNWidgets(2));
     expect(find.text('The Old Orchard'), findsOneWidget);
-    // The story's own entry carries no world chip.
     expect(find.text('The key'), findsOneWidget);
   });
 
   testWidgets('a double tap on Refresh from world saves once and keeps the '
       'story\'s own lore', (tester) async {
     final p = project();
-    // Pretend the author edited the world's book since the copy. A private
-    // copy of the library, so the edit cannot leak into later tests.
     final edited = greenhollow();
-    edited
-            .firstWhere((w) => w.name == 'The Kitchens')
-            .lorebook
-            .entries
-            .first
-            .content =
-        'The oven is lit at four now.';
+    edited.firstWhere((w) => w.name == 'The Kitchens').lorebook.entries.first.content = 'The oven is lit at four now.';
     await pump(tester, p, worlds: FakeWorldRepository(edited));
     repo.hold();
-    await doubleTapNoFrame(
-      tester,
-      find.byKey(const ValueKey('lore-world-refresh')),
-    );
+    await doubleTapNoFrame(tester, find.byKey(const ValueKey('lore-world-refresh')));
     repo.release();
     await tester.pump();
     await tester.pump();
     expect(repo.saves, 1);
     expect(p.lore.where(isWorldLore), hasLength(11));
     expect(p.lore.map((e) => e.topic), contains('The key'));
-    expect(
-      p.lore.map((e) => e.detail),
-      contains('The oven is lit at four now.'),
-    );
+    expect(p.lore.map((e) => e.detail), contains('The oven is lit at four now.'));
   });
 
-  testWidgets('Detach asks, then clears the world and keeps the copied lore', (
-    tester,
-  ) async {
+  testWidgets('Detach asks, then clears the world and keeps the copied lore', (tester) async {
     final p = project();
     await pump(tester, p);
     await tester.tap(find.byKey(const ValueKey('lore-world-detach')));
@@ -210,25 +171,16 @@ void main() {
     expect(find.byKey(const ValueKey('lore-world-card')), findsNothing);
   });
 
-  testWidgets('a story without a world shows no header, as before', (
-    tester,
-  ) async {
+  testWidgets('a story without a world shows no header, as before', (tester) async {
     await pump(tester, project(withWorld: false));
     expect(find.byKey(const ValueKey('lore-world-card')), findsNothing);
   });
 
-  testWidgets('a world gone from the library is said so; Refresh is off', (
-    tester,
-  ) async {
+  testWidgets('a world gone from the library is said so; Refresh is off', (tester) async {
     final p = project();
     await pump(tester, p, worlds: FakeWorldRepository());
-    expect(
-      find.text('Set in Greenhollow Estate (no longer in the library)'),
-      findsOneWidget,
-    );
-    final refresh = tester.widget<StoryButton>(
-      find.byKey(const ValueKey('lore-world-refresh')),
-    );
+    expect(find.text('Set in Greenhollow Estate (no longer in the library)'), findsOneWidget);
+    final refresh = tester.widget<StoryButton>(find.byKey(const ValueKey('lore-world-refresh')));
     expect(refresh.onPressed, isNull);
   });
 
@@ -236,31 +188,17 @@ void main() {
     test('storyWorldLine', () {
       final repo = FakeWorldRepository(library);
       final p = project();
-      expect(
-        storyWorldLine(p, repo),
-        'Set in Greenhollow Estate · starts at The Conservatory',
-      );
+      expect(storyWorldLine(p, repo), 'Set in Greenhollow Estate · starts at The Conservatory');
       expect(storyWorldLine(p, null), 'Set in Greenhollow Estate');
-      expect(
-        storyWorldLine(p, FakeWorldRepository()),
-        'Set in Greenhollow Estate (no longer in the library)',
-      );
+      expect(storyWorldLine(p, FakeWorldRepository()), 'Set in Greenhollow Estate (no longer in the library)');
       expect(storyWorldLine(project(withWorld: false), repo), isNull);
-      final atLarge = StoryProject(
-        title: 'T',
-        worldId: root.id,
-        worldName: 'x',
-      );
+      final atLarge = StoryProject(title: 'T', worldId: root.id, worldName: 'x');
       expect(storyWorldLine(atLarge, repo), 'Set in Greenhollow Estate');
     });
 
     test('a scene with a location but no place is a new place', () {
       final p = project();
-      final kitchen = StoryScene(
-        number: 1,
-        location: 'x',
-        placeId: kitchens.id,
-      );
+      final kitchen = StoryScene(number: 1, location: 'x', placeId: kitchens.id);
       final gate = StoryScene(number: 2, location: 'the Gatehouse — dusk');
       final blank = StoryScene(number: 3);
       expect(storySceneIsNewPlace(p, kitchen), isFalse);
@@ -271,10 +209,7 @@ void main() {
 
     test('the Engine line counts places and facts', () {
       final brief = worldBriefFrom(FakeWorldRepository(library), kitchens.id);
-      expect(
-        storyWorldBriefLine(brief),
-        'World brief: 3 places · 0 always-on facts · 11 searchable facts',
-      );
+      expect(storyWorldBriefLine(brief), 'World brief: 3 places · 0 always-on facts · 11 searchable facts');
     });
   });
   testWidgets('on a narrow window the Lore card puts its buttons under the '
@@ -282,20 +217,11 @@ void main() {
     await pump(tester, project());
     await tester.binding.setSurfaceSize(const Size(400, 1400));
     await tester.pump();
-    final line = find.text(
-      'Set in Greenhollow Estate · starts at The Conservatory',
-    );
+    final line = find.text('Set in Greenhollow Estate · starts at The Conservatory');
     final refresh = find.byKey(const ValueKey('lore-world-refresh'));
     final detach = find.byKey(const ValueKey('lore-world-detach'));
-    expect(
-      tester.getTopLeft(refresh).dy,
-      greaterThan(tester.getBottomLeft(line).dy),
-    );
-    expect(
-      tester.getTopLeft(detach).dy,
-      greaterThan(tester.getBottomLeft(line).dy),
-    );
-    // The line keeps most of the card's width rather than a word's worth.
+    expect(tester.getTopLeft(refresh).dy, greaterThan(tester.getBottomLeft(line).dy));
+    expect(tester.getTopLeft(detach).dy, greaterThan(tester.getBottomLeft(line).dy));
     expect(tester.getSize(line).width, greaterThan(200));
     expect(tester.takeException(), isNull);
   });

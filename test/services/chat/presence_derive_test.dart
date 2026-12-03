@@ -49,63 +49,37 @@ void main() {
   });
 
   test('mornings is unparseable and fails closed', () {
-    // Period words used to match the named slice of the day. Hours are a
-    // clock range now; "mornings" is not one, so At work cannot light.
-    expect(
-      d(occupation: 'teacher', hours: 'mornings', clockMinutes: _lateMorning),
-      PresenceWhere.withYou,
-    );
+    expect(d(occupation: 'teacher', hours: 'mornings', clockMinutes: _lateMorning), PresenceWhere.withYou);
     expect(hoursMatch('mornings', _morning), isFalse);
     expect(parseWorkHoursRange('mornings'), isNull);
   });
 
   test('evenings at afternoon is With you', () {
-    expect(
-      d(occupation: 'bartender', hours: 'evenings', clockMinutes: _afternoon),
-      PresenceWhere.withYou,
-    );
+    expect(d(occupation: 'bartender', hours: 'evenings', clockMinutes: _afternoon), PresenceWhere.withYou);
   });
 
   test('group member not in scene is Away', () {
-    expect(
-      d(hours: '9-5', clockMinutes: _evening, isGroup: true, inScene: false),
-      PresenceWhere.away,
-    );
+    expect(d(hours: '9-5', clockMinutes: _evening, isGroup: true, inScene: false), PresenceWhere.away);
   });
 
   test('1:1 not-in-scene is Away', () {
-    expect(
-      d(hours: '9-5', clockMinutes: _evening, isGroup: false, inScene: false),
-      PresenceWhere.away,
-    );
+    expect(d(hours: '9-5', clockMinutes: _evening, isGroup: false, inScene: false), PresenceWhere.away);
   });
 
   test('1:1 on shift is At work', () {
-    expect(
-      d(hours: '9-5', clockMinutes: _afternoon, isGroup: false, inScene: true),
-      PresenceWhere.atWork,
-    );
+    expect(d(hours: '9-5', clockMinutes: _afternoon, isGroup: false, inScene: true), PresenceWhere.atWork);
   });
 
   test('a held member is Away even mid-shift (hold outranks the shift)', () {
-    expect(
-      d(hours: '9-5', clockMinutes: _afternoon, heldAway: true),
-      PresenceWhere.away,
-    );
+    expect(d(hours: '9-5', clockMinutes: _afternoon, heldAway: true), PresenceWhere.away);
   });
 
   test('the hold sits above inScene too: held reads Away, not With you', () {
-    expect(
-      d(hours: '9-5', clockMinutes: _evening, inScene: true, heldAway: true),
-      PresenceWhere.away,
-    );
+    expect(d(hours: '9-5', clockMinutes: _evening, inScene: true, heldAway: true), PresenceWhere.away);
   });
 
   test('no hold changes nothing: mid-shift still At work', () {
-    expect(
-      d(hours: '9-5', clockMinutes: _afternoon, heldAway: false),
-      PresenceWhere.atWork,
-    );
+    expect(d(hours: '9-5', clockMinutes: _afternoon, heldAway: false), PresenceWhere.atWork);
   });
 
   test('9am-5pm in the morning is At work', () {
@@ -113,10 +87,7 @@ void main() {
   });
 
   test('hh:mm range uses the period default hour', () {
-    expect(
-      d(hours: '09:00–17:00', clockMinutes: _afternoon),
-      PresenceWhere.atWork,
-    );
+    expect(d(hours: '09:00–17:00', clockMinutes: _afternoon), PresenceWhere.atWork);
   });
 
   test('group At work skips the turn', () {
@@ -205,61 +176,34 @@ void main() {
   });
 
   test('missing workDays on Saturday afternoon is With you', () {
-    expect(
-      d(weekday: DateTime.saturday, clockMinutes: _afternoon),
-      PresenceWhere.withYou,
-    );
+    expect(d(weekday: DateTime.saturday, clockMinutes: _afternoon), PresenceWhere.withYou);
   });
 
   test('missing workDays on Tuesday afternoon is At work', () {
-    expect(
-      d(weekday: DateTime.tuesday, clockMinutes: _afternoon),
-      PresenceWhere.atWork,
-    );
+    expect(d(weekday: DateTime.tuesday, clockMinutes: _afternoon), PresenceWhere.atWork);
   });
 
   test('every-day list is At work on Saturday', () {
     expect(
-      d(
-        weekday: DateTime.saturday,
-        workDays: const [1, 2, 3, 4, 5, 6, 7],
-        clockMinutes: _afternoon,
-      ),
+      d(weekday: DateTime.saturday, workDays: const [1, 2, 3, 4, 5, 6, 7], clockMinutes: _afternoon),
       PresenceWhere.atWork,
     );
   });
 
   test('written empty workDays is never at work', () {
-    expect(
-      d(
-        weekday: DateTime.tuesday,
-        workDays: const [],
-        clockMinutes: _afternoon,
-      ),
-      PresenceWhere.withYou,
-    );
+    expect(d(weekday: DateTime.tuesday, workDays: const [], clockMinutes: _afternoon), PresenceWhere.withYou);
   });
 
   test('overnight Friday shift is still on Saturday 1am', () {
     expect(
-      d(
-        hours: '10pm–2am',
-        weekday: DateTime.saturday,
-        clockMinutes: 60,
-        workDays: kDefaultWorkDays,
-      ),
+      d(hours: '10pm–2am', weekday: DateTime.saturday, clockMinutes: 60, workDays: kDefaultWorkDays),
       PresenceWhere.atWork,
     );
   });
 
   test('Saturday-only night shift is not at work Saturday 1am', () {
     expect(
-      d(
-        hours: '10pm–2am',
-        weekday: DateTime.saturday,
-        clockMinutes: 60,
-        workDays: const [DateTime.saturday],
-      ),
+      d(hours: '10pm–2am', weekday: DateTime.saturday, clockMinutes: 60, workDays: const [DateTime.saturday]),
       PresenceWhere.withYou,
     );
   });
@@ -284,10 +228,7 @@ void main() {
       libraryWorkDays: const [DateTime.saturday],
     );
     expect(work.workDays, isNull);
-    expect(
-      d(hours: work.hours, weekday: DateTime.saturday, workDays: work.workDays),
-      PresenceWhere.withYou,
-    );
+    expect(d(hours: work.hours, weekday: DateTime.saturday, workDays: work.workDays), PresenceWhere.withYou);
   });
 
   test('parseWorkDaysField missing vs empty vs junk', () {

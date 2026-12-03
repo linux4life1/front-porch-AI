@@ -28,31 +28,19 @@ void main() {
     });
 
     test('case insensitive', () {
-      expect(
-        resolver.resolve('{{CHAR}} {{User}} {{char}} {{user}}', ctx),
-        'Luna Alex Luna Alex',
-      );
+      expect(resolver.resolve('{{CHAR}} {{User}} {{char}} {{user}}', ctx), 'Luna Alex Luna Alex');
     });
 
     test('unknown macros pass through', () {
-      expect(
-        resolver.resolve('{{unknown}} here', ctx),
-        '{{unknown}} here',
-      );
+      expect(resolver.resolve('{{unknown}} here', ctx), '{{unknown}} here');
     });
 
     test('mixed known and unknown', () {
-      expect(
-        resolver.resolve('{{char}} {{unknown}} {{user}}', ctx),
-        'Luna {{unknown}} Alex',
-      );
+      expect(resolver.resolve('{{char}} {{unknown}} {{user}}', ctx), 'Luna {{unknown}} Alex');
     });
 
     test('multiple occurrences', () {
-      expect(
-        resolver.resolve('{{char}} and {{char}}', ctx),
-        'Luna and Luna',
-      );
+      expect(resolver.resolve('{{char}} and {{char}}', ctx), 'Luna and Luna');
     });
 
     test('empty input returns empty', () {
@@ -70,10 +58,7 @@ void main() {
 
     test('macro with ::args', () {
       resolver.register('repeat', (args, ctx) => args.join(','));
-      expect(
-        resolver.resolve('{{repeat::a::b::c}}', ctx),
-        'a,b,c',
-      );
+      expect(resolver.resolve('{{repeat::a::b::c}}', ctx), 'a,b,c');
     });
 
     test('per-character {{char}} in group mode simulation', () {
@@ -88,27 +73,16 @@ void main() {
       final ctx1 = MacroContext(userName: 'Player1', characterName: 'Alice');
       final ctx2 = MacroContext(userName: 'Player1', characterName: 'Bob');
 
-      expect(
-        resolver.resolve('{{user}} talks to {{char}}', ctx1),
-        'Player1 talks to Alice',
-      );
-      expect(
-        resolver.resolve('{{user}} talks to {{char}}', ctx2),
-        'Player1 talks to Bob',
-      );
+      expect(resolver.resolve('{{user}} talks to {{char}}', ctx1), 'Player1 talks to Alice');
+      expect(resolver.resolve('{{user}} talks to {{char}}', ctx2), 'Player1 talks to Bob');
     });
-
-    // ── Phase 2 P0: Escape & Comments ──
 
     test('\\{{ escape produces literal {{', () {
       expect(resolver.resolve('\\{{char}}', ctx), '{{char}}');
     });
 
     test('\\{{ escape works in mixed text', () {
-      expect(
-        resolver.resolve('Hello \\{{char}} world', ctx),
-        'Hello {{char}} world',
-      );
+      expect(resolver.resolve('Hello \\{{char}} world', ctx), 'Hello {{char}} world');
     });
 
     test('{{//}} comment is stripped', () {
@@ -116,13 +90,8 @@ void main() {
     });
 
     test('{{//}} comment inline is stripped', () {
-      expect(
-        resolver.resolve('before {{// note}} after', ctx),
-        'before  after',
-      );
+      expect(resolver.resolve('before {{// note}} after', ctx), 'before  after');
     });
-
-    // ── Phase 2 P0: newline, space, noop ──
 
     test('{{newline}} produces \\n', () {
       expect(resolver.resolve('a{{newline}}b', ctx), 'a\nb');
@@ -148,8 +117,6 @@ void main() {
       expect(resolver.resolve('a{{noop}}b', ctx), 'ab');
     });
 
-    // ── Phase 2 P0: random ──
-
     test('{{random::a::b::c}} always picks from given options', () {
       for (var i = 0; i < 100; i++) {
         final result = resolver.resolve('{{random::a::b::c}}', ctx);
@@ -167,40 +134,24 @@ void main() {
       expect(resolver.resolve('{{random}}', ctx), '');
     });
 
-    // ── Phase 2 P0: pick ──
-
     test('{{pick}} same context returns same value', () {
-      final pCtx = MacroContext(
-        userName: 'U', characterName: 'C',
-        chatId: 'chat1', characterId: 'char1',
-      );
+      final pCtx = MacroContext(userName: 'U', characterName: 'C', chatId: 'chat1', characterId: 'char1');
       final r1 = resolver.resolve('{{pick::a::b::c}}', pCtx);
       final r2 = resolver.resolve('{{pick::a::b::c}}', pCtx);
       expect(r1, r2);
     });
 
     test('{{pick}} multiple in one resolve() vary by counter', () {
-      final pCtx = MacroContext(
-        userName: 'U', characterName: 'C',
-        chatId: 'chat1', characterId: 'char1',
-      );
-      // Multiple {{pick}} within one resolve() — each gets a different counter
-      final result = resolver.resolve(
-        '{{pick::a::b::c}} ' * 99,
-        pCtx,
-      );
+      final pCtx = MacroContext(userName: 'U', characterName: 'C', chatId: 'chat1', characterId: 'char1');
+      final result = resolver.resolve('{{pick::a::b::c}} ' * 99, pCtx);
       final parts = result.trim().split(' ');
-      // With 99 picks and 3 options, at least 2 different values should appear
       expect(parts.toSet().length, greaterThan(1));
     });
 
     test('{{pick}} across 300 contexts each option appears', () {
       final results = <String>{};
       for (var i = 0; i < 300; i++) {
-        final c = MacroContext(
-          userName: 'U', characterName: 'C',
-          chatId: 'id$i', characterId: 'char$i',
-        );
+        final c = MacroContext(userName: 'U', characterName: 'C', chatId: 'id$i', characterId: 'char$i');
         results.add(resolver.resolve('{{pick::a::b::c}}', c));
       }
       for (final opt in ['a', 'b', 'c']) {
@@ -209,43 +160,23 @@ void main() {
     });
 
     test('{{pick}} defaults to empty section matching between resolve() calls', () {
-      final pCtx = MacroContext(
-        userName: 'U', characterName: 'C',
-        chatId: 'chat1', characterId: 'char1',
-      );
-      expect(
-        resolver.resolve('{{pick::a::b::c}}', pCtx),
-        resolver.resolve('{{pick::a::b::c}}', pCtx),
-      );
+      final pCtx = MacroContext(userName: 'U', characterName: 'C', chatId: 'chat1', characterId: 'char1');
+      expect(resolver.resolve('{{pick::a::b::c}}', pCtx), resolver.resolve('{{pick::a::b::c}}', pCtx));
     });
 
     test('{{pick}} empty section matches explicit section:""', () {
-      final pCtx = MacroContext(
-        userName: 'U', characterName: 'C',
-        chatId: 'chat1', characterId: 'char1',
-      );
-      expect(
-        resolver.resolve('{{pick::a::b::c}}', pCtx),
-        resolver.resolve('{{pick::a::b::c}}', pCtx, section: ''),
-      );
+      final pCtx = MacroContext(userName: 'U', characterName: 'C', chatId: 'chat1', characterId: 'char1');
+      expect(resolver.resolve('{{pick::a::b::c}}', pCtx), resolver.resolve('{{pick::a::b::c}}', pCtx, section: ''));
     });
 
     test('{{pick}} differs across sections with same context and position', () {
-      final pCtx = MacroContext(
-        userName: 'U', characterName: 'C',
-        chatId: 'chat1', characterId: 'char1',
-      );
+      final pCtx = MacroContext(userName: 'U', characterName: 'C', chatId: 'chat1', characterId: 'char1');
       final results = <String>{};
       for (int i = 0; i < 100; i++) {
-        results.add(
-          resolver.resolve('{{pick::a::b::c::d::e::f}}', pCtx, section: 's$i'),
-        );
+        results.add(resolver.resolve('{{pick::a::b::c::d::e::f}}', pCtx, section: 's$i'));
       }
-      // With 6 options and 100 different sections, at least 2 distinct values
       expect(results.length, greaterThan(1));
     });
-
-    // ── Phase 2 P0: roll ──
 
     test('{{roll::1d20}} produces values 1-20', () {
       for (var i = 0; i < 50; i++) {
@@ -265,8 +196,6 @@ void main() {
       expect(resolver.resolve('{{roll::bad}}', ctx), '{{roll::bad}}');
     });
 
-    // ── ST separator parity: single-colon + comma lists + roll shorthands ──
-
     test('{{random:a,b,c}} single-colon comma form picks an option', () {
       for (var i = 0; i < 20; i++) {
         final result = resolver.resolve('{{random:sunny,rainy,foggy}}', ctx);
@@ -280,12 +209,7 @@ void main() {
     });
 
     test('{{pick:a,b,c}} single-colon form is deterministic', () {
-      const pCtx = MacroContext(
-        userName: 'Alex',
-        characterName: 'Luna',
-        chatId: 'chat-1',
-        characterId: 'char-1',
-      );
+      const pCtx = MacroContext(userName: 'Alex', characterName: 'Luna', chatId: 'chat-1', characterId: 'char-1');
       final r1 = resolver.resolve('{{pick:a,b,c}}', pCtx);
       final r2 = resolver.resolve('{{pick:a,b,c}}', pCtx);
       expect(r1, r2);
@@ -314,12 +238,9 @@ void main() {
     });
 
     test('var macros without a store pass through untouched', () {
-      expect(resolver.resolve('{{setvar:mood:happy}}', ctx),
-          '{{setvar:mood:happy}}');
+      expect(resolver.resolve('{{setvar:mood:happy}}', ctx), '{{setvar:mood:happy}}');
       expect(resolver.resolve('{{getvar::mood}}', ctx), '{{getvar::mood}}');
     });
-
-    // ── Phase 3: chat variables ──
 
     MacroContext varCtx(Map<String, String> local, Map<String, String> global) {
       return MacroContext(
@@ -345,10 +266,7 @@ void main() {
 
     test('setvar then getvar in ONE text resolves in order', () {
       final c = varCtx({}, {});
-      expect(
-        resolver.resolve('{{setvar::x::7}}Value is {{getvar::x}}', c),
-        'Value is 7',
-      );
+      expect(resolver.resolve('{{setvar::x::7}}Value is {{getvar::x}}', c), 'Value is 7');
     });
 
     test('addvar adds numbers, concatenates strings', () {
@@ -377,8 +295,6 @@ void main() {
       expect(local, isEmpty);
       expect(resolver.resolve('{{getglobalvar::theme}}', c), 'ash');
     });
-
-    // ── Phase 3: chat-context macros ──
 
     test('last-message family + idle duration + card fields', () {
       const c = MacroContext(
@@ -411,21 +327,14 @@ void main() {
     });
 
     test('group roster macros', () {
-      const g = MacroContext(
-        userName: 'Alex',
-        characterName: 'Luna',
-        groupMemberNames: ['Luna', 'Kai', 'Mara'],
-      );
+      const g = MacroContext(userName: 'Alex', characterName: 'Luna', groupMemberNames: ['Luna', 'Kai', 'Mara']);
       expect(resolver.resolve('{{group}}', g), 'Luna, Kai, Mara');
       expect(resolver.resolve('{{groupNotMuted}}', g), 'Luna, Kai, Mara');
       expect(resolver.resolve('{{notChar}}', g), 'Kai, Mara');
       expect(resolver.resolve('{{charIfNotGroup}}', g), '');
-      // 1:1 fallbacks
       expect(resolver.resolve('{{group}}', ctx), 'Luna');
       expect(resolver.resolve('{{charIfNotGroup}}', ctx), 'Luna');
     });
-
-    // ── Phase 3: time + utility ──
 
     test('{{time::UTC+2}} and legacy {{time_UTC+2}} both format', () {
       final a = resolver.resolve('{{time::UTC+2}}', ctx);
@@ -435,40 +344,25 @@ void main() {
     });
 
     test('{{datetimeformat::DD.MM.YYYY}} maps moment tokens', () {
-      expect(
-        resolver.resolve('{{datetimeformat::DD.MM.YYYY}}', ctx),
-        matches(RegExp(r'^\d{2}\.\d{2}\.\d{4}$')),
-      );
+      expect(resolver.resolve('{{datetimeformat::DD.MM.YYYY}}', ctx), matches(RegExp(r'^\d{2}\.\d{2}\.\d{4}$')));
     });
 
     test('{{timeDiff}} humanizes the difference between two datetimes', () {
-      expect(
-        resolver.resolve(
-          '{{timeDiff::2026-07-05T10:00:00::2026-07-05T07:00:00}}',
-          ctx,
-        ),
-        '3 hours',
-      );
+      expect(resolver.resolve('{{timeDiff::2026-07-05T10:00:00::2026-07-05T07:00:00}}', ctx), '3 hours');
     });
 
-    test('{{trim}} eats surrounding newlines; {{reverse}}; {{banned}} strips',
-        () {
+    test('{{trim}} eats surrounding newlines; {{reverse}}; {{banned}} strips', () {
       expect(resolver.resolve('above\n{{trim}}\nbelow', ctx), 'abovebelow');
       expect(resolver.resolve('{{reverse::abc}}', ctx), 'cba');
       expect(resolver.resolve('say {{banned::word}} it', ctx), 'say  it');
     });
-
-    // ── Phase 2 P0: time/date ──
 
     test('{{time}} matches HH:mm format', () {
       expect(resolver.resolve('{{time}}', ctx), matches(RegExp(r'^\d{2}:\d{2}$')));
     });
 
     test('{{date}} matches yyyy-MM-dd format', () {
-      expect(
-        resolver.resolve('{{date}}', ctx),
-        matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')),
-      );
+      expect(resolver.resolve('{{date}}', ctx), matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
     });
 
     test('{{weekday}} is a valid day name', () {
@@ -477,26 +371,15 @@ void main() {
     });
 
     test('{{isotime}} matches HH:mm:ss format', () {
-      expect(
-        resolver.resolve('{{isotime}}', ctx),
-        matches(RegExp(r'^\d{2}:\d{2}:\d{2}$')),
-      );
+      expect(resolver.resolve('{{isotime}}', ctx), matches(RegExp(r'^\d{2}:\d{2}:\d{2}$')));
     });
 
     test('{{isodate}} matches yyyy-MM-dd', () {
-      expect(
-        resolver.resolve('{{isodate}}', ctx),
-        matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')),
-      );
+      expect(resolver.resolve('{{isodate}}', ctx), matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
     });
 
-    // ── Phase 2 P0: mixed ──
-
     test('escaped, unknown, and newline interact correctly', () {
-      expect(
-        resolver.resolve('\\{{char}} {{unknown}} {{newline}}', ctx),
-        '{{char}} {{unknown}} \n',
-      );
+      expect(resolver.resolve('\\{{char}} {{unknown}} {{newline}}', ctx), '{{char}} {{unknown}} \n');
     });
   });
 }

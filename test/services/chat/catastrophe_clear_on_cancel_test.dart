@@ -23,13 +23,14 @@ import 'needs_simulation_test.dart' show createTestSim;
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_catas_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_catas_').path;
+    }
+    return null;
+  });
 }
 
 Map<String, int> get _bottomHunger => {
@@ -46,11 +47,7 @@ String _methodBody(String src, String signature, String nextSignature) {
   final start = src.indexOf(signature);
   expect(start, greaterThanOrEqualTo(0), reason: 'missing $signature');
   final end = src.indexOf(nextSignature, start + signature.length);
-  expect(
-    end,
-    greaterThan(start),
-    reason: 'missing $nextSignature after $signature',
-  );
+  expect(end, greaterThan(start), reason: 'missing $nextSignature after $signature');
   return src.substring(start, end);
 }
 
@@ -59,14 +56,8 @@ void main() {
   _setupPathProviderMock();
 
   test('stopGeneration discards a pending catastrophe even when idle', () {
-    final src = File(
-      'lib/services/chat/doors/turn/turn_stops.dart',
-    ).readAsStringSync();
-    final body = _methodBody(
-      src,
-      'void stopGeneration() {',
-      'Future<void> cancelAndWaitForGeneration()',
-    );
+    final src = File('lib/services/chat/doors/turn/turn_stops.dart').readAsStringSync();
+    final body = _methodBody(src, 'void stopGeneration() {', 'Future<void> cancelAndWaitForGeneration()');
     expect(
       body.contains('consumePendingCatastrophe'),
       isTrue,
@@ -77,9 +68,7 @@ void main() {
   });
 
   test('cancelRealismEval discards a pending catastrophe', () {
-    final src = File(
-      'lib/services/chat/doors/turn/turn_stops.dart',
-    ).readAsStringSync();
+    final src = File('lib/services/chat/doors/turn/turn_stops.dart').readAsStringSync();
     final start = src.indexOf('Future<void> cancelRealismEval()');
     expect(start, greaterThanOrEqualTo(0));
     expect(
@@ -92,9 +81,7 @@ void main() {
   });
 
   test('_cancelAndWaitForGeneration discards a pending catastrophe', () {
-    final src = File(
-      'lib/services/chat/doors/turn/turn_stops.dart',
-    ).readAsStringSync();
+    final src = File('lib/services/chat/doors/turn/turn_stops.dart').readAsStringSync();
     final body = _methodBody(
       src,
       'Future<void> cancelAndWaitForGeneration() async {',
@@ -108,9 +95,7 @@ void main() {
   });
 
   test('1:1 send cancel before generate discards catastrophe', () {
-    final src = File(
-      'lib/services/chat/doors/turn/send_handoff.dart',
-    ).readAsStringSync();
+    final src = File('lib/services/chat/doors/turn/send_handoff.dart').readAsStringSync();
     final start = src.indexOf('if (_realismEvalCancelled)');
     expect(start, greaterThanOrEqualTo(0));
     final ret = src.indexOf('return;', start);
@@ -122,9 +107,7 @@ void main() {
   });
 
   test('group generate cancel before plan discards catastrophe', () {
-    final src = File(
-      'lib/services/chat/doors/turn/turn_engine.dart',
-    ).readAsStringSync();
+    final src = File('lib/services/chat/doors/turn/turn_engine.dart').readAsStringSync();
     final dance = src.indexOf('await _realismDance.evaluateForUpcomingSpeaker');
     expect(dance, greaterThanOrEqualTo(0));
     final cancelled = src.indexOf('if (_realismEvalCancelled)', dance);
@@ -132,27 +115,17 @@ void main() {
     expect(
       src.substring(cancelled, ret).contains('consumePendingCatastrophe'),
       isTrue,
-      reason:
-          'group dance arms the beat; cancel before plan is the inherit bug',
+      reason: 'group dance arms the beat; cancel before plan is the inherit bug',
     );
   });
 
   test('ChatService.stopGeneration clears an armed catastrophe', () async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true});
     final db = AppDatabase.forTesting();
     final storage = StorageService();
-    final chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     addTearDown(() => disposeChatThenCloseDb(chat, db));
     await storage.initialized;
     await chat.setActiveCharacter(
@@ -160,21 +133,14 @@ void main() {
         name: 'Mara',
         description: 'Catastrophe cancel fixture.',
         firstMessage: 'Hi.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: true,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
       )..dbId = 'char-catas-1',
     );
     chat.setRealismEnabled(true);
     await chat.setNeedsSimEnabled(true);
     chat.needsSimulation.restoreFromSnapshot({'vector': _bottomHunger});
     chat.needsSimulation.applyCatastropheIfNeeded();
-    expect(
-      chat.needsSimulation.pendingCatastrophe,
-      isNotNull,
-      reason: 'precondition: hunger 0 must arm a beat',
-    );
+    expect(chat.needsSimulation.pendingCatastrophe, isNotNull, reason: 'precondition: hunger 0 must arm a beat');
 
     chat.stopGeneration();
 

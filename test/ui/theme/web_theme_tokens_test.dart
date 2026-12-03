@@ -17,30 +17,25 @@ import 'package:front_porch_ai/services/web/facade/settings/settings.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Colour variables that stay put in every theme on purpose.
 const _fixed = {
-  // The reader's paper book is a prop, as on the desktop. Its per-theme
-  // page arrives with the theme picker.
-  'story-paper', 'story-paper-edge', 'story-ink', 'story-ink-soft',
+  'story-paper',
+  'story-paper-edge',
+  'story-ink',
+  'story-ink-soft',
   'story-wood',
-  // Porch Stories' diff panel is one tone in both modes on the desktop too.
-  'studio-diff-del-bg', 'studio-diff-del-fg', 'studio-diff-ins-bg',
+  'studio-diff-del-bg',
+  'studio-diff-del-fg',
+  'studio-diff-ins-bg',
   'studio-diff-ins-fg',
 };
 
-final _literal = RegExp(
-  r'^(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))$',
-  caseSensitive: false,
-);
+final _literal = RegExp(r'^(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))$', caseSensitive: false);
 
-/// `--name: value` colour definitions in the `:root {}` blocks of every web
-/// stylesheet.
 Map<String, String> _webRootColours() {
   final out = <String, String>{};
-  final files = Directory('web_ui/src')
-      .listSync(recursive: true)
-      .whereType<File>()
-      .where((f) => f.path.endsWith('.css'));
+  final files = Directory(
+    'web_ui/src',
+  ).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.css'));
   final block = RegExp(r':root\s*\{([^}]*)\}');
   final decl = RegExp(r'--([a-z0-9-]+)\s*:\s*([^;]+);');
   for (final f in files) {
@@ -55,7 +50,6 @@ Map<String, String> _webRootColours() {
   return out;
 }
 
-/// A CSS colour string as (r, g, b, alpha 0-255).
 (int, int, int, int) _rgba(String css) {
   final v = css.trim().toLowerCase();
   if (v.startsWith('#')) {
@@ -65,11 +59,7 @@ Map<String, String> _webRootColours() {
     final a = h.length == 8 ? int.parse(h.substring(6), radix: 16) : 255;
     return ((n >> 16) & 255, (n >> 8) & 255, n & 255, a);
   }
-  final parts = v
-      .substring(v.indexOf('(') + 1, v.indexOf(')'))
-      .split(',')
-      .map((s) => s.trim())
-      .toList();
+  final parts = v.substring(v.indexOf('(') + 1, v.indexOf(')')).split(',').map((s) => s.trim()).toList();
   final a = parts.length > 3 ? (double.parse(parts[3]) * 255).round() : 255;
   return (int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]), a);
 }
@@ -77,7 +67,6 @@ Map<String, String> _webRootColours() {
 Matcher _sameColour(String expected) => predicate<String>((actual) {
   final (r1, g1, b1, a1) = _rgba(actual);
   final (r2, g2, b2, a2) = _rgba(expected);
-  // Fully transparent is transparent whatever its channels say.
   if (a1 == 0 && a2 == 0) return true;
   return r1 == r2 && g1 == g2 && b1 == b2 && (a1 - a2).abs() <= 1;
 }, 'the colour $expected');
@@ -95,12 +84,10 @@ Future<BuildContext> _context(WidgetTester t, Brightness b) async {
       ),
     ),
   );
-  // A theme change animates; read it once it has landed.
   await t.pumpAndSettle();
   return ctx;
 }
 
-/// Tokens that copy a desktop context helper, in both modes.
 Map<String, Color> _helpers(BuildContext c) => {
   'on-accent': Theme.of(c).colorScheme.onPrimary,
   'porch-amber': AppColors.porchAmberOf(c),
@@ -128,7 +115,6 @@ Map<String, Color> _helpers(BuildContext c) => {
   'bond-neg': AppColors.bondNegOf(c),
 };
 
-/// Light-only twins: the dark web value predates the desktop token.
 Map<String, Color> _lightHelpers(BuildContext c) => {
   'danger': StatusColors.dangerOf(c),
   'chip-well': InkColors.chipWellOf(c),
@@ -147,9 +133,7 @@ void main() {
   });
 
   test('every web colour variable comes from the desktop', () {
-    final missing = web.keys
-        .where((k) => !dark.containsKey(k) && !_fixed.contains(k))
-        .toList();
+    final missing = web.keys.where((k) => !dark.containsKey(k) && !_fixed.contains(k)).toList();
     expect(
       missing,
       isEmpty,
@@ -166,21 +150,11 @@ void main() {
   });
 
   testWidgets('tokens that copy a desktop helper match it', (t) async {
-    for (final (b, map) in [
-      (Brightness.dark, dark),
-      (Brightness.light, light),
-    ]) {
+    for (final (b, map) in [(Brightness.dark, dark), (Brightness.light, light)]) {
       final c = await _context(t, b);
-      final pairs = {
-        ..._helpers(c),
-        if (b == Brightness.light) ..._lightHelpers(c),
-      };
+      final pairs = {..._helpers(c), if (b == Brightness.light) ..._lightHelpers(c)};
       for (final e in pairs.entries) {
-        expect(
-          map[e.key],
-          _sameColour(WebThemeTokens.css(e.value)),
-          reason: '--${e.key} in ${b.name}',
-        );
+        expect(map[e.key], _sameColour(WebThemeTokens.css(e.value)), reason: '--${e.key} in ${b.name}');
       }
     }
   });
@@ -195,25 +169,14 @@ void main() {
 
   test('every app theme reaches the web with its own colours', () {
     for (final id in AppThemeId.values) {
-      for (final (b, p) in [
-        (Brightness.dark, id.palettes.dark),
-        (Brightness.light, id.palettes.light),
-      ]) {
+      for (final (b, p) in [(Brightness.dark, id.palettes.dark), (Brightness.light, id.palettes.light)]) {
         final map = WebThemeTokens.resolve(p, b);
         final why = '${id.key} ${b.name}';
         expect(map.keys.toSet(), dark.keys.toSet(), reason: why);
         expect(map['bg'], WebThemeTokens.css(p.background), reason: why);
         expect(map['porch-amber'], WebThemeTokens.css(p.amber), reason: why);
-        expect(
-          map['user-bubble'],
-          WebThemeTokens.css(p.chat.userBubble),
-          reason: why,
-        );
-        expect(
-          map['dialogue'],
-          WebThemeTokens.css(p.chat.dialogue),
-          reason: why,
-        );
+        expect(map['user-bubble'], WebThemeTokens.css(p.chat.userBubble), reason: why);
+        expect(map['dialogue'], WebThemeTokens.css(p.chat.dialogue), reason: why);
       }
     }
   });
@@ -229,20 +192,11 @@ void main() {
     await appearance.setMode(AppThemeMode.light);
     var w = webThemeWire(appearance);
     expect(w['mode'], 'light');
-    expect(
-      (w['light']! as Map)['bg'],
-      WebThemeTokens.css(AppThemeId.harbor.palettes.light.background),
-    );
+    expect((w['light']! as Map)['bg'], WebThemeTokens.css(AppThemeId.harbor.palettes.light.background));
 
     await appearance.setAccentOverride(const Color(0xFF2E7D32));
     w = webThemeWire(appearance);
-    expect(
-      (w['light']! as Map)['porch-amber'],
-      WebThemeTokens.css(appearance.resolvedPalettes().light.amber),
-    );
-    expect(
-      (w['light']! as Map)['porch-amber'],
-      isNot(WebThemeTokens.css(AppThemeId.harbor.palettes.light.amber)),
-    );
+    expect((w['light']! as Map)['porch-amber'], WebThemeTokens.css(appearance.resolvedPalettes().light.amber));
+    expect((w['light']! as Map)['porch-amber'], isNot(WebThemeTokens.css(AppThemeId.harbor.palettes.light.amber)));
   });
 }

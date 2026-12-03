@@ -45,11 +45,7 @@ void main() {
           {
             'characterId': 'c',
             'cards': [
-              {
-                'id': '1',
-                'content': 'hi',
-                'category': 'about_us',
-              },
+              {'id': '1', 'content': 'hi', 'category': 'about_us'},
             ],
           },
         ],
@@ -110,10 +106,7 @@ void main() {
     });
 
     test('caps bullets at kMaxBullets', () {
-      final bullets = List.generate(
-        10,
-        (i) => (emotion: 'e$i', content: 'c$i'),
-      );
+      final bullets = List.generate(10, (i) => (emotion: 'e$i', content: 'c$i'));
       final text = PorchNightInjection.build(bullets: bullets);
       expect(text, contains('(e0) c0'));
       expect(text, contains('(e5) c5'));
@@ -124,16 +117,11 @@ void main() {
   group('PorchNightAckState', () {
     test('take keeps block for regen; clear only after accepted user turn', () {
       final state = PorchNightAckState();
-      state.arm(
-        diaryCharacterId: 'alma',
-        injectionText: 'BLOCK',
-        journalCardIds: const ['c1', 'c2'],
-      );
+      state.arm(diaryCharacterId: 'alma', injectionText: 'BLOCK', journalCardIds: const ['c1', 'c2']);
       expect(state.takeForPrompt('alma'), 'BLOCK');
       expect(state.takeForPrompt('alma'), 'BLOCK'); // regen of same AI reply
       expect(state.wasShown('alma'), isTrue);
       expect(state.shownCardIds(), ['c1', 'c2']);
-      // User has not continued yet — still armed.
       expect(state.isArmed('alma'), isTrue);
       state.clearAfterAcceptedUserTurn();
       expect(state.takeForPrompt('alma'), isEmpty);
@@ -141,12 +129,7 @@ void main() {
 
     test('clear without show is a no-op on pending', () {
       final state = PorchNightAckState();
-      state.arm(
-        diaryCharacterId: 'alma',
-        injectionText: 'BLOCK',
-        journalCardIds: const ['c1'],
-      );
-      // Next user turn before any generation — must not wipe arm.
+      state.arm(diaryCharacterId: 'alma', injectionText: 'BLOCK', journalCardIds: const ['c1']);
       state.clearAfterAcceptedUserTurn();
       expect(state.takeForPrompt('alma'), 'BLOCK');
     });
@@ -225,13 +208,9 @@ void main() {
           ],
         }),
       );
-      await File(p.join(dir.path, 'bad.json')).writeAsString(
-        jsonEncode({'schemaVersion': 9, 'gameId': 'x'}),
-      );
+      await File(p.join(dir.path, 'bad.json')).writeAsString(jsonEncode({'schemaVersion': 9, 'gameId': 'x'}));
 
-      final list = await PorchMemoryMailbox.listPendingBundles(
-        dirsOverride: [dir],
-      );
+      final list = await PorchMemoryMailbox.listPendingBundles(dirsOverride: [dir]);
       expect(list.map((b) => b.gameId).toList(), ['game-old', 'game-new']);
     });
 
@@ -256,21 +235,13 @@ void main() {
       final n = await import.tryImportForSession(
         sessionId: 'sess-1',
         userPersonaId: 'persona-test-uuid',
-        targets: const [
-          PorchDiaryTarget(
-            libraryStableGroupId: 'alma_card',
-            diaryCharacterId: 'alma_card',
-          ),
-        ],
+        targets: const [PorchDiaryTarget(libraryStableGroupId: 'alma_card', diaryCharacterId: 'alma_card')],
       );
       expect(n, 3);
 
       final cards = await store.cardsFor('sess-1', 'alma_card');
       expect(cards, hasLength(3));
-      expect(
-        cards.every((c) => JournalPhysics.cardKind(c) == 'llmerta_game'),
-        isTrue,
-      );
+      expect(cards.every((c) => JournalPhysics.cardKind(c) == 'llmerta_game'), isTrue);
       expect(
         cards.every((c) {
           final m = jsonDecode(c.metadata!) as Map;
@@ -284,42 +255,23 @@ void main() {
       expect(injection, contains('TABLE TALK'));
       expect(injection, contains('HARD FACTS'));
 
-      // Dedupe: re-import does not double-plant
       final n2 = await import.tryImportForSession(
         sessionId: 'sess-1',
         userPersonaId: 'persona-test-uuid',
-        targets: const [
-          PorchDiaryTarget(
-            libraryStableGroupId: 'alma_card',
-            diaryCharacterId: 'alma_card',
-          ),
-        ],
+        targets: const [PorchDiaryTarget(libraryStableGroupId: 'alma_card', diaryCharacterId: 'alma_card')],
       );
       expect(n2, 0);
       expect(await store.cardsFor('sess-1', 'alma_card'), hasLength(3));
 
-      // Bundle deleted after full consume
       expect(await dest.exists(), isFalse);
 
-      // Wrong persona: no plant (use a fresh file)
       await dest.writeAsString(await fixture.readAsString());
       final n3 = await import.tryImportForSession(
         sessionId: 'sess-1',
         userPersonaId: 'other-persona',
-        targets: const [
-          PorchDiaryTarget(
-            libraryStableGroupId: 'alma_card',
-            diaryCharacterId: 'alma_card',
-          ),
-        ],
+        targets: const [PorchDiaryTarget(libraryStableGroupId: 'alma_card', diaryCharacterId: 'alma_card')],
       );
       expect(n3, 0);
-      // File left for the correct persona (but block already consumed in prefs —
-      // wait: wrong persona continues without adding to consumed for plant.
-      // Block was already in consumed from first import, so file would be deleted
-      // on allDone check... Actually first import deleted the re-written? We rewrote
-      // dest after delete. On wrong persona: continues early on persona mismatch
-      // without touching consumed. File should still exist.
       expect(await dest.exists(), isTrue);
     });
 
@@ -327,9 +279,7 @@ void main() {
       final dir = Directory(p.join(tmp.path, 'mail'));
       await dir.create(recursive: true);
       final dest = File(p.join(dir.path, 'g.json'));
-      await dest.writeAsString(
-        await File('test/fixtures/llmerta_porch_bundle_v1.json').readAsString(),
-      );
+      await dest.writeAsString(await File('test/fixtures/llmerta_porch_bundle_v1.json').readAsString());
 
       final import = PorchMemoryImportService(
         journalStore: store,
@@ -345,12 +295,7 @@ void main() {
       final n = await import.tryImportForSession(
         sessionId: 's',
         userPersonaId: 'persona-test-uuid',
-        targets: const [
-          PorchDiaryTarget(
-            libraryStableGroupId: 'alma_card',
-            diaryCharacterId: 'alma_card',
-          ),
-        ],
+        targets: const [PorchDiaryTarget(libraryStableGroupId: 'alma_card', diaryCharacterId: 'alma_card')],
       );
       expect(n, 0);
       expect(await dest.exists(), isTrue);

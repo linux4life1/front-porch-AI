@@ -26,9 +26,7 @@ void main() {
   });
 
   test('a CRLF City96 loader stays CRLF', () {
-    final patched = patchCity96Loader(
-      kStockCity96Loader.replaceAll('\n', '\r\n'),
-    );
+    final patched = patchCity96Loader(kStockCity96Loader.replaceAll('\n', '\r\n'));
     expect(patched.source, contains('\r\n'));
     expect(patched.source, isNot(contains('\r\r\n')));
     expect(patched.source, contains('arch == "qwen3vl"'));

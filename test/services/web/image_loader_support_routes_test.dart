@@ -21,41 +21,29 @@ void main() {
   });
   tearDown(() => City96Gate.instance = previous);
 
-  test(
-    'the web route confirms and revokes the shared submission gate',
-    () async {
-      for (final confirmed in [true, false]) {
-        final (status, response) = await h.call(
-          'POST',
-          '/api/image/studio/loader-support',
-          {'comfyUrl': url, 'confirmed': confirmed},
-        );
-        expect(status, 200);
-        expect(response['confirmed'], confirmed);
-        expect(City96Gate.instance.hasExistingSupport(url), confirmed);
-      }
-    },
-  );
+  test('the web route confirms and revokes the shared submission gate', () async {
+    for (final confirmed in [true, false]) {
+      final (status, response) = await h.call('POST', '/api/image/studio/loader-support', {
+        'comfyUrl': url,
+        'confirmed': confirmed,
+      });
+      expect(status, 200);
+      expect(response['confirmed'], confirmed);
+      expect(City96Gate.instance.hasExistingSupport(url), confirmed);
+    }
+  });
 
-  test(
-    'a stale server or a different backend cannot acquire confirmation',
-    () async {
-      final (stale, _) = await h.call(
-        'POST',
-        '/api/image/studio/loader-support',
-        {'comfyUrl': '$url/other', 'confirmed': true},
-      );
-      expect(stale, 400);
-      await h.settings.setImageGenBackend('remote');
-      final (remote, _) = await h.call(
-        'POST',
-        '/api/image/studio/loader-support',
-        {'comfyUrl': url, 'confirmed': true},
-      );
-      expect(remote, 400);
-      expect(City96Gate.instance.hasExistingSupport(url), isFalse);
-    },
-  );
+  test('a stale server or a different backend cannot acquire confirmation', () async {
+    final (stale, _) = await h.call('POST', '/api/image/studio/loader-support', {
+      'comfyUrl': '$url/other',
+      'confirmed': true,
+    });
+    expect(stale, 400);
+    await h.settings.setImageGenBackend('remote');
+    final (remote, _) = await h.call('POST', '/api/image/studio/loader-support', {'comfyUrl': url, 'confirmed': true});
+    expect(remote, 400);
+    expect(City96Gate.instance.hasExistingSupport(url), isFalse);
+  });
 
   test('malformed requests do not dismiss the warning', () async {
     for (final body in [
@@ -63,11 +51,7 @@ void main() {
       {'confirmed': true},
       {'comfyUrl': url},
     ]) {
-      final (status, _) = await h.call(
-        'POST',
-        '/api/image/studio/loader-support',
-        body,
-      );
+      final (status, _) = await h.call('POST', '/api/image/studio/loader-support', body);
       expect(status, 400);
     }
     expect(City96Gate.instance.hasExistingSupport(url), isFalse);

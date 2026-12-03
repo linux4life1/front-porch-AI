@@ -22,22 +22,11 @@ import 'package:front_porch_ai/services/chat/doors/controls/controls_deps.dart';
 import 'package:front_porch_ai/services/chat/doors/controls/member_switches.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 
-/// Chaos Mode per group member (PR 5b, docs/design/chaos-per-character.md).
-///
-/// The member's own switch/gauge/pending, read from their bag the way
-/// `ControlsDoor.pocketsSwitchFor` reads theirs: the STORED value, card
-/// default as the pre-seed fallback. In a group the sidebar's Chaos card
-/// follows the focused member through these; generation never does — it
-/// goes through the turn gate ([ChanceTime.chaosGateForTurn]) and the
-/// injection, from the bag directly. In 1:1 every read answers from the
-/// chat's scalars, unchanged.
 class MemberChaos {
   MemberChaos(this._d, this._switches);
 
   final ControlsDeps _d;
 
-  /// Member-switch writes have one owner ([MemberSwitches]: seed, mutate,
-  /// commit) — injected by ControlsDoor alongside these deps.
   final MemberSwitches _switches;
 
   ChatSessionState get _session => _d.session;
@@ -56,44 +45,30 @@ class MemberChaos {
     return false;
   }
 
-  bool nsfwFor(String memberId) => _activeGroup == null
-      ? _g.chaos.chaosNsfwEnabled
-      : _g.chaos.memberNsfw(_g.groups.members[memberId]);
+  bool nsfwFor(String memberId) =>
+      _activeGroup == null ? _g.chaos.chaosNsfwEnabled : _g.chaos.memberNsfw(_g.groups.members[memberId]);
 
-  int pressureFor(String memberId) => _activeGroup == null
-      ? _g.chaos.chaosPressure
-      : _g.chaos.memberPressure(_g.groups.members[memberId]);
+  int pressureFor(String memberId) =>
+      _activeGroup == null ? _g.chaos.chaosPressure : _g.chaos.memberPressure(_g.groups.members[memberId]);
 
-  int cooldownFor(String memberId) => _activeGroup == null
-      ? _g.chaos.cooldownTurns
-      : _g.chaos.memberCooldown(_g.groups.members[memberId]);
+  int cooldownFor(String memberId) =>
+      _activeGroup == null ? _g.chaos.cooldownTurns : _g.chaos.memberCooldown(_g.groups.members[memberId]);
 
-  bool hasPendingFor(String memberId) => _activeGroup == null
-      ? _g.chaos.hasPendingChaosEvent
-      : _g.chaos.memberHasPending(_g.groups.members[memberId]);
+  bool hasPendingFor(String memberId) =>
+      _activeGroup == null ? _g.chaos.hasPendingChaosEvent : _g.chaos.memberHasPending(_g.groups.members[memberId]);
 
-  String? pendingFor(String memberId) => _activeGroup == null
-      ? _g.chaos.pendingChaosInjection
-      : _g.chaos.memberPending(_g.groups.members[memberId]);
+  String? pendingFor(String memberId) =>
+      _activeGroup == null ? _g.chaos.pendingChaosInjection : _g.chaos.memberPending(_g.groups.members[memberId]);
 
-  /// Whether the member's wheel can carry adult events right now: their
-  /// spicy switch AND the app-wide 18+ themes switch (one gate, shared).
-  bool spicyFor(String memberId) => _activeGroup == null
-      ? _g.chaos.spicyActive
-      : _g.chaos.memberSpicyActive(_g.groups.members[memberId]);
+  bool spicyFor(String memberId) =>
+      _activeGroup == null ? _g.chaos.spicyActive : _g.chaos.memberSpicyActive(_g.groups.members[memberId]);
 
-  /// Every full cast member's chaos state, for the cast-bar badge on both
-  /// surfaces: on/off per member without selecting each one.
   List<({String memberId, String name, bool enabled})> castDigest() {
     if (_activeGroup == null) return const [];
     return [
       for (final c in _session.groupCharacters)
         if (!c.isLite && _session.characterIdFor(c).isNotEmpty)
-          (
-            memberId: _session.characterIdFor(c),
-            name: c.name,
-            enabled: switchFor(_session.characterIdFor(c)),
-          ),
+          (memberId: _session.characterIdFor(c), name: c.name, enabled: switchFor(_session.characterIdFor(c))),
     ];
   }
 

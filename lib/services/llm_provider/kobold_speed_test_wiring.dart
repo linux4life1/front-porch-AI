@@ -27,9 +27,6 @@ import 'package:front_porch_ai/services/kobold_speed_test.dart';
 import 'package:front_porch_ai/services/llm_provider/lane_host_factory.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// The Local model card's speed test, wired to the app's own pieces: chat's
-/// staged config for each try, the trial reload the preset editor's timing
-/// uses, chat's reload to put the model back, and the preset it saves.
 class KoboldSpeedTestWiring {
   KoboldSpeedTestWiring({
     required KoboldService kobold,
@@ -49,11 +46,8 @@ class KoboldSpeedTestWiring {
   final LaneHostFactory _hosts;
   final bool Function() _hasManagedProcess;
 
-  /// The speed test, one for the app: the desktop's card and the phone's
-  /// both run and follow this one.
   KoboldSpeedTest build({
-    required Future<bool> Function(String name, Map<String, dynamic> config)
-    loadTrial,
+    required Future<bool> Function(String name, Map<String, dynamic> config) loadTrial,
     required Future<KoboldLaunchResult?> Function() reloadChat,
   }) => KoboldSpeedTest(
     kobold: _kobold,
@@ -65,15 +59,10 @@ class KoboldSpeedTestWiring {
     save: _saveMeasuredPreset,
     replaces: (s) async {
       final name = koboldMeasuredPresetName(s.model, s.card);
-      return await KcppsLibrary(_storage.binDir.path).exists(name)
-          ? name
-          : null;
+      return await KcppsLibrary(_storage.binDir.path).exists(name) ? name : null;
     },
   );
 
-  /// Why the test cannot run now, in plain words. It tunes auto mode, on
-  /// the KoboldCpp the app runs, with its model loaded or unloaded for
-  /// being idle, and one speed test at a time.
   Future<String?> _whyNot() async {
     if (!_hasManagedProcess()) {
       return 'The speed test is for the KoboldCpp this app runs.';
@@ -82,14 +71,11 @@ class KoboldSpeedTestWiring {
       return "A preset is in use. The speed test tunes the app's own "
           'settings.';
     }
-    // Before the phase: the preset editor's timing loads tries too, and
-    // while one loads the model is still there to test.
     if (_kobold.speedTestHolds) {
       return 'A speed test is already running.';
     }
     final phase = _kobold.phase;
-    if (!_kobold.isProcessRunning ||
-        (phase != KoboldPhase.ready && phase != KoboldPhase.unloaded)) {
+    if (!_kobold.isProcessRunning || (phase != KoboldPhase.ready && phase != KoboldPhase.unloaded)) {
       return 'Start the model first, then run the test.';
     }
     if (_kobold.hardwareInfo?.call() == null) {
@@ -98,9 +84,6 @@ class KoboldSpeedTestWiring {
     return null;
   }
 
-  /// Chat's own config with [knobs] for one try, or as auto mode runs it
-  /// now. Staged under the test's own name, so chat's file and the context
-  /// it records are left alone.
   Future<Map<String, dynamic>> _mapFor(KoboldKnobs? knobs) async {
     final staged = await _hosts.stageRole(
       role: kKoboldChatRole,
@@ -124,8 +107,6 @@ class KoboldSpeedTestWiring {
     } on FileSystemException {
       return null;
     }
-    // The backend by the rule a launch uses, and what runs now as auto mode
-    // stages it.
     final gpu = koboldBackendFor(
       hardware: hardware,
       cublas: b.useCublas,
@@ -155,10 +136,7 @@ class KoboldSpeedTestWiring {
       start: koboldKnobsOf(c),
       facts: koboldSpeedFactsFor(
         gpu: gpu,
-        batches: koboldBatchCandidates(
-          fit,
-          gpu.machineFor(hardware, _kobold.freeBeforeLaunch),
-        ),
+        batches: koboldBatchCandidates(fit, gpu.machineFor(hardware, _kobold.freeBeforeLaunch)),
         layersManual: b.gpuLayersManual,
         isMoe: info.isMoe,
         kvQuant: c.kvQuant,
@@ -175,12 +153,6 @@ class KoboldSpeedTestWiring {
     );
   }
 
-  /// The winner as a real preset, "`<model file>` (measured on `<card>`)",
-  /// written by the preset library into the engine folder over one of that
-  /// name, stamped as measured here, and made the model's own preset. Auto
-  /// mode runs its settings from now on ([koboldMeasuredKnobs]), a chosen
-  /// batch in Settings gives way to it, and MMQ is remembered for the card as
-  /// the editor's timing does.
   Future<void> _saveMeasuredPreset(KoboldSpeedSetup s, KoboldKnobs best) async {
     final map = await _mapFor(best)
       ..remove('host')
@@ -192,9 +164,7 @@ class KoboldSpeedTestWiring {
       on: DateTime.now().toIso8601String().substring(0, 10),
       auto: true,
     ).toJson();
-    final path = await KcppsLibrary(
-      _storage.binDir.path,
-    ).write(koboldMeasuredPresetName(s.model, s.card), map);
+    final path = await KcppsLibrary(_storage.binDir.path).write(koboldMeasuredPresetName(s.model, s.card), map);
     await _storage.presetSettings.setModelPreset(s.model, path);
     final b = _storage.backendSettings;
     if (s.facts.mmq) await b.setMmqFor(s.card, s.engine, best.mmq);

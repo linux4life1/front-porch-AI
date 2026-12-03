@@ -13,29 +13,16 @@ import 'package:front_porch_ai/ui/image_studio/studio_model_sheet.dart';
 const _marker = 'The name does not look like it fits this model.';
 
 void main() {
-  const items = [
-    'a_sd15_encoder.safetensors',
-    'qwen_3_4b.safetensors',
-    'flux2-vae.safetensors',
-  ];
+  const items = ['a_sd15_encoder.safetensors', 'qwen_3_4b.safetensors', 'flux2-vae.safetensors'];
   const unfit = {'a_sd15_encoder.safetensors'};
 
-  Future<void> show(
-    WidgetTester tester, {
-    ValueChanged<String>? onPick,
-    Set<String> odd = unfit,
-  }) async {
+  Future<void> show(WidgetTester tester, {ValueChanged<String>? onPick, Set<String> odd = unfit}) async {
     await tester.binding.setSurfaceSize(const Size(900, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: StudioModelSheet(
-            edit: false,
-            items: items,
-            unfit: odd,
-            onPick: onPick ?? (_) {},
-          ),
+          body: StudioModelSheet(edit: false, items: items, unfit: odd, onPick: onPick ?? (_) {}),
         ),
       ),
     );
@@ -53,34 +40,20 @@ void main() {
     await show(tester);
 
     expect(find.text(_marker), findsOneWidget);
-    final row = find.ancestor(
-      of: find.text('a_sd15_encoder.safetensors'),
-      matching: find.byType(ListTile),
-    );
-    expect(
-      find.descendant(of: row, matching: find.text(_marker)),
-      findsOneWidget,
-    );
+    final row = find.ancestor(of: find.text('a_sd15_encoder.safetensors'), matching: find.byType(ListTile));
+    expect(find.descendant(of: row, matching: find.text(_marker)), findsOneWidget);
   });
 
-  testWidgets('files that look wrong come after the ones that look right', (
-    tester,
-  ) async {
+  testWidgets('files that look wrong come after the ones that look right', (tester) async {
     await show(tester);
 
     final odd = tester.getTopLeft(find.text('a_sd15_encoder.safetensors')).dy;
     for (final good in ['qwen_3_4b.safetensors', 'flux2-vae.safetensors']) {
-      expect(
-        tester.getTopLeft(find.text(good)).dy,
-        lessThan(odd),
-        reason: good,
-      );
+      expect(tester.getTopLeft(find.text(good)).dy, lessThan(odd), reason: good);
     }
   });
 
-  testWidgets('with nothing that looks wrong, nothing is marked', (
-    tester,
-  ) async {
+  testWidgets('with nothing that looks wrong, nothing is marked', (tester) async {
     await show(tester, odd: const {});
 
     expect(find.text(_marker), findsNothing);
@@ -96,34 +69,20 @@ void main() {
     expect(picked, 'a_sd15_encoder.safetensors');
   });
 
-  Future<void> showRefreshable(
-    WidgetTester tester,
-    Future<StudioModelListing> Function() onRefresh,
-  ) async {
+  Future<void> showRefreshable(WidgetTester tester, Future<StudioModelListing> Function() onRefresh) async {
     await tester.binding.setSurfaceSize(const Size(900, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: StudioModelSheet(
-            edit: false,
-            items: items,
-            unfit: unfit,
-            onPick: (_) {},
-            onRefresh: onRefresh,
-          ),
+          body: StudioModelSheet(edit: false, items: items, unfit: unfit, onPick: (_) {}, onRefresh: onRefresh),
         ),
       ),
     );
   }
 
-  testWidgets('a model added since the desk last listed shows on open', (
-    tester,
-  ) async {
-    await showRefreshable(
-      tester,
-      () async => (items: [...items, 'new_model.safetensors'], unfit: unfit),
-    );
+  testWidgets('a model added since the desk last listed shows on open', (tester) async {
+    await showRefreshable(tester, () async => (items: [...items, 'new_model.safetensors'], unfit: unfit));
     await tester.pump();
 
     expect(find.text('new_model.safetensors'), findsOneWidget);
@@ -133,10 +92,7 @@ void main() {
     var reads = 0;
     await showRefreshable(tester, () async {
       reads++;
-      return (
-        items: [...items, if (reads > 1) 'later_model.safetensors'],
-        unfit: unfit,
-      );
+      return (items: [...items, if (reads > 1) 'later_model.safetensors'], unfit: unfit);
     });
     await tester.pump();
     expect(find.text('later_model.safetensors'), findsNothing);
@@ -148,9 +104,7 @@ void main() {
     expect(find.text('later_model.safetensors'), findsOneWidget);
   });
 
-  testWidgets('a failed refresh keeps the files already listed', (
-    tester,
-  ) async {
+  testWidgets('a failed refresh keeps the files already listed', (tester) async {
     await showRefreshable(tester, () async => throw StateError('down'));
     await tester.pump();
 
@@ -175,7 +129,6 @@ void main() {
     );
     expect(find.text('ComfyUI lists no model files.'), findsOneWidget);
 
-    // An app that was not read says nothing about its folder.
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

@@ -59,10 +59,8 @@ class WaifuWizardSitDownStep extends StatelessWidget {
   final VoidCallback onConfirm;
   final bool skipHonestyQuiz;
 
-  /// Start was pressed and the session is being prepared.
   final bool starting;
 
-  /// Why the last Start failed, shown under the button.
   final String? startError;
 
   bool get hideHonesty => skipHonestyQuiz && honestyAccepted;
@@ -85,10 +83,9 @@ class WaifuWizardSitDownStep extends StatelessWidget {
           children: [
             Text(
               'Pull up a chair',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppColors.textPrimary(context),
-                fontWeight: FontWeight.w900,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 12),
             Container(
@@ -96,27 +93,15 @@ class WaifuWizardSitDownStep extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
                 gradient: LinearGradient(
-                  colors: [
-                    amber.withValues(alpha: 0.28),
-                    honey.withValues(alpha: 0.12),
-                    AppColors.cardOf(context),
-                  ],
+                  colors: [amber.withValues(alpha: 0.28), honey.withValues(alpha: 0.12), AppColors.cardOf(context)],
                 ),
                 border: Border.all(color: amber.withValues(alpha: 0.55)),
-                boxShadow: [
-                  BoxShadow(
-                    color: amber.withValues(alpha: 0.22),
-                    blurRadius: 16,
-                  ),
-                ],
+                boxShadow: [BoxShadow(color: amber.withValues(alpha: 0.22), blurRadius: 16)],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Folder: $folderPath',
-                    style: TextStyle(color: AppColors.textPrimary(context)),
-                  ),
+                  Text('Folder: $folderPath', style: TextStyle(color: AppColors.textPrimary(context))),
                   Text(
                     'Coworker: ${coworker?.name ?? '—'}',
                     style: TextStyle(color: honey, fontWeight: FontWeight.w800),
@@ -130,14 +115,8 @@ class WaifuWizardSitDownStep extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      WaifuModeBadge(
-                        key: const Key('waifu-sit-down-mode'),
-                        mode: mode,
-                      ),
-                      WaifuScopeBadge(
-                        key: const Key('waifu-sit-down-scope'),
-                        pathMode: pathMode,
-                      ),
+                      WaifuModeBadge(key: const Key('waifu-sit-down-mode'), mode: mode),
+                      WaifuScopeBadge(key: const Key('waifu-sit-down-scope'), pathMode: pathMode),
                     ],
                   ),
                 ],
@@ -146,25 +125,16 @@ class WaifuWizardSitDownStep extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               'Where can they work?',
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontWeight: FontWeight.w800,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             WaifuScopeChips(pathMode: pathMode, onChanged: onPathModeChanged),
             const SizedBox(height: 8),
-            Text(
-              waifuPathModeBlurb(pathMode),
-              style: TextStyle(color: AppColors.textSecondary(context)),
-            ),
+            Text(waifuPathModeBlurb(pathMode), style: TextStyle(color: AppColors.textSecondary(context))),
             const SizedBox(height: 16),
             Text(
               'Mode',
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontWeight: FontWeight.w800,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             WaifuModeChips(mode: mode, onChanged: onModeChanged),
@@ -176,24 +146,15 @@ class WaifuWizardSitDownStep extends StatelessWidget {
             ),
             if (mode == WaifuMode.yolo) ...[
               const SizedBox(height: 8),
-              Text(
-                waifuYoloWarning(pathMode),
-                style: TextStyle(color: AppColors.textSecondary(context)),
-              ),
+              Text(waifuYoloWarning(pathMode), style: TextStyle(color: AppColors.textSecondary(context))),
             ],
             if (isLocalBackend) ...[
               const SizedBox(height: 12),
-              Text(
-                kWaifuLocalModelWarning,
-                style: TextStyle(color: AppColors.textSecondary(context)),
-              ),
+              Text(kWaifuLocalModelWarning, style: TextStyle(color: AppColors.textSecondary(context))),
             ],
             if (!toolsSupported) ...[
               const SizedBox(height: 12),
-              Text(
-                kWaifuToolsUnsupported,
-                style: TextStyle(color: AppColors.textPrimary(context)),
-              ),
+              Text(kWaifuToolsUnsupported, style: TextStyle(color: AppColors.textPrimary(context))),
             ],
             if (!hideHonesty) ...[
               const SizedBox(height: 20),
@@ -236,9 +197,7 @@ class WaifuWizardSitDownStep extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: amber,
                   foregroundColor: AppColors.onAccentOf(context),
-                  disabledBackgroundColor: AppColors.surfaceContainerOf(
-                    context,
-                  ),
+                  disabledBackgroundColor: AppColors.surfaceContainerOf(context),
                   textStyle: const TextStyle(fontWeight: FontWeight.w900),
                 ),
               ),

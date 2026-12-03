@@ -16,9 +16,6 @@ import 'package:front_porch_ai/services/backporch/stoop_aup.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The Acceptable Use Policy gate. Shown once a user is signed in but has not
-/// yet agreed to the live AUP version. The Stoop's content stays behind this
-/// until they tick the box and accept; declining signs them out.
 class StoopPolicyGate extends StatefulWidget {
   const StoopPolicyGate({super.key});
 
@@ -38,7 +35,6 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
     });
     try {
       await context.read<AuthState>().acceptPolicy();
-      // Success: AuthState notifies and the parent swaps the gate out.
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -68,32 +64,20 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
                 children: [
-                  Text(
-                    'Welcome to The Stoop',
-                    style: stoopDisplay(context, size: 24),
-                  ),
+                  Text('Welcome to The Stoop', style: stoopDisplay(context, size: 24)),
                   const SizedBox(height: 6),
                   Text(
                     'Acceptable Use Policy'
                     '${version.isNotEmpty ? '  ·  v$version' : ''}',
-                    style: TextStyle(
-                      color: stoopFaint(context),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(color: stoopFaint(context), fontSize: 13, fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 18),
                   Text(
                     kStoopAupIntro,
-                    style: TextStyle(
-                      color: stoopCream2(context),
-                      fontStyle: FontStyle.italic,
-                      height: 1.5,
-                    ),
+                    style: TextStyle(color: stoopCream2(context), fontStyle: FontStyle.italic, height: 1.5),
                   ),
                   const SizedBox(height: 4),
-                  for (final section in kStoopAupSections)
-                    _section(context, section),
+                  for (final section in kStoopAupSections) _section(context, section),
                 ],
               ),
             ),
@@ -110,16 +94,12 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(section.title, style: TextStyle(
-            color: stoopAmberText(context),
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
-          )),
-          const SizedBox(height: 8),
           Text(
-            section.body,
-            style: TextStyle(color: stoopCream2(context), height: 1.55),
+            section.title,
+            style: TextStyle(color: stoopAmberText(context), fontWeight: FontWeight.w700, fontSize: 15),
           ),
+          const SizedBox(height: 8),
+          Text(section.body, style: TextStyle(color: stoopCream2(context), height: 1.55)),
         ],
       ),
     );
@@ -140,18 +120,9 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_error != null) ...[
-                Text(
-                  _error!,
-                  style: TextStyle(
-                    color: stoopEmberText(context),
-                    fontSize: 13,
-                  ),
-                ),
+                Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)),
                 const SizedBox(height: 10),
               ],
-              // Analytics choice surfaced HERE, not only the account menu, so the
-              // user makes it before the first ping — which only fires once this
-              // gate is accepted. Optional; sits above the required agreement.
               Row(
                 children: [
                   Expanded(
@@ -160,10 +131,7 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                       children: [
                         Text(
                           'Share anonymous analytics',
-                          style: TextStyle(
-                            color: stoopCream2(context),
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(color: stoopCream2(context), fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -171,11 +139,7 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                           'to help guide development. Never your chats or '
                           'characters. Optional, and changeable anytime in your '
                           'account.',
-                          style: TextStyle(
-                            color: stoopMute(context),
-                            fontSize: 12.5,
-                            height: 1.4,
-                          ),
+                          style: TextStyle(color: stoopMute(context), fontSize: 12.5, height: 1.4),
                         ),
                       ],
                     ),
@@ -183,13 +147,8 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                   const SizedBox(width: 12),
                   Switch(
                     activeThumbColor: AppColors.stoopAmber,
-                    value: context.select<AuthState, bool>(
-                      (a) => a.analyticsEnabled,
-                    ),
-                    onChanged: _busy
-                        ? null
-                        : (v) =>
-                              context.read<AuthState>().setAnalyticsEnabled(v),
+                    value: context.select<AuthState, bool>((a) => a.analyticsEnabled),
+                    onChanged: _busy ? null : (v) => context.read<AuthState>().setAnalyticsEnabled(v),
                   ),
                 ],
               ),
@@ -205,9 +164,7 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                         value: _agreed,
                         activeColor: AppColors.stoopAmber,
                         checkColor: AppColors.stoopAmberInk,
-                        onChanged: _busy
-                            ? null
-                            : (v) => setState(() => _agreed = v ?? false),
+                        onChanged: _busy ? null : (v) => setState(() => _agreed = v ?? false),
                       ),
                       Expanded(
                         child: Text(
@@ -225,9 +182,7 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                 children: [
                   TextButton(
                     onPressed: _busy ? null : _decline,
-                    style: TextButton.styleFrom(
-                      foregroundColor: stoopMute(context),
-                    ),
+                    style: TextButton.styleFrom(foregroundColor: stoopMute(context)),
                     child: const Text('Decline & sign out'),
                   ),
                   const Spacer(),
@@ -235,10 +190,7 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                     label: 'Agree & continue',
                     busy: _busy,
                     onPressed: (_agreed && !_busy) ? _accept : null,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 28,
-                      vertical: 13,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
                   ),
                 ],
               ),

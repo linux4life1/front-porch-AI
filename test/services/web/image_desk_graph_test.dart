@@ -12,26 +12,19 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
-import 'package:front_porch_ai/services/image/image.dart'
-    show kComfyUploadedWorkflowId;
-import 'package:front_porch_ai/services/web/facade/image_facade.dart'
-    show kMaxDeskGraphBytes;
+import 'package:front_porch_ai/services/image/image.dart' show kComfyUploadedWorkflowId;
+import 'package:front_porch_ai/services/web/facade/image_facade.dart' show kMaxDeskGraphBytes;
 
 import 'image_desk_harness.dart';
 
-const _createFile =
-    'test/fixtures/comfy_templates/image_qwen_image_2_1_t2i.json';
-const _editFile =
-    'test/fixtures/comfy_templates/image_qwen_image_edit_2509_relight.json';
+const _createFile = 'test/fixtures/comfy_templates/image_qwen_image_2_1_t2i.json';
+const _editFile = 'test/fixtures/comfy_templates/image_qwen_image_edit_2509_relight.json';
 
-/// JSON as ComfyUI writes it into a PNG: ASCII only, other characters as
-/// \\uXXXX escapes (a PNG text chunk is Latin-1).
 String _asciiJson(String json) => json.replaceAllMapped(
   RegExp(r'[^\x00-\x7f]'),
   (m) => '\\u${m[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, "0")}',
 );
 
-/// A real PNG with a text chunk of [key] set to [text] before its end.
 List<int> _png({String? key, String? text}) {
   final plain = img.encodePng(img.Image(width: 2, height: 2));
   if (key == null) return plain;
@@ -86,22 +79,13 @@ void main() {
       expect(body['nodes'], greaterThan(0));
       expect(h.settings.comfyCreateWorkflowId, kComfyUploadedWorkflowId);
       expect(h.settings.comfyCreateUploadedTitle, 'my_graph.json');
-      expect(
-        jsonDecode(h.settings.comfyCreateUploadedWorkflow),
-        jsonDecode(createGraph),
-      );
+      expect(jsonDecode(h.settings.comfyCreateUploadedWorkflow), jsonDecode(createGraph));
       expect(body['config']['comfyCreateUploadedWorkflow'], isTrue);
     });
 
     test('needs the web password', () async {
-      final (none, body) = await upload(
-        utf8.encode(createGraph),
-        password: null,
-      );
-      final (wrong, _) = await upload(
-        utf8.encode(createGraph),
-        password: 'not-it',
-      );
+      final (none, body) = await upload(utf8.encode(createGraph), password: null);
+      final (wrong, _) = await upload(utf8.encode(createGraph), password: 'not-it');
 
       expect(none, 401);
       expect(body['error'], 'Current password is incorrect');
@@ -111,10 +95,7 @@ void main() {
     });
 
     test('for the other mode is not stored until the person says so', () async {
-      final (status, body) = await upload(
-        utf8.encode(editGraph),
-        mode: 'create',
-      );
+      final (status, body) = await upload(utf8.encode(editGraph), mode: 'create');
 
       expect(status, 200);
       expect(body['stored'], isFalse);
@@ -122,11 +103,7 @@ void main() {
       expect(h.settings.comfyCreateUploadedWorkflow, isEmpty);
       expect(h.settings.comfyEditUploadedWorkflow, isEmpty);
 
-      final (again, stored) = await upload(
-        utf8.encode(editGraph),
-        mode: 'create',
-        useFor: 'edit',
-      );
+      final (again, stored) = await upload(utf8.encode(editGraph), mode: 'create', useFor: 'edit');
 
       expect(again, 200);
       expect(stored['stored'], isTrue);
@@ -136,7 +113,6 @@ void main() {
     });
 
     test('that names neither mode asks which, then obeys', () async {
-      // A graph with nodes but no picture-making mark.
       final neither = jsonEncode({
         '1': {'class_type': 'Note', 'inputs': <String, dynamic>{}},
       });
@@ -151,10 +127,7 @@ void main() {
     });
 
     test('use it for something that is not a mode is refused', () async {
-      final (status, body) = await upload(
-        utf8.encode(createGraph),
-        useFor: 'delete',
-      );
+      final (status, body) = await upload(utf8.encode(createGraph), useFor: 'delete');
 
       expect(status, 400);
       expect(body['code'], 'bad_request');
@@ -192,10 +165,7 @@ void main() {
       expect(status, 200);
       expect(body['stored'], isTrue);
       expect(h.settings.comfyCreateUploadedTitle, 'made.png');
-      expect(
-        jsonDecode(h.settings.comfyCreateUploadedWorkflow),
-        jsonDecode(createGraph),
-      );
+      expect(jsonDecode(h.settings.comfyCreateUploadedWorkflow), jsonDecode(createGraph));
     });
 
     test('a PNG with no graph inside says so', () async {
@@ -209,9 +179,7 @@ void main() {
 
   group('a graph sent through the config', () {
     test('needs the web password', () async {
-      final (status, _) = await h.call('POST', '/api/image/config', {
-        'comfyCreateUploadedWorkflow': createGraph,
-      });
+      final (status, _) = await h.call('POST', '/api/image/config', {'comfyCreateUploadedWorkflow': createGraph});
 
       expect(status, 401);
       expect(h.settings.comfyCreateUploadedWorkflow, isEmpty);
@@ -257,23 +225,16 @@ void main() {
     });
 
     test('clearing one needs no password', () async {
-      await h.settings.setComfyCreateUploadedWorkflow(
-        createGraph,
-        title: 'old.json',
-      );
+      await h.settings.setComfyCreateUploadedWorkflow(createGraph, title: 'old.json');
 
-      final (status, _) = await h.call('POST', '/api/image/config', {
-        'comfyCreateUploadedWorkflow': '',
-      });
+      final (status, _) = await h.call('POST', '/api/image/config', {'comfyCreateUploadedWorkflow': ''});
 
       expect(status, 200);
       expect(h.settings.comfyCreateUploadedWorkflow, isEmpty);
     });
 
     test('ordinary settings still need no password', () async {
-      final (status, _) = await h.call('POST', '/api/image/config', {
-        'steps': 30,
-      });
+      final (status, _) = await h.call('POST', '/api/image/config', {'steps': 30});
 
       expect(status, 200);
       expect(h.settings.imageGenSteps, 30);

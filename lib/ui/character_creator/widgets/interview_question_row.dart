@@ -23,12 +23,6 @@ import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/ui/character_creator/widgets/creator_dashed_outline.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// One row of the Interview card (docs/design/creator-ui-spec.md): the drag
-/// handle, the number, the question's box (grows with its text) and ×. A
-/// conditional row cannot be removed, so it has a spacer where × would be,
-/// a dashed border and a pill that says when it is asked; an edited
-/// standard row has an amber border and the "kept as written" pill. The
-/// handle drags the row, or moves it with ArrowUp / ArrowDown once focused.
 class InterviewQuestionRow extends StatefulWidget {
   const InterviewQuestionRow({
     super.key,
@@ -41,14 +35,12 @@ class InterviewQuestionRow extends StatefulWidget {
     this.autofocus = false,
   });
 
-  /// Position in the list (the drag listener's index); shown as index + 1.
   final int index;
   final InterviewQuestion question;
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onRemove;
 
-  /// -1 moves the row up one place, 1 down one.
   final ValueChanged<int> onMoveBy;
   final bool autofocus;
 
@@ -57,8 +49,6 @@ class InterviewQuestionRow extends StatefulWidget {
 }
 
 class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
-  /// The dashed border goes amber while the box has focus, like the others;
-  /// the handle's dots go amber while it has focus.
   final _focus = FocusNode();
   final _handle = FocusNode(debugLabel: 'interview handle');
 
@@ -105,10 +95,8 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
     final pills = [
       if (q.condition == InterviewCondition.relationship)
         _pill('Asked only when a relationship is set', amber, amber, 0.5),
-      if (q.condition == InterviewCondition.nsfw)
-        _pill('Asked only when 18+ is on', amber, amber, 0.5),
-      if (q.isEdited)
-        _pill('Edited · kept as written', muted, StudioColors.lineOf(context)),
+      if (q.condition == InterviewCondition.nsfw) _pill('Asked only when 18+ is on', amber, amber, 0.5),
+      if (q.isEdited) _pill('Edited · kept as written', muted, StudioColors.lineOf(context)),
     ];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,11 +118,7 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
                   child: Center(
                     child: CustomPaint(
                       size: const Size.square(18),
-                      painter: _SixDots(
-                        _handle.hasFocus
-                            ? amber
-                            : StudioColors.faintOf(context),
-                      ),
+                      painter: _SixDots(_handle.hasFocus ? amber : StudioColors.faintOf(context)),
                     ),
                   ),
                 ),
@@ -149,11 +133,7 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
             alignment: Alignment.centerLeft,
             child: Text(
               '$n',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: muted,
-              ),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: muted),
             ),
           ),
         ),
@@ -163,8 +143,7 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
             spacing: 6,
             children: [
               _box(context, n),
-              if (pills.isNotEmpty)
-                Wrap(spacing: 6, runSpacing: 6, children: pills),
+              if (pills.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: pills),
             ],
           ),
         ),
@@ -178,7 +157,6 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
               onPressed: widget.onRemove,
               tooltip: 'Remove question $n',
               padding: EdgeInsets.zero,
-              // The sketch draws × in `muted`; the web card does too.
               icon: Icon(Icons.close, size: 18, color: muted),
             ),
           ),
@@ -186,14 +164,11 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
     );
   }
 
-  /// The question's box. Its padding includes the border, as the sketch's
-  /// border-box text areas do.
   Widget _box(BuildContext context, int n) {
     final q = widget.question;
     final amber = StudioColors.amberOf(context);
     final dashed = q.isConditional && !q.isEdited;
     final width = q.isEdited ? 1.5 : 1.0;
-    // No gapPadding: it adds 4px beside the text (it is for a label gap).
     OutlineInputBorder outline(Color c) => OutlineInputBorder(
       gapPadding: 0,
       borderRadius: BorderRadius.circular(12),
@@ -211,19 +186,13 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
         fontSize: 14,
         height: 1.45,
         letterSpacing: 0,
-        color: q.isConditional
-            ? StudioColors.proseOf(context)
-            : StudioColors.inkOf(context),
+        color: q.isConditional ? StudioColors.proseOf(context) : StudioColors.inkOf(context),
       ),
       decoration: InputDecoration(
         isDense: true,
         filled: true,
         fillColor: StudioColors.bgOf(context),
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 14 + width,
-          vertical: 10 + width,
-        ),
-        // One line is as tall as the handle and the number beside it.
+        contentPadding: EdgeInsets.symmetric(horizontal: 14 + width, vertical: 10 + width),
         constraints: const BoxConstraints(minHeight: 44),
         border: rest,
         enabledBorder: rest,
@@ -240,9 +209,7 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
       child: dashed
           ? CustomPaint(
               foregroundPainter: CreatorDashedOutline(
-                color: _focus.hasFocus
-                    ? amber
-                    : StudioColors.lineStrongOf(context),
+                color: _focus.hasFocus ? amber : StudioColors.lineStrongOf(context),
                 radius: 12,
                 width: 1,
                 dash: 3,
@@ -254,25 +221,19 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
     );
   }
 
-  Widget _pill(String text, Color fg, Color border, [double alpha = 1]) =>
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: border.withValues(alpha: alpha)),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: fg,
-          ),
-        ),
-      );
+  Widget _pill(String text, Color fg, Color border, [double alpha = 1]) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: border.withValues(alpha: alpha)),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg),
+    ),
+  );
 }
 
-/// The sketch's handle: six 1.6-unit dots on a 24-unit grid, drawn at 18px.
 class _SixDots extends CustomPainter {
   const _SixDots(this.color);
 

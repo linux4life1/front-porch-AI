@@ -1,17 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The phone's Restart asks whether the start can go ahead BEFORE it stops the
-// running KoboldCpp, as the desktop's Start and Restart buttons do. A model
-// file that has gone (moved, an unplugged drive) or a preset the app will not
-// start from used to stop the working engine first, and then the start was
-// refused: chat had no engine until the user fixed it. Now the engine keeps
-// running and the answer says why in `refused`, which the Models page shows
-// beside the buttons.
-//
-// The real facade and routes run on the real LLM provider, against a
-// KoboldCpp on loopback; a fresh start is counted, not run.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -52,12 +41,7 @@ void main() {
         rig.storage,
         FakeModelManager(
           localModels: [
-            LocalModelInfo(
-              path: model,
-              filename: p.basename(model),
-              sizeBytes: 36,
-              modified: DateTime(2026),
-            ),
+            LocalModelInfo(path: model, filename: p.basename(model), sizeBytes: 36, modified: DateTime(2026)),
           ],
         ),
       ),
@@ -97,10 +81,7 @@ void main() {
 
   test('a preset the app will not start from: the running engine is not '
       'stopped, and the answer says why', () async {
-    final preset = rig.preset('Theirs.kcpps', {
-      'contextsize': 8192,
-      'remotetunnel': true,
-    });
+    final preset = rig.preset('Theirs.kcpps', {'contextsize': 8192, 'remotetunnel': true});
     await rig.storage.backendSettings.setActiveKcppsPath(preset.path);
 
     final body = await restart();

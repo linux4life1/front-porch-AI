@@ -30,10 +30,7 @@ void main() {
 
     expect(result.query.runes, hasLength(kWebSearchQueryMaxChars));
     expect(fetched, hasLength(1));
-    expect(
-      fetched.single.queryParameters['q']!.runes,
-      hasLength(kWebSearchQueryMaxChars),
-    );
+    expect(fetched.single.queryParameters['q']!.runes, hasLength(kWebSearchQueryMaxChars));
     expect(
       result.query,
       WebSearchService.prepareQuery(oversized),
@@ -96,9 +93,6 @@ void main() {
     expect(request.url.host, 'en.wikipedia.org');
     expect(request.url.path, Uri.parse(kWikipediaSearchEndpoint).path);
     expect(request.url.queryParameters['q'], 'Wandenreich');
-    expect(
-      request.headers.keys.map((key) => key.toLowerCase()),
-      isNot(contains('authorization')),
-    );
+    expect(request.headers.keys.map((key) => key.toLowerCase()), isNot(contains('authorization')));
   });
 }

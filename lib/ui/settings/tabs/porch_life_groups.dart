@@ -23,8 +23,6 @@ import 'package:front_porch_ai/ui/settings/existing_chats_offer_dialog.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Time & World group card: Passage of Time and its nested dependents
-/// (Time-skip bridge, Scene suggestions, Story Weather -> Temperature Units).
 class PorchLifeTimeGroup extends StatelessWidget {
   const PorchLifeTimeGroup({
     super.key,
@@ -61,8 +59,7 @@ class PorchLifeTimeGroup extends StatelessWidget {
             key: rowKeyFor('passage_of_time'),
             icon: Icons.schedule,
             label: 'Passage of Time',
-            subtitle:
-                "Runs the story's live clock across every open chat, pacing turns naturally.",
+            subtitle: "Runs the story's live clock across every open chat, pacing turns naturally.",
             need: FeatureNeed.alone,
             highlighted: highlightedId == 'passage_of_time',
             expandDetailsSignal: expandDetailsSignal,
@@ -81,8 +78,7 @@ class PorchLifeTimeGroup extends StatelessWidget {
             FeatureRow(
               icon: Icons.fast_forward_outlined,
               label: 'Time-skip bridge',
-              subtitle:
-                  'Fills in multi-day time skips with a short narrator bridge card.',
+              subtitle: 'Fills in multi-day time skips with a short narrator bridge card.',
               need: FeatureNeed.needs,
               dependsOn: 'Passage of Time',
               satisfied: timeOn,
@@ -100,8 +96,7 @@ class PorchLifeTimeGroup extends StatelessWidget {
             FeatureRow(
               icon: Icons.explore_outlined,
               label: 'Scene suggestions',
-              subtitle:
-                  'Offers to move the scene when a reply arrives at a named place.',
+              subtitle: 'Offers to move the scene when a reply arrives at a named place.',
               need: FeatureNeed.needs,
               dependsOn: 'Passage of Time',
               satisfied: timeOn,
@@ -127,8 +122,7 @@ class PorchLifeTimeGroup extends StatelessWidget {
                 key: rowKeyFor('story_weather'),
                 icon: Icons.cloud_outlined,
                 label: 'Story Weather',
-                subtitle:
-                    'Date-driven weather fronts felt in character mood and comfort.',
+                subtitle: 'Date-driven weather fronts felt in character mood and comfort.',
                 need: FeatureNeed.needs,
                 dependsOn: 'Passage of Time',
                 satisfied: timeOn,
@@ -147,8 +141,7 @@ class PorchLifeTimeGroup extends StatelessWidget {
                 FeatureRow(
                   icon: Icons.thermostat,
                   label: 'Temperature Units',
-                  subtitle:
-                      'Choose Celsius or Fahrenheit for sidebar weather displays.',
+                  subtitle: 'Choose Celsius or Fahrenheit for sidebar weather displays.',
                   need: FeatureNeed.needs,
                   dependsOn: 'Story Weather',
                   satisfied: timeOn && weatherOn,
@@ -159,9 +152,7 @@ class PorchLifeTimeGroup extends StatelessWidget {
                   value: realism.weatherFahrenheit,
                   trailing: TemperatureUnitControl(
                     fahrenheit: realism.weatherFahrenheit,
-                    onChanged: (timeOn && weatherOn)
-                        ? realism.setWeatherFahrenheit
-                        : null,
+                    onChanged: (timeOn && weatherOn) ? realism.setWeatherFahrenheit : null,
                   ),
                 ),
               ],
@@ -173,14 +164,8 @@ class PorchLifeTimeGroup extends StatelessWidget {
   }
 }
 
-/// Presence group card: Chaos Mode, Notice new characters, Welcome-back recap,
-/// and Character notices your absence.
 class PorchLifePresenceGroup extends StatelessWidget {
-  const PorchLifePresenceGroup({
-    super.key,
-    required this.storage,
-    required this.expandDetailsSignal,
-  });
+  const PorchLifePresenceGroup({super.key, required this.storage, required this.expandDetailsSignal});
 
   final StorageService storage;
   final ExpandSignal? expandDetailsSignal;
@@ -197,8 +182,7 @@ class PorchLifePresenceGroup extends StatelessWidget {
         FeatureRow(
           icon: Icons.casino_outlined,
           label: 'Chaos Mode',
-          subtitle:
-              'Builds quiet tension for occasional unplanned events in a scene.',
+          subtitle: 'Builds quiet tension for occasional unplanned events in a scene.',
           need: FeatureNeed.alone,
           expandDetailsSignal: expandDetailsSignal,
           blurb:
@@ -216,8 +200,7 @@ class PorchLifePresenceGroup extends StatelessWidget {
         FeatureRow(
           icon: Icons.person_search_outlined,
           label: 'Notice new characters',
-          subtitle:
-              'Offers to bring newly named characters in the story into the cast.',
+          subtitle: 'Offers to bring newly named characters in the story into the cast.',
           need: FeatureNeed.alone,
           expandDetailsSignal: expandDetailsSignal,
           blurb:
@@ -234,8 +217,7 @@ class PorchLifePresenceGroup extends StatelessWidget {
         FeatureRow(
           icon: Icons.history,
           label: 'Welcome-back recap',
-          subtitle:
-              'Shows a brief "where we left off" banner after you have been away.',
+          subtitle: 'Shows a brief "where we left off" banner after you have been away.',
           need: FeatureNeed.alone,
           expandDetailsSignal: expandDetailsSignal,
           blurb:
@@ -249,8 +231,7 @@ class PorchLifePresenceGroup extends StatelessWidget {
         FeatureRow(
           icon: Icons.waving_hand_outlined,
           label: 'Character notices your absence',
-          subtitle:
-              'Lets the character briefly acknowledge a long gap using local timestamps.',
+          subtitle: 'Lets the character briefly acknowledge a long gap using local timestamps.',
           need: FeatureNeed.alone,
           expandDetailsSignal: expandDetailsSignal,
           blurb:
@@ -266,7 +247,6 @@ class PorchLifePresenceGroup extends StatelessWidget {
   }
 }
 
-/// Conditional After Dark group card (shown only when 18+ themes are on).
 class PorchLifeAfterDarkGroup extends StatelessWidget {
   const PorchLifeAfterDarkGroup({
     super.key,
@@ -293,8 +273,7 @@ class PorchLifeAfterDarkGroup extends StatelessWidget {
         FeatureRow(
           icon: Icons.local_fire_department,
           label: 'Afterglow',
-          subtitle:
-              'Models lingering intimacy and cooldown rhythm instead of instant resets.',
+          subtitle: 'Models lingering intimacy and cooldown rhythm instead of instant resets.',
           need: FeatureNeed.needs,
           dependsOn: "Realism's arousal",
           satisfied: engineOn,
@@ -325,8 +304,7 @@ class PorchLifeAfterDarkGroup extends StatelessWidget {
           key: const ValueKey('classic-lust-row'),
           icon: Icons.history,
           label: 'Classic Lust bar',
-          subtitle:
-              'Off shows the Heat bar under Lust. On keeps the old single Lust bar.',
+          subtitle: 'Off shows the Heat bar under Lust. On keeps the old single Lust bar.',
           need: FeatureNeed.needs,
           dependsOn: 'Afterglow',
           satisfied: engineOn && realism.afterglowEnabled,
@@ -348,8 +326,7 @@ class PorchLifeAfterDarkGroup extends StatelessWidget {
         FeatureRow(
           icon: Icons.favorite,
           label: 'Acts on desires',
-          subtitle:
-              'Lets characters proactively voice and pursue intimate card preferences.',
+          subtitle: 'Lets characters proactively voice and pursue intimate card preferences.',
           need: FeatureNeed.needs,
           dependsOn: 'the Realism Engine',
           satisfied: engineOn,

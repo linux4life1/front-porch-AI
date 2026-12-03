@@ -49,18 +49,11 @@ class _MainLayoutState extends State<MainLayout> {
   @override
   void initState() {
     super.initState();
-    // Pre-release builds surface the first unexpected engine failure of the
-    // session as a report-it notice: a quietly-broken engine is otherwise
-    // indistinguishable from a working one (sidecar retirement playbook),
-    // and users only report what visibly breaks.
     EngineHealth.instance.onFirstFailure = _showEngineFailureNotice;
-    // The desktop is where ComfyUI-GGUF's loader may be changed, and only
-    // after asking.
     City96Gate.instance.ask = _askCity96;
     City96Gate.instance.records = PrefsCity96Records();
   }
 
-  /// Null when the window is gone: nobody was asked, so it is not a "no".
   Future<bool?> _askCity96(City96Question question) async {
     if (!mounted) return null;
     return showCity96LoaderDialog(context, question);
@@ -77,15 +70,12 @@ class _MainLayoutState extends State<MainLayout> {
 
   void _showEngineFailureNotice(String engine, String reason) {
     if (!isPreRelease || !mounted) return;
-    // Engines report from service code that may be mid-frame; defer so the
-    // snackbar never fires during a build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.porchAmberOf(context),
           duration: const Duration(seconds: 10),
-          // Without persist:false, action snackbars never auto-dismiss.
           persist: false,
           content: Text(
             '⚠️ $engine hit an engine error — please report this on '
@@ -95,9 +85,7 @@ class _MainLayoutState extends State<MainLayout> {
           action: SnackBarAction(
             label: 'Copy details',
             textColor: AppColors.onAccentOf(context),
-            onPressed: () => Clipboard.setData(
-              ClipboardData(text: EngineHealth.instance.buildReport()),
-            ),
+            onPressed: () => Clipboard.setData(ClipboardData(text: EngineHealth.instance.buildReport())),
           ),
         ),
       );
@@ -106,7 +94,6 @@ class _MainLayoutState extends State<MainLayout> {
 
   @override
   Widget build(BuildContext context) {
-    // Watch AppState to rebuild on index change
     final appState = Provider.of<AppState>(context);
 
     return Scaffold(
@@ -116,20 +103,8 @@ class _MainLayoutState extends State<MainLayout> {
           Expanded(
             child: Stack(
               children: [
-                _pages[appState.selectedIndex < _pages.length
-                    ? appState.selectedIndex
-                    : 0],
-                // Managed-engine download progress / install affordance —
-                // global so the background first-launch fetch stays visible
-                // wherever the user wanders. Renders nothing when the engine
-                // is installed or a remote/own backend is selected.
-                const Positioned(
-                  right: 16,
-                  bottom: 16,
-                  child: EngineStatusChip(),
-                ),
-                // Model-switch notices with Undo, wherever the switch came
-                // from (Settings, the chat's Model Settings, the web app).
+                _pages[appState.selectedIndex < _pages.length ? appState.selectedIndex : 0],
+                const Positioned(right: 16, bottom: 16, child: EngineStatusChip()),
                 const GenPresetNoticeToast(),
               ],
             ),

@@ -51,9 +51,7 @@ Map<String, dynamic> _adapt(String name) {
   return adaptComfyApiWorkflow(api).template;
 }
 
-({String positive, String negative}) _samplerPromptTokens(
-  Map<String, dynamic> graph,
-) {
+({String positive, String negative}) _samplerPromptTokens(Map<String, dynamic> graph) {
   Map<dynamic, dynamic>? sampler;
   for (final value in graph.values) {
     if (value is Map && value['class_type'] == 'KSampler') {
@@ -63,10 +61,7 @@ Map<String, dynamic> _adapt(String name) {
   }
   expect(sampler, isNotNull);
   final inputs = sampler!['inputs'] as Map;
-  return (
-    positive: _promptToken(graph, inputs['positive']),
-    negative: _promptToken(graph, inputs['negative']),
-  );
+  return (positive: _promptToken(graph, inputs['positive']), negative: _promptToken(graph, inputs['negative']));
 }
 
 String _promptToken(Map<String, dynamic> graph, Object? link) {

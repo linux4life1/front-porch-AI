@@ -20,13 +20,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_writer_pair_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_writer_pair_').path;
+    }
+    return null;
+  });
 }
 
 final _at0730 = DateTime.utc(2026, 6, 28, 7, 30);
@@ -73,11 +74,7 @@ void main() {
   late _ScriptedLlm llm;
 
   Future<void> drain() async {
-    for (
-      var i = 0;
-      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -97,48 +94,30 @@ void main() {
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db!),
-            storage,
-            WorldRepository(storage, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db!), storage, WorldRepository(storage, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     final nia = CharacterCard(
       name: 'Nia',
       firstMessage: 'Morning.',
       imagePath: '/tmp/nia-writer-pair.png',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        needsSimEnabled: true,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
     );
     await repo.addCharacter(nia);
     await chat!.setActiveCharacter(nia);
     await drain();
   }
 
-  ChatMessage tip() =>
-      chat!.messages.lastWhere((m) => !m.isUser && m.sender != 'System');
+  ChatMessage tip() => chat!.messages.lastWhere((m) => !m.isUser && m.sender != 'System');
 
   void expectStoredPair(DateTime clock, {required String reason}) {
     final iso = StoryClock.serializeClock(clock);
     final meta = tip().metadata ?? tip().activeMetadata;
     expect(meta, isNotNull, reason: '$reason — metadata present');
-    expect(
-      meta!['story_clock_before'],
-      iso,
-      reason: '$reason — stored before key == $iso',
-    );
-    expect(
-      meta['story_clock_after'],
-      iso,
-      reason: '$reason — stored after key == $iso',
-    );
+    expect(meta!['story_clock_before'], iso, reason: '$reason — stored before key == $iso');
+    expect(meta['story_clock_after'], iso, reason: '$reason — stored after key == $iso');
     expect(slotClockBefore(meta), clock, reason: '$reason — parsed before');
     expect(slotClockAfter(meta), clock, reason: '$reason — parsed after');
     expect(
@@ -175,28 +154,22 @@ void main() {
     await chat!.setStoryClock(_at0815);
     await drain();
     expect(chat!.timeService.clock, _at0815);
-    expectStoredPair(
-      _at0815,
-      reason: 'backward skip-to 08:15 stores 08:15/08:15, not 09:00/08:15',
-    );
+    expectStoredPair(_at0815, reason: 'backward skip-to 08:15 stores 08:15/08:15, not 09:00/08:15');
   });
 
-  test(
-    'named reconcile earlier than stored before writes 07:30/07:30',
-    () async {
-      await boot();
-      await chat!.setStoryClock(_at0800);
-      await drain();
-      llm.reply = 'It is 7:30 a.m. on the porch.';
-      await chat!.sendMessage('What time is it?');
-      await drain();
-      expect(chat!.timeService.clock, _at0730);
-      expectStoredPair(
-        _at0730,
-        reason:
-            'named 07:30 from an 08:00 before stores 07:30/07:30 '
-            'in message metadata',
-      );
-    },
-  );
+  test('named reconcile earlier than stored before writes 07:30/07:30', () async {
+    await boot();
+    await chat!.setStoryClock(_at0800);
+    await drain();
+    llm.reply = 'It is 7:30 a.m. on the porch.';
+    await chat!.sendMessage('What time is it?');
+    await drain();
+    expect(chat!.timeService.clock, _at0730);
+    expectStoredPair(
+      _at0730,
+      reason:
+          'named 07:30 from an 08:00 before stores 07:30/07:30 '
+          'in message metadata',
+    );
+  });
 }

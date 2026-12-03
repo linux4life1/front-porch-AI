@@ -26,20 +26,9 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Open the starter-world picker over the Worlds page. [starters] is for
-/// tests; the page passes nothing and gets the bundled set over [repo].
-Future<void> showStarterWorldsDialog(
-  BuildContext context,
-  WorldRepository repo, {
-  StarterWorlds? starters,
-}) => showWarmDialogOf<void>(
-  context,
-  builder: (_) =>
-      StarterWorldsDialog(starters: starters ?? StarterWorlds(repo)),
-);
+Future<void> showStarterWorldsDialog(BuildContext context, WorldRepository repo, {StarterWorlds? starters}) =>
+    showWarmDialogOf<void>(context, builder: (_) => StarterWorldsDialog(starters: starters ?? StarterWorlds(repo)));
 
-/// The picker body; adds go through [StarterWorlds.add], so each one lands
-/// as an ordinary root with its places, editable and deletable.
 class StarterWorldsDialog extends StatefulWidget {
   const StarterWorldsDialog({super.key, required this.starters});
 
@@ -50,19 +39,13 @@ class StarterWorldsDialog extends StatefulWidget {
 }
 
 class _StarterWorldsDialogState extends State<StarterWorldsDialog> {
-  late final Future<List<StarterWorldInfo>> _index = widget.starters
-      .index()
-      .catchError((Object e, StackTrace st) {
-        debugPrint('starter worlds: index failed: $e');
-        Error.throwWithStackTrace(e, st);
-      });
+  late final Future<List<StarterWorldInfo>> _index = widget.starters.index().catchError((Object e, StackTrace st) {
+    debugPrint('starter worlds: index failed: $e');
+    Error.throwWithStackTrace(e, st);
+  });
 
-  /// Ids being added. Checked and set before the first await, so a second
-  /// click that lands before the rebuild is a no-op.
   final Set<String> _busy = {};
 
-  /// Id → name of the root this dialog just added (names can be numbered
-  /// when the world is already in the library).
   final Map<String, String> _added = {};
   final Map<String, String> _failed = {};
 
@@ -75,9 +58,7 @@ class _StarterWorldsDialogState extends State<StarterWorldsDialog> {
     } catch (e) {
       debugPrint('starter world ${info.id}: add failed: $e');
       if (mounted) {
-        setState(
-          () => _failed[info.id] = 'Could not add this world. Try again.',
-        );
+        setState(() => _failed[info.id] = 'Could not add this world. Try again.');
       }
     } finally {
       _busy.remove(info.id);
@@ -117,10 +98,7 @@ class _StarterWorldsDialogState extends State<StarterWorldsDialog> {
                   'Example worlds with places inside them, to try climates, '
                   'places and the Ambient Stage. Each one is added as an '
                   'ordinary world you can edit or delete.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary(context),
-                  ),
+                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
                 ),
                 for (final info in rows) ...[
                   const SizedBox(height: 12),
@@ -138,12 +116,7 @@ class _StarterWorldsDialogState extends State<StarterWorldsDialog> {
           );
         },
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
-        ),
-      ],
+      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
     );
   }
 }
@@ -188,20 +161,10 @@ class _StarterRow extends StatelessWidget {
         children: [
           Text(
             info.name,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
           ),
           const SizedBox(height: 4),
-          Text(
-            info.blurb,
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary(context),
-            ),
-          ),
+          Text(info.blurb, style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context))),
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
@@ -209,14 +172,9 @@ class _StarterRow extends StatelessWidget {
             children: [
               _Chip(
                 icon: Icons.thermostat,
-                label: info.customClimate
-                    ? '${info.climate} (custom climate)'
-                    : info.climate,
+                label: info.customClimate ? '${info.climate} (custom climate)' : info.climate,
               ),
-              _Chip(
-                icon: Icons.place_outlined,
-                label: '${info.places} place${info.places == 1 ? '' : 's'}',
-              ),
+              _Chip(icon: Icons.place_outlined, label: '${info.places} place${info.places == 1 ? '' : 's'}'),
               if (info.ownClimates > 0)
                 _Chip(
                   icon: Icons.wb_sunny_outlined,
@@ -224,11 +182,7 @@ class _StarterRow extends StatelessWidget {
                       '${info.ownClimates} with '
                       '${info.ownClimates == 1 ? 'its' : 'their'} own climate',
                 ),
-              if (info.loreEntries > 0)
-                _Chip(
-                  icon: Icons.library_books,
-                  label: '${info.loreEntries} lore entries',
-                ),
+              if (info.loreEntries > 0) _Chip(icon: Icons.library_books, label: '${info.loreEntries} lore entries'),
             ],
           ),
           const SizedBox(height: 8),
@@ -241,31 +195,19 @@ class _StarterRow extends StatelessWidget {
                         status,
                         style: TextStyle(
                           fontSize: 12,
-                          color: error != null
-                              ? AppColors.negativeAccentOf(context)
-                              : AppColors.textTertiary(context),
+                          color: error != null ? AppColors.negativeAccentOf(context) : AppColors.textTertiary(context),
                         ),
                       ),
               ),
               const SizedBox(width: 8),
-              // Seven rows share the label "Add"; the tooltip names the
-              // world for screen readers and hover.
               Tooltip(
-                message: addedAs != null || inLibrary
-                    ? 'Add ${info.name} again'
-                    : 'Add ${info.name}',
+                message: addedAs != null || inLibrary ? 'Add ${info.name} again' : 'Add ${info.name}',
                 child: ElevatedButton.icon(
                   key: Key('starter-add-${info.id}'),
                   icon: busy
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.add, size: 18),
-                  label: Text(
-                    addedAs != null || inLibrary ? 'Add again' : 'Add',
-                  ),
+                  label: Text(addedAs != null || inLibrary ? 'Add again' : 'Add'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor: AppColors.onAccentOf(context),
@@ -302,13 +244,7 @@ class _Chip extends StatelessWidget {
           Icon(icon, size: 13, color: AppColors.textTertiary(context)),
           const SizedBox(width: 4),
           Flexible(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary(context),
-              ),
-            ),
+            child: Text(label, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
           ),
         ],
       ),

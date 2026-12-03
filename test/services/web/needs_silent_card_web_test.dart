@@ -16,45 +16,20 @@ void main() {
   test('a partial save keeps a silent card silent', () {
     final silent = FrontPorchExtensions(realismEnabled: true);
     final saved = frontPorchFromFields({'realismEnabled': true}, base: silent);
-    expect(
-      saved.needsSimChoice,
-      isNull,
-      reason: 'a phone save that never touched Needs stamped a choice',
-    );
-    expect(
-      (saved.toJson()['realism_engine'] as Map).containsKey(
-        'needs_sim_enabled',
-      ),
-      isFalse,
-    );
+    expect(saved.needsSimChoice, isNull, reason: 'a phone save that never touched Needs stamped a choice');
+    expect((saved.toJson()['realism_engine'] as Map).containsKey('needs_sim_enabled'), isFalse);
   });
 
   test('a save that sends Needs writes it', () {
     final silent = FrontPorchExtensions(realismEnabled: true);
-    expect(
-      frontPorchFromFields({
-        'needsSimEnabled': true,
-      }, base: silent).needsSimChoice,
-      isTrue,
-    );
-    expect(
-      frontPorchFromFields({
-        'needsSimEnabled': false,
-      }, base: silent).needsSimChoice,
-      isFalse,
-    );
+    expect(frontPorchFromFields({'needsSimEnabled': true}, base: silent).needsSimChoice, isTrue);
+    expect(frontPorchFromFields({'needsSimEnabled': false}, base: silent).needsSimChoice, isFalse);
   });
 
   test('the phone shows the Porch Life switch for a silent card', () {
     final silent = FrontPorchExtensions(realismEnabled: true);
-    expect(
-      frontPorchToJson(silent, needsSimWhenSilent: true)['needsSimEnabled'],
-      isTrue,
-    );
-    expect(
-      frontPorchToJson(silent, needsSimWhenSilent: false)['needsSimEnabled'],
-      isFalse,
-    );
+    expect(frontPorchToJson(silent, needsSimWhenSilent: true)['needsSimEnabled'], isTrue);
+    expect(frontPorchToJson(silent, needsSimWhenSilent: false)['needsSimEnabled'], isFalse);
     final chose = FrontPorchExtensions(needsSimEnabled: false);
     expect(
       frontPorchToJson(chose, needsSimWhenSilent: true)['needsSimEnabled'],

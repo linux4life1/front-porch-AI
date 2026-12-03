@@ -13,22 +13,18 @@ import 'package:http/io_client.dart';
 
 import 'package:front_porch_ai/services/services.dart' show KoboldWire;
 
-/// A call that is open to the loopback server until something closes it.
 class _Call {
   _Call._(this.client);
 
   final http.Client client;
   final Completer<void> _over = Completer<void>();
 
-  /// Completes when the call is over, however it ended.
   Future<void> get over => _over.future;
   bool get ended => _over.isCompleted;
 
   static Future<_Call> open(HttpServer server) async {
     final call = _Call._(http.Client());
-    final response = await call.client.send(
-      http.Request('GET', Uri.parse('http://127.0.0.1:${server.port}/')),
-    );
+    final response = await call.client.send(http.Request('GET', Uri.parse('http://127.0.0.1:${server.port}/')));
     void end([Object? _, StackTrace? _]) {
       if (!call._over.isCompleted) call._over.complete();
     }
@@ -43,12 +39,9 @@ void main() {
   late KoboldWire wire;
 
   setUp(() async {
-    // The test binding answers every request 400 unless told otherwise.
     HttpOverrides.global = null;
     wire = KoboldWire();
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    // Each call gets its first chunk and is then held open: only a cut ends
-    // it.
     server.listen((request) async {
       final response = request.response..bufferOutput = false;
       response.write('data: open\n');
@@ -57,13 +50,10 @@ void main() {
     addTearDown(() => server.close(force: true));
   });
 
-  /// Whether the call was cut within a few seconds.
-  Future<bool> cutSoon(_Call call) => call.over
-      .then((_) => true)
-      .timeout(const Duration(seconds: 5), onTimeout: () => false);
+  Future<bool> cutSoon(_Call call) =>
+      call.over.then((_) => true).timeout(const Duration(seconds: 5), onTimeout: () => false);
 
-  Future<void> aWhile() =>
-      Future<void>.delayed(const Duration(milliseconds: 200));
+  Future<void> aWhile() => Future<void>.delayed(const Duration(milliseconds: 200));
 
   test('a call that ends after a newer one took the wire leaves the newer '
       'one to be cut', () async {
@@ -92,11 +82,7 @@ void main() {
     final first = await _Call.open(server);
     wire.hold(first.client);
     wire.cut();
-    expect(
-      await cutSoon(first),
-      isTrue,
-      reason: 'Stop did not cut the call on the wire',
-    );
+    expect(await cutSoon(first), isTrue, reason: 'Stop did not cut the call on the wire');
 
     final second = await _Call.open(server);
     wire.hold(second.client);
@@ -109,7 +95,6 @@ void main() {
 
   test('Stop from another zone cuts a call still connecting without an '
       'uncaught error in the zone that opened it', () async {
-    // The connect never finishes on its own, so the cut lands mid-connect.
     final client = IOClient(
       HttpClient()
         ..connectionFactory = (uri, proxyHost, proxyPort) {
@@ -117,9 +102,7 @@ void main() {
           return Future.value(
             ConnectionTask.fromSocket(
               socket.future,
-              () => socket.completeError(
-                const SocketException('Connection attempt cancelled'),
-              ),
+              () => socket.completeError(const SocketException('Connection attempt cancelled')),
             ),
           );
         },
@@ -128,9 +111,7 @@ void main() {
     final caught = Completer<Object?>();
     runZonedGuarded(() {
       wire.hold(client);
-      client
-          .get(Uri.parse('http://127.0.0.1:9/'))
-          .then((_) => caught.complete(null), onError: caught.complete);
+      client.get(Uri.parse('http://127.0.0.1:9/')).then((_) => caught.complete(null), onError: caught.complete);
     }, (e, _) => uncaught.add(e));
 
     await Future<void>.delayed(const Duration(milliseconds: 50));

@@ -23,8 +23,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'creator_form_fields.dart';
 
-/// Step 6: Portrait & Avatars — the shared AvatarGenerationPanel, entered
-/// holding the freshly saved [card] so nothing here can lose the writing.
 class CreatorPortraitStep extends StatelessWidget {
   const CreatorPortraitStep({
     super.key,
@@ -38,20 +36,14 @@ class CreatorPortraitStep extends StatelessWidget {
 
   final CharacterCard card;
 
-  /// The wizard's description text, seeding the portrait prompt.
   final String description;
 
-  /// The persona picture the card was saved with, if it came from one.
   final String? existingPortraitPath;
 
-  /// The panel is mid-generation — Done is locked so leaving can't silently
-  /// drop work the engine is still finishing.
   final bool panelBusy;
   final ValueChanged<bool> onBusyChanged;
   final VoidCallback onDone;
 
-  /// Portrait-prompt seed from the wizard's own fields: the description (the
-  /// manual creator's appearance lives there), macros resolved to the name.
   String _portraitPromptSeed(String name) {
     var seed = description
         .replaceAll('{{char}}', name)
@@ -69,16 +61,13 @@ class CreatorPortraitStep extends StatelessWidget {
       children: [
         const CreatorStepTitle('Portrait & Avatars'),
         const SizedBox(height: 10),
-        // The saved chip — nothing below can lose the writing.
         Center(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
               color: AppColors.logReady.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: AppColors.logReady.withValues(alpha: 0.35),
-              ),
+              border: Border.all(color: AppColors.logReady.withValues(alpha: 0.35)),
             ),
             child: Text(
               '✓ ${card.name} is saved — everything below is optional '
@@ -108,9 +97,7 @@ class CreatorPortraitStep extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.porchAmberOf(context),
                 foregroundColor: AppColors.onAccentOf(context),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ),

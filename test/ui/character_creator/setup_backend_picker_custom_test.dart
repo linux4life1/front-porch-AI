@@ -24,13 +24,14 @@ import '../../golden/support/fakes.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_setup_custom_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_setup_custom_').path;
+    }
+    return null;
+  });
 }
 
 class _Llm extends FakeLLMProvider {
@@ -39,7 +40,6 @@ class _Llm extends FakeLLMProvider {
   @override
   Future<void> setActiveBackend(BackendType type) async {}
 
-  // Skip the live /models fetch — these tests only watch the host switch.
   @override
   bool get hasManagedProcess => true;
 }
@@ -80,10 +80,8 @@ Future<CreatorState> _pump(WidgetTester tester, StorageService storage) async {
   return state;
 }
 
-/// A lit pill draws its label in the on-amber ink.
 bool _lit(WidgetTester tester, String label) =>
-    tester.widget<Text>(find.text(label)).style?.color ==
-    AppColors.onAccentOf(tester.element(find.text(label)));
+    tester.widget<Text>(find.text(label)).style?.color == AppColors.onAccentOf(tester.element(find.text(label)));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -91,9 +89,7 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('a custom server lights the Custom chip and shows its address', (
-    tester,
-  ) async {
+  testWidgets('a custom server lights the Custom chip and shows its address', (tester) async {
     final storage = await _storageAt(tester, _customUrl);
     await _pump(tester, storage);
 
@@ -109,9 +105,7 @@ void main() {
     );
   });
 
-  testWidgets('picking Custom lights it and takes a typed address', (
-    tester,
-  ) async {
+  testWidgets('picking Custom lights it and takes a typed address', (tester) async {
     final storage = await _storageAt(tester, kOpenRouterApiV1);
     final state = await _pump(tester, storage);
 
@@ -136,7 +130,6 @@ void main() {
       await tester.pump();
     }
 
-    // Typing stays in the box: nothing is saved or fetched per keystroke.
     final before = storage.backendSettings.remoteApiUrl;
     state.selectedModelId = 'stale-model';
     await tester.enterText(box, _customUrl);
@@ -144,14 +137,12 @@ void main() {
     expect(storage.backendSettings.remoteApiUrl, before);
     expect(state.selectedModelId, 'stale-model', reason: 'no fetch yet');
 
-    // Leaving the box saves the address and fetches the new server's list.
     FocusManager.instance.primaryFocus?.unfocus();
     await settle();
     expect(storage.backendSettings.remoteApiUrl, _customUrl);
     expect(state.selectedModelId, '', reason: 'the model list was reloaded');
     expect(_lit(tester, 'Custom'), isTrue);
 
-    // Back in and out with no change: no second save or fetch.
     state.selectedModelId = 'picked-after-fetch';
     await tester.tap(box);
     await settle();

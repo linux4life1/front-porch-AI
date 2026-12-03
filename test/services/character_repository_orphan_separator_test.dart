@@ -16,21 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE ORPHAN SWEEP MUST NOT DEPEND ON PATH SPELLING.
-//
-// `_resolveImagePath` builds every loaded card's imagePath with a literal '/'
-// while `Directory.list()` hands back the PLATFORM separator. On Windows that
-// is '\', so the sweep's referenced-path set and the listing could never
-// intersect: every live portrait was classified as an orphan and deleted by
-// the reunification / stable-DB-import rebind. The sibling suite
-// (character_repository_media_test.dart) builds its fixture with p.join and
-// runs on POSIX, where both spellings coincide — it can never catch this.
-//
-// This test transplants the Windows failure onto POSIX by storing the
-// referenced path with backslashes, which no POSIX listing will ever produce.
-// Red-proved: comparing whole path strings again makes the "referenced PNG
-// survives" expectation fail (the file is gone and the count is 2).
-
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -46,13 +31,14 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_orphan_sep_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall methodCall,
+  ) async {
+    if (methodCall.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_orphan_sep_').path;
+    }
+    return null;
+  });
 }
 
 Uint8List _realPng({int seed = 0}) {
@@ -74,45 +60,36 @@ Future<void> _waitUntilNotLoading(CharacterRepository r) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test(
-    'a referenced portrait whose stored path uses the other separator is kept '
-    '(the Windows wipe), while a genuine orphan is still deleted',
-    () async {
-      _setupPathProviderMock();
-      SharedPreferences.setMockInitialValues({});
-      final storage = StorageService();
-      await storage.initialized;
-      final db = AppDatabase.forTesting();
-      final repo = CharacterRepository(db, storage);
-      await _waitUntilNotLoading(repo);
+  test('a referenced portrait whose stored path uses the other separator is kept '
+      '(the Windows wipe), while a genuine orphan is still deleted', () async {
+    _setupPathProviderMock();
+    SharedPreferences.setMockInitialValues({});
+    final storage = StorageService();
+    await storage.initialized;
+    final db = AppDatabase.forTesting();
+    final repo = CharacterRepository(db, storage);
+    await _waitUntilNotLoading(repo);
 
-      final charDir = storage.charactersDir;
-      await charDir.create(recursive: true);
+    final charDir = storage.charactersDir;
+    await charDir.create(recursive: true);
 
-      // Referenced, but spelled the way Windows spells it — a listing on this
-      // platform can never produce this exact string.
-      final onDisk = p.join(charDir.path, 'kept_windows_style.png');
-      await File(onDisk).writeAsBytes(_realPng(seed: 1));
-      final card = CharacterCard(
-        name: 'Kept',
-        imagePath: '${charDir.path.replaceAll('/', r'\')}\\kept_windows_style.png',
-      );
-      await repo.addCharacter(card);
+    final onDisk = p.join(charDir.path, 'kept_windows_style.png');
+    await File(onDisk).writeAsBytes(_realPng(seed: 1));
+    final card = CharacterCard(
+      name: 'Kept',
+      imagePath: '${charDir.path.replaceAll('/', r'\')}\\kept_windows_style.png',
+    );
+    await repo.addCharacter(card);
 
-      final orphan = p.join(charDir.path, 'nobody_points_here.png');
-      await File(orphan).writeAsBytes(_realPng(seed: 2));
+    final orphan = p.join(charDir.path, 'nobody_points_here.png');
+    await File(orphan).writeAsBytes(_realPng(seed: 2));
 
-      final deleted = await repo.cleanOrphanedPngs();
+    final deleted = await repo.cleanOrphanedPngs();
 
-      expect(
-        File(onDisk).existsSync(),
-        isTrue,
-        reason: 'a live portrait must never be deleted over path spelling',
-      );
-      expect(File(orphan).existsSync(), isFalse);
-      expect(deleted, 1);
+    expect(File(onDisk).existsSync(), isTrue, reason: 'a live portrait must never be deleted over path spelling');
+    expect(File(orphan).existsSync(), isFalse);
+    expect(deleted, 1);
 
-      await db.close();
-    },
-  );
+    await db.close();
+  });
 }

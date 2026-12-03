@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Web Impersonate: tokens must NOT ride the AI-bubble `token` event, and a
-// burst of accumulated snapshots must coalesce to the LATEST draft (replace,
-// not append). New file — test-integrity blocks edits to existing tests.
-//
-// Proven red: broadcast as `token` → first test fails; concatenate
-// snapshots → second test's data is "ababc".
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -28,9 +21,7 @@ void main() {
     setUp(() async {
       tokens = StreamController<String>.broadcast();
       hub = StreamHub(tokens.stream, () => false);
-      final handler = webSocketHandler(
-        (WebSocketChannel ch, String? _) => hub.register(ch),
-      );
+      final handler = webSocketHandler((WebSocketChannel ch, String? _) => hub.register(ch));
       server = await shelf_io.serve(handler, 'localhost', 0);
       port = server.port as int;
     });
@@ -42,14 +33,10 @@ void main() {
     });
 
     Future<(List<Map<String, dynamic>>, WebSocketChannel)> connect() async {
-      final client = WebSocketChannel.connect(
-        Uri.parse('ws://localhost:$port/api/ws'),
-      );
+      final client = WebSocketChannel.connect(Uri.parse('ws://localhost:$port/api/ws'));
       await client.ready;
       final events = <Map<String, dynamic>>[];
-      client.stream.listen(
-        (msg) => events.add(jsonDecode(msg as String) as Map<String, dynamic>),
-      );
+      client.stream.listen((msg) => events.add(jsonDecode(msg as String) as Map<String, dynamic>));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       return (events, client);
     }
@@ -66,16 +53,9 @@ void main() {
       final fills = events.where((e) => e['event'] == 'impersonate').toList();
       expect(fills, hasLength(1));
       expect(fills.single['data'], 'I walk toward the rail');
-      expect(
-        events.where((e) => e['event'] == 'token'),
-        isEmpty,
-        reason: 'impersonate must not paint an AI bubble',
-      );
+      expect(events.where((e) => e['event'] == 'token'), isEmpty, reason: 'impersonate must not paint an AI bubble');
       final order = events.map((e) => e['event']).toList();
-      expect(
-        order.indexOf('impersonate'),
-        lessThan(order.indexOf('impersonate_done')),
-      );
+      expect(order.indexOf('impersonate'), lessThan(order.indexOf('impersonate_done')));
       await client.sink.close();
     });
   });

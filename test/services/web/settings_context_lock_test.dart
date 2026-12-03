@@ -58,21 +58,16 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('fpai context lock');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     db = AppDatabase.forTesting();
     storage = StorageService();
     await storage.initialized;
     preset = p.join(root.path, 'Long chats.kcpps');
-    File(preset).writeAsStringSync(
-      jsonEncode({'model_param': 'm.gguf', 'contextsize': 32768}),
-    );
+    File(preset).writeAsStringSync(jsonEncode({'model_param': 'm.gguf', 'contextsize': 32768}));
   });
 
   tearDown(() async {
@@ -140,10 +135,7 @@ void main() {
     });
     expect(res.statusCode, 200);
     expect(storage.backendSettings.contextSize, 32768);
-    expect(
-      storage.generationSettings.temperature,
-      closeTo(before + 0.25, 1e-9),
-    );
+    expect(storage.generationSettings.temperature, closeTo(before + 0.25, 1e-9));
   });
 
   test('a preset left over on a remote backend owns nothing', () async {
@@ -155,18 +147,10 @@ void main() {
 
   test('the same save may switch the backend either way', () async {
     await usePreset();
-    // To KoboldCpp: the preset owns the context from then on.
-    var res = await post(BackendType.openRouter, {
-      'backend': 'kobold',
-      'contextSize': 8192,
-    });
+    var res = await post(BackendType.openRouter, {'backend': 'kobold', 'contextSize': 8192});
     expect(res.statusCode, 400);
     expect(storage.backendSettings.contextSize, 32768);
-    // From KoboldCpp: nothing owns it.
-    res = await post(BackendType.kobold, {
-      'backend': 'openRouter',
-      'contextSize': 8192,
-    });
+    res = await post(BackendType.kobold, {'backend': 'openRouter', 'contextSize': 8192});
     expect(res.statusCode, 200);
     expect(storage.backendSettings.contextSize, 8192);
   });

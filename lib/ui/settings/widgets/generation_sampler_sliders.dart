@@ -10,40 +10,24 @@ import 'package:front_porch_ai/ui/widgets/gen_presets/gen_presets.dart';
 
 import 'studio_slider_card.dart';
 
-/// Settings → Generation's sampler sliders:
-/// Responsive dual-column studio console grouping Creativity & Probability
-/// on the left and Flow & Anti-Repetition on the right.
-/// Each slider features constrained ranges, danger boundary highlights,
-/// and a graphical default pip on the track.
 class GenerationSamplerSliders extends StatelessWidget {
-  const GenerationSamplerSliders({
-    super.key,
-    required this.storage,
-    required this.knobs,
-    required this.accent,
-  });
+  const GenerationSamplerSliders({super.key, required this.storage, required this.knobs, required this.accent});
 
   final StorageService storage;
 
-  /// Only what this backend's requests carry; a hidden value is kept.
   final Set<SamplerKnob> knobs;
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    return RecommendedSamplersBuilder(
-      storage: storage,
-      builder: (context, rec) => _sliders(context, rec),
-    );
+    return RecommendedSamplersBuilder(storage: storage, builder: (context, rec) => _sliders(context, rec));
   }
 
   Widget _sliders(BuildContext context, RecommendedSamplers? rec) {
-    ResetTarget? r(num? Function(SamplerValues v) pick) =>
-        resetTargetFor(rec, pick);
+    ResetTarget? r(num? Function(SamplerValues v) pick) => resetTargetFor(rec, pick);
 
     final g = storage.generationSettings;
 
-    // Column 1: Creativity & Probability
     final col1 = <Widget>[
       Text(
         'CREATIVITY & PROBABILITY',
@@ -66,8 +50,7 @@ class GenerationSamplerSliders extends StatelessWidget {
         decimalPlaces: 2,
         reset: r((v) => v.temperature),
         onChanged: (val) => g.setTemperature(val),
-        tooltip:
-            'Controls randomness. 0.70 is balanced; values above 1.60 risk extreme incoherence.',
+        tooltip: 'Controls randomness. 0.70 is balanced; values above 1.60 risk extreme incoherence.',
       ),
       if (knobs.contains(SamplerKnob.minP)) ...[
         const SizedBox(height: 10),
@@ -82,8 +65,7 @@ class GenerationSamplerSliders extends StatelessWidget {
           decimalPlaces: 2,
           reset: r((v) => v.minP),
           onChanged: (val) => g.setMinP(val),
-          tooltip:
-              'Probability threshold relative to top token. Above 0.15 heavily starves vocabulary.',
+          tooltip: 'Probability threshold relative to top token. Above 0.15 heavily starves vocabulary.',
         ),
       ],
       const SizedBox(height: 10),
@@ -98,8 +80,7 @@ class GenerationSamplerSliders extends StatelessWidget {
         decimalPlaces: 2,
         reset: r((v) => v.topP),
         onChanged: (val) => g.setTopP(val),
-        tooltip:
-            'Nucleus sampling: cumulative probability pool. 0.90 is standard; below 0.65 risks over-pruning.',
+        tooltip: 'Nucleus sampling: cumulative probability pool. 0.90 is standard; below 0.65 risks over-pruning.',
       ),
       if (knobs.contains(SamplerKnob.topK)) ...[
         const SizedBox(height: 10),
@@ -124,10 +105,7 @@ class GenerationSamplerSliders extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.hairlineOf(context, 0.04),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: AppColors.hairlineOf(context, 0.12),
-              width: 1,
-            ),
+            border: Border.all(color: AppColors.hairlineOf(context, 0.12), width: 1),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,11 +114,7 @@ class GenerationSamplerSliders extends StatelessWidget {
                 children: [
                   Text(
                     'Dynamic Temperature',
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                   const Spacer(),
                   Switch(
@@ -164,8 +138,7 @@ class GenerationSamplerSliders extends StatelessWidget {
                   embedded: true,
                   reset: r((v) => v.dynamicTempRange),
                   onChanged: (val) => g.setDynamicTempRange(val),
-                  tooltip:
-                      'Variance range around base temperature based on entropy.',
+                  tooltip: 'Variance range around base temperature based on entropy.',
                 ),
               ],
             ],
@@ -174,7 +147,6 @@ class GenerationSamplerSliders extends StatelessWidget {
       ],
     ];
 
-    // Column 2: Flow & Anti-Repetition
     final col2Widgets = <Widget>[];
 
     if (knobs.contains(SamplerKnob.dry)) {
@@ -230,8 +202,7 @@ class GenerationSamplerSliders extends StatelessWidget {
           isInteger: true,
           reset: r((v) => v.repeatPenaltyTokens),
           onChanged: (val) => g.setRepeatPenaltyTokens(val.toInt()),
-          tooltip:
-              'How many tokens back the repetition penalty checks. 1024 is community standard.',
+          tooltip: 'How many tokens back the repetition penalty checks. 1024 is community standard.',
         ),
       );
     }
@@ -250,8 +221,7 @@ class GenerationSamplerSliders extends StatelessWidget {
           decimalPlaces: 2,
           reset: r((v) => v.xtcThreshold),
           onChanged: (val) => g.setXtcThreshold(val),
-          tooltip:
-              'Exclude Top Choices threshold. Removes obvious clichés if top token probability exceeds this.',
+          tooltip: 'Exclude Top Choices threshold. Removes obvious clichés if top token probability exceeds this.',
         ),
       );
       col2Widgets.add(const SizedBox(height: 10));
@@ -296,17 +266,11 @@ class GenerationSamplerSliders extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: col1,
-                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: col1),
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: col2,
-                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: col2),
               ),
             ],
           );
@@ -315,10 +279,7 @@ class GenerationSamplerSliders extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ...col1,
-            if (col2.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              ...col2,
-            ],
+            if (col2.isNotEmpty) ...[const SizedBox(height: 16), ...col2],
           ],
         );
       },

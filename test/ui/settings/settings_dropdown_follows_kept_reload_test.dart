@@ -1,17 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A model picked on Settings -> Backend while KoboldCpp runs goes into the
-// running engine at once. When KoboldCpp could not load it and the old model
-// is kept running, the stored choice goes back to the model that runs (see
-// kobold_reload_puts_choice_back_test), and the model dropdown, which holds
-// the pick on the page, names it again: it used to go on naming the model
-// that was not loaded.
-//
-// The real Settings page; the engine is marked running and the live reload
-// answers as the test says, after doing to the stored choice what the real
-// one does when it keeps the old model (see settings_page_harness.dart).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -22,13 +11,10 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import '../../helpers/settings_page_harness.dart';
 
 void main() {
-  Finder modelDropdown() => find.descendant(
-    of: find.byType(ModelSelector),
-    matching: find.byType(DropdownButton<String>),
-  );
+  Finder modelDropdown() =>
+      find.descendant(of: find.byType(ModelSelector), matching: find.byType(DropdownButton<String>));
 
-  String? shown(WidgetTester tester) =>
-      tester.widget<DropdownButton<String>>(modelDropdown()).value;
+  String? shown(WidgetTester tester) => tester.widget<DropdownButton<String>>(modelDropdown()).value;
 
   testWidgets('a model that was not loaded is not the one the dropdown '
       'names', (tester) async {
@@ -55,11 +41,7 @@ void main() {
 
     expect(rig.llm.reloads, 1);
     expect(rig.store.backendSettings.lastUsedModelPath, rig.a);
-    expect(
-      shown(tester),
-      rig.a,
-      reason: 'the dropdown names ${p.basename(shown(tester) ?? 'nothing')}',
-    );
+    expect(shown(tester), rig.a, reason: 'the dropdown names ${p.basename(shown(tester) ?? 'nothing')}');
   });
 
   testWidgets('a model that was loaded stays on show', (tester) async {

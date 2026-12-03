@@ -11,9 +11,7 @@ import 'package:front_porch_ai/ui/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_wizard_sit_down_step.dart';
 
 void main() {
-  testWidgets('Plan/Build/Yolo chips live only on the sidebar ModeBar', (
-    tester,
-  ) async {
+  testWidgets('Plan/Build/Yolo chips live only on the sidebar ModeBar', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final session = WaifuSession(
@@ -26,15 +24,11 @@ void main() {
     expect(find.byKey(const Key('waifu-mode-yolo')), findsOneWidget);
     expect(find.byKey(const Key('waifu-path-mode-folderJail')), findsOneWidget);
     expect(find.byKey(const Key('waifu-path-mode-wholeDisk')), findsOneWidget);
-    // 3 mode chips + 2 Jail/Disk chips. AppBar scope stays a receipt.
     expect(find.byType(ChoiceChip), findsNWidgets(5));
     expect(find.byKey(const Key('waifu-appbar-mode')), findsOneWidget);
     expect(find.byKey(const Key('waifu-appbar-scope')), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byKey(const Key('waifu-appbar-scope')),
-        matching: find.byType(ChoiceChip),
-      ),
+      find.descendant(of: find.byKey(const Key('waifu-appbar-scope')), matching: find.byType(ChoiceChip)),
       findsNothing,
     );
     expect(session.pathMode, WaifuPathMode.folderJail);
@@ -90,7 +84,6 @@ void main() {
     );
     expect(find.byKey(const Key('waifu-honesty-checkbox')), findsNothing);
     expect(find.byKey(const Key('waifu-honesty-skipped')), findsOneWidget);
-    // Radios stay so a known porch can leave jail. Honesty is the skip.
     expect(find.byKey(const Key('waifu-path-mode-wholeDisk')), findsOneWidget);
     final confirm = find.byKey(const Key('waifu-sit-down-confirm'));
     expect(tester.widget<ElevatedButton>(confirm).onPressed, isNotNull);
@@ -99,45 +92,34 @@ void main() {
   test('saved map with pathMode and honesty is porch consent', () {
     expect(
       waifuSkipHonestyQuiz(
-        waifuPorchConsentFromMap({
-          'folderRoot': '/tmp/porch',
-          'pathMode': 'wholeDisk',
-          'honestyAccepted': true,
-        }),
+        waifuPorchConsentFromMap({'folderRoot': '/tmp/porch', 'pathMode': 'wholeDisk', 'honestyAccepted': true}),
       ),
       isTrue,
     );
     expect(
-      waifuPorchConsentFromMap({
-        'folderRoot': '/tmp/porch',
-        'pathMode': 'folderJail',
-        'honestyAccepted': false,
-      }),
+      waifuPorchConsentFromMap({'folderRoot': '/tmp/porch', 'pathMode': 'folderJail', 'honestyAccepted': false}),
       isNull,
     );
     expect(waifuPorchConsentFromMap({'title': 'no folder'}), isNull);
   });
 
-  test(
-    'store loadPorchConsent reads pathMode and honesty from a saved porch',
-    () async {
-      final dir = await Directory.systemTemp.createTemp('waifu_consent_store_');
-      addTearDown(() async {
-        if (await dir.exists()) await dir.delete(recursive: true);
-      });
-      final store = WaifuStore(dir.path);
-      const folder = '/tmp/known-porch';
-      await store.saveLast(
-        WaifuSession(
-          folderRoot: folder,
-          coworker: CharacterCard(name: 'Iris'),
-          pathMode: WaifuPathMode.wholeDisk,
-        ),
-      );
-      final consent = await store.loadPorchConsent(folder);
-      expect(waifuSkipHonestyQuiz(consent), isTrue);
-      expect(consent!.pathMode, WaifuPathMode.wholeDisk);
-      expect(await store.loadPorchConsent('/tmp/unknown-porch'), isNull);
-    },
-  );
+  test('store loadPorchConsent reads pathMode and honesty from a saved porch', () async {
+    final dir = await Directory.systemTemp.createTemp('waifu_consent_store_');
+    addTearDown(() async {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+    final store = WaifuStore(dir.path);
+    const folder = '/tmp/known-porch';
+    await store.saveLast(
+      WaifuSession(
+        folderRoot: folder,
+        coworker: CharacterCard(name: 'Iris'),
+        pathMode: WaifuPathMode.wholeDisk,
+      ),
+    );
+    final consent = await store.loadPorchConsent(folder);
+    expect(waifuSkipHonestyQuiz(consent), isTrue);
+    expect(consent!.pathMode, WaifuPathMode.wholeDisk);
+    expect(await store.loadPorchConsent('/tmp/unknown-porch'), isNull);
+  });
 }

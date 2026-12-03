@@ -21,10 +21,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-/// Draw Things only fills Echo("models") when Model Browser is on. The app
-/// still keeps the weights in its Models folder, and generation names a LoRA
-/// by that file name. This reads the folder the macOS app uses, or
-/// `DRAWTHINGS_MODELS_DIR` when a CLI server was pointed somewhere else.
 Directory? drawThingsDefaultModelsDirectory() {
   final override = Platform.environment['DRAWTHINGS_MODELS_DIR'];
   if (override != null && override.trim().isNotEmpty) {
@@ -33,20 +29,9 @@ Directory? drawThingsDefaultModelsDirectory() {
   if (!Platform.isMacOS) return null;
   final home = Platform.environment['HOME'];
   if (home == null || home.isEmpty) return null;
-  return Directory(
-    p.join(
-      home,
-      'Library',
-      'Containers',
-      'com.liuliu.draw-things',
-      'Data',
-      'Documents',
-      'Models',
-    ),
-  );
+  return Directory(p.join(home, 'Library', 'Containers', 'com.liuliu.draw-things', 'Data', 'Documents', 'Models'));
 }
 
-/// Echo may return `lora/name.ckpt`. Generate wants the file name.
 String drawThingsLoraBasename(String listed) {
   final normalized = listed.replaceAll('\\', '/');
   final cut = normalized.lastIndexOf('/');
@@ -65,8 +50,6 @@ bool drawThingsHostIsLocal(String host) {
   }
 }
 
-/// One LoRA weight Draw Things can load, plus the base-model id from
-/// `custom_lora.json` when that catalog names the file.
 class DrawThingsLoraEntry {
   final String file;
   final String version;
@@ -74,22 +57,11 @@ class DrawThingsLoraEntry {
   const DrawThingsLoraEntry(this.file, [this.version = '']);
 }
 
-/// LoRA weights Draw Things can load from [modelsDir].
-///
-/// A weight whose name contains "lora" is included. `custom_lora.json` can
-/// also name a weight that does not have "lora" in the file name; that file
-/// is included only when it is actually in the folder. [DrawThingsLoraEntry.version]
-/// is the catalog's base-model id (`flux2_9b`, `qwen_image`, …).
-Future<List<DrawThingsLoraEntry>> drawThingsLoraFilesIn(
-  Directory modelsDir,
-) async {
+Future<List<DrawThingsLoraEntry>> drawThingsLoraFilesIn(Directory modelsDir) async {
   if (!await modelsDir.exists()) return const [];
   final present = <String>{};
   final named = <String>{};
-  await for (final entity in modelsDir.list(
-    recursive: true,
-    followLinks: false,
-  )) {
+  await for (final entity in modelsDir.list(recursive: true, followLinks: false)) {
     if (entity is! File) continue;
     final base = p.basename(entity.path);
     if (!_isWeight(base)) continue;
@@ -111,18 +83,12 @@ Future<List<DrawThingsLoraEntry>> drawThingsLoraFilesIn(
           if (version.isNotEmpty) versions[file] = version;
         }
       }
-    } catch (_) {
-      // A broken catalog must not hide the files that are on disk.
-    }
+    } catch (_) { /* no-op */ }
   }
   final files = named.toList()..sort();
-  return [
-    for (final file in files) DrawThingsLoraEntry(file, versions[file] ?? ''),
-  ];
+  return [for (final file in files) DrawThingsLoraEntry(file, versions[file] ?? '')];
 }
 
-/// Echo names carry no version. Overlay [catalog] versions by file name
-/// and keep a catalog file Echo left out.
 List<DrawThingsLoraEntry> drawThingsMergeLoraVersions({
   required List<DrawThingsLoraEntry> listed,
   required List<DrawThingsLoraEntry> catalog,
@@ -152,9 +118,6 @@ List<DrawThingsLoraEntry> drawThingsMergeLoraVersions({
   return out;
 }
 
-/// The LoRA list to offer: what Draw Things listed, with the catalog's
-/// version on each. Nothing listed means the folder's own list. Without this
-/// overlay every listed LoRA would carry no version at all.
 List<DrawThingsLoraEntry> drawThingsCombineLoras({
   required List<DrawThingsLoraEntry> echoed,
   required List<DrawThingsLoraEntry> local,
@@ -163,10 +126,7 @@ List<DrawThingsLoraEntry> drawThingsCombineLoras({
   return drawThingsMergeLoraVersions(listed: echoed, catalog: local);
 }
 
-/// Checkpoint `version` ids from Draw Things `custom.json`.
-Future<Map<String, String>> drawThingsModelVersionsIn(
-  Directory modelsDir,
-) async {
+Future<Map<String, String>> drawThingsModelVersionsIn(Directory modelsDir) async {
   if (!await modelsDir.exists()) return const {};
   final catalog = File(p.join(modelsDir.path, 'custom.json'));
   if (!await catalog.exists()) return const {};
@@ -189,8 +149,5 @@ Future<Map<String, String>> drawThingsModelVersionsIn(
 
 bool _isWeight(String base) {
   final lower = base.toLowerCase();
-  return lower.endsWith('.ckpt') ||
-      lower.endsWith('.safetensors') ||
-      lower.endsWith('.pt') ||
-      lower.endsWith('.bin');
+  return lower.endsWith('.ckpt') || lower.endsWith('.safetensors') || lower.endsWith('.pt') || lower.endsWith('.bin');
 }

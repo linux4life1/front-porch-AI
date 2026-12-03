@@ -8,13 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 
-Widget _host(Widget child) =>
-    MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child)));
+Widget _host(Widget child) => MaterialApp(
+  home: Scaffold(body: SingleChildScrollView(child: child)),
+);
 
 void main() {
-  testWidgets('picking a level while off turns thinking on first', (
-    tester,
-  ) async {
+  testWidgets('picking a level while off turns thinking on first', (tester) async {
     final calls = <String>[];
     await tester.pumpWidget(
       _host(
@@ -55,39 +54,19 @@ void main() {
 
   testWidgets('a slider shows both ends of its track', (tester) async {
     await tester.pumpWidget(
-      _host(
-        StudioSliderCard(
-          label: 'Temperature',
-          value: 0.7,
-          min: 0,
-          max: 2,
-          defaultVal: 0.7,
-          onChanged: (_) {},
-        ),
-      ),
+      _host(StudioSliderCard(label: 'Temperature', value: 0.7, min: 0, max: 2, defaultVal: 0.7, onChanged: (_) {})),
     );
     expect(find.text('0.00'), findsOneWidget);
     expect(find.text('2.00'), findsOneWidget);
   });
 
-  testWidgets('GenerationSectionCard titles and holds its children', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _host(
-        const GenerationSectionCard(
-          title: 'Thinking',
-          children: [Text('inside')],
-        ),
-      ),
-    );
+  testWidgets('GenerationSectionCard titles and holds its children', (tester) async {
+    await tester.pumpWidget(_host(const GenerationSectionCard(title: 'Thinking', children: [Text('inside')])));
     expect(find.text('Thinking'), findsOneWidget);
     expect(find.text('inside'), findsOneWidget);
   });
 
-  testWidgets('SliderSetting studioStyle preserves SliderSetting finder', (
-    tester,
-  ) async {
+  testWidgets('SliderSetting studioStyle preserves SliderSetting finder', (tester) async {
     await tester.pumpWidget(
       _host(
         SliderSetting(
@@ -106,9 +85,7 @@ void main() {
     expect(find.byType(StudioSliderCard), findsOneWidget);
   });
 
-  testWidgets('ThinkingStrengthControl hides duplicate heading when false', (
-    tester,
-  ) async {
+  testWidgets('ThinkingStrengthControl hides duplicate heading when false', (tester) async {
     await tester.pumpWidget(
       _host(
         ThinkingStrengthControl(

@@ -26,26 +26,13 @@ void main() {
         '"Meet me at 7 p.m.," she whispered.',
         '"The train leaves at 4 p.m. sharp."',
       ]) {
-        expect(
-          clockNamedInReply(reply, onePm),
-          isNull,
-          reason: 'plan, not the present: $reply',
-        );
+        expect(clockNamedInReply(reply, onePm), isNull, reason: 'plan, not the present: $reply');
       }
     });
 
     test('a remembered hour does not drag the clock backwards', () {
-      expect(
-        clockNamedInReply(
-          'She remembered the call at 9 a.m. that morning.',
-          onePm,
-        ),
-        isNull,
-      );
-      expect(
-        clockNamedInReply('I woke up at 7 a.m. this morning.', onePm),
-        isNull,
-      );
+      expect(clockNamedInReply('She remembered the call at 9 a.m. that morning.', onePm), isNull);
+      expect(clockNamedInReply('I woke up at 7 a.m. this morning.', onePm), isNull);
     });
 
     test('other non-present leads stay rejected too', () {
@@ -57,28 +44,19 @@ void main() {
 
   group('clockNamedInReply — present claims still land', () {
     test('"It is 6am" still sets the clock', () {
-      expect(
-        clockNamedInReply('It is 6am and the street is empty.', eightOhFive),
-        DateTime.utc(2026, 8, 14, 6, 0),
-      );
+      expect(clockNamedInReply('It is 6am and the street is empty.', eightOhFive), DateTime.utc(2026, 8, 14, 6, 0));
     });
 
     test('the spoken Senjumaru form survives the word-boundary rule', () {
-      // "footpath " ends in "at " — a boundary-less rejection list would kill
-      // the exact claim this whole file was written for.
       const reply =
           'a Royal Guard who is standing on a human footpath at six '
           'in the morning with a half-built Senkaimon';
-      expect(
-        clockNamedInReply(reply, eightOhFive),
-        DateTime.utc(2026, 8, 14, 6, 0),
-      );
+      expect(clockNamedInReply(reply, eightOhFive), DateTime.utc(2026, 8, 14, 6, 0));
     });
 
     test('a later present claim still overrides an earlier one', () {
       expect(
-        clockNamedInReply('I thought it was 5am. It is 6:15 AM now.',
-            eightOhFive),
+        clockNamedInReply('I thought it was 5am. It is 6:15 AM now.', eightOhFive),
         DateTime.utc(2026, 8, 14, 6, 15),
       );
     });

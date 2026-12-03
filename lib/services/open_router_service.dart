@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 Front Porch AI
+// Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // This file is part of Front Porch AI.
@@ -18,7 +18,6 @@
 
 import 'dart:convert';
 
-
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:front_porch_ai/services/llm_service.dart';
@@ -30,10 +29,8 @@ import 'package:front_porch_ai/services/reasoning_stream_wrapper.dart';
 import 'package:front_porch_ai/services/remote_model_info.dart';
 import 'package:front_porch_ai/services/remote_reachability.dart';
 
-// RemoteModelInfo lived here for years â€” re-export so importers keep working.
 export 'package:front_porch_ai/services/remote_model_info.dart';
 
-/// LLM backend for OpenAI-compatible APIs (OpenRouter, Nano-GPT, vLLM, â€¦).
 class OpenRouterService extends LLMService implements LlmApiEndpoint {
   String _apiUrl;
   String _apiKey;
@@ -42,10 +39,8 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
 
   final OpenRouterClients _clients = OpenRouterClients();
 
-  /// Test seam: a MockClient so reachability tests never hit the network.
   http.Client Function()? get httpClientFactory => _health.httpClientFactory;
-  set httpClientFactory(http.Client Function()? factory) =>
-      _health.httpClientFactory = factory;
+  set httpClientFactory(http.Client Function()? factory) => _health.httpClientFactory = factory;
 
   @override
   String get apiUrl => _apiUrl;
@@ -53,33 +48,15 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
   String get modelName => _modelName;
   RemoteReachability get reachability => _health.reachability;
 
-  /// Live-ready: a model is chosen and the server answered. A server that
-  /// answered with no model chosen is [reachability] reachable only.
   bool get isReachable => isConfigured && _health.isReachable;
 
-  /// Local backends (oMLX, LM Studio, llama.cpp, vLLM on LAN / Tailscale)
-  /// are usable without an API key. Same predicate the effort probe uses so
-  /// a 192.168 LM Studio still gets `enable_thinking` â€” the old
-  /// `contains('localhost')` gate left those servers on the OpenRouter
-  /// `reasoning` object, which they ignore.
   bool get _isLocalUrl => isLocalRemoteUrl(_apiUrl);
 
-  /// Thinking-off 400/422 â†’ Kimi salvage for this model, any host phrasing.
   bool _thinkingOffRejected(int status, GenerationParams params, String err) =>
-      openRouterThinkingOffRejected(
-        modelName: modelName,
-        status: status,
-        params: params,
-        err: err,
-      );
+      openRouterThinkingOffRejected(modelName: modelName, status: status, params: params, err: err);
 
-  /// Credentials + model are filled in. Not a live ping.
-  bool get isConfigured =>
-      _modelName.isNotEmpty && (_apiKey.isNotEmpty || _isLocalUrl);
+  bool get isConfigured => _modelName.isNotEmpty && (_apiKey.isNotEmpty || _isLocalUrl);
 
-  /// Generation gate: configured, and not proven unreachable. Unknown /
-  /// checking stay provisionally ready so a 5s ping does not freeze send;
-  /// a failed ping flips this off (composer: "No API connection").
   @override
   bool get isReady {
     if (!isConfigured) return false;
@@ -90,13 +67,10 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
   @override
   String get backendName => 'Remote API';
 
-  OpenRouterService({
-    String apiUrl = 'https://openrouter.ai/api/v1',
-    String apiKey = '',
-    String modelName = '',
-  }) : _apiUrl = apiUrl,
-       _apiKey = apiKey,
-       _modelName = modelName {
+  OpenRouterService({String apiUrl = 'https://openrouter.ai/api/v1', String apiKey = '', String modelName = ''})
+    : _apiUrl = apiUrl,
+      _apiKey = apiKey,
+      _modelName = modelName {
     _health.onChanged = _emit;
   }
 
@@ -106,8 +80,6 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
     });
   }
 
-  /// Update configuration at runtime (e.g. when user changes settings).
-  /// Returns true when URL / key / model actually changed.
   bool configure({String? apiUrl, String? apiKey, String? modelName}) {
     var changed = false;
     var endpointChanged = false;
@@ -125,62 +97,32 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
       _modelName = modelName;
       changed = true;
     }
-    // Only a new host or key makes the last answer stale. Picking or
-    // clearing the model keeps it, so "connected, pick a model" turns
-    // Ready on the pick without a second check.
     if (endpointChanged) _health.reset();
     if (changed) _emit();
     return changed;
   }
 
-  /// Live `GET /models` against the live host, model chosen or not. Stamps
-  /// [reachability] (and therefore [isReady] / [isReachable]).
-  Future<void> refreshReachability() =>
-      _health.ping(apiUrl: _apiUrl, apiKey: _apiKey);
+  Future<void> refreshReachability() => _health.ping(apiUrl: _apiUrl, apiKey: _apiKey);
 
-  /// [apiUrl] answered with [apiKey] (a model list, the phone's Check
-  /// Connection). When that is the live endpoint, its status shows it.
   void noteReachable({required String apiUrl, required String apiKey}) {
     if (apiUrl == _apiUrl && apiKey == _apiKey) _health.markReachable();
   }
 
-  /// Test whether the API connection is working.
-  /// Returns a human-readable status message.
-  /// Tests connectivity against [apiUrl] (else this service's live URL).
-  /// Same override contract as [fetchAvailableModels]: pass the target
-  /// explicitly from UI so a connection test never re-routes the active
-  /// backend's live configuration.
   Future<String> testConnection({String? apiUrl, String? apiKey}) =>
-      _health.testConnection(
-        liveUrl: _apiUrl,
-        liveKey: _apiKey,
-        apiUrl: apiUrl,
-        apiKey: apiKey,
-      );
+      _health.testConnection(liveUrl: _apiUrl, liveKey: _apiKey, apiUrl: apiUrl, apiKey: apiKey);
 
-  Future<List<RemoteModelInfo>> fetchAvailableModels({
-    String? apiUrl,
-    String? apiKey,
-  }) => fetchOpenAiModelCatalog(
+  Future<List<RemoteModelInfo>> fetchAvailableModels({String? apiUrl, String? apiKey}) => fetchOpenAiModelCatalog(
     url: apiUrl ?? _apiUrl,
     key: apiKey ?? _apiKey,
     clientFactory: httpClientFactory,
     onReachable: noteReachable,
   );
 
-  /// Named evals share [generateWithTools]. Public OpenRouter is the
-  /// dedicated tools path (no json_schema-then-tools double bill).
-  Future<LlmToolResponse?> generateStructuredJson(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) => generateWithTools(params, tools);
+  Future<LlmToolResponse?> generateStructuredJson(GenerationParams params, List<Map<String, dynamic>> tools) =>
+      generateWithTools(params, tools);
 
-  /// OpenAI tools: null = unusable; throw = transport failure.
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     if (!isReady) return null;
     return sendOpenRouterToolCall(
       params: params,
@@ -196,23 +138,12 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
     );
   }
 
-  /// Test seam: the chat/completions body [generateStream] would send.
   @visibleForTesting
-  Map<String, dynamic> chatRequestPayload(GenerationParams params) =>
-      _chatPayload(params, stream: true);
+  Map<String, dynamic> chatRequestPayload(GenerationParams params) => _chatPayload(params, stream: true);
 
-  Map<String, dynamic> _chatPayload(
-    GenerationParams params, {
-    required bool stream,
-  }) => openRouterChatPayload(
-    params,
-    apiUrl: _apiUrl,
-    modelName: _modelName,
-    stream: stream,
-  );
+  Map<String, dynamic> _chatPayload(GenerationParams params, {required bool stream}) =>
+      openRouterChatPayload(params, apiUrl: _apiUrl, modelName: _modelName, stream: stream);
 
-  /// Shared identification/auth headers for both request paths.
-  /// Auth is [remoteAuthHeaders] â€” the same map Check Connection sends.
   Map<String, String> get _chatHeaders => {
     'Content-Type': 'application/json',
     ...remoteAuthHeaders(_apiKey),
@@ -220,18 +151,12 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
     'X-Title': 'Front Porch AI',
   };
 
-  /// Test seam: the exact headers [generateStream] puts on chat/completions.
   Map<String, String> get chatRequestHeaders => _chatHeaders;
 
   @override
-  Stream<String> generateStream(
-    GenerationParams params, {
-    int payloadRetries = 0,
-  }) async* {
+  Stream<String> generateStream(GenerationParams params, {int payloadRetries = 0}) async* {
     if (!isReady) {
-      throw Exception(
-        'Remote API not configured. Please set API key and model.',
-      );
+      throw Exception('Remote API not configured. Please set API key and model.');
     }
 
     if (isRememberedCompletionsOnlyModel(_modelName)) {
@@ -239,52 +164,22 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
       return;
     }
 
-    final request = http.Request(
-      'POST',
-      Uri.parse('$_apiUrl/chat/completions'),
-    );
+    final request = http.Request('POST', Uri.parse('$_apiUrl/chat/completions'));
     request.headers.addAll(_chatHeaders);
     request.body = jsonEncode(_chatPayload(params, stream: true));
 
     final client = httpClientFactory?.call() ?? http.Client();
     final owned = httpClientFactory == null;
     _clients.add(client, params);
-    // Only wrap reasoning in <think> tags when the app explicitly requested it.
-    // Some models (e.g. Qwen on LM Studio) send the entire response as
-    // reasoning_content even when reasoning wasn't requested â€” wrapping those
-    // in <think> tags would hide the response entirely. The shared wrapper is
-    // the same one the local KoboldCpp path uses (see streamOpenAiChat), so the
-    // two transports emit identical <think>â€¦</think> framing.
-    //
-    // The arming condition here is bare `reasoningEnabled` (vs the local path's
-    // `reasoningEnabled && reasoningMaxTokens != 0`), and that is correct, not an
-    // oversight: this backend suppresses reasoning REQUEST-side via the
-    // `reasoning:{exclude:true}` object whenever `!reasoningEnabled` (see the
-    // payload builder), so the provider returns no reasoning to wrap. Every
-    // suppress path (Continue, evals) sets reasoningEnabled=false anyway, so the
-    // two predicates are equivalent in practice.
-    final wrapper = ReasoningIngest(
-      wrap: params.reasoningEnabled,
-      salvage: params.salvageReasoning,
-    );
+    final wrapper = ReasoningIngest(wrap: params.reasoningEnabled, salvage: params.salvageReasoning);
 
     try {
-      // No wall-clock timeout on the streamed reply (incl. local oMLX): a long
-      // reasoning/thinking generation streams for as long as it needs. A crashed
-      // connection ends the stream / throws (handled) and Cancel aborts, so the
-      // fixed cap only ever killed working generations.
       final response = await client.send(request);
 
       if (response.statusCode != 200) {
         final body = await response.stream.bytesToString();
         final errorMsg = openRouterApiErrorMessage(body, response.statusCode);
-        // A mandatory-reasoning model refusing `reasoning:{enabled:false}`.
-        // Remember it and RETRY ONCE right here rather than just throwing:
-        // without the retry the caller still loses this eval, and for the
-        // reported case that is every judge on the turn the user is waiting on.
-        // The rejection then costs one round trip for the life of the process.
-        if (payloadRetries < 1 &&
-            _thinkingOffRejected(response.statusCode, params, errorMsg)) {
+        if (payloadRetries < 1 && _thinkingOffRejected(response.statusCode, params, errorMsg)) {
           rememberMandatoryReasoning(modelName);
           debugPrint(
             '[RemoteAPI] $modelName cannot disable reasoning â€” retrying with '
@@ -293,18 +188,7 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
           yield* generateStream(params, payloadRetries: payloadRetries + 1);
           return;
         }
-        // The provider re-tiered this model's reasoning.effort values under
-        // us (DeepSeek v4-flash:thinking dropped low/medium, 2026-07-18) and
-        // its 400 names the values it still takes. Same learn-once-and-retry
-        // as generateWithTools: remember the supported set, remap on the
-        // payload, retry this turn. A second rejection of the same listing
-        // does not loop.
-        if (payloadRetries < 1 &&
-            learnReasoningEffortFromError(
-              model: modelName,
-              errorMessage: errorMsg,
-              body: body,
-            )) {
+        if (payloadRetries < 1 && learnReasoningEffortFromError(model: modelName, errorMessage: errorMsg, body: body)) {
           debugPrint(
             '[RemoteAPI] $modelName rejected reasoning.effort '
             '"${params.reasoningEffort}" â€” retrying with '
@@ -325,16 +209,10 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
         }
         throw Exception(
           'API error: $errorMsg'
-          // Providers that answer with a shape we do not parse (a bare
-          // string, a nested detail) otherwise read as a bare "HTTP 400"
-          // and the real reason is lost. Keep a bounded copy of the body.
           '${body.trim().isEmpty || body.trim() == errorMsg ? '' : ' Â· ${body.length > 400 ? body.substring(0, 400) : body.trim()}'}',
         );
       }
 
-      // Parse SSE stream. [DONE] and connection-close share one end check
-      // so a silent mandatory-reasoner (length + zero content) is learned
-      // the same way on either terminator.
       var emittedContent = false;
       var finishReasonLength = false;
 
@@ -381,33 +259,26 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
           }
           if (!line.startsWith('data:')) continue;
 
-          final data = line.startsWith('data: ')
-              ? line.substring(6)
-              : line.substring(5);
+          final data = line.startsWith('data: ') ? line.substring(6) : line.substring(5);
           try {
             final json = jsonDecode(data);
             for (final out in ingestChoice(json['choices']?[0])) {
               yield out;
             }
-          } catch (_) {
-            // Skip malformed chunks
-          }
+          } catch (_) { /* no-op */ }
         }
       }
 
-      // Last chunk may lack a trailing newline.
       final remaining = buffer.trim();
       if (remaining.isNotEmpty && remaining.startsWith('data:')) {
-        final data = remaining.startsWith('data: ')
-            ? remaining.substring(6)
-            : remaining.substring(5);
+        final data = remaining.startsWith('data: ') ? remaining.substring(6) : remaining.substring(5);
         if (data != '[DONE]') {
           try {
             final json = jsonDecode(data);
             for (final out in ingestChoice(json['choices']?[0])) {
               yield out;
             }
-          } catch (_) {}
+          } catch (_) { /* no-op */ }
         }
       }
 
@@ -424,8 +295,6 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
         askedToDisableThinking: askedOff,
       );
       if (silentStarve) {
-        // Same key as the 400 path â€” OpenRouter ids are already
-        // provider/model (not a bare slug).
         if (!reasoningCannotDisable(modelName)) {
           rememberMandatoryReasoning(modelName);
           debugPrint(
@@ -451,13 +320,8 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
     }
   }
 
-  /// oMLX VLM / completions-only models. Same abort set as [generateStream].
   Stream<String> _generateCompletionsStream(GenerationParams params) async* {
-    final payload = openAiCompletionsPayload(
-      params,
-      modelName: _modelName,
-      stream: true,
-    );
+    final payload = openAiCompletionsPayload(params, modelName: _modelName, stream: true);
     final client = http.Client();
     _clients.add(client, params);
     try {
@@ -469,9 +333,7 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
       );
       if (response.statusCode != 200) {
         final body = await response.stream.bytesToString();
-        throw Exception(
-          'API error: ${openRouterApiErrorMessage(body, response.statusCode)}',
-        );
+        throw Exception('API error: ${openRouterApiErrorMessage(body, response.statusCode)}');
       }
       yield* parseCompletionsSse(response.stream);
     } finally {

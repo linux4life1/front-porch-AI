@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// SETTINGS PARITY — DESKTOP SIDE. docs/design/settings-parity-manifest.json
-// maps every web Settings control to its desktop home. This guard proves the
-// Dart half: each control's `dartMarker` string still lives in the pinned
-// `dart` file. If a desktop control moves tabs or gets renamed, the manifest
-// and this test fail together — the web half is guarded by
-// web_ui/src/pages/SettingsPage.parity.test.tsx.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -31,8 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('settings parity manifest', () {
     final file = File('docs/design/settings-parity-manifest.json');
-    final manifest =
-        jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    final manifest = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
     final sections = (manifest['sections'] as List).cast<String>();
     final controls = manifest['controls'] as Map<String, dynamic>;
 
@@ -51,11 +43,7 @@ void main() {
       for (final entry in controls.entries) {
         final control = entry.value as Map<String, dynamic>;
         final source = File(control['dart'] as String);
-        expect(
-          source.existsSync(),
-          isTrue,
-          reason: '${entry.key} pins missing file ${control['dart']}',
-        );
+        expect(source.existsSync(), isTrue, reason: '${entry.key} pins missing file ${control['dart']}');
         expect(
           source.readAsStringSync(),
           contains(control['dartMarker'] as String),

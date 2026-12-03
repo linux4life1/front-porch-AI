@@ -21,20 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/cast_detector.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Non-blocking popup offering to promote a [DetectedCharacter] (a recurring,
-/// named side character the host narrated into the scene) to a real Scene
-/// Guest. Surfaced by the chat page when `ChatService.pendingGuestDetection`
-/// becomes non-null (the same Chance-Time-style pending-flag pattern).
-///
-/// Returns `true` if the user chose to add the guest, `false` (or null on
-/// barrier dismiss) otherwise. The caller wires the choice back to
-/// `ChatService.acceptDetectedGuest()` / `dismissDetectedGuest()`.
 class SceneGuestDetectedDialog extends StatelessWidget {
-  const SceneGuestDetectedDialog({
-    super.key,
-    required this.detected,
-    required this.hostName,
-  });
+  const SceneGuestDetectedDialog({super.key, required this.detected, required this.hostName});
 
   final DetectedCharacter detected;
   final String hostName;
@@ -49,21 +37,14 @@ class SceneGuestDetectedDialog extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
             child: Icon(Icons.person_add_alt_1, color: accent, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'A new face in the scene',
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -76,11 +57,7 @@ class SceneGuestDetectedDialog extends StatelessWidget {
           children: [
             Text(
               '“${detected.name}” has joined your chat with $hostName.',
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 15,
-                height: 1.4,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, height: 1.4),
             ),
             if (detected.descriptor.trim().isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -94,11 +71,7 @@ class SceneGuestDetectedDialog extends StatelessWidget {
                 ),
                 child: Text(
                   detected.descriptor.trim(),
-                  style: TextStyle(
-                    color: AppColors.textSecondary(context),
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
+                  style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, height: 1.4),
                 ),
               ),
             ],
@@ -106,11 +79,7 @@ class SceneGuestDetectedDialog extends StatelessWidget {
             Text(
               'Add them as a Scene Guest so they can speak for themselves, or '
               'ignore to keep them as background narration.',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 12,
-                height: 1.4,
-              ),
+              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.4),
             ),
           ],
         ),
@@ -118,10 +87,7 @@ class SceneGuestDetectedDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(
-            'Ignore',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Ignore', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
         ElevatedButton.icon(
           onPressed: () => Navigator.of(context).pop(true),

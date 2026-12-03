@@ -28,7 +28,6 @@ void main() {
     salienceKicked = false;
     service = PromiseDebtService(
       journalStore: JournalStore(getDb: () => db),
-      // Scripted eval: plants one user promise on the first pass.
       fireEval: (_) async => 'NEW user bring the telescope on Friday',
       getMaxCards: () => 30,
       applyTrustDelta: (d) => trustDelta += d,
@@ -52,67 +51,46 @@ void main() {
     return open.single;
   }
 
-  test('mark kept: closes the promise and applies the automatic-path deltas',
-      () async {
+  test('mark kept: closes the promise and applies the automatic-path deltas', () async {
     final promise = await plantOne();
 
-    final ok = await service.resolveManually(
-      sessionId: 's1',
-      characterId: 'c1',
-      cardId: promise.cardId,
-      kept: true,
-    );
+    final ok = await service.resolveManually(sessionId: 's1', characterId: 'c1', cardId: promise.cardId, kept: true);
 
     expect(ok, isTrue);
-    expect(await service.listOpen('s1', 'c1'), isEmpty,
-        reason: 'a kept promise must leave the open list — the injection '
-            'and the every-turn eval both key off it');
-    expect(trustDelta, PromiseDebtService.kKeptUserTrust,
-        reason: 'manual resolution restores what the missed automatic '
-            'detection should have applied');
+    expect(
+      await service.listOpen('s1', 'c1'),
+      isEmpty,
+      reason:
+          'a kept promise must leave the open list — the injection '
+          'and the every-turn eval both key off it',
+    );
+    expect(
+      trustDelta,
+      PromiseDebtService.kKeptUserTrust,
+      reason:
+          'manual resolution restores what the missed automatic '
+          'detection should have applied',
+    );
     expect(bondDelta, PromiseDebtService.kKeptUserBond);
-    expect(salienceKicked, isTrue,
-        reason: 'kept/broken is journal/growth-salient, same as automatic');
+    expect(salienceKicked, isTrue, reason: 'kept/broken is journal/growth-salient, same as automatic');
   });
 
   test('mark broken applies the negative deltas', () async {
     final promise = await plantOne();
-    await service.resolveManually(
-      sessionId: 's1',
-      characterId: 'c1',
-      cardId: promise.cardId,
-      kept: false,
-    );
+    await service.resolveManually(sessionId: 's1', characterId: 'c1', cardId: promise.cardId, kept: false);
     expect(trustDelta, PromiseDebtService.kBrokenUserTrust);
     expect(bondDelta, PromiseDebtService.kBrokenUserBond);
   });
 
-  test('unknown or already-resolved card returns false and changes nothing',
-      () async {
+  test('unknown or already-resolved card returns false and changes nothing', () async {
     final promise = await plantOne();
     expect(
-      await service.resolveManually(
-        sessionId: 's1',
-        characterId: 'c1',
-        cardId: 'not-a-card',
-        kept: true,
-      ),
+      await service.resolveManually(sessionId: 's1', characterId: 'c1', cardId: 'not-a-card', kept: true),
       isFalse,
     );
-    await service.resolveManually(
-      sessionId: 's1',
-      characterId: 'c1',
-      cardId: promise.cardId,
-      kept: true,
-    );
-    final again = await service.resolveManually(
-      sessionId: 's1',
-      characterId: 'c1',
-      cardId: promise.cardId,
-      kept: true,
-    );
+    await service.resolveManually(sessionId: 's1', characterId: 'c1', cardId: promise.cardId, kept: true);
+    final again = await service.resolveManually(sessionId: 's1', characterId: 'c1', cardId: promise.cardId, kept: true);
     expect(again, isFalse, reason: 'resolving twice must not double-apply');
-    expect(trustDelta, PromiseDebtService.kKeptUserTrust,
-        reason: 'deltas applied exactly once');
+    expect(trustDelta, PromiseDebtService.kKeptUserTrust, reason: 'deltas applied exactly once');
   });
 }

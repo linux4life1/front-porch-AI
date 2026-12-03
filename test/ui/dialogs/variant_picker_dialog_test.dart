@@ -20,11 +20,7 @@ void main() {
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () async {
-              picked = await showVariantPickerDialog(
-                context,
-                title: 'Select greet',
-                variants: variants,
-              );
+              picked = await showVariantPickerDialog(context, title: 'Select greet', variants: variants);
             },
             child: const Text('Open'),
           ),

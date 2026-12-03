@@ -6,15 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-const _plain = GGUFModelInfo(
-  nLayers: 32,
-  nHeads: 32,
-  nKvHeads: 8,
-  nEmbd: 4096,
-  kvBytesPerToken: 131072,
-);
+const _plain = GGUFModelInfo(nLayers: 32, nHeads: 32, nKvHeads: 8, nEmbd: 4096, kvBytesPerToken: 131072);
 
-/// What auto mode stages for an ordinary model: no smart cache.
 Map<String, dynamic> _config([Map<String, dynamic> more = const {}]) => {
   'contextsize': 16384,
   'noswa': true,
@@ -27,12 +20,7 @@ KoboldKeeperPlan _plan({
   Map<String, dynamic>? config,
   GGUFModelInfo? info = _plain,
   KoboldKeeperMemory? memory,
-}) => koboldKeeperPlan(
-  ownEngine: ownEngine,
-  config: config ?? _config(),
-  info: info,
-  memory: memory,
-);
+}) => koboldKeeperPlan(ownEngine: ownEngine, config: config ?? _config(), info: info, memory: memory);
 
 void main() {
   test("an ordinary model on the app's own engine is kept", () {
@@ -91,11 +79,7 @@ void main() {
     );
     final plan = _plan(info: hybrid, config: _config({'smartcache': 5}));
     expect(plan.keeps, isFalse);
-    expect(
-      plan.why,
-      contains('earlier point'),
-      reason: 'the log must not say a preset chose it: nobody did',
-    );
+    expect(plan.why, contains('earlier point'), reason: 'the log must not say a preset chose it: nobody did');
   });
 
   test('sliding window left to KoboldCpp for a model that has it', () {
@@ -132,26 +116,18 @@ void main() {
     });
 
     test("plenty of memory keeps one for each of KoboldCpp's five slots", () {
-      final plan = _plan(
-        memory: (slotMb: 1000, freeRamMb: 64000, modelRamMb: 8000),
-      );
+      final plan = _plan(memory: (slotMb: 1000, freeRamMb: 64000, modelRamMb: 8000));
       expect(plan.chats, kKoboldSaveSlots);
     });
 
     test('less memory keeps fewer, counting a full context for each', () {
-      // 12,100 free, 8,000 for the model, 2,048 set aside: 2,052 left for
-      // slots of 1,000 each.
-      final plan = _plan(
-        memory: (slotMb: 1000, freeRamMb: 12100, modelRamMb: 8000),
-      );
+      final plan = _plan(memory: (slotMb: 1000, freeRamMb: 12100, modelRamMb: 8000));
       expect(plan.chats, 2);
     });
 
     test('no room still keeps the open chat: memory only bounds the recent '
         'ones', () {
-      final plan = _plan(
-        memory: (slotMb: 1000, freeRamMb: 9000, modelRamMb: 8000),
-      );
+      final plan = _plan(memory: (slotMb: 1000, freeRamMb: 9000, modelRamMb: 8000));
       expect(plan.keeps, isTrue);
       expect(plan.chats, 0);
       expect(koboldKeeperChats(recent: 4, room: plan.chats), 1);

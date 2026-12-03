@@ -35,29 +35,18 @@ void main() {
   test('tools transport round-trips the verdict', () {
     expect(toolIsRegistered(kWithUserToolName), isTrue);
     final json = realismToolCallToJson(WithUserEval.kWithUserTool, [
-      const LlmToolCall(
-        name: 'report_with_user',
-        arguments: {'with_user': false},
-      ),
+      const LlmToolCall(name: 'report_with_user', arguments: {'with_user': false}),
     ]);
     expect(WithUserEval.parseWithUser(json), isFalse);
   });
 
   test('failed detect leaves null (fail closed)', () async {
     final eval = WithUserEval(
-      fire:
-          ({required debugLabel, required tools, required buildPrompt}) async {
-            throw StateError('backend down');
-          },
+      fire: ({required debugLabel, required tools, required buildPrompt}) async {
+        throw StateError('backend down');
+      },
     );
-    expect(
-      await eval.detect(
-        charName: 'Misty',
-        userName: 'Ben',
-        reply: 'She is home.',
-      ),
-      isNull,
-    );
+    expect(await eval.detect(charName: 'Misty', userName: 'Ben', reply: 'She is home.'), isNull);
   });
 
   test('the prompt breaks into real lines, never a literal backslash-n', () {

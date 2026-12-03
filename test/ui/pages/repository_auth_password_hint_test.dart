@@ -11,21 +11,15 @@ import 'package:front_porch_ai/ui/pages/repository/repository_auth_view.dart';
 
 void main() {
   String? passwordHint(WidgetTester tester) {
-    final field = tester
-        .widgetList<TextField>(find.byType(TextField))
-        .where((f) => f.obscureText);
+    final field = tester.widgetList<TextField>(find.byType(TextField)).where((f) => f.obscureText);
     expect(field, hasLength(1));
     return field.single.decoration?.hintText;
   }
 
-  testWidgets('the empty password box says what to type, not dots', (
-    tester,
-  ) async {
+  testWidgets('the empty password box says what to type, not dots', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 1000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: RepositoryAuthView())),
-    );
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: RepositoryAuthView())));
 
     expect(passwordHint(tester), 'Your password');
     expect(find.textContaining('•'), findsNothing);

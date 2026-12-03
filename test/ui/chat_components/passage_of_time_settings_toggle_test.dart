@@ -48,9 +48,7 @@ void main() {
     expect(find.text('Passage of Time'), findsNothing);
   });
 
-  testWidgets('Porch Life Passage of Time exists and is the live gate', (
-    tester,
-  ) async {
+  testWidgets('Porch Life Passage of Time exists and is the live gate', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -75,22 +73,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     final scrollable = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.text('Passage of Time'),
-      300,
-      scrollable: scrollable,
-    );
+    await tester.scrollUntilVisible(find.text('Passage of Time'), 300, scrollable: scrollable);
     expect(find.text('Passage of Time'), findsOneWidget);
     expect(find.textContaining('every open chat'), findsWidgets);
 
-    final potRow = find.ancestor(
-      of: find.text('Passage of Time'),
-      matching: find.byType(FeatureRow),
-    );
+    final potRow = find.ancestor(of: find.text('Passage of Time'), matching: find.byType(FeatureRow));
     expect(potRow, findsOneWidget);
-    await tester.tap(
-      find.descendant(of: potRow, matching: find.byType(Switch)),
-    );
+    await tester.tap(find.descendant(of: potRow, matching: find.byType(Switch)));
     await tester.pump();
     expect(storage.realismSettings.passageOfTimeDefault, isFalse);
   });

@@ -11,13 +11,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_test_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_test_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -36,12 +37,7 @@ void main() {
   });
 
   test('settings GET exposes the worker GGUF separately from mouth', () {
-    final llm = LLMProvider(
-      KoboldService(storage),
-      OpenRouterService(),
-      storage,
-      BackendManager(storage),
-    );
+    final llm = LLMProvider(KoboldService(storage), OpenRouterService(), storage, BackendManager(storage));
     addTearDown(llm.dispose);
     final snap = readWorkerSettings(storage, llm);
     expect(snap['workerKoboldModelPath'], '');
@@ -50,15 +46,9 @@ void main() {
   });
 
   test('settings POST empty worker GGUF inherits mouth', () async {
-    await updateWorkerSettings(
-      storage: storage,
-      body: {'workerKoboldModelPath': '/models/worker.gguf'},
-    );
+    await updateWorkerSettings(storage: storage, body: {'workerKoboldModelPath': '/models/worker.gguf'});
     expect(storage.workerKoboldModelPath, '/models/worker.gguf');
-    await updateWorkerSettings(
-      storage: storage,
-      body: {'workerKoboldModelPath': ''},
-    );
+    await updateWorkerSettings(storage: storage, body: {'workerKoboldModelPath': ''});
     expect(storage.workerKoboldModelPath, isNull);
     expect(storage.resolvedWorkerKoboldModelPath(), '/models/mouth.gguf');
   });
@@ -66,10 +56,7 @@ void main() {
   test('settings POST keeps worker .kcpps next to the worker GGUF', () async {
     await updateWorkerSettings(
       storage: storage,
-      body: {
-        'workerKoboldModelPath': '/models/worker.gguf',
-        'workerKoboldKcppsPath': '/cfg/worker.kcpps',
-      },
+      body: {'workerKoboldModelPath': '/models/worker.gguf', 'workerKoboldKcppsPath': '/cfg/worker.kcpps'},
     );
     expect(storage.workerKoboldKcppsPath, '/cfg/worker.kcpps');
     expect(storage.resolvedWorkerKoboldKcppsPath(), '/cfg/worker.kcpps');

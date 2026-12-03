@@ -9,11 +9,7 @@ import 'package:front_porch_ai/ui/settings/tabs/backend/worker_backend_section.d
 
 void main() {
   testWidgets('dual-local banner names the GPU fight', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: WorkerLaneStatusBanners(refusedDualLocal: true)),
-      ),
-    );
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: WorkerLaneStatusBanners(refusedDualLocal: true))));
 
     expect(find.byKey(const Key('worker-dual-local-banner')), findsOneWidget);
     expect(find.textContaining('fight over the GPU'), findsOneWidget);
@@ -39,11 +35,7 @@ void main() {
   });
 
   testWidgets('no banner when the worker is fine', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: WorkerLaneStatusBanners(refusedDualLocal: false)),
-      ),
-    );
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: WorkerLaneStatusBanners(refusedDualLocal: false))));
 
     expect(find.textContaining('fight over the GPU'), findsNothing);
     expect(find.byType(WorkerLaneWarnBanner), findsNothing);

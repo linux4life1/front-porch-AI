@@ -20,13 +20,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 
-/// Realism Engine master switch card.
 class RealismMasterToggle extends StatelessWidget {
-  const RealismMasterToggle({
-    super.key,
-    required this.enabled,
-    required this.onEnabledChanged,
-  });
+  const RealismMasterToggle({super.key, required this.enabled, required this.onEnabledChanged});
 
   final bool enabled;
   final ValueChanged<bool> onEnabledChanged;
@@ -40,9 +35,7 @@ class RealismMasterToggle extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: enabled
-              ? (context.creatorPalette?.amber ??
-                        AppColors.formAccentOf(context))
-                    .withValues(alpha: 0.4)
+              ? (context.creatorPalette?.amber ?? AppColors.formAccentOf(context)).withValues(alpha: 0.4)
               : context.creatorPalette?.line ?? AppColors.borderOf(context),
         ),
       ),
@@ -53,21 +46,15 @@ class RealismMasterToggle extends StatelessWidget {
             height: 44,
             decoration: BoxDecoration(
               color: enabled
-                  ? (context.creatorPalette?.amber ??
-                            AppColors.formAccentOf(context))
-                        .withValues(alpha: 0.2)
-                  : (context.creatorPalette?.raise ??
-                            AppColors.surfaceContainerOf(context))
-                        .withValues(alpha: 0.6),
+                  ? (context.creatorPalette?.amber ?? AppColors.formAccentOf(context)).withValues(alpha: 0.2)
+                  : (context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context)).withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               Icons.psychology,
               color: enabled
-                  ? context.creatorPalette?.amber ??
-                        AppColors.formAccentOf(context)
-                  : context.creatorPalette?.muted ??
-                        AppColors.iconSecondary(context),
+                  ? context.creatorPalette?.amber ?? AppColors.formAccentOf(context)
+                  : context.creatorPalette?.muted ?? AppColors.iconSecondary(context),
               size: 24,
             ),
           ),
@@ -79,9 +66,7 @@ class RealismMasterToggle extends StatelessWidget {
                 Text(
                   'Enable Realism Engine',
                   style: TextStyle(
-                    color:
-                        context.creatorPalette?.ink ??
-                        AppColors.textPrimary(context),
+                    color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -94,10 +79,8 @@ class RealismMasterToggle extends StatelessWidget {
                             'Bond, mood and Needs stay off.',
                   style: TextStyle(
                     color: enabled
-                        ? context.creatorPalette?.amber ??
-                              AppColors.formAccentOf(context)
-                        : context.creatorPalette?.muted ??
-                              AppColors.textTertiary(context),
+                        ? context.creatorPalette?.amber ?? AppColors.formAccentOf(context)
+                        : context.creatorPalette?.muted ?? AppColors.textTertiary(context),
                     fontSize: 12,
                   ),
                 ),
@@ -107,13 +90,8 @@ class RealismMasterToggle extends StatelessWidget {
           Switch(
             value: enabled,
             onChanged: onEnabledChanged,
-            activeTrackColor:
-                (context.creatorPalette?.amber ??
-                        AppColors.formAccentOf(context))
-                    .withValues(alpha: 0.5),
-            activeThumbColor:
-                context.creatorPalette?.amber ??
-                AppColors.formAccentOf(context),
+            activeTrackColor: (context.creatorPalette?.amber ?? AppColors.formAccentOf(context)).withValues(alpha: 0.5),
+            activeThumbColor: context.creatorPalette?.amber ?? AppColors.formAccentOf(context),
           ),
         ],
       ),

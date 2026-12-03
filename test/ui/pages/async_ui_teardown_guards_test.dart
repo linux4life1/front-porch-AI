@@ -16,16 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Two teardown/staleness contracts still pinned on their call sites, because
-// neither has a seam a behavioural test may use:
-//  - STT needs the real microphone recorder and Whisper; the only SttService
-//    double would plant the transcript.
-//  - Stoop browse would need a fake Stoop server or canned JSON, which the
-//    no-stub rule forbids for new Stoop pins (CLAUDE.md "No stub tests").
-// The other contracts that lived here are now driven for real:
-// home/home_listener_teardown_test.dart, chat_impersonate_teardown_test.dart
-// and import_lorebook_world_name_gate_test.dart.
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -43,15 +33,8 @@ String _between(String src, String start, String end, {required String what}) {
 void main() {
   test('STT does not write the input controller after the ChatPage is '
       'gone', () {
-    // Whisper keeps transcribing after the page pops; the result is written
-    // into _controller, which dispose() already disposed.
     final src = _read('lib/ui/pages/chat_page.input_actions.dart');
-    final stt = _between(
-      src,
-      'stopRecordingAndTranscribe();',
-      'if (text != null',
-      what: 'the STT transcribe branch',
-    );
+    final stt = _between(src, 'stopRecordingAndTranscribe();', 'if (text != null', what: 'the STT transcribe branch');
     expect(
       stt,
       contains('if (!mounted) return;'),
@@ -62,8 +45,6 @@ void main() {
   });
 
   test('Stoop browse drops responses from a superseded filter', () {
-    // A page load in flight when the user taps another type chip used to
-    // append its cards on top of the new filter's grid and desync _page.
     final src = _read('lib/ui/pages/repository/stoop_browse_view.dart');
     final loadAll = _between(
       src,
@@ -71,11 +52,7 @@ void main() {
       'Future<void> _loadMore() async {',
       what: '_loadAll',
     );
-    expect(
-      loadAll,
-      contains('++_reqGen'),
-      reason: 'a full reload must claim a new request generation',
-    );
+    expect(loadAll, contains('++_reqGen'), reason: 'a full reload must claim a new request generation');
     expect(
       loadAll,
       contains('gen != _reqGen'),
@@ -83,12 +60,7 @@ void main() {
           'two overlapping _loadAlls race and the slower response wins, '
           'leaving the grid showing a filter the chips no longer show',
     );
-    final loadMore = _between(
-      src,
-      'Future<void> _loadMore() async {',
-      'void _onScroll() {',
-      what: '_loadMore',
-    );
+    final loadMore = _between(src, 'Future<void> _loadMore() async {', 'void _onScroll() {', what: '_loadMore');
     expect(
       loadMore,
       contains('gen != _reqGen'),

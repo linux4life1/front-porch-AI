@@ -27,8 +27,6 @@ import 'package:front_porch_ai/ui/story_setup/story_setup_draft.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Step 2 of 4 (sketch J): characters from the library with a role chip
-/// row each, "You in the story", and whether the chat is canon.
 class CastStep extends StatelessWidget {
   final StorySetupDraft draft;
   final VoidCallback onChanged;
@@ -69,8 +67,6 @@ class CastStep extends StatelessWidget {
                 'No one yet. Anyone you don\'t add here, the bible writes for '
                 'you.',
               ),
-            // The group chat's roster, in roster order, before the library
-            // cards (docs/design/stories-from-group-chats.md §1).
             for (final m in members)
               _CastRow(
                 key: ValueKey('story-cast-${m.id}'),
@@ -153,17 +149,12 @@ class CastStep extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 12),
-        const SetupNote(
-          'You can add or remove cast later from the Cast screen.',
-        ),
+        const SetupNote('You can add or remove cast later from the Cast screen.'),
       ],
     );
   }
 
-  Future<void> _addFromLibrary(
-    BuildContext context,
-    List<CharacterCard> chars,
-  ) async {
+  Future<void> _addFromLibrary(BuildContext context, List<CharacterCard> chars) async {
     final available = [
       for (final c in chars)
         if (c.dbId != null && !draft.selectedCharacterIds.contains(c.dbId)) c,
@@ -175,11 +166,7 @@ class CastStep extends StatelessWidget {
       body: available.isEmpty
           ? Text(
               'Every character is already in the cast.',
-              style: StudioType.ui(
-                context,
-                size: 12.5,
-                color: StudioColors.mutedOf(context),
-              ),
+              style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
             )
           : Column(
               mainAxisSize: MainAxisSize.min,
@@ -196,13 +183,7 @@ class CastStep extends StatelessWidget {
                           StoryAvatar(c.name, imagePath: c.imagePath),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              c.name,
-                              style: StudioType.ui(
-                                context,
-                                weight: FontWeight.w600,
-                              ),
-                            ),
+                            child: Text(c.name, style: StudioType.ui(context, weight: FontWeight.w600)),
                           ),
                         ],
                       ),
@@ -210,14 +191,11 @@ class CastStep extends StatelessWidget {
                   ),
               ],
             ),
-      actions: (ctx) => [
-        StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx)),
-      ],
+      actions: (ctx) => [StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx))],
     );
     if (chosen == null) return;
     draft.selectedCharacterIds.add(chosen.dbId!);
-    draft.characterRoles[chosen.dbId!] =
-        draft.characterRoles.values.any((r) => r == 'Protagonist')
+    draft.characterRoles[chosen.dbId!] = draft.characterRoles.values.any((r) => r == 'Protagonist')
         ? 'Supporting'
         : 'Protagonist';
     onChanged();
@@ -253,14 +231,7 @@ class _CastRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(name, style: StudioType.ui(context, weight: FontWeight.w600)),
-            Text(
-              detail,
-              style: StudioType.ui(
-                context,
-                size: 12,
-                color: StudioColors.mutedOf(context),
-              ),
-            ),
+            Text(detail, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
             const SizedBox(height: 6),
             SetupChipRow(
               options: {for (final r in storyRoleOptions) r: r},

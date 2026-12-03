@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Settings → Backend opened after the KoboldCpp engine file was removed.
-// It used to say "Ready" with the old path until Start was pressed, because
-// nothing looked for the engine again when the tab opened.
-//
-// The real Settings page over the real BackendManager (told it is on Linux)
-// and a real engine file in the data root's bin folder.
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -34,8 +27,7 @@ class _RootedStorage extends SettingsPageStorage {
 }
 
 class _LinuxManager extends BackendManager {
-  _LinuxManager(super.storage)
-    : super(onLinux: true, onMac: false, readArch: () async => 'x86_64');
+  _LinuxManager(super.storage) : super(onLinux: true, onMac: false, readArch: () async => 'x86_64');
   @override
   Future<void> checkForUpdates() async {}
 }
@@ -60,14 +52,7 @@ void main() {
       await store.backendSettings.setBackendType('kobold');
       await store.backendSettings.setUseVulkan(true);
       final kobold = RecordingKobold(store);
-      rig = SettingsPageRig(
-        dir: dir,
-        store: store,
-        kobold: kobold,
-        llm: ReloadCountingLlm(kobold),
-        a: a,
-        b: a,
-      );
+      rig = SettingsPageRig(dir: dir, store: store, kobold: kobold, llm: ReloadCountingLlm(kobold), a: a, b: a);
       rig.models = ListedModels([a]);
       rig.backend = ReadyBackendManager(engine.path);
       engines = _LinuxManager(store);

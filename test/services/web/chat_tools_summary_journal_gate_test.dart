@@ -26,13 +26,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_journal_gate_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_journal_gate_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -48,12 +49,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db);
     router = Router();
     WebChatToolsRoutes(ChatToolsFacade(chat, storage, null), router);
   });
@@ -71,78 +68,53 @@ void main() {
     );
   }
 
-  test(
-    'POST /api/chat/tools/summary text is refused when Journal is off',
-    () async {
-      chat.setSummary('They met on the porch.');
-      await storage.memorySettings.setJournalEnabled(false);
+  test('POST /api/chat/tools/summary text is refused when Journal is off', () async {
+    chat.setSummary('They met on the porch.');
+    await storage.memorySettings.setJournalEnabled(false);
 
-      final res = await post('/api/chat/tools/summary', {'text': 'HACKED'});
-      final body = jsonDecode(await res.readAsString()) as Map;
+    final res = await post('/api/chat/tools/summary', {'text': 'HACKED'});
+    final body = jsonDecode(await res.readAsString()) as Map;
 
-      expect(res.statusCode, 409);
-      expect(body['error'].toString(), contains('Journal'));
-      expect(
-        chat.summary,
-        'They met on the porch.',
-        reason: 'Journal-off must not write the recap via the web API',
-      );
-    },
-  );
+    expect(res.statusCode, 409);
+    expect(body['error'].toString(), contains('Journal'));
+    expect(chat.summary, 'They met on the porch.', reason: 'Journal-off must not write the recap via the web API');
+  });
 
-  test(
-    'POST /api/chat/tools/summary regenerate is refused when Journal is off',
-    () async {
-      chat.setSummary('They met on the porch.');
-      await storage.memorySettings.setJournalEnabled(false);
+  test('POST /api/chat/tools/summary regenerate is refused when Journal is off', () async {
+    chat.setSummary('They met on the porch.');
+    await storage.memorySettings.setJournalEnabled(false);
 
-      final res = await post('/api/chat/tools/summary', {
-        'action': 'regenerate',
-      });
-      final body = jsonDecode(await res.readAsString()) as Map;
+    final res = await post('/api/chat/tools/summary', {'action': 'regenerate'});
+    final body = jsonDecode(await res.readAsString()) as Map;
 
-      expect(res.statusCode, 409);
-      expect(body['error'].toString(), contains('Journal'));
-      expect(chat.summary, 'They met on the porch.');
-      expect(chat.isSummaryGenerating, isFalse);
-    },
-  );
+    expect(res.statusCode, 409);
+    expect(body['error'].toString(), contains('Journal'));
+    expect(chat.summary, 'They met on the porch.');
+    expect(chat.isSummaryGenerating, isFalse);
+  });
 
-  test(
-    'POST /api/chat/tools/summary text still writes when Journal is on',
-    () async {
-      chat.setSummary('They met on the porch.');
-      expect(storage.memorySettings.journalEnabled, isTrue);
+  test('POST /api/chat/tools/summary text still writes when Journal is on', () async {
+    chat.setSummary('They met on the porch.');
+    expect(storage.memorySettings.journalEnabled, isTrue);
 
-      final res = await post('/api/chat/tools/summary', {
-        'text': 'They sat on the steps.',
-      });
+    final res = await post('/api/chat/tools/summary', {'text': 'They sat on the steps.'});
 
-      expect(res.statusCode, 200);
-      expect(chat.summary, 'They sat on the steps.');
-    },
-  );
+    expect(res.statusCode, 200);
+    expect(chat.summary, 'They sat on the steps.');
+  });
 
-  test(
-    'POST /api/chat/tools/journal plant is refused when Journal is off',
-    () async {
-      await storage.memorySettings.setJournalEnabled(false);
+  test('POST /api/chat/tools/journal plant is refused when Journal is off', () async {
+    await storage.memorySettings.setJournalEnabled(false);
 
-      final res = await post('/api/chat/tools/journal', {
-        'action': 'plant',
-        'text': 'should not land',
-      });
-      final body = jsonDecode(await res.readAsString()) as Map;
+    final res = await post('/api/chat/tools/journal', {'action': 'plant', 'text': 'should not land'});
+    final body = jsonDecode(await res.readAsString()) as Map;
 
-      expect(res.statusCode, 409);
-      expect(body['error'].toString(), contains('Journal'));
-    },
-  );
+    expect(res.statusCode, 409);
+    expect(body['error'].toString(), contains('Journal'));
+  });
 
   test('_summary and journal write routes check journalEnabled first', () {
-    final src = File(
-      'lib/services/web/routes/chat_tools_routes.dart',
-    ).readAsStringSync();
+    final src = File('lib/services/web/routes/chat_tools_routes.dart').readAsStringSync();
 
     String slice(String startNeedle, String endNeedle) {
       final start = src.indexOf(startNeedle);
@@ -152,39 +124,18 @@ void main() {
       return src.substring(start, end);
     }
 
-    final summary = slice(
-      'Future<shelf.Response> _summary',
-      'Future<shelf.Response> _objective',
-    );
+    final summary = slice('Future<shelf.Response> _summary', 'Future<shelf.Response> _objective');
     expect(summary.contains('journalEnabled'), isTrue);
-    expect(
-      summary.indexOf('journalEnabled'),
-      lessThan(summary.indexOf('regenerateSummary')),
-    );
-    expect(
-      summary.indexOf('journalEnabled'),
-      lessThan(summary.indexOf('setSummaryText')),
-    );
+    expect(summary.indexOf('journalEnabled'), lessThan(summary.indexOf('regenerateSummary')));
+    expect(summary.indexOf('journalEnabled'), lessThan(summary.indexOf('setSummaryText')));
 
-    final journalPost = slice(
-      'Future<shelf.Response> _journalPost',
-      'shelf.Response _journalReviewGet',
-    );
+    final journalPost = slice('Future<shelf.Response> _journalPost', 'shelf.Response _journalReviewGet');
     expect(journalPost.contains('journalEnabled'), isTrue);
-    expect(
-      journalPost.indexOf('journalEnabled'),
-      lessThan(journalPost.indexOf('journalWeb.action')),
-    );
+    expect(journalPost.indexOf('journalEnabled'), lessThan(journalPost.indexOf('journalWeb.action')));
 
-    final journalReview = slice(
-      'Future<shelf.Response> _journalReviewPost',
-      'Future<Map<String, dynamic>> _json',
-    );
+    final journalReview = slice('Future<shelf.Response> _journalReviewPost', 'Future<Map<String, dynamic>> _json');
     expect(journalReview.contains('journalEnabled'), isTrue);
-    expect(
-      journalReview.indexOf('journalEnabled'),
-      lessThan(journalReview.indexOf('settleReview')),
-    );
+    expect(journalReview.indexOf('journalEnabled'), lessThan(journalReview.indexOf('settleReview')));
   });
 
   test('JournalWebSurface plant is a no-op when Journal is off', () async {

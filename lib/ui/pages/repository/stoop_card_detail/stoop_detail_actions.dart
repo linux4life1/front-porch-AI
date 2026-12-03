@@ -13,8 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Hub votebox (joined ▼ score ▲, amber-lit when upvoted, ember when
-/// downvoted) + the lamplight download CTA.
 class StoopDetailActions extends StatelessWidget {
   final int score;
   final int myVote;
@@ -55,10 +53,7 @@ class StoopDetailActions extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
                   '$score',
-                  style: TextStyle(
-                    color: stoopAmberText(context),
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(color: stoopAmberText(context), fontWeight: FontWeight.w700),
                 ),
               ),
               _voteCell(
@@ -97,11 +92,7 @@ class StoopDetailActions extends StatelessWidget {
       child: Ink(
         decoration: BoxDecoration(gradient: on ? gradient : null),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Icon(
-          icon,
-          size: 19,
-          color: on ? AppColors.stoopAmberInk : stoopCream2(context),
-        ),
+        child: Icon(icon, size: 19, color: on ? AppColors.stoopAmberInk : stoopCream2(context)),
       ),
     );
   }

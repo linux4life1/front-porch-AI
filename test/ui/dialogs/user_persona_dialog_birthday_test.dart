@@ -13,19 +13,14 @@ import '../../golden/support/fakes.dart';
 
 class _SeededPersonas extends FakeUserPersonaService {
   @override
-  List<UserPersona> get personas => [
-    UserPersona(id: 'p1', name: 'Sam', birthday: '1998-03-15'),
-  ];
+  List<UserPersona> get personas => [UserPersona(id: 'p1', name: 'Sam', birthday: '1998-03-15')];
 
   @override
   UserPersona get persona => personas.first;
 }
 
 void main() {
-  Future<void> pumpDialog(
-    WidgetTester tester,
-    UserPersonaService personas,
-  ) async {
+  Future<void> pumpDialog(WidgetTester tester, UserPersonaService personas) async {
     await tester.pumpWidget(
       ChangeNotifierProvider<UserPersonaService>.value(
         value: personas,

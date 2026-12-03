@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for the managed KoboldCpp engine's helpers behind BackendManager:
-// which build to fetch, downloading and swapping it, the GitHub release
-// lookup, the engine files, and the update snooze.
 export 'engine_choice.dart';
 export 'engine_download.dart';
 export 'engine_files.dart';

@@ -29,19 +29,12 @@ bool isComfyApiWorkflow(Map<String, dynamic> raw) {
   return false;
 }
 
-bool isComfyUiWorkflow(Map<String, dynamic> raw) =>
-    raw['nodes'] is List && raw.containsKey('links');
+bool isComfyUiWorkflow(Map<String, dynamic> raw) => raw['nodes'] is List && raw.containsKey('links');
 
-/// API-format graph, or null if [raw] is neither UI nor API.
-Map<String, dynamic>? ensureComfyApiGraph(
-  Map<String, dynamic> raw, {
-  Map<String, dynamic>? objectInfo,
-}) {
+Map<String, dynamic>? ensureComfyApiGraph(Map<String, dynamic> raw, {Map<String, dynamic>? objectInfo}) {
   if (isComfyApiWorkflow(raw)) {
     return _withoutIncompleteTerminalCompare(
-      raw.map(
-        (k, v) => MapEntry(k, v is Map ? Map<String, dynamic>.from(v) : v),
-      ),
+      raw.map((k, v) => MapEntry(k, v is Map ? Map<String, dynamic>.from(v) : v)),
     );
   }
   if (isComfyUiWorkflow(raw)) {
@@ -50,11 +43,7 @@ Map<String, dynamic>? ensureComfyApiGraph(
   return null;
 }
 
-/// Flatten subgraphs, drop notes, map widgets_values + links → API nodes.
-Map<String, dynamic> convertComfyUiToApi(
-  Map<String, dynamic> ui, {
-  Map<String, dynamic>? objectInfo,
-}) {
+Map<String, dynamic> convertComfyUiToApi(Map<String, dynamic> ui, {Map<String, dynamic>? objectInfo}) {
   final flat = _flattenComfyUiGraph(ui, objectInfo);
   final nodes = flat.nodes;
   final linksById = {for (final l in flat.links) l.id: l};
@@ -69,20 +58,11 @@ Map<String, dynamic> convertComfyUiToApi(
       if (linkId == null) continue;
       final link = linksById[linkId];
       if (link == null) continue;
-      final origin = _followReroute(
-        link.originId,
-        link.originSlot,
-        nodesById,
-        linksById,
-      );
+      final origin = _followReroute(link.originId, link.originSlot, nodesById, linksById);
       if (origin == null) continue;
       inputs[inp.name] = [origin.$1, origin.$2];
     }
-    for (final entry in comfyWidgetValues(
-      objectInfo,
-      n.type,
-      n.widgets,
-    ).entries) {
+    for (final entry in comfyWidgetValues(objectInfo, n.type, n.widgets).entries) {
       inputs.putIfAbsent(entry.key, () => entry.value);
     }
     inputs.addAll(flat.values[n.id] ?? const {});
@@ -91,11 +71,7 @@ Map<String, dynamic> convertComfyUiToApi(
   return _withoutIncompleteTerminalCompare(out);
 }
 
-/// Saved comparisons can be output nodes with an unfilled UI-only view input.
-/// Omit those only when no other node consumes them.
-Map<String, dynamic> _withoutIncompleteTerminalCompare(
-  Map<String, dynamic> graph,
-) {
+Map<String, dynamic> _withoutIncompleteTerminalCompare(Map<String, dynamic> graph) {
   final referenced = <String>{};
   for (final node in graph.values.whereType<Map>()) {
     final inputs = node['inputs'];
@@ -108,15 +84,11 @@ Map<String, dynamic> _withoutIncompleteTerminalCompare(
   }
   return {
     for (final entry in graph.entries)
-      if (!_isIncompleteTerminalCompare(entry, referenced))
-        entry.key: entry.value,
+      if (!_isIncompleteTerminalCompare(entry, referenced)) entry.key: entry.value,
   };
 }
 
-bool _isIncompleteTerminalCompare(
-  MapEntry<String, dynamic> entry,
-  Set<String> referenced,
-) {
+bool _isIncompleteTerminalCompare(MapEntry<String, dynamic> entry, Set<String> referenced) {
   final node = entry.value;
   if (node is! Map || node['class_type'] != 'ImageCompare') return false;
   if (referenced.contains(entry.key)) return false;
@@ -124,12 +96,7 @@ bool _isIncompleteTerminalCompare(
   return inputs is! Map || inputs['compare_view'] == null;
 }
 
-(String, int)? _followReroute(
-  String originId,
-  int originSlot,
-  Map<String, _UiNode> nodes,
-  Map<String, _UiLink> links,
-) {
+(String, int)? _followReroute(String originId, int originSlot, Map<String, _UiNode> nodes, Map<String, _UiLink> links) {
   var id = originId;
   var slot = originSlot;
   for (var i = 0; i < 8; i++) {
@@ -150,12 +117,7 @@ class _UiNode {
   final String type;
   final List<Object?> widgets;
   final List<_UiIn> inputs;
-  const _UiNode({
-    required this.id,
-    required this.type,
-    required this.widgets,
-    required this.inputs,
-  });
+  const _UiNode({required this.id, required this.type, required this.widgets, required this.inputs});
 }
 
 class _UiIn {
@@ -186,10 +148,7 @@ class _FlatUi {
   const _FlatUi(this.nodes, this.links, this.values);
 }
 
-_FlatUi _flattenComfyUiGraph(
-  Map<String, dynamic> ui,
-  Map<String, dynamic>? objectInfo,
-) {
+_FlatUi _flattenComfyUiGraph(Map<String, dynamic> ui, Map<String, dynamic>? objectInfo) {
   final subgraphs = <String, Map<String, dynamic>>{};
   final defs = ui['definitions'];
   if (defs is Map && defs['subgraphs'] is List) {
@@ -224,12 +183,8 @@ _FlatUi _flattenComfyUiGraph(
           final origin = _linkOrigin(internal);
           final target = _linkTarget(internal);
           if (origin?.$1 != '-10' || target == null) continue;
-          final child = nodes
-              .where((n) => n.id == '${id}_${target.$1}')
-              .firstOrNull;
-          if (child == null ||
-              target.$2 < 0 ||
-              target.$2 >= child.inputs.length) {
+          final child = nodes.where((n) => n.id == '${id}_${target.$1}').firstOrNull;
+          if (child == null || target.$2 < 0 || target.$2 >= child.inputs.length) {
             continue;
           }
           consumers.putIfAbsent(origin!.$2, () => []).add((
@@ -247,17 +202,13 @@ _FlatUi _flattenComfyUiGraph(
             continue;
           }
           final portIndex = origin!.$2;
-          if (portIndex < 0 ||
-              portIndex >= ports.length ||
-              ports[portIndex] is! Map) {
+          if (portIndex < 0 || portIndex >= ports.length || ports[portIndex] is! Map) {
             continue;
           }
           final portName = (ports[portIndex] as Map)['name']?.toString();
           final childId = '${id}_${target.$1}';
           final child = nodes.where((n) => n.id == childId).firstOrNull;
-          if (child == null ||
-              target.$2 < 0 ||
-              target.$2 >= child.inputs.length) {
+          if (child == null || target.$2 < 0 || target.$2 >= child.inputs.length) {
             continue;
           }
           final inputName = child.inputs[target.$2].name;
@@ -270,21 +221,11 @@ _FlatUi _flattenComfyUiGraph(
               consumers[portIndex] ?? const [],
             ),
           );
-          final parentInput = _asList(
-            raw['inputs'],
-          ).whereType<Map>().where((i) => i['name'] == portName).firstOrNull;
+          final parentInput = _asList(raw['inputs']).whereType<Map>().where((i) => i['name'] == portName).firstOrNull;
           final parentLinkId = parentInput?['link'];
-          final exposedPrompt = isExposedPromptFeed(
-            portName,
-            child.type,
-            inputName,
-          );
-          if (parentLinkId is num &&
-              !exposedPrompt &&
-              !isComfyPromptInput(child.type, inputName)) {
-            final parentLink = _asList(
-              rawLinks,
-            ).where((l) => _linkId(l) == parentLinkId.toInt()).firstOrNull;
+          final exposedPrompt = isExposedPromptFeed(portName, child.type, inputName);
+          if (parentLinkId is num && !exposedPrompt && !isComfyPromptInput(child.type, inputName)) {
+            final parentLink = _asList(rawLinks).where((l) => _linkId(l) == parentLinkId.toInt()).firstOrNull;
             final parentOrigin = _linkOrigin(parentLink);
             if (parentOrigin != null) {
               links.add(
@@ -302,19 +243,12 @@ _FlatUi _flattenComfyUiGraph(
           }
           child.inputs[target.$2] = _UiIn(inputName, null);
           if (exposedPrompt || widgetValue != null) {
-            values.putIfAbsent(childId, () => {})[inputName] = exposedPrompt
-                ? '%PROMPT%'
-                : widgetValue;
+            values.putIfAbsent(childId, () => {})[inputName] = exposedPrompt ? '%PROMPT%' : widgetValue;
           } else if (isComfyPromptInput(child.type, inputName)) {
             values.putIfAbsent(childId, () => {})[inputName] = '';
           }
         }
-        _recordSubgraphOutputs(
-          sg,
-          prefix: '${id}_',
-          parentId: id,
-          into: outputRewire,
-        );
+        _recordSubgraphOutputs(sg, prefix: '${id}_', parentId: id, into: outputRewire);
         continue;
       }
       final node = _readNode(raw, id, prefix);
@@ -335,13 +269,7 @@ _FlatUi _flattenComfyUiGraph(
     final hit = outputRewire['${l.originId}:${l.originSlot}'];
     if (hit != null) {
       remapped.add(
-        _UiLink(
-          id: l.id,
-          originId: hit.$1,
-          originSlot: hit.$2,
-          targetId: l.targetId,
-          targetSlot: l.targetSlot,
-        ),
+        _UiLink(id: l.id, originId: hit.$1, originSlot: hit.$2, targetId: l.targetId, targetSlot: l.targetSlot),
       );
     } else {
       remapped.add(l);
@@ -372,8 +300,6 @@ _UiNode _readNode(Map raw, String id, String prefix) {
   if (wv is List) widgets.addAll(wv);
   final inputs = <_UiIn>[];
   final rawIns = raw['inputs'];
-  // A Reroute's only input is legitimately nameless; _followReroute needs
-  // it to carry the wire through. Nameless inputs elsewhere are UI-only.
   final isReroute = raw['type'] == 'Reroute';
   if (rawIns is List) {
     for (final inp in rawIns) {
@@ -384,12 +310,7 @@ _UiNode _readNode(Map raw, String id, String prefix) {
       inputs.add(_UiIn(name, link is num ? '$prefix${link.toInt()}' : null));
     }
   }
-  return _UiNode(
-    id: id,
-    type: raw['type']?.toString() ?? '',
-    widgets: widgets,
-    inputs: inputs,
-  );
+  return _UiNode(id: id, type: raw['type']?.toString() ?? '', widgets: widgets, inputs: inputs);
 }
 
 _UiLink? _readLink(Object? raw, String prefix) {
@@ -407,8 +328,7 @@ _UiLink? _readLink(Object? raw, String prefix) {
   );
 }
 
-bool _isIoId(String id) =>
-    id == '-10' || id == '-20' || id.endsWith('-10') || id.endsWith('-20');
+bool _isIoId(String id) => id == '-10' || id == '-20' || id.endsWith('-10') || id.endsWith('-20');
 
 int? _linkId(Object? raw) {
   if (raw is List && raw.isNotEmpty && raw[0] is num) {

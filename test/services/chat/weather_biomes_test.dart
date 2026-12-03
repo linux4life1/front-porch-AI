@@ -14,17 +14,8 @@ void main() {
   test('null biome weather equals temperate for same seed', () {
     const seed = 'session-gold-1';
     final date = DateTime.utc(2026, 7, 15);
-    final a = WeatherEngine.weatherFor(
-      sessionSeed: seed,
-      dayCount: 12,
-      date: date,
-    );
-    final b = WeatherEngine.weatherFor(
-      sessionSeed: seed,
-      dayCount: 12,
-      date: date,
-      biome: Biome.temperate,
-    );
+    final a = WeatherEngine.weatherFor(sessionSeed: seed, dayCount: 12, date: date);
+    final b = WeatherEngine.weatherFor(sessionSeed: seed, dayCount: 12, date: date, biome: Biome.temperate);
     expect(a.condition, b.condition);
     expect(a.temp, b.temp);
     expect(a.season, b.season);

@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/ui/pages/repository/repository.dart';
 
-/// flutter_test stubs HttpClient to 400. An un-overridden HttpOverrides
-/// restores the real client so this suite can talk to the live hub.
 class _RealHttpOverrides extends HttpOverrides {}
 
 String? _env(String key) {
@@ -32,16 +30,6 @@ String? _env(String key) {
   return (v == null || v.isEmpty) ? null : v;
 }
 
-/// Live hub (or the team's real droplet). Never a toy / FakeStoopServer.
-///
-///   STOOP_TEST_EMAIL=… STOOP_TEST_PASSWORD=… \
-///     flutter test --tags stoop_live test/ui/pages/repository/stoop_nsfw_refresh_test.dart
-///
-/// Optional: STOOP_LIVE_URL (defaults to the live hub), STOOP_TEST_TOTP.
-///
-/// Red-proved: commenting out the nsfw watch in
-/// StoopBrowseView.didChangeDependencies leaves the SFW-only grid after
-/// the toggle (the bug in #264).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final email = _env('STOOP_TEST_EMAIL');
@@ -53,9 +41,7 @@ void main() {
   setUp(() => HttpOverrides.global = _RealHttpOverrides());
   tearDown(() => HttpOverrides.global = savedOverrides);
 
-  testWidgets('toggling Show NSFW content reloads the live browse grid', (
-    tester,
-  ) async {
+  testWidgets('toggling Show NSFW content reloads the live browse grid', (tester) async {
     final loginEmail = email;
     final loginPassword = password;
     if (loginEmail == null || loginPassword == null) {
@@ -83,7 +69,7 @@ void main() {
       HttpOverrides.global = _RealHttpOverrides();
       try {
         await auth.setNsfwEnabled(originalNsfw);
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
     });
 
     if (originalNsfw) {
@@ -97,11 +83,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    // The tiles keep their thumbnails in the app's cache folder, which they
-    // find through StorageService, as they do in the running app.
-    final cacheRoot = await tester.runAsync(
-      () => Directory.systemTemp.createTemp('fpai_stoop_live_'),
-    );
+    final cacheRoot = await tester.runAsync(() => Directory.systemTemp.createTemp('fpai_stoop_live_'));
     addTearDown(() => cacheRoot!.delete(recursive: true));
     final storage = StorageService.sandbox(cacheRoot!.path);
     addTearDown(storage.dispose);
@@ -137,11 +119,7 @@ void main() {
     await _settleFrames(tester);
 
     final before = _tileNames(tester);
-    expect(
-      before,
-      isNotEmpty,
-      reason: 'live SFW catalog must render at least one card',
-    );
+    expect(before, isNotEmpty, reason: 'live SFW catalog must render at least one card');
 
     await tester.tap(find.byTooltip('Account'));
     await _settleFrames(tester);
@@ -173,16 +151,9 @@ void main() {
 }
 
 Set<String> _tileNames(WidgetTester tester) {
-  return tester
-      .widgetList<StoopCardTile>(find.byType(StoopCardTile))
-      .map((t) => t.card.name)
-      .toSet();
+  return tester.widgetList<StoopCardTile>(find.byType(StoopCardTile)).map((t) => t.card.name).toSet();
 }
 
-/// Let route and sheet animations finish without waiting for the whole
-/// screen to go still. Each tile shows a spinner until its thumbnail has
-/// downloaded, and those downloads only advance inside `runAsync`, so
-/// `pumpAndSettle` never returns here.
 Future<void> _settleFrames(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 50));

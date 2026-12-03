@@ -41,13 +41,7 @@ void main() {
   });
 
   test('a cache entry from an older build degrades instead of throwing', () {
-    // Only the fields an older build knew about. Everything else must fall back
-    // to a safe default — a startup crash over a stale cache would be a far
-    // worse bug than the slow detection this replaced.
-    final restored = HardwareInfo.fromJson({
-      'gpuName': 'Intel Arc A770',
-      'vramMb': 8192,
-    });
+    final restored = HardwareInfo.fromJson({'gpuName': 'Intel Arc A770', 'vramMb': 8192});
 
     expect(restored, isNotNull);
     expect(restored!.gpuName, 'Intel Arc A770');
@@ -65,8 +59,6 @@ void main() {
   });
 
   test('numeric fields tolerate being stored as doubles', () {
-    // jsonDecode hands back num; a value that round-tripped through a double
-    // must not blow up the cast.
     final restored = HardwareInfo.fromJson(const {
       'gpuName': 'Radeon RX 7900 XTX',
       'vramMb': 24576.0,

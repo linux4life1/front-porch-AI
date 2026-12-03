@@ -15,13 +15,12 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(
-        const MethodChannel('plugins.flutter.io/path_provider'),
-        (call) async => call.method == 'getApplicationDocumentsDirectory'
-            ? Directory.systemTemp.createTempSync('fpai_test_').path
-            : null,
-      );
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('plugins.flutter.io/path_provider'),
+    (call) async => call.method == 'getApplicationDocumentsDirectory'
+        ? Directory.systemTemp.createTempSync('fpai_test_').path
+        : null,
+  );
 
   test('both scopes survive a simulated restart', () async {
     SharedPreferences.setMockInitialValues({});

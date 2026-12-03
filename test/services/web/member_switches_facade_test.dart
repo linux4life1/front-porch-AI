@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// PR 3 of docs/design/one-chat-ux.md, the phone's half: the tools feed speaks
-// for the focused participant (`?participant=`), and the memberRealism /
-// memberNeeds / memberAfterglow toggles flip that member's switch alone.
 import 'dart:convert';
 import 'dart:io';
 
@@ -28,13 +25,12 @@ import '../../helpers/chat_db_teardown.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(
-        const MethodChannel('plugins.flutter.io/path_provider'),
-        (call) async => call.method == 'getApplicationDocumentsDirectory'
-            ? Directory.systemTemp.createTempSync('fpai_sw_facade_').path
-            : null,
-      );
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('plugins.flutter.io/path_provider'),
+    (call) async => call.method == 'getApplicationDocumentsDirectory'
+        ? Directory.systemTemp.createTempSync('fpai_sw_facade_').path
+        : null,
+  );
 
   late AppDatabase db;
   late StorageService storage;
@@ -50,23 +46,14 @@ void main() {
     });
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
     final blobs = buildGroupRealismBlobs(
-      seeds: {
-        'mem-ana': defaultGroupMemberRealismSeed(),
-        'mem-bea': defaultGroupMemberRealismSeed(),
-      },
+      seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()},
       needsEnabled: true,
       timeOfDay: 'morning',
       dayCount: 1,
@@ -81,12 +68,7 @@ void main() {
     );
     for (final m in [('mem-ana', 'Ana'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: m.$1,
-          groupId: 'grp-fac',
-          name: m.$2,
-          firstMessage: const Value('Evening.'),
-        ),
+        GroupMembersCompanion.insert(id: m.$1, groupId: 'grp-fac', name: m.$2, firstMessage: const Value('Evening.')),
       );
     }
     await chat.setActiveGroup(
@@ -115,18 +97,13 @@ void main() {
         'POST',
         Uri.parse('http://localhost/api/chat/tools/toggle'),
         headers: {'content-type': 'application/json'},
-        body: jsonEncode({
-          'name': name,
-          'id': groupMemberStoreId(who(member).card),
-          'value': v,
-        }),
+        body: jsonEncode({'name': name, 'id': groupMemberStoreId(who(member).card), 'value': v}),
       ),
     );
     expect(res.statusCode, 200);
   }
 
-  Map<String, dynamic> feed(String member) =>
-      facade.state(participantId: who(member).id);
+  Map<String, dynamic> feed(String member) => facade.state(participantId: who(member).id);
 
   test('the feed carries the focused member\'s switches and id', () async {
     final bea = feed('Bea');
@@ -213,23 +190,12 @@ void main() {
       }
       library = CharacterRepository(db, storage);
       await library.loadCharacters();
-      final withBank = ChatToolsFacade(
-        chat,
-        storage,
-        null,
-        db: db,
-        library: library,
-      );
+      final withBank = ChatToolsFacade(chat, storage, null, db: db, library: library);
       bankRouter = shelf_router.Router();
       WebChatToolsRoutes(withBank, bankRouter);
     });
 
-    Future<Map<String, dynamic>> call(
-      String method,
-      String path,
-      String member, [
-      Map<String, dynamic>? body,
-    ]) async {
+    Future<Map<String, dynamic>> call(String method, String path, String member, [Map<String, dynamic>? body]) async {
       final res = await bankRouter.call(
         shelf.Request(
           method,
@@ -245,61 +211,37 @@ void main() {
       return {'status': res.statusCode, ...(out as Map<String, dynamic>)};
     }
 
-    test(
-      'the Data Bank is the focused member\'s, kept under their memory id',
-      () async {
-        final add = await call('POST', 'databank', 'Ana', {
-          'action': 'add',
-          'title': 'Gate',
-          'content': 'The garden gate is blue.',
-        });
-        expect(add['status'], 200);
-        expect((add['entries'] as List).single['title'], 'Gate');
-        expect(add['unembedded'], 1);
+    test('the Data Bank is the focused member\'s, kept under their memory id', () async {
+      final add = await call('POST', 'databank', 'Ana', {
+        'action': 'add',
+        'title': 'Gate',
+        'content': 'The garden gate is blue.',
+      });
+      expect(add['status'], 200);
+      expect((add['entries'] as List).single['title'], 'Gate');
+      expect(add['unembedded'], 1);
 
-        // The row is the one the desktop dialog and retrieval read.
-        final rows = await db.getDataBankEntriesForCharacter(
-          memoryKeyFor(who('Ana').card, library.characters),
-        );
-        expect(rows.single.content, 'The garden gate is blue.');
-        expect((await call('GET', 'databank', 'Bea'))['entries'], isEmpty);
+      final rows = await db.getDataBankEntriesForCharacter(memoryKeyFor(who('Ana').card, library.characters));
+      expect(rows.single.content, 'The garden gate is blue.');
+      expect((await call('GET', 'databank', 'Bea'))['entries'], isEmpty);
 
-        final id = (add['entries'] as List).single['id'] as String;
-        // Another member's entry is not theirs to edit or delete.
-        expect(
-          (await call('POST', 'databank', 'Bea', {
-            'action': 'delete',
-            'id': id,
-          }))['status'],
-          400,
-        );
-        final edit = await call('POST', 'databank', 'Ana', {
-          'action': 'edit',
-          'id': id,
-          'title': 'Gate',
-          'content': 'The garden gate is red.',
-        });
-        expect((edit['entries'] as List).single['content'], contains('red'));
-        final gone = await call('POST', 'databank', 'Ana', {
-          'action': 'delete',
-          'id': id,
-        });
-        expect(gone['entries'], isEmpty);
-        expect(
-          await db.getDataBankEntriesForCharacter(
-            memoryKeyFor(who('Ana').card, library.characters),
-          ),
-          isEmpty,
-        );
-      },
-    );
+      final id = (add['entries'] as List).single['id'] as String;
+      expect((await call('POST', 'databank', 'Bea', {'action': 'delete', 'id': id}))['status'], 400);
+      final edit = await call('POST', 'databank', 'Ana', {
+        'action': 'edit',
+        'id': id,
+        'title': 'Gate',
+        'content': 'The garden gate is red.',
+      });
+      expect((edit['entries'] as List).single['content'], contains('red'));
+      final gone = await call('POST', 'databank', 'Ana', {'action': 'delete', 'id': id});
+      expect(gone['entries'], isEmpty);
+      expect(await db.getDataBankEntriesForCharacter(memoryKeyFor(who('Ana').card, library.characters)), isEmpty);
+    });
 
     test('Data Bank import chunks a text file; embed says when the engine is '
         'down', () async {
-      final text = List.generate(
-        7,
-        (p) => List.generate(100, (i) => 'word${p}_$i').join(' '),
-      ).join('\n\n');
+      final text = List.generate(7, (p) => List.generate(100, (i) => 'word${p}_$i').join(' ')).join('\n\n');
       final imp = await call('POST', 'databank', 'Ana', {
         'action': 'import',
         'fileName': 'notes.txt',
@@ -312,31 +254,22 @@ void main() {
       expect(embed['note'], ChatToolsMemoryBank.kEmbeddingUnavailable);
     });
 
-    test(
-      'Sources: the library minus the member, persisted on each toggle',
-      () async {
-        final before = await call('GET', 'sources', 'Ana');
-        expect(before['available'], isTrue);
-        final names = [for (final c in before['choices'] as List) c['name']];
-        expect(names, containsAll(['Bea', 'Zoe']));
-        expect(names, isNot(contains('Ana')));
-        expect(before['selected'], isEmpty);
+    test('Sources: the library minus the member, persisted on each toggle', () async {
+      final before = await call('GET', 'sources', 'Ana');
+      expect(before['available'], isTrue);
+      final names = [for (final c in before['choices'] as List) c['name']];
+      expect(names, containsAll(['Bea', 'Zoe']));
+      expect(names, isNot(contains('Ana')));
+      expect(before['selected'], isEmpty);
 
-        final on = await call('POST', 'sources', 'Ana', {
-          'id': 'Zoe_1',
-          'selected': true,
-        });
-        expect(on['selected'], ['Zoe_1']);
-        expect(await library.getMemorySources('lib-ana'), ['Zoe_1']);
-        expect(await library.getMemorySources('lib-bea'), isEmpty);
+      final on = await call('POST', 'sources', 'Ana', {'id': 'Zoe_1', 'selected': true});
+      expect(on['selected'], ['Zoe_1']);
+      expect(await library.getMemorySources('lib-ana'), ['Zoe_1']);
+      expect(await library.getMemorySources('lib-bea'), isEmpty);
 
-        final off = await call('POST', 'sources', 'Ana', {
-          'id': 'Zoe_1',
-          'selected': false,
-        });
-        expect(off['selected'], isEmpty);
-        expect(await library.getMemorySources('lib-ana'), isEmpty);
-      },
-    );
+      final off = await call('POST', 'sources', 'Ana', {'id': 'Zoe_1', 'selected': false});
+      expect(off['selected'], isEmpty);
+      expect(await library.getMemorySources('lib-ana'), isEmpty);
+    });
   });
 }

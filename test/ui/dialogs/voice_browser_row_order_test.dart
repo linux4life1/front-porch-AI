@@ -28,35 +28,26 @@ void main() {
 
   setUp(() {
     docs = Directory.systemTemp.createTempSync('fpai_voice_order_');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => docs.path,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => docs.path,
+    );
   });
   tearDown(() {
     try {
       docs.deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
   });
 
-  /// Y of each voice's row, top to bottom.
   List<String> rowOrder(WidgetTester tester) {
     final names = ['alba', 'amy', 'ryan', 'thorsten'];
-    names.sort(
-      (a, b) => tester
-          .getTopLeft(find.text(a))
-          .dy
-          .compareTo(tester.getTopLeft(find.text(b)).dy),
-    );
+    names.sort((a, b) => tester.getTopLeft(find.text(a)).dy.compareTo(tester.getTopLeft(find.text(b)).dy));
     return names;
   }
 
   Future<void> pumpUntil(WidgetTester tester, bool Function() done) async {
     for (var i = 0; i < 500 && !done(); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 20));
     }
   }
@@ -65,10 +56,6 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1000, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     SharedPreferences.setMockInitialValues({});
-    // The 120 px Quality filter's selected item (a 64 px row inside the
-    // dropdown) overflows to the right around "medium" in the test font.
-    // That layout is not what this test is about, so only that one report
-    // is set aside; any other overflow or error still fails the test.
     final reportError = FlutterError.onError;
     bool isQualityFilterOverflow(FlutterErrorDetails d) {
       final text = d.toString();
@@ -89,10 +76,7 @@ void main() {
       final storage = StorageService();
       await storage.initialized;
       final vm = VoiceManager(storage);
-      await seedPiperVoices(
-        storage.rootPath ?? docs.path,
-        installed: ['en_US-ryan-high'],
-      );
+      await seedPiperVoices(storage.rootPath ?? docs.path, installed: ['en_US-ryan-high']);
       await vm.fetchCatalog();
       return vm;
     }))!;

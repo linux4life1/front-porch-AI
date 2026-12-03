@@ -9,8 +9,6 @@ import 'package:front_porch_ai/services/opencode/opencode.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-/// OpenCode 1.18.30 halt() publishes session.error then idle. The pump
-/// must wait for idle and must not throw abort as a Dart error.
 void main() {
   test('MessageAbortedError is parsed, not Map.toString, and not spoken', () {
     const raw =
@@ -33,13 +31,7 @@ void main() {
   });
 
   test('legacy Map.toString abort dump still counts as abort', () {
-    expect(
-      openCodeErrorIsAbort(
-        name: '',
-        message: '{name: MessageAbortedError, data: {message: Aborted}}',
-      ),
-      isTrue,
-    );
+    expect(openCodeErrorIsAbort(name: '', message: '{name: MessageAbortedError, data: {message: Aborted}}'), isTrue);
   });
 
   test('non-abort session.error still reaches the sink', () {
@@ -91,59 +83,52 @@ void main() {
     expect(sink.idle, isTrue);
   });
 
-  test(
-    'promptAndPump waits for voice wrap-up idle, not the first coding idle',
-    () async {
-      final sink = _Sink();
-      final client = OpenCodeClient(
-        baseUri: Uri.parse('http://127.0.0.1:4096'),
-        directory: '/tmp/porch',
-        clientFactory: () => MockClient.streaming((req, body) async {
-          if (req.url.path == '/event') {
-            final controller = StreamController<List<int>>();
-            unawaited(() async {
-              controller.add(
-                utf8.encode(
-                  'data: {"type":"session.idle","properties":{"sessionID":"ses_1"}}\n'
-                  '\n'
-                  'data: {"type":"session.idle","properties":{"sessionID":"ses_1"}}\n'
-                  '\n',
-                ),
-              );
-              await Future<void>.delayed(const Duration(milliseconds: 50));
-              controller.add(
-                utf8.encode(
-                  'data: {"type":"message.part.delta","properties":{"sessionID":"ses_1","field":"text","delta":"Hmph. Listed the folder."}}\n'
-                  '\n'
-                  'data: {"type":"session.idle","properties":{"sessionID":"ses_1"}}\n'
-                  '\n',
-                ),
-              );
-              await controller.close();
-            }());
-            return http.StreamedResponse(
-              controller.stream,
-              200,
-              headers: {'content-type': 'text/event-stream'},
+  test('promptAndPump waits for voice wrap-up idle, not the first coding idle', () async {
+    final sink = _Sink();
+    final client = OpenCodeClient(
+      baseUri: Uri.parse('http://127.0.0.1:4096'),
+      directory: '/tmp/porch',
+      clientFactory: () => MockClient.streaming((req, body) async {
+        if (req.url.path == '/event') {
+          final controller = StreamController<List<int>>();
+          unawaited(() async {
+            controller.add(
+              utf8.encode(
+                'data: {"type":"session.idle","properties":{"sessionID":"ses_1"}}\n'
+                '\n'
+                'data: {"type":"session.idle","properties":{"sessionID":"ses_1"}}\n'
+                '\n',
+              ),
             );
-          }
-          if (req.url.path.endsWith('/prompt_async')) {
-            return http.StreamedResponse(const Stream.empty(), 204);
-          }
-          return http.StreamedResponse(const Stream.empty(), 404);
-        }),
-      );
-      await client.promptAndPump(
-        sessionId: 'ses_1',
-        parts: [
-          {'type': 'text', 'text': 'hi'},
-        ],
-        sink: sink,
-      );
-      expect(sink.deltas.join(), 'Hmph. Listed the folder.');
-      expect(sink.idle, isTrue);
-    },
-  );
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+            controller.add(
+              utf8.encode(
+                'data: {"type":"message.part.delta","properties":{"sessionID":"ses_1","field":"text","delta":"Hmph. Listed the folder."}}\n'
+                '\n'
+                'data: {"type":"session.idle","properties":{"sessionID":"ses_1"}}\n'
+                '\n',
+              ),
+            );
+            await controller.close();
+          }());
+          return http.StreamedResponse(controller.stream, 200, headers: {'content-type': 'text/event-stream'});
+        }
+        if (req.url.path.endsWith('/prompt_async')) {
+          return http.StreamedResponse(const Stream.empty(), 204);
+        }
+        return http.StreamedResponse(const Stream.empty(), 404);
+      }),
+    );
+    await client.promptAndPump(
+      sessionId: 'ses_1',
+      parts: [
+        {'type': 'text', 'text': 'hi'},
+      ],
+      sink: sink,
+    );
+    expect(sink.deltas.join(), 'Hmph. Listed the folder.');
+    expect(sink.idle, isTrue);
+  });
 }
 
 class _Sink implements OpenCodeEventSink {
@@ -152,11 +137,7 @@ class _Sink implements OpenCodeEventSink {
   var idle = false;
 
   @override
-  void onTextDelta(
-    String delta, {
-    String messageId = '',
-    bool thinking = false,
-  }) => deltas.add(delta);
+  void onTextDelta(String delta, {String messageId = '', bool thinking = false}) => deltas.add(delta);
 
   @override
   void onTool({

@@ -9,6 +9,4 @@ String imageBatchNegativePrompt(String global, String? emotion) => [
 ].where((text) => text.trim().isNotEmpty).join(', ');
 
 String imageBatchBasePrompt(String prompt, String name, String description) =>
-    prompt.trim().isEmpty
-    ? '$name, $description'
-    : prompt.replaceAll('{character}', name);
+    prompt.trim().isEmpty ? '$name, $description' : prompt.replaceAll('{character}', name);

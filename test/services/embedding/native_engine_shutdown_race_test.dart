@@ -25,34 +25,16 @@ void main() {
     'shutdown during model load aborts the embed instead of publishing the session',
     () async {
       final engine = NativeEmbeddingEngine();
-      final pending = engine.embed(
-        modelPath: files!.model,
-        vocabPath: files.vocab,
-        text: 'test',
-      );
-      // Well inside the load window (the session takes seconds), well after
-      // the spawn has started.
+      final pending = engine.embed(modelPath: files!.model, vocabPath: files.vocab, text: 'test');
       await Future<void>.delayed(const Duration(milliseconds: 200));
       engine.shutdown();
 
       await expectLater(
         pending,
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('shut down during model load'),
-          ),
-        ),
+        throwsA(isA<StateError>().having((e) => e.message, 'message', contains('shut down during model load'))),
       );
 
-      // And the engine is genuinely released, not left half-wired: the next
-      // embed must spawn a fresh worker and succeed.
-      final after = await engine.embed(
-        modelPath: files.model,
-        vocabPath: files.vocab,
-        text: 'test',
-      );
+      final after = await engine.embed(modelPath: files.model, vocabPath: files.vocab, text: 'test');
       expect(after, hasLength(768));
       engine.shutdown();
     },

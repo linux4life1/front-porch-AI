@@ -15,10 +15,7 @@ void main() {
   test('after inject, userText still ends on the speaker prefix', () {
     final plan = PromptPlan()
       ..add(id: 'history', text: 'Sam: what is zxqwt\n')
-      ..add(
-        id: 'web_search',
-        text: '${SearchInjection.emptyResultFragment('zxqwt')}\n',
-      )
+      ..add(id: 'web_search', text: '${SearchInjection.emptyResultFragment('zxqwt')}\n')
       ..add(id: 'suffix', text: '\nMara:')
       ..add(id: 'chance_time', text: '')
       ..add(id: 'porch_night', text: '')
@@ -29,9 +26,6 @@ void main() {
       endsWith('Mara:'),
       reason: 'the model must complete the character line, not the dump',
     );
-    expect(
-      plan.userText.indexOf('zxqwt'),
-      lessThan(plan.userText.lastIndexOf('Mara:')),
-    );
+    expect(plan.userText.indexOf('zxqwt'), lessThan(plan.userText.lastIndexOf('Mara:')));
   });
 }

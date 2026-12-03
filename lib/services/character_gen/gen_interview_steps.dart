@@ -11,21 +11,12 @@ import 'package:front_porch_ai/services/character_gen/gen_run_state.dart';
 import 'package:front_porch_ai/services/character_gen/gen_prompts.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 
-/// The interview-grounded stages: alternate meeting scenarios, the
-/// in-character interview, the field rewrite it feeds, and example dialogue.
 class GenInterviewSteps {
   GenInterviewSteps(this._state, this._llm);
 
   final GenRunState _state;
   final GenLlmCaller _llm;
 
-  // ═════════════════════════════════════════════════════════════
-  //  Alternate Scenario Generation
-  // ═════════════════════════════════════════════════════════════
-
-  /// Generate [count] structurally distinct meeting scenarios for alt greetings.
-  /// Each must be a completely different context from the default and from each other.
-  /// Returns a list of scenario strings (may be shorter than [count] if parsing fails).
   Future<List<String>> generateAltScenarios({
     required String name,
     required String concept,
@@ -64,17 +55,9 @@ Example format: {"scenarios": ["Scenario one text.", "Scenario two text."]}
 
 Respond with ONLY the JSON:''';
 
-    final output = await _llm.call(
-      prompt,
-      maxLen: 1024,
-      minLen: 100,
-      isJsonMode: true,
-      onProgress: onProgress,
-    );
+    final output = await _llm.call(prompt, maxLen: 1024, minLen: 100, isJsonMode: true, onProgress: onProgress);
     if (output == null) {
-      debugPrint(
-        'CharacterGen: Alt scenario generation failed — using default scenario for all alts',
-      );
+      debugPrint('CharacterGen: Alt scenario generation failed — using default scenario for all alts');
       return [];
     }
 
@@ -83,32 +66,16 @@ Respond with ONLY the JSON:''';
       final data = json.decode(cleaned) as Map<String, dynamic>;
       final raw = data['scenarios'];
       if (raw is List) {
-        final scenarios = raw
-            .whereType<String>()
-            .where((s) => s.trim().isNotEmpty)
-            .toList();
+        final scenarios = raw.whereType<String>().where((s) => s.trim().isNotEmpty).toList();
         debugPrint('CharacterGen: Generated ${scenarios.length} alt scenarios');
         return scenarios;
       }
     } catch (e) {
-      debugPrint(
-        'CharacterGen: Alt scenario parse failed: $e — using default for all alts',
-      );
+      debugPrint('CharacterGen: Alt scenario parse failed: $e — using default for all alts');
     }
     return [];
   }
 
-  // ═════════════════════════════════════════════════════════════
-  //  Character Interview (Voice Enrichment)
-  // ═════════════════════════════════════════════════════════════
-
-  /// Run a cumulative in-character interview over [questions] (the run's
-  /// set, already rendered by `renderInterviewQuestions`), returning the
-  /// full transcript. Each answer is folded back into the next question's
-  /// context, so the voice deepens with each turn. The seed and the answer
-  /// lead follow [voice]. No questions asks nothing and returns ''.
-  /// [chatGrounding] (AI Enhance) is the chat the character already lived,
-  /// the source of truth for voice and history.
   Future<String> runInterview({
     required CharacterCard card,
     required String name,
@@ -145,40 +112,23 @@ Respond with ONLY the JSON:''';
           'Question: $q\n\n'
           '$lead';
 
-      // Tight cap: interview answers used to run to ~1200 tokens each, ballooning
-      // the cumulative prompt to ~12k by the last question (slow on local models).
-      // A few sharp sentences is all the enrichment/voice steps need.
-      final answer = await _llm.call(
-        prompt,
-        maxLen: 350,
-        minLen: 50,
-        onProgress: onProgress,
-      );
+      final answer = await _llm.call(prompt, maxLen: 350, minLen: 50, onProgress: onProgress);
       if (answer == null || answer.trim().isEmpty) {
-        debugPrint(
-          'CharacterGen: Interview Q${i + 1} got empty answer — skipping',
-        );
+        debugPrint('CharacterGen: Interview Q${i + 1} got empty answer — skipping');
         continue;
       }
 
-      // Strip any think blocks from the answer before adding to transcript
       final cleanAnswer = stripThinkBlocks(answer);
 
       transcript.writeln('Q: $q');
       transcript.writeln('A: $cleanAnswer');
       transcript.writeln();
-      debugPrint(
-        'CharacterGen: Interview Q${i + 1} answered (${cleanAnswer.length} chars)',
-      );
+      debugPrint('CharacterGen: Interview Q${i + 1} answered (${cleanAnswer.length} chars)');
     }
 
     return transcript.toString().trim();
   }
 
-  /// Use the completed interview transcript to rewrite description, personality,
-  /// AND scenario with richer, voice-consistent prose grounded in the character's
-  /// own words (the scenario keeps its setup but gains the revealed stakes +
-  /// relationship texture). Example dialogue is a separate dedicated step.
   Future<void> enrichCardFromInterview({
     required CharacterCard card,
     required String name,
@@ -188,21 +138,14 @@ Respond with ONLY the JSON:''';
     String chatGrounding = '',
     String direction = '',
   }) async {
-    // AI Enhance: real chat excerpts outrank invented detail — the rewrite
-    // must sound like the character as PLAYED, not as originally sketched.
     final groundingSection = chatGrounding.trim().isNotEmpty
         ? '\nREAL CHAT EXCERPTS ($name as actually played with {{user}} — equally '
               'authoritative as the interview; match this voice, history, and '
               'relationship exactly):\n$chatGrounding\n'
         : '';
     final fieldVoice =
-        cardFieldVoiceClause(
-          voice: _state.narrativeVoice,
-          pronouns: resolveNarrativePronouns(_state.narrativeSex),
-        ) ??
+        cardFieldVoiceClause(voice: _state.narrativeVoice, pronouns: resolveNarrativePronouns(_state.narrativeSex)) ??
         'Third-person';
-    // A run with no questions has no transcript; the header stays as it is
-    // (readers route on it) and the slot says so.
     final transcriptText = interviewTranscript.trim().isEmpty
         ? '(No interview was run. Work from the current fields and the '
               'direction.)'
@@ -243,64 +186,36 @@ Use {{char}} for the character name and {{user}} for the user throughout.
 
 ${authorDirection(direction, 'Rewrite the profile')}Respond with ONLY the JSON:''';
 
-    final output = await _llm.call(
-      prompt,
-      maxLen: 4096,
-      minLen: 200,
-      isJsonMode: true,
-      onProgress: onProgress,
-    );
+    final output = await _llm.call(prompt, maxLen: 4096, minLen: 200, isJsonMode: true, onProgress: onProgress);
     if (output == null) {
-      debugPrint(
-        'CharacterGen: Interview enrichment got no response — keeping original fields',
-      );
+      debugPrint('CharacterGen: Interview enrichment got no response — keeping original fields');
       return;
     }
 
     final cleaned = stripGenContent(output);
-    debugPrint(
-      'CharacterGen: Enrichment output cleaned (${cleaned.length} chars)',
-    );
+    debugPrint('CharacterGen: Enrichment output cleaned (${cleaned.length} chars)');
 
-    // Use regex extraction instead of json.decode — models routinely output
-    // unescaped quotes (5'9", etc.) that break strict JSON parsing. The regex
-    // extractor finds values by key boundaries, handling all malformed output.
     final data = regexExtractCardFields(cleaned);
-    debugPrint(
-      'CharacterGen: Enrichment extracted keys: ${data.keys.toList()}',
-    );
+    debugPrint('CharacterGen: Enrichment extracted keys: ${data.keys.toList()}');
 
     final newDesc = (data['description']?.toString() ?? '').trim();
     final newPers = (data['personality']?.toString() ?? '').trim();
 
     if (newDesc.isNotEmpty && newDesc.length >= card.description.length * 0.5) {
       card.description = newDesc;
-      debugPrint(
-        'CharacterGen: Description enriched (${newDesc.length} chars)',
-      );
+      debugPrint('CharacterGen: Description enriched (${newDesc.length} chars)');
     }
     if (newPers.isNotEmpty && newPers.length >= card.personality.length * 0.5) {
       card.personality = newPers;
-      debugPrint(
-        'CharacterGen: Personality enriched (${newPers.length} chars)',
-      );
+      debugPrint('CharacterGen: Personality enriched (${newPers.length} chars)');
     }
-    // Scenario is intentionally CONCISE (2-4 sentences) so it can be shorter
-    // than the base — use an absolute floor, not the 0.5x ratio, to accept a
-    // tight rewrite while still rejecting an empty/garbage response. Never touch
-    // a scenario the USER wrote verbatim (a local model would drift it).
     final newScenario = (data['scenario']?.toString() ?? '').trim();
     if (!preserveUserScenario && newScenario.length >= 60) {
       card.scenario = newScenario;
-      debugPrint(
-        'CharacterGen: Scenario enriched (${newScenario.length} chars)',
-      );
+      debugPrint('CharacterGen: Scenario enriched (${newScenario.length} chars)');
     }
   }
 
-  /// Generate example dialogue as a dedicated step using the interview transcript.
-  /// Outputs raw text in `<START>` format — not JSON — to avoid parsing issues
-  /// that plagued the old bundled approach.
   Future<void> generateExampleDialogue({
     required CharacterCard card,
     required String name,
@@ -309,9 +224,6 @@ ${authorDirection(direction, 'Rewrite the profile')}Respond with ONLY the JSON:'
     String chatGrounding = '',
     String direction = '',
   }) async {
-    // AI Enhance: real chat lines are the strongest possible voice reference —
-    // invite the model to adapt the best genuine exchanges instead of
-    // inventing synthetic ones.
     final groundingSection = chatGrounding.trim().isNotEmpty
         ? '\nREAL CHAT LINES ($name speaking in an actual roleplay — the '
               'strongest reference for voice; prefer adapting the best genuine '
@@ -323,8 +235,6 @@ ${authorDirection(direction, 'Rewrite the profile')}Respond with ONLY the JSON:'
       pronouns: resolveNarrativePronouns(_state.narrativeSex),
     );
     final voiceRuleLine = voiceRule == null ? '' : '\n$voiceRule';
-    // No interview (a run with no questions): the exchanges come from the
-    // personality alone, with no empty source block.
     final sourceSection = interviewTranscript.trim().isEmpty
         ? ''
         : "\nSOURCE MATERIAL — $name's own words from an in-character "
@@ -360,42 +270,29 @@ RULES:
 
 ${authorDirection(direction, 'Write these exchanges')}Output ONLY the example dialogue. No commentary, no JSON, no explanation. Start directly with <START>:''';
 
-    final output = await _llm.call(
-      prompt,
-      maxLen: 3072,
-      minLen: 200,
-      onProgress: onProgress,
-    );
+    final output = await _llm.call(prompt, maxLen: 3072, minLen: 200, onProgress: onProgress);
     if (output == null || output.trim().isEmpty) {
       debugPrint('CharacterGen: Example dialogue generation got no response');
       return;
     }
 
-    // Clean the output — strip think tags and any preamble before first <START>
     String cleaned = stripThinkBlocks(output);
 
-    // Find the first <START> tag and keep everything from there
     final startIdx = cleaned.indexOf('<START>');
     if (startIdx >= 0) {
       cleaned = cleaned.substring(startIdx);
     } else {
-      // Try case-insensitive
       final startIdxCI = cleaned.toLowerCase().indexOf('<start>');
       if (startIdxCI >= 0) {
         cleaned = cleaned.substring(startIdxCI);
       }
     }
 
-    // Validate: must contain at least one <START> and one {{char}}: response
     if (cleaned.contains('<START>') && cleaned.contains('{{char}}')) {
       card.mesExample = cleaned.trim();
-      debugPrint(
-        'CharacterGen: Example dialogue generated (${cleaned.length} chars)',
-      );
+      debugPrint('CharacterGen: Example dialogue generated (${cleaned.length} chars)');
     } else {
-      debugPrint(
-        'CharacterGen: Example dialogue output invalid — missing <START> or {{char}} markers',
-      );
+      debugPrint('CharacterGen: Example dialogue output invalid — missing <START> or {{char}} markers');
     }
   }
 }

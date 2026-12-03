@@ -21,9 +21,7 @@ class ImageBatchRoutes {
     router.post(
       '/api/image/batches/preview',
       (shelf.Request r) => _handle(() async {
-        return JsonResponse.ok(
-          await image.previewBatchPrompts(await RequestBody.readJsonMap(r)),
-        );
+        return JsonResponse.ok(await image.previewBatchPrompts(await RequestBody.readJsonMap(r)));
       }),
     );
     router.post(
@@ -72,9 +70,7 @@ class ImageBatchRoutes {
         if (body['action'] is! String ||
             body['prompt'] != null && body['prompt'] is! String ||
             body.containsKey('newSeed') && body['newSeed'] is! bool) {
-          throw const FormatException(
-            'Provide a review action and valid prompt/seed options.',
-          );
+          throw const FormatException('Provide a review action and valid prompt/seed options.');
         }
         if (!queue.jobs.any((job) => job.id == id)) {
           return JsonResponse.error(404, 'This batch result is unavailable.');
@@ -86,9 +82,7 @@ class ImageBatchRoutes {
     router.get(
       '/api/image/batches/<id>/picture',
       (shelf.Request r, String id) => _handle(() async {
-        if (!queue.jobs.any(
-          (job) => job.id == id && job.data['candidate'] is String,
-        )) {
+        if (!queue.jobs.any((job) => job.id == id && job.data['candidate'] is String)) {
           return JsonResponse.error(404, 'This batch picture is unavailable.');
         }
         return shelf.Response.ok(
@@ -100,9 +94,7 @@ class ImageBatchRoutes {
   }
   final ImageFacade image;
   ImageBatchService get queue => image.batches;
-  Future<shelf.Response> _handle(
-    Future<shelf.Response> Function() action,
-  ) async {
+  Future<shelf.Response> _handle(Future<shelf.Response> Function() action) async {
     try {
       return await action();
     } on BodyTooLarge {
@@ -115,10 +107,7 @@ class ImageBatchRoutes {
       return JsonResponse.error(409, error.message);
     } catch (error) {
       debugPrint('[Image batches] request failed: $error');
-      return JsonResponse.error(
-        500,
-        'The batch operation failed. Check the host application.',
-      );
+      return JsonResponse.error(500, 'The batch operation failed. Check the host application.');
     }
   }
 }

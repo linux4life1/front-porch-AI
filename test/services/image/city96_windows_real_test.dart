@@ -19,11 +19,8 @@ import 'package:front_porch_ai/services/image/comfy_process_probe_windows.dart';
 import 'city96_test_loader.dart';
 import 'city96_test_probe.dart';
 
-final Object _skip = Platform.isWindows
-    ? false
-    : 'Windows only: this calls the real Win32 API';
+final Object _skip = Platform.isWindows ? false : 'Windows only: this calls the real Win32 API';
 
-/// Symbolic links need developer mode or elevation on Windows.
 Object _symlinkSkip() => Platform.isWindows ? city96LinkSkip() : _skip;
 
 void main() {
@@ -34,11 +31,8 @@ void main() {
   setUp(() {
     if (!Platform.isWindows) return;
     root = Directory.systemTemp.createTempSync('fpai-win-real');
-    gguf = Directory(
-      p.join(root.path, 'ComfyUI', 'custom_nodes', 'ComfyUI-GGUF'),
-    )..createSync(recursive: true);
-    loader = File(p.join(gguf.path, 'loader.py'))
-      ..writeAsStringSync(kStockCity96Loader);
+    gguf = Directory(p.join(root.path, 'ComfyUI', 'custom_nodes', 'ComfyUI-GGUF'))..createSync(recursive: true);
+    loader = File(p.join(gguf.path, 'loader.py'))..writeAsStringSync(kStockCity96Loader);
     addTearDown(() => root.deleteSync(recursive: true));
   });
 
@@ -54,118 +48,84 @@ void main() {
   }, skip: _skip);
 
   group('the writer', () {
-    test(
-      'replaces loader.py and keeps the original as loader.py.bak',
-      () async {
-        await writeCity96LoaderWindows(loader, '# patched\n');
+    test('replaces loader.py and keeps the original as loader.py.bak', () async {
+      await writeCity96LoaderWindows(loader, '# patched\n');
 
-        expect(loader.readAsStringSync(), '# patched\n');
-        expect(
-          File('${loader.path}.bak').readAsStringSync(),
-          kStockCity96Loader,
-        );
-        expect(leftovers(), isEmpty);
-        // Nothing is left open: the folder can be deleted.
-        loader.deleteSync();
-        File('${loader.path}.bak').deleteSync();
-      },
-      skip: _skip,
-    );
+      expect(loader.readAsStringSync(), '# patched\n');
+      expect(File('${loader.path}.bak').readAsStringSync(), kStockCity96Loader);
+      expect(leftovers(), isEmpty);
+      loader.deleteSync();
+      File('${loader.path}.bak').deleteSync();
+    }, skip: _skip);
 
     test('an existing backup is kept', () async {
       File('${loader.path}.bak').writeAsStringSync('the first original');
 
       await writeCity96LoaderWindows(loader, '# patched\n');
 
-      expect(
-        File('${loader.path}.bak').readAsStringSync(),
-        'the first original',
-      );
+      expect(File('${loader.path}.bak').readAsStringSync(), 'the first original');
       expect(loader.readAsStringSync(), '# patched\n');
     }, skip: _skip);
 
-    test(
-      'the new file cannot be deleted or renamed while it is being written',
-      () async {
-        var deleteFailed = false;
-        var renameFailed = false;
+    test('the new file cannot be deleted or renamed while it is being written', () async {
+      var deleteFailed = false;
+      var renameFailed = false;
 
-        await writeCity96LoaderWindows(
+      await writeCity96LoaderWindows(
+        loader,
+        '# patched\n',
+        beforeRename: (temp) async {
+          try {
+            File(temp).deleteSync();
+          } on FileSystemException {
+            deleteFailed = true;
+          }
+          try {
+            File(temp).renameSync('$temp-moved');
+          } on FileSystemException {
+            renameFailed = true;
+          }
+        },
+      );
+
+      expect(deleteFailed, isTrue);
+      expect(renameFailed, isTrue);
+      expect(loader.readAsStringSync(), '# patched\n');
+    }, skip: _skip);
+
+    test('a fault before the rename leaves the original and no temp file', () async {
+      await expectLater(
+        writeCity96LoaderWindows(
           loader,
           '# patched\n',
-          beforeRename: (temp) async {
-            try {
-              File(temp).deleteSync();
-            } on FileSystemException {
-              deleteFailed = true;
-            }
-            try {
-              File(temp).renameSync('$temp-moved');
-            } on FileSystemException {
-              renameFailed = true;
-            }
-          },
-        );
+          beforeRename: (_) async => throw const FileSystemException('disk full'),
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
 
-        expect(deleteFailed, isTrue);
-        expect(renameFailed, isTrue);
-        expect(loader.readAsStringSync(), '# patched\n');
-      },
-      skip: _skip,
-    );
-
-    test(
-      'a fault before the rename leaves the original and no temp file',
-      () async {
-        await expectLater(
-          writeCity96LoaderWindows(
-            loader,
-            '# patched\n',
-            beforeRename: (_) async =>
-                throw const FileSystemException('disk full'),
-          ),
-          throwsA(isA<FileSystemException>()),
-        );
-
-        expect(loader.readAsStringSync(), kStockCity96Loader);
-        expect(File('${loader.path}.bak').existsSync(), isFalse);
-        expect(leftovers(), isEmpty);
-      },
-      skip: _skip,
-    );
+      expect(loader.readAsStringSync(), kStockCity96Loader);
+      expect(File('${loader.path}.bak').existsSync(), isFalse);
+      expect(leftovers(), isEmpty);
+    }, skip: _skip);
 
     test('a junction as the folder is refused', () async {
       final real = Directory(p.join(root.path, 'real'))..createSync();
       final junction = p.join(root.path, 'junction');
-      final made = await Process.run('cmd', [
-        '/c',
-        'mklink',
-        '/J',
-        junction,
-        real.path,
-      ]);
+      final made = await Process.run('cmd', ['/c', 'mklink', '/J', junction, real.path]);
       expect(made.exitCode, 0, reason: '${made.stderr}');
-      final through = File(p.join(junction, 'loader.py'))
-        ..writeAsStringSync(kStockCity96Loader);
+      final through = File(p.join(junction, 'loader.py'))..writeAsStringSync(kStockCity96Loader);
 
-      await expectLater(
-        writeCity96LoaderWindows(through, '# patched\n'),
-        throwsA(isA<City96WriteRefused>()),
-      );
+      await expectLater(writeCity96LoaderWindows(through, '# patched\n'), throwsA(isA<City96WriteRefused>()));
 
       expect(through.readAsStringSync(), kStockCity96Loader);
     }, skip: _skip);
 
     test('a symbolic link as loader.py is refused', () async {
-      final target = File(p.join(root.path, 'elsewhere.py'))
-        ..writeAsStringSync('not yours');
+      final target = File(p.join(root.path, 'elsewhere.py'))..writeAsStringSync('not yours');
       loader.deleteSync();
       Link(loader.path).createSync(target.path);
 
-      await expectLater(
-        writeCity96LoaderWindows(loader, '# patched\n'),
-        throwsA(isA<City96WriteRefused>()),
-      );
+      await expectLater(writeCity96LoaderWindows(loader, '# patched\n'), throwsA(isA<City96WriteRefused>()));
 
       expect(target.readAsStringSync(), 'not yours');
     }, skip: _symlinkSkip());
@@ -183,13 +143,7 @@ void main() {
 
     test('a junction is a link', () async {
       final junction = p.join(root.path, 'junction');
-      final made = await Process.run('cmd', [
-        '/c',
-        'mklink',
-        '/J',
-        junction,
-        gguf.path,
-      ]);
+      final made = await Process.run('cmd', ['/c', 'mklink', '/J', junction, gguf.path]);
       expect(made.exitCode, 0, reason: '${made.stderr}');
 
       final facts = await windowsPathFacts(junction, folder: true);
@@ -197,49 +151,30 @@ void main() {
       expect(facts!.isLink, isTrue);
     }, skip: _skip);
 
-    test(
-      'Everyone with write on the folder is others being able to write',
-      () async {
-        final granted = await Process.run('icacls', [
-          gguf.path,
-          '/grant',
-          '*S-1-1-0:(OI)(CI)M',
-        ]);
-        expect(granted.exitCode, 0, reason: '${granted.stderr}');
+    test('Everyone with write on the folder is others being able to write', () async {
+      final granted = await Process.run('icacls', [gguf.path, '/grant', '*S-1-1-0:(OI)(CI)M']);
+      expect(granted.exitCode, 0, reason: '${granted.stderr}');
 
-        final facts = await windowsPathFacts(gguf.path, folder: true);
+      final facts = await windowsPathFacts(gguf.path, folder: true);
 
-        expect(facts!.othersCanWrite, isTrue);
-      },
-      skip: _skip,
-    );
+      expect(facts!.othersCanWrite, isTrue);
+    }, skip: _skip);
 
     test('a path that does not exist cannot be answered', () async {
-      expect(
-        await windowsPathFacts(p.join(root.path, 'missing'), folder: true),
-        isNull,
-      );
+      expect(await windowsPathFacts(p.join(root.path, 'missing'), folder: true), isNull);
     }, skip: _skip);
   });
 
   group('processes and listeners', () {
-    test(
-      'a socket this process listens on is found, IPv4 and IPv6 only',
-      () async {
-        final v4 = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-        final v6 = await ServerSocket.bind(
-          InternetAddress.loopbackIPv6,
-          0,
-          v6Only: true,
-        );
-        addTearDown(v4.close);
-        addTearDown(v6.close);
+    test('a socket this process listens on is found, IPv4 and IPv6 only', () async {
+      final v4 = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final v6 = await ServerSocket.bind(InternetAddress.loopbackIPv6, 0, v6Only: true);
+      addTearDown(v4.close);
+      addTearDown(v6.close);
 
-        expect(await windowsListeningPids(v4.port), contains(pid));
-        expect(await windowsListeningPids(v6.port), contains(pid));
-      },
-      skip: _skip,
-    );
+      expect(await windowsListeningPids(v4.port), contains(pid));
+      expect(await windowsListeningPids(v6.port), contains(pid));
+    }, skip: _skip);
 
     test('a port nothing listens on has no listener', () async {
       final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);

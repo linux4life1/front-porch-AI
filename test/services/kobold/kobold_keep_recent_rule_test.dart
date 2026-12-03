@@ -18,25 +18,17 @@ import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-import '../kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
 const _fixtures = 'test/fixtures/gguf_headers';
 const _quick = 'Going back to another chat is quick.';
 const _moment = 'Going back to another chat takes a moment to catch up.';
 
 ({GGUFModelInfo info, int bytes}) _header(String name) {
-  final side =
-      (jsonDecode(File('$_fixtures/$name.json').readAsStringSync()) as Map)
-          .cast<String, dynamic>();
+  final side = (jsonDecode(File('$_fixtures/$name.json').readAsStringSync()) as Map).cast<String, dynamic>();
   final bytes = side['fixture_file_bytes'] as int;
-  final header = GGUFFileReader.parseHeaderBytes(
-    File('$_fixtures/$name.gguf').readAsBytesSync(),
-  )!;
-  return (
-    info: GGUFParser.modelInfoFromHeader(header, fileSize: bytes)!,
-    bytes: bytes,
-  );
+  final header = GGUFFileReader.parseHeaderBytes(File('$_fixtures/$name.gguf').readAsBytesSync())!;
+  return (info: GGUFParser.modelInfoFromHeader(header, fileSize: bytes)!, bytes: bytes);
 }
 
 void main() {
@@ -54,39 +46,26 @@ void main() {
       expect(koboldKeeperChats(recent: 2, room: 5), 3);
       expect(koboldKeeperChats(recent: 4, room: 5), 5);
       expect(koboldKeeperChats(recent: 4, room: 2), 2);
-      expect(
-        koboldKeeperChats(recent: 3, room: 0),
-        1,
-        reason: 'the open chat is kept even with no room',
-      );
+      expect(koboldKeeperChats(recent: 3, room: 0), 1, reason: 'the open chat is kept even with no room');
     });
 
-    test(
-      "the room is KoboldCpp's five at most, fewer when memory is short",
-      () {
-        const plenty = (slotMb: 1000, freeRamMb: 64000, modelRamMb: 8000);
-        const short = (slotMb: 1000, freeRamMb: 12100, modelRamMb: 8000);
-        expect(koboldKeeperRoom(plenty), kKoboldSaveSlots);
-        expect(koboldKeeperRoom(short), 2);
-        expect(
-          koboldKeeperChats(recent: 0, room: koboldKeeperRoom(plenty)),
-          1,
-          reason: 'room for five still keeps only the open chat by default',
-        );
-      },
-    );
+    test("the room is KoboldCpp's five at most, fewer when memory is short", () {
+      const plenty = (slotMb: 1000, freeRamMb: 64000, modelRamMb: 8000);
+      const short = (slotMb: 1000, freeRamMb: 12100, modelRamMb: 8000);
+      expect(koboldKeeperRoom(plenty), kKoboldSaveSlots);
+      expect(koboldKeeperRoom(short), 2);
+      expect(
+        koboldKeeperChats(recent: 0, room: koboldKeeperRoom(plenty)),
+        1,
+        reason: 'room for five still keeps only the open chat by default',
+      );
+    });
 
     test('Settings offers none to four recent chats: the open one and four '
         "fill KoboldCpp's five", () {
       expect(kKoboldKeepRecentChoices, [0, 1, 2, 3, 4]);
       expect(kKoboldKeepRecentChoices.last + 1, kKoboldSaveSlots);
-      expect(kKoboldKeepRecentChoices.map(koboldKeepRecentLabel), [
-        'Off',
-        '1',
-        '2',
-        '3',
-        '4',
-      ]);
+      expect(kKoboldKeepRecentChoices.map(koboldKeepRecentLabel), ['Off', '1', '2', '3', '4']);
     });
   });
 
@@ -122,14 +101,9 @@ void main() {
       expect(await lines(systemMb: 60000), contains(_quick));
     });
 
-    test(
-      'asked for, but memory has room for only the open chat: a moment',
-      () async {
-        await storage.backendSettings.setKeepRecentChats(4);
-        // A full context of this model is 2,560 MB, its own share 511 MB, and
-        // 2,048 are set aside: room for one.
-        expect(await lines(systemMb: 5200), contains(_moment));
-      },
-    );
+    test('asked for, but memory has room for only the open chat: a moment', () async {
+      await storage.backendSettings.setKeepRecentChats(4);
+      expect(await lines(systemMb: 5200), contains(_moment));
+    });
   });
 }

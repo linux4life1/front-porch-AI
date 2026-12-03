@@ -30,13 +30,14 @@ import 'package:front_porch_ai/services/world_repository.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_slash_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_slash_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -48,60 +49,38 @@ void main() {
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
     final storage = StorageService();
-    final chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db);
     addTearDown(chat.dispose);
     final router = Router();
-    WebChatRoutes(
-      ChatFacade(chat, CharacterRepository(db, storage), null, null, null),
-      router,
-    );
+    WebChatRoutes(ChatFacade(chat, CharacterRepository(db, storage), null, null, null), router);
     return router;
   }
 
   Future<List<dynamic>> getCatalog(Router router) async {
-    final res = await router.call(
-      shelf.Request(
-        'GET',
-        Uri.parse('http://localhost/api/chat/slash-commands'),
-      ),
-    );
+    final res = await router.call(shelf.Request('GET', Uri.parse('http://localhost/api/chat/slash-commands')));
     expect(res.statusCode, 200);
     return jsonDecode(await res.readAsString()) as List<dynamic>;
   }
 
-  test(
-    'GET /api/chat/slash-commands mirrors kSlashCommands, order included',
-    () async {
-      final rows = await getCatalog(await bootChat());
-      expect(rows.length, kSlashCommands.length);
-      for (var i = 0; i < kSlashCommands.length; i++) {
-        final want = kSlashCommands[i];
-        final got = rows[i] as Map<String, dynamic>;
-        expect(got['command'], want.command);
-        expect(got['example'], want.example);
-        expect(got['description'], want.description);
-      }
-    },
-  );
+  test('GET /api/chat/slash-commands mirrors kSlashCommands, order included', () async {
+    final rows = await getCatalog(await bootChat());
+    expect(rows.length, kSlashCommands.length);
+    for (var i = 0; i < kSlashCommands.length; i++) {
+      final want = kSlashCommands[i];
+      final got = rows[i] as Map<String, dynamic>;
+      expect(got['command'], want.command);
+      expect(got['example'], want.example);
+      expect(got['description'], want.description);
+    }
+  });
 
-  test(
-    'the commands the hand-copy dropped are served, and aliases are not',
-    () async {
-      final rows = await getCatalog(await bootChat());
-      final commands = rows
-          .map((r) => (r as Map<String, dynamic>)['command'])
-          .toSet();
-      // The two that never reached the browser's sheet.
-      expect(commands, containsAll(<String>['afk', 'image']));
-      // Aliases stay out for scannability, exactly as on desktop.
-      expect(commands, isNot(contains('turn')));
-      expect(commands, isNot(contains('detect')));
-      expect(commands, isNot(contains('expression-clear')));
-    },
-  );
+  test('the commands the hand-copy dropped are served, and aliases are not', () async {
+    final rows = await getCatalog(await bootChat());
+    final commands = rows.map((r) => (r as Map<String, dynamic>)['command']).toSet();
+    expect(commands, containsAll(<String>['afk', 'image']));
+    expect(commands, isNot(contains('turn')));
+    expect(commands, isNot(contains('detect')));
+    expect(commands, isNot(contains('expression-clear')));
+  });
 }

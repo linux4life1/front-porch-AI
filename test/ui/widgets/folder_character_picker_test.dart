@@ -27,76 +27,54 @@ void main() {
   late AppDatabase db;
   late FolderService folders;
 
-  /// Seeds the DB with 'Misty' inside [folderName] (membership is keyed by
-  /// image basename, so the row + folder assignment are what matter).
   Future<void> seedFolderedMisty(WidgetTester tester, String folderName) {
     return tester.runAsync(() async {
       db = AppDatabase.forTesting();
       folders = FolderService(db);
       await db.insertCharacterReturningId(
-        const CharactersCompanion(
-          name: Value('Misty'),
-          imagePath: Value('/lib/Misty_1.png'),
-        ),
+        const CharactersCompanion(name: Value('Misty'), imagePath: Value('/lib/Misty_1.png')),
       );
       final folder = await folders.createFolder(folderName);
       await folders.addToFolder(folder.id, '/lib/Misty_1.png');
     });
   }
 
-  Widget host(
-    List<CharacterCard> characters,
-    void Function(CharacterCard) onTap,
-  ) {
+  Widget host(List<CharacterCard> characters, void Function(CharacterCard) onTap) {
     return MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
-          child: FolderCharacterPicker(
-            characters: characters,
-            folderService: folders,
-            onTapCharacter: onTap,
-          ),
+          child: FolderCharacterPicker(characters: characters, folderService: folders, onTapCharacter: onTap),
         ),
       ),
     );
   }
 
-  testWidgets(
-    'top level shows unfoldered characters and folder tiles; '
-    'entering a folder shows its members',
-    (tester) async {
-      await seedFolderedMisty(tester, 'Meteorologists');
-      final characters = [
-        CharacterCard(name: 'Misty', imagePath: '/lib/Misty_1.png'),
-        CharacterCard(name: 'Porch Cat'),
-      ];
+  testWidgets('top level shows unfoldered characters and folder tiles; '
+      'entering a folder shows its members', (tester) async {
+    await seedFolderedMisty(tester, 'Meteorologists');
+    final characters = [CharacterCard(name: 'Misty', imagePath: '/lib/Misty_1.png'), CharacterCard(name: 'Porch Cat')];
 
-      await tester.pumpWidget(host(characters, (_) {}));
+    await tester.pumpWidget(host(characters, (_) {}));
 
-      // Root: only the unfoldered character + the folder tile.
-      expect(find.text('Porch Cat'), findsOneWidget);
-      expect(find.text('Misty'), findsNothing);
-      expect(find.text('Meteorologists'), findsOneWidget);
+    expect(find.text('Porch Cat'), findsOneWidget);
+    expect(find.text('Misty'), findsNothing);
+    expect(find.text('Meteorologists'), findsOneWidget);
 
-      await tester.tap(find.text('Meteorologists'));
-      await tester.pump();
+    await tester.tap(find.text('Meteorologists'));
+    await tester.pump();
 
-      // Inside: the foldered character appears; the outsider doesn't.
-      expect(find.text('Misty'), findsOneWidget);
-      expect(find.text('Porch Cat'), findsNothing);
+    expect(find.text('Misty'), findsOneWidget);
+    expect(find.text('Porch Cat'), findsNothing);
 
-      // Back returns to the top level.
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pump();
-      expect(find.text('Porch Cat'), findsOneWidget);
-      expect(find.text('Misty'), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pump();
+    expect(find.text('Porch Cat'), findsOneWidget);
+    expect(find.text('Misty'), findsNothing);
 
-      await tester.runAsync(() => db.close());
-    },
-  );
+    await tester.runAsync(() => db.close());
+  });
 
   testWidgets('folders with no eligible characters are hidden', (tester) async {
-    // 'Misty' lives in the folder but is NOT eligible (already a member).
     await seedFolderedMisty(tester, 'Meteorologists');
     final characters = [CharacterCard(name: 'Porch Cat')];
 
@@ -108,22 +86,16 @@ void main() {
     await tester.runAsync(() => db.close());
   });
 
-  testWidgets('search reaches characters nested inside folders', (
-    tester,
-  ) async {
+  testWidgets('search reaches characters nested inside folders', (tester) async {
     await seedFolderedMisty(tester, 'Meteorologists');
     CharacterCard? picked;
-    final characters = [
-      CharacterCard(name: 'Misty', imagePath: '/lib/Misty_1.png'),
-      CharacterCard(name: 'Porch Cat'),
-    ];
+    final characters = [CharacterCard(name: 'Misty', imagePath: '/lib/Misty_1.png'), CharacterCard(name: 'Porch Cat')];
 
     await tester.pumpWidget(host(characters, (c) => picked = c));
 
     await tester.enterText(find.byType(TextField), 'mist');
     await tester.pump();
 
-    // Folder tiles hide while searching; the nested character is findable.
     expect(find.text('Meteorologists'), findsNothing);
     expect(find.text('Misty'), findsOneWidget);
     expect(find.text('Porch Cat'), findsNothing);
@@ -134,8 +106,6 @@ void main() {
     await tester.runAsync(() => db.close());
   });
 
-  // Pure-logic coverage of the shared rules, groups included — the Stoop
-  // share Pick step consumes buildFolderPickView with both kinds.
   group('buildFolderPickView with groups', () {
     late AppDatabase gdb;
     late FolderService gfolders;
@@ -144,12 +114,8 @@ void main() {
     setUp(() async {
       gdb = AppDatabase.forTesting();
       gfolders = FolderService(gdb);
-      await gdb.insertGroup(
-        GroupsCompanion.insert(id: 'group_1', name: 'Porch Crew'),
-      );
-      await gdb.insertGroup(
-        GroupsCompanion.insert(id: 'group_2', name: 'Night Shift'),
-      );
+      await gdb.insertGroup(GroupsCompanion.insert(id: 'group_1', name: 'Porch Crew'));
+      await gdb.insertGroup(GroupsCompanion.insert(id: 'group_2', name: 'Night Shift'));
       folder = await gfolders.createFolder('Ensembles');
       await gfolders.addGroupToFolder(folder.id, 'group_1');
     });
@@ -158,13 +124,9 @@ void main() {
       await gdb.close();
     });
 
-    final groups = [
-      GroupChat(id: 'group_1', name: 'Porch Crew'),
-      GroupChat(id: 'group_2', name: 'Night Shift'),
-    ];
+    final groups = [GroupChat(id: 'group_1', name: 'Porch Crew'), GroupChat(id: 'group_2', name: 'Night Shift')];
 
-    test('browse: root shows unfoldered groups; folder tile counts its group',
-        () {
+    test('browse: root shows unfoldered groups; folder tile counts its group', () {
       final view = buildFolderPickView(
         folderService: gfolders,
         characters: const [],
@@ -173,7 +135,6 @@ void main() {
         query: '',
       );
       expect(view.groups.map((g) => g.id), ['group_2']);
-      // A folder holding ONLY a group is still navigable, count included.
       expect(view.folders.map((f) => f.id), [folder.id]);
       expect(view.folderCounts[folder.id], 1);
     });

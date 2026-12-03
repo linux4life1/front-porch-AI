@@ -16,7 +16,6 @@ import 'package:front_porch_ai/utils/utils.dart';
 import 'studio_expression_tab/expression_draft_pane.dart';
 import 'studio_widgets.dart';
 
-/// Independent draft and owned results for the persistent Expressions tab.
 class StudioExpressionTab extends StatefulWidget {
   const StudioExpressionTab({
     super.key,
@@ -54,8 +53,7 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
   int _loadSequence = 0;
 
   bool get hasPack => _packKey.currentState?.hasPack ?? false;
-  Future<bool> confirmClose() async =>
-      await _packKey.currentState?.confirmDiscard() ?? true;
+  Future<bool> confirmClose() async => await _packKey.currentState?.confirmDiscard() ?? true;
 
   @override
   void didChangeDependencies() {
@@ -63,9 +61,7 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
     final repository = context.read<CharacterRepository?>();
     if (_seeded || repository == null || repository.characters.isEmpty) return;
     _seeded = true;
-    final card = repository.characters
-        .where((c) => c.dbId == widget.initialCharacterId)
-        .firstOrNull;
+    final card = repository.characters.where((c) => c.dbId == widget.initialCharacterId).firstOrNull;
     if (card == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _selectCharacter(card);
@@ -107,10 +103,7 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
         ? await callback(card, instruction.isEmpty ? null : instruction)
         : await context.read<ImageGenService>().generateSmartPrompt(
             mode: ImageGenMode.characterPortrait,
-            style: context
-                .read<StorageService>()
-                .imageGenSettings
-                .imageGenStyle,
+            style: context.read<StorageService>().imageGenSettings.imageGenStyle,
             characterName: card.name,
             characterDescription: card.description,
             currentExpression: 'neutral',
@@ -174,18 +167,10 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
       _source = null;
     });
     try {
-      final bytes = await packBaseImage(
-        repository,
-        context.read<StorageService>(),
-        id,
-        card!.name,
-      );
+      final bytes = await packBaseImage(repository, context.read<StorageService>(), id, card!.name);
       final avatars = await repository.getAvatarImages(id);
       if (!mounted || seq != _loadSequence) return;
-      _existing = avatars
-          .map((a) => (a.label ?? '').toLowerCase())
-          .where((s) => s.isNotEmpty)
-          .toSet();
+      _existing = avatars.map((a) => (a.label ?? '').toLowerCase()).where((s) => s.isNotEmpty).toSet();
       await _prepareSource(bytes, seq: seq);
     } catch (error) {
       if (mounted && seq == _loadSequence) {
@@ -206,9 +191,7 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
       _error = '';
     });
     String? refusal;
-    final normalized = bytes == null
-        ? null
-        : await preparePackBase(bytes, onRefused: (r) => refusal = r.message);
+    final normalized = bytes == null ? null : await preparePackBase(bytes, onRefused: (r) => refusal = r.message);
     if (!mounted || current != _loadSequence) return;
     setState(() {
       _loading = false;
@@ -262,10 +245,7 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
         final avatars = await repository.getAvatarImages(id);
         if (!mounted) return;
         setState(() {
-          _existing = avatars
-              .map((a) => (a.label ?? '').toLowerCase())
-              .where((s) => s.isNotEmpty)
-              .toSet();
+          _existing = avatars.map((a) => (a.label ?? '').toLowerCase()).where((s) => s.isNotEmpty).toSet();
           _loading = false;
         });
       } catch (error) {
@@ -285,18 +265,13 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
     final settings = context.watch<StorageService>().imageGenSettings;
     final imageGen = context.watch<ImageGenService>();
     final backend = settings.imageGenBackend;
-    final edit =
-        backend == 'comfyui' ||
-        backend == 'remote' ||
-        ImageReferenceResolver.packEditMode(settings);
+    final edit = backend == 'comfyui' || backend == 'remote' || ImageReferenceResolver.packEditMode(settings);
     final prepared = _prepared;
     final card = _character;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OtherExpressionPack(
-          owned: (run) => _packKey.currentState?.owns(run) ?? false,
-        ),
+        OtherExpressionPack(owned: (run) => _packKey.currentState?.owns(run) ?? false),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Row(
@@ -304,10 +279,7 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
               Expanded(
                 child: Text(
                   'Expressions',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                 ),
               ),
               if (hasPack)
@@ -351,13 +323,8 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
                   _prepareSource(widget.lastStudioImage);
                 },
               );
-              final pack =
-                  prepared == null || card?.dbId == null || repository == null
-                  ? const Center(
-                      child: Text(
-                        'Choose a character and source portrait to set up expressions.',
-                      ),
-                    )
+              final pack = prepared == null || card?.dbId == null || repository == null
+                  ? const Center(child: Text('Choose a character and source portrait to set up expressions.'))
                   : ExpressionPackDialog.workspace(
                       key: _packKey,
                       characterDbId: card!.dbId!,

@@ -11,25 +11,18 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
-/// Override the `~/.lmstudio/models` root. Tests only.
 @visibleForTesting
 String? lmStudioModelsRootOverride;
 
-/// LM Studio's downloads folder. Null when HOME/USERPROFILE is missing.
 String? lmStudioModelsRoot() {
   if (lmStudioModelsRootOverride != null) return lmStudioModelsRootOverride;
-  final home =
-      Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
+  final home = Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
   if (home == null || home.isEmpty) return null;
   return p.join(home, '.lmstudio', 'models');
 }
 
-String compactLmStudioId(String s) =>
-    s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+String compactLmStudioId(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
-/// Locate the GGUF for an LM Studio model id under [modelsRoot].
-/// Skips `mmproj` projector files. Prefers a filename that also carries
-/// [quantization] when the listing gave one.
 Future<String?> findLmStudioGguf({
   required String modelsRoot,
   required String modelId,

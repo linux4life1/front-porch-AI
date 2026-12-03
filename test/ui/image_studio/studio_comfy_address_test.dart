@@ -53,9 +53,7 @@ void main() {
 
   Finder field() => find.widgetWithText(TextField, 'ComfyUI address');
 
-  testWidgets('a valid address is saved on submit, with a scheme, and tested', (
-    tester,
-  ) async {
+  testWidgets('a valid address is saved on submit, with a scheme, and tested', (tester) async {
     await pump(tester);
     await tester.enterText(field(), '127.0.0.1:8000');
     expect(saved, isEmpty, reason: 'nothing is saved per keystroke');
@@ -65,10 +63,7 @@ void main() {
 
     expect(saved, ['http://127.0.0.1:8000']);
     expect(tested, ['http://127.0.0.1:8000']);
-    expect(
-      find.text('ComfyUI answers at http://127.0.0.1:8000.'),
-      findsOneWidget,
-    );
+    expect(find.text('ComfyUI answers at http://127.0.0.1:8000.'), findsOneWidget);
   });
 
   testWidgets('leaving the field saves it too, and an unreachable one is saved '
@@ -79,29 +74,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(saved, ['http://localhost:8189']);
-    expect(
-      find.text('Nothing answers at http://localhost:8189. Saved anyway.'),
-      findsOneWidget,
-    );
+    expect(find.text('Nothing answers at http://localhost:8189. Saved anyway.'), findsOneWidget);
   });
 
-  testWidgets('a bad address is refused with a reason and not saved', (
-    tester,
-  ) async {
+  testWidgets('a bad address is refused with a reason and not saved', (tester) async {
     await pump(tester);
-    for (final bad in [
-      '127.0.0.1:99999',
-      'http://127.0.0.1:8188/api',
-      'ftp://127.0.0.1',
-    ]) {
+    for (final bad in ['127.0.0.1:99999', 'http://127.0.0.1:8188/api', 'ftp://127.0.0.1']) {
       await tester.enterText(field(), bad);
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(
-        find.text('Use a host and port, like 127.0.0.1:8188.'),
-        findsOneWidget,
-        reason: bad,
-      );
+      expect(find.text('Use a host and port, like 127.0.0.1:8188.'), findsOneWidget, reason: bad);
     }
     expect(saved, isEmpty);
     expect(tested, isEmpty);
@@ -115,31 +97,20 @@ void main() {
     expect(saved, ['']);
   });
 
-  testWidgets(
-    'an address found elsewhere is offered, and taken with Use this',
-    (tester) async {
-      await pump(tester, offer: 'http://127.0.0.1:8000');
-      expect(
-        find.text('ComfyUI answers at http://127.0.0.1:8000'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Use this'));
-      await tester.pumpAndSettle();
-      expect(saved, ['http://127.0.0.1:8000']);
-    },
-  );
+  testWidgets('an address found elsewhere is offered, and taken with Use this', (tester) async {
+    await pump(tester, offer: 'http://127.0.0.1:8000');
+    expect(find.text('ComfyUI answers at http://127.0.0.1:8000'), findsOneWidget);
+    await tester.tap(find.text('Use this'));
+    await tester.pumpAndSettle();
+    expect(saved, ['http://127.0.0.1:8000']);
+  });
 
   testWidgets('one that was found, not typed, says so', (tester) async {
     await pump(tester, explicit: false);
-    expect(
-      find.text('Found automatically. Type one to keep it.'),
-      findsOneWidget,
-    );
+    expect(find.text('Found automatically. Type one to keep it.'), findsOneWidget);
   });
 
-  testWidgets('on the desk it writes the setting and marks it as given', (
-    tester,
-  ) async {
+  testWidgets('on the desk it writes the setting and marks it as given', (tester) async {
     final dir = Directory.systemTemp.createTempSync('comfy-address');
     addTearDown(() => dir.deleteSync(recursive: true));
     final storage = StorageService.sandbox(dir.path);

@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Voice & Media tab interaction net — required by the god-file campaign's
-// provability rule BEFORE voice_media_tab.dart is split. Nothing anywhere
-// tapped this tab (settings_persistence_test only opens the Generation tab,
-// and TabBarView keeps unvisited tabs unbuilt). Pins a landmark per future
-// part file and drives one real control.
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,16 +25,13 @@ import 'package:record/record.dart' show InputDevice;
 
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/settings/tabs/voice_media_tab.dart';
-import 'package:front_porch_ai/ui/settings/tabs/voice_media_tab/voice_media_tab.dart'
-    show AudioMissingNotice;
+import 'package:front_porch_ai/ui/settings/tabs/voice_media_tab/voice_media_tab.dart' show AudioMissingNotice;
 
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_services.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// Voice/media members the shared fake never needed before this net.
-class _FakeClassifier extends ChangeNotifier
-    implements ExpressionClassifierService {
+class _FakeClassifier extends ChangeNotifier implements ExpressionClassifierService {
   @override
   bool get modelReady => false;
   @override
@@ -81,9 +72,7 @@ class _VoiceStorage extends FakeStorageService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('every section of the Voice & Media tab renders and takes taps', (
-    tester,
-  ) async {
+  testWidgets('every section of the Voice & Media tab renders and takes taps', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1000, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -113,16 +102,11 @@ void main() {
           ChangeNotifierProvider<VoiceManager>.value(value: vm),
           ChangeNotifierProvider<ModelManager>.value(value: mm),
           ChangeNotifierProvider<LLMProvider>.value(value: llm),
-          ChangeNotifierProvider<ExpressionClassifierService>.value(
-            value: classifier,
-          ),
+          ChangeNotifierProvider<ExpressionClassifierService>.value(value: classifier),
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: VoiceMediaTab(
-              onDragCallBufferChanged: (_) {},
-              availableModels: const [],
-            ),
+            body: VoiceMediaTab(onDragCallBufferChanged: (_) {}, availableModels: const []),
           ),
         ),
       ),
@@ -130,7 +114,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
-    // Landmarks for the always-visible future parts.
     for (final landmark in [
       'Enable Voice Input', // stt part
       'Expression Images', // expressions part
@@ -143,31 +126,20 @@ void main() {
             'detached',
       );
     }
-    // The call section (voice_call part) is gated behind voice input.
     expect(
       find.textContaining('Call System Prompt'),
       findsNothing,
       reason: 'call settings must stay hidden while voice input is off',
     );
 
-    // Drive the REAL gate end-to-end: enable voice input via its actual
-    // switch and the call section (the future voice_call part) must appear.
     final sttSwitch = find.byType(Switch).first;
-    await tester.scrollUntilVisible(
-      sttSwitch,
-      120,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.scrollUntilVisible(sttSwitch, 120, scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(sttSwitch, warnIfMissed: true);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
     final callLandmark = find.textContaining('Call System Prompt');
-    await tester.scrollUntilVisible(
-      callLandmark,
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.scrollUntilVisible(callLandmark, 250, scrollable: find.byType(Scrollable).first);
     expect(
       callLandmark,
       findsWidgets,
@@ -177,12 +149,7 @@ void main() {
     );
   });
 
-  // Issue #625: where the Linux runner says GStreamer's playbin is missing,
-  // Text-to-Speech says so and names the package, at phone and desktop
-  // widths; everywhere else nothing shows.
-  testWidgets('the missing-GStreamer note shows only when sound is off', (
-    tester,
-  ) async {
+  testWidgets('the missing-GStreamer note shows only when sound is off', (tester) async {
     Future<void> pumpTab(double width, {required bool canPlay}) async {
       AudioPlayback.debugReset();
       AudioPlayback.debugProbeOverride = true;
@@ -217,16 +184,11 @@ void main() {
             ChangeNotifierProvider<VoiceManager>.value(value: vm),
             ChangeNotifierProvider<ModelManager>.value(value: mm),
             ChangeNotifierProvider<LLMProvider>.value(value: llm),
-            ChangeNotifierProvider<ExpressionClassifierService>.value(
-              value: classifier,
-            ),
+            ChangeNotifierProvider<ExpressionClassifierService>.value(value: classifier),
           ],
           child: MaterialApp(
             home: Scaffold(
-              body: VoiceMediaTab(
-                onDragCallBufferChanged: (_) {},
-                availableModels: const [],
-              ),
+              body: VoiceMediaTab(onDragCallBufferChanged: (_) {}, availableModels: const []),
             ),
           ),
         ),
@@ -252,25 +214,17 @@ void main() {
     );
     expect(find.textContaining('gstreamer1.0-plugins-base'), findsOneWidget);
 
-    // The note alone in a desktop window.
     await tester.binding.setSurfaceSize(const Size(1440, 900));
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: Padding(
-            padding: EdgeInsets.all(24),
-            child: AudioMissingNotice(),
-          ),
+          body: Padding(padding: EdgeInsets.all(24), child: AudioMissingNotice()),
         ),
       ),
     );
     await tester.pump();
     expect(find.text(AudioPlayback.missingMessage), findsOneWidget);
-    expect(
-      tester.takeException(),
-      isNull,
-      reason: 'the note overflows at 1440px',
-    );
+    expect(tester.takeException(), isNull, reason: 'the note overflows at 1440px');
 
     await pumpTab(1440, canPlay: true);
     expect(find.text(AudioPlayback.missingMessage), findsNothing);

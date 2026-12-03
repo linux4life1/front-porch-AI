@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Stories set in Worlds, slice 5 (docs/design/stories-in-worlds.md §3.4):
-// "Write a story here" is a menu item on the world card and the place row
-// only when the page wires it, and it fires that callback alone.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,9 +37,7 @@ Widget framed(Widget child) => MaterialApp(
 );
 
 void main() {
-  testWidgets('the world card\'s menu offers Write a story here when wired', (
-    tester,
-  ) async {
+  testWidgets('the world card\'s menu offers Write a story here when wired', (tester) async {
     var stories = 0;
     var edits = 0;
     await tester.pumpWidget(
@@ -65,18 +59,9 @@ void main() {
     expect(edits, 0);
   });
 
-  testWidgets('without the callback the card\'s menu has no story item', (
-    tester,
-  ) async {
+  testWidgets('without the callback the card\'s menu has no story item', (tester) async {
     await tester.pumpWidget(
-      framed(
-        WorldPlaceCard(
-          world: place('Bletchfield'),
-          onEdit: () {},
-          onExport: () {},
-          onDelete: () {},
-        ),
-      ),
+      framed(WorldPlaceCard(world: place('Bletchfield'), onEdit: () {}, onExport: () {}, onDelete: () {})),
     );
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
@@ -84,9 +69,7 @@ void main() {
     expect(find.text('Export .fpworld'), findsOneWidget);
   });
 
-  testWidgets('the place row\'s menu offers Write a story here when wired', (
-    tester,
-  ) async {
+  testWidgets('the place row\'s menu offers Write a story here when wired', (tester) async {
     var stories = 0;
     var moves = 0;
     await tester.pumpWidget(

@@ -16,19 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Model-initiated web_search: the tools payload includes web_search, a
-// web_search call runs the HTTP client, empty results inject the
-// empty-result fragment, and Continue/regen do not advertise search.
-//
-// Guards proven to fail before passing:
-//   * omit web_search from the tools list → payload assertion goes red
-//   * skip HTTP on a cache miss → httpCalls stays 0
-//   * Continue still advertising tools → continueToolsCalls > 0
-//   * regen advertising the tool → generateWithToolsCalls increments
-//   * clerk inheriting user maxLength/temperature → eval-lane asserts go red
-//   * no-tool path skipping generateStream → streamPrompts empty (old bubble)
-//   * doorbell seeing the character prompt → latest-user-line assert goes red
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -46,13 +33,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_websearch_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_websearch_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -76,16 +64,11 @@ class _ScriptedLlm extends LLMService {
   }
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     generateWithToolsCalls++;
     toolsPayloads.add(tools);
     toolsParams.add(params);
-    final names = [
-      for (final t in tools) (t['function'] as Map?)?['name'] as String?,
-    ];
+    final names = [for (final t in tools) (t['function'] as Map?)?['name'] as String?];
     if (!names.contains(kWebSearchToolName)) return null;
     final q = searchQuery;
     if (q == null) {
@@ -131,16 +114,10 @@ void main() {
     llm = _ScriptedLlm();
     httpCalls = 0;
     fetchedQueries = [];
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.generationSettings.setMaxLength(32000);
     await storage.generationSettings.setTemperature(1.2);
@@ -152,10 +129,7 @@ void main() {
       fetchedQueries.add(uri.queryParameters['q'] ?? '');
       return jsonEncode({
         'results': [
-          {
-            'title': 'Wandenreich',
-            'content': 'The Wandenreich is the Quincy empire from Bleach.',
-          },
+          {'title': 'Wandenreich', 'content': 'The Wandenreich is the Quincy empire from Bleach.'},
         ],
       });
     };
@@ -165,10 +139,7 @@ void main() {
 
   GenerationParams? catalogParams() {
     for (var i = 0; i < llm.toolsPayloads.length; i++) {
-      final names = [
-        for (final t in llm.toolsPayloads[i])
-          (t['function'] as Map?)?['name'] as String?,
-      ];
+      final names = [for (final t in llm.toolsPayloads[i]) (t['function'] as Map?)?['name'] as String?];
       if (names.contains(kWebSearchToolName)) return llm.toolsParams[i];
     }
     return null;
@@ -186,97 +157,66 @@ void main() {
     name: 'Mara',
     description: 'Exists only inside the web-search turn test.',
     firstMessage: 'The porch light hums.',
-    frontPorchExtensions: FrontPorchExtensions(
-      realismEnabled: false,
-      needsSimEnabled: false,
-      chaosModeEnabled: false,
-    ),
+    frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
   )..dbId = 'char-search-1';
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 1));
     }
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
 
-  test(
-    'a user line with an unknown term advertises web_search and HTTPs',
-    () async {
-      // Reproduce the live-OR bug: chat opens with the global OFF, then
-      // Porch Life is flipped ON without reopening. Seed-time alone
-      // would leave the tool dark; check-time OR must pick it up.
-      await storage.webSearchSettings.setWebSearchDefault(false);
-      await chat.setActiveCharacter(card());
-      expect(chat.webSearchEnabled, isFalse);
-      await storage.webSearchSettings.setWebSearchDefault(true);
-      expect(
-        chat.webSearchEnabled,
-        isTrue,
-        reason: 'Porch Life global alone must activate an already-open chat',
-      );
+  test('a user line with an unknown term advertises web_search and HTTPs', () async {
+    await storage.webSearchSettings.setWebSearchDefault(false);
+    await chat.setActiveCharacter(card());
+    expect(chat.webSearchEnabled, isFalse);
+    await storage.webSearchSettings.setWebSearchDefault(true);
+    expect(chat.webSearchEnabled, isTrue, reason: 'Porch Life global alone must activate an already-open chat');
 
-      await chat.sendMessage('I put on my starched white wandenreich robes');
-      await drainTurn();
+    await chat.sendMessage('I put on my starched white wandenreich robes');
+    await drainTurn();
 
-      expect(
-        llm.toolsPayloads,
-        isNotEmpty,
-        reason: 'feature on + key + tools-capable → generateWithTools',
-      );
-      final names = [
-        for (final payload in llm.toolsPayloads)
-          for (final t in payload) (t['function'] as Map?)?['name'] as String?,
-      ];
-      expect(names, contains(kWebSearchToolName));
-      expect(httpCalls, 1);
+    expect(llm.toolsPayloads, isNotEmpty, reason: 'feature on + key + tools-capable → generateWithTools');
+    final names = [
+      for (final payload in llm.toolsPayloads)
+        for (final t in payload) (t['function'] as Map?)?['name'] as String?,
+    ];
+    expect(names, contains(kWebSearchToolName));
+    expect(httpCalls, 1);
 
-      final reply = chat.messages.last;
-      expect(reply.isUser, isFalse);
-      expect(reply.text, contains('Quincy'));
-      final receipt = reply.activeMetadata?['search_receipt'];
-      expect(receipt, isNotNull, reason: 'receipt chip rides the reply');
-      expect((receipt as Map)['query'], contains('Wandenreich'));
-      final clerk = catalogParams();
-      expect(clerk, isNotNull, reason: 'doorbell is the web_search trip');
-      expect(clerk!.maxLength, kEvalLaneMaxLength);
-      expect(clerk.temperature, kEvalLaneTemperature);
-      final mouth = mouthParams();
-      expect(mouth, isNotNull);
-      expect(
-        mouth!.maxLength,
-        32000,
-        reason: 'after inject the mouth keeps the user max-gen slider',
-      );
-      expect(mouth.temperature, 1.2);
-    },
-  );
+    final reply = chat.messages.last;
+    expect(reply.isUser, isFalse);
+    expect(reply.text, contains('Quincy'));
+    final receipt = reply.activeMetadata?['search_receipt'];
+    expect(receipt, isNotNull, reason: 'receipt chip rides the reply');
+    expect((receipt as Map)['query'], contains('Wandenreich'));
+    final clerk = catalogParams();
+    expect(clerk, isNotNull, reason: 'doorbell is the web_search trip');
+    expect(clerk!.maxLength, kEvalLaneMaxLength);
+    expect(clerk.temperature, kEvalLaneTemperature);
+    final mouth = mouthParams();
+    expect(mouth, isNotNull);
+    expect(mouth!.maxLength, 32000, reason: 'after inject the mouth keeps the user max-gen slider');
+    expect(mouth.temperature, 1.2);
+  });
 
-  test(
-    'empty search results inject the empty-result fragment, not a fake wiki',
-    () async {
-      llm.searchQuery = 'zxqwt';
-      chat.webSearchService.fetch = (uri, key) async {
-        httpCalls++;
-        return jsonEncode({'results': []});
-      };
-      await chat.setActiveCharacter(card());
-      await chat.sendMessage('what is zxqwt');
-      await drainTurn();
+  test('empty search results inject the empty-result fragment, not a fake wiki', () async {
+    llm.searchQuery = 'zxqwt';
+    chat.webSearchService.fetch = (uri, key) async {
+      httpCalls++;
+      return jsonEncode({'results': []});
+    };
+    await chat.setActiveCharacter(card());
+    await chat.sendMessage('what is zxqwt');
+    await drainTurn();
 
-      expect(
-        llm.streamPrompts.any(
-          (p) => p.contains(webSearchEmptyResultFragment('zxqwt')),
-        ),
-        isTrue,
-        reason: 'the model must be told it does not know — not handed a wiki',
-      );
-    },
-  );
+    expect(
+      llm.streamPrompts.any((p) => p.contains(webSearchEmptyResultFragment('zxqwt'))),
+      isTrue,
+      reason: 'the model must be told it does not know — not handed a wiki',
+    );
+  });
 
   test('Continue does not call search', () async {
     await chat.setActiveCharacter(card());
@@ -289,84 +229,64 @@ void main() {
     await chat.continueGeneration();
     await drainTurn();
 
-    expect(
-      llm.generateWithToolsCalls,
-      toolsBefore,
-      reason: 'Continue extends the reply; it must not re-open tools',
-    );
+    expect(llm.generateWithToolsCalls, toolsBefore, reason: 'Continue extends the reply; it must not re-open tools');
   });
 
-  test(
-    'search-only generation advertises tools on the latest user line',
-    () async {
-      await chat.setActiveCharacter(card());
-      await chat.sendMessage('what is the weather in Spokane');
-      await drainTurn();
+  test('search-only generation advertises tools on the latest user line', () async {
+    await chat.setActiveCharacter(card());
+    await chat.sendMessage('what is the weather in Spokane');
+    await drainTurn();
 
-      expect(llm.toolsParams, isNotEmpty, reason: 'tools round-trip must fire');
-      final searchParams = catalogParams();
-      expect(
-        searchParams,
-        isNotNull,
-        reason: 'web_search must be on a tools payload, not only report_ping',
-      );
-      expect(
-        searchParams!.prompt.trim(),
-        'what is the weather in Spokane',
-        reason:
-            'web_search doorbell sees the latest user line only, '
-            'not the character completion',
-      );
-      expect(
-        searchParams.systemPrompt,
-        kWebSearchDoorbellSystem,
-        reason: 'doorbell instruction is the lookup check, not the card',
-      );
-      expect(
-        searchParams.prompt.toLowerCase(),
-        isNot(contains('silent lookup check')),
-        reason: 'a silent pre-gen judge is why models guess instead of search',
-      );
-      expect(
-        searchParams.prompt,
-        isNot(contains('Do not write the reply yet')),
-      );
-      expect(
-        searchParams.systemPrompt?.toLowerCase() ?? '',
-        isNot(contains('silent lookup check')),
-      );
-      expect(searchParams.maxLength, kEvalLaneMaxLength);
-      expect(searchParams.temperature, kEvalLaneTemperature);
-      expect(searchParams.topP, kEvalLaneTopP);
-      expect(searchParams.reasoningEnabled, isFalse);
-      expect(searchParams.reasoningMaxTokens, 0);
-      expect(searchParams.salvageReasoning, isFalse);
-      expect(searchParams.stopSequences, isEmpty);
-      final mouth = mouthParams();
-      expect(mouth, isNotNull);
-      expect(
-        mouth!.prompt.trimRight(),
-        endsWith('Mara:'),
-        reason:
-            'after the doorbell, the mouth still completes on the Name: suffix',
-      );
-      expect(
-        mouth.prompt,
-        contains(kWebSearchCharacterLine),
-        reason:
-            'the standing after-search line rides the tail after the chat, '
-            'off the cached system head',
-      );
-      expect(
-        llm.streamPrompts.any(
-          (p) =>
-              p.toLowerCase().contains('silent lookup check') ||
-              p.contains('Do not write the reply yet'),
-        ),
-        isFalse,
-      );
-    },
-  );
+    expect(llm.toolsParams, isNotEmpty, reason: 'tools round-trip must fire');
+    final searchParams = catalogParams();
+    expect(searchParams, isNotNull, reason: 'web_search must be on a tools payload, not only report_ping');
+    expect(
+      searchParams!.prompt.trim(),
+      'what is the weather in Spokane',
+      reason:
+          'web_search doorbell sees the latest user line only, '
+          'not the character completion',
+    );
+    expect(
+      searchParams.systemPrompt,
+      kWebSearchDoorbellSystem,
+      reason: 'doorbell instruction is the lookup check, not the card',
+    );
+    expect(
+      searchParams.prompt.toLowerCase(),
+      isNot(contains('silent lookup check')),
+      reason: 'a silent pre-gen judge is why models guess instead of search',
+    );
+    expect(searchParams.prompt, isNot(contains('Do not write the reply yet')));
+    expect(searchParams.systemPrompt?.toLowerCase() ?? '', isNot(contains('silent lookup check')));
+    expect(searchParams.maxLength, kEvalLaneMaxLength);
+    expect(searchParams.temperature, kEvalLaneTemperature);
+    expect(searchParams.topP, kEvalLaneTopP);
+    expect(searchParams.reasoningEnabled, isFalse);
+    expect(searchParams.reasoningMaxTokens, 0);
+    expect(searchParams.salvageReasoning, isFalse);
+    expect(searchParams.stopSequences, isEmpty);
+    final mouth = mouthParams();
+    expect(mouth, isNotNull);
+    expect(
+      mouth!.prompt.trimRight(),
+      endsWith('Mara:'),
+      reason: 'after the doorbell, the mouth still completes on the Name: suffix',
+    );
+    expect(
+      mouth.prompt,
+      contains(kWebSearchCharacterLine),
+      reason:
+          'the standing after-search line rides the tail after the chat, '
+          'off the cached system head',
+    );
+    expect(
+      llm.streamPrompts.any(
+        (p) => p.toLowerCase().contains('silent lookup check') || p.contains('Do not write the reply yet'),
+      ),
+      isFalse,
+    );
+  });
 
   test('no tool call discards doorbell speech and mouth-streams', () async {
     llm.searchQuery = null;
@@ -394,16 +314,8 @@ void main() {
     expect(clerk.reasoningMaxTokens, 0);
     expect(clerk.salvageReasoning, isFalse);
     expect(clerk.stopSequences, isEmpty);
-    expect(
-      clerk.maxLength,
-      isNot(32000),
-      reason: 'clerk must not read the user max-gen slider',
-    );
-    expect(
-      clerk.temperature,
-      isNot(1.2),
-      reason: 'clerk must not read the user temperature slider',
-    );
+    expect(clerk.maxLength, isNot(32000), reason: 'clerk must not read the user max-gen slider');
+    expect(clerk.temperature, isNot(1.2), reason: 'clerk must not read the user temperature slider');
     final mouth = mouthParams();
     expect(mouth, isNotNull);
     expect(mouth!.maxLength, 32000);

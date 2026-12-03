@@ -57,9 +57,7 @@ void main() {
   });
 
   test('a bare string where a list belongs becomes a one-entry list', () {
-    final card = service.parseCardJson(
-      jsonEncode(cardWith({'tags': 'romance'})),
-    );
+    final card = service.parseCardJson(jsonEncode(cardWith({'tags': 'romance'})));
 
     expect(card, isNotNull);
     expect(card!.tags, ['romance']);
@@ -67,9 +65,7 @@ void main() {
   });
 
   test('a numeric name keeps every other field', () {
-    final card = service.parseCardJson(
-      jsonEncode(cardWith({'name': 123, 'personality': 'Warm, tired.'})),
-    );
+    final card = service.parseCardJson(jsonEncode(cardWith({'name': 123, 'personality': 'Warm, tired.'})));
 
     expect(card, isNotNull);
     expect(card!.name, '123');
@@ -78,9 +74,7 @@ void main() {
   });
 
   test('a malformed character_book costs the lorebook, not the card', () {
-    final card = service.parseCardJson(
-      jsonEncode(cardWith({'character_book': 'not-a-book'})),
-    );
+    final card = service.parseCardJson(jsonEncode(cardWith({'character_book': 'not-a-book'})));
 
     expect(card, isNotNull);
     expect(card!.lorebook, isNull);
@@ -88,9 +82,7 @@ void main() {
   });
 
   test('a wrong-typed tts_voice is dropped rather than thrown', () {
-    final card = service.parseCardJson(
-      jsonEncode(cardWith({'tts_voice': 7})),
-    );
+    final card = service.parseCardJson(jsonEncode(cardWith({'tts_voice': 7})));
 
     expect(card, isNotNull);
     expect(card!.ttsVoice, isNull);
@@ -115,36 +107,33 @@ void main() {
     expect(card.worldNames, ['Sunset Row']);
   });
 
-  test(
-    'null greet slot stays aligned so furious stays on Get out',
-    () {
-      final card = service.parseCardJson(
-        jsonEncode(
-          cardWith({
-            'alternate_greetings': [null, 'Get out.'],
-            'extensions': {
-              'front_porch': {
-                'realism_engine': {
-                  'enabled': true,
-                  'greeting_seeds': [
-                    null,
-                    {'character_emotion': 'furious'},
-                  ],
-                },
+  test('null greet slot stays aligned so furious stays on Get out', () {
+    final card = service.parseCardJson(
+      jsonEncode(
+        cardWith({
+          'alternate_greetings': [null, 'Get out.'],
+          'extensions': {
+            'front_porch': {
+              'realism_engine': {
+                'enabled': true,
+                'greeting_seeds': [
+                  null,
+                  {'character_emotion': 'furious'},
+                ],
               },
             },
-          }),
-        ),
-      );
-      expect(card, isNotNull);
-      expect(card!.alternateGreetings, ['Get out.']);
-      expect(
-        card.frontPorchExtensions!.greetingSeeds.single!.characterEmotion,
-        'furious',
-        reason: 'whereType skip of JSON-null would zip furious off Get out',
-      );
-    },
-  );
+          },
+        }),
+      ),
+    );
+    expect(card, isNotNull);
+    expect(card!.alternateGreetings, ['Get out.']);
+    expect(
+      card.frontPorchExtensions!.greetingSeeds.single!.characterEmotion,
+      'furious',
+      reason: 'whereType skip of JSON-null would zip furious off Get out',
+    );
+  });
 
   test('input that is not a JSON object stays null (genuinely not a card)', () {
     expect(service.parseCardJson('[]'), isNull);

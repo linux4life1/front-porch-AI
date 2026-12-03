@@ -24,8 +24,6 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/web/facade/chat_package_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Web twin of desktop Import / Export Chat. The host runs the same
-/// [ChatService] package I/O; the browser only downloads or uploads bytes.
 class WebChatPackageRoutes {
   WebChatPackageRoutes(this._facade, Router router) {
     router.get('/api/chat/export.fpchat', _exportFpchat);
@@ -42,11 +40,7 @@ class WebChatPackageRoutes {
     }
     return shelf.Response.ok(
       bytes,
-      headers: {
-        'Content-Type': 'application/zip',
-        'Content-Disposition': 'attachment',
-        'Cache-Control': 'no-store',
-      },
+      headers: {'Content-Type': 'application/zip', 'Content-Disposition': 'attachment', 'Cache-Control': 'no-store'},
     );
   }
 
@@ -72,22 +66,13 @@ class WebChatPackageRoutes {
     }
     late final List<int> bytes;
     try {
-      bytes = await RequestBody.readBytes(
-        request,
-        maxBytes: RequestBody.packageMaxBytes,
-      );
+      bytes = await RequestBody.readBytes(request, maxBytes: RequestBody.packageMaxBytes);
     } on BodyTooLarge {
-      return JsonResponse.error(
-        413,
-        'Chat file is too large (limit 256 MB). Import on desktop instead.',
-      );
+      return JsonResponse.error(413, 'Chat file is too large (limit 256 MB). Import on desktop instead.');
     }
     if (bytes.isEmpty) return JsonResponse.badRequest('Empty upload');
     try {
-      final outcome = await _facade.importBytes(
-        bytes,
-        mismatch: mismatch,
-      );
+      final outcome = await _facade.importBytes(bytes, mismatch: mismatch);
       return JsonResponse.ok({
         'fullRestore': outcome.fullRestore,
         if (outcome.warning != null) 'warning': outcome.warning,
@@ -96,20 +81,14 @@ class WebChatPackageRoutes {
       return JsonResponse.error(
         409,
         'character_mismatch',
-        extra: {
-          'packageName': e.packageName,
-          'activeName': e.activeName,
-        },
+        extra: {'packageName': e.packageName, 'activeName': e.activeName},
       );
     } on ChatImportBusy catch (e) {
       return JsonResponse.error(409, e.toString());
     } catch (e) {
       final mapped = _importError(e);
       if (mapped != null) return JsonResponse.badRequest(mapped);
-      return JsonResponse.error(
-        500,
-        'Import failed. Try again, or import on desktop.',
-      );
+      return JsonResponse.error(500, 'Import failed. Try again, or import on desktop.');
     }
   }
 }

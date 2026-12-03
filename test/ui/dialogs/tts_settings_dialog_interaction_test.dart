@@ -16,14 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The TTS settings dialog's interaction net — required by the god-file
-// campaign's provability rule BEFORE tts_settings_dialog.dart is split. Its
-// only prior coverage was a golden pumping engine='disabled', in which state
-// ~925 of the file's 1,474 lines (all four engine sections) never render at
-// all. This net drives the REAL segmented engine selector through all four
-// engines and pins a landmark inside each section — the exact code the split
-// moves into per-engine part files.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -35,12 +27,6 @@ import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_services.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// The shared fake pins ttsEngine to 'disabled'; the net needs the selector
-/// to actually switch sections, so make it mutable + notify like the real
-/// StorageService would.
-/// The shared fake throws on unknown members; the Kokoro section genuinely
-/// asks whether the model is on disk — answer "no" so its Download card
-/// renders (the deepest branch the golden never reached).
 class _TtsWithModelProbe extends FakeTtsService {
   @override
   Future<bool> isModelDownloaded() async => false;
@@ -55,9 +41,7 @@ class _StorageWithEngine extends FakeStorageService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the engine selector walks all four engine sections', (
-    tester,
-  ) async {
+  testWidgets('the engine selector walks all four engine sections', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -80,7 +64,6 @@ void main() {
         child: const MaterialApp(home: Material(child: TtsSettingsDialog())),
       ),
     );
-    // Bounded pumps, not settle: async voice loads run in initState.
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -90,12 +73,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
 
-    // Kokoro is the starting engine — its section renders voices/model card.
-    expect(
-      find.textContaining('Kokoro'),
-      findsWidgets,
-      reason: 'Kokoro tab must exist',
-    );
+    expect(find.textContaining('Kokoro'), findsWidgets, reason: 'Kokoro tab must exist');
 
     await pick('OpenAI');
     expect(
@@ -107,24 +85,12 @@ void main() {
     );
 
     await pick('ElevenLabs');
-    expect(
-      find.text('API Key'),
-      findsWidgets,
-      reason: 'ElevenLabs section did not render',
-    );
+    expect(find.text('API Key'), findsWidgets, reason: 'ElevenLabs section did not render');
 
     await pick('Piper');
-    expect(
-      find.text('Browse'),
-      findsWidgets,
-      reason: 'Piper section (Browse voices button) did not render',
-    );
+    expect(find.text('Browse'), findsWidgets, reason: 'Piper section (Browse voices button) did not render');
 
     await pick('Kokoro');
-    expect(
-      find.text('Browse'),
-      findsNothing,
-      reason: 'switching back must swap the section out again',
-    );
+    expect(find.text('Browse'), findsNothing, reason: 'switching back must swap the section out again');
   });
 }

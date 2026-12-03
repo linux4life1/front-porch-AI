@@ -7,18 +7,11 @@ import 'package:front_porch_ai/services/web/auth/totp_service.dart';
 
 void main() {
   group('TotpService', () {
-    // Fixed clock so the generated code is deterministic.
     const fixedMs = 1700000000000;
     final svc = TotpService(nowMs: () => fixedMs);
 
-    String codeAt(String secret, int ms) => OTP.generateTOTPCodeString(
-          secret,
-          ms,
-          length: 6,
-          interval: 30,
-          algorithm: Algorithm.SHA1,
-          isGoogle: true,
-        );
+    String codeAt(String secret, int ms) =>
+        OTP.generateTOTPCodeString(secret, ms, length: 6, interval: 30, algorithm: Algorithm.SHA1, isGoogle: true);
 
     test('generateSecret returns a non-empty base32 secret', () {
       expect(svc.generateSecret(), isNotEmpty);

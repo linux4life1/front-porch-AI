@@ -16,6 +16,4 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// How the planner's today line ended: kept, let go of, or eaten by the
-/// day turning over. The mood and the Journal card follow from it.
 enum PlannerTodayFate { done, abandoned, dayAte }

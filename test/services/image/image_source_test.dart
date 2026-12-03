@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Image Studio's Recent shelf sorts pictures by where they came from. The
-// generator only knows that from the asking screen's withImageSource, so
-// every screen outside the Studio must wrap its call; an unwrapped one would
-// land on the shelf as a Studio picture.
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -28,8 +23,6 @@ import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/services/image/image_source.dart';
 
-/// The Studio itself, whose pictures are Studio pictures untagged, and the
-/// generator's own insides.
 const _untagged = [
   'lib/ui/image_studio/',
   'lib/services/web/facade/image_facade.dart',
@@ -49,25 +42,19 @@ void main() {
       final code = f.readAsStringSync();
       final asks = calls.allMatches(code).length;
       if (asks == 0) continue;
-      // One tag per call, so a second, untagged call in a tagged file fails.
       final tags = RegExp(r'withImageSource\(').allMatches(code).length;
       (tags >= asks ? tagged : missing).add(path);
     }
     expect(missing, isEmpty, reason: 'wrap these in withImageSource');
-    // The character creator (desktop and phone), chat, guests and Story
-    // Studio (desktop and phone).
     expect(tagged, hasLength(greaterThanOrEqualTo(6)));
   });
 
   test('the source reaches code running under it, and only there', () async {
     ImageSource? seen;
-    await withImageSource(
-      const ImageSource(ImageSourceKind.chat, 'Rowan'),
-      () async {
-        await Future<void>.delayed(Duration.zero);
-        seen = currentImageSource;
-      },
-    );
+    await withImageSource(const ImageSource(ImageSourceKind.chat, 'Rowan'), () async {
+      await Future<void>.delayed(Duration.zero);
+      seen = currentImageSource;
+    });
     expect(seen?.line, 'Chat with Rowan');
     expect(currentImageSource, isNull);
   });
@@ -75,14 +62,7 @@ void main() {
   test('every source has words a person reads', () {
     expect(
       [for (final k in ImageSourceKind.values) ImageSource(k).line],
-      [
-        'Image Studio · Create',
-        'Image Studio · Edit',
-        'Character creator',
-        'Chat',
-        'Guest portrait',
-        'Story Studio',
-      ],
+      ['Image Studio · Create', 'Image Studio · Edit', 'Character creator', 'Chat', 'Guest portrait', 'Story Studio'],
     );
     expect(ImageSourceKind.fromKey('nope'), isNull);
   });

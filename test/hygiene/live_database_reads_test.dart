@@ -8,21 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// Widgets reach the database through liveDatabase(context), never through
-// the provider. `Provider<AppDatabase>.value(value: db)` in main.providers.dart
-// is the database open at startup and can never be updated. A backup restore,
-// a storage-root move and a stable-DB import all close that database and open
-// a new one, so a widget that reads the provider gets a closed handle and its
-// next query throws "connection was closed" until the app is restarted. That
-// is how creating or editing a group failed after Backups > Restore.
-//
-// Every way of reading a provided AppDatabase counts, with or without an
-// import prefix (`db.AppDatabase`): Provider.of, context.read / watch /
-// select, Consumer and Selector, a ProxyProvider that takes it as an input,
-// and a variable typed AppDatabase filled by an untyped Provider.of / read /
-// watch. liveDatabase itself falls back to the provider when nothing is open
-// (widget tests), so its file is the one place allowed to read it.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/source_ratchet.dart';
@@ -41,8 +26,7 @@ void main() {
   test('no widget reads the startup database snapshot from the provider', () {
     final offenders = [
       for (final path in dartFiles('lib'))
-        if (path != _liveDatabase && !path.endsWith('.g.dart'))
-          ...DartSource.read(path).hits(_providedDatabase),
+        if (path != _liveDatabase && !path.endsWith('.g.dart')) ...DartSource.read(path).hits(_providedDatabase),
     ];
     expect(
       offenders,
@@ -55,7 +39,6 @@ void main() {
   });
 
   test('the pattern matches the read liveDatabase itself makes', () {
-    // A pattern that matches nothing would pass the test above forever.
     final own = DartSource.read(_liveDatabase).hits(_providedDatabase);
     expect(own.map((h) => h.match), ['Provider.of<AppDatabase']);
   });
@@ -63,20 +46,7 @@ void main() {
   test('every read form counts; the provider itself, comments and strings '
       'do not', () {
     final source = DartSource('forms.dart', _forms);
-    expect(source.hits(_providedDatabase).map((h) => h.line), [
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      11,
-      12,
-      13,
-      14,
-      15,
-      16,
-    ]);
+    expect(source.hits(_providedDatabase).map((h) => h.line), [3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16]);
   });
 }
 

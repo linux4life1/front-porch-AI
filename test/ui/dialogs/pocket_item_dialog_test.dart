@@ -16,23 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE ADD-ITEM DIALOG'S CONTRACT — interaction-tested, not golden-tested,
-// because the 10-theme dead-button bug taught that pixels can be perfect
-// while nothing is pressable. What matters here is which record comes back:
-//
-//  * "Add quietly" (Carrying / Set aside) → gift:false + the chosen
-//    section (the Easter egg). Hidden on Wearing — a magic sundress is
-//    the wrong fiction;
-//  * "Hand to <name>" (Carrying / Set aside) → gift:true (the core
-//    forces carrying — the dialog reports the chosen section, the
-//    service owns the rule). Hidden on Wearing;
-//  * "They're wearing this" (Wearing) → correction:true, worn, no gift;
-//  * empty input → neither button pops the dialog.
-//
-// Proven to fail: with the two buttons' gift flags swapped, the first two
-// tests go red. Wearing + Add quietly used to stay the Easter egg; that
-// test is now the hide assertion.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -61,9 +44,7 @@ void main() {
     return result;
   }
 
-  testWidgets('Add quietly returns gift:false with the chosen section', (
-    tester,
-  ) async {
+  testWidgets('Add quietly returns gift:false with the chosen section', (tester) async {
     final result = await openDialog(tester);
 
     await tester.enterText(find.byType(TextField), 'brass key (scuffed)');
@@ -76,16 +57,8 @@ void main() {
     expect(add, isNotNull);
     expect(add!.name, 'brass key (scuffed)');
     expect(add.section, PocketSection.setAside);
-    expect(
-      add.gift,
-      isFalse,
-      reason: 'quiet add is the Easter egg — she must be surprised',
-    );
-    expect(
-      add.correction,
-      isFalse,
-      reason: 'quiet add is still the surprise fiction, not a record fix',
-    );
+    expect(add.gift, isFalse, reason: 'quiet add is the Easter egg — she must be surprised');
+    expect(add.correction, isFalse, reason: 'quiet add is still the surprise fiction, not a record fix');
   });
 
   testWidgets('Hand to <name> returns gift:true', (tester) async {
@@ -97,16 +70,8 @@ void main() {
 
     final add = await result;
     expect(add, isNotNull);
-    expect(
-      add!.gift,
-      isTrue,
-      reason: 'handing over is the in-fiction path — she must know',
-    );
-    expect(
-      add.correction,
-      isFalse,
-      reason: 'Hand must not ride the dress-correction path',
-    );
+    expect(add!.gift, isTrue, reason: 'handing over is the in-fiction path — she must know');
+    expect(add.correction, isFalse, reason: 'Hand must not ride the dress-correction path');
   });
 
   testWidgets('empty input pops nothing', (tester) async {
@@ -114,20 +79,14 @@ void main() {
 
     await tester.tap(find.text('Add quietly'));
     await tester.pump();
-    expect(
-      find.text('Add an item'),
-      findsOneWidget,
-      reason: 'a blank name must not submit',
-    );
+    expect(find.text('Add an item'), findsOneWidget, reason: 'a blank name must not submit');
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(await result, isNull);
   });
 
-  testWidgets('Wearing + They\'re wearing this is a record correction', (
-    tester,
-  ) async {
+  testWidgets('Wearing + They\'re wearing this is a record correction', (tester) async {
     final result = await openDialog(tester);
 
     await tester.enterText(find.byType(TextField), 'coat (buttoned)');
@@ -148,30 +107,17 @@ void main() {
     expect(add!.name, 'coat (buttoned)');
     expect(add.section, PocketSection.worn);
     expect(add.gift, isFalse);
-    expect(
-      add.correction,
-      isTrue,
-      reason: 'this is the dress-them path — no gift, no surprise',
-    );
+    expect(add.correction, isTrue, reason: 'this is the dress-them path — no gift, no surprise');
   });
 
-  testWidgets('Wearing hides Add quietly; dress is a correction', (
-    tester,
-  ) async {
+  testWidgets('Wearing hides Add quietly; dress is a correction', (tester) async {
     final result = await openDialog(tester);
 
-    await tester.enterText(
-      find.byType(TextField),
-      'Pink sundress (freshly washed)',
-    );
+    await tester.enterText(find.byType(TextField), 'Pink sundress (freshly washed)');
     await tester.tap(find.text('Wearing'));
     await tester.pump();
 
-    expect(
-      find.text('Add quietly'),
-      findsNothing,
-      reason: 'quiet-add is a pocket Easter egg — nonsense on clothes',
-    );
+    expect(find.text('Add quietly'), findsNothing, reason: 'quiet-add is a pocket Easter egg — nonsense on clothes');
     expect(
       find.textContaining('Add quietly'),
       findsNothing,
@@ -190,27 +136,17 @@ void main() {
     expect(add!.name, 'Pink sundress (freshly washed)');
     expect(add.section, PocketSection.worn);
     expect(add.gift, isFalse);
-    expect(
-      add.correction,
-      isTrue,
-      reason: 'the one Wearing button is the dress-them path',
-    );
+    expect(add.correction, isTrue, reason: 'the one Wearing button is the dress-them path');
   });
 
-  testWidgets('empty input on They\'re wearing this pops nothing', (
-    tester,
-  ) async {
+  testWidgets('empty input on They\'re wearing this pops nothing', (tester) async {
     final result = await openDialog(tester);
 
     await tester.tap(find.text('Wearing'));
     await tester.pump();
     await tester.tap(find.text("They're wearing this"));
     await tester.pump();
-    expect(
-      find.text('Add an item'),
-      findsOneWidget,
-      reason: 'a blank name must not submit the correction either',
-    );
+    expect(find.text('Add an item'), findsOneWidget, reason: 'a blank name must not submit the correction either');
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();

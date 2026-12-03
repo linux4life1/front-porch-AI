@@ -28,21 +28,12 @@ import 'package:provider/provider.dart';
 
 import 'story_calendar/story_calendar.dart';
 
-/// The Story Calendar (docs/design/story-calendar.md §6): a month grid over
-/// the chat's real dates. The current story date glows porch amber, days
-/// holding journal memories for the selected diary owner carry a dot, and
-/// tapping a marked day lists that day's memories below the grid. The gear
-/// affordances re-anchor "story begins on…" or set the current date & time
-/// directly (both ride the same swipe-survival patch as a manual nudge).
 class StoryCalendarDialog extends StatefulWidget {
   final ChatService chatService;
 
   const StoryCalendarDialog({super.key, required this.chatService});
 
-  static Future<void> show(
-    BuildContext context, {
-    required ChatService chatService,
-  }) => showDialog(
+  static Future<void> show(BuildContext context, {required ChatService chatService}) => showDialog(
     context: context,
     builder: (_) => StoryCalendarDialog(chatService: chatService),
   );
@@ -58,7 +49,6 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
   String? _ownerId;
   String _ownerName = '';
 
-  /// storyDay → that day's cards for the selected owner.
   Map<int, List<JournalMemoryData>> _cardsByDay = const {};
   int? _selectedDay;
   bool _loading = true;
@@ -100,13 +90,8 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
   DateTime get _startDate => _chat.timeService.startDate;
   DateTime get _currentDate => StoryClock.dateOnly(_chat.timeService.clock);
 
-  void _shiftMonth(int delta) => setState(
-    () => _visibleMonth = DateTime.utc(
-      _visibleMonth.year,
-      _visibleMonth.month + delta,
-      1,
-    ),
-  );
+  void _shiftMonth(int delta) =>
+      setState(() => _visibleMonth = DateTime.utc(_visibleMonth.year, _visibleMonth.month + delta, 1));
 
   void _selectOwner(List<ChatParticipant> owners, String id) {
     setState(() {
@@ -127,9 +112,7 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
       helpText: 'The story begins on…',
     );
     if (picked == null || !mounted) return;
-    await _chat.setStoryStartDate(
-      DateTime.utc(picked.year, picked.month, picked.day),
-    );
+    await _chat.setStoryStartDate(DateTime.utc(picked.year, picked.month, picked.day));
     setState(() {
       final clock = _chat.timeService.clock;
       _visibleMonth = DateTime.utc(clock.year, clock.month, 1);
@@ -174,9 +157,7 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
     final amber = AppColors.porchAmberOf(context);
     final time = _chat.timeService;
     final owners = _chat.cast.where((p) => !p.isLite).toList();
-    final canEdit =
-        StoryClock.isRunning(passageOfTimeEnabled: time.passageOfTimeEnabled) &&
-        !_chat.isGenerating;
+    final canEdit = StoryClock.isRunning(passageOfTimeEnabled: time.passageOfTimeEnabled) && !_chat.isGenerating;
 
     return Dialog(
       backgroundColor: AppColors.cardOf(context),
@@ -196,18 +177,11 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
                 Expanded(
                   child: Text(
                     'Story Calendar',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                   ),
                 ),
                 IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  icon: Icon(Icons.close, color: AppColors.iconSecondary(context)),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -215,25 +189,16 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
             Text(
               '${time.displayClock} · ${time.displayDate} '
               '(Day ${time.dayCount})',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary(context),
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
             ),
             ListenableBuilder(
               listenable: _chat,
               builder: (context, _) {
                 var plannerOn = false;
                 try {
-                  plannerOn = Provider.of<StorageService>(
-                    context,
-                  ).realismSettings.plannerEnabled;
-                } catch (_) {}
-                return CalendarTodayHold(
-                  enabled: plannerOn,
-                  text: _chat.todaySentence,
-                  onAbandon: _chat.abandonToday,
-                );
+                  plannerOn = Provider.of<StorageService>(context).realismSettings.plannerEnabled;
+                } catch (_) { /* no-op */ }
+                return CalendarTodayHold(enabled: plannerOn, text: _chat.todaySentence, onAbandon: _chat.abandonToday);
               },
             ),
             const SizedBox(height: 10),
@@ -255,11 +220,7 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
             ),
             if (owners.length > 1) ...[
               const SizedBox(height: 6),
-              CalendarOwnerPicker(
-                owners: owners,
-                ownerId: _ownerId,
-                onChanged: (id) => _selectOwner(owners, id),
-              ),
+              CalendarOwnerPicker(owners: owners, ownerId: _ownerId, onChanged: (id) => _selectOwner(owners, id)),
             ],
             Flexible(
               child: CalendarDayDetail(

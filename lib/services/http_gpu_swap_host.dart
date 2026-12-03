@@ -27,14 +27,8 @@ import 'package:front_porch_ai/services/kobold_admin_swap.dart';
 import 'package:front_porch_ai/services/worker_gpu_swap.dart';
 
 typedef SwapHttpSend =
-    Future<http.Response> Function(
-      String method,
-      Uri uri,
-      Map<String, String> headers,
-      String? body,
-    );
+    Future<http.Response> Function(String method, Uri uri, Map<String, String> headers, String? body);
 
-/// Documented oMLX / LM Studio / Kobold admin calls. Nothing invented.
 class HttpGpuSwapHost implements GpuSwapHost {
   HttpGpuSwapHost({
     required this.kind,
@@ -55,12 +49,7 @@ class HttpGpuSwapHost implements GpuSwapHost {
   @override
   String get label => '${kind.name}:$modelId';
 
-  static Future<http.Response> _defaultSend(
-    String method,
-    Uri uri,
-    Map<String, String> headers,
-    String? body,
-  ) {
+  static Future<http.Response> _defaultSend(String method, Uri uri, Map<String, String> headers, String? body) {
     final req = http.Request(method, uri);
     req.headers.addAll(headers);
     if (body != null) req.body = body;
@@ -89,10 +78,7 @@ class HttpGpuSwapHost implements GpuSwapHost {
     LocalSwapKind.koboldProcess => reloadConfig(filename: 'initial_model'),
   };
 
-  /// In-process Kobold config/model swap. Process restart is the caller’s
-  /// last resort when this throws.
-  Future<void> reloadConfig({required String filename}) =>
-      _koboldAdmin(koboldAdminReloadBody(filename: filename));
+  Future<void> reloadConfig({required String filename}) => _koboldAdmin(koboldAdminReloadBody(filename: filename));
 
   Future<void> _omlx(String action) async {
     if (modelId.trim().isEmpty) {
@@ -113,12 +99,7 @@ class HttpGpuSwapHost implements GpuSwapHost {
   Uri? _omlxUri(List<String> segments) {
     final origin = originEndpointUri(apiUrl, segments.first);
     if (origin == null) return null;
-    return origin.replace(
-      pathSegments: [
-        ...origin.pathSegments.where((s) => s.isNotEmpty),
-        ...segments.skip(1),
-      ],
-    );
+    return origin.replace(pathSegments: [...origin.pathSegments.where((s) => s.isNotEmpty), ...segments.skip(1)]);
   }
 
   Future<void> _lmStudioUnload() async {
@@ -130,8 +111,6 @@ class HttpGpuSwapHost implements GpuSwapHost {
     throw StateError('LM Studio unload HTTP ${resp.statusCode}');
   }
 
-  /// Documented `GET /api/v1/models` → `loaded_instances[].id`. The unload
-  /// example also accepts the model key as `instance_id` when list misses.
   Future<String> _lmStudioInstanceId() async {
     final wanted = modelId.trim();
     final listUri = originEndpointUri(apiUrl, 'api/v1/models');
@@ -185,14 +164,10 @@ class HttpGpuSwapHost implements GpuSwapHost {
   }
 
   Future<http.Response> _postJson(Uri uri, Map<String, Object> body) {
-    return _send('POST', uri, {
-      ..._headers,
-      'Content-Type': 'application/json',
-    }, jsonEncode(body));
+    return _send('POST', uri, {..._headers, 'Content-Type': 'application/json'}, jsonEncode(body));
   }
 }
 
-/// Pure parse of LM Studio `GET /api/v1/models` for a loaded instance id.
 String? instanceIdFromLmStudioModels(String body, String wanted) {
   if (wanted.isEmpty) return null;
   try {
@@ -211,6 +186,6 @@ String? instanceIdFromLmStudioModels(String body, String wanted) {
       if (id.isEmpty) continue;
       if (key == wanted || id == wanted) return id;
     }
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
   return null;
 }

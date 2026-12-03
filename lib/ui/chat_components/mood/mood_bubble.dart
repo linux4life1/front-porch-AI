@@ -24,12 +24,6 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/theme/realism_colors.dart';
 import 'mood_look.dart';
 
-/// The frame a speaker's latest bubble wears at Mood on the character's
-/// full level: a border and a glow in the message's own mood tone. The
-/// tone comes from the stamp on the message (`emotion_label`), so regen,
-/// swipe, Continue and edit re-derive it; the loudness comes from the
-/// speaker's live intensity and hold while the stamp still matches the
-/// live mood, else it paints mild. Null when there is nothing to wear.
 typedef MoodBubbleFrame = ({Border border, List<BoxShadow> shadow});
 
 MoodBubbleFrame? moodBubbleFrame({
@@ -39,24 +33,14 @@ MoodBubbleFrame? moodBubbleFrame({
   required MoodLook look,
 }) {
   if (!look.bubblesOn || chat == null || message.isUser) return null;
-  final label = (message.activeMetadata?['emotion_label'] as String?)
-      ?.trim()
-      .toLowerCase();
+  final label = (message.activeMetadata?['emotion_label'] as String?)?.trim().toLowerCase();
   if (label == null || label.isEmpty) return null;
   final live = chat.isGroupMode
       ? (character == null ? null : chat.getMoodForGroupCharacter(character))
-      : MoodState(
-          label: chat.characterEmotion,
-          intensity: chat.emotionIntensity,
-          held: chat.emotionHeldTurns,
-        );
+      : MoodState(label: chat.characterEmotion, intensity: chat.emotionIntensity, held: chat.emotionHeldTurns);
   final matches = live != null && live.label.trim().toLowerCase() == label;
   final mood = MoodAtmosphere.of(
-    MoodState(
-      label: label,
-      intensity: matches ? live.intensity : 'mild',
-      held: matches ? live.held : 0,
-    ),
+    MoodState(label: label, intensity: matches ? live.intensity : 'mild', held: matches ? live.held : 0),
     drama: look.drama,
   );
   final tone = mood.tone;

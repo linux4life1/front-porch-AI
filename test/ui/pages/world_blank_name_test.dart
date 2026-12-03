@@ -23,7 +23,6 @@ import '../../helpers/double_tap.dart';
 
 import '../../golden/support/fakes.dart';
 
-/// Records what the dialog asks to save or rename.
 class _RecordingWorlds extends FakeWorldRepository {
   _RecordingWorlds([super.worlds]);
 
@@ -34,11 +33,9 @@ class _RecordingWorlds extends FakeWorldRepository {
   Future<void> saveWorld(model.World world) async => saved.add(world);
 
   @override
-  Future<void> renameWorld(model.World world, String newName) async =>
-      renamed.add(newName);
+  Future<void> renameWorld(model.World world, String newName) async => renamed.add(newName);
 }
 
-/// Holds every save open until [release], like a slow disk.
 class _SlowWorlds extends _RecordingWorlds {
   final _gate = Completer<void>();
 
@@ -80,9 +77,7 @@ Finder _nameField() => find.widgetWithText(TextField, 'World Name');
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Create World with a blank name saves nothing and says why', (
-    tester,
-  ) async {
+  testWidgets('Create World with a blank name saves nothing and says why', (tester) async {
     final worlds = _RecordingWorlds();
     await _pumpPage(tester, worlds);
     await tester.tap(find.widgetWithText(ElevatedButton, 'New World'));
@@ -95,18 +90,12 @@ void main() {
     expect(worlds.saved, isEmpty);
     expect(find.text('Give your world a name.'), findsOneWidget);
     expect(find.text('World created successfully'), findsNothing);
-    // Still open, so the person can type a name.
     expect(find.widgetWithText(ElevatedButton, 'Create World'), findsOneWidget);
 
-    // Typing clears the message; a real name then saves, trimmed. A new
-    // world also names where its chats start, saved inside it right after.
     await tester.enterText(_nameField(), '  Harbor Town ');
     await _bounded(tester);
     expect(find.text('Give your world a name.'), findsNothing);
-    await tester.enterText(
-      find.byKey(const Key('world-starting-place-name')),
-      'The Quay',
-    );
+    await tester.enterText(find.byKey(const Key('world-starting-place-name')), 'The Quay');
     await tester.tap(find.widgetWithText(ElevatedButton, 'Create World'));
     await _bounded(tester);
     expect(worlds.saved.map((w) => w.name), ['Harbor Town', 'The Quay']);
@@ -133,22 +122,15 @@ void main() {
     expect(find.text('Give your world a name.'), findsOneWidget);
   });
 
-  testWidgets('a second Create World tap during a slow save saves nothing', (
-    tester,
-  ) async {
+  testWidgets('a second Create World tap during a slow save saves nothing', (tester) async {
     final worlds = _SlowWorlds();
     await _pumpPage(tester, worlds);
     await tester.tap(find.widgetWithText(ElevatedButton, 'New World'));
     await _bounded(tester);
 
     await tester.enterText(_nameField(), 'The Cinder Wastes');
-    await tester.enterText(
-      find.byKey(const Key('world-starting-place-name')),
-      'Ash Gate',
-    );
+    await tester.enterText(find.byKey(const Key('world-starting-place-name')), 'Ash Gate');
     final create = find.widgetWithText(ElevatedButton, 'Create World');
-    // Back to back, no frame between: the second tap runs the closure the
-    // first tap's build handed out, before `saving` disables the button.
     await tester.tap(create);
     await tester.tap(create, warnIfMissed: false);
     await _bounded(tester);
@@ -157,13 +139,10 @@ void main() {
     worlds.release();
     await _bounded(tester);
     expect(create, findsNothing);
-    // One world and its one starting place: the second tap saved nothing.
     expect(worlds.saved.map((w) => w.name), ['The Cinder Wastes', 'Ash Gate']);
   });
 
-  testWidgets('Add a place inside words the dialog as a place in its parent', (
-    tester,
-  ) async {
+  testWidgets('Add a place inside words the dialog as a place in its parent', (tester) async {
     final earth = model.World(
       id: 'earth-1',
       name: 'Earth',
@@ -182,7 +161,6 @@ void main() {
     );
     final worlds = _RecordingWorlds([earth, town]);
     await _pumpPage(tester, worlds);
-    // Earth has a place, so "Add a place inside" lives in its places panel.
     await tester.tap(find.byKey(const Key('places-chip-earth-1')));
     await _bounded(tester);
     await tester.ensureVisible(find.byKey(const Key('place-add-inside')).first);
@@ -190,7 +168,6 @@ void main() {
     await tester.tap(find.byKey(const Key('place-add-inside')).first);
     await _bounded(tester);
 
-    // Names the parent everywhere a top-level create would say "World".
     expect(find.text('Add a place to Earth'), findsOneWidget);
     expect(find.text('Create World'), findsNothing);
     expect(find.widgetWithText(TextField, 'World Name'), findsNothing);
@@ -205,22 +182,14 @@ void main() {
       findsOneWidget,
     );
 
-    // Own climate opens the climate editor under the Inherit / Own pair,
-    // not back up in Basic Information.
     expect(find.text('Atmosphere'), findsNothing);
     await tester.ensureVisible(find.text('Own climate'));
     await tester.tap(find.text('Own climate'));
     await _bounded(tester);
     expect(find.text('Atmosphere'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Climate')).dy,
-      greaterThan(tester.getTopLeft(find.text('Own climate')).dy),
-    );
+    expect(tester.getTopLeft(find.text('Climate')).dy, greaterThan(tester.getTopLeft(find.text('Own climate')).dy));
 
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Place name'),
-      'The Lighthouse',
-    );
+    await tester.enterText(find.widgetWithText(TextField, 'Place name'), 'The Lighthouse');
     final add = find.widgetWithText(ElevatedButton, 'Add place');
     await tester.ensureVisible(add);
     await doubleTapNoFrame(tester, add);
@@ -230,9 +199,7 @@ void main() {
     expect(find.text('Place added'), findsOneWidget);
   });
 
-  testWidgets('a weather-off world says so in the place editor and its own', (
-    tester,
-  ) async {
+  testWidgets('a weather-off world says so in the place editor and its own', (tester) async {
     final earth = model.World(
       id: 'earth-1',
       name: 'Earth',
@@ -251,13 +218,8 @@ void main() {
     await tester.tap(find.byKey(const Key('places-chip-earth-1')));
     await _bounded(tester);
 
-    // The places panel: an owned climate under a weather-off world is
-    // kept but paused, and the panel says the switch covers all.
     expect(find.textContaining('Own climate · paused'), findsOneWidget);
-    expect(
-      find.textContaining('Weather off for the whole world'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Weather off for the whole world'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('place-add-inside')).first);
     await _bounded(tester);
@@ -268,7 +230,6 @@ void main() {
     expect(find.text('No weather: Earth has weather off.'), findsOneWidget);
     expect(find.text("No effect while Earth's weather is off"), findsOneWidget);
 
-    // Own climate still opens the editor, marked paused.
     await tester.ensureVisible(find.text('Own climate'));
     await tester.tap(find.text('Own climate'));
     await _bounded(tester);
@@ -284,51 +245,43 @@ void main() {
       await _bounded(tester);
     }
 
-    // The world's own editor lists the place its switch pauses. Tapping
-    // a world card opens its editor.
     await tester.tap(find.text('Earth').first);
     await _bounded(tester);
     expect(find.byKey(const Key('world-paused-places-note')), findsOneWidget);
     expect(find.text('1 place inside sets its own climate'), findsOneWidget);
   });
 
-  testWidgets(
-    'weather-off wording stays at full ink, outside the dimmed editor',
-    (tester) async {
-      final earth = model.World(
-        id: 'earth-1',
-        name: 'Earth',
-        lorebook: Lorebook(entries: []),
-        climateEnabled: false,
-      );
-      final worlds = _RecordingWorlds([earth]);
-      await _pumpPage(tester, worlds);
+  testWidgets('weather-off wording stays at full ink, outside the dimmed editor', (tester) async {
+    final earth = model.World(
+      id: 'earth-1',
+      name: 'Earth',
+      lorebook: Lorebook(entries: []),
+      climateEnabled: false,
+    );
+    final worlds = _RecordingWorlds([earth]);
+    await _pumpPage(tester, worlds);
 
-      await tester.tap(find.byKey(const Key('place-add-inside')).first);
-      await _bounded(tester);
-      await tester.ensureVisible(find.text('Own climate'));
-      await tester.tap(find.text('Own climate'));
-      await _bounded(tester);
+    await tester.tap(find.byKey(const Key('place-add-inside')).first);
+    await _bounded(tester);
+    await tester.ensureVisible(find.text('Own climate'));
+    await tester.tap(find.text('Own climate'));
+    await _bounded(tester);
 
-      Color? inkOf(Finder f) => tester.widget<Text>(f).style?.color;
-      final ink = AppColors.textPrimary(tester.element(find.text('Paused')));
-      final body = find.descendant(
-        of: find.byKey(const Key('world-weather-off-note')),
-        matching: find.textContaining('Earth'),
-      );
-      expect(body, findsWidgets);
-      for (final e in body.evaluate()) {
-        expect((e.widget as Text).style?.color, ink);
-      }
-      expect(inkOf(find.text('Paused')), ink);
-      expect(inkOf(find.text("Paused while Earth's weather is off")), ink);
-      expect(inkOf(find.text('No weather: Earth has weather off.')), ink);
-      expect(
-        find.ancestor(of: find.text('Paused'), matching: find.byType(Opacity)),
-        findsNothing,
-      );
-    },
-  );
+    Color? inkOf(Finder f) => tester.widget<Text>(f).style?.color;
+    final ink = AppColors.textPrimary(tester.element(find.text('Paused')));
+    final body = find.descendant(
+      of: find.byKey(const Key('world-weather-off-note')),
+      matching: find.textContaining('Earth'),
+    );
+    expect(body, findsWidgets);
+    for (final e in body.evaluate()) {
+      expect((e.widget as Text).style?.color, ink);
+    }
+    expect(inkOf(find.text('Paused')), ink);
+    expect(inkOf(find.text("Paused while Earth's weather is off")), ink);
+    expect(inkOf(find.text('No weather: Earth has weather off.')), ink);
+    expect(find.ancestor(of: find.text('Paused'), matching: find.byType(Opacity)), findsNothing);
+  });
 
   testWidgets('a new world will not save until it names where chats start; '
       'the place is saved inside it and starred', (tester) async {
@@ -342,19 +295,10 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Create World'));
     await _bounded(tester);
     expect(worlds.saved, isEmpty);
-    expect(
-      find.text('Name the place where chats in this world start.'),
-      findsOneWidget,
-    );
+    expect(find.text('Name the place where chats in this world start.'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const Key('world-starting-place-name')),
-      'Tea Rooms',
-    );
-    await tester.enterText(
-      find.byKey(const Key('world-starting-place-description')),
-      'Steam and gossip.',
-    );
+    await tester.enterText(find.byKey(const Key('world-starting-place-name')), 'Tea Rooms');
+    await tester.enterText(find.byKey(const Key('world-starting-place-description')), 'Steam and gossip.');
     await tester.tap(find.widgetWithText(ElevatedButton, 'Create World'));
     await _bounded(tester);
 
@@ -393,16 +337,12 @@ void main() {
       ),
     ]);
     await _pumpPage(tester, worlds);
-    // Tapping a world card opens its editor.
     await tester.tap(find.text('Bletchfield').first);
     await _bounded(tester);
     expect(find.text('Edit World'), findsOneWidget);
 
     final picker = find.byKey(const Key('world-starting-place-picker'));
-    expect(
-      find.descendant(of: picker, matching: find.text('Tea Rooms')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: picker, matching: find.text('Tea Rooms')), findsOneWidget);
     await tester.ensureVisible(picker);
     await tester.tap(picker);
     await _bounded(tester);

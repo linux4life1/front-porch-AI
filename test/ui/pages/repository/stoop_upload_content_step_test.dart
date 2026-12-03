@@ -17,13 +17,11 @@ import 'package:front_porch_ai/providers/auth_state.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/repository/repository.dart';
 
-/// A 1×1 PNG. The pick grid renders `Image.file`.
 final _pngBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
 );
 
-class _FakeCharacterRepository extends ChangeNotifier
-    implements CharacterRepository {
+class _FakeCharacterRepository extends ChangeNotifier implements CharacterRepository {
   _FakeCharacterRepository(this._characters);
   final List<CharacterCard> _characters;
 
@@ -54,13 +52,11 @@ class _FakeFolderService extends ChangeNotifier implements FolderService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakeGroupChatRepository extends ChangeNotifier
-    implements GroupChatRepository {
+class _FakeGroupChatRepository extends ChangeNotifier implements GroupChatRepository {
   @override
   List<GroupChat> get groups => const [];
   @override
-  Future<List<GroupMember>> getMembersForGroup(String groupId) async =>
-      const [];
+  Future<List<GroupMember>> getMembersForGroup(String groupId) async => const [];
   @override
   Future<List<File>> getMemberAvatarFiles(String groupId) async => const [];
 
@@ -106,7 +102,6 @@ void main() {
   });
 
   Future<void> pumpWizard(WidgetTester tester) async {
-    // Content step is taller than the default 800×600 test window.
     tester.view.physicalSize = const Size(1400, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -114,18 +109,10 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<AuthState>(create: (_) => AuthState()),
-          ChangeNotifierProvider<CharacterRepository>(
-            create: (_) => _FakeCharacterRepository([card]),
-          ),
-          ChangeNotifierProvider<GroupChatRepository>(
-            create: (_) => _FakeGroupChatRepository(),
-          ),
-          ChangeNotifierProvider<FolderService>(
-            create: (_) => _FakeFolderService(),
-          ),
-          ChangeNotifierProvider<WorldRepository>(
-            create: (_) => _FakeWorldRepository(),
-          ),
+          ChangeNotifierProvider<CharacterRepository>(create: (_) => _FakeCharacterRepository([card])),
+          ChangeNotifierProvider<GroupChatRepository>(create: (_) => _FakeGroupChatRepository()),
+          ChangeNotifierProvider<FolderService>(create: (_) => _FakeFolderService()),
+          ChangeNotifierProvider<WorldRepository>(create: (_) => _FakeWorldRepository()),
         ],
         child: const MaterialApp(home: StoopUploadPage()),
       ),
@@ -142,7 +129,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Depth-first encounter order of the two Content-step switches.
   List<Type> _switchOrder(WidgetTester tester) {
     final order = <Type>[];
     void walk(Element e) {
@@ -157,16 +143,10 @@ void main() {
     return order;
   }
 
-  /// True when Comments is the next ListView child after Adult, allowing only
-  /// a layout spacer (SizedBox) between them.
   bool _commentsImmediatelyAfterAdult(WidgetTester tester) {
     final lv = tester.widget<ListView>(find.byKey(const ValueKey('content')));
     final delegate = lv.childrenDelegate;
-    expect(
-      delegate,
-      isA<SliverChildListDelegate>(),
-      reason: 'Content step must be a concrete children ListView',
-    );
+    expect(delegate, isA<SliverChildListDelegate>(), reason: 'Content step must be a concrete children ListView');
     final kids = (delegate as SliverChildListDelegate).children;
     final adultIdx = kids.indexWhere((w) => w is StoopAdultSwitch);
     final commentsIdx = kids.indexWhere((w) => w is StoopCommentsSwitch);
@@ -175,50 +155,39 @@ void main() {
     return kids.sublist(adultIdx + 1, commentsIdx).every((w) => w is SizedBox);
   }
 
-  testWidgets(
-    'Content step: Adult switch, then Comments switch immediately after, default OFF',
-    (tester) async {
-      await pumpWizard(tester);
-      await openContentStep(tester);
+  testWidgets('Content step: Adult switch, then Comments switch immediately after, default OFF', (tester) async {
+    await pumpWizard(tester);
+    await openContentStep(tester);
 
-      expect(
-        find.byKey(const ValueKey('content')),
-        findsOneWidget,
-        reason: 'must be on the real Content step, not a grep of the source',
-      );
+    expect(
+      find.byKey(const ValueKey('content')),
+      findsOneWidget,
+      reason: 'must be on the real Content step, not a grep of the source',
+    );
 
-      // 1. Adult switch is present.
-      expect(find.byType(StoopAdultSwitch), findsOneWidget);
-      expect(find.text('This content is NSFW (18+)'), findsOneWidget);
+    expect(find.byType(StoopAdultSwitch), findsOneWidget);
+    expect(find.text('This content is NSFW (18+)'), findsOneWidget);
 
-      // 2. Comments switch is present IMMEDIATELY AFTER Adult (widget tree).
-      expect(find.byType(StoopCommentsSwitch), findsOneWidget);
-      expect(find.byKey(const Key('stoop-comments-opt-in')), findsOneWidget);
-      expect(find.text('Allow discussion on this card'), findsOneWidget);
-      expect(_switchOrder(tester), [
-        StoopAdultSwitch,
-        StoopCommentsSwitch,
-      ], reason: 'Comments must follow Adult in the widget tree');
-      expect(
-        _commentsImmediatelyAfterAdult(tester),
-        isTrue,
-        reason:
-            'Comments must sit immediately after Adult on the Content ListView '
-            '(only a SizedBox spacer allowed between them)',
-      );
+    expect(find.byType(StoopCommentsSwitch), findsOneWidget);
+    expect(find.byKey(const Key('stoop-comments-opt-in')), findsOneWidget);
+    expect(find.text('Allow discussion on this card'), findsOneWidget);
+    expect(_switchOrder(tester), [
+      StoopAdultSwitch,
+      StoopCommentsSwitch,
+    ], reason: 'Comments must follow Adult in the widget tree');
+    expect(
+      _commentsImmediatelyAfterAdult(tester),
+      isTrue,
+      reason:
+          'Comments must sit immediately after Adult on the Content ListView '
+          '(only a SizedBox spacer allowed between them)',
+    );
 
-      // 3. Comments defaults OFF. Goes red if the switch defaults ON.
-      final comments = tester.widget<StoopCommentsSwitch>(
-        find.byType(StoopCommentsSwitch),
-      );
-      expect(comments.value, isFalse, reason: 'Discussion opt-in defaults OFF');
-      final commentsTile = tester.widget<SwitchListTile>(
-        find.descendant(
-          of: find.byType(StoopCommentsSwitch),
-          matching: find.byType(SwitchListTile),
-        ),
-      );
-      expect(commentsTile.value, isFalse);
-    },
-  );
+    final comments = tester.widget<StoopCommentsSwitch>(find.byType(StoopCommentsSwitch));
+    expect(comments.value, isFalse, reason: 'Discussion opt-in defaults OFF');
+    final commentsTile = tester.widget<SwitchListTile>(
+      find.descendant(of: find.byType(StoopCommentsSwitch), matching: find.byType(SwitchListTile)),
+    );
+    expect(commentsTile.value, isFalse);
+  });
 }

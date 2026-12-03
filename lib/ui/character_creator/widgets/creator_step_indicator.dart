@@ -20,30 +20,15 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The creator's step dots, right-aligned in the app bar
-/// (docs/design/creator-ui-spec.md, "Desktop chrome"). Each step is a column:
-/// a 24px circle, 3px gap, then a 10px label. Done steps are amber with an
-/// amber-ink check, the current one amber with a 2px ink ring, upcoming ones
-/// a raised fill with a muted number and a faint label.
 class CreatorStepIndicator extends StatelessWidget {
-  const CreatorStepIndicator({
-    super.key,
-    required this.labels,
-    required this.current,
-    this.isDone,
-  });
+  const CreatorStepIndicator({super.key, required this.labels, required this.current, this.isDone});
 
-  /// Step labels, in order.
   final List<String> labels;
 
-  /// Index of the step on screen.
   final int current;
 
-  /// Whether step `i` counts as done. Defaults to every step before
-  /// [current].
   final bool Function(int i)? isDone;
 
-  /// Steps whose labels need the wider 60px column.
   static const _wide = {'Configure', 'Generate', 'Greetings'};
 
   @override
@@ -65,12 +50,7 @@ class CreatorStepIndicator extends StatelessWidget {
 }
 
 class _StepDot extends StatelessWidget {
-  const _StepDot({
-    required this.number,
-    required this.label,
-    required this.current,
-    required this.done,
-  });
+  const _StepDot({required this.number, required this.label, required this.current, required this.done});
 
   final int number;
   final String label;
@@ -83,19 +63,14 @@ class _StepDot extends StatelessWidget {
     final ink = StudioColors.inkOf(context);
     final lit = current || done;
     final Widget mark = done
-        ? CustomPaint(
-            size: const Size.square(13),
-            painter: _CheckPainter(StudioColors.amberInkOf(context)),
-          )
+        ? CustomPaint(size: const Size.square(13), painter: _CheckPainter(StudioColors.amberInkOf(context)))
         : Text(
             '$number',
             style: TextStyle(
               fontSize: 11,
               height: 1,
               fontWeight: current ? FontWeight.w700 : FontWeight.w600,
-              color: current
-                  ? StudioColors.amberInkOf(context)
-                  : StudioColors.mutedOf(context),
+              color: current ? StudioColors.amberInkOf(context) : StudioColors.mutedOf(context),
             ),
           );
     return Column(
@@ -131,8 +106,6 @@ class _StepDot extends StatelessWidget {
   }
 }
 
-/// The spec's 13px check: a 24-unit path drawn with a 3-unit stroke, the
-/// same mark the web draws as an SVG.
 class _CheckPainter extends CustomPainter {
   const _CheckPainter(this.color);
 

@@ -19,12 +19,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the restart Builder resolves the model path through the memo', () {
-    // The page owns a PathExistsMemo and hands its `of` to the launch
-    // options; the launch options only call the callback it was given.
     final page = File('lib/ui/pages/settings_page.dart').readAsStringSync();
-    final launch = File(
-      'lib/ui/pages/settings_page.launch.dart',
-    ).readAsStringSync();
+    final launch = File('lib/ui/pages/settings_page.launch.dart').readAsStringSync();
 
     expect(
       page.contains('final _launchModelExists = PathExistsMemo();'),
@@ -37,14 +33,10 @@ void main() {
       reason: 'the launch options must be handed the memo, not a bare check',
     );
     expect(
-      launch.contains(
-        '_launchModelExists(storage.backendSettings.lastUsedModelPath)',
-      ),
+      launch.contains('_launchModelExists(storage.backendSettings.lastUsedModelPath)'),
       isTrue,
       reason: 'the KoboldService-listening Builder must use the memoized check',
     );
-    // No sync I/O on the page's build paths unless it carries the io-ok
-    // marker; a bare one is the per-notify stat again.
     final sources = <String, String>{
       'lib/ui/pages/settings_page.dart': page,
       'lib/ui/pages/settings_page.launch.dart': launch,
@@ -54,11 +46,7 @@ void main() {
     for (final MapEntry(key: path, value: src) in sources.entries) {
       for (final line in src.split('\n')) {
         if (!line.contains('existsSync(')) continue;
-        expect(
-          line.contains('io-ok:'),
-          isTrue,
-          reason: 'unmemoized sync I/O in a build path ($path): $line',
-        );
+        expect(line.contains('io-ok:'), isTrue, reason: 'unmemoized sync I/O in a build path ($path): $line');
       }
     }
   });

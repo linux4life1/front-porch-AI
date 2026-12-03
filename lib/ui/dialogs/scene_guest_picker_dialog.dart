@@ -25,14 +25,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Modal character picker for the `/join` flow — choose an existing library
-/// character to bring into the current 1:1 chat as a Scene Guest (Lite NPC).
-///
-/// Reuses the same searchable-list pattern as the group-chat member browser,
-/// lifted into a reusable dialog. Presentational only: it is handed the already
-/// filtered [characters] list (the caller excludes the host + anyone already in
-/// the scene) and an [resolveImage] resolver for avatars. Returns the selected
-/// [CharacterCard] via `Navigator.pop`, or null when cancelled.
 class SceneGuestPickerDialog extends StatefulWidget {
   const SceneGuestPickerDialog({
     super.key,
@@ -44,16 +36,12 @@ class SceneGuestPickerDialog extends StatefulWidget {
     this.emptyText = 'No other characters are available to join.',
   });
 
-  /// Candidates eligible to join (host + present guests already removed).
   final List<CharacterCard> characters;
 
-  /// Resolves a character `imagePath` (basename or full path) to a [File].
   final File? Function(CharacterCard card) resolveImage;
 
-  /// Pre-fills the search box (e.g. the text typed after `/join`).
   final String initialFilter;
 
-  /// The same picker chooses an Image Studio subject from Home.
   final String title;
   final IconData icon;
   final String emptyText;
@@ -68,8 +56,7 @@ class _SceneGuestPickerDialogState extends State<SceneGuestPickerDialog> {
   @override
   void initState() {
     super.initState();
-    _search = TextEditingController(text: widget.initialFilter)
-      ..addListener(() => setState(() {}));
+    _search = TextEditingController(text: widget.initialFilter)..addListener(() => setState(() {}));
   }
 
   @override
@@ -81,14 +68,9 @@ class _SceneGuestPickerDialogState extends State<SceneGuestPickerDialog> {
   List<CharacterCard> get _filtered {
     final q = _search.text.trim().toLowerCase();
     if (q.isEmpty) return widget.characters;
-    return widget.characters
-        .where((c) => c.name.toLowerCase().contains(q))
-        .toList();
+    return widget.characters.where((c) => c.name.toLowerCase().contains(q)).toList();
   }
 
-  // Memoized per open dialog: _avatar runs per character row per rebuild,
-  // and this dialog rebuilds on every search keystroke — N existsSync per
-  // keypress is the io-lint bug class.
   final Map<String, File?> _avatarCache = {};
 
   File? _avatar(CharacterCard c) {
@@ -111,21 +93,14 @@ class _SceneGuestPickerDialogState extends State<SceneGuestPickerDialog> {
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
             child: Icon(widget.icon, color: accent, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               widget.title,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -145,10 +120,7 @@ class _SceneGuestPickerDialogState extends State<SceneGuestPickerDialog> {
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
                 fillColor: AppColors.surfaceContainerOf(context),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               ),
             ),
             const SizedBox(height: 12),
@@ -157,13 +129,9 @@ class _SceneGuestPickerDialogState extends State<SceneGuestPickerDialog> {
               child: filtered.isEmpty
                   ? Center(
                       child: Text(
-                        widget.characters.isEmpty
-                            ? widget.emptyText
-                            : 'No characters match “${_search.text.trim()}”.',
+                        widget.characters.isEmpty ? widget.emptyText : 'No characters match “${_search.text.trim()}”.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.textTertiary(context),
-                        ),
+                        style: TextStyle(color: AppColors.textTertiary(context)),
                       ),
                     )
                   : ListView.separated(
@@ -183,62 +151,42 @@ class _SceneGuestPickerDialogState extends State<SceneGuestPickerDialog> {
                               padding: const EdgeInsets.all(10),
                               child: Row(
                                 children: [
-                                  // A character made without a portrait shows
-                                  // the person icon, not its flat card colour.
                                   RealPortrait(
                                     file: image,
                                     portrait: (_, file) => CircleAvatar(
                                       radius: 20,
-                                      backgroundColor:
-                                          AppColors.surfaceContainerOf(context),
-                                      backgroundImage: portraitAvatarImage(
-                                        file,
-                                      ),
+                                      backgroundColor: AppColors.surfaceContainerOf(context),
+                                      backgroundImage: portraitAvatarImage(file),
                                     ),
                                     noPortrait: (_) => CircleAvatar(
                                       radius: 20,
-                                      backgroundColor:
-                                          AppColors.surfaceContainerOf(context),
-                                      child: Icon(
-                                        Icons.person,
-                                        size: 20,
-                                        color: AppColors.iconSecondary(context),
-                                      ),
+                                      backgroundColor: AppColors.surfaceContainerOf(context),
+                                      child: Icon(Icons.person, size: 20, color: AppColors.iconSecondary(context)),
                                     ),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           c.name,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            color: AppColors.textPrimary(
-                                              context,
-                                            ),
+                                            color: AppColors.textPrimary(context),
                                             fontWeight: FontWeight.w600,
                                             fontSize: 14,
                                           ),
                                         ),
                                         if (desc.isNotEmpty)
                                           Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 2,
-                                            ),
+                                            padding: const EdgeInsets.only(top: 2),
                                             child: Text(
                                               desc,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                color: AppColors.textTertiary(
-                                                  context,
-                                                ),
-                                                fontSize: 12,
-                                              ),
+                                              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                                             ),
                                           ),
                                       ],
@@ -260,10 +208,7 @@ class _SceneGuestPickerDialogState extends State<SceneGuestPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
       ],
     );

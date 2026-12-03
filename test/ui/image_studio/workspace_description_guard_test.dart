@@ -6,9 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'expression_workspace_test.dart' as fixture;
 
 void main() {
-  testWidgets('Create pack crafts an empty prompt before making images', (
-    tester,
-  ) async {
+  testWidgets('Create pack crafts an empty prompt before making images', (tester) async {
     final rig = await fixture.workspaceRig(tester);
     await fixture.pumpWorkspace(tester, rig);
     await tester.tap(find.text('Expressions'));
@@ -20,9 +18,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(rig.image.calls, isNotEmpty);
     expect(rig.image.calls.first.prompt, contains('First card'));
-    expect(
-      find.text('Add a pack description before generating.'),
-      findsNothing,
-    );
+    expect(find.text('Add a pack description before generating.'), findsNothing);
   });
 }

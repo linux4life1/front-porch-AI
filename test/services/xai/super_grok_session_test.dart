@@ -42,10 +42,7 @@ void main() {
       expect(back.accessToken, 'session-access');
       expect(back.refreshToken, 'session-refresh');
       expect(back.email, 'porch@example.com');
-      expect(
-        back.expiresAt.millisecondsSinceEpoch,
-        saved.expiresAt.millisecondsSinceEpoch,
-      );
+      expect(back.expiresAt.millisecondsSinceEpoch, saved.expiresAt.millisecondsSinceEpoch);
     });
 
     test('a broken record reads as signed out, not a crash', () {
@@ -56,30 +53,20 @@ void main() {
 
     test('refreshes two minutes before the token dies', () {
       final now = DateTime(2026, 10, 1, 12);
-      final t = XaiTokens(
-        accessToken: 'a',
-        refreshToken: 'r',
-        expiresAt: now.add(const Duration(minutes: 3)),
-      );
+      final t = XaiTokens(accessToken: 'a', refreshToken: 'r', expiresAt: now.add(const Duration(minutes: 3)));
       expect(t.needsRefresh(now), isFalse);
       expect(t.needsRefresh(now.add(const Duration(minutes: 1))), isTrue);
     });
 
     test('a refresh without a new refresh token keeps the old one', () {
-      final next = XaiTokens.fromTokenResponse({
-        'access_token': 'fresh',
-        'expires_in': 900,
-      }, previous: _tokens());
+      final next = XaiTokens.fromTokenResponse({'access_token': 'fresh', 'expires_in': 900}, previous: _tokens());
       expect(next.accessToken, 'fresh');
       expect(next.refreshToken, 'session-refresh');
       expect(next.email, 'porch@example.com');
     });
 
     test('reads the email claim from the id token', () {
-      expect(
-        XaiTokens.emailFromIdToken(_idToken({'email': 'me@x.example'})),
-        'me@x.example',
-      );
+      expect(XaiTokens.emailFromIdToken(_idToken({'email': 'me@x.example'})), 'me@x.example');
       expect(XaiTokens.emailFromIdToken('garbage'), isNull);
     });
   });
@@ -87,10 +74,7 @@ void main() {
   group('SuperGrokAuth', () {
     test('a saved session signs in on load and only covers api.x.ai', () async {
       String? stored = _tokens().encode();
-      final auth = SuperGrokAuth(
-        readSession: () => stored,
-        writeSession: (v) async => stored = v,
-      );
+      final auth = SuperGrokAuth(readSession: () => stored, writeSession: (v) async => stored = v);
       addTearDown(auth.dispose);
       await auth.load();
 
@@ -115,15 +99,12 @@ void main() {
       await b.setRemoteApiUrl(kXaiApiV1);
       await b.setRemoteApiKey('xai-real-key');
 
-      b.bearerOverlay = (url) =>
-          remoteApiUrlIsXai(url) ? 'session-access' : null;
+      b.bearerOverlay = (url) => remoteApiUrlIsXai(url) ? 'session-access' : null;
       expect(b.remoteApiKey, 'session-access');
       expect(b.remoteApiKeyFor(kXaiApiV1), 'session-access');
       expect(b.remoteApiKeyFor(kOpenRouterApiV1), isEmpty);
       expect(typedRemoteApiKey(b), isEmpty);
 
-      // A key field pre-filled with the token and saved back must not
-      // overwrite the user's real key.
       await b.setRemoteApiKey('session-access');
       await b.setRemoteApiKeyFor(kXaiApiV1, 'session-access');
 
@@ -133,36 +114,21 @@ void main() {
     });
 
     test('a signed-in xAI host counts in the web key placeholder list', () async {
-      // The PWA hides the helper key field off this list; a SuperGrok
-      // sign-in on the desktop must carry over, not force a second login.
       final b = await _backend();
       await b.setRemoteApiKeyFor(kOpenRouterApiV1, 'or-key');
 
-      b.bearerOverlay = (url) =>
-          remoteApiUrlIsXai(url) ? 'session-access' : null;
+      b.bearerOverlay = (url) => remoteApiUrlIsXai(url) ? 'session-access' : null;
       expect(b.remoteApiUrlsWithKeys, contains(normalizeRemoteApiUrl(kXaiApiV1)));
-      expect(
-        b.remoteApiUrlsWithKeys,
-        contains(normalizeRemoteApiUrl(kOpenRouterApiV1)),
-      );
+      expect(b.remoteApiUrlsWithKeys, contains(normalizeRemoteApiUrl(kOpenRouterApiV1)));
 
       b.bearerOverlay = null;
-      expect(
-        b.remoteApiUrlsWithKeys,
-        isNot(contains(normalizeRemoteApiUrl(kXaiApiV1))),
-      );
-      expect(
-        b.remoteApiUrlsWithKeys,
-        contains(normalizeRemoteApiUrl(kOpenRouterApiV1)),
-      );
+      expect(b.remoteApiUrlsWithKeys, isNot(contains(normalizeRemoteApiUrl(kXaiApiV1))));
+      expect(b.remoteApiUrlsWithKeys, contains(normalizeRemoteApiUrl(kOpenRouterApiV1)));
     });
   });
 
   test('api.x.ai is the xAI host pill and needs a key', () {
-    final kind = resolveRemoteProviderKind(
-      backendType: 'openRouter',
-      url: kXaiApiV1,
-    );
+    final kind = resolveRemoteProviderKind(backendType: 'openRouter', url: kXaiApiV1);
     expect(kind, RemoteProviderKind.xai);
     expect(urlForRemoteProvider(kind), kXaiApiV1);
     expect(remoteProviderNeedsApiKey(kind), isTrue);

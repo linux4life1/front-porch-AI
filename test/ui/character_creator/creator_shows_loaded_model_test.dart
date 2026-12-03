@@ -1,16 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The character creator's model picker shows the model that loaded.
-//
-// A launch loads the active preset's own model when it has one on this
-// computer, whatever was picked. The creator used to show the picked model
-// as loaded even then. It now shows the model the launch recorded.
-//
-// The launch here is the real one (the real rule for which model loads, the
-// real record of it); only the start of the engine process is counted
-// instead of run.
-
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -20,8 +10,7 @@ import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 import 'package:path/path.dart' as p;
 
 import '../../golden/support/fakes.dart';
-import '../../services/kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../../services/kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
 class _Kobold extends KoboldService {
   _Kobold(super.storage);
@@ -79,9 +68,8 @@ void main() {
   late _Kobold kobold;
   late CreatorState state;
 
-  String model(String name) => (File(
-    p.join(dir.path, name),
-  )..writeAsBytesSync('GGUF'.codeUnits + List.filled(32, 0))).path;
+  String model(String name) =>
+      (File(p.join(dir.path, name))..writeAsBytesSync('GGUF'.codeUnits + List.filled(32, 0))).path;
 
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('fpai creator model');
@@ -96,19 +84,14 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
-  Future<void> reload(String picked) => state.reloadKoboldWithModel(
-    picked,
-    _Llm(kobold),
-    storage,
-    _Engine(p.join(dir.path, 'koboldcpp')),
-  );
+  Future<void> reload(String picked) =>
+      state.reloadKoboldWithModel(picked, _Llm(kobold), storage, _Engine(p.join(dir.path, 'koboldcpp')));
 
   test('with a preset that owns another model, the creator shows that '
       'model, not the one picked', () async {
     final picked = model('picked.gguf');
     final owned = model('owned-by-preset.gguf');
-    final preset = File(p.join(dir.path, 'owner.kcpps'))
-      ..writeAsStringSync('{"model_param": "$owned", "noswa": true}');
+    final preset = File(p.join(dir.path, 'owner.kcpps'))..writeAsStringSync('{"model_param": "$owned", "noswa": true}');
     await storage.backendSettings.setActiveKcppsPath(preset.path);
 
     await reload(picked);

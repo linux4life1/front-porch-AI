@@ -36,9 +36,6 @@ void main() {
   });
 
   test('the message is the provider\'s own words', () {
-    expect(
-      refusalMessage(Exception('API error: Insufficient credits')),
-      'Insufficient credits',
-    );
+    expect(refusalMessage(Exception('API error: Insufficient credits')), 'Insufficient credits');
   });
 }

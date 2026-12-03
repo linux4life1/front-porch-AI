@@ -16,27 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE SALIENT-KICK COOLDOWN (2026-08-10, maintainer-approved). A hot scene
-// clears the ±12 bond bar turn after turn, and every clear fired an
-// immediate full Journal pass AND Growth pass — ~95k chars / ~26s of
-// background LLM per kick in the maintainer's EvalTraffic capture, mostly
-// re-reading what the previous kick's pass had already covered. The gate
-// rate-limits the kick MECHANISM upstream of both features' flags; a
-// suppressed kick just waits for the scheduled cadence.
-//
-// The first kick of a session always fires — which is why the protected
-// journal_review_test / growth_rings_test E2E fixtures (one salient send
-// each) hold WITHOUT amendment, and the maintainer's pre-approval to edit
-// them went unused.
-//
-// Guards proven to fail before passing: neutering the gap check (always
-// allow) sends the suppression tests red; dropping the session reset sends
-// the fresh-session test red.
-
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show SalienceKickGate, kSalienceKickMinGapMessages;
+import 'package:front_porch_ai/services/chat/chat.dart' show SalienceKickGate, kSalienceKickMinGapMessages;
 
 void main() {
   group('SalienceKickGate', () {
@@ -50,40 +32,25 @@ void main() {
       );
     });
 
-    test(
-      'a second kick inside the gap is suppressed; after the gap it fires',
-      () {
-        final g = SalienceKickGate();
-        expect(g.allow(sessionId: 's1', messageCount: 10), isTrue);
-        expect(
-          g.allow(
-            sessionId: 's1',
-            messageCount: 10 + kSalienceKickMinGapMessages - 1,
-          ),
-          isFalse,
-          reason:
-              'THE WASTE. Every cleared salience bar inside a hot scene used '
-              'to fire a fresh ~95k-char Journal+Growth double-pass',
-        );
-        expect(
-          g.allow(
-            sessionId: 's1',
-            messageCount: 10 + kSalienceKickMinGapMessages,
-          ),
-          isTrue,
-        );
-      },
-    );
+    test('a second kick inside the gap is suppressed; after the gap it fires', () {
+      final g = SalienceKickGate();
+      expect(g.allow(sessionId: 's1', messageCount: 10), isTrue);
+      expect(
+        g.allow(sessionId: 's1', messageCount: 10 + kSalienceKickMinGapMessages - 1),
+        isFalse,
+        reason:
+            'THE WASTE. Every cleared salience bar inside a hot scene used '
+            'to fire a fresh ~95k-char Journal+Growth double-pass',
+      );
+      expect(g.allow(sessionId: 's1', messageCount: 10 + kSalienceKickMinGapMessages), isTrue);
+    });
 
     test('a suppressed kick does not claim the slot', () {
       final g = SalienceKickGate();
       g.allow(sessionId: 's1', messageCount: 10);
       g.allow(sessionId: 's1', messageCount: 11); // suppressed
       expect(
-        g.allow(
-          sessionId: 's1',
-          messageCount: 10 + kSalienceKickMinGapMessages,
-        ),
+        g.allow(sessionId: 's1', messageCount: 10 + kSalienceKickMinGapMessages),
         isTrue,
         reason:
             'suppression must measure from the last FIRED kick — measuring '
@@ -105,10 +72,7 @@ void main() {
     });
 
     test('a null session (no chat loaded) never throws', () {
-      expect(
-        SalienceKickGate().allow(sessionId: null, messageCount: 0),
-        isTrue,
-      );
+      expect(SalienceKickGate().allow(sessionId: null, messageCount: 0), isTrue);
     });
   });
 }

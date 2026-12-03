@@ -25,7 +25,6 @@ void main() {
     });
 
     test('cursor mid-text uses only the head', () {
-      // Cursor right after "@Ma", trailing text ignored.
       final q = MentionAutocomplete.activeMentionQuery('@Ma and more', 3);
       expect(q!.start, 0);
       expect(q.prefix, 'Ma');

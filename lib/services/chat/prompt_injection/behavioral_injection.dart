@@ -19,25 +19,6 @@
 import 'package:front_porch_ai/services/chat/presence_derive.dart';
 import 'package:front_porch_ai/services/chat/relationship_service.dart';
 
-/// Fixation + spatial-stance fragments for the words-only state block
-/// (docs/design/prompt-state-injection.md §3). Both are free-text fields (may
-/// legitimately contain digits); both are salience-gated to silence.
-///
-/// GROUP-SAFETY CONTRACT: this leaf reads RelationshipService SCALARS, which
-/// are per-speaker-valid at assembly time because `RealismDance.loadIntoScalars`
-/// (chat_service_realism_dance.dart) calls
-/// `loadRelationshipScalarsForSpeaker(charId)` — which copies activeFixation,
-/// fixationLifespan, AND spatialStance for the upcoming speaker — before any
-/// prompt is built. If that dance ever stops covering these fields, this
-/// fragment must switch to defensive group-map reads like
-/// relationship_injection's tiers.
-///
-/// The old BLIND TRUST / MISTRUST "Behavioral Anchor" blocks are DELETED:
-/// they fired on raw trustLevel thresholds (±100 scale) that map to only
-/// moderate tiers, directly contradicting the trust-calibration ladder
-/// rendered beside them ("absolute, unconditional trust" at a level the
-/// ladder calls "genuinely trusts"). The calibration ladder in
-/// relationship_injection.dart is now the single trust voice.
 class BehavioralInjection {
   final RelationshipService relationshipService;
   final bool Function() getRealismEnabled;
@@ -63,13 +44,9 @@ class BehavioralInjection {
     this.getHeldAway,
   });
 
-  /// The background thought — MENTAL state, and it says so itself: "colors
-  /// mood and reactions". It belongs beside the mood and emotion lines it
-  /// claims to colour.
   String buildFixationInjection() {
     if (!getRealismEnabled()) return '';
-    if (relationshipService.activeFixation.isEmpty ||
-        relationshipService.fixationLifespan <= 0) {
+    if (relationshipService.activeFixation.isEmpty || relationshipService.fixationLifespan <= 0) {
       return '';
     }
     return 'On the mind lately: "${relationshipService.activeFixation}" — a '
@@ -78,10 +55,6 @@ class BehavioralInjection {
         'naturally touches it.';
   }
 
-  /// Where they physically are — SCENE staging, and it says so itself: "ground
-  /// actions in this". It belongs with the time and weather lines, because the
-  /// model needs to know where everyone is standing before it decides what
-  /// happens, not after it has already written the scene.
   String buildPositionInjection() {
     if (!getRealismEnabled()) return '';
     final stance = relationshipService.spatialStance.trim();
@@ -97,17 +70,11 @@ class BehavioralInjection {
       weekday: getWeekday?.call() ?? DateTime.tuesday,
       workDays: getWorkDays?.call(),
       heldAway: held,
-      inScene: inSceneForPresence(
-        stance: stance,
-        withUser: relationshipService.withUser,
-      ),
+      inScene: inSceneForPresence(stance: stance, withUser: relationshipService.withUser),
     );
     if (where == PresenceWhere.atWork) {
       return atWorkPromptLine(occupation: occ, occupationBrief: brief);
     }
-    // Away reads the same everywhere: in 1:1 always, and in a group only
-    // for a held member (the Away hold — hand-set or seeded — H1/H2). A
-    // group member who is merely out of scene keeps today's silence.
     if (where == PresenceWhere.away && (!group || held)) {
       final here = stance.isEmpty ? '' : ' ($stance)';
       return 'Away from {{user}}$here. Write from there.';
@@ -130,15 +97,6 @@ class BehavioralInjection {
     return '$identity\n$position';
   }
 
-  /// Both mechanics as one fragment — the original shape.
-  ///
-  /// The composer no longer uses this: the two lines above are unrelated to
-  /// each other (one is a thought, one is a floor position) and belong in
-  /// different parts of the block, so it emits them separately. Kept because it
-  /// is the surface `prompt_injection_test.dart` asserts against, and it
-  /// delegates rather than duplicating, so the two paths cannot drift.
-  String buildBehavioralMechanicsInjection() => [
-    buildFixationInjection(),
-    buildPositionInjection(),
-  ].where((l) => l.isNotEmpty).join('\n');
+  String buildBehavioralMechanicsInjection() =>
+      [buildFixationInjection(), buildPositionInjection()].where((l) => l.isNotEmpty).join('\n');
 }

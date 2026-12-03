@@ -30,8 +30,7 @@ void main() {
       expect(catalogIds, equals(SherpaKokoroEngine.speakerIds.keys.toSet()));
     });
 
-    test('every offered voice resolves to its own speaker id, never a fallback',
-        () {
+    test('every offered voice resolves to its own speaker id, never a fallback', () {
       for (final voice in KokoroEngine.catalog) {
         expect(
           SherpaKokoroEngine.resolveSpeakerId(voice.id),
@@ -54,41 +53,28 @@ void main() {
       expect(adam.gender, 'Male');
       expect(adam.language, 'American English');
 
-      final xiaobei =
-          KokoroEngine.catalog.firstWhere((v) => v.id == 'zf_xiaobei');
+      final xiaobei = KokoroEngine.catalog.firstWhere((v) => v.id == 'zf_xiaobei');
       expect(xiaobei.name, 'Xiaobei');
       expect(xiaobei.gender, 'Female');
       expect(xiaobei.language, 'Mandarin Chinese');
     });
 
-    test('keeps the default voice first so the picker opens where it used to',
-        () {
+    test('keeps the default voice first so the picker opens where it used to', () {
       expect(KokoroEngine.catalog.first.id, SherpaKokoroEngine.defaultVoice);
     });
   });
 
   group('speaker-id resolution', () {
     test('Adam resolves to the male speaker the model metadata declares', () {
-      // model.onnx embeds the literal table "af_alloy->0,…,am_adam->11,…".
       expect(SherpaKokoroEngine.resolveSpeakerId('am_adam'), 11);
     });
 
     test('a retired male voice falls back to a male voice, not af_heart', () {
       for (final stale in ['jm_beta', 'em_santa', 'zm_yibo']) {
         final sid = SherpaKokoroEngine.resolveSpeakerId(stale);
-        final resolved = SherpaKokoroEngine.speakerIds.entries
-            .firstWhere((e) => e.value == sid)
-            .key;
-        expect(
-          resolved[1],
-          'm',
-          reason: '$stale must not become the female default ($resolved)',
-        );
-        expect(
-          resolved[0],
-          stale[0],
-          reason: '$stale should stay in its own language ($resolved)',
-        );
+        final resolved = SherpaKokoroEngine.speakerIds.entries.firstWhere((e) => e.value == sid).key;
+        expect(resolved[1], 'm', reason: '$stale must not become the female default ($resolved)');
+        expect(resolved[0], stale[0], reason: '$stale should stay in its own language ($resolved)');
       }
     });
 

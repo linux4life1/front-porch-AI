@@ -17,13 +17,14 @@ import 'package:front_porch_ai/services/web/facade/image_facade.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 
   late StorageService storage;
   late ImageFacade facade;
@@ -43,27 +44,15 @@ void main() {
     expect(facade.config()['imageRemoteHost'], 'nano');
   });
 
-  test(
-    'imageRemoteHost chip parks on Studio URL and lists vault keys',
-    () async {
-      await storage.backendSettings.setRemoteApiKeyFor(
-        kNanoGptApiV1,
-        'sk-nano',
-      );
-      await facade.updateConfig({'imageRemoteHost': 'nano'});
-      expect(storage.imageGenSettings.imageRemoteApiUrl, kNanoGptApiV1);
-      expect(storage.backendSettings.remoteApiUrl, isNot(kNanoGptApiV1));
-      final hosts = facade.config()['imageRemoteHosts'] as List;
-      expect(
-        hosts.cast<Map>().singleWhere((h) => h['id'] == 'nano')['hasKey'],
-        isTrue,
-      );
-      expect(
-        hosts.cast<Map>().singleWhere((h) => h['id'] == 'openrouter')['hasKey'],
-        isFalse,
-      );
-    },
-  );
+  test('imageRemoteHost chip parks on Studio URL and lists vault keys', () async {
+    await storage.backendSettings.setRemoteApiKeyFor(kNanoGptApiV1, 'sk-nano');
+    await facade.updateConfig({'imageRemoteHost': 'nano'});
+    expect(storage.imageGenSettings.imageRemoteApiUrl, kNanoGptApiV1);
+    expect(storage.backendSettings.remoteApiUrl, isNot(kNanoGptApiV1));
+    final hosts = facade.config()['imageRemoteHosts'] as List;
+    expect(hosts.cast<Map>().singleWhere((h) => h['id'] == 'nano')['hasKey'], isTrue);
+    expect(hosts.cast<Map>().singleWhere((h) => h['id'] == 'openrouter')['hasKey'], isFalse);
+  });
 
   test('remoteModels labels include Pro / paid', () async {
     await storage.backendSettings.setRemoteApiKeyFor(kNanoGptApiV1, 'sk-nano');

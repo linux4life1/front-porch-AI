@@ -3,34 +3,24 @@
 
 import 'package:flutter/material.dart';
 
-/// An 8px pulsing status dot that blinks during transitional states.
-/// Uses the same animation pattern as LogView (800ms easeInOut opacity pulse).
 class BackendStatusDot extends StatefulWidget {
   final Color color;
   final bool isBlinking;
 
-  const BackendStatusDot({
-    super.key,
-    required this.color,
-    required this.isBlinking,
-  });
+  const BackendStatusDot({super.key, required this.color, required this.isBlinking});
 
   @override
   State<BackendStatusDot> createState() => _BackendStatusDotState();
 }
 
-class _BackendStatusDotState extends State<BackendStatusDot>
-    with SingleTickerProviderStateMixin {
+class _BackendStatusDotState extends State<BackendStatusDot> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _animation;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
     _animation = Tween<double>(
       begin: 0.3,
       end: 1.0,

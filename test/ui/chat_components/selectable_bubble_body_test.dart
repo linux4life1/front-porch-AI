@@ -29,11 +29,8 @@ import '../../golden/support/creator_test_support.dart';
 import '../../golden/support/fakes.dart';
 
 ChatMessage _thoughtAndSpeech() {
-  return ChatMessage(
-    text: '<think>secret plan</think>\nspoken line here',
-    sender: 'Iris',
-    isUser: false,
-  )..thinkingDurationMs = 1200;
+  return ChatMessage(text: '<think>secret plan</think>\nspoken line here', sender: 'Iris', isUser: false)
+    ..thinkingDurationMs = 1200;
 }
 
 Widget _withProviders({required Widget child, ChatService? chat}) {
@@ -51,9 +48,7 @@ Widget _withProviders({required Widget child, ChatService? chat}) {
           ChangeNotifierProvider<StorageService>.value(value: storage),
           ChangeNotifierProvider<TtsService>.value(value: tts),
           ChangeNotifierProvider<ChatService>.value(value: resolved),
-          ChangeNotifierProvider<UserPersonaService>.value(
-            value: FakeUserPersonaService(),
-          ),
+          ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
         ],
         child: SizedBox(width: 680, child: child),
       ),
@@ -72,9 +67,7 @@ void main() {
       ChangeNotifierProvider<StorageService>.value(
         value: storage,
         child: const MaterialApp(
-          home: Scaffold(
-            body: StyledChatMessage(text: 'hello speech', isUser: false),
-          ),
+          home: Scaffold(body: StyledChatMessage(text: 'hello speech', isUser: false)),
         ),
       ),
     );
@@ -82,19 +75,13 @@ void main() {
     expect(find.text('hello speech'), findsOneWidget);
   });
 
-  testWidgets('expanded thought and speech share one body SelectionArea', (
-    tester,
-  ) async {
+  testWidgets('expanded thought and speech share one body SelectionArea', (tester) async {
     final chat = FakeChatService();
     addTearDown(chat.dispose);
     await tester.pumpWidget(
       _withProviders(
         chat: chat,
-        child: MessageBubble(
-          message: _thoughtAndSpeech(),
-          index: 0,
-          chatService: chat,
-        ),
+        child: MessageBubble(message: _thoughtAndSpeech(), index: 0, chatService: chat),
       ),
     );
     await tester.tap(find.byKey(const Key('thought-toggle')));
@@ -107,19 +94,13 @@ void main() {
     expect(thought.findAncestorWidgetOfExactType<SelectionArea>(), isNotNull);
   });
 
-  testWidgets('thought chip still toggles under a selectable body', (
-    tester,
-  ) async {
+  testWidgets('thought chip still toggles under a selectable body', (tester) async {
     final chat = FakeChatService();
     addTearDown(chat.dispose);
     await tester.pumpWidget(
       _withProviders(
         chat: chat,
-        child: MessageBubble(
-          message: _thoughtAndSpeech(),
-          index: 0,
-          chatService: chat,
-        ),
+        child: MessageBubble(message: _thoughtAndSpeech(), index: 0, chatService: chat),
       ),
     );
     expect(find.text('secret plan'), findsNothing);

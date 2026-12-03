@@ -29,11 +29,6 @@ import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 import '../../../golden/support/fakes.dart';
 import '../../chargen/support/marker_chargen_llm.dart';
 
-/// [MarkerChargenLlm], except that a prompt containing [streamMarker]
-/// is answered in [chunks] a little apart (so throttled progress shows
-/// each), and with [holdNext] waits after the first chunk until
-/// abortGeneration lets it go. An abort ends the stream there, as a closed
-/// connection would: nothing after it arrives.
 class StreamingChargenLlm extends MarkerChargenLlm {
   StreamingChargenLlm({super.toolAnswers, super.textAnswers});
 
@@ -43,7 +38,6 @@ class StreamingChargenLlm extends MarkerChargenLlm {
   Completer<void>? _held;
   bool _cut = false;
 
-  /// Whether a held stream is waiting for Stop.
   bool get holding => _held != null && !_held!.isCompleted;
 
   @override
@@ -87,15 +81,8 @@ class _Provider extends FakeLLMProvider {
   LLMService get activeService => svc;
 }
 
-/// One relay for one test; everything is torn down with the test.
 class ChargenRelay {
-  ChargenRelay._(
-    this.router,
-    this.characters,
-    this.storage,
-    this._provider,
-    this._hub,
-  );
+  ChargenRelay._(this.router, this.characters, this.storage, this._provider, this._hub);
 
   final Router router;
   final CharacterFacade characters;
@@ -103,7 +90,6 @@ class ChargenRelay {
   final _Provider _provider;
   final StreamHub _hub;
 
-  /// Every hub event, in order.
   final List<Map<String, dynamic>> events = [];
   final _events = StreamController<Map<String, dynamic>>.broadcast();
 
@@ -114,7 +100,6 @@ class ChargenRelay {
     final library = Directory.systemTemp.createTempSync('fpai_chargen_relay_');
     final storage = StorageService();
     await storage.setRootPath(library.path);
-    // Last to run: everything else is closed by then.
     addTearDown(() {
       for (final dir in {library.path, ?storage.rootPath}) {
         final d = Directory(dir);
@@ -133,27 +118,13 @@ class ChargenRelay {
       await tokens.close();
       provider.dispose();
     });
-    final router = Router()
-      ..get(
-        '/api/ws',
-        webSocketHandler((WebSocketChannel ch, String? _) => hub.register(ch)),
-      );
-    WebChargenRoutes(
-      ChargenFacade(provider, characters, hub, null, storage),
-      router,
-    );
-    // The character routes the phone's editor uses (detail, update).
-    WebCharacterRoutes(
-      characters,
-      router,
-      thumbnails: ThumbnailCache(storage.webThumbnailCacheDir),
-    );
+    final router = Router()..get('/api/ws', webSocketHandler((WebSocketChannel ch, String? _) => hub.register(ch)));
+    WebChargenRoutes(ChargenFacade(provider, characters, hub, null, storage), router);
+    WebCharacterRoutes(characters, router, thumbnails: ThumbnailCache(storage.webThumbnailCacheDir));
     final relay = ChargenRelay._(router, characters, storage, provider, hub);
     final server = await shelf_io.serve(router.call, 'localhost', 0);
     addTearDown(() => server.close(force: true));
-    final ws = WebSocketChannel.connect(
-      Uri.parse('ws://localhost:${server.port}/api/ws'),
-    );
+    final ws = WebSocketChannel.connect(Uri.parse('ws://localhost:${server.port}/api/ws'));
     await ws.ready;
     ws.stream.listen((m) {
       final e = jsonDecode(m as String) as Map<String, dynamic>;
@@ -164,38 +135,20 @@ class ChargenRelay {
     return relay;
   }
 
-  /// A second relay over the same library and hub, as after a restart: a
-  /// fresh facade that has seen nothing and must read what it needs.
   Router restarted() {
     final r = Router();
-    WebChargenRoutes(
-      ChargenFacade(_provider, characters, _hub, null, storage),
-      r,
-    );
+    WebChargenRoutes(ChargenFacade(_provider, characters, _hub, null, storage), r);
     return r;
   }
 
-  /// Requests go through the router in process (dart:io's client is mocked
-  /// under the test binding); the hub is a real WebSocket.
-  Future<(int, Map<String, dynamic>)> post(
-    String path,
-    Object body, {
-    Router? on,
-  }) => _send(on ?? router, 'POST', path, jsonEncode(body));
+  Future<(int, Map<String, dynamic>)> post(String path, Object body, {Router? on}) =>
+      _send(on ?? router, 'POST', path, jsonEncode(body));
 
-  /// A POST whose body is [raw] as sent, valid JSON or not.
-  Future<(int, Map<String, dynamic>)> postRaw(String path, String raw) =>
-      _send(router, 'POST', path, raw);
+  Future<(int, Map<String, dynamic>)> postRaw(String path, String raw) => _send(router, 'POST', path, raw);
 
-  Future<(int, Map<String, dynamic>)> get(String path, {Router? on}) =>
-      _send(on ?? router, 'GET', path, null);
+  Future<(int, Map<String, dynamic>)> get(String path, {Router? on}) => _send(on ?? router, 'GET', path, null);
 
-  Future<(int, Map<String, dynamic>)> _send(
-    Router r,
-    String method,
-    String path,
-    String? body,
-  ) async {
+  Future<(int, Map<String, dynamic>)> _send(Router r, String method, String path, String? body) async {
     final res = await r.call(
       shelf.Request(
         method,
@@ -208,22 +161,12 @@ class ChargenRelay {
     return (res.statusCode, jsonDecode(text) as Map<String, dynamic>);
   }
 
-  /// The next [event] (from now), or a timeout failure.
-  Future<Map<String, dynamic>> next(String event, {int seconds = 20}) => _events
-      .stream
+  Future<Map<String, dynamic>> next(String event, {int seconds = 20}) => _events.stream
       .firstWhere((e) => e['event'] == event)
-      .timeout(
-        Duration(seconds: seconds),
-        onTimeout: () => fail('no $event; the hub said: ${_said()}'),
-      );
+      .timeout(Duration(seconds: seconds), onTimeout: () => fail('no $event; the hub said: ${_said()}'));
 
-  /// What the hub sent so far, for a failure to say.
-  String _said() => [
-    for (final e in events)
-      '${e['event']}${e['error'] != null ? ' (${e['error']})' : ''}',
-  ].join(', ');
+  String _said() => [for (final e in events) '${e['event']}${e['error'] != null ? ' (${e['error']})' : ''}'].join(', ');
 
-  /// Every [event] until [until] arrives, [until] last.
   Future<List<Map<String, dynamic>>> collect(String event, String until) {
     final seen = <Map<String, dynamic>>[];
     final done = Completer<List<Map<String, dynamic>>>();

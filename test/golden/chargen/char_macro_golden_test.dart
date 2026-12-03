@@ -16,16 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Regression goldens for commit 8a0844f — the "AI character" bug:
-//   1) AI-generated cards baked the literal character NAME into description/
-//      personality/scenario instead of the portable {{char}} macro, confusing
-//      the chat model mid-conversation.
-//   2) Thinking models returned think-only streams; the greeting was silently
-//      dropped to an empty first message.
-// These tests lock the deterministic normalization (applyCharMacro /
-// applyCharMacroToCard) and the think-only detection (stripThinkBlocks) that
-// fixed both, so the failure can never silently return.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/services/chargen/char_macro.dart';
@@ -41,8 +31,7 @@ void main() {
         'rachel laughed; RACHEL frowned.',
         'Everyone trusts Rachel.',
       ].join('\n');
-      expectGolden(applyCharMacro(input, name),
-          group: 'chargen', name: 'macro_single_word');
+      expectGolden(applyCharMacro(input, name), group: 'chargen', name: 'macro_single_word');
     });
 
     test('multi-word name caught whole and by 3+char parts', () {
@@ -52,21 +41,16 @@ void main() {
         'Mary waved while Jane spoke.',
         'Watson is the surname; Mary alone also matches.',
       ].join('\n');
-      expectGolden(applyCharMacro(input, name),
-          group: 'chargen', name: 'macro_multi_word');
+      expectGolden(applyCharMacro(input, name), group: 'chargen', name: 'macro_multi_word');
     });
 
     test('word boundary — substrings and short parts are NOT clobbered', () {
-      // Name "Ann" must not touch "Anna"/"announce"; a <3 char part like "Jo"
-      // from "Jo Li" must not replace "Joe"/"John".
-      expect(applyCharMacro('Anna announced to Ann.', 'Ann'),
-          'Anna announced to {{char}}.');
+      expect(applyCharMacro('Anna announced to Ann.', 'Ann'), 'Anna announced to {{char}}.');
       final input = [
         'Jo Li arrived. Joe and John waved at Jo.',
         'Li is two letters too — left intact inside "police".',
       ].join('\n');
-      expectGolden(applyCharMacro(input, 'Jo Li'),
-          group: 'chargen', name: 'macro_word_boundary');
+      expectGolden(applyCharMacro(input, 'Jo Li'), group: 'chargen', name: 'macro_word_boundary');
     });
 
     test('empty/whitespace name is a no-op', () {
@@ -90,20 +74,21 @@ void main() {
         scenario: 'You meet Elena at the docks.',
         firstMessage: '"You\'re late," Elena says, eyeing {{user}}.',
         mesExample: '{{user}}: Hi\n{{char}}: Elena nods at you.',
-        alternateGreetings: [
-          'Elena leans against the wall.',
-          'Voss does not look up.',
-        ],
+        alternateGreetings: ['Elena leans against the wall.', 'Voss does not look up.'],
       );
       applyCharMacroToCard(card, card.name);
-      expectGoldenJson({
-        'description': card.description,
-        'personality': card.personality,
-        'scenario': card.scenario,
-        'firstMessage': card.firstMessage,
-        'mesExample': card.mesExample,
-        'alternateGreetings': card.alternateGreetings,
-      }, group: 'chargen', name: 'macro_card_fields');
+      expectGoldenJson(
+        {
+          'description': card.description,
+          'personality': card.personality,
+          'scenario': card.scenario,
+          'firstMessage': card.firstMessage,
+          'mesExample': card.mesExample,
+          'alternateGreetings': card.alternateGreetings,
+        },
+        group: 'chargen',
+        name: 'macro_card_fields',
+      );
     });
   });
 
@@ -116,20 +101,13 @@ void main() {
         'mixed': 'Before.<think>mid</think> After.',
         'noThink': 'Plain content, untouched.',
       };
-      final out = {
-        for (final e in cases.entries) e.key: stripThinkBlocks(e.value),
-      };
+      final out = {for (final e in cases.entries) e.key: stripThinkBlocks(e.value)};
       expectGoldenJson(out, group: 'chargen', name: 'strip_think_blocks');
     });
 
     test('think-only output is empty -> greeting guard treats it as failure', () {
-      // This is the exact condition guarding the blank-first-message bug at
-      // chargen/character_gen_llm.dart: `if (stripThinkBlocks(x).isNotEmpty)`.
-      // Think-only must be empty so the retry loop fires instead of saving a
-      // blank greeting.
       expect(stripThinkBlocks('<think>only reasoning, no answer</think>'), '');
       expect(stripThinkBlocks('<thinking>   </thinking>'), '');
-      // A real greeting survives and is therefore accepted (non-empty).
       expect(stripThinkBlocks('<think>x</think>Welcome home.').isNotEmpty, isTrue);
     });
   });

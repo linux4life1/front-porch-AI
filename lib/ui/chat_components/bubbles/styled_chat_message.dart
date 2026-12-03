@@ -28,8 +28,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'external_image_widget.dart';
 
-/// Applies a font family to a base TextStyle dynamically.
-/// Uses Google Fonts for web-hosted fonts, otherwise applies system fonts directly.
 TextStyle _applyGoogleFont(String? fontFamily, TextStyle baseStyle) {
   if (fontFamily == null || fontFamily.isEmpty) return baseStyle;
 
@@ -70,7 +68,6 @@ TextStyle _applyGoogleFont(String? fontFamily, TextStyle baseStyle) {
       return GoogleFonts.firaCode(textStyle: baseStyle);
     case 'Source Code Pro':
       return GoogleFonts.sourceCodePro(textStyle: baseStyle);
-    // System fonts — apply as named fontFamily directly
     case 'serif':
       return baseStyle.copyWith(fontFamily: 'Times New Roman');
     case 'sans-serif':
@@ -84,16 +81,6 @@ TextStyle _applyGoogleFont(String? fontFamily, TextStyle baseStyle) {
 
 final _markdownImageRegex = RegExp(r'!\[([^\]]*)\]\((https?://[^)]+)\)');
 
-/// Styled chat message with quote/action coloring and external image support.
-///
-/// Stateful purely for PARSE CACHING: during streaming the whole visible
-/// message list rebuilds many times a second, and re-running the markdown
-/// scan + dialogue/action tokenizer + Google-Fonts style resolution for
-/// every unchanged message was the dominant UI-thread cost. Parse results
-/// are cached keyed on the source text (identical() fast path — unchanged
-/// messages keep the same string object; only the streaming bubble re-parses)
-/// and the three resolved styles are cached on their inputs. Widgets are
-/// still constructed fresh each build (cheap), so callbacks never go stale.
 class StyledChatMessage extends StatefulWidget {
   final String text;
   final bool isUser;
@@ -103,13 +90,8 @@ class StyledChatMessage extends StatefulWidget {
   final ChatThemePreset? themePreset;
   final ChatThemeOverrides? themeOverrides;
 
-  /// ⌘F highlight state for THIS message (null = no find or no hits).
-  /// Its ranges are offsets into [text]; every leaf passes its own offset.
   final FindLeafState? find;
 
-  /// The text sits on a faint wash over the page, not on a chat-theme
-  /// bubble (Director notes). Light mode then takes the page's inks, since
-  /// a chat theme's AI text can be white. Dark mode keeps the chat theme's.
   final bool onPage;
 
   const StyledChatMessage({
@@ -130,24 +112,17 @@ class StyledChatMessage extends StatefulWidget {
 }
 
 class _StyledChatMessageState extends State<StyledChatMessage> {
-  // Text-derived caches (invalidated when the source string changes).
   String? _parseSource;
   List<RegExpMatch>? _imageMatches;
-  final Map<
-    String,
-    List<({int start, int end, String matchText, StyledTokenType type})>
-  >
-  _tokenCache = {};
+  final Map<String, List<({int start, int end, String matchText, StyledTokenType type})>> _tokenCache = {};
 
-  // Style caches (invalidated when any styling input changes).
   (String?, Color, Color, Color)? _styleKey;
   TextStyle? _plainStyle;
   TextStyle? _dialogueStyle;
   TextStyle? _actionStyle;
   TextStyle? _rootStyle;
 
-  List<({int start, int end, String matchText, StyledTokenType type})>
-  _tokensFor(String segment) =>
+  List<({int start, int end, String matchText, StyledTokenType type})> _tokensFor(String segment) =>
       _tokenCache.putIfAbsent(segment, () => tokenizeChat(segment).toList());
 
   void _refreshStyles(StorageService storageService) {
@@ -168,7 +143,6 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
             themePreset: widget.themePreset,
             themeOverrides: widget.themeOverrides,
           );
-    // Quotes in the user's own bubble must read on that bubble's colour.
     final dialogueColor = widget.isUser
         ? storageService.uiSettings.userBubbleDialogueColorFor(
             character,
@@ -201,21 +175,10 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
     if (key == _styleKey) return;
     _styleKey = key;
     final (_, ink, quote, narration) = key;
-    // fontSize is the shared reading base. The RichText/Text below get
-    // StorageService.textScale as textScaler — do not also bake it here.
     _plainStyle = _applyGoogleFont(fontFamily, readingSurfaceStyle(color: ink));
-    _dialogueStyle = _applyGoogleFont(
-      fontFamily,
-      readingSurfaceStyle(color: quote, fontWeight: FontWeight.w500),
-    );
-    _actionStyle = _applyGoogleFont(
-      fontFamily,
-      readingSurfaceStyle(color: narration),
-    );
-    _rootStyle = _applyGoogleFont(
-      fontFamily,
-      readingSurfaceStyle(color: ink, height: 1.4),
-    );
+    _dialogueStyle = _applyGoogleFont(fontFamily, readingSurfaceStyle(color: quote, fontWeight: FontWeight.w500));
+    _actionStyle = _applyGoogleFont(fontFamily, readingSurfaceStyle(color: narration));
+    _rootStyle = _applyGoogleFont(fontFamily, readingSurfaceStyle(color: ink, height: 1.4));
   }
 
   @override
@@ -223,17 +186,9 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
     final storageService = Provider.of<StorageService>(context);
     final text = widget.text;
     _refreshStyles(storageService);
-    // Reading Size is this pref. Do not trust ambient MediaQuery — chrome
-    // may scale from it while the transcript sits at 1.0 (or the reverse).
-    final readingScaler = readingTextScaler(
-      storageService.uiSettings.textScale,
-    );
-    final findSplit = FindLeafSplit(
-      widget.find,
-      AppColors.porchHoneyOf(context),
-    );
+    final readingScaler = readingTextScaler(storageService.uiSettings.textScale);
+    final findSplit = FindLeafSplit(widget.find, AppColors.porchHoneyOf(context));
 
-    // Check for markdown images (cached per source text).
     if (!identical(text, _parseSource)) {
       _parseSource = text;
       _tokenCache.clear();
@@ -241,29 +196,23 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
     }
     final imageMatches = _imageMatches!;
     if (imageMatches.isEmpty) {
-      // No images — use existing fast path
       return _buildStyledText(text, 0, readingScaler, findSplit);
     }
 
-    // Split text into segments: [text, image, text, image, text]
     final widgets = <Widget>[];
     int lastEnd = 0;
 
     for (final match in imageMatches) {
-      // Text before this image
       if (match.start > lastEnd) {
         final (textBefore, at) = _trimmed(text, lastEnd, match.start);
         if (textBefore.isNotEmpty) {
-          widgets.add(
-            _buildStyledText(textBefore, at, readingScaler, findSplit),
-          );
+          widgets.add(_buildStyledText(textBefore, at, readingScaler, findSplit));
         }
       }
 
       final altText = match.group(1) ?? '';
       final imageUrl = match.group(2)!;
 
-      // Image placeholder or loaded image
       widgets.add(
         ExternalImageWidget(
           url: imageUrl,
@@ -276,7 +225,6 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
       lastEnd = match.end;
     }
 
-    // Remaining text after last image
     if (lastEnd < text.length) {
       final (textAfter, at) = _trimmed(text, lastEnd, text.length);
       if (textAfter.isNotEmpty) {
@@ -284,26 +232,16 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
       }
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: widgets,
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: widgets);
   }
 
-  /// `text.substring(start, end).trim()` plus where the trimmed run starts
-  /// in [text], so find ranges (offsets into the whole message) line up.
   (String, int) _trimmed(String text, int start, int end) {
     final raw = text.substring(start, end);
     final lead = raw.length - raw.trimLeft().length;
     return (raw.trim(), start + lead);
   }
 
-  Widget _buildStyledText(
-    String segment,
-    int segmentOffset,
-    TextScaler readingScaler,
-    FindLeafSplit findSplit,
-  ) {
+  Widget _buildStyledText(String segment, int segmentOffset, TextScaler readingScaler, FindLeafSplit findSplit) {
     final tokens = _tokensFor(segment);
 
     final spans = <TextSpan>[];
@@ -311,11 +249,7 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
     for (final t in tokens) {
       if (t.start > lastEnd) {
         spans.addAll(
-          findSplit.expand(
-            segment.substring(lastEnd, t.start),
-            _plainStyle,
-            offset: segmentOffset + lastEnd,
-          ),
+          findSplit.expand(segment.substring(lastEnd, t.start), _plainStyle, offset: segmentOffset + lastEnd),
         );
       }
       spans.addAll(
@@ -328,21 +262,13 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
       lastEnd = t.end;
     }
     if (lastEnd < segment.length) {
-      spans.addAll(
-        findSplit.expand(
-          segment.substring(lastEnd),
-          _plainStyle,
-          offset: segmentOffset + lastEnd,
-        ),
-      );
+      spans.addAll(findSplit.expand(segment.substring(lastEnd), _plainStyle, offset: segmentOffset + lastEnd));
     }
 
     if (spans.isEmpty) {
       return Text(segment, style: _rootStyle, textScaler: readingScaler);
     }
 
-    // Text.rich (not raw RichText) so find.text still sees the words
-    // without a nested SelectionArea. textScaler is Reading Size.
     return Text.rich(
       TextSpan(style: _rootStyle, children: spans),
       textScaler: readingScaler,

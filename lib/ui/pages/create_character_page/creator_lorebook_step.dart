@@ -25,14 +25,8 @@ import 'creator_form_fields.dart';
 import 'creator_lorebook_entry_card.dart';
 import 'creator_wizard_chrome.dart';
 
-/// Step 3: the card's lorebook — add, edit, toggle and delete entries.
 class CreatorLorebookStep extends StatelessWidget {
-  const CreatorLorebookStep({
-    super.key,
-    required this.draft,
-    required this.onChanged,
-    required this.onGoToStep,
-  });
+  const CreatorLorebookStep({super.key, required this.draft, required this.onChanged, required this.onGoToStep});
 
   final CreateCharacterDraft draft;
   final VoidCallback onChanged;
@@ -53,11 +47,7 @@ class CreatorLorebookStep extends StatelessWidget {
 
   Future<void> _editLorebookEntry(BuildContext context, int index) async {
     final entry = draft.lorebookEntries[index];
-    final result = await showLorebookEntryDialog(
-      context: context,
-      existing: entry,
-      showEnabled: true,
-    );
+    final result = await showLorebookEntryDialog(context: context, existing: entry, showEnabled: true);
     if (result != null) {
       draft.lorebookEntries[index] = result;
       _commit();
@@ -95,9 +85,7 @@ class CreatorLorebookStep extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.formAccentOf(context),
                 foregroundColor: AppColors.onAccentOf(context),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
           ],
@@ -110,33 +98,21 @@ class CreatorLorebookStep extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.cardOf(context),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.borderOf(context).withValues(alpha: 0.45),
-              ),
+              border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.45)),
             ),
             child: Center(
               child: Column(
                 children: [
-                  Icon(
-                    Icons.menu_book_outlined,
-                    size: 48,
-                    color: AppColors.hairlineOf(context, 0.15),
-                  ),
+                  Icon(Icons.menu_book_outlined, size: 48, color: AppColors.hairlineOf(context, 0.15)),
                   const SizedBox(height: 12),
                   Text(
                     'No lorebook entries yet',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 15,
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 15),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Add entries to inject context-aware world lore into conversations.',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                   ),
                 ],
               ),
@@ -157,11 +133,7 @@ class CreatorLorebookStep extends StatelessWidget {
             );
           }),
 
-        CreatorNavButtons(
-          currentStep: 3,
-          nameController: draft.nameController,
-          onGoToStep: onGoToStep,
-        ),
+        CreatorNavButtons(currentStep: 3, nameController: draft.nameController, onGoToStep: onGoToStep),
       ],
     );
   }

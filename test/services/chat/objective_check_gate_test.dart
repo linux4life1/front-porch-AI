@@ -16,33 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Objective relevance/completion check runs on send (and existing
-// background cadence). Continue and Regen do not run it.
-//
-// THE OBJECTIVE COMPLETION CHECK NO LONGER BLOCKS EVERY TURN.
-//
-// The bug this pins shut: `_maybeCheckTaskCompletionSync` is AWAITED before
-// generation (the reply is supposed to see freshly-completed tasks), and with
-// the Realism Engine on its cadence was forced to `freq = 1` — one full,
-// blocking model round trip added to every single reply for as long as any
-// quest was open, silently ignoring the per-objective checkFrequency the UI
-// exposes and lets the user set.
-//
-// The replacement is two-part, and both parts are pinned here:
-//   1. The per-objective checkFrequency is respected again (the `? 1`
-//      override is gone — structural guard below).
-//   2. Off-interval, a deterministic mention gate fires the check early the
-//      moment the exchange actually touches a quest — because a completion
-//      can only be shown BY the exchange, an exchange sharing none of a
-//      quest's content words is a guaranteed NO not worth a blocking call.
-//      (The promise ledger's `warrantsEval` pattern, applied to quests.)
-//
-// Proven-to-fail note (the mandatory negative check, run 2026-08-10 before
-// this file was allowed to land): restoring the `_realismEnabled ? 1`
-// override turned the structural guard red; inverting the mention helper's
-// verdict turned the whole matcher group red. Both were restored and the
-// suite went green again.
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -55,28 +28,21 @@ void main() {
   group('the mention gate matches quests to scenes, and only that', () {
     test('a quest content word in the scene opens the gate', () {
       expect(
-        objectivesMentionedIn('user: what a view from the lighthouse tonight', [
-          'find the old lighthouse keeper',
-        ]),
+        objectivesMentionedIn('user: what a view from the lighthouse tonight', ['find the old lighthouse keeper']),
         isTrue,
       );
     });
 
     test('prefix-at-word-boundary is the cheap stem', () {
       expect(
-        objectivesMentionedIn(
-          'nia: *she finally laughs, bright and unguarded*',
-          ['make her laugh again'],
-        ),
+        objectivesMentionedIn('nia: *she finally laughs, bright and unguarded*', ['make her laugh again']),
         isTrue,
         reason:
             '"laugh" must reach "laughs"/"laughing" — completions are '
             'usually narrated in an inflected form',
       );
       expect(
-        objectivesMentionedIn('user: the slaughterhouse stood empty', [
-          'make her laugh again',
-        ]),
+        objectivesMentionedIn('user: the slaughterhouse stood empty', ['make her laugh again']),
         isFalse,
         reason:
             'but only at a word boundary — "slaughter" contains "laugh" '
@@ -86,10 +52,9 @@ void main() {
 
     test('stopwords and short words never open it', () {
       expect(
-        objectivesMentionedIn(
-          'user: i want to make something of this, more than they would',
-          ['make something more of what they want'],
-        ),
+        objectivesMentionedIn('user: i want to make something of this, more than they would', [
+          'make something more of what they want',
+        ]),
         isFalse,
         reason:
             'a quest built of filler words must not fire on every line '
@@ -138,10 +103,6 @@ void main() {
   });
 
   group('objective stale detector', () {
-    // 2026-10-16 (objectives that keep up): the two-in-a-row "no longer
-    // relevant" counter is gone. The goal sync asks one direct question with
-    // the story in front of it, so ONE "overtaken" answer lets a goal go, and
-    // an unsure answer still changes nothing. This replaces the tracker case.
     test('one overtaken answer lets a goal go; unsure keeps it', () {
       final tasks = [
         {'description': 'pack the car', 'completed': false},
@@ -152,11 +113,7 @@ void main() {
         stepsAuthored: false,
       );
       expect(letGo.end, ObjectiveEnd.letGo);
-      final unsure = decideObjectiveSync(
-        tasks: tasks,
-        verdict: const ObjectiveSyncVerdict(),
-        stepsAuthored: false,
-      );
+      final unsure = decideObjectiveSync(tasks: tasks, verdict: const ObjectiveSyncVerdict(), stepsAuthored: false);
       expect(unsure.isNoop, isTrue);
     });
 
@@ -167,15 +124,11 @@ void main() {
       ];
       expect(questExhaustion(tasks), QuestExhaustion.stale);
       expect(questCompletionRatio(tasks), 1.0);
-      // Ratio of remaining countable is 1.0, but exhaustion is stale —
-      // the orchestrator must not treat that as a trophy/win path.
       expect(objectiveTaskIsCompleted(tasks.last), isFalse);
     });
 
     test('the 4-miss force-done counter is gone from the orchestrator', () {
-      final src = File(
-        'lib/services/chat/objective_proposal.dart',
-      ).readAsStringSync();
+      final src = File('lib/services/chat/objective_proposal.dart').readAsStringSync();
       expect(src, isNot(contains('static const int kStaleCheckRetireAfter')));
       expect(src, isNot(contains('final Map<String, int> _staleCheckCounts')));
       expect(src, contains('onObjectiveStale'));
@@ -201,9 +154,7 @@ void main() {
     });
 
     test('Today stale wiring uses abandoned, never the done win path', () {
-      final src = File(
-        'lib/services/chat/doors/realism/judge_wiring.dart',
-      ).readAsStringSync();
+      final src = File('lib/services/chat/doors/realism/judge_wiring.dart').readAsStringSync();
       expect(src, contains('onObjectiveStale'));
       expect(src, contains('PlannerTodayFate.abandoned'));
       final staleBlock = src.substring(src.indexOf('onObjectiveStale'));
@@ -229,39 +180,18 @@ void main() {
       expect(apply.end, isNull);
     });
 
-    test(
-      'the next step is rewritten for the character, never for the user',
-      () {
-        const verdict = ObjectiveSyncVerdict(
-          status: 'on_track',
-          nextStep: 'wait until morning to ask',
-        );
-        final own = decideObjectiveSync(
-          tasks: steps(),
-          verdict: verdict,
-          stepsAuthored: false,
-        );
-        expect(own.newTasks![0]['description'], 'wait until morning to ask');
-        final authored = decideObjectiveSync(
-          tasks: steps(),
-          verdict: verdict,
-          stepsAuthored: true,
-        );
-        expect(authored.isNoop, isTrue, reason: 'the user wrote those steps');
-      },
-    );
+    test('the next step is rewritten for the character, never for the user', () {
+      const verdict = ObjectiveSyncVerdict(status: 'on_track', nextStep: 'wait until morning to ask');
+      final own = decideObjectiveSync(tasks: steps(), verdict: verdict, stepsAuthored: false);
+      expect(own.newTasks![0]['description'], 'wait until morning to ask');
+      final authored = decideObjectiveSync(tasks: steps(), verdict: verdict, stepsAuthored: true);
+      expect(authored.isNoop, isTrue, reason: 'the user wrote those steps');
+    });
 
-    // Live run 2026-10-16: the judge ticked a step and named that same step
-    // as next, so the open step after it was overwritten with a copy and the
-    // model was told to do the finished step again.
     test('a next step already on the list is not written again', () {
       final apply = decideObjectiveSync(
         tasks: steps(),
-        verdict: const ObjectiveSyncVerdict(
-          status: 'on_track',
-          stepsDone: {1},
-          nextStep: 'Find the receipt',
-        ),
+        verdict: const ObjectiveSyncVerdict(status: 'on_track', stepsDone: {1}, nextStep: 'Find the receipt'),
         stepsAuthored: false,
       );
       expect(apply.newTasks!.map((t) => t['description']), [
@@ -285,10 +215,7 @@ void main() {
       expect(
         decideObjectiveSync(
           tasks: steps(),
-          verdict: const ObjectiveSyncVerdict(
-            status: 'on_track',
-            stepsDone: {1, 2, 3},
-          ),
+          verdict: const ObjectiveSyncVerdict(status: 'on_track', stepsDone: {1, 2, 3}),
           stepsAuthored: false,
         ).end,
         ObjectiveEnd.achieved,
@@ -325,8 +252,6 @@ void main() {
       );
     });
 
-    // Live run 2026-10-16: a 4B judge set the user's goal aside on the first
-    // sync, which took it out of the prompt for the rest of the chat.
     test('a goal the user or the card set is never set aside', () {
       final apply = decideObjectiveSync(
         tasks: steps(),
@@ -347,25 +272,13 @@ void main() {
     });
 
     test('a newborn goal of the character waits for its steps', () {
-      ObjectiveSyncEligibility e({
-        bool inFlight = false,
-        bool retried = false,
-      }) => objectiveSyncEligibility(
-        ownWant: true,
-        hasTasks: false,
-        genInFlight: inFlight,
-        genRetried: retried,
-      );
+      ObjectiveSyncEligibility e({bool inFlight = false, bool retried = false}) =>
+          objectiveSyncEligibility(ownWant: true, hasTasks: false, genInFlight: inFlight, genRetried: retried);
       expect(e(inFlight: true), ObjectiveSyncEligibility.skip);
       expect(e(), ObjectiveSyncEligibility.retryThenSkip);
       expect(e(retried: true), ObjectiveSyncEligibility.include);
       expect(
-        objectiveSyncEligibility(
-          ownWant: false,
-          hasTasks: false,
-          genInFlight: false,
-          genRetried: false,
-        ),
+        objectiveSyncEligibility(ownWant: false, hasTasks: false, genInFlight: false, genRetried: false),
         ObjectiveSyncEligibility.include,
         reason: 'a goal the user typed has no steps by design',
       );
@@ -390,10 +303,7 @@ void main() {
       );
       expect(flat.items[0].stepsDone, {2, 3});
       expect(flat.items[0].nextStep, 'call her back');
-      final text = parseObjectiveSync(
-        '1: on_track | 2,3 | knock on the door\n2: overtaken | none | none',
-        2,
-      );
+      final text = parseObjectiveSync('1: on_track | 2,3 | knock on the door\n2: overtaken | none | none', 2);
       expect(text.items[0].stepsDone, {2, 3});
       expect(text.items[0].nextStep, 'knock on the door');
       expect(text.items[1].status, 'overtaken');
@@ -401,13 +311,9 @@ void main() {
       expect(legacy.items[0].legacyYes, isTrue);
       expect(legacy.items[1].status, 'on_track');
       expect(parseObjectiveSync('hard to say', 1).hadSignal, isFalse);
-      // A bare word for a single goal is read the way small models mean it.
       expect(parseObjectiveSync('YES', 1).items.single.legacyYes, isTrue);
     });
 
-    // Review finding 2026-10-16: an answer whose statuses are all unreadable
-    // changed no goal but still counted as a sync, which used up the
-    // re-plan a time skip had asked for.
     test('JSON with no readable status is no answer at all', () {
       expect(
         parseObjectiveSync(
@@ -417,35 +323,18 @@ void main() {
         ).hadSignal,
         isFalse,
       );
-      expect(
-        parseObjectiveSync('{"status":["unclear"]}', 1).hadSignal,
-        isFalse,
-      );
+      expect(parseObjectiveSync('{"status":["unclear"]}', 1).hadSignal, isFalse);
     });
   });
 
   group('a time skip re-plans (objectives-that-keep-up.md part 2)', () {
     test('only a crossed story day asks for a re-plan, with the span', () {
       final noon = DateTime.utc(2026, 1, 1, 12);
-      const stamp = ObjectiveSyncStamp(
-        charId: 'c',
-        day: 1,
-        clockIso: '2026-01-01T12:00:00.000Z',
-      );
+      const stamp = ObjectiveSyncStamp(charId: 'c', day: 1, clockIso: '2026-01-01T12:00:00.000Z');
+      expect(objectiveReplanMinutes(stamp: stamp, dayNow: 1, clockNow: noon), isNull);
+      expect(objectiveReplanMinutes(stamp: null, dayNow: 9, clockNow: noon), isNull);
       expect(
-        objectiveReplanMinutes(stamp: stamp, dayNow: 1, clockNow: noon),
-        isNull,
-      );
-      expect(
-        objectiveReplanMinutes(stamp: null, dayNow: 9, clockNow: noon),
-        isNull,
-      );
-      expect(
-        objectiveReplanMinutes(
-          stamp: stamp,
-          dayNow: 15,
-          clockNow: noon.add(const Duration(days: 14)),
-        ),
+        objectiveReplanMinutes(stamp: stamp, dayNow: 15, clockNow: noon.add(const Duration(days: 14))),
         14 * 24 * 60,
       );
       expect(objectiveSpanLine(14 * 24 * 60), startsWith('About 2 weeks have'));
@@ -458,11 +347,7 @@ void main() {
         isUser: false,
         sender: 'C',
         metadata: {
-          kObjectiveSyncStampKey: {
-            'char': char,
-            'day': day,
-            'clock': '2026-01-0${day}T09:00:00.000Z',
-          },
+          kObjectiveSyncStampKey: {'char': char, 'day': day, 'clock': '2026-01-0${day}T09:00:00.000Z'},
         },
       );
       final msgs = [reply('a', 1), reply('b', 2), reply('a', 3)];
@@ -472,106 +357,66 @@ void main() {
     });
   });
 
-  group(
-    'a proposal must be a new want (objectives-that-keep-up.md part 3)',
-    () {
-      ObjectiveProposalVerdict decide(
-        String raw, {
-        List<String> open = const ['Find out who sent the letter'],
-        bool hasPrimary = true,
-        int secondaries = 0,
-        bool cooldown = false,
-      }) => decideObjectiveProposal(
-        raw: raw,
-        openGoalTexts: open,
-        hasPrimary: hasPrimary,
-        secondaryCount: secondaries,
-        cap: 4,
-        cooldownActive: cooldown,
-        ignore: const {'carmen'},
+  group('a proposal must be a new want (objectives-that-keep-up.md part 3)', () {
+    ObjectiveProposalVerdict decide(
+      String raw, {
+      List<String> open = const ['Find out who sent the letter'],
+      bool hasPrimary = true,
+      int secondaries = 0,
+      bool cooldown = false,
+    }) => decideObjectiveProposal(
+      raw: raw,
+      openGoalTexts: open,
+      hasPrimary: hasPrimary,
+      secondaryCount: secondaries,
+      cap: 4,
+      cooldownActive: cooldown,
+      ignore: const {'carmen'},
+    );
+
+    test('a rewording of an open goal is declined', () {
+      expect(decide('Discover who sent that letter').reason, ObjectiveProposalReason.duplicate);
+      expect(decide('Learn to bake bread').accepted, isTrue);
+    });
+
+    test('a free main slot takes it; at the cap a side quest is declined and '
+        'nothing is evicted; the cooldown holds side quests', () {
+      final main = decide('Learn to bake bread', hasPrimary: false);
+      expect(main.accepted && main.primary, isTrue);
+      expect(decide('Learn to bake bread', secondaries: 4).reason, ObjectiveProposalReason.atCap);
+      expect(decide('Learn to bake bread', cooldown: true).reason, ObjectiveProposalReason.cooldown);
+      expect(
+        decide('Learn to bake bread', hasPrimary: false, cooldown: true).accepted,
+        isTrue,
+        reason: 'the cooldown is for side quests',
       );
+    });
 
-      test('a rewording of an open goal is declined', () {
-        expect(
-          decide('Discover who sent that letter').reason,
-          ObjectiveProposalReason.duplicate,
-        );
-        expect(decide('Learn to bake bread').accepted, isTrue);
-      });
-
-      test('a free main slot takes it; at the cap a side quest is declined and '
-          'nothing is evicted; the cooldown holds side quests', () {
-        final main = decide('Learn to bake bread', hasPrimary: false);
-        expect(main.accepted && main.primary, isTrue);
-        expect(
-          decide('Learn to bake bread', secondaries: 4).reason,
-          ObjectiveProposalReason.atCap,
-        );
-        expect(
-          decide('Learn to bake bread', cooldown: true).reason,
-          ObjectiveProposalReason.cooldown,
-        );
-        expect(
-          decide(
-            'Learn to bake bread',
-            hasPrimary: false,
-            cooldown: true,
-          ).accepted,
-          isTrue,
-          reason: 'the cooldown is for side quests',
-        );
-      });
-
-      test(
-        'the cooldown reads the character\'s own side quest in the last four '
-        'messages up to the user\'s line',
-        () {
-          ChatMessage msg(bool user, [List<Map<String, dynamic>>? ops]) =>
-              ChatMessage(
-                text: 'm',
-                isUser: user,
-                sender: user ? 'User' : 'C',
-                metadata: ops == null ? null : {'objective_turn_ops': ops},
-              );
-          final taken = [
-            {
-              'op': 'created',
-              'id': 'x',
-              'charId': 'c',
-              'origin': kObjectiveOriginCharacter,
-              'primary': false,
-            },
-          ];
-          expect(
-            sideQuestCooldownActive([msg(false, taken), msg(true)], 'c'),
-            isTrue,
-          );
-          expect(
-            sideQuestCooldownActive([
-              msg(false, taken),
-              msg(true),
-              msg(false),
-              msg(true),
-              msg(false),
-              msg(true),
-            ], 'c'),
-            isFalse,
-            reason: 'more than four messages ago',
-          );
-          expect(
-            sideQuestCooldownActive([msg(true), msg(false, taken)], 'c'),
-            isFalse,
-            reason:
-                'the reply after the last user line is the one being redone',
-          );
-        },
+    test('the cooldown reads the character\'s own side quest in the last four '
+        'messages up to the user\'s line', () {
+      ChatMessage msg(bool user, [List<Map<String, dynamic>>? ops]) => ChatMessage(
+        text: 'm',
+        isUser: user,
+        sender: user ? 'User' : 'C',
+        metadata: ops == null ? null : {'objective_turn_ops': ops},
       );
-    },
-  );
+      final taken = [
+        {'op': 'created', 'id': 'x', 'charId': 'c', 'origin': kObjectiveOriginCharacter, 'primary': false},
+      ];
+      expect(sideQuestCooldownActive([msg(false, taken), msg(true)], 'c'), isTrue);
+      expect(
+        sideQuestCooldownActive([msg(false, taken), msg(true), msg(false), msg(true), msg(false), msg(true)], 'c'),
+        isFalse,
+        reason: 'more than four messages ago',
+      );
+      expect(
+        sideQuestCooldownActive([msg(true), msg(false, taken)], 'c'),
+        isFalse,
+        reason: 'the reply after the last user line is the one being redone',
+      );
+    });
+  });
 
-  // 2026-10-16, objectives that keep up part 6: a character feels and
-  // remembers how their own goals ended. Only their own wants count; the
-  // user's goals are story direction and the planner moves the mood itself.
   group('rewards for the character\'s own goals', () {
     Objective row(
       String id, {
@@ -626,12 +471,7 @@ void main() {
       const content = MoodState(label: 'content', intensity: 'moderate');
       const wistful = MoodState(label: 'wistful', intensity: 'mild');
       MoodState? win(MoodState now, {bool primary = false}) =>
-          objectiveRewardMood(
-            current: now,
-            end: ObjectiveEnd.achieved,
-            primary: primary,
-            goal: 'g',
-          );
+          objectiveRewardMood(current: now, end: ObjectiveEnd.achieved, primary: primary, goal: 'g');
       expect(win(furious, primary: true), isNull);
       expect(win(content), isNull, reason: 'equal strength keeps the mood');
       expect(win(content, primary: true)?.label, 'proud');
@@ -643,10 +483,7 @@ void main() {
         objectiveDiaryLine(ObjectiveEnd.achieved, 'Throw a block party.'),
         'I pulled it off: Throw a block party.',
       );
-      expect(
-        objectiveDiaryLine(ObjectiveEnd.letGo, 'Learn the fiddle'),
-        'I had to give up on this: Learn the fiddle.',
-      );
+      expect(objectiveDiaryLine(ObjectiveEnd.letGo, 'Learn the fiddle'), 'I had to give up on this: Learn the fiddle.');
     });
 
     test('the tally counts only their own ended goals, newest first', () {
@@ -660,11 +497,7 @@ void main() {
         row('aside', status: kObjectiveStatusDormant, active: true),
       ]);
       expect(tally.label, '2 landed · 1 let go');
-      expect(tally.recent, [
-        ObjectiveEnd.letGo,
-        ObjectiveEnd.achieved,
-        ObjectiveEnd.achieved,
-      ]);
+      expect(tally.recent, [ObjectiveEnd.letGo, ObjectiveEnd.achieved, ObjectiveEnd.achieved]);
       expect(objectiveTallyFrom('c', const []).label, '');
     });
 
@@ -680,15 +513,10 @@ void main() {
     });
   });
 
-  // Issue #551: models kept pushing an open goal and replayed the same scene
-  // while the user steered elsewhere. Two brakes, both read from what is
-  // already stored, so a regen decides the same way.
   group('a character stuck on a goal (issue #551)', () {
     const goal = ['find the lighthouse keeper'];
-    ChatMessage user(String t) =>
-        ChatMessage(text: t, sender: 'User', isUser: true);
-    ChatMessage bot(String t, {String? id}) =>
-        ChatMessage(text: t, sender: 'Nia', isUser: false, characterId: id);
+    ChatMessage user(String t) => ChatMessage(text: t, sender: 'User', isUser: true);
+    ChatMessage bot(String t, {String? id}) => ChatMessage(text: t, sender: 'Nia', isUser: false, characterId: id);
     final pushes = [
       user('want to get dinner?'),
       bot('First we must find the lighthouse keeper.'),
@@ -709,13 +537,7 @@ void main() {
     });
 
     test('the user bringing the goal up is engagement, not fixation', () {
-      expect(
-        objectiveFixated(
-          messages: [...pushes, user('fine, where is the keeper?')],
-          questTexts: goal,
-        ),
-        isFalse,
-      );
+      expect(objectiveFixated(messages: [...pushes, user('fine, where is the keeper?')], questTexts: goal), isFalse);
     });
 
     test('the goal rests for three replies after the run, then returns', () {
@@ -742,14 +564,8 @@ void main() {
         bot('The lighthouse, though.', id: 'nia'),
         user('dessert?'),
       ];
-      expect(
-        objectiveFixated(messages: group, questTexts: goal, speakerId: 'nia'),
-        isTrue,
-      );
-      expect(
-        objectiveFixated(messages: group, questTexts: goal, speakerId: 'bo'),
-        isFalse,
-      );
+      expect(objectiveFixated(messages: group, questTexts: goal, speakerId: 'nia'), isTrue);
+      expect(objectiveFixated(messages: group, questTexts: goal, speakerId: 'bo'), isFalse);
     });
 
     List<Map<String, dynamic>> twoSteps() => [
@@ -764,11 +580,7 @@ void main() {
     }) =>
         decideObjectiveSync(
           tasks: tasks,
-          verdict: ObjectiveSyncVerdict(
-            status: 'on_track',
-            stepsDone: done,
-            nextStep: next,
-          ),
+          verdict: ObjectiveSyncVerdict(status: 'on_track', stepsDone: done, nextStep: next),
           stepsAuthored: authored,
         ).newTasks ??
         tasks;
@@ -824,11 +636,7 @@ void main() {
         ],
       );
       expect(prompt(fixed: false), contains('1. [ ] ask at the dock (no '));
-      expect(
-        prompt(fixed: true),
-        isNot(contains('no progress')),
-        reason: 'the user\'s steps get no new next_step',
-      );
+      expect(prompt(fixed: true), isNot(contains('no progress')), reason: 'the user\'s steps get no new next_step');
     });
   });
 }

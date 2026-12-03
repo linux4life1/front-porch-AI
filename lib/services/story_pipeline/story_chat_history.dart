@@ -23,30 +23,21 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 import 'package:path/path.dart' as p;
 
-/// The chat history a story is built on: which chats it can start from,
-/// what the UI previews, and the canon block the stages read.
 class StoryChatHistory {
   StoryChatHistory(this._ctx) : lines = StoryChatLines(_ctx.db);
 
   final StoryPipelineContext _ctx;
 
-  /// The one loader every reader of "the chat history" goes through.
   final StoryChatLines lines;
 
   AppDatabase get _db => _ctx.db;
 
-  /// Public method for the UI to preview what chat history will be imported.
-  /// Always pulls full messages from the DB (not RAG embeddings which are windowed summaries).
   Future<List<String>> previewMessages(StoryProject project) async {
     if (!project.useChatHistory || project.chatHistoryCharacterIds.isEmpty) {
       return [];
     }
     final messages = <String>[];
     try {
-      // Living Time §4: same session scoping as the distiller and the raw
-      // fallback in [context] (one loader — all three are "the chat
-      // history" for a project, and a preview that shows chats the story
-      // will never use is a lie).
       final sessions = await lines.sessionsFor(
         project,
         await resolveSessionCharacterIds(project.chatHistoryCharacterIds),
@@ -63,9 +54,6 @@ class StoryChatHistory {
     return messages;
   }
 
-  /// Resolve character IDs to actual session characterIds.
-  /// The stored IDs might be embed-IDs, DB PKs, or filename-based IDs.
-  /// This method cross-references by character name to find ALL session IDs.
   Future<Set<String>> resolveSessionCharacterIds(List<String> storedIds) async {
     final resolved = <String>{};
     resolved.addAll(storedIds);
@@ -75,13 +63,11 @@ class StoryChatHistory {
       final allSessions = await _db.select(_db.sessions).get();
 
       for (final storedId in storedIds) {
-        // Find this character in the Characters table
         final matchingChar = allChars.where((c) => c.id == storedId);
         if (matchingChar.isEmpty) continue;
 
         final charName = matchingChar.first.name;
 
-        // Find ALL sessions whose characterId maps to a character with the same name
         for (final sess in allSessions) {
           if (sess.characterId == null) continue;
           final sessChar = allChars.where((c) => c.id == sess.characterId);
@@ -94,23 +80,16 @@ class StoryChatHistory {
       debugPrint('[StoryPipeline] ID resolution error: $e');
     }
 
-    // Remove the original stored IDs if they don't match any sessions
-    // (only keep IDs that actually have sessions)
     return resolved;
   }
 
-  /// Get chat history context for characters.
-  /// Uses the distilled timeline when available; falls back to raw messages.
   Future<String> context(StoryProject project) async {
     if (!project.useChatHistory || project.chatHistoryCharacterIds.isEmpty) {
       return '';
     }
 
-    // Prefer the distilled timeline (structured, compressed, LLM-friendly)
     if (project.distilledTimeline.isNotEmpty) {
-      debugPrint(
-        '[StoryPipeline] Using distilled timeline (${project.distilledTimeline.length} chars)',
-      );
+      debugPrint('[StoryPipeline] Using distilled timeline (${project.distilledTimeline.length} chars)');
       return '\n\n## CANON EVENT TIMELINE (distilled from character chat history)\n'
           'The following is a CHRONOLOGICAL TIMELINE of events extracted from actual conversations '
           'between the user and characters. These events are CANON -- they HAPPENED. The story MUST '
@@ -120,15 +99,9 @@ class StoryChatHistory {
           '${project.distilledTimeline}\n';
     }
 
-    // Fallback: raw messages (slower, noisier, but works if distillation hasn't run)
-    debugPrint(
-      '[StoryPipeline] No distilled timeline, falling back to raw messages',
-    );
+    debugPrint('[StoryPipeline] No distilled timeline, falling back to raw messages');
     try {
-      final loaded = await lines.load(
-        project,
-        await resolveSessionCharacterIds(project.chatHistoryCharacterIds),
-      );
+      final loaded = await lines.load(project, await resolveSessionCharacterIds(project.chatHistoryCharacterIds));
       if (loaded.isEmpty) return '';
       final allMessages = <String>[];
       String? current;
@@ -141,9 +114,7 @@ class StoryChatHistory {
       }
       allMessages.add('---');
       final fullHistory = allMessages.join('\n');
-      debugPrint(
-        '[StoryPipeline] Loaded ${allMessages.length} raw messages as fallback',
-      );
+      debugPrint('[StoryPipeline] Loaded ${allMessages.length} raw messages as fallback');
       return '\n\n## CANON CHAT HISTORY (raw messages)\n'
           '${loaded.isGroup ? '${loaded.castSentence()}\n' : ''}'
           'These events are CANON. The story MUST follow them:\n$fullHistory\n';
@@ -153,9 +124,6 @@ class StoryChatHistory {
     }
   }
 
-  /// For a story from a group chat, the cast sentence every stage reads
-  /// above the timeline (docs/design/stories-from-group-chats.md §3): who
-  /// spoke, and that each of them stays themselves. '' for a 1:1 source.
   Future<String> _groupCastRule(StoryProject project) async {
     if (project.chatGroupId == null) return '';
     try {
@@ -168,39 +136,27 @@ class StoryChatHistory {
     }
   }
 
-  /// Every chat a story can start from, newest first: 1:1 chats, and group
-  /// chats with their roster. Chats where the user never wrote anything are
-  /// left out: a greeting alone is no story. A group chat whose group is
-  /// gone is left out with it.
   Future<List<StoryChatSourceRow>> chatSources() async {
-    final names = {
-      for (final c in await _db.select(_db.characters).get()) c.id: c.name,
-    };
+    final names = {for (final c in await _db.select(_db.characters).get()) c.id: c.name};
     final groups = {for (final g in await _db.getAllGroups()) g.id: g.name};
     final sessions = await _db.select(_db.sessions).get();
     final mine = sessions
         .where(
           (s) =>
               s.deletedAt == null &&
-              (s.groupId == null
-                  ? names.containsKey(s.characterId)
-                  : groups.containsKey(s.groupId)),
+              (s.groupId == null ? names.containsKey(s.characterId) : groups.containsKey(s.groupId)),
         )
         .toList();
     final ids = [for (final s in mine) s.id];
     final rows = <StoryChatSourceRow>[];
-    // Batched: one SQL variable per id, and libraries run to thousands.
     const batch = 400;
     final stats = <String, ({int count, int userCount})>{};
     for (var i = 0; i < ids.length; i += batch) {
-      final part = await _db.getSessionListStats(
-        ids.sublist(i, (i + batch).clamp(0, ids.length)),
-      );
+      final part = await _db.getSessionListStats(ids.sublist(i, (i + batch).clamp(0, ids.length)));
       for (final e in part.entries) {
         stats[e.key] = (count: e.value.count, userCount: e.value.userCount);
       }
     }
-    // One roster read per group, names only.
     final rosters = <String, List<StoryChatMember>>{};
     for (final s in mine) {
       final stat = stats[s.id];
@@ -240,13 +196,7 @@ class StoryChatHistory {
     return rows;
   }
 
-  /// A group's members as story cast, in roster order, cards included; the
-  /// avatar path is the member's file in the group's private folder when
-  /// [groupsDir] is given.
-  Future<List<StoryChatMember>> groupRoster(
-    String groupId, {
-    String? groupsDir,
-  }) async {
+  Future<List<StoryChatMember>> groupRoster(String groupId, {String? groupsDir}) async {
     final rows = await _db.getGroupMembers(groupId);
     return [
       for (final row in rows)

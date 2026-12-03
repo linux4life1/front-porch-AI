@@ -35,8 +35,7 @@ ChatMessage _reply(String text, DateTime after) => ChatMessage(
   },
 );
 
-ChatMessage _user(String text) =>
-    ChatMessage(text: text, sender: 'User', isUser: true);
+ChatMessage _user(String text) => ChatMessage(text: text, sender: 'User', isUser: true);
 
 void main() {
   final start = DateTime.utc(2026, 3, 3); // a Tuesday
@@ -50,12 +49,7 @@ void main() {
     ];
 
     test('is stamped with the moment its pass covered up to', () {
-      final asOf = recapAsOf(
-        messages: messages,
-        cursor: 2,
-        startDate: start,
-        currentDay: 15,
-      );
+      final asOf = recapAsOf(messages: messages, cursor: 2, startDate: start, currentDay: 15);
       expect(asOf, 'Day 1, Tuesday night — 2 weeks ago');
       expect(
         buildRecapBlock(recap: 'They planned the porch.', asOf: asOf),
@@ -66,19 +60,8 @@ void main() {
     });
 
     test('with no clock stamp before the cursor it reads as before', () {
-      expect(
-        recapAsOf(
-          messages: [_user('hi'), _user('again')],
-          cursor: 2,
-          startDate: start,
-          currentDay: 1,
-        ),
-        isNull,
-      );
-      expect(
-        buildRecapBlock(recap: 'x', asOf: null),
-        buildRecapBlock(recap: 'x'),
-      );
+      expect(recapAsOf(messages: [_user('hi'), _user('again')], cursor: 2, startDate: start, currentDay: 1), isNull);
+      expect(buildRecapBlock(recap: 'x', asOf: null), buildRecapBlock(recap: 'x'));
     });
   });
 
@@ -121,17 +104,11 @@ void main() {
     );
 
     test('say when they were made and how long ago', () {
-      expect(
-        injection(15).buildPromiseDebtInjection(),
-        contains('fix the porch (made Day 1 — 2 weeks ago)'),
-      );
+      expect(injection(15).buildPromiseDebtInjection(), contains('fix the porch (made Day 1 — 2 weeks ago)'));
     });
 
     test('stay undated while the clock is stopped', () {
-      expect(
-        injection(null).buildPromiseDebtInjection(),
-        isNot(contains('made Day')),
-      );
+      expect(injection(null).buildPromiseDebtInjection(), isNot(contains('made Day')));
     });
   });
 
@@ -141,10 +118,7 @@ void main() {
         formatRagLine('Mae: tomorrow', day: 3, otherChat: false, today: 17),
         '- (Day 3 — 2 weeks ago) Mae: tomorrow',
       );
-      expect(
-        formatRagLine('Mae: now', day: 17, otherChat: false, today: 17),
-        '- (Day 17) Mae: now',
-      );
+      expect(formatRagLine('Mae: now', day: 17, otherChat: false, today: 17), '- (Day 17) Mae: now');
     });
 
     test('a memory older than the loaded window is unstamped, not given '
@@ -165,18 +139,13 @@ void main() {
   });
 
   group('long date year', () {
-    TimeService service(String startDate, int dayCount) =>
-        TimeService(
-          onNotify: () {},
-          onSaveChat: () async {},
-          onSetPendingRealismMetadata: (_, _) {},
-          onPatchLastMessageRealismState: (_, _, _) {},
-          getBackendIdentity: () => 'test-backend',
-        )..seedFromV2OrExt(
-          dayCount: dayCount,
-          timeOfDay: 'morning',
-          storyStartDate: startDate,
-        );
+    TimeService service(String startDate, int dayCount) => TimeService(
+      onNotify: () {},
+      onSaveChat: () async {},
+      onSetPendingRealismMetadata: (_, _) {},
+      onPatchLastMessageRealismState: (_, _, _) {},
+      getBackendIdentity: () => 'test-backend',
+    )..seedFromV2OrExt(dayCount: dayCount, timeOfDay: 'morning', storyStartDate: startDate);
 
     test('a contemporary story crossing New Year does not grow a year', () {
       final year = StoryClock.todayAnchor().year;

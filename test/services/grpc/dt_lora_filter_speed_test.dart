@@ -15,10 +15,6 @@ import 'package:front_porch_ai/services/grpc/dt_native/dt_local_loras.dart';
 import 'package:front_porch_ai/services/image/draw_things_lora_filter.dart';
 import 'package:front_porch_ai/services/image/model_family.dart';
 
-/// The lookup as it was before the speed fix, kept here as the reference the
-/// new one must agree with. A file's own version, else the first catalog row
-/// with the same base name. The visibility rule is restated independently:
-/// hidden only by a different, known tag; `flux2` and its two sizes fit.
 String _referenceVersion(String file, Map<String, String> versions) {
   final base = drawThingsLoraBasename(file);
   final direct = versions[file] ?? versions[base];
@@ -31,11 +27,7 @@ String _referenceVersion(String file, Map<String, String> versions) {
   return '';
 }
 
-List<String> _referenceVisible(
-  List<String> files,
-  Map<String, String> versions,
-  String modelVersion,
-) {
+List<String> _referenceVisible(List<String> files, Map<String, String> versions, String modelVersion) {
   final wanted = modelVersion.trim();
   if (wanted.isEmpty) return List<String>.from(files);
   const sizes = {'flux2_4b', 'flux2_9b'};
@@ -50,14 +42,9 @@ List<String> _referenceVisible(
   ];
 }
 
-/// [count] LoRAs, and a catalog whose keys carry a folder, so no file is a
-/// direct hit and each one used to trigger a scan of every catalog row.
 ({List<String> files, Map<String, String> catalog}) _bigFolder(int count) {
   final files = [for (var i = 0; i < count; i++) 'lora_$i.safetensors'];
-  final catalog = {
-    for (var i = 0; i < count; i++)
-      'lora/lora_$i.safetensors': i.isEven ? 'flux2_9b' : 'ltx2.3',
-  };
+  final catalog = {for (var i = 0; i < count; i++) 'lora/lora_$i.safetensors': i.isEven ? 'flux2_9b' : 'ltx2.3'};
   return (files: files, catalog: catalog);
 }
 
@@ -65,23 +52,10 @@ void main() {
   group('the same answer as before', () {
     test('on random catalogs with folders, blanks and repeats', () {
       final random = Random(20260929);
-      const versions = [
-        '',
-        ' ',
-        'flux2',
-        'flux2_4b',
-        'flux2_9b',
-        'ltx2.3',
-        'flux1',
-        ' flux2_9b ',
-      ];
+      const versions = ['', ' ', 'flux2', 'flux2_4b', 'flux2_9b', 'ltx2.3', 'flux1', ' flux2_9b '];
       for (var round = 0; round < 60; round++) {
-        final names = [
-          for (var i = 0; i < 40; i++) 'n${random.nextInt(25)}.ckpt',
-        ];
-        final files = [
-          for (final n in names) random.nextBool() ? n : p.join('lora', n),
-        ];
+        final names = [for (var i = 0; i < 40; i++) 'n${random.nextInt(25)}.ckpt'];
+        final files = [for (final n in names) random.nextBool() ? n : p.join('lora', n)];
         final catalog = <String, String>{
           for (var i = 0; i < 30; i++)
             (random.nextBool()
@@ -89,20 +63,9 @@ void main() {
                     : p.join('lora', names[random.nextInt(names.length)])):
                 versions[random.nextInt(versions.length)],
         };
-        for (final model in [
-          'flux2_9b',
-          'flux2',
-          'flux2_4b',
-          'ltx2.3',
-          '',
-          'sd3',
-        ]) {
+        for (final model in ['flux2_9b', 'flux2', 'flux2_4b', 'ltx2.3', '', 'sd3']) {
           expect(
-            drawThingsVisibleLoras(
-              files: files,
-              loraVersions: catalog,
-              modelVersion: model,
-            ),
+            drawThingsVisibleLoras(files: files, loraVersions: catalog, modelVersion: model),
             _referenceVisible(files, catalog, model),
             reason: 'round $round model "$model"',
           );
@@ -113,11 +76,7 @@ void main() {
     test('the first non-empty version for a base name wins', () {
       final visible = drawThingsVisibleLoras(
         files: const ['a.ckpt'],
-        loraVersions: const {
-          'x/a.ckpt': '',
-          'y/a.ckpt': 'flux2_9b',
-          'z/a.ckpt': 'ltx2.3',
-        },
+        loraVersions: const {'x/a.ckpt': '', 'y/a.ckpt': 'flux2_9b', 'z/a.ckpt': 'ltx2.3'},
         modelVersion: 'flux2_9b',
       );
       expect(visible, ['a.ckpt']);
@@ -125,55 +84,37 @@ void main() {
   });
 
   group('a big folder', () {
-    test(
-      '10,000 LoRAs against a 10,000-row catalog take well under two seconds',
-      () {
-        final big = _bigFolder(10000);
-        final watch = Stopwatch()..start();
-        final visible = drawThingsVisibleLoras(
-          files: big.files,
-          loraVersions: big.catalog,
-          modelVersion: 'flux2_9b',
-        );
-        watch.stop();
-        expect(visible, hasLength(5000));
-        expect(visible.first, 'lora_0.safetensors');
-        expect(
-          watch.elapsedMilliseconds,
-          lessThan(2000),
-          reason:
-              'was ${watch.elapsedMilliseconds} ms; the old scan took ~15 s',
-        );
-      },
-    );
+    test('10,000 LoRAs against a 10,000-row catalog take well under two seconds', () {
+      final big = _bigFolder(10000);
+      final watch = Stopwatch()..start();
+      final visible = drawThingsVisibleLoras(files: big.files, loraVersions: big.catalog, modelVersion: 'flux2_9b');
+      watch.stop();
+      expect(visible, hasLength(5000));
+      expect(visible.first, 'lora_0.safetensors');
+      expect(
+        watch.elapsedMilliseconds,
+        lessThan(2000),
+        reason: 'was ${watch.elapsedMilliseconds} ms; the old scan took ~15 s',
+      );
+    });
   });
 
   group('leaving the UI isolate', () {
-    test(
-      'a big list is handed to the runner, and the answer is the same',
-      () async {
-        final big = _bigFolder(3000);
-        var handedOff = 0;
-        final visible = await drawThingsVisibleLorasOffThread(
-          files: big.files,
-          loraVersions: big.catalog,
-          modelVersion: 'flux2_9b',
-          run: <R>(work) async {
-            handedOff++;
-            return work();
-          },
-        );
-        expect(handedOff, 1);
-        expect(
-          visible,
-          drawThingsVisibleLoras(
-            files: big.files,
-            loraVersions: big.catalog,
-            modelVersion: 'flux2_9b',
-          ),
-        );
-      },
-    );
+    test('a big list is handed to the runner, and the answer is the same', () async {
+      final big = _bigFolder(3000);
+      var handedOff = 0;
+      final visible = await drawThingsVisibleLorasOffThread(
+        files: big.files,
+        loraVersions: big.catalog,
+        modelVersion: 'flux2_9b',
+        run: <R>(work) async {
+          handedOff++;
+          return work();
+        },
+      );
+      expect(handedOff, 1);
+      expect(visible, drawThingsVisibleLoras(files: big.files, loraVersions: big.catalog, modelVersion: 'flux2_9b'));
+    });
 
     test('a small list is answered in place', () async {
       var handedOff = 0;
@@ -245,35 +186,28 @@ void main() {
       expect(handedOff, 0);
     });
 
-    test(
-      'Draw Things takes the checkpoint\'s catalog version and hands a big list off',
-      () async {
-        final big = _bigFolder(3000);
-        var handedOff = 0;
-        final visible = await deskLoraFilesOffThread(
-          backend: 'drawthings',
-          files: big.files,
-          loraVersions: big.catalog,
-          modelVersions: const {'flux_2_klein_9b_q8p.ckpt': 'flux2_9b'},
-          modelFile: 'flux_2_klein_9b_q8p.ckpt',
-          run: <R>(work) async {
-            handedOff++;
-            return work();
-          },
-        );
-        expect(handedOff, 1);
-        expect(visible, hasLength(1500));
-      },
-    );
+    test('Draw Things takes the checkpoint\'s catalog version and hands a big list off', () async {
+      final big = _bigFolder(3000);
+      var handedOff = 0;
+      final visible = await deskLoraFilesOffThread(
+        backend: 'drawthings',
+        files: big.files,
+        loraVersions: big.catalog,
+        modelVersions: const {'flux_2_klein_9b_q8p.ckpt': 'flux2_9b'},
+        modelFile: 'flux_2_klein_9b_q8p.ckpt',
+        run: <R>(work) async {
+          handedOff++;
+          return work();
+        },
+      );
+      expect(handedOff, 1);
+      expect(visible, hasLength(1500));
+    });
 
     test('LoRA options are handed off the same way', () async {
       final options = [
         for (var i = 0; i < 3000; i++)
-          LoraOption(
-            'l$i.ckpt',
-            ModelFamily.unknown,
-            dtVersion: i.isEven ? 'flux2_9b' : 'ltx2.3',
-          ),
+          LoraOption('l$i.ckpt', ModelFamily.unknown, dtVersion: i.isEven ? 'flux2_9b' : 'ltx2.3'),
       ];
       var handedOff = 0;
       final kept = await drawThingsLorasForModelOffThread(

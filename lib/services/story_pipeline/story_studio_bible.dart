@@ -23,19 +23,14 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 import 'package:front_porch_ai/services/story_stage_params.dart';
 
-/// Studio bible: world and cast, character interviews, then the story arc.
 class StoryPipelineStudioBible {
   StoryPipelineStudioBible(this._ctx, this._agent);
 
   final StoryPipelineContext _ctx;
   final StoryAgent _agent;
 
-  /// Interviews are a call each, so only the people who carry the story get
-  /// one up front; anyone else can be interviewed from the Cast screen.
   static const interviewCap = 6;
 
-  /// With [resume], only what an interrupted run left undone is built: the
-  /// world and cast and finished interviews are kept.
   Future<void> bible(StoryProject project, {bool resume = false}) async {
     _ctx.running = true;
     try {
@@ -43,22 +38,12 @@ class StoryPipelineStudioBible {
       final cards = StoryContext.characterCards(project);
 
       if (!resume || project.cast.isEmpty) {
-        // The world's book is copied in before the model writes a word, so
-        // the foundation appends to it instead of inventing the world again.
         final world = _ctx.worldFor(project);
         StoryWorldContext.copyLore(project, world);
-        await _foundation(
-          project,
-          canon: canon,
-          cards: cards,
-          world: StoryWorldContext.settingWorld(world),
-        );
+        await _foundation(project, canon: canon, cards: cards, world: StoryWorldContext.settingWorld(world));
       }
 
-      final leads = project.cast
-          .where((c) => c.role.toLowerCase() != 'supporting')
-          .take(interviewCap)
-          .toList();
+      final leads = project.cast.where((c) => c.role.toLowerCase() != 'supporting').take(interviewCap).toList();
       for (final member in leads.isEmpty ? project.cast.take(1) : leads) {
         if (resume && member.interview.trim().isNotEmpty) continue;
         await _interview(project, member);
@@ -75,8 +60,6 @@ class StoryPipelineStudioBible {
     }
   }
 
-  /// The arc step on its own: inciting incident, themes, twists, threads and
-  /// character arcs, written together against the world and cast.
   Future<void> _arc(StoryProject project, String canon) async {
     final arc = await _agent.run(
       project,
@@ -84,20 +67,14 @@ class StoryPipelineStudioBible {
       status: 'Finding what breaks this world, and what the story argues…',
       params: StoryStageParams.bible,
       validate: StudioParse.checkArc,
-      prompt: (previous, feedback) => StudioBiblePrompts.arc(
-        project,
-        canon: canon,
-        previous: previous,
-        feedback: feedback,
-      ),
+      prompt: (previous, feedback) =>
+          StudioBiblePrompts.arc(project, canon: canon, previous: previous, feedback: feedback),
       review: (output) => StudioBiblePrompts.arcReview(project, output),
     );
     StudioParse.applyArc(project, arc);
     await _ctx.repository.saveProject(project);
   }
 
-  /// Rewrite the arc and nothing else. The world, cast and interviews stay.
-  /// The caller has already checked the story is Studio with a cast.
   Future<void> rewriteArc(StoryProject project) async {
     _ctx.running = true;
     try {
@@ -137,8 +114,6 @@ class StoryPipelineStudioBible {
     await _ctx.repository.saveProject(project);
   }
 
-  /// Finish a bible whose arc never landed, before anything is planned on
-  /// top of it. Acts built without an arc have no threads to carry.
   Future<void> finishBible(StoryProject project) async {
     if (!StudioParse.arcMissing(project)) return;
     await bible(project, resume: true);
@@ -154,26 +129,19 @@ class StoryPipelineStudioBible {
       maxLength: 4096,
       attempts: 2,
       validate: StudioParse.checkInterview,
-      prompt: (previous, feedback) => StudioBiblePrompts.interview(
-        project,
-        member,
-        previous: previous,
-        feedback: feedback,
-      ),
+      prompt: (previous, feedback) =>
+          StudioBiblePrompts.interview(project, member, previous: previous, feedback: feedback),
     );
     StudioParse.applyInterview(member, text);
     await _ctx.repository.saveProject(project);
   }
 
-  /// The illustrator's brief for a cast member: how they look, in the
-  /// story's genre and mood. Same words on desktop and web.
   static String portraitPrompt(StoryProject project, StoryCastMember member) {
     final look = member.details['appearance'] ?? member.description;
     return 'Portrait of ${member.name}. $look. ${project.style.genre} story, '
         '${project.style.mood} mood. Head and shoulders, painterly, no text.';
   }
 
-  /// Interview (or re-interview) one cast member on request.
   Future<void> characterInterview(StoryProject project, String name) async {
     final member = project.castByName(name);
     if (member == null) return;

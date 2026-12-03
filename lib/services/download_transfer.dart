@@ -24,16 +24,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/segmented_transfer.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// How a transfer ended without throwing.
-enum TransferOutcome {
-  /// Every byte arrived and the `.part` file is closed.
-  finished,
+enum TransferOutcome { finished, stopped }
 
-  /// The task left `downloading` (pause or cancel) and the sink is closed.
-  stopped,
-}
-
-/// The models drive cannot hold what is left of the file. Not retried.
 class DownloadSpaceException implements Exception {
   DownloadSpaceException(this.neededBytes, this.freeBytes, this.dir);
 
@@ -49,10 +41,6 @@ class DownloadSpaceException implements Exception {
   String toString() => message;
 }
 
-/// Moves one task's bytes from its URL into its `.part` file: Range resume,
-/// a single from-zero retry when the server refuses the Range, a free-space
-/// check against what the server says is left, and progress callbacks no
-/// more often than [progressEvery].
 class DownloadTransfer {
   DownloadTransfer({
     this.headersFor,
@@ -62,27 +50,18 @@ class DownloadTransfer {
     this.segmentMinBytes = 32 * 1024 * 1024,
   }) : freeBytes = freeBytes ?? freeDiskBytes;
 
-  /// Extra request headers for a URL (the HuggingFace token, say).
   Map<String, String> Function(Uri url)? headersFor;
 
   final FreeDiskBytes freeBytes;
   final Duration progressEvery;
 
-  /// Most parallel connections for one file. HuggingFace's CDN caps each
-  /// connection well below a fast downlink, so one stream rarely fills it.
   final int segmentCount;
 
-  /// Smallest range one connection is given; a file under twice this is
-  /// fetched over a single connection.
   final int segmentMinBytes;
 
-  /// Space kept free on top of the file itself.
   static const int spareBytes = 512 * 1024 * 1024;
 
-  Future<TransferOutcome> run(
-    DownloadTask task, {
-    required void Function() onProgress,
-  }) async {
+  Future<TransferOutcome> run(DownloadTask task, {required void Function() onProgress}) async {
     final client = http.Client();
     try {
       SegmentPlan? saved;
@@ -109,25 +88,13 @@ class DownloadTransfer {
       }
 
       final total = int.tryParse(response.headers['content-length'] ?? '');
-      final ranged = (response.headers['accept-ranges'] ?? '').contains(
-        'bytes',
-      );
-      if (response.statusCode == 200 &&
-          ranged &&
-          segmentCount > 1 &&
-          total != null &&
-          total >= 2 * segmentMinBytes) {
+      final ranged = (response.headers['accept-ranges'] ?? '').contains('bytes');
+      if (response.statusCode == 200 && ranged && segmentCount > 1 && total != null && total >= 2 * segmentMinBytes) {
         task.totalBytes = total;
         await _ensureSpace(task, total, response);
         await File(task.tempPath).writeAsBytes(const [], flush: true);
         final count = (total ~/ segmentMinBytes).clamp(2, segmentCount);
-        return await _segmented(
-          task,
-          SegmentPlan.split(total, count),
-          client,
-          onProgress,
-          response,
-        );
+        return await _segmented(task, SegmentPlan.split(total, count), client, onProgress, response);
       }
       return await _write(task, response, onProgress);
     } finally {
@@ -135,18 +102,9 @@ class DownloadTransfer {
     }
   }
 
-  /// GETs the task URL with any [headersFor] credentials. HuggingFace
-  /// answers with a redirect to its CDN; dart:io drops `Authorization` when
-  /// a redirect changes host, so the token stays with HuggingFace (pinned
-  /// in download_manager_test).
-  Future<http.StreamedResponse> _send(
-    http.Client client,
-    DownloadTask task,
-    String? range,
-  ) {
+  Future<http.StreamedResponse> _send(http.Client client, DownloadTask task, String? range) {
     final url = Uri.parse(task.url);
-    final request = http.Request('GET', url)
-      ..headers.addAll(headersFor?.call(url) ?? const {});
+    final request = http.Request('GET', url)..headers.addAll(headersFor?.call(url) ?? const {});
     if (range != null) request.headers['Range'] = range;
     return client.send(request);
   }
@@ -168,12 +126,7 @@ class DownloadTransfer {
     return finished ? TransferOutcome.finished : TransferOutcome.stopped;
   }
 
-  /// Fails before writing when the models drive cannot hold [remaining].
-  Future<void> _ensureSpace(
-    DownloadTask task,
-    int remaining,
-    http.StreamedResponse? open,
-  ) async {
+  Future<void> _ensureSpace(DownloadTask task, int remaining, http.StreamedResponse? open) async {
     if (remaining <= 0) return;
     final free = await freeBytes(task.targetDir);
     if (free != null && free < remaining + spareBytes) {
@@ -182,18 +135,12 @@ class DownloadTransfer {
     }
   }
 
-  Future<TransferOutcome> _write(
-    DownloadTask task,
-    http.StreamedResponse response,
-    void Function() onProgress,
-  ) async {
+  Future<TransferOutcome> _write(DownloadTask task, http.StreamedResponse response, void Function() onProgress) async {
     final length = int.tryParse(response.headers['content-length'] ?? '');
     var startOffset = 0;
     var totalSize = length ?? 0;
     if (response.statusCode == 206) {
-      final match = RegExp(
-        r'bytes (\d+)-(\d+)/(\d+)',
-      ).firstMatch(response.headers['content-range'] ?? '');
+      final match = RegExp(r'bytes (\d+)-(\d+)/(\d+)').firstMatch(response.headers['content-range'] ?? '');
       if (match != null) {
         startOffset = int.parse(match.group(1)!);
         totalSize = int.parse(match.group(3)!);
@@ -206,9 +153,7 @@ class DownloadTransfer {
 
     await _ensureSpace(task, totalSize - startOffset, response);
 
-    final sink = File(
-      task.tempPath,
-    ).openWrite(mode: startOffset > 0 ? FileMode.append : FileMode.write);
+    final sink = File(task.tempPath).openWrite(mode: startOffset > 0 ? FileMode.append : FileMode.write);
     final int received;
     try {
       final pumped = await pumpBytes(
@@ -237,17 +182,8 @@ class DownloadTransfer {
   }
 }
 
-/// A connection that sends nothing for this long is treated as dead: the
-/// attempt fails and the download's retry resumes it. Without it a stalled
-/// socket hung a download forever.
 const Duration stallTimeout = Duration(seconds: 60);
 
-/// Writes [body] into [sink] for [task], updating its progress on every
-/// chunk but calling [onProgress] at most once per [every]: HuggingFace and
-/// Windows sockets hand back thousands of small chunks a second, and a
-/// notify per chunk rebuilt the Model Manager until the window crawled.
-/// Returns the byte count reached, or null when the task left `downloading`
-/// (pause or cancel) mid-stream. The caller owns the sink.
 Future<int?> pumpBytes(
   DownloadTask task,
   Stream<List<int>> body,

@@ -21,9 +21,6 @@ import 'package:front_porch_ai/services/world_from_wiki/world_from_wiki.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/steps/world_section_card.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The three mode tiles on the Book step's "What to make" card: Facts
-/// only, Faithful, Creative, each with what it does and what it never
-/// does, and the one line under them (design §3.3, §5).
 class BookModeSection extends StatelessWidget {
   const BookModeSection({
     super.key,
@@ -39,7 +36,6 @@ class BookModeSection extends StatelessWidget {
   final bool wide;
   final bool enabled;
 
-  /// Whether a chat is picked: the default chip moves with it.
   final bool hasChat;
 
   @override
@@ -51,24 +47,16 @@ class BookModeSection extends StatelessWidget {
         LayoutBuilder(
           builder: (context, box) {
             final cols = wide ? 3 : 1;
-            final w = cols == 1
-                ? box.maxWidth
-                : (box.maxWidth - 10 * (cols - 1)) / cols;
+            final w = cols == 1 ? box.maxWidth : (box.maxWidth - 10 * (cols - 1)) / cols;
             return Wrap(
               spacing: 10,
               runSpacing: 10,
-              children: [
-                for (final m in WorldBuildMode.values)
-                  SizedBox(width: w, child: _tile(context, m)),
-              ],
+              children: [for (final m in WorldBuildMode.values) SizedBox(width: w, child: _tile(context, m))],
             );
           },
         ),
         const SizedBox(height: 8),
-        Text(
-          WorldBuildModeX.explainer,
-          style: TextStyle(fontSize: 12, color: muted, height: 1.4),
-        ),
+        Text(WorldBuildModeX.explainer, style: TextStyle(fontSize: 12, color: muted, height: 1.4)),
       ],
     );
   }
@@ -77,9 +65,7 @@ class BookModeSection extends StatelessWidget {
     final on = m == mode;
     final ink = StudioColors.inkOf(context);
     final prose = StudioColors.proseOf(context);
-    final isDefault = hasChat
-        ? m == WorldBuildMode.factsOnly
-        : m == WorldBuildMode.creative;
+    final isDefault = hasChat ? m == WorldBuildMode.factsOnly : m == WorldBuildMode.creative;
     return WorldPickTile(
       key: Key('world-from-character-mode-${m.name}'),
       selected: on,
@@ -96,25 +82,16 @@ class BookModeSection extends StatelessWidget {
                   WorldBuildMode.creative => Icons.auto_awesome_outlined,
                 },
                 size: 16,
-                color: on
-                    ? StudioColors.amberOf(context)
-                    : StudioColors.mutedOf(context),
+                color: on ? StudioColors.amberOf(context) : StudioColors.mutedOf(context),
               ),
               const SizedBox(width: 8),
               Text(
                 m.label,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: ink,
-                ),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink),
               ),
               if (isDefault) ...[
                 const SizedBox(width: 8),
-                WorldChip(
-                  hasChat ? 'default with a chat' : 'default for Card only',
-                  accent: on,
-                ),
+                WorldChip(hasChat ? 'default with a chat' : 'default for Card only', accent: on),
               ],
             ],
           ),
@@ -127,13 +104,7 @@ class BookModeSection extends StatelessWidget {
     );
   }
 
-  Widget _line(
-    BuildContext context,
-    String lead,
-    String body,
-    Color prose,
-    Color ink,
-  ) => Text.rich(
+  Widget _line(BuildContext context, String lead, String body, Color prose, Color ink) => Text.rich(
     TextSpan(
       children: [
         TextSpan(

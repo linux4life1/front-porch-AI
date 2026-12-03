@@ -38,11 +38,7 @@ class OpenCodeBinaryVersion {
     }
   }
 
-  static Future<void> write(
-    String binDir, {
-    required String version,
-    required int size,
-  }) async {
+  static Future<void> write(String binDir, {required String version, required int size}) async {
     final file = File(p.join(binDir, kOpenCodeVersionFileName));
     await file.writeAsString(jsonEncode({'version': version, 'size': size}));
   }

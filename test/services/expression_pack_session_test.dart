@@ -27,12 +27,10 @@ void main() {
               required double denoise,
             }) async => null,
       );
-      // img2img: geometry modifier leads, base composition trails.
       final img2img = make(false).effectivePromptFor(0);
       expect(img2img, contains(kExpressionModifiers['joy']!));
       expect(img2img, contains('a portrait of luna'));
       expect(img2img, isNot(contains('Change only')));
-      // edit: an instruction off the base portrait, no base-composition prompt.
       final edit = make(true).effectivePromptFor(0);
       expect(edit, expressionEditInstruction('joy'));
       expect(edit, contains('Change only the facial expression'));
@@ -80,18 +78,10 @@ void main() {
         expect(slot.error, isNull);
       }
       expect(seeds, hasLength(3));
-      // ONE shared seed for the initial run: at pack denoise the noise picks
-      // the drift direction for fine identity features (eye color, face
-      // shape) — per-slot seeds made each emotion drift its own way and the
-      // pack stopped looking like one character. Emotion differentiation is
-      // the geometry-prompt's job; fresh noise is what RE-ROLLS are for.
       expect(seeds.toSet(), hasLength(1), reason: 'pack-wide consistency');
       expect(seeds.first, session.seed);
-      // Emotion leads the prompt: front tokens carry the most weight.
       expect(prompts[0], '${kExpressionModifiers['joy']}, a portrait of luna');
       expect(prompts[2], startsWith(kExpressionModifiers['neutral']!));
-      // Per-emotion counter-cues ride the negative prompt (free rider: CFG-1
-      // models ignore negatives; classic CFG backends get real steering).
       expect(negatives[0], 'np, ${kExpressionNegatives['joy']}');
       expect(negatives[1], 'np, ${kExpressionNegatives['anger']}');
     });
@@ -104,10 +94,16 @@ void main() {
         negativePrompt: 'np',
         denoise: 0.7,
         seed: 42,
-        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
-          seeds.add(seed);
-          return Uint8List.fromList([1]);
-        },
+        generate:
+            ({
+              required String prompt,
+              required String negativePrompt,
+              required int seed,
+              required double denoise,
+            }) async {
+              seeds.add(seed);
+              return Uint8List.fromList([1]);
+            },
       );
       expect(session.seed, 42);
       await session.run();
@@ -120,7 +116,13 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async => null,
+        generate:
+            ({
+              required String prompt,
+              required String negativePrompt,
+              required int seed,
+              required double denoise,
+            }) async => null,
       );
       await session.run();
       final slot = session.slots.single;
@@ -180,7 +182,6 @@ void main() {
         generate: gen,
       );
       await session.run();
-      // The in-flight (2nd) slot finishes; the rest stay pending.
       expect(session.isRunning, isFalse);
       expect(session.doneCount, 2);
       expect(session.pendingCount, 2);
@@ -220,100 +221,90 @@ void main() {
 
       await session.reroll(1);
       expect(seeds, hasLength(3));
-      expect(seeds[2], session.seed,
-          reason: 'default re-roll keeps the pack seed (levers change it)');
+      expect(seeds[2], session.seed, reason: 'default re-roll keeps the pack seed (levers change it)');
       expect(session.seed, seeds[0], reason: 'session seed must not change');
       expect(session.slots[0].bytes, same(joyBytes));
       expect(session.slots[1].bytes, isNot(same(angerBytes)));
       expect(session.slots[1].state, ExpressionSlotState.done);
     });
 
-    test(
-      'reroll() marks the session running for its duration — generations '
-      'serialize (single-GPU backends) and the UI can disable other buttons',
-      () async {
-        final gate = Completer<void>();
-        var calls = 0;
-        final session = ExpressionPackSession(
-          emotions: const ['joy', 'anger'],
-          basePrompt: 'p',
-          negativePrompt: 'np',
-          denoise: 0.7,
-          generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
-            calls++;
-            // Only the reroll (3rd call) blocks; the initial run flows through.
-            if (calls > 2) await gate.future;
-            return Uint8List.fromList([calls]);
-          },
-        );
-        await session.run();
-        expect(session.doneCount, 2);
+    test('reroll() marks the session running for its duration — generations '
+        'serialize (single-GPU backends) and the UI can disable other buttons', () async {
+      final gate = Completer<void>();
+      var calls = 0;
+      final session = ExpressionPackSession(
+        emotions: const ['joy', 'anger'],
+        basePrompt: 'p',
+        negativePrompt: 'np',
+        denoise: 0.7,
+        generate:
+            ({
+              required String prompt,
+              required String negativePrompt,
+              required int seed,
+              required double denoise,
+            }) async {
+              calls++;
+              if (calls > 2) await gate.future;
+              return Uint8List.fromList([calls]);
+            },
+      );
+      await session.run();
+      expect(session.doneCount, 2);
 
-        final rerolling = session.reroll(0); // blocks on the gate
-        expect(session.isRunning, isTrue);
-        await session.reroll(1); // must no-op while the reroll is in flight
-        expect(calls, 3, reason: 'no concurrent second generation');
-        gate.complete();
-        await rerolling;
-        expect(session.isRunning, isFalse);
-      },
-    );
+      final rerolling = session.reroll(0); // blocks on the gate
+      expect(session.isRunning, isTrue);
+      await session.reroll(1); // must no-op while the reroll is in flight
+      expect(calls, 3, reason: 'no concurrent second generation');
+      gate.complete();
+      await rerolling;
+      expect(session.isRunning, isFalse);
+    });
 
-    test(
-      're-roll keeps the slot seed by default; prompt/strength overrides '
-      'stick; an explicit newSeed draws fresh noise and stays sticky',
-      () async {
-        final calls = <({String prompt, int seed, double denoise})>[];
-        final session = ExpressionPackSession(
-          emotions: const ['joy'],
-          basePrompt: 'base',
-          negativePrompt: 'np',
-          denoise: 0.7,
-          generate:
-              ({
-                required String prompt,
-                required String negativePrompt,
-                required int seed,
-                required double denoise,
-              }) async {
-                calls.add((prompt: prompt, seed: seed, denoise: denoise));
-                return Uint8List.fromList([calls.length]);
-              },
-        );
-        await session.run();
-        final auto = '${kExpressionModifiers['joy']}, base';
-        expect(calls.last.seed, session.seed);
-        expect(calls.last.denoise, 0.7);
-        expect(session.effectivePromptFor(0), auto);
-        expect(session.effectiveDenoiseFor(0), 0.7);
+    test('re-roll keeps the slot seed by default; prompt/strength overrides '
+        'stick; an explicit newSeed draws fresh noise and stays sticky', () async {
+      final calls = <({String prompt, int seed, double denoise})>[];
+      final session = ExpressionPackSession(
+        emotions: const ['joy'],
+        basePrompt: 'base',
+        negativePrompt: 'np',
+        denoise: 0.7,
+        generate:
+            ({
+              required String prompt,
+              required String negativePrompt,
+              required int seed,
+              required double denoise,
+            }) async {
+              calls.add((prompt: prompt, seed: seed, denoise: denoise));
+              return Uint8List.fromList([calls.length]);
+            },
+      );
+      await session.run();
+      final auto = '${kExpressionModifiers['joy']}, base';
+      expect(calls.last.seed, session.seed);
+      expect(calls.last.denoise, 0.7);
+      expect(session.effectivePromptFor(0), auto);
+      expect(session.effectiveDenoiseFor(0), 0.7);
 
-        // Default re-roll: SAME seed (pack consistency) — the editor's
-        // prompt/strength levers are what change the result.
-        await session.reroll(
-          0,
-          promptOverride: '  gentle smile, base  ',
-          denoiseOverride: 0.55,
-        );
-        expect(calls.last.seed, session.seed);
-        expect(calls.last.prompt, 'gentle smile, base');
-        expect(calls.last.denoise, 0.55);
-        expect(session.effectivePromptFor(0), 'gentle smile, base');
-        expect(session.effectiveDenoiseFor(0), 0.55);
+      await session.reroll(0, promptOverride: '  gentle smile, base  ', denoiseOverride: 0.55);
+      expect(calls.last.seed, session.seed);
+      expect(calls.last.prompt, 'gentle smile, base');
+      expect(calls.last.denoise, 0.55);
+      expect(session.effectivePromptFor(0), 'gentle smile, base');
+      expect(session.effectiveDenoiseFor(0), 0.55);
 
-        // Explicit new noise: fresh seed, sticky for later re-rolls.
-        await session.reroll(0, newSeed: true);
-        final rolled = calls.last.seed;
-        expect(rolled, isNot(session.seed));
-        expect(calls.last.prompt, 'gentle smile, base'); // custom sticks
-        expect(calls.last.denoise, 0.55); // strength sticks
-        await session.reroll(0);
-        expect(calls.last.seed, rolled, reason: 'rolled seed is sticky');
+      await session.reroll(0, newSeed: true);
+      final rolled = calls.last.seed;
+      expect(rolled, isNot(session.seed));
+      expect(calls.last.prompt, 'gentle smile, base'); // custom sticks
+      expect(calls.last.denoise, 0.55); // strength sticks
+      await session.reroll(0);
+      expect(calls.last.seed, rolled, reason: 'rolled seed is sticky');
 
-        // Blank override is ignored (no accidental prompt wipe).
-        await session.reroll(0, promptOverride: '   ');
-        expect(session.slots[0].customPrompt, 'gentle smile, base');
-      },
-    );
+      await session.reroll(0, promptOverride: '   ');
+      expect(session.slots[0].customPrompt, 'gentle smile, base');
+    });
 
     test('reroll() retries failed slots', () async {
       var failNext = true;
@@ -322,13 +313,19 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
-          if (failNext) {
-            failNext = false;
-            return null;
-          }
-          return Uint8List.fromList([7]);
-        },
+        generate:
+            ({
+              required String prompt,
+              required String negativePrompt,
+              required int seed,
+              required double denoise,
+            }) async {
+              if (failNext) {
+                failNext = false;
+                return null;
+              }
+              return Uint8List.fromList([7]);
+            },
       );
       await session.run();
       expect(session.slots[0].state, ExpressionSlotState.failed);
@@ -346,11 +343,17 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
-          calls++;
-          await gate.future;
-          return Uint8List.fromList([calls]);
-        },
+        generate:
+            ({
+              required String prompt,
+              required String negativePrompt,
+              required int seed,
+              required double denoise,
+            }) async {
+              calls++;
+              await gate.future;
+              return Uint8List.fromList([calls]);
+            },
       );
       final running = session.run();
       expect(session.isRunning, isTrue);
@@ -379,8 +382,13 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async =>
-            Uint8List.fromList([1]),
+        generate:
+            ({
+              required String prompt,
+              required String negativePrompt,
+              required int seed,
+              required double denoise,
+            }) async => Uint8List.fromList([1]),
       );
       await session.run();
       expect(session.doneCount, 2);
@@ -401,16 +409,20 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
-          await gate.future;
-          return Uint8List.fromList([1]);
-        },
+        generate:
+            ({
+              required String prompt,
+              required String negativePrompt,
+              required int seed,
+              required double denoise,
+            }) async {
+              await gate.future;
+              return Uint8List.fromList([1]);
+            },
       );
       final running = session.run();
       session.dispose();
       gate.complete();
-      // Must complete without throwing — notifying a disposed ChangeNotifier
-      // would assert in debug mode, so this proves the disposed bail-out.
       await running;
     });
 
@@ -426,12 +438,7 @@ void main() {
         denoise: 0.7,
         onCancel: () => interrupts++,
         generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) {
+            ({required String prompt, required String negativePrompt, required int seed, required double denoise}) {
               calls++;
               if (calls == 2) return slot2.future;
               return Future.value(Uint8List.fromList([calls]));

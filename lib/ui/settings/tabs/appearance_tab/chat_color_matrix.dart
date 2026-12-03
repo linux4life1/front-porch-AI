@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/settings/dialogs/color_picker_dialog.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// A compact, paired matrix for configuring chat bubble and text colors.
-/// Pairs bubble fill and text ink to display immediate contrast relationships.
 class ChatColorMatrix extends StatelessWidget {
   const ChatColorMatrix({super.key});
 
@@ -51,7 +49,6 @@ class ChatColorMatrix extends StatelessWidget {
               spacing: 16,
               runSpacing: 16,
               children: [
-                // User Message Group
                 SizedBox(
                   width: isWide ? (constraints.maxWidth - 16) / 2 : double.infinity,
                   child: Container(
@@ -59,10 +56,7 @@ class ChatColorMatrix extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.cardOf(context),
                       borderRadius: corners.circular(10),
-                      border: Border.all(
-                        color: AppColors.borderOf(context),
-                        width: 1,
-                      ),
+                      border: Border.all(color: AppColors.borderOf(context), width: 1),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,22 +79,14 @@ class ChatColorMatrix extends StatelessWidget {
                               key: const ValueKey('chat-color-user-bubble'),
                               label: 'Bubble Fill',
                               color: userBg,
-                              onTap: () => showColorPicker(
-                                context,
-                                userBg,
-                                ui.setGlobalUserBubbleColor,
-                              ),
+                              onTap: () => showColorPicker(context, userBg, ui.setGlobalUserBubbleColor),
                             ),
                             _PairedInkChip(
                               key: const ValueKey('chat-color-user-text'),
                               label: 'Text Ink',
                               inkColor: userFg,
                               bgColor: userBg,
-                              onTap: () => showColorPicker(
-                                context,
-                                userFg,
-                                ui.setGlobalUserTextColor,
-                              ),
+                              onTap: () => showColorPicker(context, userFg, ui.setGlobalUserTextColor),
                             ),
                           ],
                         ),
@@ -109,7 +95,6 @@ class ChatColorMatrix extends StatelessWidget {
                   ),
                 ),
 
-                // AI Character Message Group
                 SizedBox(
                   width: isWide ? (constraints.maxWidth - 16) / 2 : double.infinity,
                   child: Container(
@@ -117,10 +102,7 @@ class ChatColorMatrix extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.cardOf(context),
                       borderRadius: corners.circular(10),
-                      border: Border.all(
-                        color: AppColors.borderOf(context),
-                        width: 1,
-                      ),
+                      border: Border.all(color: AppColors.borderOf(context), width: 1),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,33 +125,21 @@ class ChatColorMatrix extends StatelessWidget {
                               key: const ValueKey('chat-color-ai-bubble'),
                               label: 'Bubble Fill',
                               color: aiBg,
-                              onTap: () => showColorPicker(
-                                context,
-                                aiBg,
-                                ui.setGlobalAiBubbleColor,
-                              ),
+                              onTap: () => showColorPicker(context, aiBg, ui.setGlobalAiBubbleColor),
                             ),
                             _PairedInkChip(
                               key: const ValueKey('chat-color-ai-text'),
                               label: 'Text Ink',
                               inkColor: aiFg,
                               bgColor: aiBg,
-                              onTap: () => showColorPicker(
-                                context,
-                                aiFg,
-                                ui.setGlobalAiTextColor,
-                              ),
+                              onTap: () => showColorPicker(context, aiFg, ui.setGlobalAiTextColor),
                             ),
                             _RoleTextChip(
                               key: const ValueKey('chat-color-dialogue'),
                               label: 'Dialogue',
                               sample: '"Quotes"',
                               color: dialogue,
-                              onTap: () => showColorPicker(
-                                context,
-                                dialogue,
-                                ui.setGlobalDialogueColor,
-                              ),
+                              onTap: () => showColorPicker(context, dialogue, ui.setGlobalDialogueColor),
                             ),
                             _RoleTextChip(
                               key: const ValueKey('chat-color-action'),
@@ -177,11 +147,7 @@ class ChatColorMatrix extends StatelessWidget {
                               sample: '*Actions*',
                               color: action,
                               isItalic: true,
-                              onTap: () => showColorPicker(
-                                context,
-                                action,
-                                ui.setGlobalActionColor,
-                              ),
+                              onTap: () => showColorPicker(context, action, ui.setGlobalActionColor),
                             ),
                           ],
                         ),
@@ -199,12 +165,7 @@ class ChatColorMatrix extends StatelessWidget {
 }
 
 class _ColorChip extends StatelessWidget {
-  const _ColorChip({
-    super.key,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
+  const _ColorChip({super.key, required this.label, required this.color, required this.onTap});
 
   final String label;
   final Color color;
@@ -227,10 +188,7 @@ class _ColorChip extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.surfaceContainerOf(context),
               borderRadius: corners.circular(8),
-              border: Border.all(
-                color: AppColors.borderOf(context),
-                width: 1,
-              ),
+              border: Border.all(color: AppColors.borderOf(context), width: 1),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -241,20 +199,11 @@ class _ColorChip extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: color,
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: AppColors.borderOf(context),
-                      width: 0.8,
-                    ),
+                    border: Border.all(color: AppColors.borderOf(context), width: 0.8),
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textPrimary(context),
-                  ),
-                ),
+                Text(label, style: TextStyle(fontSize: 12, color: AppColors.textPrimary(context))),
               ],
             ),
           ),
@@ -295,10 +244,7 @@ class _PairedInkChip extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.surfaceContainerOf(context),
               borderRadius: corners.circular(8),
-              border: Border.all(
-                color: AppColors.borderOf(context),
-                width: 1,
-              ),
+              border: Border.all(color: AppColors.borderOf(context), width: 1),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -310,28 +256,15 @@ class _PairedInkChip extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: bgColor,
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: AppColors.borderOf(context),
-                      width: 0.8,
-                    ),
+                    border: Border.all(color: AppColors.borderOf(context), width: 0.8),
                   ),
                   child: Text(
                     'Aa',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: inkColor,
-                    ),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: inkColor),
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textPrimary(context),
-                  ),
-                ),
+                Text(label, style: TextStyle(fontSize: 12, color: AppColors.textPrimary(context))),
               ],
             ),
           ),
@@ -374,10 +307,7 @@ class _RoleTextChip extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.surfaceContainerOf(context),
               borderRadius: corners.circular(8),
-              border: Border.all(
-                color: AppColors.borderOf(context),
-                width: 1,
-              ),
+              border: Border.all(color: AppColors.borderOf(context), width: 1),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -392,13 +322,7 @@ class _RoleTextChip extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary(context),
-                  ),
-                ),
+                Text(label, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
               ],
             ),
           ),

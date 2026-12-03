@@ -6,23 +6,13 @@ import 'package:front_porch_ai/services/image/image.dart';
 
 void main() {
   test('saved and built-in workflows with the same name stay distinct', () {
-    const saved = ComfyTemplateEntry(
-      name: 'image_qwen_image_2_1_image_edit',
-      title: 'Qwen edit',
-      source: 'userdata',
-    );
-    const builtIn = ComfyTemplateEntry(
-      name: 'image_qwen_image_2_1_image_edit',
-      title: 'Qwen edit',
-    );
+    const saved = ComfyTemplateEntry(name: 'image_qwen_image_2_1_image_edit', title: 'Qwen edit', source: 'userdata');
+    const builtIn = ComfyTemplateEntry(name: 'image_qwen_image_2_1_image_edit', title: 'Qwen edit');
     expect(saved.pickerId, isNot(builtIn.pickerId));
     expect(comfyTemplateNameFor(saved.pickerId), saved.name);
     expect(comfyTemplatePrefersUserdata(saved.pickerId), isTrue);
     expect(comfyTemplatePrefersUserdata(builtIn.pickerId), isFalse);
-    expect(
-      comfyTemplatePrefersUserdata('comfy:image_qwen_image_2_1_image_edit'),
-      isTrue,
-    );
+    expect(comfyTemplatePrefersUserdata('comfy:image_qwen_image_2_1_image_edit'), isTrue);
   });
 
   test('saved GGUF edit workflow fills its loader slots and edit inputs', () {
@@ -62,10 +52,7 @@ void main() {
     expect(request, isNotNull);
     expect(request!.values['%MODEL_CLIP%'], 'chosen-encoder.gguf');
     expect(request.values['%MODEL_DIFFUSION%'], 'chosen-diffusion.gguf');
-    final graph = substituteComfyWorkflow(request.template, {
-      ...request.values,
-      ComfyEditTokens.image: 'uploaded.png',
-    });
+    final graph = substituteComfyWorkflow(request.template, {...request.values, ComfyEditTokens.image: 'uploaded.png'});
     expect(unresolvedComfyTokens(graph), isEmpty);
   });
 }

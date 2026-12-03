@@ -16,22 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The v45→v46 `objectives.served_ambition` column
-// (docs/design/pockets-and-preferences.md Part 3 — Ambition → Objectives →
-// Tasks).
-//
-// The property that matters here is the opposite of v45's. There the default
-// had to be ON, because objectives had always run. Here the value for every
-// pre-existing row must be **NULL**, because "which ambition does this quest
-// serve" has no honest answer for a quest proposed before ambitions steered
-// anything. A backfill — even a clever one matching text — would put a
-// confident "→ open her own bakery" chip under quests the character never
-// took for that reason, and the user has no way to tell it was invented.
-//
-// So this checks the three places that value is written and which must agree:
-// the Drift table definition, the migration ladder's ALTER, and the repair
-// path's column list. Same trio v45 pinned; they have drifted before.
-
 import 'package:drift/drift.dart' show Migrator, Value, Variable;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,18 +31,12 @@ void main() {
 
   Future<String?> readServed(String id) async {
     final row = await db
-        .customSelect(
-          'SELECT served_ambition FROM objectives WHERE id = ?',
-          variables: [Variable(id)],
-        )
+        .customSelect('SELECT served_ambition FROM objectives WHERE id = ?', variables: [Variable(id)])
         .getSingle();
     return row.read<String?>('served_ambition');
   }
 
-  Future<void> insert(
-    String id, {
-    Value<String?> served = const Value.absent(),
-  }) => db.insertObjective(
+  Future<void> insert(String id, {Value<String?> served = const Value.absent()}) => db.insertObjective(
     ObjectivesCompanion.insert(
       id: id,
       characterId: 'Jennifer_1782587668376',
@@ -68,34 +46,28 @@ void main() {
   );
 
   group('NULL is the answer for anything that predates the column', () {
-    test(
-      'an objective that never mentions the field reads back NULL',
-      () async {
-        await insert('o-untagged');
-        expect(
-          await readServed('o-untagged'),
-          isNull,
-          reason:
-              'every objective in every existing library is this case — a '
-              'non-null default here would claim each of them serves whatever '
-              'that default named',
-        );
-      },
-    );
+    test('an objective that never mentions the field reads back NULL', () async {
+      await insert('o-untagged');
+      expect(
+        await readServed('o-untagged'),
+        isNull,
+        reason:
+            'every objective in every existing library is this case — a '
+            'non-null default here would claim each of them serves whatever '
+            'that default named',
+      );
+    });
 
-    test(
-      'the column is genuinely nullable, not empty-string-defaulted',
-      () async {
-        await insert('o-null-explicit', served: const Value(null));
-        expect(
-          await readServed('o-null-explicit'),
-          isNull,
-          reason:
-              "'' and NULL must not be conflated: the UI shows a chip when "
-              'this is non-null, and an empty chip is worse than no chip',
-        );
-      },
-    );
+    test('the column is genuinely nullable, not empty-string-defaulted', () async {
+      await insert('o-null-explicit', served: const Value(null));
+      expect(
+        await readServed('o-null-explicit'),
+        isNull,
+        reason:
+            "'' and NULL must not be conflated: the UI shows a chip when "
+            'this is non-null, and an empty chip is worse than no chip',
+      );
+    });
   });
 
   group('the tag round-trips when the proposal set one', () {
@@ -105,10 +77,7 @@ void main() {
     });
 
     test('the generated row exposes it as a nullable String', () async {
-      await insert(
-        'o-tagged2',
-        served: const Value('reconcile with her sister'),
-      );
+      await insert('o-tagged2', served: const Value('reconcile with her sister'));
       final objs = await db.getObjectivesForCharacter('Jennifer_1782587668376');
       final row = objs.firstWhere((o) => o.id == 'o-tagged2');
       expect(
@@ -121,10 +90,6 @@ void main() {
     });
   });
 
-  // 2026-10-16, objectives that keep up (v58). Old libraries have the v8
-  // objectives table: created_at DEFAULT 0 and no origin column. The upgrade
-  // must say who each existing goal came from, and every new goal must get a
-  // real creation time, or "how long since this goal began" reads 1970.
   group('v58 on an old library', () {
     late AppDatabase old;
 
@@ -150,9 +115,7 @@ void main() {
         "('yours', 'c', 'find the key', NULL)",
       );
       await old.migration.onUpgrade(Migrator(old), 57, old.schemaVersion);
-      final rows = {
-        for (final o in await old.getObjectivesForCharacter('c')) o.id: o,
-      };
+      final rows = {for (final o in await old.getObjectivesForCharacter('c')) o.id: o};
       expect(rows['mine']!.origin, 'character');
       expect(rows['yours']!.origin, 'user');
       expect(rows['yours']!.status, isNull, reason: 'still open, not ended');
@@ -160,13 +123,7 @@ void main() {
 
     test('a goal made after the upgrade gets a real creation time', () async {
       await old.migration.onUpgrade(Migrator(old), 57, old.schemaVersion);
-      await old.insertObjective(
-        ObjectivesCompanion.insert(
-          id: 'new',
-          characterId: 'c',
-          objective: 'mend the porch',
-        ),
-      );
+      await old.insertObjective(ObjectivesCompanion.insert(id: 'new', characterId: 'c', objective: 'mend the porch'));
       final row = (await old.getObjectivesForCharacter('c')).single;
       expect(row.createdAt.year, greaterThan(2000));
     });

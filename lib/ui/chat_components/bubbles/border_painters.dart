@@ -12,17 +12,11 @@ abstract class ThemeBorderPainter extends CustomPainter {
 
   ThemeBorderPainter({required this.color, this.strokeWidth = 2.0});
 
-  // Never intercept pointer events. CustomPainter's default (null) makes a
-  // background painter hit-test opaque over its whole rect, which — drawn
-  // Positioned.fill over a message bubble — killed every button underneath.
-  // The overlay is also IgnorePointer-wrapped; this is defense in depth for
-  // any future CustomPaint use of these painters.
   @override
   bool? hitTest(Offset position) => false;
 
   @override
-  bool shouldRepaint(covariant ThemeBorderPainter old) =>
-      old.color != color || old.strokeWidth != strokeWidth;
+  bool shouldRepaint(covariant ThemeBorderPainter old) => old.color != color || old.strokeWidth != strokeWidth;
 }
 
 class ScallopedBorderPainter extends ThemeBorderPainter {
@@ -94,11 +88,7 @@ class GridBorderPainter extends ThemeBorderPainter {
     final rect = Offset.zero & size;
     canvas.drawRect(rect.deflate(1), borderPaint);
     for (double x = 4; x < size.width; x += 16) {
-      canvas.drawCircle(
-        Offset(x, 4),
-        1.5,
-        borderPaint..style = PaintingStyle.fill,
-      );
+      canvas.drawCircle(Offset(x, 4), 1.5, borderPaint..style = PaintingStyle.fill);
     }
   }
 }
@@ -139,18 +129,12 @@ class ShadowBorderPainter extends ThemeBorderPainter {
       ..color = color.withValues(alpha: 0.3)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
     final rect = Rect.fromLTWH(3, 3, size.width, size.height);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(4)),
-      paint,
-    );
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(4)), paint);
     final border = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(4)),
-      border,
-    );
+    canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(4)), border);
   }
 }
 
@@ -200,16 +184,12 @@ class GlitchBorderPainter extends ThemeBorderPainter {
         Offset(rng.nextDouble() * size.width, size.height),
         paint..strokeWidth = 0.5,
       );
-      canvas.drawRect(
-        rect.shift(Offset(offset, 0)).deflate(2),
-        paint..strokeWidth = 1.0,
-      );
+      canvas.drawRect(rect.shift(Offset(offset, 0)).deflate(2), paint..strokeWidth = 1.0);
     }
   }
 }
 
-final Map<String, ThemeBorderPainter Function(Color color)>
-borderPainterFactories = {
+final Map<String, ThemeBorderPainter Function(Color color)> borderPainterFactories = {
   'scalloped': (c) => ScallopedBorderPainter(color: c),
   'dualLine': (c) => DualLineBorderPainter(color: c),
   'grid': (c) => GridBorderPainter(color: c),

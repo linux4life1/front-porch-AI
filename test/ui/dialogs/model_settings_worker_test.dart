@@ -66,9 +66,7 @@ Future<void> _pump(WidgetTester tester, {required _Store storage}) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('dialog shows Realism evals under the chat stack (H0)', (
-    tester,
-  ) async {
+  testWidgets('dialog shows Realism evals under the chat stack (H0)', (tester) async {
     await _pump(tester, storage: _Store());
 
     expect(find.byType(WorkerBackendSection), findsOneWidget);
@@ -91,24 +89,17 @@ void main() {
     expect(find.byKey(const Key('side-jobs-section')), findsOneWidget);
     expect(find.byType(RemoteModelPickerField), findsNothing);
     expect(
-      find.descendant(
-        of: find.byKey(const Key('side-jobs-section')),
-        matching: find.byType(RemoteProviderBar),
-      ),
+      find.descendant(of: find.byKey(const Key('side-jobs-section')), matching: find.byType(RemoteProviderBar)),
       findsNothing,
     );
     expect(find.text('Realism evals use the chat host above.'), findsOneWidget);
   });
 
-  testWidgets('saving a worker host from the dialog writes Settings keys', (
-    tester,
-  ) async {
+  testWidgets('saving a worker host from the dialog writes Settings keys', (tester) async {
     final storage = _Store();
     await _pump(tester, storage: storage);
 
-    await tester.ensureVisible(
-      find.byKey(const Key('side-jobs-different-host')),
-    );
+    await tester.ensureVisible(find.byKey(const Key('side-jobs-different-host')));
     await tester.tap(find.byKey(const Key('side-jobs-different-host')));
     await tester.pumpAndSettle();
 
@@ -134,9 +125,7 @@ void main() {
     expect(storage.workerRemoteModelName, 'z-ai/glm-5.3');
   });
 
-  testWidgets('Same as chat from the dialog clears the worker type', (
-    tester,
-  ) async {
+  testWidgets('Same as chat from the dialog clears the worker type', (tester) async {
     final storage = _Store();
     await storage.setWorkerBackendType('openRouter');
     await storage.setWorkerRemoteApiUrl(kOpenRouterApiV1);

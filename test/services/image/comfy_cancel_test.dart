@@ -16,30 +16,19 @@ import 'package:front_porch_ai/services/image/image_job.dart';
 import 'package:front_porch_ai/services/image_gen_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// A loopback ComfyUI whose jobs run until they are stopped (or, with
-/// [finish], finish at once). [running] is what its queue says is running.
 class _Comfy {
-  _Comfy({
-    this.finish = false,
-    this.submitDelay = Duration.zero,
-    this.infoDelay = Duration.zero,
-  });
+  _Comfy({this.finish = false, this.submitDelay = Duration.zero, this.infoDelay = Duration.zero});
 
   final bool finish;
   final Duration submitDelay;
 
-  /// How long the node list takes to come: the time a generation spends
-  /// before it has posted anything.
   final Duration infoDelay;
   final Completer<void> infoAsked = Completer<void>();
   final List<String> calls = [];
   final Set<String> running = {'p1'};
 
-  /// The queue answers with an error, as one that cannot be read does.
   bool queueBroken = false;
 
-  /// The queue lists [running] only from this read of it on (1 = always), so a
-  /// job can start between two looks at the queue.
   int runningFromRead = 1;
   int _queueReads = 0;
   final Completer<void> posted = Completer<void>();
@@ -136,11 +125,7 @@ Future<ImageGenService> _studio(_Comfy comfy, Directory dir) async {
   await settings.setImageGenBackend('comfyui');
   await settings.setComfyUiUrl(comfy.url);
   await settings.setComfyCreateWorkflowId('sd');
-  await settings.setComfyCreateModelChoice(
-    'sd',
-    '%MODEL_CHECKPOINT%',
-    'v1-5-pruned.safetensors',
-  );
+  await settings.setComfyCreateModelChoice('sd', '%MODEL_CHECKPOINT%', 'v1-5-pruned.safetensors');
   return ImageGenService(storage);
 }
 
@@ -158,11 +143,7 @@ void main() {
     Duration submitDelay = Duration.zero,
     Duration infoDelay = Duration.zero,
   }) async {
-    final c = _Comfy(
-      finish: finish,
-      submitDelay: submitDelay,
-      infoDelay: infoDelay,
-    );
+    final c = _Comfy(finish: finish, submitDelay: submitDelay, infoDelay: infoDelay);
     await c.start();
     addTearDown(c.stop);
     return c;
@@ -265,10 +246,7 @@ void main() {
     });
 
     test('a cancel does not reach the next generation', () async {
-      final c = await comfy(
-        finish: true,
-        infoDelay: const Duration(milliseconds: 300),
-      );
+      final c = await comfy(finish: true, infoDelay: const Duration(milliseconds: 300));
       final image = await _studio(c, dir);
       final first = image.generateImage(prompt: 'a porch at dusk');
       await c.infoAsked.future;
@@ -295,11 +273,8 @@ void main() {
       Uint8List? refused;
       Uint8List? first;
       Uint8List? second;
-      final names = await image.startExpressionPack(['happy', 'sad'], (
-        emotions,
-      ) async {
+      final names = await image.startExpressionPack(['happy', 'sad'], (emotions) async {
         first = await image.expressionFrame(prompt: 'happy');
-        // Between two pictures, someone else asks for one.
         refused = await image.generateImage(prompt: 'sneaking in');
         expect(image.statusMessage, kAlreadyGeneratingMessage);
         expect(image.isGenerating, isTrue);
@@ -314,30 +289,20 @@ void main() {
       expect(image.isGenerating, isFalse);
     });
 
-    test(
-      'a cancel asked of a picture in flight does not outlive the pack',
-      () async {
-        final c = await comfy(
-          finish: true,
-          infoDelay: const Duration(milliseconds: 300),
-        );
-        final image = await _studio(c, dir);
-        await image.startExpressionPack(['happy'], (emotions) async {
-          final frame = image.expressionFrame(prompt: 'happy');
-          await c.infoAsked.future;
-          await image.cancelJob();
-          expect(
-            image.comfyCancelIsPending,
-            isTrue,
-            reason: 'asked mid-picture',
-          );
-          await frame.timeout(const Duration(seconds: 10));
-          return emotions;
-        });
+    test('a cancel asked of a picture in flight does not outlive the pack', () async {
+      final c = await comfy(finish: true, infoDelay: const Duration(milliseconds: 300));
+      final image = await _studio(c, dir);
+      await image.startExpressionPack(['happy'], (emotions) async {
+        final frame = image.expressionFrame(prompt: 'happy');
+        await c.infoAsked.future;
+        await image.cancelJob();
+        expect(image.comfyCancelIsPending, isTrue, reason: 'asked mid-picture');
+        await frame.timeout(const Duration(seconds: 10));
+        return emotions;
+      });
 
-        expect(image.comfyCancelIsPending, isFalse);
-      },
-    );
+      expect(image.comfyCancelIsPending, isFalse);
+    });
 
     test('a second start is refused and its driver never runs', () async {
       final c = await comfy(finish: true);
@@ -378,10 +343,7 @@ void main() {
     test('lets go of the lock when its driver throws', () async {
       final c = await comfy();
       final image = await _studio(c, dir);
-      await expectLater(
-        image.startExpressionPack(['a'], (_) async => throw StateError('x')),
-        throwsStateError,
-      );
+      await expectLater(image.startExpressionPack(['a'], (_) async => throw StateError('x')), throwsStateError);
       expect(image.isGenerating, isFalse);
     });
   });

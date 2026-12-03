@@ -16,25 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// IMPORTING A CHAT INTO A GROUP MUST NOT SWITCH NEEDS OFF.
-//
-// `_seedLiveRealismForImportedSession` reseeds live state from the card so the
-// save cannot bleed the previously open chat. Its 1:1 branch re-derives Needs
-// from the card; its else branch just wrote `_needsSimEnabled = false` and
-// stopped — which was correct for "no chat open" and dead wrong for a GROUP.
-//
-// The result a user saw: import a transcript into a group whose members were
-// authored WITH needs, and the whole rest of that conversation has blank needs
-// grids and no decay — because the import's `_saveChat()` baked `false` onto
-// the brand-new session row.
-//
-// The fix re-derives from the member seeds exactly as fresh group entry does
-// (presence-inference: the wizard omits the per-member 'needs' sub-map when
-// Needs was off), AND-gated by the Porch Life global like every other seed
-// site.
-//
-// Red-proved: with the re-derive removed, the first test reads back false.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -51,17 +32,16 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_gimport_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_gimport_').path;
+    }
+    return null;
+  });
 }
 
-/// A plain SillyTavern-style transcript: no `fpai` block, so the importer
-/// takes the dialogue-only path and the seed above is the last word on Needs.
 Uint8List transcriptBytes() => Uint8List.fromList(
   utf8.encode(
     jsonEncode({
@@ -82,28 +62,17 @@ void main() {
   late ChatService chat;
 
   Future<void> boot({bool needsGlobal = true}) async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'needs_sim_default': needsGlobal,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'needs_sim_default': needsGlobal});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
   }
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  /// [needsEnabled] false = a group authored with Needs off in the wizard, so
-  /// the per-member seeds carry no 'needs' sub-map at all.
   Future<GroupChat> enterGroup(String id, {bool needsEnabled = true}) async {
     final blobs = buildGroupRealismBlobs(
       seeds: {'$id-ana': defaultGroupMemberRealismSeed()},
@@ -120,12 +89,7 @@ void main() {
       ),
     );
     await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: '$id-ana',
-        groupId: id,
-        name: 'Ana',
-        firstMessage: const Value('Evening.'),
-      ),
+      GroupMembersCompanion.insert(id: '$id-ana', groupId: id, name: 'Ana', firstMessage: const Value('Evening.')),
     );
     final group = GroupChat(
       id: id,
@@ -133,43 +97,33 @@ void main() {
       defaultMemberRealismState: blobs.defaultMemberJson,
       baselineRealismState: blobs.baselineJson,
     );
-    await chat.setActiveGroup(
-      group,
-      groupRepo: GroupChatRepository(storage, db),
-    );
+    await chat.setActiveGroup(group, groupRepo: GroupChatRepository(storage, db));
     return group;
   }
 
-  test(
-    'a transcript imported into a group keeps its Needs simulation',
-    () async {
-      await boot();
-      await enterGroup('grp-imp-1');
-      expect(
-        chat.needsSimEnabled,
-        isTrue,
-        reason: 'sanity: entry seeded it on',
-      );
+  test('a transcript imported into a group keeps its Needs simulation', () async {
+    await boot();
+    await enterGroup('grp-imp-1');
+    expect(chat.needsSimEnabled, isTrue, reason: 'sanity: entry seeded it on');
 
-      await chat.importChatPackage(transcriptBytes());
+    await chat.importChatPackage(transcriptBytes());
 
-      expect(
-        chat.needsSimEnabled,
-        isTrue,
-        reason:
-            'the members are authored with needs — importing a transcript '
-            'must not switch the simulation off for the rest of the chat',
-      );
-      final row = await db.getSessionById(chat.currentSessionId!);
-      expect(
-        row?.needsSimEnabled,
-        isTrue,
-        reason:
-            'and the import save must not bake false onto the new session '
-            'row, which is what made it permanent',
-      );
-    },
-  );
+    expect(
+      chat.needsSimEnabled,
+      isTrue,
+      reason:
+          'the members are authored with needs — importing a transcript '
+          'must not switch the simulation off for the rest of the chat',
+    );
+    final row = await db.getSessionById(chat.currentSessionId!);
+    expect(
+      row?.needsSimEnabled,
+      isTrue,
+      reason:
+          'and the import save must not bake false onto the new session '
+          'row, which is what made it permanent',
+    );
+  });
 
   test('a group authored without needs still imports with them off', () async {
     await boot();

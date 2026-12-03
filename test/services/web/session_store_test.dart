@@ -48,13 +48,11 @@ void main() {
       var now = 1700000000000;
       final issuer = SessionStore(db, nowMs: () => now);
       final token = await issuer.create('local');
-      // Fast-forward beyond the absolute TTL.
       now += SessionStore.sessionTtl.inMilliseconds + 1000;
       expect(await issuer.validate(token), isNull);
     });
 
-    test('listActive reflects live sessions and revokeAll clears them',
-        () async {
+    test('listActive reflects live sessions and revokeAll clears them', () async {
       final store = SessionStore(db);
       await store.create('local', userAgent: 'A');
       await store.create('local', userAgent: 'B');

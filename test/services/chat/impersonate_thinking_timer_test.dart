@@ -24,46 +24,33 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_imp_timer_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_imp_timer_').path;
+    }
+    return null;
+  });
 }
 
-Future<({AppDatabase db, ChatService chat, FakeBackendServer backend})>
-_buildChat({Duration chatChunkDelay = Duration.zero}) async {
+Future<({AppDatabase db, ChatService chat, FakeBackendServer backend})> _buildChat({
+  Duration chatChunkDelay = Duration.zero,
+}) async {
   SharedPreferences.setMockInitialValues({
     'update_auto_check': false,
     'realism_default': false,
-    // The first reply thinks; the regenerate below does not.
     'reasoning_enabled': true,
   });
   final backend = await FakeBackendServer.start(
-    replyPieces: [
-      '<think>she weighs the porch light',
-      '</think>',
-      ' Hello.',
-      ' I sit down.',
-    ],
+    replyPieces: ['<think>she weighs the porch light', '</think>', ' Hello.', ' I sit down.'],
     chatChunkDelay: chatChunkDelay,
   );
   final db = AppDatabase.forTesting();
   final storage = StorageService();
-  final chat =
-      ChatService(
-          KoboldService(storage),
-          UserPersonaService(db),
-          storage,
-          WorldRepository(storage, db),
-        )
-        ..setDatabase(db)
-        ..testLlmServiceOverride = OpenRouterService(
-          apiUrl: '${backend.baseUrl}/v1',
-          modelName: 'smoke-model',
-        );
+  final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+    ..setDatabase(db)
+    ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
   await storage.initialized;
   await chat.setActiveCharacter(
     CharacterCard(
@@ -85,75 +72,61 @@ void main() {
   _setupPathProviderMock();
   setUp(() => HttpOverrides.global = null);
 
-  test(
-    'a regenerate that does not think leaves no live think start behind',
-    () async {
-      final h = await _buildChat();
-      addTearDown(() async {
-        h.chat.dispose();
-        await h.backend.close();
-        await h.db.close();
-      });
+  test('a regenerate that does not think leaves no live think start behind', () async {
+    final h = await _buildChat();
+    addTearDown(() async {
+      h.chat.dispose();
+      await h.backend.close();
+      await h.db.close();
+    });
 
-      await h.chat.sendMessage('Evening.');
-      final first = h.chat.messages.last;
-      expect(first.isUser, isFalse);
-      expect(first.thinkingDurationMs, greaterThan(0));
+    await h.chat.sendMessage('Evening.');
+    final first = h.chat.messages.last;
+    expect(first.isUser, isFalse);
+    expect(first.thinkingDurationMs, greaterThan(0));
 
-      h.backend.replyPieces
-        ..clear()
-        ..add(' Hello again.');
-      await h.chat.regenerateLastMessage();
+    h.backend.replyPieces
+      ..clear()
+      ..add(' Hello again.');
+    await h.chat.regenerateLastMessage();
 
-      final last = h.chat.messages.last;
-      expect(last.swipes.length, 2);
-      // The swipe now showing never thought ...
-      expect(last.thinkingDurationMs, 0);
-      // ... so a start left from the first swipe would read as a think
-      // still running, timed from then, whenever the app is busy.
-      expect(last.thinkingStartTime, isNull);
-    },
-    timeout: const Timeout(Duration(minutes: 2)),
-  );
+    final last = h.chat.messages.last;
+    expect(last.swipes.length, 2);
+    expect(last.thinkingDurationMs, 0);
+    expect(last.thinkingStartTime, isNull);
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test(
-    'Impersonate runs under its own phase and leaves the bubbles alone',
-    () async {
-      final h = await _buildChat(
-        chatChunkDelay: const Duration(milliseconds: 150),
-      );
-      addTearDown(() async {
-        h.chat.dispose();
-        await h.backend.close();
-        await h.db.close();
-      });
+  test('Impersonate runs under its own phase and leaves the bubbles alone', () async {
+    final h = await _buildChat(chatChunkDelay: const Duration(milliseconds: 150));
+    addTearDown(() async {
+      h.chat.dispose();
+      await h.backend.close();
+      await h.db.close();
+    });
 
-      await h.chat.sendMessage('Evening.');
-      final lastBefore = h.chat.messages.last;
-      final countBefore = h.chat.messages.length;
+    await h.chat.sendMessage('Evening.');
+    final lastBefore = h.chat.messages.last;
+    final countBefore = h.chat.messages.length;
 
-      // The impersonate stream thinks too; none of it may reach a bubble.
-      final firstToken = Completer<void>();
-      var seen = '';
-      final run = h.chat.impersonateUser(
-        onToken: (acc) {
-          seen = acc;
-          if (!firstToken.isCompleted) firstToken.complete();
-        },
-      );
-      await firstToken.future.timeout(const Duration(seconds: 60));
+    final firstToken = Completer<void>();
+    var seen = '';
+    final run = h.chat.impersonateUser(
+      onToken: (acc) {
+        seen = acc;
+        if (!firstToken.isCompleted) firstToken.complete();
+      },
+    );
+    await firstToken.future.timeout(const Duration(seconds: 60));
 
-      expect(h.chat.isGenerating, isTrue);
-      expect(h.chat.generationPhase, GenerationPhase.impersonating);
-      expect(lastBefore.thinkingStartTime, isNull);
+    expect(h.chat.isGenerating, isTrue);
+    expect(h.chat.generationPhase, GenerationPhase.impersonating);
+    expect(lastBefore.thinkingStartTime, isNull);
 
-      await run;
-      expect(h.chat.isGenerating, isFalse);
-      expect(h.chat.generationPhase, GenerationPhase.idle);
-      expect(h.chat.messages.length, countBefore);
-      expect(identical(h.chat.messages.last, lastBefore), isTrue);
-      expect(seen, isNot(contains('weighs')));
-    },
-    timeout: const Timeout(Duration(minutes: 2)),
-  );
+    await run;
+    expect(h.chat.isGenerating, isFalse);
+    expect(h.chat.generationPhase, GenerationPhase.idle);
+    expect(h.chat.messages.length, countBefore);
+    expect(identical(h.chat.messages.last, lastBefore), isTrue);
+    expect(seen, isNot(contains('weighs')));
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

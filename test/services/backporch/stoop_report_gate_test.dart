@@ -32,17 +32,10 @@ void main() {
 
   test('report API codes map to real sentences', () {
     expect(
-      stoopReportFailureMessage(
-        const BackporchApiException(403, 'email_not_verified'),
-      ),
+      stoopReportFailureMessage(const BackporchApiException(403, 'email_not_verified')),
       contains('Confirm your email'),
     );
-    expect(
-      stoopReportFailureMessage(
-        const BackporchApiException(400, 'reason_required'),
-      ),
-      'Please add a reason.',
-    );
+    expect(stoopReportFailureMessage(const BackporchApiException(400, 'reason_required')), 'Please add a reason.');
     expect(stoopReportFailureMessage(Exception('nope')), contains('Try again'));
   });
 }

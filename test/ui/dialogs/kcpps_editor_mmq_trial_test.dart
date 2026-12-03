@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Timing MMQ in the preset editor loads the preset into the running
-// KoboldCpp twice, with MMQ on and off. What it loads must be what the
-// preset would run on this machine: on a ROCm build that already died with
-// flash attention on, that is flash attention off, not the setting that
-// killed it.
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -46,8 +40,6 @@ void main() {
 
   tearDown(() => bin.delete(recursive: true));
 
-  /// The config the editor loads for the first trial (MMQ on) of a CUDA
-  /// preset with a compressed cache and flash attention on.
   Future<Map<String, dynamic>> firstTrial() async {
     final file = File(p.join(bin.path, 'Mine.kcpps'));
     await file.writeAsString(
@@ -71,8 +63,6 @@ void main() {
         ),
       ),
       kobold: _Running(),
-      // The trial is taken as not loaded, which ends the timing there: the
-      // config it was given is what is looked at.
       loadTrial: (name, config) async {
         if (loaded.isEmpty) loaded.addAll(config);
         return false;

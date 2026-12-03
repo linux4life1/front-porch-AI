@@ -24,19 +24,11 @@ void main() {
     expect(defaultGroupName(const []), '');
     expect(defaultGroupName(const ['Juniper']), 'Juniper');
     expect(defaultGroupName(const ['Juniper', 'Marlow']), 'Juniper & Marlow');
-    expect(
-      defaultGroupName(const ['Juniper', 'Marlow', 'Ivy']),
-      'Juniper, Marlow & Ivy',
-    );
-    expect(
-      defaultGroupName(const ['Juniper', 'Marlow', 'Ivy', 'Rowan']),
-      'Juniper & 3 others',
-    );
+    expect(defaultGroupName(const ['Juniper', 'Marlow', 'Ivy']), 'Juniper, Marlow & Ivy');
+    expect(defaultGroupName(const ['Juniper', 'Marlow', 'Ivy', 'Rowan']), 'Juniper & 3 others');
   });
 
-  testWidgets('the Group Name follows the roster until the user types one', (
-    tester,
-  ) async {
+  testWidgets('the Group Name follows the roster until the user types one', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 950));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -79,10 +71,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    String groupName() => tester
-        .widget<TextField>(find.widgetWithText(TextField, 'Group Name'))
-        .controller!
-        .text;
+    String groupName() => tester.widget<TextField>(find.widgetWithText(TextField, 'Group Name')).controller!.text;
 
     await tapText('Juniper');
     await tapText('Marlow');
@@ -99,11 +88,7 @@ void main() {
     await tapText('Next');
     expect(groupName(), 'Juniper & 3 others');
 
-    // A typed name is the user's: changing the roster leaves it alone.
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Group Name'),
-      'Porch Regulars',
-    );
+    await tester.enterText(find.widgetWithText(TextField, 'Group Name'), 'Porch Regulars');
     await tester.pumpAndSettle();
     await tapText('Back');
     await tester.tap(find.byIcon(Icons.close).first);

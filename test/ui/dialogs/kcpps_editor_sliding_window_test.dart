@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Sliding window is written only for a model that has one, as the app's own
-// settings do. Changing the model of an automatic preset to one without it
-// used to keep a hidden sliding-window choice: the checkbox was gone and the
-// panel said "fast forward stays on", but the file written had fast forward
-// off. Nor is anything written while the model's file is still being read:
-// its header, which says whether it has one, is not there yet. Real model
-// headers: Gemma 3 has a sliding window, Llama 3.2 has not.
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -43,7 +35,6 @@ void main() {
   late String llama;
   late KcppsEditorController c;
 
-  /// While set, a model file being read waits for it.
   Completer<void>? hold;
 
   setUp(() async {
@@ -53,12 +44,8 @@ void main() {
     gemma = p.join(bin.path, 'gemma-3-12b-it-Q4_K_M.gguf');
     llama = p.join(bin.path, 'Llama-3.2-3B-Instruct-Q4_K_M.gguf');
     final infos = {
-      gemma: await GGUFParser.getModelArchitectureInfo(
-        '$headers/gemma-3-12b-it.gguf',
-      ),
-      llama: await GGUFParser.getModelArchitectureInfo(
-        '$headers/Llama-3.2-3B.gguf',
-      ),
+      gemma: await GGUFParser.getModelArchitectureInfo('$headers/gemma-3-12b-it.gguf'),
+      llama: await GGUFParser.getModelArchitectureInfo('$headers/Llama-3.2-3B.gguf'),
     };
     expect(infos[gemma]!.hasSlidingWindow, isTrue);
     expect(infos[llama]!.hasSlidingWindow, isFalse);
@@ -123,19 +110,13 @@ void main() {
     expect(saved['model_param'], llama);
   });
 
-  test(
-    'back to a model that has one, the choice is still the user\'s',
-    () async {
-      await open(slidingWindowPreset(gemma));
-      await c.setModel(llama);
-      await c.setModel(gemma);
-      expect(c.slidingWindowOn, isTrue);
-      expect(
-        c.config.contextMode,
-        ContextManagementMode.slidingWindowAttention,
-      );
-    },
-  );
+  test('back to a model that has one, the choice is still the user\'s', () async {
+    await open(slidingWindowPreset(gemma));
+    await c.setModel(llama);
+    await c.setModel(gemma);
+    expect(c.slidingWindowOn, isTrue);
+    expect(c.config.contextMode, ContextManagementMode.slidingWindowAttention);
+  });
 
   test('a save while the model file is still read writes nothing; once it '
       'is read, the file keeps the sliding window', () async {
@@ -182,8 +163,7 @@ void main() {
       'Save and use now',
       'Time both on this card',
     ].map((label) => find.widgetWithText(KeButton, label));
-    bool enabled(Finder button) =>
-        tester.widget<KeButton>(button).onPressed != null;
+    bool enabled(Finder button) => tester.widget<KeButton>(button).onPressed != null;
     expect(buttons.map(enabled), everyElement(isTrue));
 
     final reading = hold = Completer<void>();

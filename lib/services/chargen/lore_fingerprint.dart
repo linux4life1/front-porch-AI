@@ -13,48 +13,26 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:front_porch_ai/models/models.dart';
 
-/// Key in `LorebookEntry.extensions` holding the generated text's sha1.
 const kLoreGeneratedKey = 'fp_generated';
 
-/// The sha1 of [entry]'s name, keys and content.
-String loreEntryFingerprint(LorebookEntry entry) => sha1
-    .convert(utf8.encode(jsonEncode([entry.name, entry.keys, entry.content])))
-    .toString();
+String loreEntryFingerprint(LorebookEntry entry) =>
+    sha1.convert(utf8.encode(jsonEncode([entry.name, entry.keys, entry.content]))).toString();
 
-/// Stamp every entry of [book] as written by the generator, as it is now.
 void stampLoreFingerprints(Lorebook? book) {
   if (book == null) return;
   for (final e in book.entries) {
-    e.extensions = {
-      ...e.extensions,
-      kLoreGeneratedKey: loreEntryFingerprint(e),
-    };
+    e.extensions = {...e.extensions, kLoreGeneratedKey: loreEntryFingerprint(e)};
   }
 }
 
-/// Whether [entry] is not the generator's text as it wrote it.
-bool isHandEdited(LorebookEntry entry) =>
-    entry.extensions[kLoreGeneratedKey] != loreEntryFingerprint(entry);
+bool isHandEdited(LorebookEntry entry) => entry.extensions[kLoreGeneratedKey] != loreEntryFingerprint(entry);
 
-/// [generated] in place of [current]'s generated entries. Hand-edited
-/// entries stay where they are; each generated entry the rewrite dropped
-/// gives its slot to the next new one, and the rest follow at the end. A new
-/// entry named like a kept one, or a second always-on premise, is left out.
-/// [current]'s book settings (scan depth, budget, recursion, extensions)
-/// are kept.
-Lorebook mergeRewrittenLorebook({
-  required Lorebook current,
-  required Lorebook generated,
-}) {
+Lorebook mergeRewrittenLorebook({required Lorebook current, required Lorebook generated}) {
   final kept = current.entries.where(isHandEdited).toList();
   final keptNames = {for (final e in kept) e.name.trim().toLowerCase()};
   final keptAnchor = kept.any((e) => e.constant);
   final fresh = generated.entries
-      .where(
-        (e) =>
-            !keptNames.contains(e.name.trim().toLowerCase()) &&
-            !(keptAnchor && e.constant),
-      )
+      .where((e) => !keptNames.contains(e.name.trim().toLowerCase()) && !(keptAnchor && e.constant))
       .iterator;
   final out = <LorebookEntry>[];
   for (final e in current.entries) {

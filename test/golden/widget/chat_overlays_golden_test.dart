@@ -20,37 +20,16 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for chat overlay surfaces.
-//
-// All three overlay widgets own perpetual animation controllers (Timer.periodic
-// or AnimationController.repeat), so every case uses settle: false — a bounded
-// 2×50ms pump captures the first rendered frame without hanging pumpAndSettle.
-//
-// GenerationStatusBar: phase-aware inline bar. Tested in both idle phase
-// (no metrics) and generating phase (progress + t/s + token counter).
-//
-// ObjectiveCheckOverlay and RealismProcessingOverlay: fullscreen Positioned.fill
-// overlays — must be wrapped in a SizedBox>Stack so the Positioned.fill widget
-// has a valid Stack ancestor (pumpGolden's Scaffold body is not a Stack).
-//
-// Provider tree: none — all three widgets receive chatService as a constructor
-// param and read AppColors only via ThemeData (no extra providers needed).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart' show GenerationPhase;
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart'
-    show
-        GenerationStatusBar,
-        ObjectiveCheckOverlay,
-        RealismProcessingOverlay;
+    show GenerationStatusBar, ObjectiveCheckOverlay, RealismProcessingOverlay;
 
 import '../support/creator_test_support.dart';
 import '../support/fakes.dart';
 import '../support/golden_app.dart';
-
-// ── GenerationStatusBar ──────────────────────────────────────────────────────
 
 void main() {
   setupPathProviderMock();
@@ -69,8 +48,7 @@ void main() {
     );
   });
 
-  testWidgets('GenerationStatusBar — generating (50 % progress, 32 t/s)',
-      (tester) async {
+  testWidgets('GenerationStatusBar — generating (50 % progress, 32 t/s)', (tester) async {
     final chat = FakeChatService(
       generationPhase: GenerationPhase.generating,
       generationProgress: 0.50,
@@ -90,8 +68,7 @@ void main() {
     );
   });
 
-  testWidgets('GenerationStatusBar — prefilling (large prompt)',
-      (tester) async {
+  testWidgets('GenerationStatusBar — prefilling (large prompt)', (tester) async {
     final chat = FakeChatService(
       generationPhase: GenerationPhase.prefilling,
       prefillElapsedSeconds: 3.0,
@@ -109,15 +86,12 @@ void main() {
     );
   });
 
-  // ── ObjectiveCheckOverlay ──────────────────────────────────────────────────
-
   testWidgets('ObjectiveCheckOverlay — checking completion', (tester) async {
     final chat = FakeChatService();
     addTearDown(chat.dispose);
 
     await expectThemedGoldens(
       tester,
-      // Positioned.fill must be a direct child of Stack.
       child: SizedBox(
         width: 680,
         height: 560,
@@ -135,10 +109,7 @@ void main() {
     );
   });
 
-  // ── RealismProcessingOverlay ───────────────────────────────────────────────
-
-  testWidgets('RealismProcessingOverlay — realism eval (initializing)',
-      (tester) async {
+  testWidgets('RealismProcessingOverlay — realism eval (initializing)', (tester) async {
     final chat = FakeChatService(isEvaluatingRealism: true);
     addTearDown(chat.dispose);
 
@@ -161,8 +132,7 @@ void main() {
     );
   });
 
-  testWidgets('RealismProcessingOverlay — greeting baseline capture',
-      (tester) async {
+  testWidgets('RealismProcessingOverlay — greeting baseline capture', (tester) async {
     final chat = FakeChatService(isProcessingGreeting: true);
     addTearDown(chat.dispose);
 
@@ -186,11 +156,7 @@ void main() {
   });
 
   testWidgets('RealismProcessingOverlay — verifying (pass 1/2)', (tester) async {
-    final chat = FakeChatService(
-      isVerifyingRealism: true,
-      verificationPass: 1,
-      verificationMaxPasses: 2,
-    );
+    final chat = FakeChatService(isVerifyingRealism: true, verificationPass: 1, verificationMaxPasses: 2);
     addTearDown(chat.dispose);
 
     await expectThemedGoldens(

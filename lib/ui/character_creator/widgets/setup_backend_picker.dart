@@ -15,9 +15,6 @@ import 'package:front_porch_ai/ui/settings/widgets/remote_provider_apply.dart';
 import 'package:front_porch_ai/ui/settings/widgets/remote_provider_bar.dart';
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 
-/// Kobold / Remote API / oMLX chips, plus OpenRouter / Nano-GPT / xAI /
-/// LM Studio / Custom when the remote door is open. Shared by AI Character Creator and World
-/// from Wiki (same Setup step).
 class SetupBackendPicker extends StatelessWidget {
   const SetupBackendPicker({super.key, required this.state});
 
@@ -30,8 +27,7 @@ class SetupBackendPicker extends StatelessWidget {
     final activeBackend = llmProvider.activeBackend;
     final isKobold = activeBackend == BackendType.kobold;
     final isRemote = activeBackend == BackendType.openRouter;
-    final isAppleSiliconMac =
-        Platform.isMacOS && Abi.current() == Abi.macosArm64;
+    final isAppleSiliconMac = Platform.isMacOS && Abi.current() == Abi.macosArm64;
     final remoteKind = resolveRemoteProviderKind(
       backendType: storage.backendSettings.backendType,
       url: storage.backendSettings.remoteApiUrl,
@@ -100,11 +96,7 @@ class SetupBackendPicker extends StatelessWidget {
             selected: remoteKind,
             remoteHostsOnly: true,
             onSelected: (next) async {
-              await applyRemoteProvider(
-                kind: next,
-                storage: storage,
-                llm: llmProvider,
-              );
+              await applyRemoteProvider(kind: next, storage: storage, llm: llmProvider);
               state.selectedModelId = storage.backendSettings.remoteModelName;
               await state.loadAvailableModels(llmProvider);
               state.notify();
@@ -119,10 +111,7 @@ class SetupBackendPicker extends StatelessWidget {
             remoteKind == RemoteProviderKind.custom
                 ? "Type your server's address, then pick a model."
                 : 'Each provider keeps its own key. Pick a model after you switch.',
-            style: TextStyle(
-              fontSize: 12,
-              color: CreatorPalette.of(context).muted,
-            ),
+            style: TextStyle(fontSize: 12, color: CreatorPalette.of(context).muted),
           ),
         ],
       ],
@@ -132,25 +121,13 @@ class SetupBackendPicker extends StatelessWidget {
   Widget _inputLabel(BuildContext context, String text) {
     return Text(
       text,
-      style: TextStyle(
-        fontSize: 12,
-        color: CreatorPalette.of(context).prose,
-        fontWeight: FontWeight.w500,
-      ),
+      style: TextStyle(fontSize: 12, color: CreatorPalette.of(context).prose, fontWeight: FontWeight.w500),
     );
   }
 }
 
-/// Custom has no fixed address, so it carries the same address box as Model
-/// Settings. Typing stays in the box; the address is saved when the user
-/// presses Enter or leaves the box, then the model list is fetched from the
-/// new server (the old host's list is dropped first).
 class _CustomUrlField extends StatefulWidget {
-  const _CustomUrlField({
-    required this.state,
-    required this.storage,
-    required this.llm,
-  });
+  const _CustomUrlField({required this.state, required this.storage, required this.llm});
 
   final CreatorState state;
   final StorageService storage;
@@ -181,8 +158,6 @@ class _CustomUrlFieldState extends State<_CustomUrlField> {
     super.dispose();
   }
 
-  /// Enter and leaving the box both land here; an address already saved is
-  /// not written (or fetched) twice.
   Future<void> _commit() async {
     final url = _controller.text.trim();
     final settings = widget.storage.backendSettings;
@@ -206,10 +181,7 @@ class _CustomUrlFieldState extends State<_CustomUrlField> {
         labelStyle: TextStyle(color: CreatorPalette.of(context).prose),
         filled: true,
         fillColor: CreatorPalette.of(context).fieldFill,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide.none,
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
       ),
       onSubmitted: (_) => _commit(),
     );

@@ -43,51 +43,30 @@ void main() {
 
   testWidgets('Occupation title binds the real WorkRow field', (tester) async {
     String? written;
-    await pump(
-      tester,
-      occupation: 'librarian',
-      onOccupationChanged: (v) => written = v,
-    );
+    await pump(tester, occupation: 'librarian', onOccupationChanged: (v) => written = v);
 
     expect(find.text('Occupation'), findsOneWidget);
     expect(find.byKey(const ValueKey('work-occupation')), findsOneWidget);
     expect(find.text('librarian'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const ValueKey('work-occupation')),
-      'lighthouse keeper',
-    );
+    await tester.enterText(find.byKey(const ValueKey('work-occupation')), 'lighthouse keeper');
     expect(written, 'lighthouse keeper');
   });
 
-  testWidgets('What the job is binds occupationBrief on WorkRow', (
-    tester,
-  ) async {
+  testWidgets('What the job is binds occupationBrief on WorkRow', (tester) async {
     String? written;
-    await pump(
-      tester,
-      occupationBrief: 'shelves returns',
-      onOccupationBriefChanged: (v) => written = v,
-    );
+    await pump(tester, occupationBrief: 'shelves returns', onOccupationBriefChanged: (v) => written = v);
 
     expect(find.text('What the job is'), findsOneWidget);
     expect(find.byKey(const ValueKey('work-brief')), findsOneWidget);
     expect(find.text('shelves returns'), findsOneWidget);
-    expect(
-      find.text('Grounds at-work narration. Not a lorebook. Empty is today.'),
-      findsOneWidget,
-    );
+    expect(find.text('Grounds at-work narration. Not a lorebook. Empty is today.'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const ValueKey('work-brief')),
-      'Keeps the lamp and logs the ships',
-    );
+    await tester.enterText(find.byKey(const ValueKey('work-brief')), 'Keeps the lamp and logs the ships');
     expect(written, 'Keeps the lamp and logs the ships');
   });
 
-  testWidgets('empty brief still shows the field, not a dropped box', (
-    tester,
-  ) async {
+  testWidgets('empty brief still shows the field, not a dropped box', (tester) async {
     await pump(tester, occupationBrief: '');
 
     expect(find.byKey(const ValueKey('work-brief')), findsOneWidget);
@@ -181,12 +160,7 @@ void main() {
 
   testWidgets('turning every day off writes an empty list', (tester) async {
     List<int>? written;
-    await pump(
-      tester,
-      hours: '9am–5pm',
-      workDays: const [DateTime.monday],
-      onWorkDaysChanged: (v) => written = v,
-    );
+    await pump(tester, hours: '9am–5pm', workDays: const [DateTime.monday], onWorkDaysChanged: (v) => written = v);
 
     await tester.tap(find.byKey(const ValueKey('work-day-1')));
     await tester.pump();

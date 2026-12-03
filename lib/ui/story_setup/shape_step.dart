@@ -25,8 +25,6 @@ import 'package:front_porch_ai/ui/story_setup/story_setup_draft.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Step 3 of 4 (sketch K): length, format, voice, genre, mood, style, pace,
-/// dialogue, maturity.
 class ShapeStep extends StatelessWidget {
   final StorySetupDraft draft;
   final VoidCallback onChanged;
@@ -56,11 +54,7 @@ class ShapeStep extends StatelessWidget {
           Text(
             draft.lengthWarning!,
             key: const ValueKey('story-length-warning'),
-            style: StudioType.ui(
-              context,
-              size: 12,
-              color: StudioColors.honeyOf(context),
-            ),
+            style: StudioType.ui(context, size: 12, color: StudioColors.honeyOf(context)),
           ),
       ],
     );
@@ -73,16 +67,12 @@ class ShapeStep extends StatelessWidget {
             options: const {'novel': 'Novel', 'audioDrama': 'Audio drama'},
             selected: draft.storyFormat.name,
             onSelect: (v) {
-              draft.storyFormat = v == 'audioDrama'
-                  ? StoryFormat.audioDrama
-                  : StoryFormat.novel;
+              draft.storyFormat = v == 'audioDrama' ? StoryFormat.audioDrama : StoryFormat.novel;
               onChanged();
             },
           ),
         ),
-        const SetupNote(
-          'Audio drama writes a voiced script for your cast voices.',
-        ),
+        const SetupNote('Audio drama writes a voiced script for your cast voices.'),
       ],
     );
     final pace = StoryCard(
@@ -169,11 +159,7 @@ class ShapeStep extends StatelessWidget {
                   'Taken from the chat, because this is a faithful '
                   'retelling. Choose "Inspired by" on the Idea step to set '
                   'your own.',
-                  style: StudioType.ui(
-                    context,
-                    size: 12.5,
-                    color: StudioColors.mutedOf(context),
-                  ),
+                  style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
                 ),
               )
             else ...[
@@ -185,9 +171,7 @@ class ShapeStep extends StatelessWidget {
                   options: {for (final g in storyGenreOptions) g: g},
                   selected: draft.selectedGenres,
                   onToggle: (v, on) {
-                    on
-                        ? draft.selectedGenres.add(v)
-                        : draft.selectedGenres.remove(v);
+                    on ? draft.selectedGenres.add(v) : draft.selectedGenres.remove(v);
                     onChanged();
                   },
                 ),
@@ -200,9 +184,7 @@ class ShapeStep extends StatelessWidget {
                   options: {for (final m in storyMoodOptions) m: m},
                   selected: draft.selectedMoods,
                   onToggle: (v, on) {
-                    on
-                        ? draft.selectedMoods.add(v)
-                        : draft.selectedMoods.remove(v);
+                    on ? draft.selectedMoods.add(v) : draft.selectedMoods.remove(v);
                     onChanged();
                   },
                 ),

@@ -157,14 +157,7 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
     );
   }
 
-  /// Switch the OPEN CHAT to [personaId] and bind the session to it. Does not
-  /// touch the default for new chats — that lives on the Persona page. The
-  /// immediate save is what makes "switch, then close the app" stick.
-  Future<void> _useInThisChat(
-    BuildContext context,
-    UserPersonaService service,
-    String personaId,
-  ) async {
+  Future<void> _useInThisChat(BuildContext context, UserPersonaService service, String personaId) async {
     final chat = Provider.of<ChatService>(context, listen: false);
     await service.setActivePersona(personaId);
     await chat.persistSessionPersona();
@@ -180,17 +173,10 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
               children: [
                 Text(
                   'Speak as…',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                 ),
                 IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: AppColors.textSecondary(context),
-                  ),
+                  icon: Icon(Icons.close, color: AppColors.textSecondary(context)),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -207,14 +193,10 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
                       color: isActive
-                          ? AppColors.formAccentOf(
-                              context,
-                            ).withValues(alpha: 0.1)
+                          ? AppColors.formAccentOf(context).withValues(alpha: 0.1)
                           : InkColors.washOf(context, 0.05, 0.03),
                       borderRadius: BorderRadius.circular(8),
-                      border: isActive
-                          ? Border.all(color: AppColors.formAccentOf(context))
-                          : null,
+                      border: isActive ? Border.all(color: AppColors.formAccentOf(context)) : null,
                     ),
                     child: Material(
                       color: Colors.transparent,
@@ -226,10 +208,7 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
                         ),
                         title: Text(
                           persona.displayLabel,
-                          style: TextStyle(
-                            color: AppColors.textPrimary(context),
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text(
                           persona.title.isNotEmpty
@@ -241,44 +220,28 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
                               : '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.textSecondary(context),
-                          ),
+                          style: TextStyle(color: AppColors.textSecondary(context)),
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (!isActive)
                               TextButton(
-                                onPressed: () => _useInThisChat(
-                                  context,
-                                  service,
-                                  persona.id,
-                                ),
+                                onPressed: () => _useInThisChat(context, service, persona.id),
                                 child: const Text('Use in this chat'),
                               ),
                             IconButton(
-                              icon: Icon(
-                                Icons.edit,
-                                size: 20,
-                                color: AppColors.textSecondary(context),
-                              ),
+                              icon: Icon(Icons.edit, size: 20, color: AppColors.textSecondary(context)),
                               onPressed: () => _startEditing(persona),
                             ),
                             if (service.personas.length > 1)
                               IconButton(
-                                icon: Icon(
-                                  Icons.delete,
-                                  size: 20,
-                                  color: StatusColors.dangerOf(context),
-                                ),
-                                onPressed: () =>
-                                    _showDeleteConfirmation(context, persona),
+                                icon: Icon(Icons.delete, size: 20, color: StatusColors.dangerOf(context)),
+                                onPressed: () => _showDeleteConfirmation(context, persona),
                               ),
                           ],
                         ),
-                        onTap: () =>
-                            _useInThisChat(context, service, persona.id),
+                        onTap: () => _useInThisChat(context, service, persona.id),
                       ),
                     ),
                   );
@@ -313,21 +276,13 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
         title: const Text('Delete Persona'),
         content: Text('Are you sure you want to delete "${persona.name}"?'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () {
-              Provider.of<UserPersonaService>(
-                context,
-                listen: false,
-              ).deletePersona(persona.id);
+              Provider.of<UserPersonaService>(context, listen: false).deletePersona(persona.id);
               Navigator.of(context).pop();
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: StatusColors.alertFill,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: StatusColors.alertFill),
             child: const Text('Delete'),
           ),
         ],

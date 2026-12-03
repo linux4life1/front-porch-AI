@@ -16,14 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A 400 while we asked to switch thinking OFF is the Kimi salvage signal
-// for EVERY model — not a name list and not a phrase list.
-//
-// GLM 5.3 (Discord 2026-09): "always thinks and does not support disabling
-// reasoning." That sentence misses the Kimi matcher (mandatory /
-// cannot be disabled / exclude=true), so both eval attempts 400'd and
-// Realism/Needs dropped. Failover must not depend on that wording.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -33,22 +25,17 @@ import 'package:front_porch_ai/services/llm_service.dart';
 import 'package:front_porch_ai/services/open_router_service.dart';
 import 'package:front_porch_ai/services/reasoning_effort.dart';
 
-const _glm53 =
-    'GLM 5.3 always thinks and does not support disabling reasoning.';
+const _glm53 = 'GLM 5.3 always thinks and does not support disabling reasoning.';
 const _generic400 = 'This request is invalid.';
 
-Future<HttpServer> _startFake({
-  required List<Map<String, dynamic>> seen,
-  required String errorMessage,
-}) async {
+Future<HttpServer> _startFake({required List<Map<String, dynamic>> seen, required String errorMessage}) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((HttpRequest req) async {
     final body = jsonDecode(await utf8.decoder.bind(req).join()) as Map;
     final reasoning = (body['reasoning'] as Map?)?.cast<String, dynamic>();
     seen.add(reasoning ?? <String, dynamic>{});
 
-    if (reasoning != null &&
-        (reasoning['enabled'] == false || reasoning['max_tokens'] == 0)) {
+    if (reasoning != null && (reasoning['enabled'] == false || reasoning['max_tokens'] == 0)) {
       req.response
         ..statusCode = 400
         ..headers.contentType = ContentType.json
@@ -77,10 +64,7 @@ Future<HttpServer> _startFake({
                     {
                       'id': 'c1',
                       'type': 'function',
-                      'function': {
-                        'name': 'report_realism',
-                        'arguments': '{"relationship_delta":6,"trust_delta":3}',
-                      },
+                      'function': {'name': 'report_realism', 'arguments': '{"relationship_delta":6,"trust_delta":3}'},
                     },
                   ],
                 },
@@ -120,19 +104,11 @@ void main() {
   group('shouldFailoverToMandatoryReasoning', () {
     test('a 400 while thinking-off is the signal, wording does not matter', () {
       expect(
-        shouldFailoverToMandatoryReasoning(
-          statusCode: 400,
-          askedToDisableThinking: true,
-          errorMessage: _glm53,
-        ),
+        shouldFailoverToMandatoryReasoning(statusCode: 400, askedToDisableThinking: true, errorMessage: _glm53),
         isTrue,
       );
       expect(
-        shouldFailoverToMandatoryReasoning(
-          statusCode: 400,
-          askedToDisableThinking: true,
-          errorMessage: _generic400,
-        ),
+        shouldFailoverToMandatoryReasoning(statusCode: 400, askedToDisableThinking: true, errorMessage: _generic400),
         isTrue,
       );
     });
@@ -142,25 +118,16 @@ void main() {
         shouldFailoverToMandatoryReasoning(
           statusCode: 400,
           askedToDisableThinking: true,
-          errorMessage:
-              "Invalid 'reasoning_effort' value. Supported values: none, high, max",
+          errorMessage: "Invalid 'reasoning_effort' value. Supported values: none, high, max",
         ),
         isFalse,
       );
       expect(
-        shouldFailoverToMandatoryReasoning(
-          statusCode: 500,
-          askedToDisableThinking: true,
-          errorMessage: _glm53,
-        ),
+        shouldFailoverToMandatoryReasoning(statusCode: 500, askedToDisableThinking: true, errorMessage: _glm53),
         isFalse,
       );
       expect(
-        shouldFailoverToMandatoryReasoning(
-          statusCode: 400,
-          askedToDisableThinking: false,
-          errorMessage: _glm53,
-        ),
+        shouldFailoverToMandatoryReasoning(statusCode: 400, askedToDisableThinking: false, errorMessage: _glm53),
         isFalse,
       );
     });
@@ -171,11 +138,7 @@ void main() {
     final server = await _startFake(seen: seen, errorMessage: errorMessage);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: model,
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: model);
 
     final out = StringBuffer();
     await for (final chunk in svc.generateStream(
@@ -205,12 +168,9 @@ void main() {
     expect(reasoningCannotDisable(model), isTrue);
   }
 
-  test(
-    'GLM 5.3 phrasing still failovers — no per-model name or Kimi phrase',
-    () async {
-      await _evalSurvives(_glm53, 'z-ai/glm-5.3');
-    },
-  );
+  test('GLM 5.3 phrasing still failovers — no per-model name or Kimi phrase', () async {
+    await _evalSurvives(_glm53, 'z-ai/glm-5.3');
+  });
 
   test('a generic 400 while thinking-off failovers the same way', () async {
     await _evalSurvives(_generic400, 'acme/whatever-v9');
@@ -238,10 +198,7 @@ void main() {
       const [
         {
           'type': 'function',
-          'function': {
-            'name': 'report_realism',
-            'parameters': <String, dynamic>{},
-          },
+          'function': {'name': 'report_realism', 'parameters': <String, dynamic>{}},
         },
       ],
     );

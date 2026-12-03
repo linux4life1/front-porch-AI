@@ -15,19 +15,18 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
-final Directory _root = Directory.systemTemp.createTempSync(
-  'fpai_secondary_cap_',
-);
+final Directory _root = Directory.systemTemp.createTempSync('fpai_secondary_cap_');
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return _root.path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return _root.path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -39,29 +38,18 @@ void main() {
   late ChatService chat;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  CharacterCard who() =>
-      CharacterCard(name: 'Ada', firstMessage: 'Hi.')
-        ..dbId = 'char-secondary-cap';
+  CharacterCard who() => CharacterCard(name: 'Ada', firstMessage: 'Hi.')..dbId = 'char-secondary-cap';
 
   test('four side quests stick; a fifth retires the oldest', () async {
     expect(kMaxSecondaryObjectives, 4);
@@ -69,12 +57,7 @@ void main() {
     for (var i = 1; i <= 4; i++) {
       await chat.setObjective('Side $i', isPrimary: false);
     }
-    expect(chat.secondaryObjectives.map((o) => o.objective).toList(), [
-      'Side 1',
-      'Side 2',
-      'Side 3',
-      'Side 4',
-    ]);
+    expect(chat.secondaryObjectives.map((o) => o.objective).toList(), ['Side 1', 'Side 2', 'Side 3', 'Side 4']);
 
     await chat.setObjective('Side 5', isPrimary: false);
     final left = chat.secondaryObjectives.map((o) => o.objective).toList();

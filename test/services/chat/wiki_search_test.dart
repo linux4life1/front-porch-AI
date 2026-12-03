@@ -28,10 +28,7 @@ class _ToolsLlm extends LLMService {
   int generateWithToolsCalls = 0;
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     generateWithToolsCalls++;
     lastTools = tools;
     return next;
@@ -65,19 +62,10 @@ void main() {
     });
 
     test('pasted MediaWiki / Fandom / Wikipedia URLs keep the host', () {
-      expect(
-        parseWikiBaseUrl('https://bleach.fandom.com/')?.host,
-        'bleach.fandom.com',
-      );
-      expect(
-        parseWikiBaseUrl('https://bleach.fandom.com/wiki/Sōsuke_Aizen')?.host,
-        'bleach.fandom.com',
-      );
+      expect(parseWikiBaseUrl('https://bleach.fandom.com/')?.host, 'bleach.fandom.com');
+      expect(parseWikiBaseUrl('https://bleach.fandom.com/wiki/Sōsuke_Aizen')?.host, 'bleach.fandom.com');
       expect(parseWikiBaseUrl('bleach.fandom.com')?.host, 'bleach.fandom.com');
-      expect(
-        parseWikiBaseUrl('https://en.wikipedia.org/wiki/Sosuke_Aizen')?.host,
-        'en.wikipedia.org',
-      );
+      expect(parseWikiBaseUrl('https://en.wikipedia.org/wiki/Sosuke_Aizen')?.host, 'en.wikipedia.org');
     });
   });
 
@@ -96,22 +84,14 @@ void main() {
       expect(uri.host, 'en.wikipedia.org');
       expect(uri.path, '/w/rest.php/v1/search/page');
       expect(uri.queryParameters['q'], 'Kyoka Suigetsu');
-      expect(
-        uri.replace(queryParameters: {}).toString(),
-        startsWith(kWikipediaSearchEndpoint),
-      );
+      expect(uri.replace(queryParameters: {}).toString(), startsWith(kWikipediaSearchEndpoint));
     });
   });
 
   group('shouldAdvertiseWikiSearch', () {
     test('empty or junk URL stays off the menu', () {
       expect(
-        shouldAdvertiseWikiSearch(
-          wikiUrl: '',
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: false,
-        ),
+        shouldAdvertiseWikiSearch(wikiUrl: '', directUserSend: true, continueMode: false, toolsUnsupported: false),
         isFalse,
       );
       expect(
@@ -128,40 +108,20 @@ void main() {
     test('valid URL advertises on a direct user send only', () {
       const url = 'https://bleach.fandom.com/';
       expect(
-        shouldAdvertiseWikiSearch(
-          wikiUrl: url,
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: false,
-        ),
+        shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: true, continueMode: false, toolsUnsupported: false),
         isTrue,
       );
       expect(
-        shouldAdvertiseWikiSearch(
-          wikiUrl: url,
-          directUserSend: true,
-          continueMode: true,
-          toolsUnsupported: false,
-        ),
+        shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: true, continueMode: true, toolsUnsupported: false),
         isFalse,
         reason: 'Continue stays offline, same gate as web_search',
       );
       expect(
-        shouldAdvertiseWikiSearch(
-          wikiUrl: url,
-          directUserSend: false,
-          continueMode: false,
-          toolsUnsupported: false,
-        ),
+        shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: false, continueMode: false, toolsUnsupported: false),
         isFalse,
       );
       expect(
-        shouldAdvertiseWikiSearch(
-          wikiUrl: url,
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: true,
-        ),
+        shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: true, continueMode: false, toolsUnsupported: true),
         isFalse,
       );
       expect(
@@ -180,13 +140,8 @@ void main() {
 
   group('catalog', () {
     test('wiki_search joins web_search on the same round when URL is set', () {
-      final catalog = buildToolCatalog(
-        inProcess: [inProcessWebSearchTool(), inProcessWikiSearchTool()],
-      );
-      expect(_toolNames(catalog.toOpenAiTools()), [
-        kWebSearchToolName,
-        kWikiSearchToolName,
-      ]);
+      final catalog = buildToolCatalog(inProcess: [inProcessWebSearchTool(), inProcessWikiSearchTool()]);
+      expect(_toolNames(catalog.toOpenAiTools()), [kWebSearchToolName, kWikiSearchToolName]);
       final wiki = catalog.lookup(kWikiSearchToolName)!;
       expect(wiki.description.toLowerCase(), contains('fiction'));
       expect(wiki.description.toLowerCase(), contains('lore'));
@@ -212,10 +167,7 @@ void main() {
               jsonEncode({
                 'parse': {
                   'title': 'Sosuke Aizen',
-                  'text': {
-                    '*':
-                        '<p>Kyoka Suigetsu, his shikai. Complete Hypnosis.</p>',
-                  },
+                  'text': {'*': '<p>Kyoka Suigetsu, his shikai. Complete Hypnosis.</p>'},
                 },
               }),
               200,
@@ -226,11 +178,7 @@ void main() {
               jsonEncode({
                 'query': {
                   'pages': {
-                    '1': {
-                      'title': 'Sosuke Aizen',
-                      'extract':
-                          'Kyoka Suigetsu, his shikai. Complete Hypnosis.',
-                    },
+                    '1': {'title': 'Sosuke Aizen', 'extract': 'Kyoka Suigetsu, his shikai. Complete Hypnosis.'},
                   },
                 },
               }),
@@ -241,10 +189,7 @@ void main() {
             jsonEncode({
               'query': {
                 'search': [
-                  {
-                    'title': 'Sosuke Aizen',
-                    'snippet': 'Kyoka Suigetsu, his shikai',
-                  },
+                  {'title': 'Sosuke Aizen', 'snippet': 'Kyoka Suigetsu, his shikai'},
                 ],
               },
             }),
@@ -307,10 +252,7 @@ void main() {
               jsonEncode({
                 'query': {
                   'pages': {
-                    '1': {
-                      'title': 'Kyoka Suigetsu',
-                      'extract': 'complete hypnosis',
-                    },
+                    '1': {'title': 'Kyoka Suigetsu', 'extract': 'complete hypnosis'},
                   },
                 },
               }),
@@ -332,17 +274,12 @@ void main() {
       final llm = _ToolsLlm(
         next: const LlmToolResponse(
           calls: [
-            LlmToolCall(
-              name: kWikiSearchToolName,
-              arguments: {'query': 'Aizen shikai'},
-            ),
+            LlmToolCall(name: kWikiSearchToolName, arguments: {'query': 'Aizen shikai'}),
           ],
           text: '',
         ),
       );
-      final catalog = buildToolCatalog(
-        inProcess: [inProcessWebSearchTool(), inProcessWikiSearchTool()],
-      );
+      final catalog = buildToolCatalog(inProcess: [inProcessWebSearchTool(), inProcessWikiSearchTool()]);
       final round = await runCatalogRound(
         llm: llm,
         params: const GenerationParams(prompt: 'rain on the porch'),
@@ -357,10 +294,7 @@ void main() {
       expect(round.searchReceipt?['source'], 'wiki');
       expect(round.searchReceipt?['query'], 'Aizen shikai');
       expect(round.searchReceipt?['ok'], isTrue);
-      expect(
-        (round.searchReceipt?['url'] as String?) ?? '',
-        contains('bleach.fandom.com'),
-      );
+      expect((round.searchReceipt?['url'] as String?) ?? '', contains('bleach.fandom.com'));
       expect(round.wikiReceipt?['source'], 'wiki');
 
       final plan = PromptPlan()
@@ -368,25 +302,18 @@ void main() {
         ..add(id: 'web_search', text: '${round.injection}\n')
         ..add(id: 'suffix', text: '\nHinamori:');
       expect(plan.userText.trimRight(), endsWith('Hinamori:'));
-      expect(
-        plan.userText.indexOf('complete hypnosis'),
-        lessThan(plan.userText.lastIndexOf('Hinamori:')),
-      );
+      expect(plan.userText.indexOf('complete hypnosis'), lessThan(plan.userText.lastIndexOf('Hinamori:')));
     });
 
     test('failed lookup injects the honest miss, not a fake page', () async {
       final wiki = WikiSearchService(
         getBaseUrl: () => 'https://bleach.fandom.com/',
-        sendRequest: (request) async =>
-            http.Response('{"query":{"search":[]}}', 200),
+        sendRequest: (request) async => http.Response('{"query":{"search":[]}}', 200),
       );
       final llm = _ToolsLlm(
         next: const LlmToolResponse(
           calls: [
-            LlmToolCall(
-              name: kWikiSearchToolName,
-              arguments: {'query': 'made-up-term-xyz'},
-            ),
+            LlmToolCall(name: kWikiSearchToolName, arguments: {'query': 'made-up-term-xyz'}),
           ],
           text: '',
         ),

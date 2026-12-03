@@ -22,24 +22,13 @@ import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Ink that stays legible over an arbitrary user-picked swatch (the swatches
-/// and the current-color chips can be any hue, so no chrome color can
-/// guarantee contrast).
-Color swatchInkOn(Color bg) =>
-    ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
+Color swatchInkOn(Color bg) => ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
     // theme-keep: contrast over a user-chosen color
     ? Colors.white
     // theme-keep: contrast over a user-chosen color
     : Colors.black87;
 
-/// The one "Select Color" picker (Settings > Chat Appearance and the chat's
-/// UI settings): [AppColors.presetColors] quick picks plus a color wheel, in
-/// the warm-porch dialog.
-Future<void> showColorPicker(
-  BuildContext context,
-  Color initialColor,
-  void Function(Color) onChanged,
-) async {
+Future<void> showColorPicker(BuildContext context, Color initialColor, void Function(Color) onChanged) async {
   Color selectedColor = initialColor;
   void Function(void Function())? setStateCallback;
 
@@ -57,7 +46,6 @@ Future<void> showColorPicker(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Preset colors row
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
@@ -90,11 +78,7 @@ Future<void> showColorPicker(
                               ),
                             ),
                             child: color == selectedColor
-                                ? Icon(
-                                    Icons.check,
-                                    size: 18,
-                                    color: swatchInkOn(color),
-                                  )
+                                ? Icon(Icons.check, size: 18, color: swatchInkOn(color))
                                 : null,
                           ),
                         ),
@@ -102,7 +86,6 @@ Future<void> showColorPicker(
                       .toList(),
                 ),
                 const SizedBox(height: 12),
-                // Color picker - use wheel picker for full color spectrum
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: ColorPicker(
@@ -112,15 +95,10 @@ Future<void> showColorPicker(
                       setStateCallback?.call(() {});
                     },
                     wheelDiameter: 160,
-                    pickersEnabled: const <ColorPickerType, bool>{
-                      ColorPickerType.wheel: true,
-                    },
+                    pickersEnabled: const <ColorPickerType, bool>{ColorPickerType.wheel: true},
                     showColorCode: true,
                     colorCodeHasColor: true,
-                    copyPasteBehavior: const ColorPickerCopyPasteBehavior(
-                      copyButton: true,
-                      pasteButton: true,
-                    ),
+                    copyPasteBehavior: const ColorPickerCopyPasteBehavior(copyButton: true, pasteButton: true),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -129,11 +107,7 @@ Future<void> showColorPicker(
           ),
           actions: [
             warmDialogCancel(context),
-            warmDialogConfirm(
-              context,
-              label: 'OK',
-              onPressed: () => Navigator.pop(context, selectedColor),
-            ),
+            warmDialogConfirm(context, label: 'OK', onPressed: () => Navigator.pop(context, selectedColor)),
           ],
         );
       },

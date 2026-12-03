@@ -29,8 +29,6 @@ import 'chat_appearance_section.dart';
 import 'mood_on_character_controls.dart';
 import 'theme_card_grid.dart';
 
-/// Settings → Appearance: the app theme, light/dark/system mode, accent, UI
-/// font and corners, then the chat's own colors, font, and reading size.
 class AppearanceTab extends StatelessWidget {
   const AppearanceTab({super.key});
 
@@ -46,23 +44,18 @@ class AppearanceTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Section 1: Theme & Chrome ─────────────────────────────
               const SectionHeader('Theme & Chrome'),
               const SizedBox(height: 12),
               const ThemeCardGrid(),
               const SizedBox(height: 14),
 
-              // Shell Controls Container Card (Mode, Font, Corners)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerOf(context),
                   borderRadius: corners.circular(12),
-                  border: Border.all(
-                    color: AppColors.borderOf(context),
-                    width: 1,
-                  ),
+                  border: Border.all(color: AppColors.borderOf(context), width: 1),
                 ),
                 child: Wrap(
                   spacing: 24,
@@ -99,32 +92,26 @@ class AppearanceTab extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // Accent Bar with Theme Default Pill & Swatches
               const AccentPickerRow(),
 
               const SizedBox(height: 12),
 
-              // Reset Shell Customisations
               Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
                   key: const ValueKey('appearance-reset'),
                   onPressed: appearance.resetCustomisations,
-                  icon: constraints.maxWidth < 360
-                      ? null
-                      : const Icon(Icons.restart_alt, size: 18),
+                  icon: constraints.maxWidth < 360 ? null : const Icon(Icons.restart_alt, size: 18),
                   label: const Text('Reset accent, font and corners'),
                 ),
               ),
 
               const SizedBox(height: 28),
 
-              // ── Section 2: Chat Typography & Scale + Section 3: Palette ─
               const ChatAppearanceSection(),
 
               const SizedBox(height: 28),
 
-              // ── Section 4: Atmosphere & Immersion ─────────────────────────
               const SectionHeader('Atmosphere & Immersion'),
               const SizedBox(height: 12),
               if (isNarrow) ...[

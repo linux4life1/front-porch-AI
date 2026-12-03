@@ -34,22 +34,18 @@ Map<String, double> _decodeShifts(String? raw) {
       };
     }
   } on FormatException {
-    // A bad value is no override: every graph then posts its own shift.
+    /* no-op */
   }
   return {};
 }
 
-/// Per-graph ComfyUI shift overrides from the Studio desk.
 mixin ComfyShiftPrefs on SettingsBase {
-  /// Shifts the person moved on the desk, by `create|<graph id>` or
-  /// `edit|<graph id>`. A graph with no entry posts its own shift.
   Map<String, double> _comfyShifts = {};
 
   void loadComfyShiftPrefs() {
     _comfyShifts = _decodeShifts(prefs?.getString(k('comfy_shifts')));
   }
 
-  /// The shift the person set for [workflowId], or null when they have not.
   double? comfyShiftFor(String workflowId, {required bool edit}) =>
       _comfyShifts[_shiftKey(workflowId, edit)];
 
@@ -63,7 +59,6 @@ mixin ComfyShiftPrefs on SettingsBase {
     notify();
   }
 
-  /// Back to the graph's own shift.
   Future<void> clearComfyShift(String workflowId, {required bool edit}) async {
     if (_comfyShifts.remove(_shiftKey(workflowId, edit)) == null) return;
     await prefs?.setString(k('comfy_shifts'), jsonEncode(_comfyShifts));

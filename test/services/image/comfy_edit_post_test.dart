@@ -18,8 +18,6 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 const _stored = 'stored_by_comfy_7.png';
 
-/// An uploaded Edit graph: the photo, the instruction and the model files are
-/// placeholders the app fills.
 final Map<String, dynamic> _graph = {
   'ckpt': {
     'class_type': 'CheckpointLoaderSimple',
@@ -97,10 +95,7 @@ Future<_Comfy> _serve() async {
     request.response.headers.contentType = ContentType.json;
     if (path == '/object_info') {
       request.response.write(
-        jsonEncode({
-          for (final n in _graph.values)
-            (n as Map)['class_type'].toString(): <String, dynamic>{},
-        }),
+        jsonEncode({for (final n in _graph.values) (n as Map)['class_type'].toString(): <String, dynamic>{}}),
       );
     } else if (request.method == 'POST' && path == '/upload/image') {
       comfy.uploads++;
@@ -127,39 +122,31 @@ Future<_Comfy> _serve() async {
 void main() {
   setUp(() => HttpOverrides.global = null);
 
-  test(
-    'the photo is uploaded and the posted graph names what ComfyUI stored',
-    () async {
-      final comfy = await _serve();
-      addTearDown(() => comfy.server.close(force: true));
-      final dir = Directory.systemTemp.createTempSync('comfy-edit-post');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final storage = StorageService.sandbox(dir.path);
-      final s = storage.imageGenSettings;
-      await s.setImageGenBackend('comfyui');
-      await s.setComfyUiUrl('http://127.0.0.1:${comfy.server.port}');
-      await s.setComfyEditWorkflowId(kComfyUploadedWorkflowId);
-      await s.setComfyEditUploadedWorkflow(jsonEncode(_graph));
-      await s.setImageGenEditModel('edit-model.safetensors');
-      final photo = Uint8List.fromList(List<int>.generate(64, (i) => 250 - i));
-      final image = ImageGenService(storage);
+  test('the photo is uploaded and the posted graph names what ComfyUI stored', () async {
+    final comfy = await _serve();
+    addTearDown(() => comfy.server.close(force: true));
+    final dir = Directory.systemTemp.createTempSync('comfy-edit-post');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final storage = StorageService.sandbox(dir.path);
+    final s = storage.imageGenSettings;
+    await s.setImageGenBackend('comfyui');
+    await s.setComfyUiUrl('http://127.0.0.1:${comfy.server.port}');
+    await s.setComfyEditWorkflowId(kComfyUploadedWorkflowId);
+    await s.setComfyEditUploadedWorkflow(jsonEncode(_graph));
+    await s.setImageGenEditModel('edit-model.safetensors');
+    final photo = Uint8List.fromList(List<int>.generate(64, (i) => 250 - i));
+    final image = ImageGenService(storage);
 
-      await image.generateImage(
-        prompt: 'make it night',
-        referenceImage: photo,
-        intent: StudioIntent.edit,
-      );
+    await image.generateImage(prompt: 'make it night', referenceImage: photo, intent: StudioIntent.edit);
 
-      expect(comfy.posted, isNotNull, reason: image.statusMessage);
-      expect(comfy.uploads, 1);
-      // The photo's own bytes reached ComfyUI, whole.
-      expect(latin1.decode(comfy.uploaded), contains(latin1.decode(photo)));
-      final posted = comfy.posted!;
-      expect((posted['photo'] as Map)['inputs']['image'], _stored);
-      expect((posted['pos'] as Map)['inputs']['text'], 'make it night');
-      expect(jsonEncode(posted), isNot(contains('%')));
-    },
-  );
+    expect(comfy.posted, isNotNull, reason: image.statusMessage);
+    expect(comfy.uploads, 1);
+    expect(latin1.decode(comfy.uploaded), contains(latin1.decode(photo)));
+    final posted = comfy.posted!;
+    expect((posted['photo'] as Map)['inputs']['image'], _stored);
+    expect((posted['pos'] as Map)['inputs']['text'], 'make it night');
+    expect(jsonEncode(posted), isNot(contains('%')));
+  });
 
   test('with no photo nothing is uploaded and nothing is posted', () async {
     final comfy = await _serve();
@@ -174,17 +161,11 @@ void main() {
     await s.setComfyEditUploadedWorkflow(jsonEncode(_graph));
     await s.setImageGenEditModel('edit-model.safetensors');
 
-    await ImageGenService(
-      storage,
-    ).generateImage(prompt: 'make it night', intent: StudioIntent.edit);
+    await ImageGenService(storage).generateImage(prompt: 'make it night', intent: StudioIntent.edit);
 
     expect(comfy.uploads, 0);
     expect(
-      comfy.posted?.values.any(
-        (n) =>
-            (n as Map)['class_type'] == 'LoadImage' &&
-            (n['inputs']['image'] == _stored),
-      ),
+      comfy.posted?.values.any((n) => (n as Map)['class_type'] == 'LoadImage' && (n['inputs']['image'] == _stored)),
       isNot(true),
     );
   });

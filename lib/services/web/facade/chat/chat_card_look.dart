@@ -23,36 +23,18 @@ import 'package:front_porch_ai/services/chat/group_speaker_resolution.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/accent_fit.dart' show accentHex;
 
-/// The character card's own chat font and colours for one message, as the
-/// desktop bubble resolves them (`UiSettings.getChatFontFamily` and the
-/// colour getters): a chat theme wins over the card, the card over the
-/// global Chat Appearance. Only the card's half travels — the web already
-/// paints the chat theme and the global choices — so this is null when the
-/// chat has a theme, or the card sets none of the seven.
-///
-/// Whose card: in a 1:1 the chat's character for every bubble; in a group
-/// the speaking member's for a reply and nobody's for the user's lines
-/// (`bubbleHost` and the transcript's `characterFor` on the desktop).
 Map<String, String>? webCardLook(ChatService chat, ChatMessage m) {
   final preset = ChatThemePreset.byId(chat.sessionThemeOverrides.themeId);
   if (preset != null) return null;
   final CharacterCard? card;
   if (chat.isGroupMode) {
-    card = m.isUser
-        ? null
-        : resolveGroupSpeakerForMessage(
-            chat.groupCharacters,
-            m,
-            logOnMiss: false,
-          );
+    card = m.isUser ? null : resolveGroupSpeakerForMessage(chat.groupCharacters, m, logOnMiss: false);
   } else {
     card = chat.activeCharacter;
   }
   return cardLookWire(card?.frontPorchExtensions);
 }
 
-/// The seven per-card appearance fields as the web reads them; null when
-/// none is set.
 Map<String, String>? cardLookWire(FrontPorchExtensions? e) {
   if (e == null) return null;
   String? hex(Color? c) => c == null ? null : accentHex(c);

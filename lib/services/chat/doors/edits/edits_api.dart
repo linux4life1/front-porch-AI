@@ -18,16 +18,12 @@
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
-import 'package:front_porch_ai/services/chat/doors/edits/edits_door.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
 
 export 'package:front_porch_ai/services/chat/doors/edits/reprocessor.dart'
     show FeelingsRescore;
 
-/// Edit, delete and the session clears (bodies in [MessageEditor]).
 extension ChatServiceMessageOps on ChatService {
-  /// Navigate swipes on a specific message. direction: -1 = left, +1 = right.
-  /// If swiping right past the last swipe on the last bot message, regenerates.
   Future<void> swipeMessage(
     int messageIndex,
     int direction, {
@@ -38,14 +34,11 @@ extension ChatServiceMessageOps on ChatService {
     critique: critique,
   );
 
-  /// Reload the current session from the database without clearing messages
-  /// first (after cloud sync or a database migration).
   Future<void> reloadCurrentSession() =>
       editsDoor.editor.reloadCurrentSession();
 
   void clearChat() => editsDoor.editor.clearChat();
 
-  /// Delete a chat and its messages; see [MessageEditor.deleteSession].
   Future<void> deleteSession(
     String sessionId, {
     bool startReplacement = true,
@@ -58,10 +51,7 @@ extension ChatServiceMessageOps on ChatService {
       editsDoor.editor.deleteMessage(index);
 }
 
-/// Regenerate (bodies in [RegenController]).
 extension ChatServiceReprocess on ChatService {
-  /// Regenerate the host's reply buried under Scene Guest chime-ins; see
-  /// [RegenController.regenerateMainCharacter].
   Future<void> regenerateMainCharacter({
     String? critique,
     String? webQuery,
@@ -83,7 +73,6 @@ extension ChatServiceReprocess on ChatService {
   );
 }
 
-/// Who a Reprocess would run as (bodies in [ReprocessTargets]).
 extension ChatServiceNeedsReprocessTarget on ChatService {
   ({String speaker, List<String> enabled, CharacterCard? card})?
   reprocessNeedsTargetFor(int index) =>
@@ -93,16 +82,12 @@ extension ChatServiceNeedsReprocessTarget on ChatService {
       editsDoor.reprocess.targets.reprocessFeelingsTargetFor(index);
 }
 
-/// Manual Reprocess → Feelings (body in [Reprocessor]).
 extension ChatServiceFeelingsRescore on ChatService {
   Future<FeelingsRescore> reprocessFeelings(int index) =>
       editsDoor.reprocess.reprocessFeelings(index);
 }
 
-/// Manual Reprocess → Needs (body in [NeedsReprocess]).
 extension ChatServiceNeedsReprocess on ChatService {
-  /// Re-evaluate a message's needs deltas under a user critique; see
-  /// [NeedsReprocess.manualReprocessNeeds] for [onlyNeeds] scoping.
   Future<bool> manualReprocessNeeds(
     int index,
     String critique, {
@@ -113,14 +98,11 @@ extension ChatServiceNeedsReprocess on ChatService {
     onlyNeeds: onlyNeeds,
   );
 
-  /// Revert a prior manual reprocess on the given message.
   Future<bool> revertNeedsReprocess(int index) =>
       editsDoor.reprocess.revertNeedsReprocess(index);
 }
 
-/// The greet and swipe picker (bodies in [SwipeVariants]).
 extension ChatServiceVariants on ChatService {
-  /// The card whose greets the opening picker cycles.
   List<String> get openingAllGreetings => editsDoor.swipes.openingAllGreetings;
 
   bool isSelectableGreeting(int messageIndex) =>
@@ -142,7 +124,6 @@ extension ChatServiceVariants on ChatService {
       editsDoor.swipes.selectVariant(messageIndex, variantIndex);
 }
 
-/// Token alternatives (bodies in [TokenAlts]).
 extension ChatServiceTokenAlts on ChatService {
   List<TokenAlternative> tokenAlternativesAt(int index) =>
       editsDoor.tokenAlts.tokenAlternativesAt(index);
@@ -166,7 +147,6 @@ extension ChatServiceTokenAlts on ChatService {
   ) => editsDoor.tokenAlts.tokenAltPick(index, place, word);
 }
 
-/// Impersonate (body in [Impersonator]).
 extension ChatServiceImpersonate on ChatService {
   Future<void> impersonateUser({
     String prefix = '',

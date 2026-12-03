@@ -10,16 +10,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kFeelingsUnscoredMeta;
+import 'package:front_porch_ai/services/chat/chat.dart' show kFeelingsUnscoredMeta;
 import 'package:front_porch_ai/ui/dialogs/reprocess_needs_dialog.dart';
 
 import '../../helpers/reprocess_needs_harness.dart';
 
-Future<void> _withHarness(
-  WidgetTester tester,
-  Future<void> Function(ReprocessHarness h) body,
-) async {
+Future<void> _withHarness(WidgetTester tester, Future<void> Function(ReprocessHarness h) body) async {
   final h = ReprocessHarness();
   await tester.runAsync(() => h.boot());
   try {
@@ -29,21 +25,15 @@ Future<void> _withHarness(
   }
 }
 
-Future<void> _openDialog(
-  WidgetTester tester,
-  ReprocessHarness h,
-  int index,
-) async {
+Future<void> _openDialog(WidgetTester tester, ReprocessHarness h, int index) async {
   await tester.pumpWidget(
     ChangeNotifierProvider<ChatService>.value(
       value: h.chat,
       child: MaterialApp(
         home: Scaffold(
           body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => showReprocessNeedsDialog(context, index),
-              child: const Text('open'),
-            ),
+            builder: (context) =>
+                TextButton(onPressed: () => showReprocessNeedsDialog(context, index), child: const Text('open')),
           ),
         ),
       ),
@@ -53,14 +43,7 @@ Future<void> _openDialog(
   await tester.pumpAndSettle();
 }
 
-/// Taps [label] in real time, so the re-score it starts (eval stagger and
-/// stream debounce are timers; the database answers in real time) runs on
-/// the real clock, then waits for the pass to let go of the turn.
-Future<void> _tapAndSettle(
-  WidgetTester tester,
-  ReprocessHarness h,
-  String label,
-) async {
+Future<void> _tapAndSettle(WidgetTester tester, ReprocessHarness h, String label) async {
   await tester.runAsync(() async {
     await tester.tap(find.text(label));
     for (var i = 0; i < 400 && h.chat.isSettlingTurn; i++) {
@@ -79,11 +62,7 @@ void main() {
   testWidgets('both on offer: Needs is the default; Feelings re-scores the '
       'reply and says so', (tester) async {
     await _withHarness(tester, (h) async {
-      final i = (await tester.runAsync(
-        () => h.oneToOneWithStampedReply(needsCard('Mara')),
-      ))!;
-      // Make the reply read as a failed score, as the live report did, so
-      // the only way back to a real score is the pass this test taps.
+      final i = (await tester.runAsync(() => h.oneToOneWithStampedReply(needsCard('Mara'))))!;
       final meta = h.chat.messages[i].activeMetadata!;
       meta
         ..remove('bond_delta')
@@ -111,7 +90,6 @@ void main() {
       expect(after['bond_delta'], 0);
       expect(h.llm.reprocessPrompts, isEmpty, reason: 'Needs was not run');
 
-      // Back to Needs: today's sheet, unchanged.
       await _openDialog(tester, h, i);
       await tester.tap(find.text(kReprocessChoiceNeeds));
       await tester.pumpAndSettle();
@@ -120,13 +98,9 @@ void main() {
     });
   }, timeout: const Timeout(Duration(minutes: 1)));
 
-  testWidgets('an older reply offers Needs only, with no choice row', (
-    tester,
-  ) async {
+  testWidgets('an older reply offers Needs only, with no choice row', (tester) async {
     await _withHarness(tester, (h) async {
-      final first = (await tester.runAsync(
-        () => h.oneToOneWithStampedReply(needsCard('Mara')),
-      ))!;
+      final first = (await tester.runAsync(() => h.oneToOneWithStampedReply(needsCard('Mara'))))!;
       await tester.runAsync(() async {
         await h.chat.sendMessage('And tomorrow?');
         await h.settleTurn();

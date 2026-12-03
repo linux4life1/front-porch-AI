@@ -22,7 +22,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 
-/// AppBar step dots for the 7-step manual creator.
 class CreatorStepIndicator extends StatelessWidget {
   const CreatorStepIndicator({super.key, required this.currentStep});
 
@@ -54,21 +53,13 @@ class CreatorStepIndicator extends StatelessWidget {
     final isActive = currentStep >= step;
     final isCurrent = currentStep == step;
 
-    final dotColor = isActive
-        ? AppColors.porchAmberOf(context)
-        : AppColors.surfaceContainerOf(context);
+    final dotColor = isActive ? AppColors.porchAmberOf(context) : AppColors.surfaceContainerOf(context);
 
-    final borderColor = isCurrent
-        ? AppColors.textPrimary(context)
-        : AppColors.borderOf(context);
+    final borderColor = isCurrent ? AppColors.textPrimary(context) : AppColors.borderOf(context);
 
-    final numberOrCheckColor = isActive
-        ? StatusColors.onFill
-        : AppColors.textTertiary(context);
+    final numberOrCheckColor = isActive ? StatusColors.onFill : AppColors.textTertiary(context);
 
-    final labelColor = isActive
-        ? AppColors.textSecondary(context)
-        : AppColors.textTertiary(context);
+    final labelColor = isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -81,17 +72,12 @@ class CreatorStepIndicator extends StatelessWidget {
             color: dotColor,
             border: isCurrent
                 ? Border.all(color: borderColor, width: 2)
-                : Border.all(
-                    color: AppColors.borderOf(context).withValues(alpha: 0.3),
-                  ),
+                : Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.3)),
           ),
           child: Center(
             child: isActive && !isCurrent
                 ? Icon(Icons.check, size: 14, color: numberOrCheckColor)
-                : Text(
-                    '${step + 1}',
-                    style: TextStyle(fontSize: 11, color: numberOrCheckColor),
-                  ),
+                : Text('${step + 1}', style: TextStyle(fontSize: 11, color: numberOrCheckColor)),
           ),
         ),
         const SizedBox(height: 2),
@@ -110,7 +96,6 @@ class CreatorStepIndicator extends StatelessWidget {
   }
 }
 
-/// Floating "~N tokens" estimate badge.
 class CreatorTokenBadge extends StatelessWidget {
   const CreatorTokenBadge({super.key, required this.estimatedTokens});
 
@@ -129,13 +114,7 @@ class CreatorTokenBadge extends StatelessWidget {
         color: context.creatorPalette?.card ?? AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withValues(alpha: 0.4)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -144,11 +123,7 @@ class CreatorTokenBadge extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             '~$estimatedTokens tokens',
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -156,8 +131,6 @@ class CreatorTokenBadge extends StatelessWidget {
   }
 }
 
-/// Back / "Next: …" row at the foot of steps 0–4. Step 0 refuses to advance
-/// without a character name.
 class CreatorNavButtons extends StatelessWidget {
   const CreatorNavButtons({
     super.key,
@@ -170,19 +143,11 @@ class CreatorNavButtons extends StatelessWidget {
   final TextEditingController nameController;
   final ValueChanged<int> onGoToStep;
 
-  static const _labels = [
-    'Personality',
-    'Dialogue',
-    'Lorebook',
-    'Porch Life',
-    'Review & Create',
-  ];
+  static const _labels = ['Personality', 'Dialogue', 'Lorebook', 'Porch Life', 'Review & Create'];
 
   @override
   Widget build(BuildContext context) {
-    final nextText = currentStep < _labels.length
-        ? 'Next: ${_labels[currentStep]}'
-        : 'Save';
+    final nextText = currentStep < _labels.length ? 'Next: ${_labels[currentStep]}' : 'Save';
 
     return Padding(
       padding: const EdgeInsets.only(top: 32),
@@ -200,9 +165,7 @@ class CreatorNavButtons extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textSecondary(context),
                     side: BorderSide(color: AppColors.borderOf(context)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
               ),
@@ -231,9 +194,7 @@ class CreatorNavButtons extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.porchAmberOf(context),
                   foregroundColor: AppColors.onAccentOf(context),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),

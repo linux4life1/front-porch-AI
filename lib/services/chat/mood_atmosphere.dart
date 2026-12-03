@@ -21,48 +21,25 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'mood_physics.dart';
 import 'needs_simulation.dart';
 
-/// Mood on the character (docs/design/ambient-stage.md, the Mood tenant):
-/// what a character's Realism state paints on what they own, as plain
-/// numbers. The portrait ring, the needs bars and the speaker's bubbles
-/// read these; `web_ui/src/theme/moodAtmosphere.ts` is the same maths.
-/// Nothing here reads the weather, the clock or the scene: a chat with no
-/// world paints the same.
-
-/// How loud a tone paints by its judged intensity: mild, moderate, strong.
-/// An unranked intensity on a stamped mood counts as mild, so a mood never
-/// vanishes for want of a word.
 const Map<int, double> kMoodStrengthByRank = {1: 0.3, 2: 0.55, 3: 0.85};
 
-/// A mood held turn after turn eases a little, never below this share of
-/// its full strength: a week of the same grief stays visible.
 const double kMoodHoldEase = 0.08;
 const double kMoodHoldFloor = 0.6;
 const double kMoodStrengthMax = 1.2;
 
-/// A need under this throbs; under [kNeedHammerAt] it hammers twice as
-/// fast. The throb line is the band colour's own critical line.
 const int kNeedThrobAt = NeedsSimulation.needCriticalThreshold;
 const int kNeedHammerAt = 10;
 
-/// Trust sets the ring's weight: heavy and steady from here up, thin and
-/// broken below [kTrustBrokenBelow].
 const int kTrustHeavyFrom = 40;
 const int kTrustBrokenBelow = -10;
 
-/// The strength of a tone's paint, 0 to [kMoodStrengthMax].
-double moodStrength({
-  required MoodTone? tone,
-  required int rank,
-  required int held,
-  required double drama,
-}) {
+double moodStrength({required MoodTone? tone, required int rank, required int held, required double drama}) {
   if (tone == null) return 0;
   final base = kMoodStrengthByRank[rank.clamp(1, 3)]!;
   final ease = (1 / (1 + held * kMoodHoldEase)).clamp(kMoodHoldFloor, 1.0);
   return (base * drama * ease).clamp(0.0, kMoodStrengthMax);
 }
 
-/// One character's mood as the painters read it.
 @immutable
 class MoodAtmosphere {
   const MoodAtmosphere({
@@ -73,7 +50,6 @@ class MoodAtmosphere {
     this.label = '',
   });
 
-  /// From a live or stamped [MoodState] at the user's Drama.
   factory MoodAtmosphere.of(MoodState mood, {required double drama}) {
     final tone = mood.isNeutral ? null : moodToneOf(mood.label);
     final rank = mood.intensityRank == 0 ? 1 : mood.intensityRank;
@@ -81,24 +57,13 @@ class MoodAtmosphere {
       tone: tone,
       rank: rank,
       held: mood.held,
-      strength: moodStrength(
-        tone: tone,
-        rank: rank,
-        held: mood.held,
-        drama: drama,
-      ),
+      strength: moodStrength(tone: tone, rank: rank, held: mood.held, drama: drama),
       label: mood.isNeutral ? '' : mood.label.trim().toLowerCase(),
     );
   }
 
-  static const MoodAtmosphere none = MoodAtmosphere(
-    tone: null,
-    rank: 0,
-    held: 0,
-    strength: 0,
-  );
+  static const MoodAtmosphere none = MoodAtmosphere(tone: null, rank: 0, held: 0, strength: 0);
 
-  /// Null for neutral or an unknown label: nothing paints.
   final MoodTone? tone;
   final int rank;
   final int held;
@@ -120,66 +85,34 @@ class MoodAtmosphere {
   int get hashCode => Object.hash(tone, rank, held, strength, label);
 }
 
-/// Whether a need is in trouble: [low] throbs, [critical] hammers.
-/// [inverted] is hygiene on a character who enjoys low hygiene: the bar
-/// throbs when hygiene is high and sits quiet when it is low.
 typedef NeedTrouble = ({bool low, bool critical, bool inverted});
 
-NeedTrouble needTrouble({
-  required String need,
-  required int level,
-  required bool enjoysLowHygiene,
-}) {
+NeedTrouble needTrouble({required String need, required int level, required bool enjoysLowHygiene}) {
   final inverted = need.toLowerCase() == 'hygiene' && enjoysLowHygiene;
   if (inverted) {
-    return (
-      low: level >= 100 - kNeedThrobAt,
-      critical: level > 100 - kNeedHammerAt,
-      inverted: true,
-    );
+    return (low: level >= 100 - kNeedThrobAt, critical: level > 100 - kNeedHammerAt, inverted: true);
   }
-  return (
-    low: level <= kNeedThrobAt,
-    critical: level < kNeedHammerAt,
-    inverted: false,
-  );
+  return (low: level <= kNeedThrobAt, critical: level < kNeedHammerAt, inverted: false);
 }
 
-/// Whether any need in [needs] is in trouble.
-bool anyNeedInTrouble(
-  Map<String, int> needs, {
-  required bool enjoysLowHygiene,
-}) {
+bool anyNeedInTrouble(Map<String, int> needs, {required bool enjoysLowHygiene}) {
   for (final e in needs.entries) {
-    if (needTrouble(
-      need: e.key,
-      level: e.value,
-      enjoysLowHygiene: enjoysLowHygiene,
-    ).low) {
+    if (needTrouble(need: e.key, level: e.value, enjoysLowHygiene: enjoysLowHygiene).low) {
       return true;
     }
   }
   return false;
 }
 
-/// The first need in trouble by key order, or null.
-String? firstNeedInTrouble(
-  Map<String, int> needs, {
-  required bool enjoysLowHygiene,
-}) {
+String? firstNeedInTrouble(Map<String, int> needs, {required bool enjoysLowHygiene}) {
   for (final e in needs.entries) {
-    if (needTrouble(
-      need: e.key,
-      level: e.value,
-      enjoysLowHygiene: enjoysLowHygiene,
-    ).low) {
+    if (needTrouble(need: e.key, level: e.value, enjoysLowHygiene: enjoysLowHygiene).low) {
       return e.key;
     }
   }
   return null;
 }
 
-/// The ring's weight for a trust level: heavy, settled, or broken.
 enum MoodRingWeight { heavy, settled, broken }
 
 MoodRingWeight ringWeightForTrust(int trust) => trust >= kTrustHeavyFrom
@@ -188,7 +121,4 @@ MoodRingWeight ringWeightForTrust(int trust) => trust >= kTrustHeavyFrom
     ? MoodRingWeight.settled
     : MoodRingWeight.broken;
 
-/// The bond halo: how wide, 0 to 1 of the design width, and whether it is
-/// the warm one (a bond at or above zero) or the chilled one.
-({double share, bool warm}) bondHalo(int bond) =>
-    (share: (bond.abs() / 100).clamp(0.0, 1.0), warm: bond >= 0);
+({double share, bool warm}) bondHalo(int bond) => (share: (bond.abs() / 100).clamp(0.0, 1.0), warm: bond >= 0);

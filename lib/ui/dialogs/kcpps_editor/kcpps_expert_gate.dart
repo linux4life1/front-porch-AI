@@ -10,15 +10,10 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'kcpps_editor_dialog.dart';
 import 'kcpps_editor_style.dart';
 
-/// Opens the preset editor, after the "presets are for experts" pop-up
-/// unless the user has said not to ask again. True when a preset was saved.
 Future<bool> showKcppsPresets(BuildContext context) async {
   final settings = context.read<StorageService>().backendSettings;
   if (!settings.presetGateSkipped) {
-    final open = await showDialog<bool>(
-      context: context,
-      builder: (_) => const KcppsExpertGate(),
-    );
+    final open = await showDialog<bool>(context: context, builder: (_) => const KcppsExpertGate());
     if (open != true) return false;
   }
   if (!context.mounted) return false;
@@ -30,8 +25,6 @@ Future<bool> showKcppsPresets(BuildContext context) async {
   return saved ?? false;
 }
 
-/// "KoboldCpp presets are for experts": the main button keeps it
-/// automatic; opening the presets is the second choice.
 class KcppsExpertGate extends StatefulWidget {
   const KcppsExpertGate({super.key});
 
@@ -44,9 +37,7 @@ class _KcppsExpertGateState extends State<KcppsExpertGate> {
 
   Future<void> _open() async {
     if (_skip) {
-      await context.read<StorageService>().backendSettings.setPresetGateSkipped(
-        true,
-      );
+      await context.read<StorageService>().backendSettings.setPresetGateSkipped(true);
     }
     if (mounted) Navigator.of(context).pop(true);
   }
@@ -79,12 +70,7 @@ class _KcppsExpertGateState extends State<KcppsExpertGate> {
               'Here you set by hand how KoboldCpp loads a model: layers on '
               'the graphics card, where the experts go, batch size, chat '
               'memory. Wrong numbers can stop the model from loading.',
-              style: keText(
-                context,
-                size: 14,
-                height: 1.5,
-                color: AppColors.slateMutedOf(context),
-              ),
+              style: keText(context, size: 14, height: 1.5, color: AppColors.slateMutedOf(context)),
             ),
             const SizedBox(height: 14),
             Text.rich(

@@ -16,36 +16,16 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// The milestone celebration, as plain maths (docs/design/boons-and-bogies.md
-/// §7, ruling 12 as amended 2026-11-23): one deterministic particle sim that
-/// Flame paints on desktop and a canvas paints on web. Its web twin is
-/// `web_ui/src/theme/milestoneBurst.ts`; both are pinned to
-/// `test/fixtures/growth/milestone_burst_vectors.json` (the Chance Time
-/// structure: `chance_spin.dart` ↔ `chanceSpin.ts`).
-///
-/// Rules that keep the twins frame-for-frame identical:
-/// - every particle is decided at spawn from `(kind, seed)` by one
-///   [Mulberry32], drawn in a fixed order;
-/// - motion is fixed 1/60 s steps of `+ − × ÷` only — trig runs once per
-///   particle at spawn, so no library difference can accumulate;
-/// - units are card widths, origin at the card's centre, y down — the same
-///   burst at desktop and phone size.
-///
-/// Pure Dart (no Flutter), so `tool/gen_milestone_burst_vectors.dart` can
-/// run it with `dart run`.
 library;
 
 import 'dart:math';
 
 import 'package:front_porch_ai/services/chat/scene/scene_rng.dart';
 
-/// One simulation step, seconds.
 const double kBurstDt = 1 / 60;
 
-/// When a Master badge stamps in (the card reads this; the sim does not).
 const double kBurstBadgeAt = 0.35;
 
-/// The celebration kinds, by the moment's wire kind.
 enum BurstKind { newBoon, newBogey, masterBoon, masterBogey, overcome }
 
 BurstKind? burstKindForWire(String wire) => switch (wire) {
@@ -57,10 +37,8 @@ BurstKind? burstKindForWire(String wire) => switch (wire) {
   _ => null,
 };
 
-/// How a particle draws. The painters own the look; the sim owns motion.
 enum BurstShape { glow, spark, confetti, smoke, shard, ember }
 
-/// Palette slots, in `milestone_palette.dart` / its web twin order.
 abstract final class BurstColor {
   static const int gold = 0;
   static const int goldDeep = 1;
@@ -72,8 +50,6 @@ abstract final class BurstColor {
   static const int white = 7;
 }
 
-/// Per-shape physics: velocity kept per step, gravity (card widths/s²),
-/// peak alpha, and the fade-in time.
 class _ShapeRule {
   const _ShapeRule(this.drag, this.gravity, this.peak, this.fadeIn);
   final double drag;
@@ -91,7 +67,6 @@ const Map<BurstShape, _ShapeRule> _rules = {
   BurstShape.ember: _ShapeRule(0.96, -0.2, 0.85, 0.08),
 };
 
-/// One particle: its fixed spawn values and its running state.
 class BurstParticle {
   BurstParticle({
     required this.shape,
@@ -113,21 +88,17 @@ class BurstParticle {
   double x, y, vx, vy, size, rot;
   final double grow, vrot, delay, life;
 
-  /// Seconds since this particle was born (negative before [delay]).
   double age = 0;
 
-  /// 0..1, ready to paint. 0 before birth and after death.
   double alpha = 0;
 
   bool get alive => age >= 0 && age <= life;
 }
 
-/// The running sim for one moment.
 class MilestoneBurst {
   MilestoneBurst._(this.kind, this.seed, this.particles)
     : duration = particles.fold(0, (d, p) => max(d, p.delay + p.life));
 
-  /// Plan every particle for [kind] from [seed].
   factory MilestoneBurst.plan(BurstKind kind, int seed) {
     final rng = Mulberry32(seed);
     double r(double lo, double hi) => lo + (hi - lo) * rng.next();
@@ -187,12 +158,7 @@ class MilestoneBurst {
       }
     }
 
-    void fountain(
-      int count,
-      List<int> colors, {
-      required double delayLo,
-      required double delayHi,
-    }) {
+    void fountain(int count, List<int> colors, {required double delayLo, required double delayHi}) {
       for (var i = 0; i < count; i++) {
         ps.add(
           BurstParticle(
@@ -236,13 +202,7 @@ class MilestoneBurst {
     }
 
     const gold = [BurstColor.gold, BurstColor.goldDeep, BurstColor.white];
-    const confetti = [
-      BurstColor.overcome,
-      BurstColor.gold,
-      BurstColor.pink,
-      BurstColor.violet,
-      BurstColor.blue,
-    ];
+    const confetti = [BurstColor.overcome, BurstColor.gold, BurstColor.pink, BurstColor.violet, BurstColor.blue];
     const bogey = [BurstColor.smoke, BurstColor.violet];
 
     switch (kind) {
@@ -319,12 +279,7 @@ class MilestoneBurst {
           lifeLo: 0.7,
           lifeHi: 0.9,
         );
-        fountain(
-          72,
-          const [BurstColor.overcome, BurstColor.gold, BurstColor.pink],
-          delayLo: 0.55,
-          delayHi: 0.85,
-        );
+        fountain(72, const [BurstColor.overcome, BurstColor.gold, BurstColor.pink], delayLo: 0.55, delayHi: 0.85);
     }
     final burst = MilestoneBurst._(kind, seed, ps);
     for (final p in ps) {
@@ -337,15 +292,12 @@ class MilestoneBurst {
   final int seed;
   final List<BurstParticle> particles;
 
-  /// Seconds until the last particle dies.
   final double duration;
 
-  /// Steps taken so far.
   int frame = 0;
 
   bool get done => frame * kBurstDt > duration;
 
-  /// Advance one [kBurstDt] step.
   void step() {
     frame++;
     for (final p in particles) {
@@ -364,14 +316,11 @@ class MilestoneBurst {
       p.size += p.grow * kBurstDt;
       final fadeOutFrom = p.life * 0.65;
       final inA = p.age < rule.fadeIn ? p.age / rule.fadeIn : 1.0;
-      final outA = p.age > fadeOutFrom
-          ? 1 - (p.age - fadeOutFrom) / (p.life - fadeOutFrom)
-          : 1.0;
+      final outA = p.age > fadeOutFrom ? 1 - (p.age - fadeOutFrom) / (p.life - fadeOutFrom) : 1.0;
       p.alpha = rule.peak * min(inA, outA);
     }
   }
 
-  /// Advance to [targetFrame] (no-op when already there or past).
   void stepTo(int targetFrame) {
     while (frame < targetFrame) {
       step();
@@ -379,6 +328,4 @@ class MilestoneBurst {
   }
 }
 
-/// The seed a moment's celebration draws from: its id, hashed — the same
-/// moment replays the same burst on both surfaces.
 int burstSeedFor(String momentId) => fnv1a32('milestone|$momentId');

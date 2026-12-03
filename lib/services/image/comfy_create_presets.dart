@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Create families are pointers at Comfy's own templates (or BYO), not
-// Porch-authored node graphs. Live `/templates/{name}.json` wins; bundled
-// starters are replaceable stock API JSON. SD uses the same token fill.
-
 import 'dart:convert';
 
 import 'comfy_create_workflow.dart';
@@ -176,7 +172,6 @@ ComfyCreatePreset? comfyCreatePresetById(String id) {
   return null;
 }
 
-/// Comfy template stem for a family id or a live workflow pick.
 String? comfyTemplateNameFor(String workflowId) {
   final preset = comfyCreatePresetById(workflowId);
   if (preset != null) {
@@ -192,13 +187,10 @@ String? comfyTemplateNameFor(String workflowId) {
   return null;
 }
 
-/// Legacy `comfy:name` picks were ambiguous; prefer the saved copy.
 bool comfyTemplatePrefersUserdata(String workflowId) =>
     workflowId.startsWith('comfy:userdata:') ||
-    (workflowId.startsWith('comfy:') &&
-        !workflowId.startsWith('comfy:default:'));
+    (workflowId.startsWith('comfy:') && !workflowId.startsWith('comfy:default:'));
 
-/// Load the JSON we will adapt: BYO, a live Comfy template, or a starter.
 Map<String, dynamic>? loadComfyCreateSource({
   required String workflowId,
   required String uploadedWorkflowJson,
@@ -244,7 +236,6 @@ Map<String, Object?> comfyCreateTokenValues({
   ComfyEditTokens.scheduler: scheduler,
 };
 
-/// Knob + slot fill. [source] is BYO / live template / starter API-or-UI JSON.
 ComfyCreateRequest? resolveComfyCreateRequest({
   required String workflowId,
   required String uploadedWorkflowJson,
@@ -256,8 +247,6 @@ ComfyCreateRequest? resolveComfyCreateRequest({
   required double cfg,
   required double denoise,
 
-  /// The shift the person set for this graph, or null: the graph then posts
-  /// its own.
   required double? shift,
   required int width,
   required int height,
@@ -290,18 +279,14 @@ ComfyCreateRequest? resolveComfyCreateRequest({
   final api = ensureComfyApiGraph(source, objectInfo: objectInfo);
   if (api == null) return null;
   final adapted = adaptComfyApiWorkflow(api);
-  final own = workflowId == kComfyUploadedWorkflowId
-      ? comfyGraphOwnFiles(api, adapted)
-      : const <String, String>{};
+  final own = workflowId == kComfyUploadedWorkflowId ? comfyGraphOwnFiles(api, adapted) : const <String, String>{};
   for (final slot in adapted.slots) {
     var file =
         modelChoices['$workflowId/${slot.token}'] ??
         modelChoices['${comfyTemplateNameFor(workflowId) ?? ''}/${slot.token}'] ??
         '';
     if (file.isEmpty) file = own[slot.token] ?? '';
-    if (file.isEmpty &&
-        slot.token == kComfyCheckpointToken &&
-        checkpointFallback.isNotEmpty) {
+    if (file.isEmpty && slot.token == kComfyCheckpointToken && checkpointFallback.isNotEmpty) {
       file = checkpointFallback;
     }
     if (file.isNotEmpty) values[slot.token] = file;
@@ -318,7 +303,6 @@ ComfyCreateRequest? resolveComfyCreateRequest({
   );
 }
 
-/// True when Create / pack img2img would not hit an unfilled placeholder.
 bool comfyCreateReady({
   required String workflowId,
   required String uploadedWorkflowJson,
@@ -337,8 +321,6 @@ bool comfyCreateReady({
     )?.isEmpty ??
     false;
 
-/// The placeholders a Create run would leave unfilled; empty when it can run.
-/// Null when the graph itself cannot be loaded or read.
 Set<String>? comfyCreateUnfilled({
   required String workflowId,
   required String uploadedWorkflowJson,
@@ -367,17 +349,12 @@ Set<String>? comfyCreateUnfilled({
   if (req == null) return null;
   if (workflowId == kComfyUploadedWorkflowId) {
     final tokens = detectComfyTokens(req.template);
-    if (!tokens.contains(ComfyEditTokens.prompt) &&
-        !ComfyEditTokens.createRequired.every(tokens.contains)) {
-      // Adapter always writes %PROMPT% when a text node exists.
+    if (!tokens.contains(ComfyEditTokens.prompt) && !ComfyEditTokens.createRequired.every(tokens.contains)) {
       if (!req.template.toString().contains(ComfyEditTokens.prompt)) {
         return {ComfyEditTokens.prompt};
       }
     }
   }
-  final graph = substituteComfyWorkflow(req.template, {
-    ...req.values,
-    ComfyEditTokens.image: 'x',
-  });
+  final graph = substituteComfyWorkflow(req.template, {...req.values, ComfyEditTokens.image: 'x'});
   return unresolvedComfyTokens(graph);
 }

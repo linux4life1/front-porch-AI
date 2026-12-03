@@ -51,12 +51,7 @@ void main() {
     host.serveChunked('/ok', bytes);
     final seen = <(int, int?)>[];
     await downloadCivitaiPlan(
-      civitaiTestPlan(
-        host.uri('/ok'),
-        dest,
-        root: dir.path,
-        expectedBytes: bytes.length,
-      ),
+      civitaiTestPlan(host.uri('/ok'), dest, root: dir.path, expectedBytes: bytes.length),
       onProgress: (got, total) => seen.add((got, total)),
     );
     expect(seen.first, (0, bytes.length));
@@ -67,14 +62,7 @@ void main() {
     test('a body that ends early is "short"', () async {
       host.serveChunked('/short', bytes.sublist(0, 4));
       final kind = await civitaiFailureOf(
-        downloadCivitaiPlan(
-          civitaiTestPlan(
-            host.uri('/short'),
-            dest,
-            root: dir.path,
-            expectedBytes: bytes.length,
-          ),
-        ),
+        downloadCivitaiPlan(civitaiTestPlan(host.uri('/short'), dest, root: dir.path, expectedBytes: bytes.length)),
       );
       expect(kind, CivitaiFailure.short);
       expect(File(dest).existsSync(), isFalse);
@@ -84,44 +72,17 @@ void main() {
     test('an empty body is "short"', () async {
       host.serve('/empty', const []);
       final kind = await civitaiFailureOf(
-        downloadCivitaiPlan(
-          civitaiTestPlan(host.uri('/empty'), dest, root: dir.path),
-        ),
+        downloadCivitaiPlan(civitaiTestPlan(host.uri('/empty'), dest, root: dir.path)),
       );
       expect(kind, CivitaiFailure.short);
     });
 
-    test(
-      'a Content-Length that is not the listed size is refused from the header',
-      () async {
-        host.serveDeclaredThenHold('/declared', 64);
-        final kind = await civitaiFailureOf(
-          downloadCivitaiPlan(
-            civitaiTestPlan(
-              host.uri('/declared'),
-              dest,
-              root: dir.path,
-              expectedBytes: 32,
-            ),
-            idle: const Duration(milliseconds: 150),
-          ),
-        );
-        expect(kind, CivitaiFailure.sizeMismatch);
-        expect(File(dest).existsSync(), isFalse);
-        expect(partExists(), isFalse);
-      },
-    );
-
-    test('a stream that runs past the listed size is cut off', () async {
-      host.serveChunked('/over', bytes);
+    test('a Content-Length that is not the listed size is refused from the header', () async {
+      host.serveDeclaredThenHold('/declared', 64);
       final kind = await civitaiFailureOf(
         downloadCivitaiPlan(
-          civitaiTestPlan(
-            host.uri('/over'),
-            dest,
-            root: dir.path,
-            expectedBytes: 32,
-          ),
+          civitaiTestPlan(host.uri('/declared'), dest, root: dir.path, expectedBytes: 32),
+          idle: const Duration(milliseconds: 150),
         ),
       );
       expect(kind, CivitaiFailure.sizeMismatch);
@@ -129,23 +90,25 @@ void main() {
       expect(partExists(), isFalse);
     });
 
-    test(
-      'a size above the hard ceiling is refused before any request',
-      () async {
-        final kind = await civitaiFailureOf(
-          downloadCivitaiPlan(
-            civitaiTestPlan(
-              host.uri('/never'),
-              dest,
-              root: dir.path,
-              expectedBytes: kCivitaiMaxBytes + 1,
-            ),
-          ),
-        );
-        expect(kind, CivitaiFailure.tooLarge);
-        expect(host.requests, isEmpty);
-      },
-    );
+    test('a stream that runs past the listed size is cut off', () async {
+      host.serveChunked('/over', bytes);
+      final kind = await civitaiFailureOf(
+        downloadCivitaiPlan(civitaiTestPlan(host.uri('/over'), dest, root: dir.path, expectedBytes: 32)),
+      );
+      expect(kind, CivitaiFailure.sizeMismatch);
+      expect(File(dest).existsSync(), isFalse);
+      expect(partExists(), isFalse);
+    });
+
+    test('a size above the hard ceiling is refused before any request', () async {
+      final kind = await civitaiFailureOf(
+        downloadCivitaiPlan(
+          civitaiTestPlan(host.uri('/never'), dest, root: dir.path, expectedBytes: kCivitaiMaxBytes + 1),
+        ),
+      );
+      expect(kind, CivitaiFailure.tooLarge);
+      expect(host.requests, isEmpty);
+    });
   });
 
   test('a body with the wrong checksum is deleted, not installed', () async {
@@ -181,12 +144,7 @@ void main() {
 
   test('cancelling mid-download stops it and removes the part', () async {
     final release = Completer<void>();
-    host.serveThenHold(
-      '/slow',
-      const [1, 2, 3, 4],
-      hold: release.future,
-      rest: const [5, 6],
-    );
+    host.serveThenHold('/slow', const [1, 2, 3, 4], hold: release.future, rest: const [5, 6]);
     final cancel = CivitaiCancel();
     final started = Completer<void>();
     final kind = civitaiFailureOf(
@@ -211,10 +169,7 @@ void main() {
     host.serve('/ok', bytes);
     final cancel = CivitaiCancel()..cancel();
     final kind = await civitaiFailureOf(
-      downloadCivitaiPlan(
-        civitaiTestPlan(host.uri('/ok'), dest, root: dir.path),
-        cancel: cancel,
-      ),
+      downloadCivitaiPlan(civitaiTestPlan(host.uri('/ok'), dest, root: dir.path), cancel: cancel),
     );
     expect(kind, CivitaiFailure.cancelled);
     expect(File(dest).existsSync(), isFalse);
@@ -231,11 +186,7 @@ void main() {
     expected.forEach((code, kind) {
       test('$code is ${kind.name}', () async {
         host.status('/s', code);
-        final got = await civitaiFailureOf(
-          downloadCivitaiPlan(
-            civitaiTestPlan(host.uri('/s'), dest, root: dir.path),
-          ),
-        );
+        final got = await civitaiFailureOf(downloadCivitaiPlan(civitaiTestPlan(host.uri('/s'), dest, root: dir.path)));
         expect(got, kind);
         expect(File(dest).existsSync(), isFalse);
         expect(partExists(), isFalse);
@@ -244,35 +195,22 @@ void main() {
   });
 
   group('disk space', () {
-    test(
-      'a file bigger than the free space is refused before any request',
-      () async {
-        final kind = await civitaiFailureOf(
-          downloadCivitaiPlan(
-            civitaiTestPlan(
-              host.uri('/never'),
-              dest,
-              root: dir.path,
-              expectedBytes: bytes.length,
-            ),
-            freeBytes: (_) async => 100,
-          ),
-        );
-        expect(kind, CivitaiFailure.diskFull);
-        expect(host.requests, isEmpty);
-      },
-    );
+    test('a file bigger than the free space is refused before any request', () async {
+      final kind = await civitaiFailureOf(
+        downloadCivitaiPlan(
+          civitaiTestPlan(host.uri('/never'), dest, root: dir.path, expectedBytes: bytes.length),
+          freeBytes: (_) async => 100,
+        ),
+      );
+      expect(kind, CivitaiFailure.diskFull);
+      expect(host.requests, isEmpty);
+    });
 
     test('the probe leaves room for headroom', () async {
       host.serve('/ok', bytes);
       final kind = await civitaiFailureOf(
         downloadCivitaiPlan(
-          civitaiTestPlan(
-            host.uri('/ok'),
-            dest,
-            root: dir.path,
-            expectedBytes: bytes.length,
-          ),
+          civitaiTestPlan(host.uri('/ok'), dest, root: dir.path, expectedBytes: bytes.length),
           freeBytes: (_) async => bytes.length + kCivitaiDiskHeadroom - 1,
         ),
       );
@@ -282,24 +220,16 @@ void main() {
     test('a probe that cannot tell does not block the download', () async {
       host.serve('/ok', bytes);
       await downloadCivitaiPlan(
-        civitaiTestPlan(
-          host.uri('/ok'),
-          dest,
-          root: dir.path,
-          expectedBytes: bytes.length,
-        ),
+        civitaiTestPlan(host.uri('/ok'), dest, root: dir.path, expectedBytes: bytes.length),
         freeBytes: (_) async => null,
       );
       expect(File(dest).readAsBytesSync(), bytes);
     });
 
-    test(
-      'the real probe reads this volume, even for a folder not made yet',
-      () async {
-        final free = await civitaiFreeDiskBytes(p.join(dir.path, 'not', 'yet'));
-        expect(free, isNotNull);
-        expect(free, greaterThan(0));
-      },
-    );
+    test('the real probe reads this volume, even for a folder not made yet', () async {
+      final free = await civitaiFreeDiskBytes(p.join(dir.path, 'not', 'yet'));
+      expect(free, isNotNull);
+      expect(free, greaterThan(0));
+    });
   });
 }

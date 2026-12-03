@@ -46,12 +46,7 @@ MilestoneView _view({
 Widget _card(MilestoneView view) => Center(
   child: SizedBox(
     width: 340,
-    child: MilestoneCard(
-      view: view,
-      onAccept: () {},
-      onReject: () {},
-      onClose: () {},
-    ),
+    child: MilestoneCard(view: view, onAccept: () {}, onReject: () {}, onClose: () {}),
   ),
 );
 

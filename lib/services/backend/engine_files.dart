@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The engine files in the bin closet: finding the one a start runs, its
-// version record, making it runnable, and removing them all.
-
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -26,9 +23,6 @@ import 'package:path/path.dart' as path;
 import 'package:front_porch_ai/services/gpu_backend_resolver.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 
-/// The engine file a start runs: [wanted] (the build this machine
-/// downloads), or on Linux a build already on disk that carries [backend]
-/// (a ROCm choice never runs on a build without ROCm). Null: none is there.
 Future<File?> findEngineFile({
   required String binDir,
   required String wanted,
@@ -44,26 +38,15 @@ Future<File?> findEngineFile({
     for (final name in {wanted, ...kLinuxEngineBuilds.keys})
       if (await File(path.join(binDir, name)).exists()) name,
   ];
-  final pick = linuxEngineFor(
-    wanted: wanted,
-    backend: backend,
-    onDisk: onDisk,
-    avx2: avx2,
-  );
+  final pick = linuxEngineFor(wanted: wanted, backend: backend, onDisk: onDisk, avx2: avx2);
   return pick == null ? null : File(path.join(binDir, pick));
 }
 
-/// The version and size of the build at [exe], from its own entry in the
-/// record: another build's entry would show its version for this one.
 Future<({String? version, int? size})> readEngineVersion(String? exe) async {
-  final version = exe == null
-      ? null
-      : await KoboldBinaryVersion.versionFor(exe);
+  final version = exe == null ? null : await KoboldBinaryVersion.versionFor(exe);
   int? size;
   try {
-    size = exe != null && await File(exe).exists()
-        ? await File(exe).length()
-        : null;
+    size = exe != null && await File(exe).exists() ? await File(exe).length() : null;
   } on FileSystemException catch (e) {
     debugPrint('[Kobold] the engine file could not be read: $e');
     size = null;
@@ -71,9 +54,6 @@ Future<({String? version, int? size})> readEngineVersion(String? exe) async {
   return (version: version, size: size);
 }
 
-/// Deletes every engine file beside [exe] (each `koboldcpp*` variant, a
-/// half-downloaded `.part`) and the version record. Throws
-/// [FileSystemException] when one cannot go.
 Future<void> deleteEngineFiles(String exe) async {
   final dir = Directory(path.dirname(exe));
   await for (final entry in dir.list()) {
@@ -85,14 +65,7 @@ Future<void> deleteEngineFiles(String exe) async {
   }
 }
 
-/// Records [remoteVersion] for the engine just downloaded into [binDir].
-/// Null (the lookup failed, or was for another build): no record beats the
-/// old engine's, which would refuse this one as too old.
-Future<void> recordEngineVersion(
-  String binDir,
-  String? remoteVersion,
-  int size,
-) async {
+Future<void> recordEngineVersion(String binDir, String? remoteVersion, int size) async {
   if (remoteVersion != null) {
     await KoboldBinaryVersion.write(binDir, version: remoteVersion, size: size);
   } else {
@@ -101,8 +74,6 @@ Future<void> recordEngineVersion(
   }
 }
 
-/// Makes [exe] runnable: executable permission on Linux/Mac, and on macOS
-/// the quarantine attribute the sandbox sets on downloads cleared.
 Future<void> prepareEngineExecutable(String exe) async {
   if (!Platform.isWindows) {
     await Process.run('chmod', ['+x', exe]);
@@ -113,7 +84,6 @@ Future<void> prepareEngineExecutable(String exe) async {
   }
 }
 
-/// Whether nvidia-smi answers, i.e. the CUDA build can use this machine.
 Future<bool> probeCuda() async {
   try {
     final cudaRes = await Process.run('nvidia-smi', []);

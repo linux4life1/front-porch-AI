@@ -31,21 +31,18 @@ void main() {
     );
   }
 
-  test(
-    'a pasted key is stored per account and sign-out removes only that one',
-    () async {
-      final box = <String, String>{};
-      final store = memory(box);
-      await store.save('local', 'token-a');
-      await store.save('other', 'token-b');
-      expect(box['civitai_credential_local'], 'token-a');
-      expect(await store.read('other'), 'token-b');
-      await store.signOut('local');
-      expect(await store.read('local'), isNull);
-      expect(await store.read('other'), 'token-b');
-      expect(() => store.save('local', '   '), throwsArgumentError);
-    },
-  );
+  test('a pasted key is stored per account and sign-out removes only that one', () async {
+    final box = <String, String>{};
+    final store = memory(box);
+    await store.save('local', 'token-a');
+    await store.save('other', 'token-b');
+    expect(box['civitai_credential_local'], 'token-a');
+    expect(await store.read('other'), 'token-b');
+    await store.signOut('local');
+    expect(await store.read('local'), isNull);
+    expect(await store.read('other'), 'token-b');
+    expect(() => store.save('local', '   '), throwsArgumentError);
+  });
 
   test('a password is not a CivitAI key', () {
     expect(pastedCivitaiToken({'password': 'secret'}), isNull);
@@ -54,32 +51,14 @@ void main() {
   });
 
   test('adult search needs a credential and stays off the query string', () {
-    expect(
-      civitaiModelsUri(
-        query: 'pony',
-        adult: true,
-        hasCredential: false,
-        lora: false,
-      ),
-      isNull,
-    );
-    final adult = civitaiModelsUri(
-      query: 'pony',
-      adult: true,
-      hasCredential: true,
-      lora: true,
-    )!;
+    expect(civitaiModelsUri(query: 'pony', adult: true, hasCredential: false, lora: false), isNull);
+    final adult = civitaiModelsUri(query: 'pony', adult: true, hasCredential: true, lora: true)!;
     expect(adult.host, 'civitai.red');
     expect(adult.queryParameters['nsfw'], 'true');
     expect(adult.queryParameters.containsKey('browsingLevel'), isFalse);
     expect(adult.queryParameters['types'], 'LORA');
     expect(adult.toString().contains('token'), isFalse);
-    final pg = civitaiModelsUri(
-      query: 'portrait',
-      adult: false,
-      hasCredential: false,
-      lora: false,
-    )!;
+    final pg = civitaiModelsUri(query: 'portrait', adult: false, hasCredential: false, lora: false)!;
     expect(pg.host, 'civitai.com');
     expect(pg.queryParameters.containsKey('nsfw'), isFalse);
   });
@@ -109,12 +88,7 @@ void main() {
     final relay = CivitaiRelay(store);
     expect(civitaiRelayAccount('local'), 'local');
     expect(civitaiRelayAccount('  '), isNull);
-    final search = await relay.planSearch(
-      accountId: 'local',
-      query: 'pony',
-      adult: true,
-      lora: false,
-    );
+    final search = await relay.planSearch(accountId: 'local', query: 'pony', adult: true, lora: false);
     expect(search.authorization, 'Bearer super-secret-token');
     expect(search.log.contains('super-secret-token'), isFalse);
     expect(search.uri.toString().contains('super-secret-token'), isFalse);
@@ -189,55 +163,41 @@ void main() {
     );
   }
 
-  test(
-    'the credential route stores the cookie account, not the body',
-    () async {
-      final box = <String, String>{};
-      final store = memory(box);
-      await store.save('other', 'keep');
-      final harness = await CivitaiAuthHarness.create();
-      final routes = CivitaiRoutes(
-        Router(),
-        auth: harness.auth,
-        adultAllowed: () => false,
-        relay: CivitaiRelay(store),
-      );
-      final saved = await routes.saveCredential(
-        post('/api/image/civitai/credential', {
-          'accountId': 'other',
-          'token': 't',
-          'currentPassword': kCivitaiTestPassword,
-        }, account: 'local'),
-      );
-      expect(saved.statusCode, 200);
-      expect(box['civitai_credential_local'], 't');
-      expect(box['civitai_credential_other'], 'keep');
-      final gone = await routes.signOut(
-        Request(
-          'DELETE',
-          Uri.parse('http://localhost/api/image/civitai/credential'),
-          body: jsonEncode({
-            'accountId': 'other',
-            'currentPassword': kCivitaiTestPassword,
-          }),
-          context: {kAuthUserIdContextKey: 'local'},
-        ),
-      );
-      expect(gone.statusCode, 200);
-      expect(box.containsKey('civitai_credential_local'), isFalse);
-      expect(box['civitai_credential_other'], 'keep');
-      final denied = await routes.signOut(
-        Request(
-          'DELETE',
-          Uri.parse('http://localhost/api/image/civitai/credential'),
-          body: jsonEncode({
-            'accountId': 'other',
-            'currentPassword': kCivitaiTestPassword,
-          }),
-        ),
-      );
-      expect(denied.statusCode, 401);
-      expect(box['civitai_credential_other'], 'keep');
-    },
-  );
+  test('the credential route stores the cookie account, not the body', () async {
+    final box = <String, String>{};
+    final store = memory(box);
+    await store.save('other', 'keep');
+    final harness = await CivitaiAuthHarness.create();
+    final routes = CivitaiRoutes(Router(), auth: harness.auth, adultAllowed: () => false, relay: CivitaiRelay(store));
+    final saved = await routes.saveCredential(
+      post('/api/image/civitai/credential', {
+        'accountId': 'other',
+        'token': 't',
+        'currentPassword': kCivitaiTestPassword,
+      }, account: 'local'),
+    );
+    expect(saved.statusCode, 200);
+    expect(box['civitai_credential_local'], 't');
+    expect(box['civitai_credential_other'], 'keep');
+    final gone = await routes.signOut(
+      Request(
+        'DELETE',
+        Uri.parse('http://localhost/api/image/civitai/credential'),
+        body: jsonEncode({'accountId': 'other', 'currentPassword': kCivitaiTestPassword}),
+        context: {kAuthUserIdContextKey: 'local'},
+      ),
+    );
+    expect(gone.statusCode, 200);
+    expect(box.containsKey('civitai_credential_local'), isFalse);
+    expect(box['civitai_credential_other'], 'keep');
+    final denied = await routes.signOut(
+      Request(
+        'DELETE',
+        Uri.parse('http://localhost/api/image/civitai/credential'),
+        body: jsonEncode({'accountId': 'other', 'currentPassword': kCivitaiTestPassword}),
+      ),
+    );
+    expect(denied.statusCode, 401);
+    expect(box['civitai_credential_other'], 'keep');
+  });
 }

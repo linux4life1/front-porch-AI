@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Auto mode learns, per card and KoboldCpp version, whether MMQ is faster,
-// from the speeds KoboldCpp prints after each reply: on first (its
-// default), then off, then the faster is kept. The figures are the
-// original author's GTX 1060 (on: 761.63 T/s reading, 9.90 writing; off:
-// 988.62 and 20.04), as KoboldCpp prints them.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold_mmq_timing.dart';
 
@@ -20,7 +14,6 @@ String _line(int read, double readSeconds, int written, double writeSeconds) =>
     '(${(written / writeSeconds).toStringAsFixed(2)}T/s), '
     'Total:${readSeconds + writeSeconds}s';
 
-// 32,668 tokens read in 42.892 s, 100 written in 10.104 s; and off.
 final _on = _line(32668, 42.892, 100, 10.104);
 final _off = _line(32668, 33.044, 100, 4.989);
 
@@ -34,22 +27,15 @@ void main() {
     expect(s.readSeconds, 0.68);
     expect(s.written, 32);
     expect(s.writeSeconds, 0.38);
-    expect(
-      parseKoboldSpeed('Processing Prompt [BLAS] (512 / 2181 tokens)'),
-      isNull,
-    );
+    expect(parseKoboldSpeed('Processing Prompt [BLAS] (512 / 2181 tokens)'), isNull);
   });
 
   test('replies too short to time do not count, nor a slow first one', () {
     final short = parseKoboldSpeed(_line(54, 38.75, 1, 0.07))!;
     final good = parseKoboldSpeed(_on)!;
     expect(koboldTurnSeconds([short, good, good]), isNull);
-    // The disk-bound first read does not decide: the middle one is taken.
     final slow = parseKoboldSpeed(_line(32668, 300.0, 100, 10.104))!;
-    expect(
-      koboldTurnSeconds([slow, good, good]),
-      koboldTurnSeconds([good, good, good]),
-    );
+    expect(koboldTurnSeconds([slow, good, good]), koboldTurnSeconds([good, good, good]));
   });
 
   test('auto mode times on, then off, then keeps the faster', () {
@@ -66,12 +52,10 @@ void main() {
     }
     expect(b.mmqFor(card, '1.122.1'), isFalse, reason: 'off was faster');
     expect(b.mmqForLaunch(card, '1.122.1'), isFalse);
-    // Learned: later replies change nothing.
     for (var i = 0; i < 9; i++) {
       b.noteKoboldOutput(_on);
     }
     expect(b.mmqFor(card, '1.122.1'), isFalse);
-    // Another KoboldCpp version is learned again.
     expect(b.mmqForLaunch(card, '1.123.0'), isTrue);
   });
 

@@ -18,30 +18,14 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// The Model Manager's HuggingFace search: the query it sends and what it
-/// does with the answer.
-///
-/// The API filter is `gguf` alone. Community quant repos (ReadyArt,
-/// mradermacher, …) almost never set a pipeline tag, so also requiring
-/// `text-generation` hid every roleplay tune and left only official base
-/// repos. Dropping it lets diffusion, video and speech GGUFs in, which
-/// [rank] removes when the repo says what it is.
 class HfSearch {
   HfSearch._();
 
-  /// How many repos to ask HuggingFace for. More than [shown] so roleplay
-  /// tunes further down the downloads order can rise into the list.
   static const int fetched = 60;
 
-  /// How many results the Model Manager lists (each costs a file fetch).
   static const int shown = 20;
 
-  static Uri searchUri(
-    String baseUrl,
-    String query, {
-    int limit = fetched,
-    HfSort sort = HfSort.downloads,
-  }) {
+  static Uri searchUri(String baseUrl, String query, {int limit = fetched, HfSort sort = HfSort.downloads}) {
     return Uri.parse('$baseUrl/api/models').replace(
       queryParameters: {
         'search': query,
@@ -54,9 +38,6 @@ class HfSearch {
     );
   }
 
-  /// Drops repos that are not chat models or that [options] filters out,
-  /// then lists roleplay tunes first. Within each group HuggingFace's order
-  /// (the chosen sort) is kept.
   static List<HFModel> rank(
     List<HFModel> models, {
     int limit = shown,
@@ -93,14 +74,8 @@ class HfSearch {
     'unconditional-image-generation',
   };
 
-  static const Set<String> _nonTextTags = {
-    'diffusers',
-    'diffusion-single-file',
-    'image-generation',
-  };
+  static const Set<String> _nonTextTags = {'diffusers', 'diffusion-single-file', 'image-generation'};
 
-  /// Families seen as bare GGUF repos with no task tag at all, matched
-  /// against the repo id and its `base_model:` tags.
   static const List<String> _nonTextNames = [
     'lightricks/',
     'black-forest-labs/',
@@ -110,9 +85,6 @@ class HfSearch {
     'stable-diffusion',
   ];
 
-  /// True when the repo describes itself as an image, video, audio or
-  /// embedding model. A repo that says nothing is kept: silence is the
-  /// normal state of a roleplay quant.
   static bool isNonTextModel(HFModel m) {
     final task = m.pipelineTag?.toLowerCase();
     if (task != null && _nonTextTasks.contains(task)) return true;
@@ -127,18 +99,9 @@ class HfSearch {
     return names.any((n) => _nonTextNames.any(n.contains));
   }
 
-  static final RegExp _experts = RegExp(
-    r'(\d+)x(\d+(?:\.\d+)?)b(?![a-z])',
-    caseSensitive: false,
-  );
-  static final RegExp _billions = RegExp(
-    r'(?<![\d.])(\d+(?:\.\d+)?)b(?![a-z])',
-    caseSensitive: false,
-  );
+  static final RegExp _experts = RegExp(r'(\d+)x(\d+(?:\.\d+)?)b(?![a-z])', caseSensitive: false);
+  static final RegExp _billions = RegExp(r'(?<![\d.])(\d+(?:\.\d+)?)b(?![a-z])', caseSensitive: false);
 
-  /// Parameter count in billions read from a repo name: `Qwen3.8-27B` → 27,
-  /// `Dark-Scarlett-v0.3-26B-A4B` → 26 (the total, not the active experts),
-  /// `Mixtral-8x7B` → 56. Null when the name does not say.
   static double? paramsBillions(String name) {
     final moe = _experts.firstMatch(name);
     if (moe != null) {
@@ -149,7 +112,6 @@ class HfSearch {
   }
 }
 
-/// HuggingFace's own result orders.
 enum HfSort {
   downloads('downloads', 'Most downloaded'),
   likes('likes', 'Most liked'),
@@ -162,7 +124,6 @@ enum HfSort {
   final String label;
 }
 
-/// Size filter on the parameter count read from the repo name.
 enum HfSizeBucket {
   any('Any size'),
   small('Up to 13B'),
@@ -173,7 +134,6 @@ enum HfSizeBucket {
 
   final String label;
 
-  /// A name with no size in it only passes "Any size".
   bool admits(double? billions) => switch (this) {
     any => true,
     small => billions != null && billions < 13.5,
@@ -182,34 +142,21 @@ enum HfSizeBucket {
   };
 }
 
-/// The Model Manager's search filters, shared by desktop and the web relay.
 class HfSearchOptions {
-  const HfSearchOptions({
-    this.sort = HfSort.downloads,
-    this.roleplayOnly = false,
-    this.size = HfSizeBucket.any,
-  });
+  const HfSearchOptions({this.sort = HfSort.downloads, this.roleplayOnly = false, this.size = HfSizeBucket.any});
 
   final HfSort sort;
   final bool roleplayOnly;
   final HfSizeBucket size;
 
-  /// No filter chosen: the plain search.
-  bool get isDefault =>
-      sort == HfSort.downloads && !roleplayOnly && size == HfSizeBucket.any;
+  bool get isDefault => sort == HfSort.downloads && !roleplayOnly && size == HfSizeBucket.any;
 
-  HfSearchOptions copyWith({
-    HfSort? sort,
-    bool? roleplayOnly,
-    HfSizeBucket? size,
-  }) => HfSearchOptions(
+  HfSearchOptions copyWith({HfSort? sort, bool? roleplayOnly, HfSizeBucket? size}) => HfSearchOptions(
     sort: sort ?? this.sort,
     roleplayOnly: roleplayOnly ?? this.roleplayOnly,
     size: size ?? this.size,
   );
 
-  /// Reads the web relay's `sort`, `rp` and `size` query parameters. Unknown
-  /// or missing values fall back to the defaults an older PWA expects.
   factory HfSearchOptions.fromQuery(Map<String, String> query) {
     T pick<T extends Enum>(List<T> values, String? name, T fallback) =>
         values.where((v) => v.name == name).firstOrNull ?? fallback;

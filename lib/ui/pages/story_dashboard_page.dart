@@ -29,25 +29,15 @@ import 'package:front_porch_ai/ui/pages/story_writer_page.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-export 'package:front_porch_ai/ui/pages/story_dashboard/studio_overview_cards.dart'
-    show distilledEventCount;
+export 'package:front_porch_ai/ui/pages/story_dashboard/studio_overview_cards.dart' show distilledEventCount;
 
-/// The studio (sketch M): one header for the whole story, the sidebar, and
-/// the selected section. The web twin is StudioShell.tsx + the section
-/// pages.
 class StoryDashboardPage extends StatefulWidget {
   final String projectId;
   final bool autoRunStoryArchitect;
 
-  /// Which section to open first (the shelf's Read, a deep link).
   final StudioSection? openSection;
 
-  const StoryDashboardPage({
-    super.key,
-    required this.projectId,
-    this.autoRunStoryArchitect = false,
-    this.openSection,
-  });
+  const StoryDashboardPage({super.key, required this.projectId, this.autoRunStoryArchitect = false, this.openSection});
 
   @override
   State<StoryDashboardPage> createState() => _StoryDashboardPageState();
@@ -56,11 +46,9 @@ class StoryDashboardPage extends StatefulWidget {
 class _StoryDashboardPageState extends State<StoryDashboardPage> {
   late StudioSection _section = widget.openSection ?? StudioSection.overview;
 
-  /// The scene the Write screen shows; null picks the next unfinished one.
   ({int act, int scene})? _writeTarget;
   bool _hasAutoRun = false;
 
-  /// The reader folds the sidebar away; ☰ in its bar brings it back.
   bool _sidebarShown = true;
 
   @override
@@ -68,17 +56,12 @@ class _StoryDashboardPageState extends State<StoryDashboardPage> {
     super.didChangeDependencies();
     if (widget.autoRunStoryArchitect && !_hasAutoRun) {
       _hasAutoRun = true;
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _actions.runStoryArchitect(),
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => _actions.runStoryArchitect());
     }
   }
 
-  StoryStudioActions get _actions => StoryStudioActions(
-    context: context,
-    projectId: widget.projectId,
-    onChanged: () => setState(() {}),
-  );
+  StoryStudioActions get _actions =>
+      StoryStudioActions(context: context, projectId: widget.projectId, onChanged: () => setState(() {}));
 
   void _open(StudioSection s) => setState(() {
     _section = s;
@@ -95,35 +78,19 @@ class _StoryDashboardPageState extends State<StoryDashboardPage> {
             child: Scaffold(
               backgroundColor: StudioColors.bgOf(context),
               body: Center(
-                child: Text(
-                  'This story is gone.',
-                  style: StudioType.ui(
-                    context,
-                    color: StudioColors.mutedOf(context),
-                  ),
-                ),
+                child: Text('This story is gone.', style: StudioType.ui(context, color: StudioColors.mutedOf(context))),
               ),
             ),
           );
         }
-        final narrow =
-            MediaQuery.of(context).size.width < kStudioSidebarBreakpoint;
-        final sidebar = StudioSidebar(
-          project: project,
-          selected: _section,
-          onSelect: _open,
-          horizontal: narrow,
-        );
+        final narrow = MediaQuery.of(context).size.width < kStudioSidebarBreakpoint;
+        final sidebar = StudioSidebar(project: project, selected: _section, onSelect: _open, horizontal: narrow);
         return StudioTheme(
           child: Scaffold(
             backgroundColor: StudioColors.bgOf(context),
             body: Column(
               children: [
-                StudioHeader(
-                  project: project,
-                  pipeline: pipeline,
-                  actions: _actions,
-                ),
+                StudioHeader(project: project, pipeline: pipeline, actions: _actions),
                 _buildProgress(project),
                 if (narrow && _sidebarShown) sidebar,
                 Expanded(
@@ -158,12 +125,7 @@ class _StoryDashboardPageState extends State<StoryDashboardPage> {
   Widget _buildSection(StoryProject project, StoryPipelineService pipeline) {
     switch (_section) {
       case StudioSection.overview:
-        return StudioOverview(
-          project: project,
-          pipeline: pipeline,
-          actions: _actions,
-          onOpen: _open,
-        );
+        return StudioOverview(project: project, pipeline: pipeline, actions: _actions, onOpen: _open);
       case StudioSection.read:
         return StoryReaderPage(
           key: ValueKey('reader-${project.dbId}'),
@@ -172,11 +134,7 @@ class _StoryDashboardPageState extends State<StoryDashboardPage> {
           onToggleSidebar: () => setState(() => _sidebarShown = !_sidebarShown),
         );
       case StudioSection.structure:
-        return StoryStructurePage(
-          projectId: widget.projectId,
-          embedded: true,
-          onOpenWriter: _openWriter,
-        );
+        return StoryStructurePage(projectId: widget.projectId, embedded: true, onOpenWriter: _openWriter);
       case StudioSection.write:
         final target = _writeTarget ?? _defaultWriteTarget(project);
         if (target == null) {
@@ -213,16 +171,11 @@ class _StoryDashboardPageState extends State<StoryDashboardPage> {
     }
   }
 
-  /// The next unfinished scene, else the last scene.
   ({int act, int scene})? _defaultWriteTarget(StoryProject project) {
     SceneRef? last;
     for (final ref in project.orderedScenes) {
       last = ref;
-      final count =
-          project
-              .beats[StoryProjectShape.sceneKey(ref.act, ref.index)]
-              ?.length ??
-          0;
+      final count = project.beats[StoryProjectShape.sceneKey(ref.act, ref.index)]?.length ?? 0;
       if (count == 0 || project.beatsWritten(ref.act, ref.index) < count) {
         return (act: ref.act, scene: ref.index);
       }

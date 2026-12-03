@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// What the phone's "Local model" card is sent about how much context to
-// offer: up to the length the model was made for (the desktop card's own
-// facts, KoboldStatusFacts), with the size in use, and for a model made for
-// less than 16,384 tokens a plain warning. Real model files: an 8k model
-// (Llama 3.2's header saying 8,192) and Qwen3.6 35B, made for 262,144.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -33,8 +27,7 @@ class _Storage extends FakeStorageService {
 
 class _Models extends FakeModelManager {
   @override
-  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) =>
-      GGUFParser.getModelArchitectureInfo(filePath);
+  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) => GGUFParser.getModelArchitectureInfo(filePath);
 }
 
 class _Hardware extends FakeHardwareService {
@@ -82,12 +75,9 @@ void main() {
 
   tearDown(() => dir.delete(recursive: true));
 
-  /// The card's auto section as the phone is sent it, for [model].
   Future<Map<String, dynamic>> autoFor(String model) async {
     await storage.backendSettings.setLastUsedModelPath(model);
-    final sent =
-        jsonDecode(jsonEncode(await facade.localModel()))
-            as Map<String, dynamic>;
+    final sent = jsonDecode(jsonEncode(await facade.localModel())) as Map<String, dynamic>;
     return sent['auto'] as Map<String, dynamic>;
   }
 

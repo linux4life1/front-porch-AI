@@ -21,19 +21,9 @@ void main() {
     );
     expect(catalog.diffusionModels, ['z_image_turbo_bf16.safetensors']);
     expect(catalog.ggufUnets, ['model.gguf', 'other.gguf']);
-    expect(catalog.createDiscovery, [
-      'sdxl.safetensors',
-      'z_image_turbo_bf16.safetensors',
-    ]);
-    expect(catalog.deskDiscovery, [
-      'sdxl.safetensors',
-      'z_image_turbo_bf16.safetensors',
-      'model.gguf',
-      'other.gguf',
-    ]);
-    final source = File(
-      'lib/services/comfy_ui/comfy_catalog_reader.dart',
-    ).readAsStringSync();
+    expect(catalog.createDiscovery, ['sdxl.safetensors', 'z_image_turbo_bf16.safetensors']);
+    expect(catalog.deskDiscovery, ['sdxl.safetensors', 'z_image_turbo_bf16.safetensors', 'model.gguf', 'other.gguf']);
+    final source = File('lib/services/comfy_ui/comfy_catalog_reader.dart').readAsStringSync();
     expect(source.contains('assembleComfyCatalog'), isTrue);
     expect(source.contains('unetNames:'), isTrue);
     expect(source.contains('diffusionModels: diffusion'), isFalse);
@@ -41,25 +31,10 @@ void main() {
 
   test('a title that is both tasks is on neither graph list', () {
     const both = DeskGraphRow('both', 'Text to Image Image Edit');
-    expect(
-      deskGraphChoices(edit: false, live: const [both]),
-      isNot(contains('both')),
-    );
-    expect(
-      deskGraphChoices(edit: true, live: const [both]),
-      isNot(contains('both')),
-    );
-    expect(
-      deskGraphChoices(
-        edit: false,
-        live: const [DeskGraphRow('zit', 'Z Image Text to Image')],
-      ),
-      contains('zit'),
-    );
-    expect(
-      deskGraphChoices(edit: true, live: const []),
-      containsAll(['qwen_image_edit', 'flux_kontext']),
-    );
+    expect(deskGraphChoices(edit: false, live: const [both]), isNot(contains('both')));
+    expect(deskGraphChoices(edit: true, live: const [both]), isNot(contains('both')));
+    expect(deskGraphChoices(edit: false, live: const [DeskGraphRow('zit', 'Z Image Text to Image')]), contains('zit'));
+    expect(deskGraphChoices(edit: true, live: const []), containsAll(['qwen_image_edit', 'flux_kontext']));
   });
 
   const zitClasses = [
@@ -75,9 +50,7 @@ void main() {
     'SaveImage',
   ];
 
-  Map<String, dynamic> zitInfo() => {
-    for (final name in zitClasses) name: <String, dynamic>{},
-  };
+  Map<String, dynamic> zitInfo() => {for (final name in zitClasses) name: <String, dynamic>{}};
 
   test('a Z-Image run does not become ready from a leftover checkpoint', () {
     final ready = deskReadiness(
@@ -119,10 +92,7 @@ void main() {
     final ready = deskReadiness(
       backend: 'comfyui',
       primaryFile: 'model.gguf',
-      objectInfo: const {
-        'UNETLoader': <String, dynamic>{},
-        'CLIPTextEncode': <String, dynamic>{},
-      },
+      objectInfo: const {'UNETLoader': <String, dynamic>{}, 'CLIPTextEncode': <String, dynamic>{}},
       workflowId: 'comfy:default:custom',
       liveTemplate: const {
         'unet': {
@@ -153,10 +123,7 @@ void main() {
     final ready = deskReadiness(
       backend: 'comfyui',
       primaryFile: 'model.gguf',
-      objectInfo: const {
-        'UNETLoader': <String, dynamic>{},
-        'CLIPTextEncode': <String, dynamic>{},
-      },
+      objectInfo: const {'UNETLoader': <String, dynamic>{}, 'CLIPTextEncode': <String, dynamic>{}},
       workflowId: '__uploaded__',
       uploadedWorkflowJson: jsonEncode(graph),
       modelChoices: const {'__uploaded__/%MODEL_DIFFUSION%': 'model.gguf'},
@@ -253,11 +220,7 @@ void main() {
   test('a remote model stored on the create slot is ready', () {
     final id = pickRemoteImageModelId(slotModel: 'vendor/flux', hostModel: '');
     expect(id, 'vendor/flux');
-    final ready = deskReadiness(
-      backend: 'remote',
-      primaryFile: id!,
-      objectInfo: null,
-    );
+    final ready = deskReadiness(backend: 'remote', primaryFile: id!, objectInfo: null);
     expect(ready.kind, StudioReady.ready);
     expect(generateEnabled(ready), isTrue);
   });
@@ -267,13 +230,7 @@ void main() {
       backend: 'a1111',
       primaryFile: 'z_image_turbo_bf16.safetensors',
       objectInfo: null,
-      loras: const [
-        DeskLoraCheck(
-          'qwen_lora.safetensors',
-          ModelFamily.qwen,
-          metadataBacked: true,
-        ),
-      ],
+      loras: const [DeskLoraCheck('qwen_lora.safetensors', ModelFamily.qwen, metadataBacked: true)],
     );
     expect(blocked.kind, StudioReady.loraMismatch);
     expect(generateEnabled(blocked), isFalse);
@@ -288,11 +245,7 @@ void main() {
   });
 
   test('a leftover LoRA never blocks a Remote API', () {
-    const lora = DeskLoraCheck(
-      'qwen_lora.safetensors',
-      ModelFamily.qwen,
-      metadataBacked: true,
-    );
+    const lora = DeskLoraCheck('qwen_lora.safetensors', ModelFamily.qwen, metadataBacked: true);
     StudioReadiness ready(String backend) => deskReadiness(
       backend: backend,
       primaryFile: 'z_image_turbo_bf16.safetensors',
@@ -344,35 +297,26 @@ void main() {
       expect(ready.message, contains(stale));
     });
 
-    test(
-      'a checkpoint missing from the list is refused, a listed one runs',
-      () {
-        StudioReadiness ready(String file, Object spec) => deskReadiness(
-          backend: 'comfyui',
-          primaryFile: file,
-          objectInfo: sdInfo(spec),
-          workflowId: 'sd',
-        );
-        final listed = [
-          ['sdxl.safetensors', r'pony\cyber.safetensors'],
-          <String, dynamic>{},
-        ];
-        expect(ready(stale, listed).kind, StudioReady.missingFile);
-        expect(ready(stale, listed).message, contains('doesn’t have'));
-        expect(ready('sdxl.safetensors', listed).kind, StudioReady.ready);
-        // Windows lists subfolders with backslashes.
-        expect(ready('pony/cyber.safetensors', listed).kind, StudioReady.ready);
-        // The newer COMBO shape is read the same way.
-        final combo = [
-          'COMBO',
-          {
-            'options': ['sdxl.safetensors'],
-          },
-        ];
-        expect(ready(stale, combo).kind, StudioReady.missingFile);
-        expect(ready('sdxl.safetensors', combo).kind, StudioReady.ready);
-      },
-    );
+    test('a checkpoint missing from the list is refused, a listed one runs', () {
+      StudioReadiness ready(String file, Object spec) =>
+          deskReadiness(backend: 'comfyui', primaryFile: file, objectInfo: sdInfo(spec), workflowId: 'sd');
+      final listed = [
+        ['sdxl.safetensors', r'pony\cyber.safetensors'],
+        <String, dynamic>{},
+      ];
+      expect(ready(stale, listed).kind, StudioReady.missingFile);
+      expect(ready(stale, listed).message, contains('doesn’t have'));
+      expect(ready('sdxl.safetensors', listed).kind, StudioReady.ready);
+      expect(ready('pony/cyber.safetensors', listed).kind, StudioReady.ready);
+      final combo = [
+        'COMBO',
+        {
+          'options': ['sdxl.safetensors'],
+        },
+      ];
+      expect(ready(stale, combo).kind, StudioReady.missingFile);
+      expect(ready('sdxl.safetensors', combo).kind, StudioReady.ready);
+    });
 
     test('with nothing picked, an empty folder still says so', () {
       final ready = deskReadiness(
@@ -413,10 +357,7 @@ void main() {
       );
       expect(ready(const []).kind, StudioReady.missingFile);
       expect(ready(const []).message, contains('models/loras'));
-      expect(
-        ready(const ['add-detail-xl.safetensors']).kind,
-        StudioReady.ready,
-      );
+      expect(ready(const ['add-detail-xl.safetensors']).kind, StudioReady.ready);
     });
   });
 }

@@ -16,27 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE WARDROBE RECEIPT HAS TO BE ON THE MAP THE BUBBLE READS.
-//
-// A generated message carries TWO metadata maps that start out as one object:
-// `metadata` (the shared base) and `swipeMetadata[i]` (this variant). The
-// bubble renders `activeMetadata`, which prefers `swipeMetadata[i]` the moment
-// it is non-null — and it is non-null on every turn where Realism or Needs
-// attached anything, i.e. most turns for most users.
-//
-// The pockets pass used to write its receipts by REPLACING the base map
-// (`msg.metadata = {...}`), which both breaks the alias and puts the receipts
-// on the map nobody displays. It then rebuilt the swipe map from the stale
-// pre-receipt copy, so "picked up: car keys" was written and immediately
-// overwritten out of view — the chip never appeared, on this turn or after a
-// reload, and the regen swipe-merge (which copies activeMetadata) dropped it
-// too. With Realism OFF the same code accidentally worked, which is why it
-// survived: the feature looked fine exactly where nobody was looking.
-//
-// Proven to fail first: writing `pocket_changes` back onto `msg.metadata`
-// instead of into the after/active map turns the first test red
-// (`pocket_changes` reads null) while the second stays green.
-
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -50,18 +29,16 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_pchip_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_pchip_').path;
+    }
+    return null;
+  });
 }
 
-/// Answers the conversational turn, and answers the pockets pass with one
-/// pickup so the pass has a receipt to attach. Every other eval gets an empty
-/// string, which every one of them treats as "nothing to apply".
 class _ScriptedLlm extends LLMService {
   int pocketsCalls = 0;
 
@@ -106,27 +83,17 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
   }
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 50; i++) {

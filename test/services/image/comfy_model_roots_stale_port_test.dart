@@ -25,8 +25,7 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     models = p.join(dir.path, 'Documents', 'ComfyUI', 'models');
     bigDrive = p.join(dir.path, 'big');
-    final loras = Directory(p.join(models, 'loras'))
-      ..createSync(recursive: true);
+    final loras = Directory(p.join(models, 'loras'))..createSync(recursive: true);
     File(p.join(loras.path, 'style.safetensors')).writeAsStringSync('weights');
     yaml = File(p.join(dir.path, 'desktop', 'extra_models_config.yaml'))
       ..createSync(recursive: true)
@@ -37,7 +36,6 @@ comfyui_desktop:
   checkpoints: $bigDrive/checkpoints/
   loras: loras/
 ''');
-    // Nothing on the machine but the running server says where anything is.
     layout = ComfyMachineLayout(
       os: ComfyHostOs.linux,
       home: dir.path,
@@ -55,18 +53,15 @@ comfyui_desktop:
     cwd: dir.path,
   );
 
-  test(
-    'the models folder comes from the running ComfyUI on another port',
-    () async {
-      final found = await discoverComfyModelsRoot(
-        preferPort: 8189,
-        layout: layout,
-        scanMachine: false,
-        processes: [desktop()],
-      );
-      expect(found, models);
-    },
-  );
+  test('the models folder comes from the running ComfyUI on another port', () async {
+    final found = await discoverComfyModelsRoot(
+      preferPort: 8189,
+      layout: layout,
+      scanMachine: false,
+      processes: [desktop()],
+    );
+    expect(found, models);
+  });
 
   test('so do the folders its config sends each kind to', () async {
     final kinds = await discoverComfyTypeFolders(

@@ -19,13 +19,9 @@ void main() {
 
   setUp(() async {
     h = await KoboldChatHarness.start();
-    // The chats deleted here were left for a new one and are still kept: by
-    // default a chat left is let go at once, so Settings → Advanced keeps
-    // two recent chats for these cases.
     await h.base.storage.backendSettings.setKeepRecentChats(2);
   });
 
-  /// One reply in a new chat, saved by the keeper; the chat's id.
   Future<String> aChat(String line) async {
     await h.chat.startNewChat();
     await h.chat.sendMessage(line);
@@ -45,47 +41,32 @@ void main() {
     expect(kept(), 1, reason: 'the deleted chat is still kept');
 
     await aChat('A third chat.');
-    expect(
-      h.engine.of('save').last.slot,
-      0,
-      reason: 'the slot of the deleted chat was the first one free',
-    );
+    expect(h.engine.of('save').last.slot, 0, reason: 'the slot of the deleted chat was the first one free');
     expect(kept(), 2);
   });
 
   test('the phone\'s delete reaches the same service', () async {
     final first = await aChat('Good evening, Ada.');
     await aChat('Is the swing fixed?');
-    final facade = ChatSessionFacade(
-      h.chat,
-      CharacterRepository(h.db, h.base.storage),
-      () {},
-    );
+    final facade = ChatSessionFacade(h.chat, CharacterRepository(h.db, h.base.storage), () {});
 
-    await facade.apply(
-      action: 'delete',
-      sessionId: first,
-      startReplacement: false,
-    );
+    await facade.apply(action: 'delete', sessionId: first, startReplacement: false);
 
     expect(kept(), 1);
   });
 
-  test(
-    'a character deleted with its chats: every one of them is let go',
-    () async {
-      await aChat('Good evening, Ada.');
-      await aChat('Is the swing fixed?');
-      expect(kept(), 2);
+  test('a character deleted with its chats: every one of them is let go', () async {
+    await aChat('Good evening, Ada.');
+    await aChat('Is the swing fixed?');
+    expect(kept(), 2);
 
-      await CharacterRepository(h.db, h.base.storage).deleteCharacter(
-        h.chat.activeCharacter!,
-        chatsDir: h.base.storage.chatsDir,
-      );
+    await CharacterRepository(
+      h.db,
+      h.base.storage,
+    ).deleteCharacter(h.chat.activeCharacter!, chatsDir: h.base.storage.chatsDir);
 
-      expect(kept(), 0);
-    },
-  );
+    expect(kept(), 0);
+  });
 
   test('a group deleted with its chat: let go', () async {
     await h.db.insertGroup(GroupsCompanion.insert(id: 'grp', name: 'The Cast'));
@@ -97,9 +78,7 @@ void main() {
           name: name,
           personality: Value('$name keeps the porch.'),
           avatarFilename: Value('${name.toLowerCase()}.png'),
-          frontPorchExtensions: const Value(
-            '{"realism_engine":{"realism_enabled":false}}',
-          ),
+          frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":false}}'),
         ),
       );
     }
@@ -108,9 +87,7 @@ void main() {
       GroupChat(id: 'grp', name: 'The Cast'),
       groupRepo: groups,
     );
-    h.chat.setNextCharacter(
-      h.chat.groupCharacters.firstWhere((c) => c.name == 'Ada'),
-    );
+    h.chat.setNextCharacter(h.chat.groupCharacters.firstWhere((c) => c.name == 'Ada'));
     await h.chat.sendMessage('I bring you both a cup of tea.');
     await h.settle();
     expect(kept(), 1);

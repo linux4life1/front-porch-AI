@@ -16,11 +16,10 @@ import 'package:front_porch_ai/services/web/facade/character_facade.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(
-        const MethodChannel('plugins.flutter.io/path_provider'),
-        (call) async => Directory.systemTemp.createTempSync('fpai_test_').path,
-      );
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('plugins.flutter.io/path_provider'),
+    (call) async => Directory.systemTemp.createTempSync('fpai_test_').path,
+  );
   SharedPreferences.setMockInitialValues({});
 
   late AppDatabase db;
@@ -29,12 +28,8 @@ void main() {
   setUp(() async {
     db = AppDatabase.forTesting();
     facade = CharacterFacade(db, StorageService(), null, null, null);
-    await db.insertCharacter(
-      const CharactersCompanion(id: Value('c1'), name: Value('Alice')),
-    );
-    await db.insertSession(
-      SessionsCompanion.insert(id: 's1', characterId: const Value('c1')),
-    );
+    await db.insertCharacter(const CharactersCompanion(id: Value('c1'), name: Value('Alice')));
+    await db.insertSession(SessionsCompanion.insert(id: 's1', characterId: const Value('c1')));
     var pos = 0;
     for (final (isUser, text) in [(false, 'Hello there'), (true, 'Hi')]) {
       await db

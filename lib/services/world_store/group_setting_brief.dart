@@ -20,19 +20,12 @@ import 'package:front_porch_ai/models/world.dart';
 import 'package:front_porch_ai/services/world_chain.dart';
 import 'package:front_porch_ai/services/world_store/group_world_choice.dart';
 
-/// Soft cap on the brief the Create Group opening generator reads.
 const int kGroupSettingBriefChars = 1500;
 
-/// One place or world gets this much of its own description.
 const int kGroupSettingBriefProseChars = 300;
 
-/// At most this many always-on facts go in.
 const int kGroupSettingBriefFacts = 6;
 
-/// Where a group's first scene happens, for the opening generator: the
-/// place new chats start at, the world it is in, the weather, and the
-/// always-on lore of that chain (place first). Empty for no world, so the
-/// generator invents a setting as it always has.
 String groupSettingBrief(
   GroupWorldChoice choice, {
   required World? Function(String id) lookup,
@@ -49,11 +42,8 @@ String groupSettingBrief(
   }
 
   final out = <String>[
-    start.id == root.id
-        ? 'The scene starts in ${root.name}.'
-        : 'The scene starts at ${start.name}, in ${root.name}.',
-    if (start.description.trim().isNotEmpty)
-      '${start.name}: ${clip(start.description, kGroupSettingBriefProseChars)}',
+    start.id == root.id ? 'The scene starts in ${root.name}.' : 'The scene starts at ${start.name}, in ${root.name}.',
+    if (start.description.trim().isNotEmpty) '${start.name}: ${clip(start.description, kGroupSettingBriefProseChars)}',
     if (start.id != root.id && root.description.trim().isNotEmpty)
       '${root.name}: ${clip(root.description, kGroupSettingBriefProseChars)}',
     if (weatherOf?.call(start.id) case final weather?) 'Weather: $weather.',
@@ -61,13 +51,10 @@ String groupSettingBrief(
   final facts = <String>[
     for (final w in worldChain(start, lookup))
       for (final e in w.lorebook.entries)
-        if (e.enabled && e.constant && e.content.trim().isNotEmpty)
-          '- ${clip(e.content, 200)}',
+        if (e.enabled && e.constant && e.content.trim().isNotEmpty) '- ${clip(e.content, 200)}',
   ].take(kGroupSettingBriefFacts).toList();
   if (facts.isNotEmpty) out.add('Always true here:\n${facts.join('\n')}');
 
   final brief = out.join('\n');
-  return brief.length <= kGroupSettingBriefChars
-      ? brief
-      : '${brief.substring(0, kGroupSettingBriefChars - 1)}…';
+  return brief.length <= kGroupSettingBriefChars ? brief : '${brief.substring(0, kGroupSettingBriefChars - 1)}…';
 }

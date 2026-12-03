@@ -102,9 +102,7 @@ void main() {
         width: 300,
         child: PlanLinesEditor(
           enabled: false,
-          values: const [
-            'Get Saturday’s errands done before Tuesday’s review.',
-          ],
+          values: const ['Get Saturday’s errands done before Tuesday’s review.'],
           onChanged: (_) {},
         ),
       ),

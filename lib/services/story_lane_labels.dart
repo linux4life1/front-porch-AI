@@ -28,13 +28,7 @@ import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/worker_backend.dart';
 
-/// What the story model picker offers, on desktop and over the relay alike:
-/// the chat model, the worker model (when set up), every host a lane may
-/// pick, and the local KoboldCpp model files and launch presets.
-Map<String, dynamic> storyLaneOptionsFor(
-  StorageService storage,
-  LLMProvider llm,
-) {
+Map<String, dynamic> storyLaneOptionsFor(StorageService storage, LLMProvider llm) {
   final settings = storage.backendSettings;
   final chatDetail = settings.backendType == 'kobold'
       ? 'KoboldCpp · ${_modelName('', settings.lastUsedModelPath)}'
@@ -48,20 +42,11 @@ Map<String, dynamic> storyLaneOptionsFor(
       ? _modelName('', settings.lastUsedModelPath)
       : _modelName(settings.remoteModelName, null);
   final workerModel = storage.workerBackendType == 'kobold'
-      ? _modelName(
-          '',
-          storage.workerKoboldModelPath ?? settings.lastUsedModelPath,
-        )
+      ? _modelName('', storage.workerKoboldModelPath ?? settings.lastUsedModelPath)
       : _modelName(storage.workerRemoteModelName, null);
   return {
     'chat': {'label': 'Same as chat', 'detail': chatDetail, 'model': chatModel},
-    'worker': workerDetail == null
-        ? null
-        : {
-            'label': 'Worker model',
-            'detail': workerDetail,
-            'model': workerModel,
-          },
+    'worker': workerDetail == null ? null : {'label': 'Worker model', 'detail': workerDetail, 'model': workerModel},
     'hosts': [
       for (final kind in RemoteProviderKind.values)
         if (kind != RemoteProviderKind.omlx || Platform.isMacOS)
@@ -87,18 +72,12 @@ Map<String, dynamic> storyLaneOptionsFor(
     ],
     'koboldModels': _files(storage.modelsDir, const ['.gguf']),
     'kcpps': [
-      for (final f in kcppsPresetFiles(storage.binDir.path))
-        {'name': path.basename(f.path), 'path': f.path},
+      for (final f in kcppsPresetFiles(storage.binDir.path)) {'name': path.basename(f.path), 'path': f.path},
     ],
   };
 }
 
-/// "Same as chat · Kimi K2.6", "Worker model · Gemma", "OpenRouter · Opus".
-String storyLaneLabel(
-  StorageService storage,
-  LLMProvider llm,
-  StoryLaneChoice choice,
-) {
+String storyLaneLabel(StorageService storage, LLMProvider llm, StoryLaneChoice choice) {
   final options = storyLaneOptionsFor(storage, llm);
   switch (choice.lane) {
     case StoryModelLane.main:
@@ -109,11 +88,7 @@ String storyLaneLabel(
           ? 'Same as chat · ${storyShortModelName(options['chat']['model'])}'
           : 'Worker model · ${storyShortModelName(worker['model'])}';
     case StoryModelLane.host:
-      return llm.laneLabel(
-            type: choice.backendType,
-            url: choice.apiUrl,
-            model: choice.model,
-          ) ??
+      return llm.laneLabel(type: choice.backendType, url: choice.apiUrl, model: choice.model) ??
           'Another host · no model picked';
   }
 }
@@ -130,16 +105,8 @@ List<Map<String, String>> _files(Directory dir, List<String> extensions) {
   try {
     if (!dir.existsSync()) return const [];
     final files =
-        dir
-            .listSync()
-            .whereType<File>()
-            .where(
-              (f) => extensions.any((e) => f.path.toLowerCase().endsWith(e)),
-            )
-            .toList()
-          ..sort(
-            (a, b) => path.basename(a.path).compareTo(path.basename(b.path)),
-          );
+        dir.listSync().whereType<File>().where((f) => extensions.any((e) => f.path.toLowerCase().endsWith(e))).toList()
+          ..sort((a, b) => path.basename(a.path).compareTo(path.basename(b.path)));
     return [
       for (final f in files) {'name': path.basename(f.path), 'path': f.path},
     ];
@@ -148,8 +115,6 @@ List<Map<String, String>> _files(Directory dir, List<String> extensions) {
   }
 }
 
-/// "moonshotai/kimi-k2.6:thinking" → "kimi-k2.6"; a .gguf path → its
-/// basename. What a lane field and the rail have room for.
 String storyShortModelName(Object? raw) {
   var s = raw?.toString() ?? '';
   if (s.contains('/')) s = s.split('/').last;
@@ -159,6 +124,4 @@ String storyShortModelName(Object? raw) {
   return s.isEmpty ? 'no model' : s;
 }
 
-/// The URL a lane choice actually talks to (oMLX ignores the stored URL).
-String storyLaneResolvedUrl(String type, String url) =>
-    type == 'omlx' ? kOmlxApiV1 : resolvedLaneApiUrl(type, url);
+String storyLaneResolvedUrl(String type, String url) => type == 'omlx' ? kOmlxApiV1 : resolvedLaneApiUrl(type, url);

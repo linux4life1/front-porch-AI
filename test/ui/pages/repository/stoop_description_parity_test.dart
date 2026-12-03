@@ -16,19 +16,18 @@ const _roxyBlurb =
     'bit mystical touch. Not built to be lewded - but surely someone will '
     'try. Sorry, feet lovers - that was accidental.';
 
-StoopCard _card({String summary = _roxyBlurb, String name = 'Roxy'}) =>
-    StoopCard(
-      id: 'c1',
-      name: name,
-      summary: summary,
-      type: 'SOLO',
-      nsfw: false,
-      score: 0,
-      downloadCount: 0,
-      modPick: false,
-      creator: const StoopCreatorRef(id: 'samf', displayName: 'SAMF'),
-      primaryAssetId: null,
-    );
+StoopCard _card({String summary = _roxyBlurb, String name = 'Roxy'}) => StoopCard(
+  id: 'c1',
+  name: name,
+  summary: summary,
+  type: 'SOLO',
+  nsfw: false,
+  score: 0,
+  downloadCount: 0,
+  modPick: false,
+  creator: const StoopCreatorRef(id: 'samf', displayName: 'SAMF'),
+  primaryAssetId: null,
+);
 
 StoopCardDetail _detail({String summary = _roxyBlurb}) => StoopCardDetail(
   id: 'c1',
@@ -54,9 +53,7 @@ StoopCardDetail _detail({String summary = _roxyBlurb}) => StoopCardDetail(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('grid tile keeps two summary lines and does not clip mid-word', (
-    tester,
-  ) async {
+  testWidgets('grid tile keeps two summary lines and does not clip mid-word', (tester) async {
     await tester.pumpWidget(
       ChangeNotifierProvider<AuthState>(
         create: (_) => AuthState(),
@@ -74,27 +71,19 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('mountain-dwelling'), findsOneWidget);
-    final summary = tester.widget<Text>(
-      find.textContaining('mountain-dwelling'),
-    );
+    final summary = tester.widget<Text>(find.textContaining('mountain-dwelling'));
     expect(summary.maxLines, kStoopTileSummaryMaxLines);
     expect(summary.overflow, TextOverflow.ellipsis);
   });
 
-  testWidgets('detail top shows the full listing summary beside the art', (
-    tester,
-  ) async {
+  testWidgets('detail top shows the full listing summary beside the art', (tester) async {
     await tester.pumpWidget(
       ChangeNotifierProvider<AuthState>(
         create: (_) => AuthState(),
         child: MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: StoopDetailTop(
-                detail: _detail(),
-                downloadCount: 0,
-                onClose: () {},
-              ),
+              child: StoopDetailTop(detail: _detail(), downloadCount: 0, onClose: () {}),
             ),
           ),
         ),
@@ -108,34 +97,30 @@ void main() {
     expect(find.textContaining('by SAMF'), findsOneWidget);
   });
 
-  testWidgets(
-    'card drawers match hub: Description and Personality, not Persona',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: Builder(
-                builder: (c) => Column(
-                  children: stoopStandardSections(c, {
-                    'name': 'Roxy',
-                    'description': 'A goat herder on a ridge.',
-                    'personality': 'Dry, principled, not a tease.',
-                  }, 'Roxy'),
-                ),
+  testWidgets('card drawers match hub: Description and Personality, not Persona', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Builder(
+              builder: (c) => Column(
+                children: stoopStandardSections(c, {
+                  'name': 'Roxy',
+                  'description': 'A goat herder on a ridge.',
+                  'personality': 'Dry, principled, not a tease.',
+                }, 'Roxy'),
               ),
             ),
           ),
         ),
-      );
-      await tester.pump();
+      ),
+    );
+    await tester.pump();
 
-      expect(find.text('Persona'), findsNothing);
-      expect(find.text('Description'), findsOneWidget);
-      expect(find.text('Personality'), findsOneWidget);
-      // Description starts open, like the hub.
-      expect(find.text('A goat herder on a ridge.'), findsOneWidget);
-      expect(find.text('Dry, principled, not a tease.'), findsNothing);
-    },
-  );
+    expect(find.text('Persona'), findsNothing);
+    expect(find.text('Description'), findsOneWidget);
+    expect(find.text('Personality'), findsOneWidget);
+    expect(find.text('A goat herder on a ridge.'), findsOneWidget);
+    expect(find.text('Dry, principled, not a tease.'), findsNothing);
+  });
 }

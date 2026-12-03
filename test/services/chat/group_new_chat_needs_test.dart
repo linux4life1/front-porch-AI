@@ -16,20 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// "NEW CHAT" INSIDE A GROUP MUST NOT TURN NEEDS OFF.
-//
-// startNewChat's non-1:1 branch zeroes the per-chat realism config, then
-// rebuilds `_groupRealism` from the group's member seeds — but it never
-// re-derived `_needsSimEnabled` from those seeds the way fresh group ENTRY
-// does (chat_service_group_entry.dart) and the way the 1:1 branch re-seeds
-// from the card. So the flag stayed false, `_saveChat` wrote false onto the
-// new session row, and `_hydrateSessionScalars` read it straight back on
-// every reload: blank needs grids and no decay for the rest of that
-// conversation, in a group whose first chat had needs working.
-//
-// Red-proved: deleting the re-derivation makes the second expectation fail
-// with "needs stayed off after New Chat".
-
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -45,13 +31,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_grp_needs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_grp_needs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -66,15 +53,9 @@ void main() {
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
   });
 
@@ -82,10 +63,7 @@ void main() {
 
   Future<GroupChat> seedGroup({required bool needsEnabled}) async {
     final blobs = buildGroupRealismBlobs(
-      seeds: {
-        'mem-ana': defaultGroupMemberRealismSeed(),
-        'mem-bea': defaultGroupMemberRealismSeed(),
-      },
+      seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()},
       needsEnabled: needsEnabled,
       timeOfDay: 'morning',
       dayCount: 1,
@@ -100,12 +78,7 @@ void main() {
     );
     for (final m in [('mem-ana', 'Ana'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: m.$1,
-          groupId: 'grp-needs',
-          name: m.$2,
-          firstMessage: const Value('Evening.'),
-        ),
+        GroupMembersCompanion.insert(id: m.$1, groupId: 'grp-needs', name: m.$2, firstMessage: const Value('Evening.')),
       );
     }
     return GroupChat(
@@ -118,15 +91,8 @@ void main() {
 
   test('New Chat inside a needs-enabled group keeps Needs on', () async {
     final group = await seedGroup(needsEnabled: true);
-    await chat.setActiveGroup(
-      group,
-      groupRepo: GroupChatRepository(storage, db),
-    );
-    expect(
-      chat.needsSimEnabled,
-      isTrue,
-      reason: 'fresh group entry infers Needs from the member seeds',
-    );
+    await chat.setActiveGroup(group, groupRepo: GroupChatRepository(storage, db));
+    expect(chat.needsSimEnabled, isTrue, reason: 'fresh group entry infers Needs from the member seeds');
 
     await chat.startNewChat();
 
@@ -137,28 +103,17 @@ void main() {
           'needs stayed off after New Chat — the flag is then persisted '
           'onto the new session row and read back on every reload',
     );
-    // The flag really is what gets written for the new session.
     final row = await db.getSessionById(chat.currentSessionId!);
     expect(row?.needsSimEnabled, isTrue);
   });
 
-  test(
-    'a group authored WITHOUT needs still starts a new chat with them off',
-    () async {
-      final group = await seedGroup(needsEnabled: false);
-      await chat.setActiveGroup(
-        group,
-        groupRepo: GroupChatRepository(storage, db),
-      );
-      expect(chat.needsSimEnabled, isFalse);
+  test('a group authored WITHOUT needs still starts a new chat with them off', () async {
+    final group = await seedGroup(needsEnabled: false);
+    await chat.setActiveGroup(group, groupRepo: GroupChatRepository(storage, db));
+    expect(chat.needsSimEnabled, isFalse);
 
-      await chat.startNewChat();
+    await chat.startNewChat();
 
-      expect(
-        chat.needsSimEnabled,
-        isFalse,
-        reason: 'presence-inference must not invent needs the creator omitted',
-      );
-    },
-  );
+    expect(chat.needsSimEnabled, isFalse, reason: 'presence-inference must not invent needs the creator omitted');
+  });
 }

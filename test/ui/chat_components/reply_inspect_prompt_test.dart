@@ -23,13 +23,7 @@ import '../../golden/support/fakes.dart';
 
 ChatMessage _reply(String text, Map<String, dynamic>? record) {
   final meta = record == null ? null : {kReplyContextKey: record};
-  return ChatMessage(
-    text: text,
-    sender: 'Carmen',
-    isUser: false,
-    metadata: meta,
-    swipeMetadata: [meta],
-  );
+  return ChatMessage(text: text, sender: 'Carmen', isUser: false, metadata: meta, swipeMetadata: [meta]);
 }
 
 void main() {
@@ -51,16 +45,13 @@ void main() {
           ChangeNotifierProvider<StorageService>.value(value: storage),
           ChangeNotifierProvider<TtsService>.value(value: tts),
           ChangeNotifierProvider<ChatService>.value(value: chat),
-          ChangeNotifierProvider<UserPersonaService>.value(
-            value: FakeUserPersonaService(),
-          ),
+          ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
         ],
         child: MaterialApp(
           home: Scaffold(
             body: ListView(
               children: [
-                for (var i = 0; i < msgs.length; i++)
-                  MessageBubble(message: msgs[i], index: i, chatService: chat),
+                for (var i = 0; i < msgs.length; i++) MessageBubble(message: msgs[i], index: i, chatService: chat),
               ],
             ),
           ),
@@ -101,10 +92,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Inspect prompt'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Only the token counts are kept for older replies.'),
-      findsOneWidget,
-    );
+    expect(find.text('Only the token counts are kept for older replies.'), findsOneWidget);
   });
 
   testWidgets('a reply without a record has no button', (tester) async {

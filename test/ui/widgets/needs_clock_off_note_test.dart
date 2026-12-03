@@ -76,11 +76,7 @@ void main() {
     groupChat = null;
   });
 
-  Future<void> pumpWith(
-    WidgetTester tester,
-    Widget body, {
-    bool withStorage = true,
-  }) async {
+  Future<void> pumpWith(WidgetTester tester, Widget body, {bool withStorage = true}) async {
     await tester.binding.setSurfaceSize(const Size(900, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final app = MaterialApp(
@@ -103,8 +99,6 @@ void main() {
   testWidgets('Porch Life: switching Passage of Time off shows the line on '
       'the Needs row, whether or not Needs is on', (tester) async {
     await storage.realismSettings.setRealismDefault(true);
-    // Tall enough that the Needs row and the clock row are both on screen, so
-    // tapping the clock never scrolls the Needs row out of the tree.
     await tester.binding.setSurfaceSize(const Size(900, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -119,37 +113,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
-    final needsRow = find.ancestor(
-      of: find.text('Needs'),
-      matching: find.byType(FeatureRow),
-    );
+    final needsRow = find.ancestor(of: find.text('Needs'), matching: find.byType(FeatureRow));
     expect(needsRow, findsOneWidget);
     expect(find.text(_line), findsNothing);
 
     Future<void> tapClock() async {
-      final clockRow = find.ancestor(
-        of: find.text('Passage of Time'),
-        matching: find.byType(FeatureRow),
-      );
-      await tester.tap(
-        find.descendant(of: clockRow, matching: find.byType(Switch)),
-      );
+      final clockRow = find.ancestor(of: find.text('Passage of Time'), matching: find.byType(FeatureRow));
+      await tester.tap(find.descendant(of: clockRow, matching: find.byType(Switch)));
       await tester.pump();
     }
 
     await tapClock();
     expect(storage.realismSettings.passageOfTimeDefault, isFalse);
-    expect(
-      find.descendant(of: needsRow, matching: find.text(_line)),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: needsRow, matching: find.text(_line)), findsOneWidget);
 
     await storage.realismSettings.setNeedsSimDefault(false);
     await tester.pump();
-    expect(
-      find.descendant(of: needsRow, matching: find.text(_line)),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: needsRow, matching: find.text(_line)), findsOneWidget);
 
     await tapClock();
     expect(storage.realismSettings.passageOfTimeDefault, isTrue);
@@ -159,16 +139,11 @@ void main() {
   group('every other Needs switch reads the live clock', () {
     final sites = <String, Widget Function()>{
       'card Needs form (editor and creators)': _needsForm,
-      'greeting seed Needs block': () => GreetingSeedForm(
-        seed: const GreetingRealismSeed(),
-        onChanged: (_) {},
-      ),
+      'greeting seed Needs block': () => GreetingSeedForm(seed: const GreetingRealismSeed(), onChanged: (_) {}),
     };
 
     sites.forEach((site, build) {
-      testWidgets('$site: shown with the clock off, hidden with it on', (
-        tester,
-      ) async {
+      testWidgets('$site: shown with the clock off, hidden with it on', (tester) async {
         await storage.realismSettings.setPassageOfTimeDefault(false);
         await pumpWith(tester, build());
         expect(find.text(_line), findsOneWidget);
@@ -178,9 +153,7 @@ void main() {
         expect(find.text(_line), findsNothing);
       });
 
-      testWidgets('$site: pumped without storage, the clock reads as on', (
-        tester,
-      ) async {
+      testWidgets('$site: pumped without storage, the clock reads as on', (tester) async {
         await pumpWith(tester, build(), withStorage: false);
         expect(find.text(_line), findsNothing);
       });

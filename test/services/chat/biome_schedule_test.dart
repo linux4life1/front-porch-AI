@@ -14,9 +14,7 @@ void main() {
     test('biomeAt uses world default before any span', () {
       final s = BiomeSchedule(
         worldDefault: Biome.desert,
-        spans: [
-          BiomeSpanEntry(effectiveFromDay: 5, biome: Biome.rainforest),
-        ],
+        spans: [BiomeSpanEntry(effectiveFromDay: 5, biome: Biome.rainforest)],
       );
       expect(s.biomeAt(1).id, 'desert');
       expect(s.biomeAt(4).id, 'desert');
@@ -42,9 +40,7 @@ void main() {
       const seed = 'span-golden';
       final schedule = BiomeSchedule(
         worldDefault: Biome.temperate,
-        spans: [
-          BiomeSpanEntry(effectiveFromDay: 5, biome: Biome.desert),
-        ],
+        spans: [BiomeSpanEntry(effectiveFromDay: 5, biome: Biome.desert)],
       );
 
       for (var day = 1; day < 5; day++) {
@@ -69,24 +65,11 @@ void main() {
         date: date,
         biomeAtDay: schedule.biomeAt,
       );
-      final day5temp = WeatherEngine.weatherFor(
-        sessionSeed: seed,
-        dayCount: 5,
-        date: date,
-        biome: Biome.temperate,
-      );
-      // After switch, desert tables may diverge from temperate.
-      // Not required to differ every seed, but schedule path must be stable.
+      final day5temp = WeatherEngine.weatherFor(sessionSeed: seed, dayCount: 5, date: date, biome: Biome.temperate);
       expect(
-        WeatherEngine.weatherFor(
-          sessionSeed: seed,
-          dayCount: 5,
-          date: date,
-          biomeAtDay: schedule.biomeAt,
-        ),
+        WeatherEngine.weatherFor(sessionSeed: seed, dayCount: 5, date: date, biomeAtDay: schedule.biomeAt),
         equals(day5span),
       );
-      // Document that day 5 can differ once desert is active.
       expect(day5span.condition, isNotNull);
       expect(day5temp.condition, isNotNull);
     });
@@ -94,22 +77,14 @@ void main() {
 
   group('foreshadow suppress on span start', () {
     test('WeatherInjection skips foreshadow when suppress is true', () {
-      final day = DailyWeather(
-        condition: WeatherCondition.clear,
-        temp: TempBand.mild,
-        season: 'summer',
-      );
+      final day = DailyWeather(condition: WeatherCondition.clear, temp: TempBand.mild, season: 'summer');
       final segment = SegmentWeather(
         day: day,
         segment: DaySegment.afternoon,
         condition: WeatherCondition.clear,
         tempC: 22,
       );
-      final tomorrow = DailyWeather(
-        condition: WeatherCondition.storm,
-        temp: TempBand.mild,
-        season: 'summer',
-      );
+      final tomorrow = DailyWeather(condition: WeatherCondition.storm, temp: TempBand.mild, season: 'summer');
 
       final withForeshadow = WeatherInjection(
         getWeather: () => segment,
@@ -131,12 +106,7 @@ void main() {
   group('diurnalAmplitude', () {
     test('temperate amplitude leaves °C unchanged vs null biome', () {
       final date = DateTime(2026, 1, 15);
-      final a = WeatherSegments.segmentWeatherFor(
-        sessionSeed: 'golden-session',
-        dayCount: 1,
-        date: date,
-        hour: 14,
-      );
+      final a = WeatherSegments.segmentWeatherFor(sessionSeed: 'golden-session', dayCount: 1, date: date, hour: 14);
       final b = WeatherSegments.segmentWeatherFor(
         sessionSeed: 'golden-session',
         dayCount: 1,

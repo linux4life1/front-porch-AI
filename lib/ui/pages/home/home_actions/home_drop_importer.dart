@@ -24,9 +24,6 @@ import 'package:front_porch_ai/ui/pages/home/home_drop_import.dart';
 import 'package:front_porch_ai/ui/pages/home/home_drop_zone.dart';
 import 'package:front_porch_ai/ui/pages/home/home_actions/home_actions.dart';
 
-/// Desktop PNG/BYAF/.porch drop → the same import methods the picker uses.
-/// [context] is the library view the files were dropped on;
-/// [importPorchPaths] is the Import menu's `.porch` importer.
 class HomeDropImport {
   const HomeDropImport(this.context, {required this.importPorchPaths});
 
@@ -37,9 +34,7 @@ class HomeDropImport {
     final plan = planHomeDropSources(sources);
     if (!context.mounted) return;
     if (plan.rejectMessage != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(plan.rejectMessage!)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(plan.rejectMessage!)));
     }
     if (plan.isMixed) {
       await HomeBulkImport(context).importBatch(
@@ -49,9 +44,7 @@ class HomeDropImport {
       );
     } else {
       if (plan.pngPaths.isNotEmpty) {
-        await HomeCardImport(
-          context,
-        ).importFiles([for (final path in plan.pngPaths) File(path)]);
+        await HomeCardImport(context).importFiles([for (final path in plan.pngPaths) File(path)]);
       }
       if (plan.byafPaths.isNotEmpty && context.mounted) {
         await HomeCardImport(context).importByafPaths(plan.byafPaths);

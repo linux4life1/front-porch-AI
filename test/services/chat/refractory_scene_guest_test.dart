@@ -29,13 +29,14 @@ import '../../helpers/refractory_judges.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_refr_guest_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_refr_guest_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -49,11 +50,7 @@ void main() {
   DebugPrintCallback? previousPrint;
 
   Future<void> settle() async {
-    for (
-      var i = 0;
-      i < 500 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 500 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     for (var i = 0; i < 20; i++) {
@@ -76,25 +73,16 @@ void main() {
     storage = StorageService();
     llm = RefractoryJudges();
     final repo = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     final host = CharacterCard(
       name: 'Flora',
       firstMessage: 'Evening.',
       imagePath: 'refr-flora.png',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        needsSimEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false),
     );
     final guest = CharacterCard(
       name: 'Riley',
@@ -110,7 +98,6 @@ void main() {
     await chat.joinSceneGuest(guest);
     await settle();
 
-    // The host climaxes in her own reply: 75 minutes, opening turn unspoken.
     llm
       ..minutes = 5
       ..climax = true
@@ -125,8 +112,7 @@ void main() {
     await disposeChatThenCloseDb(chat, db);
   });
 
-  CharacterCard liveGuest() =>
-      chat.sceneGuestCards.firstWhere((c) => c.name == 'Riley');
+  CharacterCard liveGuest() => chat.sceneGuestCards.firstWhere((c) => c.name == 'Riley');
 
   int hostMinutes() => chat.nsfwService.refractoryMinutesRemaining;
 
@@ -144,11 +130,7 @@ void main() {
 
     await guestSpeaks(30);
     expect(hostMinutes(), 45, reason: 'the clock moved for everyone present');
-    expect(
-      chat.nsfwService.isOpeningAfterglowTurn,
-      isTrue,
-      reason: 'the host has not spoken since her climax',
-    );
+    expect(chat.nsfwService.isOpeningAfterglowTurn, isTrue, reason: 'the host has not spoken since her climax');
   });
 
   test('regen, swipe and tail delete of the guest\'s reply move the host '
@@ -159,11 +141,7 @@ void main() {
     llm.minutes = 10;
     await chat.regenerateLastMessage();
     await settle();
-    expect(
-      hostMinutes(),
-      65,
-      reason: '75 restored before the replay, then its 10-minute beat once',
-    );
+    expect(hostMinutes(), 65, reason: '75 restored before the replay, then its 10-minute beat once');
 
     final idx = chat.messages.length - 1;
     await chat.swipeMessage(idx, -1);
@@ -173,17 +151,10 @@ void main() {
     await settle();
     expect(hostMinutes(), 65);
 
-    // A second guest beat, then delete it. The reply left at the tail is the
-    // guest's, which carries no snapshot of the host, so only the deleted
-    // beat's own record can give her the minutes back.
     await guestSpeaks(20);
     expect(hostMinutes(), 45);
     chat.deleteMessage(chat.messages.length - 1);
     await settle();
-    expect(
-      hostMinutes(),
-      65,
-      reason: 'the deleted beat gives its minutes back',
-    );
+    expect(hostMinutes(), 65, reason: 'the deleted beat gives its minutes back');
   });
 }

@@ -22,16 +22,8 @@ import 'package:front_porch_ai/services/chat/afk_flavor.dart';
 import 'package:front_porch_ai/services/chat/weather_engine.dart';
 
 void main() {
-  const storm = DailyWeather(
-    condition: WeatherCondition.storm,
-    temp: TempBand.cold,
-    season: 'winter',
-  );
-  const fine = DailyWeather(
-    condition: WeatherCondition.clear,
-    temp: TempBand.warm,
-    season: 'summer',
-  );
+  const storm = DailyWeather(condition: WeatherCondition.storm, temp: TempBand.cold, season: 'winter');
+  const fine = DailyWeather(condition: WeatherCondition.clear, temp: TempBand.warm, season: 'summer');
 
   group('AfkFlavor.timePhrase / spanDirective', () {
     test('pace maps to banded phrases; single-period span adds nothing', () {
@@ -53,39 +45,23 @@ void main() {
     });
 
     test('rough weather leads when no night; fine day goes outdoors', () {
-      expect(
-        AfkFlavor.directives(timeOfDay: 'morning', weather: storm).first,
-        contains('keeping them in'),
-      );
-      expect(
-        AfkFlavor.directives(timeOfDay: 'morning', weather: fine).first,
-        contains('outdoors'),
-      );
+      expect(AfkFlavor.directives(timeOfDay: 'morning', weather: storm).first, contains('keeping them in'));
+      expect(AfkFlavor.directives(timeOfDay: 'morning', weather: fine).first, contains('outdoors'));
     });
 
     test('fixation intrudes; memory drift is the universal floor', () {
-      final withFix = AfkFlavor.directives(
-        timeOfDay: 'afternoon',
-        fixation: 'the storm',
-      );
+      final withFix = AfkFlavor.directives(timeOfDay: 'afternoon', fixation: 'the storm');
       expect(withFix.first, contains('the storm'));
       final bare = AfkFlavor.directives(timeOfDay: 'afternoon');
       expect(bare.single, contains('memory'));
     });
 
     test('rotation varies the second line deterministically', () {
-      List<String> at(int i) => AfkFlavor.directives(
-        timeOfDay: 'night',
-        weather: storm,
-        fixation: 'the letter',
-        snapshotIndex: i,
-      );
-      // Same index → identical (deterministic).
+      List<String> at(int i) =>
+          AfkFlavor.directives(timeOfDay: 'night', weather: storm, fixation: 'the letter', snapshotIndex: i);
       expect(at(0), at(0));
-      // Consecutive snapshots pick different secondaries.
       final seconds = {at(0)[1], at(1)[1], at(2)[1]};
       expect(seconds.length, greaterThan(1));
-      // Primary stays the strongest flavor throughout.
       for (var i = 0; i < 3; i++) {
         expect(at(i).first, contains('sleep'));
       }

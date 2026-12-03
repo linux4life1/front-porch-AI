@@ -90,10 +90,7 @@ void main() {
       directory: '/tmp/porch',
       clientFactory: () => MockClient((req) async {
         hits.add(req);
-        return http.Response(
-          '{"id":"ses_abc","title":"Count","directory":"/tmp/porch"}',
-          200,
-        );
+        return http.Response('{"id":"ses_abc","title":"Count","directory":"/tmp/porch"}', 200);
       }),
     );
     final session = await client.createSession(title: 'Count', agent: 'waifu');
@@ -217,11 +214,7 @@ class _RecordingSink implements OpenCodeEventSink {
   var idle = false;
 
   @override
-  void onTextDelta(
-    String delta, {
-    String messageId = '',
-    bool thinking = false,
-  }) => deltas.add(delta);
+  void onTextDelta(String delta, {String messageId = '', bool thinking = false}) => deltas.add(delta);
 
   @override
   void onTool({

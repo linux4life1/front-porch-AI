@@ -19,14 +19,8 @@ import 'package:front_porch_ai/ui/chat_components/sidebar/character_state/time_s
 import '../../golden/support/creator_test_support.dart';
 import '../../golden/support/fakes.dart';
 
-Future<void> _pumpPanel(
-  WidgetTester tester, {
-  required bool realismEnabled,
-  bool passageOfTime = true,
-}) async {
-  SharedPreferences.setMockInitialValues({
-    'passage_of_time_default': passageOfTime,
-  });
+Future<void> _pumpPanel(WidgetTester tester, {required bool realismEnabled, bool passageOfTime = true}) async {
+  SharedPreferences.setMockInitialValues({'passage_of_time_default': passageOfTime});
   final storage = StorageService();
   addTearDown(storage.dispose);
   await storage.realismSettings.setPassageOfTimeDefault(passageOfTime);
@@ -47,14 +41,7 @@ Future<void> _pumpPanel(
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: SizedBox(
-              width: 340,
-              child: CharacterStateGroup(
-                chat: chat,
-                isGroup: false,
-                initiallyExpanded: true,
-              ),
-            ),
+            body: SizedBox(width: 340, child: CharacterStateGroup(chat: chat, isGroup: false, initiallyExpanded: true)),
           ),
         ),
       ),

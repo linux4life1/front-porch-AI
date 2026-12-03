@@ -8,26 +8,19 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-/// The card a message is about, if any (shown as a `re: <name>` line).
 class StoopMessageCard {
   final String id;
   final String name;
   const StoopMessageCard({required this.id, required this.name});
 
-  factory StoopMessageCard.fromJson(Map<String, dynamic> j) => StoopMessageCard(
-    id: (j['id'] ?? '') as String,
-    name: (j['name'] ?? '') as String,
-  );
+  factory StoopMessageCard.fromJson(Map<String, dynamic> j) =>
+      StoopMessageCard(id: (j['id'] ?? '') as String, name: (j['name'] ?? '') as String);
 }
 
-/// One message in the user's single thread with the moderation team.
-/// [fromMod] true = a moderator sent it; false = the user did.
 class StoopMessage {
   final String id;
   final bool fromMod;
 
-  /// 'SYSTEM' = an automated decision notice (card approved/denied); 'CHAT' =
-  /// typed by a human. Older servers omit the field — treated as chat.
   final String kind;
   final String body;
   final StoopMessageCard? character;
@@ -42,13 +35,9 @@ class StoopMessage {
     required this.createdAt,
   });
 
-  /// True for automated decision notices — shown under Notifications, not chat.
   bool get isSystem {
     final k = kind.trim().toUpperCase();
-    return k == 'SYSTEM' ||
-        k == 'NOTICE' ||
-        k == 'NOTIFICATION' ||
-        k == 'DECISION';
+    return k == 'SYSTEM' || k == 'NOTICE' || k == 'NOTIFICATION' || k == 'DECISION';
   }
 
   factory StoopMessage.fromJson(Map<String, dynamic> j) {
@@ -58,14 +47,10 @@ class StoopMessage {
       fromMod: j['fromMod'] == true || j['from_mod'] == true,
       kind: _stoopKind(j),
       body: _stoopBody(j),
-      character: characterRaw is Map
-          ? StoopMessageCard.fromJson(Map<String, dynamic>.from(characterRaw))
-          : null,
+      character: characterRaw is Map ? StoopMessageCard.fromJson(Map<String, dynamic>.from(characterRaw)) : null,
       createdAt:
           DateTime.tryParse(
-            _stoopString(j['createdAt']).isNotEmpty
-                ? _stoopString(j['createdAt'])
-                : _stoopString(j['created_at']),
+            _stoopString(j['createdAt']).isNotEmpty ? _stoopString(j['createdAt']) : _stoopString(j['created_at']),
           )?.toLocal() ??
           DateTime.fromMillisecondsSinceEpoch(0),
     );

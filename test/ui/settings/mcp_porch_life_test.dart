@@ -34,9 +34,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
   });
 
-  testWidgets('Porch Life shows Web Search and the tools folder, not MCP', (
-    tester,
-  ) async {
+  testWidgets('Porch Life shows Web Search and the tools folder, not MCP', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 2800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final storage = _PorchStorage();
@@ -56,11 +54,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     final scrollable = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.text('Web Search'),
-      300,
-      scrollable: scrollable,
-    );
+    await tester.scrollUntilVisible(find.text('Web Search'), 300, scrollable: scrollable);
     expect(find.text('Web Search'), findsOneWidget);
     expect(find.text('MCP tools'), findsNothing);
     expect(find.text('Connect Docker MCP'), findsNothing);

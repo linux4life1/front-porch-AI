@@ -40,16 +40,15 @@ void main() {
   late CharacterRepository repository;
 
   setUp(() async {
-    tempRoot = Directory.systemTemp.createTempSync(
-      'fpai_gallery_portrait_replace_',
-    );
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(pathProvider, (call) async {
-          if (call.method == 'getApplicationDocumentsDirectory') {
-            return tempRoot.path;
-          }
-          return null;
-        });
+    tempRoot = Directory.systemTemp.createTempSync('fpai_gallery_portrait_replace_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
+      call,
+    ) async {
+      if (call.method == 'getApplicationDocumentsDirectory') {
+        return tempRoot.path;
+      }
+      return null;
+    });
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
@@ -61,125 +60,99 @@ void main() {
   });
 
   tearDown(() async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(pathProvider, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, null);
     repository.dispose();
     await db.close();
     if (tempRoot.existsSync()) tempRoot.deleteSync(recursive: true);
   });
 
-  test(
-    'gallery replacement changes only pixels and keeps DB plus chara fields',
-    () async {
-      final original = CharacterCard(
-        name: 'Portrait Test Character',
-        description: 'Keeps a complete description.',
-        personality: 'Patient and observant.',
-        scenario: 'Cataloguing records on the porch.',
-        firstMessage: 'The archive is ready.',
-        creator: 'Sosuke Aizen',
-        creatorNotes: 'Keep this credit attached to the card.',
-        characterVersion: '7.4',
-        lorebook: Lorebook(
-          entries: [
-            LorebookEntry(
-              key: 'archive',
-              content: 'The archive keeps every original record.',
-            ),
-          ],
-        ),
-      );
-      await storage.charactersDir.create(recursive: true);
-      final portraitPath = p.join(
-        storage.charactersDir.path,
-        'Portrait_Test_Character_111.png',
-      );
-      final cards = V2CardService();
-      await cards.saveCardAsPng(original, portraitPath, null);
-      original.imagePath = portraitPath;
-      await repository.addCharacter(original);
-      await repository.loadCharacters();
+  test('gallery replacement changes only pixels and keeps DB plus chara fields', () async {
+    final original = CharacterCard(
+      name: 'Portrait Test Character',
+      description: 'Keeps a complete description.',
+      personality: 'Patient and observant.',
+      scenario: 'Cataloguing records on the porch.',
+      firstMessage: 'The archive is ready.',
+      creator: 'Sosuke Aizen',
+      creatorNotes: 'Keep this credit attached to the card.',
+      characterVersion: '7.4',
+      lorebook: Lorebook(
+        entries: [LorebookEntry(key: 'archive', content: 'The archive keeps every original record.')],
+      ),
+    );
+    await storage.charactersDir.create(recursive: true);
+    final portraitPath = p.join(storage.charactersDir.path, 'Portrait_Test_Character_111.png');
+    final cards = V2CardService();
+    await cards.saveCardAsPng(original, portraitPath, null);
+    original.imagePath = portraitPath;
+    await repository.addCharacter(original);
+    await repository.loadCharacters();
 
-      final libraryCard = repository.characters.single;
-      expect(
-        libraryCard.creator,
-        'Sosuke Aizen',
-        reason:
-            'A library load restores the PNG-only credits (2026-11-20: '
-            'an edit after a restart used to write the PNG without them).',
-      );
+    final libraryCard = repository.characters.single;
+    expect(
+      libraryCard.creator,
+      'Sosuke Aizen',
+      reason:
+          'A library load restores the PNG-only credits (2026-11-20: '
+          'an edit after a restart used to write the PNG without them).',
+    );
 
-      // A portrait operation must not flush unrelated, possibly stale,
-      // in-memory card state into either the database or the PNG. The
-      // credits are blanked here too, so the PNG keeping them below proves
-      // the chara payload was carried forward, not re-encoded.
-      libraryCard
-        ..name = 'Unsaved in-memory name'
-        ..description = ''
-        ..personality = ''
-        ..creator = ''
-        ..creatorNotes = ''
-        ..characterVersion = ''
-        ..lorebook = null;
+    libraryCard
+      ..name = 'Unsaved in-memory name'
+      ..description = ''
+      ..personality = ''
+      ..creator = ''
+      ..creatorNotes = ''
+      ..characterVersion = ''
+      ..lorebook = null;
 
-      final replacement = img.Image(width: 7, height: 5);
-      img.fill(replacement, color: img.ColorRgb8(12, 34, 56));
-      final replacementBytes = Uint8List.fromList(img.encodePng(replacement));
-      final controller = AvatarGalleryController(
-        libraryCard: libraryCard,
-        repository: repository,
-        storage: storage,
-        mode: WardrobeMode.library,
-      );
+    final replacement = img.Image(width: 7, height: 5);
+    img.fill(replacement, color: img.ColorRgb8(12, 34, 56));
+    final replacementBytes = Uint8List.fromList(img.encodePng(replacement));
+    final controller = AvatarGalleryController(
+      libraryCard: libraryCard,
+      repository: repository,
+      storage: storage,
+      mode: WardrobeMode.library,
+    );
 
-      await controller.replacePortrait(replacementBytes);
+    await controller.replacePortrait(replacementBytes);
 
-      expect(controller.lastError, isNull);
-      expect(p.basename(libraryCard.imagePath!), p.basename(portraitPath));
-      final pngFiles = await storage.charactersDir
-          .list()
-          .where(
-            (entry) =>
-                entry is File &&
-                p.extension(entry.path).toLowerCase() == '.png',
-          )
-          .toList();
-      expect(
-        pngFiles.map((entry) => p.basename(entry.path)),
-        [p.basename(portraitPath)],
-        reason:
-            'An in-place replacement must not mint a new identity filename.',
-      );
+    expect(controller.lastError, isNull);
+    expect(p.basename(libraryCard.imagePath!), p.basename(portraitPath));
+    final pngFiles = await storage.charactersDir
+        .list()
+        .where((entry) => entry is File && p.extension(entry.path).toLowerCase() == '.png')
+        .toList();
+    expect(pngFiles.map((entry) => p.basename(entry.path)), [
+      p.basename(portraitPath),
+    ], reason: 'An in-place replacement must not mint a new identity filename.');
 
-      final pixels = img.decodePng(await File(portraitPath).readAsBytes());
-      expect(pixels, isNotNull);
-      expect((pixels!.width, pixels.height), (7, 5));
-      final pixel = pixels.getPixel(0, 0);
-      expect((pixel.r.toInt(), pixel.g.toInt(), pixel.b.toInt()), (12, 34, 56));
+    final pixels = img.decodePng(await File(portraitPath).readAsBytes());
+    expect(pixels, isNotNull);
+    expect((pixels!.width, pixels.height), (7, 5));
+    final pixel = pixels.getPixel(0, 0);
+    expect((pixel.r.toInt(), pixel.g.toInt(), pixel.b.toInt()), (12, 34, 56));
 
-      final dbCard = await db.getCharacterById(original.dbId!);
-      expect(dbCard.name, original.name);
-      expect(dbCard.description, original.description);
-      expect(dbCard.personality, original.personality);
-      expect(dbCard.lorebook, contains('every original record'));
+    final dbCard = await db.getCharacterById(original.dbId!);
+    expect(dbCard.name, original.name);
+    expect(dbCard.description, original.description);
+    expect(dbCard.personality, original.personality);
+    expect(dbCard.lorebook, contains('every original record'));
 
-      final embedded = await cards.readCard(portraitPath);
-      expect(embedded, isNotNull);
-      expect(embedded!.name, original.name);
-      expect(embedded.description, original.description);
-      expect(embedded.personality, original.personality);
-      expect(
-        embedded.lorebook!.entries.single.content,
-        'The archive keeps every original record.',
-      );
-      expect(embedded.creator, 'Sosuke Aizen');
-      expect(embedded.creatorNotes, 'Keep this credit attached to the card.');
-      expect(embedded.characterVersion, '7.4');
+    final embedded = await cards.readCard(portraitPath);
+    expect(embedded, isNotNull);
+    expect(embedded!.name, original.name);
+    expect(embedded.description, original.description);
+    expect(embedded.personality, original.personality);
+    expect(embedded.lorebook!.entries.single.content, 'The archive keeps every original record.');
+    expect(embedded.creator, 'Sosuke Aizen');
+    expect(embedded.creatorNotes, 'Keep this credit attached to the card.');
+    expect(embedded.characterVersion, '7.4');
 
-      controller.dispose();
-      await Future<void>.delayed(Duration.zero);
-    },
-  );
+    controller.dispose();
+    await Future<void>.delayed(Duration.zero);
+  });
 
   test('moving an external portrait re-keys filename-owned rows', () async {
     final externalCard = CharacterCard(
@@ -213,15 +186,10 @@ void main() {
       mode: WardrobeMode.library,
     );
 
-    await controller.replacePortrait(
-      Uint8List.fromList(img.encodePng(replacement)),
-    );
+    await controller.replacePortrait(Uint8List.fromList(img.encodePng(replacement)));
 
     expect(controller.lastError, isNull);
-    expect(
-      p.isWithin(storage.charactersDir.path, externalCard.imagePath!),
-      isTrue,
-    );
+    expect(p.isWithin(storage.charactersDir.path, externalCard.imagePath!), isTrue);
     final newId = p.basenameWithoutExtension(externalCard.imagePath!);
     expect(newId, isNot(oldId));
     final objective = (await db.select(db.objectives).get()).single;

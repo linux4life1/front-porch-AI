@@ -16,19 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE STOOP SOCKET HAS TO NOTICE WHEN IT DIES.
-//
-// Reconnection is driven purely by onDone/onError, which only fire when the
-// peer actually signals a close. A NAT/router that silently drops an idle TCP
-// connection (routine on home routers and hotspots) therefore left the socket
-// half-open forever: no bell badge, no moderator-message snackbar, frozen
-// vote/download counters — with nothing on screen saying so. `pingInterval`
-// is what makes dart:io close (and so reconnect) when the pongs stop.
-//
-// Real loopback WebSocket, not a mock: the pref only exists on a live socket.
-// Proven to fail: remove the `ws.pingInterval = ...` line in
-// stoop_message_socket.dart and this goes red (null).
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -41,20 +28,17 @@ void main() {
   setUp(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((req) async {
-      if (req.uri.path == '/ws' &&
-          WebSocketTransformer.isUpgradeRequest(req)) {
+      if (req.uri.path == '/ws' && WebSocketTransformer.isUpgradeRequest(req)) {
         sockets.add(await WebSocketTransformer.upgrade(req));
         return;
       }
-      // The bell's unread pre-fetch — answer it so nothing hangs.
       req.response
         ..statusCode = 200
         ..headers.contentType = ContentType.json
         ..write('{"count":0}');
       await req.response.close();
     });
-    BackporchApi.overrideBaseUrl =
-        'http://${server.address.address}:${server.port}';
+    BackporchApi.overrideBaseUrl = 'http://${server.address.address}:${server.port}';
   });
 
   tearDown(() async {
@@ -69,16 +53,11 @@ void main() {
     final socket = StoopMessageSocket(() => 'test-token');
     addTearDown(socket.dispose);
 
-    // Let the connect future land.
     for (var i = 0; i < 50 && socket.pingInterval == null; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
 
-    expect(
-      sockets,
-      isNotEmpty,
-      reason: 'the client must have actually reached the loopback server',
-    );
+    expect(sockets, isNotEmpty, reason: 'the client must have actually reached the loopback server');
     expect(
       socket.pingInterval,
       isNotNull,

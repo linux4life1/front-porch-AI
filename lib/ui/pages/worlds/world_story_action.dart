@@ -23,23 +23,13 @@ import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/ui/pages/story_setup_page.dart';
 import 'package:front_porch_ai/ui/story_studio/story_world_lookup.dart';
 
-/// "Write a story here" on a world card or a place row
-/// (docs/design/stories-in-worlds.md §3.4): New Story opens on its Idea
-/// step with the world picked, starting at the world's starred place or at
-/// the place itself. The discovery path for authors who build worlds first.
-Future<void> writeStoryHere(
-  BuildContext context,
-  WorldRepository worlds,
-  World world,
-) async {
+Future<void> writeStoryHere(BuildContext context, WorldRepository worlds, World world) async {
   final pick = storyWorldPickFor(world, worlds);
   if (pick == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('That world is no longer in the library.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('That world is no longer in the library.')));
     return;
   }
-  await Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => StorySetupPage(fromWorld: pick)));
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => StorySetupPage(fromWorld: pick)));
 }

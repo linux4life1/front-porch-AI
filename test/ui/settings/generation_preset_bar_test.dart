@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Settings → Generation's preset bar (issue 686): Save as new names the live
-// values and the badge follows them; an edit marks the preset edited; loading
-// one puts its values back; the link switch ties it to the chat model; and a
-// model card's picker links a model that is not the chat model without
-// touching the live values.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -34,18 +28,13 @@ Widget _host(StorageService storage, Widget child, {double width = 1440}) =>
       ),
     );
 
-String _badge(WidgetTester tester) => tester
-    .widget<GenPresetBadge>(find.byKey(const ValueKey('gen-preset-badge')))
-    .label;
+String _badge(WidgetTester tester) =>
+    tester.widget<GenPresetBadge>(find.byKey(const ValueKey('gen-preset-badge'))).label;
 
 Future<void> _saveAs(WidgetTester tester, String name) async {
   await doubleTapNoFrame(tester, find.text('Save as new…'));
   await tester.pumpAndSettle();
-  expect(
-    find.byKey(const ValueKey('gen-preset-name')),
-    findsOneWidget,
-    reason: 'a double click opens one name dialog',
-  );
+  expect(find.byKey(const ValueKey('gen-preset-name')), findsOneWidget, reason: 'a double click opens one name dialog');
   await tester.enterText(find.byKey(const ValueKey('gen-preset-name')), name);
   await doubleTapNoFrame(tester, find.widgetWithText(ElevatedButton, 'Save'));
   await tester.pumpAndSettle();
@@ -73,7 +62,6 @@ void main() {
     expect(_badge(tester), 'Warm (edited)');
     expect(find.text('Save to “Warm”'), findsOneWidget);
 
-    // Loading the preset from the picker puts its values back.
     await tester.tap(find.byKey(const ValueKey('gen-preset-picker-Warm')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Warm').last);
@@ -96,19 +84,14 @@ void main() {
     expect(storage.genPresets.presets['Warm']?.temperature, 1.2);
   });
 
-  testWidgets('the link switch ties the loaded preset to the chat model', (
-    tester,
-  ) async {
+  testWidgets('the link switch ties the loaded preset to the chat model', (tester) async {
     final storage = await GenPresetStorage.create();
     final key = storage.follower.model.key;
     await tester.pumpWidget(_host(storage, const GenerationPresetBar()));
     expect(find.byKey(const ValueKey('gen-preset-link')), findsNothing);
 
     await _saveAs(tester, 'Warm');
-    expect(
-      find.text('Use this preset whenever Qwen3-8B-Q4_K_M is the chat model'),
-      findsOneWidget,
-    );
+    expect(find.text('Use this preset whenever Qwen3-8B-Q4_K_M is the chat model'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('gen-preset-link')));
     await tester.pumpAndSettle();
     expect(storage.genPresets.links[key], 'Warm');
@@ -127,9 +110,7 @@ void main() {
     await storage.genPresets.savePreset('Warm', GenPresetActions(storage).live);
     await g.setTemperature(0.5);
     final other = ChatModelId.local('/models/Mistral-Small.gguf').key;
-    await tester.pumpWidget(
-      _host(storage, ModelGenPresetPicker(modelKey: other), width: 400),
-    );
+    await tester.pumpWidget(_host(storage, ModelGenPresetPicker(modelKey: other), width: 400));
     expect(find.text('None (keep current values)'), findsOneWidget);
 
     await tester.tap(find.text('None (keep current values)'));
@@ -144,10 +125,7 @@ void main() {
   testWidgets('the bar fits a 1440 px window', (tester) async {
     const long = 'A rather long preset name for the preset bar';
     final storage = await GenPresetStorage.create(
-      rec: (_) => const RecommendedSamplers(
-        SamplerValues(temperature: 0.6),
-        RecommendedSource.modelFile,
-      ),
+      rec: (_) => const RecommendedSamplers(SamplerValues(temperature: 0.6), RecommendedSource.modelFile),
     );
     await storage.generationSettings.setTemperature(1.3);
     await storage.genPresets.savePreset(long, GenPresetActions(storage).live);

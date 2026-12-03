@@ -27,23 +27,16 @@ import 'package:front_porch_ai/services/chat/session_state.dart';
 
 import 'transfer_host.dart';
 
-/// The per-session rows an `.fpchat` package carries beside its transcript:
-/// Journal cards (Phase 1), Growth rings and Objectives (Phase 2), in both
-/// directions. Every row is read or written under the open session id.
 class PackageExtras {
   PackageExtras(this._session, this._host);
 
   final ChatSessionState _session;
   final TransferHost _host;
 
-  /// The open chat's row owners: the 1:1 card and every group member.
   Set<String> _owners() => <String>{
-    if (_session.activeCharacter != null)
-      _host.characterIdFor(_session.activeCharacter!),
+    if (_session.activeCharacter != null) _host.characterIdFor(_session.activeCharacter!),
     for (final c in _session.groupCharacters) _host.characterIdFor(c),
   }..removeWhere((e) => e.isEmpty);
-
-  // ── Export ────────────────────────────────────────────────────────────
 
   Future<List<Map<String, dynamic>>> exportJournalCards() async {
     final sid = _session.currentSessionId;
@@ -61,7 +54,7 @@ class PackageExtras {
             if (decoded is List) {
               sources = decoded.map((e) => (e as num).toInt()).toList();
             }
-          } catch (_) {}
+          } catch (_) { /* no-op */ }
         }
         Map<String, dynamic>? metaMap;
         final rawMeta = c.metadata;
@@ -71,7 +64,7 @@ class PackageExtras {
             if (decoded is Map) {
               metaMap = Map<String, dynamic>.from(decoded);
             }
-          } catch (_) {}
+          } catch (_) { /* no-op */ }
         }
         out.add({
           'character_id': c.characterId,
@@ -107,8 +100,7 @@ class PackageExtras {
             'pinned': r.pinned,
             'retired': r.retired,
             'source_message_ids': _decodeIntList(r.sourceMessageIds),
-            if (r.metadata != null && r.metadata!.isNotEmpty)
-              'metadata': r.metadata,
+            if (r.metadata != null && r.metadata!.isNotEmpty) 'metadata': r.metadata,
           },
       ],
     };
@@ -132,7 +124,6 @@ class PackageExtras {
           'check_frequency': o.checkFrequency,
           'injection_depth': o.injectionDepth,
           if (o.servedAmbition != null) 'served_ambition': o.servedAmbition,
-          // v58: who the goal is from, and where it stands.
           'origin': objectiveOrigin(o),
           if (o.status != null) 'status': o.status,
         });
@@ -140,8 +131,6 @@ class PackageExtras {
     }
     return out;
   }
-
-  // ── Import ────────────────────────────────────────────────────────────
 
   Future<void> importJournalCards(List<dynamic> journal) async {
     final sid = _session.currentSessionId;
@@ -153,11 +142,7 @@ class PackageExtras {
       final cid = (m['character_id'] as String? ?? '').trim();
       final content = (m['content'] as String? ?? '').trim();
       if (cid.isEmpty || content.isEmpty) continue;
-      final sources =
-          (m['source_message_ids'] as List?)
-              ?.map((e) => (e as num).toInt())
-              .toList() ??
-          const <int>[];
+      final sources = (m['source_message_ids'] as List?)?.map((e) => (e as num).toInt()).toList() ?? const <int>[];
       final heat = (m['heat'] as num?)?.toDouble();
       final pinned = m['pinned'] == true;
       await _host.journalStore().addCard(
@@ -174,9 +159,7 @@ class PackageExtras {
         maxCards: maxCards,
         extraMetadata: m['metadata'] is String
             ? null
-            : (m['metadata'] is Map
-                  ? Map<String, dynamic>.from(m['metadata'] as Map)
-                  : null),
+            : (m['metadata'] is Map ? Map<String, dynamic>.from(m['metadata'] as Map) : null),
       );
     }
   }
@@ -192,11 +175,7 @@ class PackageExtras {
       final cid = (m['character_id'] as String? ?? '').trim();
       final content = (m['content'] as String? ?? '').trim();
       if (cid.isEmpty || content.isEmpty) continue;
-      final sources =
-          (m['source_message_ids'] as List?)
-              ?.map((e) => (e as num).toInt())
-              .toList() ??
-          const <int>[];
+      final sources = (m['source_message_ids'] as List?)?.map((e) => (e as num).toInt()).toList() ?? const <int>[];
       await _host.db().insertGrowthRing(
         GrowthRingsCompanion(
           sessionId: drift.Value(sid),
@@ -206,9 +185,7 @@ class PackageExtras {
           strength: drift.Value((m['strength'] as num?)?.toDouble() ?? 0.3),
           pinned: drift.Value(m['pinned'] == true),
           retired: drift.Value(m['retired'] == true),
-          sourceMessageIds: drift.Value(
-            sources.isEmpty ? null : jsonEncode(sources),
-          ),
+          sourceMessageIds: drift.Value(sources.isEmpty ? null : jsonEncode(sources)),
           metadata: drift.Value(
             m['metadata'] is String
                 ? m['metadata'] as String
@@ -217,13 +194,7 @@ class PackageExtras {
         ),
       );
     }
-    await _host.db().setGrowthCursor(
-      sid,
-      cursor.clamp(0, _session.messages.length),
-    );
-    // Canonical roster refresh (group + 1:1). Scene guests are cleared on
-    // import seed, so guest-owned rings from the package stay in DB for
-    // that session id but are not injected until a guest re-enters.
+    await _host.db().setGrowthCursor(sid, cursor.clamp(0, _session.messages.length));
     await _host.growthDesk().refreshCache();
   }
 
@@ -237,9 +208,7 @@ class PackageExtras {
       final objective = (m['objective'] as String? ?? '').trim();
       if (cid.isEmpty || objective.isEmpty) continue;
       final tasks = m['tasks'];
-      final tasksJson = tasks is String
-          ? tasks
-          : (tasks is List ? jsonEncode(tasks) : '[]');
+      final tasksJson = tasks is String ? tasks : (tasks is List ? jsonEncode(tasks) : '[]');
       await _host.db().insertObjective(
         ObjectivesCompanion(
           characterId: drift.Value(cid),
@@ -248,21 +217,14 @@ class PackageExtras {
           tasks: drift.Value(tasksJson),
           active: drift.Value(m['active'] != false),
           isPrimary: drift.Value(m['is_primary'] == true),
-          checkFrequency: drift.Value(
-            (m['check_frequency'] as num?)?.toInt() ?? 3,
-          ),
-          injectionDepth: drift.Value(
-            (m['injection_depth'] as num?)?.toInt() ?? 4,
-          ),
+          checkFrequency: drift.Value((m['check_frequency'] as num?)?.toInt() ?? 3),
+          injectionDepth: drift.Value((m['injection_depth'] as num?)?.toInt() ?? 4),
           servedAmbition: drift.Value(m['served_ambition'] as String?),
-          // A package from before v58 carries neither: the read-time rule
-          // (objectiveOrigin) classifies it the way the ladder would.
           origin: drift.Value(m['origin'] as String?),
           status: drift.Value(m['status'] as String?),
         ),
       );
     }
-    // 1:1 vs group loaders differ — same both-paths block as other sites.
     if (_session.activeGroup != null) {
       await _host.loadSpeakerObjectives();
     } else {
@@ -275,7 +237,7 @@ class PackageExtras {
     try {
       final d = jsonDecode(raw);
       if (d is List) return d.map((e) => (e as num).toInt()).toList();
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
     return const [];
   }
 }

@@ -24,10 +24,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/group_setting_picker.dart';
 import 'package:front_porch_ai/ui/widgets/group_setting_picker/group_setting_tiles.dart';
 
-/// A group editor's worlds section: what new chats of the group meet in.
-/// Edit Group and the in-chat Group Settings both show it, so the two say
-/// the same thing. It only ever describes new chats; [currentChatLine]
-/// names where the open chat is, for the in-chat dialog.
 class GroupWorldsSection extends StatelessWidget {
   const GroupWorldsSection({
     super.key,
@@ -47,13 +43,10 @@ class GroupWorldsSection extends StatelessWidget {
   final String? Function(String id) weatherOf;
   final Map<String, List<String>> suggestedBy;
 
-  /// How many worlds an unsplit group links; above one, the banner
-  /// explains that worlds now have two roles. Zero hides it.
   final int legacyWorldCount;
 
   final String? currentChatLine;
 
-  /// Whose new chats these are: 'the group', or a character's name.
   final String owner;
 
   @override
@@ -73,11 +66,7 @@ class GroupWorldsSection extends StatelessWidget {
             Expanded(
               child: Text(
                 'Where new chats meet',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
               ),
             ),
             const GroupChoiceChip(label: 'New chats'),
@@ -90,20 +79,14 @@ class GroupWorldsSection extends StatelessWidget {
                     'started keep their worlds.'
               : "Applies to $owner's new chats. Chats you've already started "
                     'keep their worlds.',
-          style: TextStyle(
-            fontSize: 12.5,
-            color: AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context)),
         ),
         if (currentChatLine != null) ...[
           const SizedBox(height: 4),
           Text(
             currentChatLine!,
             key: const ValueKey('group-worlds-current-chat'),
-            style: TextStyle(
-              fontSize: 12.5,
-              color: AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context)),
           ),
         ],
         if (legacyWorldCount > 1) ...[
@@ -129,11 +112,7 @@ class GroupWorldsSection extends StatelessWidget {
 }
 
 class _SplitBanner extends StatelessWidget {
-  const _SplitBanner({
-    required this.owner,
-    required this.worldCount,
-    required this.summary,
-  });
+  const _SplitBanner({required this.owner, required this.worldCount, required this.summary});
 
   final String owner;
   final int worldCount;
@@ -161,10 +140,7 @@ class _SplitBanner extends StatelessWidget {
               children: [
                 Text(
                   'Worlds now have two roles.',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                 ),
                 const SizedBox(height: 4),
                 Text(

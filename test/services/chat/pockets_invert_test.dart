@@ -7,8 +7,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-Pockets kit({List<String> carrying = const []}) =>
-    Pockets(carrying: [for (final n in carrying) PocketItem.clean(n)]);
+Pockets kit({List<String> carrying = const []}) => Pockets(carrying: [for (final n in carrying) PocketItem.clean(n)]);
 
 void main() {
   test('inverting a give pulls the unique item off a later holder', () {

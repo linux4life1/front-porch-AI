@@ -27,8 +27,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'objective_text_prompt.dart';
 
-/// One objective (primary or secondary) in the group objectives dialog: its
-/// text, served ambition, task checklist and per-objective actions.
 class GroupObjectiveCard extends StatelessWidget {
   final Objective objective;
   final bool isPrimary;
@@ -72,9 +70,7 @@ class GroupObjectiveCard extends StatelessWidget {
         color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isPrimary
-              ? AccentColors.goldEdgeOf(context)
-              : AppColors.borderOf(context).withValues(alpha: 0.2),
+          color: isPrimary ? AccentColors.goldEdgeOf(context) : AppColors.borderOf(context).withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -85,35 +81,24 @@ class GroupObjectiveCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   obj.objective,
-                  style: TextStyle(
-                    fontWeight: isPrimary ? FontWeight.w600 : FontWeight.normal,
-                  ),
+                  style: TextStyle(fontWeight: isPrimary ? FontWeight.w600 : FontWeight.normal),
                 ),
               ),
               IconButton(
-                icon: Icon(
-                  Icons.delete_outline,
-                  size: 18,
-                  color: StatusColors.dangerOf(context),
-                ),
+                icon: Icon(Icons.delete_outline, size: 18, color: StatusColors.dangerOf(context)),
                 onPressed: onDelete,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
               ),
             ],
           ),
-          // Same chip the 1:1 sidebar shows (v46) — a group member's quest
-          // names the ambition it climbs exactly as a 1:1 partner's does.
           AmbitionServedChip(servedAmbition: obj.servedAmbition),
           ObjectiveSetAsideTag(dormant: objectiveIsDormant(obj)),
           if (tasks.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
               '$completedCount / $countable tasks complete',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
             ),
             const SizedBox(height: 4),
             ...tasks.asMap().entries.map((entry) {
@@ -125,9 +110,7 @@ class GroupObjectiveCard extends StatelessWidget {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  stale
-                      ? '${t['description'] ?? ''}  · stale-skipped'
-                      : t['description'] ?? '',
+                  stale ? '${t['description'] ?? ''}  · stale-skipped' : t['description'] ?? '',
                   style: TextStyle(
                     decoration: done ? TextDecoration.lineThrough : null,
                     fontStyle: stale ? FontStyle.italic : FontStyle.normal,
@@ -160,19 +143,13 @@ class GroupObjectiveCard extends StatelessWidget {
               TextButton.icon(
                 onPressed: generatingTasks ? null : onRegenerateTasks,
                 icon: const Icon(Icons.auto_awesome, size: 14),
-                label: const Text(
-                  'Regenerate tasks',
-                  style: TextStyle(fontSize: 11),
-                ),
+                label: const Text('Regenerate tasks', style: TextStyle(fontSize: 11)),
               ),
               const Spacer(),
               if (!isPrimary)
                 TextButton(
                   onPressed: onPromote,
-                  child: const Text(
-                    'Make primary',
-                    style: TextStyle(fontSize: 11),
-                  ),
+                  child: const Text('Make primary', style: TextStyle(fontSize: 11)),
                 ),
             ],
           ),

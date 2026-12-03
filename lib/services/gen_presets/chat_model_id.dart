@@ -22,31 +22,23 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/services/storage/settings/backend_settings.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_model_memory.dart';
 
-/// The model chat replies come from, as presets see it. The worker (eval)
-/// model is never this.
 @immutable
 class ChatModelId {
   const ChatModelId._(this.key, this.label, {this.localPath, this.remoteId});
 
   static const none = ChatModelId._('', '');
 
-  /// Stable link key: `local:<file name>` or `remote:<host slot>|<model id>`.
-  /// Empty when no model is chosen.
   final String key;
 
-  /// What the user recognizes: the file name without `.gguf`, or the id.
   final String label;
 
-  /// The GGUF on disk, for a local model.
   final String? localPath;
 
-  /// The provider's model id, for a remote model.
   final String? remoteId;
 
   bool get isEmpty => key.isEmpty;
   bool get isLocal => localPath != null;
 
-  /// The chat model the backend settings point at right now.
   factory ChatModelId.of(BackendSettings b) {
     if (b.backendType == 'kobold' || b.backendType.isEmpty) {
       final path = b.lastUsedModelPath;
@@ -61,14 +53,11 @@ class ChatModelId {
 
   factory ChatModelId.local(String path) {
     final file = p.basename(path.trim());
-    final label = file.toLowerCase().endsWith('.gguf')
-        ? file.substring(0, file.length - 5)
-        : file;
+    final label = file.toLowerCase().endsWith('.gguf') ? file.substring(0, file.length - 5) : file;
     return ChatModelId._('local:${file.toLowerCase()}', label, localPath: path);
   }
 
-  factory ChatModelId.remote(String slot, String model) =>
-      ChatModelId._('remote:$slot|$model', model, remoteId: model);
+  factory ChatModelId.remote(String slot, String model) => ChatModelId._('remote:$slot|$model', model, remoteId: model);
 
   @override
   bool operator ==(Object other) => other is ChatModelId && other.key == key;

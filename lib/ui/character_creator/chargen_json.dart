@@ -20,8 +20,6 @@ import 'dart:convert';
 
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Robust extractor for chargen JSON values from LLM output. Handles markdown
-/// fences, literal newlines, unescaped quotes, and falls back to regex.
 String? extractChargenValue(String raw, String key) {
   String cleaned = stripThinkBlocks(raw);
   cleaned = cleaned
@@ -34,14 +32,12 @@ String? extractChargenValue(String raw, String key) {
   if (jsonStart < 0 || jsonEnd <= jsonStart) return null;
   final jsonStr = cleaned.substring(jsonStart, jsonEnd + 1);
 
-  // 1) Direct parse.
   try {
     final data = json.decode(jsonStr) as Map<String, dynamic>;
     final value = data[key]?.toString();
     if (value != null && value.isNotEmpty) return value;
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
 
-  // 2) Escape literal newlines inside strings, drop trailing commas, retry.
   try {
     final fixed = JsonSanitizer.escapeControlCharsInStrings(
       jsonStr,
@@ -49,14 +45,10 @@ String? extractChargenValue(String raw, String key) {
     final data = json.decode(fixed) as Map<String, dynamic>;
     final value = data[key]?.toString();
     if (value != null && value.isNotEmpty) return value;
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
 
-  // 3) Regex fallback — value after "key": "
   try {
-    final match = RegExp(
-      '"$key"\\s*:\\s*"',
-      caseSensitive: false,
-    ).firstMatch(jsonStr);
+    final match = RegExp('"$key"\\s*:\\s*"', caseSensitive: false).firstMatch(jsonStr);
     if (match != null) {
       final valueStart = match.end;
       bool esc = false;
@@ -79,17 +71,12 @@ String? extractChargenValue(String raw, String key) {
           return value.isNotEmpty ? value : null;
         }
       }
-      final rawValue = jsonStr
-          .substring(valueStart)
-          .replaceAll(RegExp(r'"\s*}?\s*$'), '');
+      final rawValue = jsonStr.substring(valueStart).replaceAll(RegExp(r'"\s*}?\s*$'), '');
       if (rawValue.isNotEmpty) {
-        return rawValue
-            .replaceAll('\\n', '\n')
-            .replaceAll('\\t', '\t')
-            .replaceAll('\\"', '"');
+        return rawValue.replaceAll('\\n', '\n').replaceAll('\\t', '\t').replaceAll('\\"', '"');
       }
     }
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
 
   return null;
 }

@@ -27,14 +27,7 @@ import 'package:front_porch_ai/services/chat/scene/scene_effects_sim.dart';
 import 'package:front_porch_ai/services/chat/scene/scene_fog_mist.dart';
 import 'ambient_stage_game.dart';
 
-/// Cloud shapes along the top of the stage. The stack is the web's, so
-/// both surfaces composite the same colours and one readability test
-/// covers both: tint (priority 0), clouds, fog, rain or snow, the flash.
-/// Each cloud is a body and a smaller, lifted highlight over it, two
-/// paths of overlapping puffs, so the top reads lit and the belly heavy
-/// (`scene_effects_render.dart`); it bobs slowly on the sim's clock.
-class SceneCloudLayer extends Component
-    with HasGameReference<AmbientStageGame> {
+class SceneCloudLayer extends Component with HasGameReference<AmbientStageGame> {
   SceneCloudLayer() : super(priority: 1);
 
   final Path _path = Path();
@@ -50,17 +43,9 @@ class SceneCloudLayer extends Component
       final bob = cloudBob(c.seed, sim.time) * h;
       _path.reset();
       for (final p in c.shapes) {
-        _path.addOval(
-          Rect.fromCenter(
-            center: Offset(c.x + p.dx, p.y + bob),
-            width: p.rx * 2,
-            height: p.ry * 2,
-          ),
-        );
+        _path.addOval(Rect.fromCenter(center: Offset(c.x + p.dx, p.y + bob), width: p.rx * 2, height: p.ry * 2));
       }
-      _paint.color = colour.withValues(
-        alpha: colour.a * c.a * kSceneCloudBodyAlpha,
-      );
+      _paint.color = colour.withValues(alpha: colour.a * c.a * kSceneCloudBodyAlpha);
       canvas.drawPath(_path, _paint);
       _path.reset();
       for (final p in c.shapes) {
@@ -72,32 +57,20 @@ class SceneCloudLayer extends Component
           ),
         );
       }
-      _paint.color = colour.withValues(
-        alpha: colour.a * c.a * kSceneCloudTopAlpha,
-      );
+      _paint.color = colour.withValues(alpha: colour.a * c.a * kSceneCloudTopAlpha);
       canvas.drawPath(_path, _paint);
     }
   }
 }
 
-/// Fog: two layers of mist streaming right across the stage over the tint
-/// and the clouds, far and slow behind near and faster, each thickest
-/// toward the ground and breathing on its own phase
-/// (`scene_fog_mist.dart`). Each layer's texture is built once per
-/// scatter and colour, painted in the fog colour, and its share and
-/// breath ride on the paint's alpha; a frame only draws the two textures
-/// twice each, so it makes no images and no shaders.
 class SceneFogLayer extends Component with HasGameReference<AmbientStageGame> {
   SceneFogLayer() : super(priority: 2);
-  // Priorities: tint -1, sky 0, clouds 1, fog 2, precipitation 3, the
-  // discs 4 (`scene_sky_layer.dart`), the flash 5.
 
   SceneEffectsSim? _builtFor;
   Color? _builtColour;
   List<Image> _mist = const [];
   final Paint _paint = Paint()..filterQuality = FilterQuality.low;
 
-  /// How many mist textures are held now, for tests.
   @visibleForTesting
   int get debugMistCount => _mist.length;
 
@@ -110,38 +83,18 @@ class SceneFogLayer extends Component with HasGameReference<AmbientStageGame> {
       _dropMist();
       _builtFor = sim;
       _builtColour = colour;
-      _mist = [
-        for (var l = 0; l < kSceneMistLayers; l++)
-          _mistImage(sceneMist(sim.seed, l), colour),
-      ];
+      _mist = [for (var l = 0; l < kSceneMistLayers; l++) _mistImage(sceneMist(sim.seed, l), colour)];
     }
     final w = game.size.x;
     final h = game.size.y;
     final tileW = w * kSceneMistSpan;
-    final src = Rect.fromLTWH(
-      0,
-      0,
-      kSceneMistWidth.toDouble(),
-      kSceneMistHeight.toDouble(),
-    );
+    final src = Rect.fromLTWH(0, 0, kSceneMistWidth.toDouble(), kSceneMistHeight.toDouble());
     for (var l = 0; l < _mist.length; l++) {
-      _paint.color = _paint.color.withValues(
-        alpha: kSceneMistShare[l] * mistBreath(l, sim.time),
-      );
+      _paint.color = _paint.color.withValues(alpha: kSceneMistShare[l] * mistBreath(l, sim.time));
       final shift = mistShift(l, sim.time, w);
       canvas
-        ..drawImageRect(
-          _mist[l],
-          src,
-          Rect.fromLTWH(shift - tileW, 0, tileW, h),
-          _paint,
-        )
-        ..drawImageRect(
-          _mist[l],
-          src,
-          Rect.fromLTWH(shift, 0, tileW, h),
-          _paint,
-        );
+        ..drawImageRect(_mist[l], src, Rect.fromLTWH(shift - tileW, 0, tileW, h), _paint)
+        ..drawImageRect(_mist[l], src, Rect.fromLTWH(shift, 0, tileW, h), _paint);
     }
   }
 
@@ -151,8 +104,6 @@ class SceneFogLayer extends Component with HasGameReference<AmbientStageGame> {
     super.onRemove();
   }
 
-  /// The density as a texture in the fog [colour], its alpha scaled by
-  /// the density, one pixel per value.
   static Image _mistImage(List<double> density, Color colour) {
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
@@ -181,14 +132,7 @@ class SceneFogLayer extends Component with HasGameReference<AmbientStageGame> {
   }
 }
 
-/// The storm's lightning: a strike, a dark beat and a second strike
-/// ([flashShape]) over the quarter second the sim's flash lasts, as a
-/// full-stage wash with a forked bolt down from the top, seeded from the
-/// scene and the flash's place in the schedule so both surfaces draw the
-/// same bolt. The game forwards each flash on `AmbientStageGame.flashes`
-/// for the scene sound to time its thunder by.
-class SceneLightningFlash extends Component
-    with HasGameReference<AmbientStageGame> {
+class SceneLightningFlash extends Component with HasGameReference<AmbientStageGame> {
   SceneLightningFlash() : super(priority: 5);
 
   final Paint _paint = Paint();
@@ -200,8 +144,6 @@ class SceneLightningFlash extends Component
   double _boltFor = double.nan;
   ({List<math.Point<double>> trunk, List<math.Point<double>> branch})? _shape;
 
-  /// The schedule time the bolt on the stage was drawn for, for tests;
-  /// NaN before any flash has rendered.
   @visibleForTesting
   double get debugBoltAt => _boltFor;
 
@@ -215,8 +157,6 @@ class SceneLightningFlash extends Component
     final h = game.size.y;
     _paint.color = colour.withValues(alpha: colour.a * strength);
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), _paint);
-    // The bolt is worked out once per flash: the schedule moves on when
-    // the flash fires and holds for its life.
     if (_boltFor != sim.nextFlashAt) {
       _boltFor = sim.nextFlashAt;
       _shape = sceneBolt(sim.seed, sim.nextFlashAt, w, h);

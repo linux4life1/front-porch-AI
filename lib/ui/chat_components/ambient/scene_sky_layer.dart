@@ -24,13 +24,6 @@ import 'package:front_porch_ai/services/chat/scene/scene_sky.dart';
 import 'package:front_porch_ai/ui/theme/scene_palette.dart';
 import 'ambient_stage_game.dart';
 
-/// The sky under the clouds: the minute-blended wash as a gradient down
-/// from the top of the stage, the horizon band at dawn and dusk, and the
-/// stars (`scene_sky.dart`, the web's `sceneSkyPlayer.ts`). The gradient
-/// and the band change only with the minute and the stage, so they are
-/// recorded once into a picture and replayed; through a sweep the picture
-/// is re-recorded each frame, which lasts under two seconds. The stars
-/// twinkle on the game's clock and hold still on a frozen stage.
 class SceneSkyLayer extends Component with HasGameReference<AmbientStageGame> {
   SceneSkyLayer() : super(priority: 0);
 
@@ -66,9 +59,7 @@ class SceneSkyLayer extends Component with HasGameReference<AmbientStageGame> {
     final time = game.sky.time;
     for (final s in stars) {
       final twinkle = frozen ? 1.0 : starTwinkle(s, time);
-      _paint.color = colour.withValues(
-        alpha: s.alpha * visible * twinkle * scale,
-      );
+      _paint.color = colour.withValues(alpha: s.alpha * visible * twinkle * scale);
       canvas.drawCircle(Offset(s.x * w, s.y * h), s.size, _paint);
     }
   }
@@ -82,33 +73,22 @@ class SceneSkyLayer extends Component with HasGameReference<AmbientStageGame> {
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = Gradient.linear(
-          Offset.zero,
-          Offset(0, size.height * kSceneSkyFade),
-          [
-            wash.color.withValues(
-              alpha: wash.alpha * kSceneSkyTopAlpha * scale,
-            ),
-            wash.color.withValues(alpha: 0),
-          ],
-        ),
+        ..shader = Gradient.linear(Offset.zero, Offset(0, size.height * kSceneSkyFade), [
+          wash.color.withValues(alpha: wash.alpha * kSceneSkyTopAlpha * scale),
+          wash.color.withValues(alpha: 0),
+        ]),
     );
     final glow = horizonGlowAt(minute);
     if (glow.strength > 0) {
       final colour = glow.dawn ? kSceneHorizonDawn : kSceneHorizonDusk;
-      final alpha =
-          glow.strength * kSceneHorizonAlpha * scale * (1 - 0.6 * veil);
+      final alpha = glow.strength * kSceneHorizonAlpha * scale * (1 - 0.6 * veil);
       canvas.drawRect(
         rect,
         Paint()
           ..shader = Gradient.linear(
             Offset(0, size.height * 0.2),
             Offset(0, size.height * 0.6),
-            [
-              colour.withValues(alpha: 0),
-              colour.withValues(alpha: alpha),
-              colour.withValues(alpha: 0),
-            ],
+            [colour.withValues(alpha: 0), colour.withValues(alpha: alpha), colour.withValues(alpha: 0)],
             const [0, 0.6, 1],
           ),
       );
@@ -129,12 +109,6 @@ class SceneSkyLayer extends Component with HasGameReference<AmbientStageGame> {
   }
 }
 
-/// The sun and the moon over the clouds, the fog and the rain, under the
-/// flash: each
-/// a soft glow and a disc on its arc, dimmed and spread wider the thicker
-/// the weather, so a disc always reads through. The moon's dark side is
-/// cut from its face, so what shows behind it is the sky. Recorded like
-/// the sky, by the minute and the phase.
 class SceneDiscLayer extends Component with HasGameReference<AmbientStageGame> {
   SceneDiscLayer() : super(priority: 4);
 
@@ -209,9 +183,6 @@ class SceneDiscLayer extends Component with HasGameReference<AmbientStageGame> {
             kSceneMoonGlow.withValues(alpha: 0),
           ]),
       );
-      // The lit face: the disc less a second disc slid across it, centred
-      // on the moon at new and two radii off at full; waxing lights the
-      // right edge. Even-odd of the two circles, clipped to the disc.
       final lit = 1 - (sky.moonPhase - 0.5).abs() * 2;
       final off = (sky.moonPhase < 0.5 ? -1 : 1) * lit * r * 2.05;
       final face = Path()
@@ -219,19 +190,13 @@ class SceneDiscLayer extends Component with HasGameReference<AmbientStageGame> {
         ..addOval(Rect.fromCircle(center: centre, radius: r))
         ..addOval(Rect.fromCircle(center: centre.translate(off, 0), radius: r));
       canvas.save();
-      canvas.clipPath(
-        Path()..addOval(Rect.fromCircle(center: centre, radius: r)),
-      );
-      canvas.drawPath(
-        face,
-        Paint()..color = kSceneMoon.withValues(alpha: (0.95 - 0.4 * veil) * a),
-      );
+      canvas.clipPath(Path()..addOval(Rect.fromCircle(center: centre, radius: r)));
+      canvas.drawPath(face, Paint()..color = kSceneMoon.withValues(alpha: (0.95 - 0.4 * veil) * a));
       canvas.restore();
     }
     return recorder.endRecording();
   }
 
-  /// A disc fades in over the first third of its climb from the horizon.
   static double _horizonFade(double alt) {
     final v = alt * 3;
     return v < 0 ? 0 : (v > 1 ? 1 : v);

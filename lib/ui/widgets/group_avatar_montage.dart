@@ -16,24 +16,12 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// An avatar montage that adapts to the cast size so no blank slots are left:
-/// 1 fills the square, 2 sit side-by-side (full height), 3 form an inverted
-/// pyramid (two on top, one centered below), and 4+ use the iOS-style 2x2 grid.
-///
-/// Shared by the home grid (folder + group cards) and the Stoop share picker so
-/// a group looks identical everywhere its members are previewed.
 class GroupAvatarMontage extends StatelessWidget {
-  /// The member/character avatar files, in display order. Up to four are shown.
   final List<File> images;
 
-  /// The square side length the montage should fill.
   final double side;
 
-  const GroupAvatarMontage({
-    super.key,
-    required this.images,
-    required this.side,
-  });
+  const GroupAvatarMontage({super.key, required this.images, required this.side});
 
   Widget _cell(BuildContext context, File? img, double w, double h) {
     Widget box({File? picture, bool icon = false}) => Container(
@@ -43,27 +31,15 @@ class GroupAvatarMontage extends StatelessWidget {
         color: AppColors.surfaceContainerOf(context),
         borderRadius: BorderRadius.circular(6),
         image: picture != null
-            // Montage cells are tiny (quarter of a tile); decode small.
             ? DecorationImage(
-                image: ResizeImage(
-                  FileImage(picture),
-                  width: kPortraitMontageDecodeWidth,
-                ),
+                image: ResizeImage(FileImage(picture), width: kPortraitMontageDecodeWidth),
                 fit: BoxFit.cover,
               )
             : null,
       ),
-      child: icon
-          ? Icon(
-              Icons.person,
-              size: (w < h ? w : h) * 0.5,
-              color: AppColors.iconSecondary(context),
-            )
-          : null,
+      child: icon ? Icon(Icons.person, size: (w < h ? w : h) * 0.5, color: AppColors.iconSecondary(context)) : null,
     );
     if (img == null) return box();
-    // A character made without a portrait shows the person icon, as on its
-    // own Home card, not its flat coloured card picture.
     return RealPortrait(
       file: img,
       portrait: (_, file) => box(picture: file),
@@ -113,7 +89,6 @@ class GroupAvatarMontage extends StatelessWidget {
         ),
       );
     }
-    // 4+ : 2x2 grid (any extra members aren't shown).
     Widget tile(int i) => _cell(context, i < n ? images[i] : null, half, half);
     Widget row(int a, int b) => Row(
       mainAxisSize: MainAxisSize.min,

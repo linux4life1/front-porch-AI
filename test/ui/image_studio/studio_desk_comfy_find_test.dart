@@ -18,7 +18,6 @@ import 'package:front_porch_ai/services/image/comfy_url_probe.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_desk.dart';
 
-/// Just enough of ComfyUI for the desk: who it is, and an empty node list.
 Future<HttpServer> _comfy() async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((request) async {
@@ -63,15 +62,11 @@ void main() {
     runningPort = null;
   });
 
-  /// Looks only where the test says ComfyUI is running.
   ComfyUrlFinder finder() => ComfyUrlFinder(
     processes: () async {
       looks++;
       final port = runningPort;
-      return [
-        if (port != null)
-          ComfyProcessSnapshot(command: 'python main.py --port $port'),
-      ];
+      return [if (port != null) ComfyProcessSnapshot(command: 'python main.py --port $port')];
     },
     desktopPort: () async => null,
     fallbackPorts: const [],
@@ -93,26 +88,19 @@ void main() {
     );
   }
 
-  /// Lets real network work finish, a little at a time.
   Future<void> settleReal(WidgetTester tester, [int rounds = 15]) async {
     for (var i = 0; i < rounds; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 40)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
       await tester.pump();
     }
   }
 
   int said(String what) => logged.where((l) => l.contains(what)).length;
 
-  testWidgets('ComfyUI that comes up later is found, and said once each way', (
-    tester,
-  ) async {
+  testWidgets('ComfyUI that comes up later is found, and said once each way', (tester) async {
     final dead = (await tester.runAsync(_deadPort))!;
     await storage.imageGenSettings.setImageGenBackend('comfyui');
-    await storage.imageGenSettings.adoptFoundComfyUiUrl(
-      'http://127.0.0.1:$dead',
-    );
+    await storage.imageGenSettings.adoptFoundComfyUiUrl('http://127.0.0.1:$dead');
     final original = debugPrint;
     debugPrint = (message, {wrapWidth}) => logged.add(message ?? '');
     try {
@@ -120,7 +108,6 @@ void main() {
       await settleReal(tester);
       expect(said('ComfyUI: not answering'), 1);
 
-      // A few tries go by with nothing there: still said only once.
       for (final wait in [2, 4, 8]) {
         await tester.pump(Duration(seconds: wait));
         await settleReal(tester, 5);
@@ -129,7 +116,6 @@ void main() {
       expect(triedWhileDown, greaterThanOrEqualTo(3));
       expect(said('ComfyUI: not answering'), 1);
 
-      // ComfyUI starts, on a port nobody saved.
       final server = (await tester.runAsync(_comfy))!;
       addTearDown(() => server.close(force: true));
       runningPort = server.port;
@@ -142,7 +128,6 @@ void main() {
       expect(said('ComfyUI: answering'), 1);
       expect(said('ComfyUI: not answering'), 1);
 
-      // Up: no more looking.
       final whenUp = looks;
       await tester.pump(const Duration(seconds: 60));
       await settleReal(tester, 5);
@@ -156,17 +141,13 @@ void main() {
   testWidgets('closing the desk stops the looking', (tester) async {
     final dead = (await tester.runAsync(_deadPort))!;
     await storage.imageGenSettings.setImageGenBackend('comfyui');
-    await storage.imageGenSettings.adoptFoundComfyUiUrl(
-      'http://127.0.0.1:$dead',
-    );
+    await storage.imageGenSettings.adoptFoundComfyUiUrl('http://127.0.0.1:$dead');
     await openDesk(tester);
     await settleReal(tester);
     await tester.pump(const Duration(seconds: 2));
     await settleReal(tester, 5);
     expect(looks, greaterThanOrEqualTo(2), reason: 'open, then one retry');
 
-    // Closed with nothing to wait for: the test framework fails a test that
-    // ends with a timer still pending, so the retry must have been cancelled.
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -174,9 +155,7 @@ void main() {
       'kept as done', (tester) async {
     var objectInfoAsks = 0;
     var answering = false;
-    final server = (await tester.runAsync(
-      () => HttpServer.bind(InternetAddress.loopbackIPv4, 0),
-    ))!;
+    final server = (await tester.runAsync(() => HttpServer.bind(InternetAddress.loopbackIPv4, 0)))!;
     addTearDown(() => server.close(force: true));
     server.listen((request) async {
       if (request.uri.path == '/object_info') {
@@ -201,7 +180,6 @@ void main() {
     final whileDown = objectInfoAsks;
     expect(whileDown, greaterThan(0));
 
-    // ComfyUI comes up; the next look (any settings change) lists it.
     answering = true;
     await settings.setImageGenSize('768x768');
     await tester.pump();

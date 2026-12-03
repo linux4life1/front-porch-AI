@@ -64,14 +64,10 @@ void main() {
     });
 
     group('quantifiers', () {
-      // Quantifiers apply to the preceding mask. We anchor with ^…$ via
-      // firstMatch to verify exact-length matching (hasMatch would find
-      // a substring match even when the quantifier overshoots).
       test('? zero-or-one', () {
         final re = RegExp(compileFindPattern(r'\d?'));
         expect(re.firstMatch(''), isNotNull);
         expect(re.firstMatch('3')!.end, 1);
-        // '33' — \d? matches just the first digit (len 1), not both.
         expect(re.firstMatch('33')!.end, 1);
       });
 
@@ -93,7 +89,6 @@ void main() {
         final re = RegExp(compileFindPattern(r'\d{3}'));
         expect(re.firstMatch('123')!.end, 3);
         expect(re.firstMatch('12'), isNull);
-        // '1234' — {3} matches exactly 3 digits, leaving '4' unmatched.
         expect(re.firstMatch('1234')!.end, 3);
       });
 
@@ -102,7 +97,6 @@ void main() {
         expect(re.firstMatch('1'), isNull);
         expect(re.firstMatch('12')!.end, 2);
         expect(re.firstMatch('1234')!.end, 4);
-        // '12345' — {2,4} greedily matches 4, leaving '5'.
         expect(re.firstMatch('12345')!.end, 4);
       });
 
@@ -116,35 +110,15 @@ void main() {
 
     group('literal escaping', () {
       test('meta characters are escaped as literals', () {
-        // Each of these should produce a regex that matches the literal char.
-        for (final ch in [
-          '.',
-          '(',
-          ')',
-          '+',
-          '*',
-          '?',
-          '[',
-          ']',
-          '{',
-          '}',
-          '^',
-          r'$',
-          '|',
-        ]) {
+        for (final ch in ['.', '(', ')', '+', '*', '?', '[', ']', '{', '}', '^', r'$', '|']) {
           final pattern = compileFindPattern(ch);
-          expect(
-            RegExp(pattern).hasMatch(ch),
-            isTrue,
-            reason: 'Should match literal "$ch"',
-          );
+          expect(RegExp(pattern).hasMatch(ch), isTrue, reason: 'Should match literal "$ch"');
         }
       });
 
       test('brackets [] are escaped, not character class', () {
         final pattern = compileFindPattern('[test]');
         final re = RegExp(pattern);
-        // Should match the literal string "[test]", NOT individual chars.
         expect(re.hasMatch('[test]'), isTrue);
         expect(re.hasMatch('t'), isFalse);
         expect(re.hasMatch('e'), isFalse);
@@ -193,7 +167,6 @@ void main() {
 
     group('capture groups', () {
       test('\\( + matching ) creates a capture group', () {
-        // Content between \\( and ) is raw regex — not re-parsed.
         final pattern = compileFindPattern(r'\(\d+)');
         expect(pattern, r'(\d+)');
         final re = RegExp(pattern);
@@ -211,7 +184,6 @@ void main() {
       });
 
       test('nested raw regex inside group', () {
-        // Inner ( ) are raw regex; paren counting finds the matching ) .
         final pattern = compileFindPattern(r'\((\w+)\s(\d+))');
         expect(pattern, r'((\w+)\s(\d+))');
         final re = RegExp(pattern);
@@ -274,18 +246,14 @@ void main() {
     });
 
     test('returns false for invalid patterns', () {
-      expect(isValidFindPattern(r'\' ), isFalse);
+      expect(isValidFindPattern(r'\'), isFalse);
       expect(isValidFindPattern(r'\x'), isFalse);
       expect(isValidFindPattern(r'\d{'), isFalse);
     });
 
     test('rejects capture-group content RegExp itself refuses', () {
-      // Survives the mask compiler but fails RegExp construction — before
-      // the RegExp check, this saved fine and was silently skipped at apply
-      // time (rule looked active, never ran).
       expect(isValidFindPattern(r'\([)'), isFalse);
       expect(isValidFindPattern(r'\((unclosed)'), isFalse);
-      // Sanity: valid raw-group content still accepted.
       expect(isValidFindPattern(r'\((a|b))'), isTrue);
     });
   });
@@ -320,19 +288,14 @@ void main() {
     });
 
     test('inner raw nesting flagged even when outer group unquantified', () {
-      // The classic ReDoS shape hiding INSIDE the group content — the outer
-      // \(...) carries no quantifier, so the outer-only check missed it.
       expect(hasNestedQuantifierInGroup(r'\((a+)+)'), isTrue);
       expect(hasNestedQuantifierInGroup(r'\(x(\w*)*y)'), isTrue);
       expect(hasNestedQuantifierInGroup(r'\(((a+))+)'), isTrue);
     });
 
     test('safe inner groups stay unflagged', () {
-      // Quantified inner group whose content has no quantifier — linear.
       expect(hasNestedQuantifierInGroup(r'\((abc)+)'), isFalse);
-      // Two sibling quantified elements, no nesting.
       expect(hasNestedQuantifierInGroup(r'\((a+)(b+))'), isFalse);
-      // Escaped parens are literals, not groups.
       expect(hasNestedQuantifierInGroup(r'\(\(a+\)+)'), isFalse);
     });
   });
@@ -358,45 +321,32 @@ void main() {
 
   group('sanitizeOutput()', () {
     test('single rule application', () {
-      final result = sanitizeOutput(
-        'she said \u2014 hello',
-        [OutputSanitizerRule(id: 0, find: '\u2014', replace: ' - ')],
-      );
+      final result = sanitizeOutput('she said \u2014 hello', [
+        OutputSanitizerRule(id: 0, find: '\u2014', replace: ' - '),
+      ]);
       expect(result, 'she said  -  hello');
     });
 
     test('multiple rules applied in order', () {
-      final result = sanitizeOutput(
-        'hello world',
-        [
-          OutputSanitizerRule(id: 1, find: 'hello', replace: 'goodbye'),
-          OutputSanitizerRule(id: 2, find: 'world', replace: 'earth'),
-        ],
-      );
+      final result = sanitizeOutput('hello world', [
+        OutputSanitizerRule(id: 1, find: 'hello', replace: 'goodbye'),
+        OutputSanitizerRule(id: 2, find: 'world', replace: 'earth'),
+      ]);
       expect(result, 'goodbye earth');
     });
 
     test('empty find string skips rule', () {
-      final result = sanitizeOutput(
-        'text',
-        [OutputSanitizerRule(id: 3, find: '', replace: 'x')],
-      );
+      final result = sanitizeOutput('text', [OutputSanitizerRule(id: 3, find: '', replace: 'x')]);
       expect(result, 'text');
     });
 
     test('invalid find string skips rule silently', () {
-      final result = sanitizeOutput(
-        'text',
-        [OutputSanitizerRule(id: 4, find: r'\x', replace: 'x')],
-      );
+      final result = sanitizeOutput('text', [OutputSanitizerRule(id: 4, find: r'\x', replace: 'x')]);
       expect(result, 'text');
     });
 
     test('no matches leaves text unchanged', () {
-      final result = sanitizeOutput(
-        'hello',
-        [OutputSanitizerRule(id: 5, find: 'xyz', replace: 'abc')],
-      );
+      final result = sanitizeOutput('hello', [OutputSanitizerRule(id: 5, find: 'xyz', replace: 'abc')]);
       expect(result, 'hello');
     });
 
@@ -405,77 +355,51 @@ void main() {
     });
 
     test('multiple matches in same text', () {
-      final result = sanitizeOutput(
-        'aaa bbb aaa',
-        [OutputSanitizerRule(id: 6, find: 'aaa', replace: 'xxx')],
-      );
+      final result = sanitizeOutput('aaa bbb aaa', [OutputSanitizerRule(id: 6, find: 'aaa', replace: 'xxx')]);
       expect(result, 'xxx bbb xxx');
     });
 
     test('backreference expands capture group content', () {
-      // \\( in find creates a capture group, \\1 in replace references it.
-      final result = sanitizeOutput(
-        'abc 123 def',
-        [OutputSanitizerRule(id: 7, find: r'\(\d+)', replace: r'[\1]')],
-      );
+      final result = sanitizeOutput('abc 123 def', [OutputSanitizerRule(id: 7, find: r'\(\d+)', replace: r'[\1]')]);
       expect(result, 'abc [123] def');
     });
 
     test('multiple capture groups with backreferences', () {
-      // Two separate \\( groups: group 1 = \\w+, group 2 = \\d+.
-      final result = sanitizeOutput(
-        'hello 42',
-        [OutputSanitizerRule(id: 8, find: r'\(\w+) \(\d+)', replace: r'\2 \1')],
-      );
+      final result = sanitizeOutput('hello 42', [
+        OutputSanitizerRule(id: 8, find: r'\(\w+) \(\d+)', replace: r'\2 \1'),
+      ]);
       expect(result, '42 hello');
     });
 
     test('capture group without backreference works fine', () {
-      // The group captures but replace doesn't reference it — no error.
-      final result = sanitizeOutput(
-        'abc 123 def',
-        [OutputSanitizerRule(id: 9, find: r'\(\d+)', replace: 'NUMBER')],
-      );
+      final result = sanitizeOutput('abc 123 def', [OutputSanitizerRule(id: 9, find: r'\(\d+)', replace: 'NUMBER')]);
       expect(result, 'abc NUMBER def');
     });
 
     test('empty replace string deletes matches', () {
-      final result = sanitizeOutput(
-        'hello 123 world',
-        [OutputSanitizerRule(id: 10, find: r'\d+', replace: '')],
-      );
+      final result = sanitizeOutput('hello 123 world', [OutputSanitizerRule(id: 10, find: r'\d+', replace: '')]);
       expect(result, 'hello  world');
     });
 
     test('literal backslash in find matches backslash in text', () {
-      final result = sanitizeOutput(
-        r'path\to\file',
-        [OutputSanitizerRule(id: 11, find: r'\\', replace: '/')],
-      );
+      final result = sanitizeOutput(r'path\to\file', [OutputSanitizerRule(id: 11, find: r'\\', replace: '/')]);
       expect(result, 'path/to/file');
     });
 
     test('brackets in find are treated as literals', () {
-      final result = sanitizeOutput(
-        '[bold] text [/bold]',
-        [OutputSanitizerRule(id: 12, find: '[bold]', replace: '**')],
-      );
+      final result = sanitizeOutput('[bold] text [/bold]', [
+        OutputSanitizerRule(id: 12, find: '[bold]', replace: '**'),
+      ]);
       expect(result, '** text [/bold]');
     });
 
     test('large text with many rules does not blow up', () {
       final bigText = 'word ' * 2000; // 10k chars
-      final rules = List.generate(
-        50,
-        (i) => OutputSanitizerRule(id: 13 + i, find: 'word', replace: 'w$i'),
-      );
+      final rules = List.generate(50, (i) => OutputSanitizerRule(id: 13 + i, find: 'word', replace: 'w$i'));
       final result = sanitizeOutput(bigText, rules);
-      // First rule replaces all "word" → "w0", subsequent rules find nothing.
       expect(result, startsWith('w0 '));
     });
   });
-
-  // ─── OutputSanitizerRule model — stopAfterMatch ─────────────────────
 
   group('OutputSanitizerRule', () {
     test('stopAfterMatch defaults to false', () {
@@ -484,12 +408,7 @@ void main() {
     });
 
     test('stopAfterMatch round-trips through JSON', () {
-      final rule = OutputSanitizerRule(
-        id: 1,
-        find: 'em',
-        replace: '—',
-        stopAfterMatch: true,
-      );
+      final rule = OutputSanitizerRule(id: 1, find: 'em', replace: '—', stopAfterMatch: true);
       final json = rule.toJson();
       expect(json['stop_after_match'], isTrue);
 
@@ -516,8 +435,7 @@ void main() {
     });
 
     test('fromJson preserves id when present', () {
-      final rule =
-          OutputSanitizerRule.fromJson({'id': 42, 'find': 'x', 'replace': 'y'});
+      final rule = OutputSanitizerRule.fromJson({'id': 42, 'find': 'x', 'replace': 'y'});
       expect(rule.id, 42);
     });
 
@@ -529,16 +447,13 @@ void main() {
 
     test('equality includes stopAfterMatch', () {
       final a = OutputSanitizerRule(id: 0, find: 'x', replace: 'y');
-      final b =
-          OutputSanitizerRule(id: 0, find: 'x', replace: 'y', stopAfterMatch: true);
+      final b = OutputSanitizerRule(id: 0, find: 'x', replace: 'y', stopAfterMatch: true);
       final c = OutputSanitizerRule(id: 0, find: 'x', replace: 'y');
 
       expect(a, equals(c));
       expect(a == b, isFalse);
     });
   });
-
-  // ─── compiled path (hot loops compile once, apply many) ─────────────
 
   group('compileSanitizerRules() + sanitizeOutputCompiled()', () {
     test('compiled once, applied to many texts — matches one-shot path', () {
@@ -575,8 +490,6 @@ void main() {
     });
   });
 
-  // ─── legacy id healing on deserialization ───────────────────────────
-
   group('OutputSanitizerRule.listFromJson()', () {
     test('legacy rules without ids (all parse to 0) are renumbered', () {
       final rules = OutputSanitizerRule.listFromJson([
@@ -585,7 +498,6 @@ void main() {
         {'find': 'e', 'replace': 'f'},
       ]);
       expect(rules.map((r) => r.id), [0, 1, 2]);
-      // Order and payloads survive the renumber — order is load-bearing.
       expect(rules.map((r) => r.find), ['a', 'c', 'e']);
       expect(rules[1].stopAfterMatch, isTrue);
     });
@@ -611,30 +523,20 @@ void main() {
     });
   });
 
-  // ─── stopAfterMatch behaviour in sanitizeOutput ─────────────────────
-
   group('sanitizeOutput with stopAfterMatch', () {
     test('stopAfterMatch=true breaks after first matching rule', () {
       final rules = [
         OutputSanitizerRule(id: 0, find: 'foo', replace: 'bar', stopAfterMatch: true),
         OutputSanitizerRule(id: 1, find: 'bar', replace: 'baz'),
       ];
-      // First rule: foo→bar (matches, stopAfterMatch fires).
-      // Second rule should NOT run even though 'bar' is now in the text.
       expect(sanitizeOutput('foo foo', rules), 'bar bar');
     });
 
     test('stopAfterMatch=true does NOT break when rule does not match', () {
       final rules = [
-        OutputSanitizerRule(
-          id: 0,
-          find: 'zzz',
-          replace: 'YYY',
-          stopAfterMatch: true,
-        ),
+        OutputSanitizerRule(id: 0, find: 'zzz', replace: 'YYY', stopAfterMatch: true),
         OutputSanitizerRule(id: 1, find: 'foo', replace: 'bar'),
       ];
-      // First rule doesn't match → continue. Second rule matches.
       expect(sanitizeOutput('foo', rules), 'bar');
     });
 
@@ -643,7 +545,6 @@ void main() {
         OutputSanitizerRule(id: 0, find: 'foo', replace: 'bar'),
         OutputSanitizerRule(id: 1, find: 'bar', replace: 'baz'),
       ];
-      // Both rules run: foo→bar→baz.
       expect(sanitizeOutput('foo', rules), 'baz');
     });
 
@@ -653,19 +554,12 @@ void main() {
         OutputSanitizerRule(id: 1, find: 'b', replace: 'c', stopAfterMatch: true),
         OutputSanitizerRule(id: 2, find: 'c', replace: 'd'),
       ];
-      // Rule 1: a→b. Rule 2: b→c (stopAfterMatch, matches → break).
-      // Rule 3 never runs.
       expect(sanitizeOutput('a', rules), 'c');
     });
 
     test('stopAfterMatch with no text change does not break early', () {
       final rules = [
-        OutputSanitizerRule(
-          id: 0,
-          find: 'nomatch',
-          replace: 'nope',
-          stopAfterMatch: true,
-        ),
+        OutputSanitizerRule(id: 0, find: 'nomatch', replace: 'nope', stopAfterMatch: true),
         OutputSanitizerRule(id: 1, find: 'foo', replace: 'bar'),
       ];
       expect(sanitizeOutput('foo', rules), 'bar');

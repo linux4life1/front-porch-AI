@@ -21,27 +21,13 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_upload_page.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// One of the signed-in user's own Stoop uploads on the profile tab, as a
-/// GRID tile (maintainer request 2026-08-01 — a text list "will look really
-/// bad" at scale): card art with the moderation status chip riding it, name,
-/// version/download meta, compact Update/Delete icons, and — for rejections —
-/// a tappable ember "Moderator note" pill over the art.
 class StoopMyUploadTile extends StatelessWidget {
   final StoopCharacter character;
 
-  /// Called after any action that changes the server list (update submitted,
-  /// card deleted) so the parent can reload.
   final VoidCallback onChanged;
 
-  const StoopMyUploadTile({
-    super.key,
-    required this.character,
-    required this.onChanged,
-  });
+  const StoopMyUploadTile({super.key, required this.character, required this.onChanged});
 
-  // Publish a new version of an already-shared character IN PLACE. Finds the
-  // local library card this post came from (by the card's stable id, else by
-  // name) and opens the wizard locked to it in update mode.
   Future<void> _startUpdate(BuildContext context) async {
     final c = character;
     final repo = context.read<CharacterRepository>();
@@ -58,8 +44,7 @@ class StoopMyUploadTile extends StatelessWidget {
     if (match == null) {
       final wanted = c.name.trim().toLowerCase();
       for (final card in repo.characters) {
-        if (card.imagePath != null &&
-            card.name.trim().toLowerCase() == wanted) {
+        if (card.imagePath != null && card.name.trim().toLowerCase() == wanted) {
           match = card;
           break;
         }
@@ -79,19 +64,12 @@ class StoopMyUploadTile extends StatelessWidget {
       return;
     }
     final libCard = match;
-    // 1) Full character editor (Save → "Next"). Saves to the library first, so
-    //    there's one canonical character, then returns the freshly-saved card.
     final saved = await Navigator.of(context).push<CharacterCard>(
       MaterialPageRoute(
-        builder: (_) => EditCharacterPage(
-          character: libCard,
-          saveLabel: 'Next',
-          popWithCardOnSave: true,
-        ),
+        builder: (_) => EditCharacterPage(character: libCard, saveLabel: 'Next', popWithCardOnSave: true),
       ),
     );
     if (saved == null || !context.mounted) return; // backed out without saving
-    // 2) Stoop publish step (summary/tags/NSFW/standards → new version in place).
     final updated = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => StoopUploadPage(
@@ -106,17 +84,11 @@ class StoopMyUploadTile extends StatelessWidget {
       ),
     );
     if (updated == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Update submitted for review.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Update submitted for review.')));
       onChanged();
     }
   }
 
-  // Publish a new version of an already-shared GROUP in place. Finds the local
-  // group this post came from (by the portable group stable id, else by name),
-  // opens the full group editor (Save → "Next", which saves locally + returns
-  // the group), then the Stoop publish step re-publishes the same post.
   Future<void> _startGroupUpdate(BuildContext context) async {
     final c = character;
     final repo = context.read<GroupChatRepository>();
@@ -152,20 +124,12 @@ class StoopMyUploadTile extends StatelessWidget {
       }
       return;
     }
-    // 1) Full group editor (Save → "Next"). Saves the local group first (so the
-    //    edits — including the new Realism & Dynamics tab — are the source of
-    //    truth), then returns the freshly-saved group.
     final saved = await Navigator.of(context).push<GroupChat>(
       MaterialPageRoute(
-        builder: (_) => EditGroupPage(
-          group: match!,
-          saveLabel: 'Next',
-          popWithGroupOnSave: true,
-        ),
+        builder: (_) => EditGroupPage(group: match!, saveLabel: 'Next', popWithGroupOnSave: true),
       ),
     );
     if (saved == null || !context.mounted) return; // backed out without saving
-    // 2) Stoop publish step (summary/tags/NSFW/standards → new version in place).
     final updated = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => StoopUploadPage(
@@ -180,25 +144,18 @@ class StoopMyUploadTile extends StatelessWidget {
       ),
     );
     if (updated == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Update submitted for review.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Update submitted for review.')));
       onChanged();
     }
   }
 
-  // Delete this upload from The Stoop (owner-only server-side). Confirm-first;
-  // copies people already downloaded stay theirs.
   Future<void> _confirmDelete(BuildContext context) async {
     final c = character;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: stoopCard2(ctx),
-        title: Text(
-          'Take “${c.name}” off The Stoop?',
-          style: TextStyle(color: stoopCream(ctx)),
-        ),
+        title: Text('Take “${c.name}” off The Stoop?', style: TextStyle(color: stoopCream(ctx))),
         content: Text(
           'This removes the card from the porch permanently — its votes and '
           'download count go with it. Copies other people already downloaded '
@@ -206,14 +163,9 @@ class StoopMyUploadTile extends StatelessWidget {
           style: TextStyle(color: stoopCream2(ctx)),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.stoopEmber,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.stoopEmber),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete from The Stoop'),
           ),
@@ -226,19 +178,13 @@ class StoopMyUploadTile extends StatelessWidget {
     if (token == null) return;
     try {
       await BackporchApi().deleteCharacter(token, c.id);
-      messenger.showSnackBar(
-        SnackBar(content: Text('“${c.name}” was removed from The Stoop.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('“${c.name}” was removed from The Stoop.')));
       onChanged();
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Couldn’t delete that. Try again.')),
-      );
+      messenger.showSnackBar(const SnackBar(content: Text('Couldn’t delete that. Try again.')));
     }
   }
 
-  // A rejection's moderator note doesn't fit on a grid tile — the ember pill
-  // on the art opens it here instead.
   void _showModNote(BuildContext context) {
     final note = character.rejectionNote;
     if (note == null || note.isEmpty) return;
@@ -246,17 +192,9 @@ class StoopMyUploadTile extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: stoopCard2(ctx),
-        title: Text(
-          '“${character.name}” — moderator note',
-          style: stoopDisplay(ctx, size: 17),
-        ),
+        title: Text('“${character.name}” — moderator note', style: stoopDisplay(ctx, size: 17)),
         content: Text(note, style: TextStyle(color: stoopEmberText(ctx))),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
-          ),
-        ],
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
       ),
     );
   }
@@ -290,10 +228,7 @@ class StoopMyUploadTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                       onTap: () => _showModNote(context),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: AppColors.stoopEmber.withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(999),
@@ -303,11 +238,7 @@ class StoopMyUploadTile extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.stoopAmberInk,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: TextStyle(color: AppColors.stoopAmberInk, fontSize: 11, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -320,12 +251,7 @@ class StoopMyUploadTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  c.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: stoopDisplay(context, size: 14),
-                ),
+                Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: stoopDisplay(context, size: 14)),
                 Row(
                   children: [
                     Expanded(
@@ -334,26 +260,16 @@ class StoopMyUploadTile extends StatelessWidget {
                         '${c.nsfw ? ' · 18+' : ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: stoopMute(context),
-                          fontSize: 11.5,
-                        ),
+                        style: TextStyle(color: stoopMute(context), fontSize: 11.5),
                       ),
                     ),
-                    // Update publishes a new version of THIS post in place —
-                    // solo and group cards alike, each through its own editor +
-                    // publish flow. World posts are new-upload-only for now
-                    // (re-share from the wizard); routing them to the
-                    // character path would just dead-end.
                     if (c.type != 'WORLD')
                       _iconAction(
                         context,
                         Icons.autorenew_rounded,
                         'Update (publish a new version)',
                         stoopCream2(context),
-                        () => c.type == 'GROUP'
-                            ? _startGroupUpdate(context)
-                            : _startUpdate(context),
+                        () => c.type == 'GROUP' ? _startGroupUpdate(context) : _startUpdate(context),
                       ),
                     _iconAction(
                       context,
@@ -372,13 +288,7 @@ class StoopMyUploadTile extends StatelessWidget {
     );
   }
 
-  Widget _iconAction(
-    BuildContext context,
-    IconData icon,
-    String tooltip,
-    Color color,
-    VoidCallback onTap,
-  ) {
+  Widget _iconAction(BuildContext context, IconData icon, String tooltip, Color color, VoidCallback onTap) {
     return IconButton(
       onPressed: onTap,
       tooltip: tooltip,
@@ -389,7 +299,6 @@ class StoopMyUploadTile extends StatelessWidget {
     );
   }
 
-  // Hub .hub-status pills: PENDING amber, APPROVED teal, REJECTED ember.
   Widget _statusChip(BuildContext context) {
     final c = character;
     late Color color;
@@ -417,12 +326,7 @@ class StoopMyUploadTile extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: color,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
-        ),
+        style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.6),
       ),
     );
   }

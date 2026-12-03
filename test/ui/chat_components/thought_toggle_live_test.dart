@@ -7,11 +7,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/chat_components/bubbles/message_bubble.dart';
 
 ChatMessage _thinking({required bool live}) {
-  final msg = ChatMessage(
-    text: '<think>secret plan</think>\nhello there',
-    sender: 'Iris',
-    isUser: false,
-  );
+  final msg = ChatMessage(text: '<think>secret plan</think>\nhello there', sender: 'Iris', isUser: false);
   if (live) {
     msg.thinkingStartTime = DateTime.now().millisecondsSinceEpoch;
   } else {
@@ -46,9 +42,7 @@ void main() {
     expect(find.text('secret plan'), findsOneWidget);
   });
 
-  testWidgets('finished think stays collapsed until the chevron is tapped', (
-    tester,
-  ) async {
+  testWidgets('finished think stays collapsed until the chevron is tapped', (tester) async {
     await tester.pumpWidget(_app(_thinking(live: false), generating: false));
     expect(find.text('secret plan'), findsNothing);
     await tester.tap(find.byKey(const Key('thought-toggle')));
@@ -56,9 +50,7 @@ void main() {
     expect(find.text('secret plan'), findsOneWidget);
   });
 
-  testWidgets('later stream chunks do not re-open a collapsed live think', (
-    tester,
-  ) async {
+  testWidgets('later stream chunks do not re-open a collapsed live think', (tester) async {
     final first = _thinking(live: true);
     await tester.pumpWidget(_app(first, generating: true));
     await tester.tap(find.byKey(const Key('thought-toggle')));

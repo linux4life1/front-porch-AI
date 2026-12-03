@@ -22,14 +22,8 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'create_group_chat_page.dart';
 
-/// Wizard step: the two optional extras on one page, the group and
-/// per-member system prompts, then the group lorebook and Inherit switch.
 class GroupPromptsLoreStep extends StatelessWidget {
-  const GroupPromptsLoreStep({
-    super.key,
-    required this.draft,
-    required this.actions,
-  });
+  const GroupPromptsLoreStep({super.key, required this.draft, required this.actions});
 
   final GroupWizardDraft draft;
   final GroupWizardActions actions;
@@ -49,11 +43,7 @@ class GroupPromptsLoreStep extends StatelessWidget {
         Divider(color: AppColors.borderOf(context)),
         const SizedBox(height: 24),
         GroupLoreStep(draft: draft, actions: actions, showNav: false),
-        GroupWizardNavButtons(
-          draft: draft,
-          actions: actions,
-          currentStep: GroupWizardSteps.promptsLore,
-        ),
+        GroupWizardNavButtons(draft: draft, actions: actions, currentStep: GroupWizardSteps.promptsLore),
       ],
     );
   }

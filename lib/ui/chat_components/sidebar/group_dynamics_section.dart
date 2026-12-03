@@ -27,13 +27,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 import 'porch_accordion.dart';
 
-/// Group Dynamics — read-only. How the focused member feels about each other
-/// member of the group, on the same bond scale and bars as their feelings
-/// toward you. One of the two group-only pieces of the sidebar (the other is
-/// turn-taking); nothing here is editable.
-///
-/// Shows only in a group while Realism runs: the feelings keep moving while
-/// you direct, and stay stored (but unshown) while Realism is off.
 class GroupDynamicsSection extends StatelessWidget {
   const GroupDynamicsSection({
     super.key,
@@ -48,23 +41,15 @@ class GroupDynamicsSection extends StatelessWidget {
   final bool initiallyExpanded;
   final ValueChanged<bool>? onExpansionChanged;
 
-  /// Whether the section mounts for this chat and member.
   static bool visibleFor(ChatService chat, CharacterCard? member) =>
-      chat.isGroupMode &&
-      member != null &&
-      !member.isLite &&
-      chat.realismEnabledFor(chat.characterIdFor(member));
+      chat.isGroupMode && member != null && !member.isLite && chat.realismEnabledFor(chat.characterIdFor(member));
 
-  /// The read for [member] off the live chat.
-  static GroupDynamics readFor(ChatService chat, CharacterCard member) =>
-      GroupDynamics.of(
-        focused: member,
-        roster: chat.groupCharacters,
-        relationships:
-            chat.getRealismStateForGroupCharacter(member)?['relationships']
-                as Map<String, dynamic>?,
-        idOf: chat.characterIdFor,
-      );
+  static GroupDynamics readFor(ChatService chat, CharacterCard member) => GroupDynamics.of(
+    focused: member,
+    roster: chat.groupCharacters,
+    relationships: chat.getRealismStateForGroupCharacter(member)?['relationships'] as Map<String, dynamic>?,
+    idOf: chat.characterIdFor,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -81,20 +66,14 @@ class GroupDynamicsSection extends StatelessWidget {
           ? Text(
               'Feelings between characters are tracked in groups of two to '
               'four characters.',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   "How ${member.name} feels about the others. Read-only.",
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textTertiary(context),
-                  ),
+                  style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
                 ),
                 const SizedBox(height: 8),
                 for (final f in dynamics.feelings)

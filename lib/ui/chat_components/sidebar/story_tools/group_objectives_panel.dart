@@ -24,17 +24,8 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/group_objectives/group_objectives.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The Objectives section's body in a group: the focused member's own
-/// goals. The 1:1 [ObjectivePanel] edits the chat's loaded list, which in a
-/// group holds the NEXT speaker's; this panel reads and writes [member]'s
-/// goals directly (never swapping that list), so tapping another cast chip
-/// shows and edits that member's quests and nobody else's.
 class GroupObjectivesPanel extends StatefulWidget {
-  const GroupObjectivesPanel({
-    super.key,
-    required this.chatService,
-    required this.member,
-  });
+  const GroupObjectivesPanel({super.key, required this.chatService, required this.member});
 
   final ChatService chatService;
   final CharacterCard member;
@@ -49,15 +40,11 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
   bool _generatingTasks = false;
   final _generation = ObjectiveGenerationSettings();
 
-  /// What last moved on the chat that can change a goal: a reply landing, a
-  /// completion check. Re-reading the database on every notify (each streamed
-  /// token) would be wasteful.
   Object? _signature;
 
   ChatService get _chat => widget.chatService;
 
-  Object _signatureOf() =>
-      (_chat.messages.length, _chat.isGenerating, _chat.isCheckingCompletion);
+  Object _signatureOf() => (_chat.messages.length, _chat.isGenerating, _chat.isCheckingCompletion);
 
   @override
   void initState() {
@@ -71,8 +58,7 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
   void didUpdateWidget(GroupObjectivesPanel old) {
     super.didUpdateWidget(old);
     if (old.member.name != widget.member.name ||
-        _chat.characterIdFor(old.member) !=
-            _chat.characterIdFor(widget.member)) {
+        _chat.characterIdFor(old.member) != _chat.characterIdFor(widget.member)) {
       setState(() => _loading = true);
       _load();
     }
@@ -91,10 +77,6 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
     _load();
   }
 
-  /// Bumped by every read; only the newest may paint, so a slow read for the
-  /// member tapped before cannot land over the member shown now. (Not an
-  /// identity check on the card: a parent rebuild may hand over a new
-  /// instance for the same member.)
   int _loadSeq = 0;
 
   Future<void> _load() async {
@@ -103,7 +85,6 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
     try {
       list = await _chat.getActiveObjectivesFor(widget.member);
     } catch (e) {
-      // Show the empty state rather than spin forever.
       debugPrint(
         '[GroupObjectivesPanel] could not read ${widget.member.name}\'s '
         'objectives: $e',
@@ -116,23 +97,17 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
     });
   }
 
-  /// Runs a goal edit, then re-reads. A failed edit is logged and the panel
-  /// re-reads what is really stored.
   Future<void> _edit(String what, Future<void> Function() action) async {
     try {
       await action();
     } catch (e) {
-      debugPrint(
-        '[GroupObjectivesPanel] $what failed for ${widget.member.name}: $e',
-      );
+      debugPrint('[GroupObjectivesPanel] $what failed for ${widget.member.name}: $e');
     }
     await _load();
   }
 
-  Objective? get _primary =>
-      _objectives.where((o) => o.isPrimary && o.active).firstOrNull;
-  List<Objective> get _secondaries =>
-      _objectives.where((o) => !o.isPrimary && o.active).toList();
+  Objective? get _primary => _objectives.where((o) => o.isPrimary && o.active).firstOrNull;
+  List<Objective> get _secondaries => _objectives.where((o) => !o.isPrimary && o.active).toList();
 
   Future<void> _add({required bool isPrimary}) async {
     final goal = await promptForObjectiveText(
@@ -142,24 +117,13 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
       hint: 'Goal description',
     );
     if (goal == null || !mounted) return;
-    await _edit(
-      'adding a goal',
-      () => _chat.setObjective(
-        goal,
-        isPrimary: isPrimary,
-        targetCharacter: widget.member,
-      ),
-    );
+    await _edit('adding a goal', () => _chat.setObjective(goal, isPrimary: isPrimary, targetCharacter: widget.member));
   }
 
   Future<void> _regenerateTasks(Objective obj) async {
     setState(() => _generatingTasks = true);
     try {
-      await _chat.generateObjectiveTasks(
-        obj,
-        taskCount: _generation.taskCount,
-        nsfw: _generation.nsfw,
-      );
+      await _chat.generateObjectiveTasks(obj, taskCount: _generation.taskCount, nsfw: _generation.nsfw);
     } catch (e) {
       debugPrint(
         '[GroupObjectivesPanel] generating tasks failed for '
@@ -177,14 +141,10 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
     isPrimary: isPrimary,
     generatingTasks: _generatingTasks,
     onDelete: () => _edit('removing a goal', () => _chat.clearObjective(obj)),
-    onToggleTask: (i) =>
-        _edit('toggling a task', () => _chat.toggleTask(obj, i)),
-    onEditTask: (i, text) =>
-        _edit('editing a task', () => _chat.updateTask(obj, i, text)),
+    onToggleTask: (i) => _edit('toggling a task', () => _chat.toggleTask(obj, i)),
+    onEditTask: (i, text) => _edit('editing a task', () => _chat.updateTask(obj, i, text)),
     onRegenerateTasks: () => _regenerateTasks(obj),
-    // In place: keeps the id and task progress.
-    onPromote: () =>
-        _edit('promoting a goal', () => _chat.promoteObjective(obj)),
+    onPromote: () => _edit('promoting a goal', () => _chat.promoteObjective(obj)),
   );
 
   @override
@@ -195,11 +155,7 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
         child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
       );
     }
-    final label = TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      color: AppColors.textSecondary(context),
-    );
+    final label = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context));
     final primary = _primary;
     final secondaries = _secondaries;
     return Column(
@@ -215,11 +171,7 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
               Expanded(
                 child: Text(
                   'No primary objective set.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontStyle: FontStyle.italic,
-                    color: AppColors.textTertiary(context),
-                  ),
+                  style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: AppColors.textTertiary(context)),
                 ),
               ),
               TextButton.icon(
@@ -244,18 +196,11 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
         if (secondaries.isEmpty)
           Text(
             'None set.',
-            style: TextStyle(
-              fontSize: 12,
-              fontStyle: FontStyle.italic,
-              color: AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: AppColors.textTertiary(context)),
           )
         else
           for (final s in secondaries)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: _card(s, isPrimary: false),
-            ),
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: _card(s, isPrimary: false)),
       ],
     );
   }

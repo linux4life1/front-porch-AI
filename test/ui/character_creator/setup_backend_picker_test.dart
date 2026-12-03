@@ -22,13 +22,14 @@ import '../../golden/support/fakes.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_setup_picker_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_setup_picker_').path;
+    }
+    return null;
+  });
 }
 
 class _Llm extends FakeLLMProvider {
@@ -37,7 +38,6 @@ class _Llm extends FakeLLMProvider {
   @override
   Future<void> setActiveBackend(BackendType type) async {}
 
-  // Skip the live /models fetch — this test only cares that the URL swaps.
   @override
   bool get hasManagedProcess => true;
 }
@@ -46,9 +46,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   _mockPathProvider();
 
-  testWidgets('remote API shows OpenRouter / Nano-GPT / LM Studio', (
-    tester,
-  ) async {
+  testWidgets('remote API shows OpenRouter / Nano-GPT / LM Studio', (tester) async {
     SharedPreferences.setMockInitialValues({});
     late final StorageService storage;
     await tester.runAsync(() async {

@@ -20,13 +20,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-const kWaifuProjectMarkers = [
-  'pubspec.yaml',
-  '.git',
-  'package.json',
-  'Cargo.toml',
-  'project.godot',
-];
+const kWaifuProjectMarkers = ['pubspec.yaml', '.git', 'package.json', 'Cargo.toml', 'project.godot'];
 
 class WaifuDirEntry {
   const WaifuDirEntry({required this.name, required this.path});
@@ -34,7 +28,6 @@ class WaifuDirEntry {
   final String name;
   final String path;
 
-  /// Unix hidden folder. `.git` is a project *marker*, not a pick target.
   bool get isHidden => name.startsWith('.');
 }
 
@@ -51,15 +44,12 @@ class WaifuFolderListing {
   final List<WaifuDirEntry> directories;
   final List<String> projectHints;
 
-  /// Home directories sort `.cache` before `Documents`. Default picker
-  /// hides those so the first screen is real folders, not dotfiles.
   List<WaifuDirEntry> visible({bool includeHidden = false}) => [
     for (final d in directories)
       if (includeHidden || !d.isHidden) d,
   ];
 }
 
-/// HOME on Unix, USERPROFILE on Windows, else the system temp directory.
 String waifuDefaultStartPath() {
   final home = Platform.environment['HOME'];
   if (home != null && home.isNotEmpty) return home;
@@ -73,39 +63,24 @@ Future<WaifuFolderListing> listWaifuDirectory(String path) async {
   final parentPath = parent == path ? null : parent;
   final dir = Directory(path);
   if (!await dir.exists()) {
-    return WaifuFolderListing(
-      path: path,
-      parentPath: parentPath,
-      directories: const [],
-      projectHints: const [],
-    );
+    return WaifuFolderListing(path: path, parentPath: parentPath, directories: const [], projectHints: const []);
   }
 
   final directories = <WaifuDirEntry>[];
   await for (final entity in dir.list(followLinks: false)) {
     if (entity is! Directory) continue;
-    directories.add(
-      WaifuDirEntry(name: p.basename(entity.path), path: entity.path),
-    );
+    directories.add(WaifuDirEntry(name: p.basename(entity.path), path: entity.path));
   }
-  directories.sort(
-    (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-  );
+  directories.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   final hints = <String>[];
   for (final marker in kWaifuProjectMarkers) {
     final candidate = p.join(path, marker);
-    if (await FileSystemEntity.type(candidate) ==
-        FileSystemEntityType.notFound) {
+    if (await FileSystemEntity.type(candidate) == FileSystemEntityType.notFound) {
       continue;
     }
     hints.add(marker);
   }
 
-  return WaifuFolderListing(
-    path: path,
-    parentPath: parentPath,
-    directories: directories,
-    projectHints: hints,
-  );
+  return WaifuFolderListing(path: path, parentPath: parentPath, directories: directories, projectHints: hints);
 }

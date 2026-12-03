@@ -55,10 +55,7 @@ void main() {
         if (request.url.path.endsWith('api.php')) {
           return http.Response('nope', 404);
         }
-        return http.Response(
-          '<html><body>not a tiddler store</body></html>',
-          200,
-        );
+        return http.Response('<html><body>not a tiddler store</body></html>', 200);
       },
     );
     final catalog = await wiki.listStudioTitles();
@@ -72,99 +69,80 @@ void main() {
     );
   });
 
-  test(
-    'MediaWiki categories reach the catalog as tags (pages is a map)',
-    () async {
-      // The real Action API answers `generator=allpages&prop=categories`
-      // with `query.pages` keyed by page id (formatversion 1); only
-      // `formatversion=2` makes it a list. Captured from yugioh.fandom.com.
-      const generatorBody = {
-        'batchcomplete': '',
-        'query': {
-          'pages': {
-            '30438': {
-              'pageid': 30438,
-              'ns': 0,
-              'title': 'Reustran Empire',
-              'categories': [
-                {'ns': 14, 'title': 'Category:Nations'},
-                {'ns': 14, 'title': 'Category:Northern Reach'},
-              ],
-            },
-            '48321': {'pageid': 48321, 'ns': 0, 'title': 'Untagged Page'},
+  test('MediaWiki categories reach the catalog as tags (pages is a map)', () async {
+    const generatorBody = {
+      'batchcomplete': '',
+      'query': {
+        'pages': {
+          '30438': {
+            'pageid': 30438,
+            'ns': 0,
+            'title': 'Reustran Empire',
+            'categories': [
+              {'ns': 14, 'title': 'Category:Nations'},
+              {'ns': 14, 'title': 'Category:Northern Reach'},
+            ],
           },
+          '48321': {'pageid': 48321, 'ns': 0, 'title': 'Untagged Page'},
         },
-      };
-      const listBody = {
-        'batchcomplete': true,
-        'query': {
-          'pages': [
-            {
-              'pageid': 7,
-              'ns': 0,
-              'title': 'Salt Garden',
-              'categories': [
-                {'ns': 14, 'title': 'Category:Places'},
-              ],
-            },
-          ],
-        },
-      };
-      final mapShape = parseMediaWikiPagesWithCategories(
-        jsonEncode(generatorBody),
-      );
-      expect(mapShape.categoriesByTitle.keys, [
-        'Reustran Empire',
-        'Untagged Page',
-      ]);
-      expect(mapShape.categoriesByTitle['Reustran Empire'], [
-        'Nations',
-        'Northern Reach',
-      ]);
-      expect(mapShape.categoriesByTitle['Untagged Page'], isEmpty);
-      final listShape = parseMediaWikiPagesWithCategories(jsonEncode(listBody));
-      expect(listShape.categoriesByTitle['Salt Garden'], ['Places']);
+      },
+    };
+    const listBody = {
+      'batchcomplete': true,
+      'query': {
+        'pages': [
+          {
+            'pageid': 7,
+            'ns': 0,
+            'title': 'Salt Garden',
+            'categories': [
+              {'ns': 14, 'title': 'Category:Places'},
+            ],
+          },
+        ],
+      },
+    };
+    final mapShape = parseMediaWikiPagesWithCategories(jsonEncode(generatorBody));
+    expect(mapShape.categoriesByTitle.keys, ['Reustran Empire', 'Untagged Page']);
+    expect(mapShape.categoriesByTitle['Reustran Empire'], ['Nations', 'Northern Reach']);
+    expect(mapShape.categoriesByTitle['Untagged Page'], isEmpty);
+    final listShape = parseMediaWikiPagesWithCategories(jsonEncode(listBody));
+    expect(listShape.categoriesByTitle['Salt Garden'], ['Places']);
 
-      final wiki = WikiSearchService(
-        getBaseUrl: () => 'https://wiki.example.com/w/',
-        sendRequest: (request) async {
-          if (request.url.path == '/w/api.php') {
-            final q = request.url.queryParameters;
-            if (q['action'] == 'query' && q['meta'] == 'siteinfo') {
-              return http.Response(
-                jsonEncode({
-                  'query': {
-                    'general': {'sitename': 'Tagged Wiki'},
-                  },
-                }),
-                200,
-              );
-            }
-            if (q['action'] == 'query' && q['generator'] == 'allpages') {
-              return http.Response(jsonEncode(generatorBody), 200);
-            }
-            if (q['action'] == 'query' && q['list'] == 'allpages') {
-              fail(
-                'the tagged generator answered; the bare fallback must not run',
-              );
-            }
+    final wiki = WikiSearchService(
+      getBaseUrl: () => 'https://wiki.example.com/w/',
+      sendRequest: (request) async {
+        if (request.url.path == '/w/api.php') {
+          final q = request.url.queryParameters;
+          if (q['action'] == 'query' && q['meta'] == 'siteinfo') {
+            return http.Response(
+              jsonEncode({
+                'query': {
+                  'general': {'sitename': 'Tagged Wiki'},
+                },
+              }),
+              200,
+            );
           }
-          return http.Response(
-            '<html><body>not a tiddler store</body></html>',
-            200,
-          );
-        },
-      );
-      final catalog = await wiki.listStudioTitles();
-      expect(catalog.backend, WikiBackend.mediawiki);
-      expect(catalog.titles, containsAll(['Reustran Empire', 'Untagged Page']));
-      expect(catalog.tagsByTitle['Reustran Empire'], [
-        'Nations',
-        'Northern Reach',
-      ], reason: 'the scout only sees places through tagsByTitle');
-      expect(catalog.tagsByTitle.containsKey('Untagged Page'), isFalse);
-    },
-  );
+          if (q['action'] == 'query' && q['generator'] == 'allpages') {
+            return http.Response(jsonEncode(generatorBody), 200);
+          }
+          if (q['action'] == 'query' && q['list'] == 'allpages') {
+            fail('the tagged generator answered; the bare fallback must not run');
+          }
+        }
+        return http.Response('<html><body>not a tiddler store</body></html>', 200);
+      },
+    );
+    final catalog = await wiki.listStudioTitles();
+    expect(catalog.backend, WikiBackend.mediawiki);
+    expect(catalog.titles, containsAll(['Reustran Empire', 'Untagged Page']));
+    expect(catalog.tagsByTitle['Reustran Empire'], [
+      'Nations',
+      'Northern Reach',
+    ], reason: 'the scout only sees places through tagsByTitle');
+    expect(catalog.tagsByTitle.containsKey('Untagged Page'), isFalse);
+  });
 
   group('a big wiki is cataloged by importance, not alphabet', () {
     const statsBig = {
@@ -215,10 +193,7 @@ void main() {
       },
     };
 
-    WikiSearchService wikiWith({
-      required Map<String, dynamic> stats,
-      required List<String> log,
-    }) {
+    WikiSearchService wikiWith({required Map<String, dynamic> stats, required List<String> log}) {
       return WikiSearchService(
         getBaseUrl: () => 'https://bleach.example.com',
         sendRequest: (request) async {
@@ -277,23 +252,17 @@ void main() {
     test('3,005 articles: premise search first, then most-linked, with '
         'categories by title; the alphabet is never asked', () async {
       final log = <String>[];
-      final catalog = await wikiWith(
-        stats: statsBig,
-        log: log,
-      ).listStudioTitles(seedQuery: 'Soul Society Hollows');
+      final catalog = await wikiWith(stats: statsBig, log: log).listStudioTitles(seedQuery: 'Soul Society Hollows');
       expect(catalog.backend, WikiBackend.mediawiki);
       expect(catalog.ranked, isTrue);
       expect(catalog.articleCount, 3005);
-      expect(
-        catalog.titles,
-        ['Hollow', 'Soul Society', 'Ichigo Kurosaki', 'Gotei 13'],
-        reason:
-            'search hits lead, ranked pages follow, templates and galleries drop, no repeats',
-      );
-      expect(catalog.tagsByTitle['Ichigo Kurosaki'], [
-        'Characters',
-        'Kurosaki Family',
-      ]);
+      expect(catalog.titles, [
+        'Hollow',
+        'Soul Society',
+        'Ichigo Kurosaki',
+        'Gotei 13',
+      ], reason: 'search hits lead, ranked pages follow, templates and galleries drop, no repeats');
+      expect(catalog.tagsByTitle['Ichigo Kurosaki'], ['Characters', 'Kurosaki Family']);
       expect(catalog.tagsByTitle['Soul Society'], ['Locations']);
       expect(catalog.tagsByTitle.containsKey('Hollow'), isFalse);
       expect(log, contains('statistics'));

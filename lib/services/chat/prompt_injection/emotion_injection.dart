@@ -19,17 +19,11 @@
 import 'package:front_porch_ai/services/chat/mood_effects.dart';
 import 'package:front_porch_ai/services/chat/mood_physics.dart';
 
-/// The mood fragment of the state block (docs/design/mood-with-bite.md):
-/// one line that scales with intensity and names the cause, and at
-/// moderate and strong a second line with the pull the feeling has, in the
-/// character's own way. One fragment, one slot, so the block's order holds.
 class EmotionInjection {
   final bool Function() getRealismEnabled;
   final String Function() getCharacterEmotion;
   final String Function() getEmotionIntensity;
 
-  /// Cause and hold are optional so a host that has neither (older callers,
-  /// tests) gets the plain mood line, cause-less and fresh.
   final String Function() getEmotionCause;
   final int Function() getEmotionHeldTurns;
 

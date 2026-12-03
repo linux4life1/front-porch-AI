@@ -19,11 +19,8 @@
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/image_prompt/image_gen_context.dart';
 
-import '../image_prompt_builder.dart'
-    show cleanNarrativeForVisual, kImagePromptSceneRecentCap;
+import '../image_prompt_builder.dart' show cleanNarrativeForVisual, kImagePromptSceneRecentCap;
 
-/// The static (no-LLM) prompt body for [ctx], before style enforcement and
-/// the length cap.
 String buildStaticImagePrompt(ImageGenContext ctx) {
   String resolved(String? t) => ctx.resolveMacros(t);
   final parts = <String>[];
@@ -51,44 +48,26 @@ String buildStaticImagePrompt(ImageGenContext ctx) {
       if (ctx.currentExpression != null && ctx.currentExpression!.isNotEmpty) {
         parts.add(resolved(ctx.currentExpression));
       }
-      parts.add(
-        'Detailed close-up portrait, expressive face, high quality rendering.',
-      );
+      parts.add('Detailed close-up portrait, expressive face, high quality rendering.');
 
     case ImageGenMode.customPrompt:
-      // Text present → verbatim (buildPrompt already short-circuits this before
-      // reaching here; kept for direct buildStaticPrompt callers).
       final raw = (ctx.lastMessage ?? '').trim();
       if (raw.isNotEmpty) return raw;
 
-      // Empty text → distill the CURRENT SCENE from the recent narrative.
-      // The recent turns (what is actually happening right now) are the primary
-      // content; character appearance grounds it. Scenario/world are omitted
-      // (they led to the disliked "Scene setting: <dump>" framing).
-      if (ctx.characterDescription != null &&
-          ctx.characterDescription!.isNotEmpty) {
-        parts.add(
-          'Key character appearance: ${ImageGenContext.truncate(resolved(ctx.characterDescription), 200)}',
-        );
+      if (ctx.characterDescription != null && ctx.characterDescription!.isNotEmpty) {
+        parts.add('Key character appearance: ${ImageGenContext.truncate(resolved(ctx.characterDescription), 200)}');
       }
       if (ctx.currentExpression != null && ctx.currentExpression!.isNotEmpty) {
-        parts.add(
-          'Current expression / pose: ${resolved(ctx.currentExpression)}',
-        );
+        parts.add('Current expression / pose: ${resolved(ctx.currentExpression)}');
       }
       if (ctx.personaName != null && ctx.personaName!.isNotEmpty) {
         parts.add('User: ${ctx.personaName}');
         if (ctx.personaText != null && ctx.personaText!.isNotEmpty) {
-          parts.add(
-            'User persona: ${ImageGenContext.truncate(resolved(ctx.personaText), 120)}',
-          );
+          parts.add('User persona: ${ImageGenContext.truncate(resolved(ctx.personaText), 120)}');
         }
       }
-      if (ctx.userInstruction != null &&
-          ctx.userInstruction!.trim().isNotEmpty) {
-        parts.add(
-          'User guidance: ${ImageGenContext.truncate(resolved(ctx.userInstruction), 120)}',
-        );
+      if (ctx.userInstruction != null && ctx.userInstruction!.trim().isNotEmpty) {
+        parts.add('User guidance: ${ImageGenContext.truncate(resolved(ctx.userInstruction), 120)}');
       }
       if (ctx.recentMessages != null && ctx.recentMessages!.isNotEmpty) {
         List<String> src = ctx.recentMessages!;
@@ -96,18 +75,11 @@ String buildStaticImagePrompt(ImageGenContext ctx) {
           src = src.sublist(src.length - kImagePromptSceneRecentCap);
         }
         final recent = src
-            .map(
-              (m) => ImageGenContext.truncate(
-                cleanNarrativeForVisual(resolved(m)),
-                120,
-              ),
-            )
+            .map((m) => ImageGenContext.truncate(cleanNarrativeForVisual(resolved(m)), 120))
             .where((m) => m.isNotEmpty)
             .join(' ');
         if (recent.isNotEmpty) {
-          parts.add(
-            'Recent visual events (stripped): ${ImageGenContext.truncate(recent, 220)}',
-          );
+          parts.add('Recent visual events (stripped): ${ImageGenContext.truncate(recent, 220)}');
         }
       }
       if (ctx.timeOfDay != null && ctx.timeOfDay!.isNotEmpty) {
@@ -116,12 +88,9 @@ String buildStaticImagePrompt(ImageGenContext ctx) {
       if (ctx.lightingHint != null && ctx.lightingHint!.isNotEmpty) {
         parts.add('Lighting detail: ${ctx.lightingHint}');
       }
-      if (ctx.isGroupNonObserver &&
-          ctx.currentSpeakerId != null &&
-          ctx.currentSpeakerId!.isNotEmpty) {
+      if (ctx.isGroupNonObserver && ctx.currentSpeakerId != null && ctx.currentSpeakerId!.isNotEmpty) {
         parts.add('Focus on ${resolved(ctx.currentSpeakerId)}.');
       }
-      // Nothing to distill (no narrative supplied) → safe generic scene.
       if (parts.isEmpty) {
         return 'detailed visual scene with strong composition and lighting';
       }
@@ -133,17 +102,9 @@ String buildStaticImagePrompt(ImageGenContext ctx) {
 
   String prompt = parts.where((p) => p.isNotEmpty).join(' ');
 
-  // Strip the known character name from the customPrompt scene distillation so the
-  // static prompt respects the "NEVER include character names" rule the LLM path is
-  // given. Replaces it with "the character"; other names are best-effort.
-  if (ctx.mode == ImageGenMode.customPrompt &&
-      ctx.characterName != null &&
-      ctx.characterName!.isNotEmpty) {
+  if (ctx.mode == ImageGenMode.customPrompt && ctx.characterName != null && ctx.characterName!.isNotEmpty) {
     final name = RegExp.escape(ctx.characterName!);
-    prompt = prompt.replaceAll(
-      RegExp('\\b$name\\b', caseSensitive: false),
-      'the character',
-    );
+    prompt = prompt.replaceAll(RegExp('\\b$name\\b', caseSensitive: false), 'the character');
   }
 
   return prompt;

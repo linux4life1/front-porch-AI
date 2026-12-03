@@ -30,9 +30,6 @@ import 'package:front_porch_ai/services/openrouter_tool_support.dart';
 import 'package:front_porch_ai/services/reasoning_effort.dart';
 import 'package:front_porch_ai/services/tool_choice_style_probe.dart';
 
-/// Public openrouter.ai tools door. Nested OpenAI tools, one shape, at most
-/// one payload-fix / 429 retry. Nano / oMLX / LM Studio keep the style-probe
-/// soup in [OpenRouterService.generateWithTools].
 Future<LlmToolResponse?> runOpenRouterNativeTools({
   required String apiUrl,
   required String modelName,
@@ -40,11 +37,7 @@ Future<LlmToolResponse?> runOpenRouterNativeTools({
   required List<Map<String, dynamic>> tools,
   required http.Client client,
   required Map<String, String> headers,
-  required Map<String, dynamic> Function(
-    GenerationParams params, {
-    required bool stream,
-  })
-  chatPayload,
+  required Map<String, dynamic> Function(GenerationParams params, {required bool stream}) chatPayload,
 }) async {
   final support = OpenRouterToolSupport.instance;
   if (!support.shouldSendTools(modelName)) {
@@ -66,16 +59,10 @@ Future<LlmToolResponse?> runOpenRouterNativeTools({
       reasoningMaxTokens: params.reasoningMaxTokens,
       toolChoice: params.toolChoice,
     )) {
-      payload = applyOpenRouterToolRouting(
-        payload,
-        mandatoryReasoning: reasoningCannotDisable(modelName),
-      );
+      payload = applyOpenRouterToolRouting(payload, mandatoryReasoning: reasoningCannotDisable(modelName));
     }
-    payload = Map<String, dynamic>.from(payload)
-      ..['provider'] = {'require_parameters': true};
-    final style = params.toolChoice == kToolChoiceRequired
-        ? ToolChoiceStyle.required
-        : ToolChoiceStyle.named;
+    payload = Map<String, dynamic>.from(payload)..['provider'] = {'require_parameters': true};
+    final style = params.toolChoice == kToolChoiceRequired ? ToolChoiceStyle.required : ToolChoiceStyle.named;
     attachTools(
       payload,
       tools: tools,
@@ -120,18 +107,12 @@ Future<LlmToolResponse?> runOpenRouterNativeTools({
           retried = true;
           continue;
         case _OrToolsNext.failTransport:
-          throw LlmToolTransportException(
-            'tool call HTTP ${buffered.statusCode} (server busy/unavailable)',
-          );
+          throw LlmToolTransportException('tool call HTTP ${buffered.statusCode} (server busy/unavailable)');
         case _OrToolsNext.giveUp:
           return null;
       }
     } else {
-      final response = await client.post(
-        uri,
-        headers: headers,
-        body: jsonEncode(payload),
-      );
+      final response = await client.post(uri, headers: headers, body: jsonEncode(payload));
       final status = response.statusCode;
       if (status == 200) {
         support.rememberConfirmed(modelName);
@@ -158,9 +139,7 @@ Future<LlmToolResponse?> runOpenRouterNativeTools({
           retried = true;
           continue;
         case _OrToolsNext.failTransport:
-          throw LlmToolTransportException(
-            'tool call HTTP $status (server busy/unavailable)',
-          );
+          throw LlmToolTransportException('tool call HTTP $status (server busy/unavailable)');
         case _OrToolsNext.giveUp:
           return null;
       }
@@ -207,15 +186,8 @@ _OrToolsNext _handleNonOk({
     );
     return _OrToolsNext.retry;
   }
-  if (!retried &&
-      learnReasoningEffortFromError(
-        model: modelName,
-        errorMessage: err,
-        body: body,
-      )) {
-    debugPrint(
-      '[OpenRouter] $modelName rejected reasoning.effort — retrying once',
-    );
+  if (!retried && learnReasoningEffortFromError(model: modelName, errorMessage: err, body: body)) {
+    debugPrint('[OpenRouter] $modelName rejected reasoning.effort — retrying once');
     return _OrToolsNext.retry;
   }
   if (toolsUnsupported) {
@@ -241,7 +213,6 @@ void _logUnusableToolCalls(String modelName, LlmToolResponse? parsed) {
   );
 }
 
-/// Pull a human error string out of a provider JSON body (or the raw body).
 String openRouterApiErrorMessage(String body, int statusCode) {
   final fallback = 'HTTP $statusCode';
   if (body.isEmpty) return fallback;
@@ -256,6 +227,6 @@ String openRouterApiErrorMessage(String body, int statusCode) {
       if (decoded['message'] != null) return decoded['message'].toString();
     }
     if (decoded is String && decoded.isNotEmpty) return decoded;
-  } catch (_) {}
+  } catch (_) { /* no-op */ }
   return body.length > 800 ? '${body.substring(0, 800)}…' : body;
 }

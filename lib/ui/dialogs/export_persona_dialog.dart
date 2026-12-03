@@ -33,9 +33,7 @@ class _ExportPersonaDialogState extends State<ExportPersonaDialog> {
         ? 'FPAI_personas.json'
         : '${widget.personas.firstWhere((p) => p.id == _selectedPersonaId).name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_')}_FPAIpersona.json';
 
-    List<String> idsToExport = _exportAll
-        ? widget.personas.map((p) => p.id).toList()
-        : [_selectedPersonaId!];
+    List<String> idsToExport = _exportAll ? widget.personas.map((p) => p.id).toList() : [_selectedPersonaId!];
 
     String? outputFile = await GuardedPicker.saveFromBuilder(
       context,
@@ -52,10 +50,7 @@ class _ExportPersonaDialogState extends State<ExportPersonaDialog> {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Exported to $outputFile',
-              style: TextStyle(color: AppColors.textPrimary(context)),
-            ),
+            content: Text('Exported to $outputFile', style: TextStyle(color: AppColors.textPrimary(context))),
             backgroundColor: AppColors.surfaceContainerOf(context),
             behavior: SnackBarBehavior.floating,
           ),
@@ -71,12 +66,7 @@ class _ExportPersonaDialogState extends State<ExportPersonaDialog> {
         backgroundColor: AppColors.surfaceContainerOf(context),
         title: const Text('Export Personas'),
         content: const Text('No personas to export.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
-          ),
-        ],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
       );
     }
 
@@ -87,13 +77,7 @@ class _ExportPersonaDialogState extends State<ExportPersonaDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Export Mode',
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 12,
-            ),
-          ),
+          Text('Export Mode', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           const SizedBox(height: 8),
           DropdownButton<bool>(
             isExpanded: true,
@@ -102,17 +86,11 @@ class _ExportPersonaDialogState extends State<ExportPersonaDialog> {
             items: [
               DropdownMenuItem<bool>(
                 value: true,
-                child: Text(
-                  'Export All Personas',
-                  style: TextStyle(color: AppColors.textPrimary(context)),
-                ),
+                child: Text('Export All Personas', style: TextStyle(color: AppColors.textPrimary(context))),
               ),
               DropdownMenuItem<bool>(
                 value: false,
-                child: Text(
-                  'Export Singular Persona',
-                  style: TextStyle(color: AppColors.textPrimary(context)),
-                ),
+                child: Text('Export Singular Persona', style: TextStyle(color: AppColors.textPrimary(context))),
               ),
             ],
             onChanged: (val) {
@@ -123,13 +101,7 @@ class _ExportPersonaDialogState extends State<ExportPersonaDialog> {
           ),
           if (!_exportAll) ...[
             const SizedBox(height: 16),
-            Text(
-              'Select Persona',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
-            ),
+            Text('Select Persona', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
             const SizedBox(height: 8),
             DropdownButton<String>(
               isExpanded: true,
@@ -138,10 +110,7 @@ class _ExportPersonaDialogState extends State<ExportPersonaDialog> {
               items: widget.personas.map((p) {
                 return DropdownMenuItem<String>(
                   value: p.id,
-                  child: Text(
-                    p.displayLabel,
-                    style: TextStyle(color: AppColors.textPrimary(context)),
-                  ),
+                  child: Text(p.displayLabel, style: TextStyle(color: AppColors.textPrimary(context))),
                 );
               }).toList(),
               onChanged: (val) {
@@ -156,10 +125,7 @@ class _ExportPersonaDialogState extends State<ExportPersonaDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
         ElevatedButton(
           onPressed: _export,

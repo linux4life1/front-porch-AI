@@ -19,17 +19,9 @@ void main() {
     addTearDown(db.close);
 
     final auth = AuthService(db);
-    await auth.setupAccount(
-      'admin',
-      'password123',
-      isDirectLoopbackClient: true,
-    );
+    await auth.setupAccount('admin', 'password123', isDirectLoopbackClient: true);
 
-    final row = await db
-        .customSelect(
-          "SELECT password_hash FROM web_auth_credentials WHERE id = 'local'",
-        )
-        .getSingle();
+    final row = await db.customSelect("SELECT password_hash FROM web_auth_credentials WHERE id = 'local'").getSingle();
     expect(row.data['password_hash'] as String, contains(r'$m=65536,t=3,p=4$'));
   });
 }

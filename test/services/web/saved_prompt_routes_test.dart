@@ -43,12 +43,9 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('fpai saved prompts');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     db = AppDatabase.forTesting();
@@ -56,12 +53,7 @@ void main() {
     await storage.initialized;
     router = Router();
     WebSettingsRoutes(
-      WebServerDeps(
-        storage: storage,
-        db: db,
-        auth: AuthService(db),
-        settingsFacade: SettingsFacade(storage, _Llm()),
-      ),
+      WebServerDeps(storage: storage, db: db, auth: AuthService(db), settingsFacade: SettingsFacade(storage, _Llm())),
       router,
     );
     WebSavedPromptRoutes(storage, router);
@@ -72,11 +64,7 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  Future<(int, Map<String, dynamic>)> call(
-    String method,
-    String path, [
-    Object? body,
-  ]) async {
+  Future<(int, Map<String, dynamic>)> call(String method, String path, [Object? body]) async {
     final res = await router.call(
       shelf.Request(
         method,
@@ -85,26 +73,17 @@ void main() {
         body: body == null ? null : jsonEncode(body),
       ),
     );
-    return (
-      res.statusCode,
-      jsonDecode(await res.readAsString()) as Map<String, dynamic>,
-    );
+    return (res.statusCode, jsonDecode(await res.readAsString()) as Map<String, dynamic>);
   }
 
   test('a taken name is refused unless the slot updates it', () async {
-    final (ok, pool) = await call('POST', '/api/saved-prompts', {
-      'name': 'Novel',
-      'content': 'Write like a novel.',
-    });
+    final (ok, pool) = await call('POST', '/api/saved-prompts', {'name': 'Novel', 'content': 'Write like a novel.'});
     expect(ok, 200);
     expect(pool['savedPrompts'], [
       {'name': 'Novel', 'content': 'Write like a novel.'},
     ]);
 
-    final (taken, _) = await call('POST', '/api/saved-prompts', {
-      'name': 'Novel',
-      'content': 'Something else.',
-    });
+    final (taken, _) = await call('POST', '/api/saved-prompts', {'name': 'Novel', 'content': 'Something else.'});
     expect(taken, 409);
 
     final (updated, _) = await call('POST', '/api/saved-prompts', {
@@ -113,38 +92,23 @@ void main() {
       'overwrite': true,
     });
     expect(updated, 200);
-    expect(
-      userSavedPrompts(storage.presetSettings.savedPrompts).single['content'],
-      'Write like a long novel.',
-    );
+    expect(userSavedPrompts(storage.presetSettings.savedPrompts).single['content'], 'Write like a long novel.');
   });
 
   test('a delete from one slot lets go of both, and a stale Save settings '
       'does not bring the pick back', () async {
-    await call('POST', '/api/saved-prompts', {
-      'name': 'Novel',
-      'content': 'Write like a novel.',
-    });
-    await call('POST', '/api/settings', {
-      'systemPromptName': 'Novel',
-      'groupSystemPromptName': 'Novel',
-    });
+    await call('POST', '/api/saved-prompts', {'name': 'Novel', 'content': 'Write like a novel.'});
+    await call('POST', '/api/settings', {'systemPromptName': 'Novel', 'groupSystemPromptName': 'Novel'});
     expect(PromptSlot.oneToOne.savedName(storage), 'Novel');
     expect(PromptSlot.group.savedName(storage), 'Novel');
 
-    final (deleted, pool) = await call('POST', '/api/saved-prompts/delete', {
-      'name': 'Novel',
-    });
+    final (deleted, pool) = await call('POST', '/api/saved-prompts/delete', {'name': 'Novel'});
     expect(deleted, 200);
     expect(pool['savedPrompts'], isEmpty);
     expect(PromptSlot.oneToOne.savedName(storage), isNull);
     expect(PromptSlot.group.savedName(storage), isNull);
 
-    // A page that loaded before the delete still sends the old pick.
-    await call('POST', '/api/settings', {
-      'systemPromptName': 'Novel',
-      'groupSystemPromptName': 'Novel',
-    });
+    await call('POST', '/api/settings', {'systemPromptName': 'Novel', 'groupSystemPromptName': 'Novel'});
     expect(PromptSlot.oneToOne.savedName(storage), isNull);
     expect(PromptSlot.group.savedName(storage), isNull);
     final (_, settings) = await call('GET', '/api/settings');

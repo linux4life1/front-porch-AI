@@ -21,17 +21,12 @@ import 'dart:convert';
 import 'package:front_porch_ai/services/chat/mediawiki_search.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.dart';
 
-/// Neokosmos is ~4.1MB. 2MB would drop the notebook; 8MB holds it.
 const int kTiddlyMaxBodyBytes = 8 * 1024 * 1024;
 const int kTiddlySearchMaxHits = 5;
 const int kTiddlySearchClipChars = 280;
 const int kTiddlyTextHeadChars = 400;
 
-final _storeScriptRe = RegExp(
-  r'<script\b([^>]*)>(.*?)</script>',
-  caseSensitive: false,
-  dotAll: true,
-);
+final _storeScriptRe = RegExp(r'<script\b([^>]*)>(.*?)</script>', caseSensitive: false, dotAll: true);
 final _transcludeRe = RegExp(r'\{\{[^}]*\}\}');
 final _junkExt = [
   '.png',
@@ -51,24 +46,13 @@ final _junkExt = [
   '.aac',
 ];
 
-/// One searchable tiddler. [text] is already plain (no HTML dump).
-///
-/// [tags] are the TW5 `tags` field, kept verbatim minus system (`$:/`)
-/// entries. Slice 8 (design §9): tags are the ONLY signal that places
-/// exist on a wiki like Neokosmos — nations live there, never as pages —
-/// so the studio catalog must not drop them. Chat search ignores them.
 class TiddlyTiddler {
-  const TiddlyTiddler({
-    required this.title,
-    required this.text,
-    this.tags = const [],
-  });
+  const TiddlyTiddler({required this.title, required this.text, this.tags = const []});
 
   final String title;
   final String text;
   final List<String> tags;
 
-  /// Tags lower-cased once for matching; empty for an untagged page.
   List<String> get tagKeys => [
     for (final t in tags)
       if (!t.startsWith(r'$:/')) t.trim().toLowerCase(),
@@ -80,13 +64,8 @@ class TiddlyTiddler {
   }
 }
 
-/// Session-cached notebook. Junk / `$:/` tiddlers are not stored.
 class TiddlyIndex {
-  const TiddlyIndex({
-    required this.tiddlers,
-    required this.skippedSystem,
-    required this.parsedCount,
-  });
+  const TiddlyIndex({required this.tiddlers, required this.skippedSystem, required this.parsedCount});
 
   final List<TiddlyTiddler> tiddlers;
   final int skippedSystem;
@@ -96,9 +75,7 @@ class TiddlyIndex {
 bool looksLikeTiddlyStoreHtml(String html) {
   final lower = html.toLowerCase();
   return lower.contains('tiddlywiki-tiddler-store') ||
-      (lower.contains('application/json') &&
-          html.contains('"title"') &&
-          html.contains('"text"'));
+      (lower.contains('application/json') && html.contains('"title"') && html.contains('"text"'));
 }
 
 Uri tiddlyFetchUri(Uri base) {
@@ -109,16 +86,9 @@ Uri tiddlyFetchUri(Uri base) {
   ];
   final looksFile = segs.isNotEmpty && segs.last.contains('.');
   if (!looksFile && !path.endsWith('/')) path = '$path/';
-  return Uri(
-    scheme: base.scheme,
-    host: base.host,
-    port: base.hasPort ? base.port : null,
-    path: path,
-  );
+  return Uri(scheme: base.scheme, host: base.host, port: base.hasPort ? base.port : null, path: path);
 }
 
-/// Parse TW5 `tiddlywiki-tiddler-store` JSON (and JSON tiddler arrays).
-/// Null when the HTML has no store.
 TiddlyIndex? parseTiddlyStoreHtml(String html) {
   if (html.trim().isEmpty) return null;
   final kept = <TiddlyTiddler>[];
@@ -132,10 +102,7 @@ TiddlyIndex? parseTiddlyStoreHtml(String html) {
     var body = (m.group(2) ?? '').trim();
     if (!_isTiddlerStoreScript(attrs, body)) continue;
     if (body.startsWith('<!--')) {
-      body = body
-          .replaceFirst(RegExp(r'^<!--'), '')
-          .replaceFirst(RegExp(r'-->$'), '')
-          .trim();
+      body = body.replaceFirst(RegExp(r'^<!--'), '').replaceFirst(RegExp(r'-->$'), '').trim();
     }
     final dynamic json;
     try {
@@ -158,22 +125,13 @@ TiddlyIndex? parseTiddlyStoreHtml(String html) {
       final text = _plainTiddlerText(raw['text']?.toString() ?? '', type);
       if (title.isEmpty) continue;
       if (!seen.add(title.toLowerCase())) continue;
-      kept.add(
-        TiddlyTiddler(title: title, text: text, tags: _tiddlerTags(raw)),
-      );
+      kept.add(TiddlyTiddler(title: title, text: text, tags: _tiddlerTags(raw)));
     }
   }
   if (!foundStore) return null;
-  return TiddlyIndex(
-    tiddlers: kept,
-    skippedSystem: skippedSystem,
-    parsedCount: parsedCount,
-  );
+  return TiddlyIndex(tiddlers: kept, skippedSystem: skippedSystem, parsedCount: parsedCount);
 }
 
-/// TW5 stores `tags` as a JSON array, but hand-edited tiddlers and
-/// older exports use one space-free string. Accept both; junk is no
-/// tags, never a throw (the catalog must not die on one bad page).
 List<String> _tiddlerTags(Map raw) {
   final dynamic v = raw['tags'];
   if (v is List) {
@@ -186,11 +144,7 @@ List<String> _tiddlerTags(Map raw) {
   return one.isEmpty ? const [] : [one];
 }
 
-List<TiddlyTiddler> searchTiddlyIndex(
-  TiddlyIndex index,
-  String query, {
-  int maxHits = kTiddlySearchMaxHits,
-}) {
+List<TiddlyTiddler> searchTiddlyIndex(TiddlyIndex index, String query, {int maxHits = kTiddlySearchMaxHits}) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return const [];
   final scored = <(int, TiddlyTiddler)>[];
@@ -234,12 +188,7 @@ String formatTiddlySearchHits(List<TiddlyTiddler> hits) {
   return out;
 }
 
-/// Named tiddler body, title first, clipped. Empty on miss / `$:/` / junk.
-String tiddlyPageText(
-  TiddlyIndex index,
-  String title, {
-  int clipChars = kWikiInjectCharCap,
-}) {
+String tiddlyPageText(TiddlyIndex index, String title, {int clipChars = kWikiInjectCharCap}) {
   final want = title.trim().toLowerCase();
   if (want.isEmpty || want.startsWith('\$:/')) return '';
   for (final t in index.tiddlers) {
@@ -271,9 +220,7 @@ bool _isJunkTiddler({required String title, required String type}) {
     if (lower.endsWith(ext)) return true;
   }
   final t = type.toLowerCase();
-  if (t.startsWith('image/') ||
-      t.startsWith('audio/') ||
-      t.startsWith('video/')) {
+  if (t.startsWith('image/') || t.startsWith('audio/') || t.startsWith('video/')) {
     return true;
   }
   if (t == 'text/css' || t.contains('javascript')) return true;
@@ -283,9 +230,7 @@ bool _isJunkTiddler({required String title, required String type}) {
 
 String _plainTiddlerText(String raw, String type) {
   final t = type.toLowerCase();
-  if (t.startsWith('image/') ||
-      t.startsWith('audio/') ||
-      t.startsWith('video/')) {
+  if (t.startsWith('image/') || t.startsWith('audio/') || t.startsWith('video/')) {
     return '';
   }
   var s = wikiHtmlToPlain(raw);

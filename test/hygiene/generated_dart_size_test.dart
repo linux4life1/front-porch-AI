@@ -16,50 +16,17 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE GENERATED-CODE RATCHET — the half god_file_ratchet_test.dart cannot see.
-//
-// That ratchet EXCLUDES *.g.dart, for a good reason: you cannot hand-split
-// generated code, so a line count there is not a refactoring instruction. The
-// side effect was that generated size had no owner at all, and
-// database.g.dart reached 24,343 lines — 7,652 of them Drift table managers
-// (`db.managers`, the `$$…FilterComposer` family) that no call site in the app
-// has ever used. `generate_manager: false` in build.yaml turned them off.
-//
-// Generated code still has an owner: the build config that produces it. So
-// this file guards the config and its output together.
-//
-//   1. build.yaml keeps `generate_manager: false`. Drop that line and the next
-//      regeneration silently puts 7.7k lines back.
-//   2. No generated file carries the manager API. This is the belt to rule 1's
-//      braces: it catches a regeneration that happened with managers on, and
-//      it keeps working if a future Drift renames the option.
-//   3. Every lib/**.g.dart is recorded below and stays under its ceiling. A
-//      new generated file must be recorded, so codegen cannot add an
-//      unmeasured monster.
-//
-// The ceilings carry deliberate slack, and that is not sloppiness. A new
-// column or provider legitimately grows generated output by a few dozen
-// lines, and a gate that goes red on ordinary schema work is a gate people
-// learn to edit rather than read. The slack is tiny next to the 7.7k tail
-// this exists to stop.
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Line ceiling per generated file under lib/. Raise one only with a reason
-/// (a real schema or provider addition); lower it when the file shrinks, so
-/// freed headroom cannot quietly grow back.
 const Map<String, int> kGeneratedCeilings = {
-  'lib/database/database.g.dart':
-      19660, // v74: sessions.heat_level (v73: author_note_enabled)
+  'lib/database/database.g.dart': 19660, // v74: sessions.heat_level (v73: author_note_enabled)
   'lib/services/chat/weather_providers.g.dart': 400,
   'lib/services/chat/milestone_providers.g.dart': 320,
   'lib/ui/chat_components/overlays/absence_recap_banner.g.dart': 160,
 };
 
-/// Drift's unused table-manager API. Any one of these in generated output
-/// means managers are being generated again.
 const List<String> kManagerMarkers = [
   r'$AppDatabaseManager',
   'TableManager',
@@ -83,10 +50,7 @@ void main() {
     final buildConfig = File('build.yaml');
     expect(buildConfig.existsSync(), isTrue);
     expect(
-      RegExp(
-        r'^\s*generate_manager:\s*false\s*$',
-        multiLine: true,
-      ).hasMatch(buildConfig.readAsStringSync()),
+      RegExp(r'^\s*generate_manager:\s*false\s*$', multiLine: true).hasMatch(buildConfig.readAsStringSync()),
       isTrue,
       reason:
           'build.yaml must keep `generate_manager: false` under drift_dev. '
@@ -146,10 +110,6 @@ void main() {
       }
     }
 
-    expect(
-      problems,
-      isEmpty,
-      reason: 'generated-size violations:\n\n${problems.join('\n\n')}',
-    );
+    expect(problems, isEmpty, reason: 'generated-size violations:\n\n${problems.join('\n\n')}');
   });
 }

@@ -8,117 +8,47 @@ void main() {
     expect(safeDownloadBasename('../../x.safetensors'), isNull);
     expect(safeDownloadBasename(r'..\x.safetensors'), isNull);
     expect(safeDownloadBasename('z_image.safetensors'), 'z_image.safetensors');
-    expect(
-      civitaiDownloadPath(
-        root: '/models',
-        folder: 'checkpoints',
-        name: '../../x.safetensors',
-      ),
-      isNull,
-    );
-    final ok = civitaiDownloadPath(
-      root: '/models',
-      folder: 'loras',
-      name: 'detail.safetensors',
-    );
+    expect(civitaiDownloadPath(root: '/models', folder: 'checkpoints', name: '../../x.safetensors'), isNull);
+    final ok = civitaiDownloadPath(root: '/models', folder: 'loras', name: 'detail.safetensors');
     expect(ok, p.join('/models', 'loras', 'detail.safetensors'));
     expect(pathStaysUnderRoot('/models', ok!), isTrue);
   });
 
   test('file type Model is not a checkpoint, and GGUF is refused on A1111', () {
+    expect(civitaiSlotFolder(fromLoraSheet: true, civitaiType: 'Model', filename: 'style.safetensors'), isNull);
+    expect(civitaiSlotFolder(fromLoraSheet: true, civitaiType: 'LoCon', filename: 'style.safetensors'), 'loras');
     expect(
-      civitaiSlotFolder(
-        fromLoraSheet: true,
-        civitaiType: 'Model',
-        filename: 'style.safetensors',
-      ),
-      isNull,
-    );
-    expect(
-      civitaiSlotFolder(
-        fromLoraSheet: true,
-        civitaiType: 'LoCon',
-        filename: 'style.safetensors',
-      ),
-      'loras',
-    );
-    expect(
-      civitaiSlotFolder(
-        fromLoraSheet: false,
-        civitaiType: 'Checkpoint',
-        filename: 'z-image-Q5.gguf',
-        backend: 'a1111',
-      ),
+      civitaiSlotFolder(fromLoraSheet: false, civitaiType: 'Checkpoint', filename: 'z-image-Q5.gguf', backend: 'a1111'),
       isNull,
     );
     expect(safeDownloadBasename('foo:bar.safetensors'), isNull);
+    expect(civitaiDownloadPath(root: '', folder: 'loras', name: 'a.safetensors'), isNull);
+    expect(civitaiDownloadPath(root: '/models', folder: '.', name: 'a.safetensors'), isNull);
     expect(
-      civitaiDownloadPath(root: '', folder: 'loras', name: 'a.safetensors'),
-      isNull,
-    );
-    expect(
-      civitaiDownloadPath(root: '/models', folder: '.', name: 'a.safetensors'),
-      isNull,
-    );
-    expect(
-      civitaiSlotFolder(
-        fromLoraSheet: true,
-        civitaiType: 'LORA',
-        filename: 'style.safetensors',
-        backend: 'drawthings',
-      ),
+      civitaiSlotFolder(fromLoraSheet: true, civitaiType: 'LORA', filename: 'style.safetensors', backend: 'drawthings'),
       'lora',
     );
   });
 
   test('a LoRA is not written into the diffusion folder', () {
+    expect(civitaiSlotFolder(fromLoraSheet: false, civitaiType: 'LORA', filename: 'style.safetensors'), isNull);
+    expect(civitaiSlotFolder(fromLoraSheet: true, civitaiType: 'LORA', filename: 'style.safetensors'), 'loras');
+  });
+
+  test('a checkpoint is not written into loras, and gguf uses diffusion_models', () {
     expect(
-      civitaiSlotFolder(
-        fromLoraSheet: false,
-        civitaiType: 'LORA',
-        filename: 'style.safetensors',
-      ),
+      civitaiSlotFolder(fromLoraSheet: true, civitaiType: 'Checkpoint', filename: 'juggernaut.safetensors'),
       isNull,
     );
     expect(
-      civitaiSlotFolder(
-        fromLoraSheet: true,
-        civitaiType: 'LORA',
-        filename: 'style.safetensors',
-      ),
-      'loras',
+      civitaiSlotFolder(fromLoraSheet: false, civitaiType: 'Checkpoint', filename: 'juggernaut.safetensors'),
+      'checkpoints',
+    );
+    expect(
+      civitaiSlotFolder(fromLoraSheet: false, civitaiType: 'Checkpoint', filename: 'z-image-Q5.gguf'),
+      'diffusion_models',
     );
   });
-
-  test(
-    'a checkpoint is not written into loras, and gguf uses diffusion_models',
-    () {
-      expect(
-        civitaiSlotFolder(
-          fromLoraSheet: true,
-          civitaiType: 'Checkpoint',
-          filename: 'juggernaut.safetensors',
-        ),
-        isNull,
-      );
-      expect(
-        civitaiSlotFolder(
-          fromLoraSheet: false,
-          civitaiType: 'Checkpoint',
-          filename: 'juggernaut.safetensors',
-        ),
-        'checkpoints',
-      );
-      expect(
-        civitaiSlotFolder(
-          fromLoraSheet: false,
-          civitaiType: 'Checkpoint',
-          filename: 'z-image-Q5.gguf',
-        ),
-        'diffusion_models',
-      );
-    },
-  );
 
   test('each account has its own credential name', () {
     expect(civitaiCredentialKey('local'), 'civitai_credential_local');

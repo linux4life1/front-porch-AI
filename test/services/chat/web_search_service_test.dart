@@ -50,10 +50,7 @@ class _ToolsLlm extends LLMService {
   int streamCalls = 0;
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     generateWithToolsCalls++;
     lastTools = tools;
     if (_replies.isEmpty) return const LlmToolResponse(calls: [], text: '');
@@ -76,10 +73,7 @@ class _ToolsLlm extends LLMService {
 void main() {
   group('normalizeQuery', () {
     test('trims, lowercases, and collapses whitespace', () {
-      expect(
-        WebSearchService.normalizeQuery('  Wandenreich   Bleach '),
-        'wandenreich bleach',
-      );
+      expect(WebSearchService.normalizeQuery('  Wandenreich   Bleach '), 'wandenreich bleach');
     });
   });
 
@@ -93,9 +87,7 @@ void main() {
     });
 
     test('clipSnippet strips HTML, links stay out, cap applies', () {
-      final clipped = SearchInjection.clipSnippet(
-        '<p>The <b>Wandenreich</b> is the Quincy empire.</p>',
-      );
+      final clipped = SearchInjection.clipSnippet('<p>The <b>Wandenreich</b> is the Quincy empire.</p>');
       expect(clipped, contains('Wandenreich'));
       expect(clipped, isNot(contains('<p>')));
       expect(clipped, isNot(contains('<b>')));
@@ -167,23 +159,19 @@ void main() {
       );
     });
 
-    test(
-      'autonomous mode cannot advertise even with every other gate open',
-      () {
-        expect(
-          shouldAdvertiseWebSearch(
-            globalDefault: true,
-            directUserSend: true,
-            continueMode: false,
-            toolsUnsupported: false,
-            autonomousMode: true,
-          ),
-          isFalse,
-          reason:
-              'Dynamic Responses and other autonomous turns must stay offline',
-        );
-      },
-    );
+    test('autonomous mode cannot advertise even with every other gate open', () {
+      expect(
+        shouldAdvertiseWebSearch(
+          globalDefault: true,
+          directUserSend: true,
+          continueMode: false,
+          toolsUnsupported: false,
+          autonomousMode: true,
+        ),
+        isFalse,
+        reason: 'Dynamic Responses and other autonomous turns must stay offline',
+      );
+    });
 
     test('non-user generation fails closed even in normal mode', () {
       expect(
@@ -201,10 +189,7 @@ void main() {
   group('isActive is the live Porch Life global', () {
     test('global default at check time enables without seeding', () {
       var global = false;
-      final search = WebSearchService(
-        getApiKey: () => '',
-        getGlobalDefault: () => global,
-      );
+      final search = WebSearchService(getApiKey: () => '', getGlobalDefault: () => global);
       expect(search.isActive, isFalse);
       global = true;
       expect(search.isActive, isTrue);
@@ -217,11 +202,8 @@ void main() {
     late List<Uri> fetched;
     late WebSearchService search;
 
-    CatalogBuildResult catalog() =>
-        buildToolCatalog(inProcess: [inProcessWebSearchTool()]);
+    CatalogBuildResult catalog() => buildToolCatalog(inProcess: [inProcessWebSearchTool()]);
 
-    /// One call, then a trip with no call so the clerk loop stops. The live
-    /// round always asks again after a dispatch; the orphan never did.
     _ToolsLlm callThen(String query) => _ToolsLlm([
       LlmToolResponse(
         calls: [
@@ -247,9 +229,7 @@ void main() {
       final llm = callThen('Wandenreich Bleach');
       final round = await runCatalogRound(
         llm: llm,
-        params: const GenerationParams(
-          prompt: 'starched white wandenreich robes',
-        ),
+        params: const GenerationParams(prompt: 'starched white wandenreich robes'),
         catalog: catalog(),
         search: search,
       );
@@ -262,63 +242,57 @@ void main() {
       expect(round.searchReceipt?['ok'], isTrue);
     });
 
-    test(
-      'empty search body injects the empty-result fragment, not a wiki',
-      () async {
-        search = WebSearchService(
-          getApiKey: () => 'tavily-test-key',
-          fetch: (uri, key) async {
-            fetched.add(uri);
-            return '{"results":[]}';
-          },
-        );
-        final round = await runCatalogRound(
-          llm: callThen('made-up-term-xyz'),
-          params: const GenerationParams(prompt: 'what is made-up-term-xyz'),
-          catalog: catalog(),
-          search: search,
-        );
-        expect(fetched, hasLength(1));
-        expect(round.injection, contains('"made-up-term-xyz"'));
-        expect(round.injection!.toLowerCase(), contains('do not invent'));
-        expect(round.injection!.toLowerCase(), isNot(contains('wikipedia')));
-        expect(round.searchReceipt?['ok'], isFalse);
-      },
-    );
+    test('empty search body injects the empty-result fragment, not a wiki', () async {
+      search = WebSearchService(
+        getApiKey: () => 'tavily-test-key',
+        fetch: (uri, key) async {
+          fetched.add(uri);
+          return '{"results":[]}';
+        },
+      );
+      final round = await runCatalogRound(
+        llm: callThen('made-up-term-xyz'),
+        params: const GenerationParams(prompt: 'what is made-up-term-xyz'),
+        catalog: catalog(),
+        search: search,
+      );
+      expect(fetched, hasLength(1));
+      expect(round.injection, contains('"made-up-term-xyz"'));
+      expect(round.injection!.toLowerCase(), contains('do not invent'));
+      expect(round.injection!.toLowerCase(), isNot(contains('wikipedia')));
+      expect(round.searchReceipt?['ok'], isFalse);
+    });
 
-    test(
-      'empty HTTP result is not cached — a later user send may retry',
-      () async {
-        search = WebSearchService(
-          getApiKey: () => 'tavily-test-key',
-          fetch: (uri, key) async {
-            fetched.add(uri);
-            return '{"results":[]}';
-          },
-        );
-        await runCatalogRound(
-          llm: callThen('San Clemente weather'),
-          params: const GenerationParams(prompt: 'weather'),
-          catalog: catalog(),
-          search: search,
-        );
-        expect(search.httpCalls, 1);
-        search.beginUserSend();
-        await runCatalogRound(
-          llm: callThen('San Clemente weather'),
-          params: const GenerationParams(prompt: 'weather again'),
-          catalog: catalog(),
-          search: search,
-        );
-        expect(
-          search.httpCalls,
-          2,
-          reason:
-              'a timeout/401/empty body must not poison the session cache; '
-              'a later direct user send should be allowed to HTTP again',
-        );
-      },
-    );
+    test('empty HTTP result is not cached — a later user send may retry', () async {
+      search = WebSearchService(
+        getApiKey: () => 'tavily-test-key',
+        fetch: (uri, key) async {
+          fetched.add(uri);
+          return '{"results":[]}';
+        },
+      );
+      await runCatalogRound(
+        llm: callThen('San Clemente weather'),
+        params: const GenerationParams(prompt: 'weather'),
+        catalog: catalog(),
+        search: search,
+      );
+      expect(search.httpCalls, 1);
+      search.beginUserSend();
+      await runCatalogRound(
+        llm: callThen('San Clemente weather'),
+        params: const GenerationParams(prompt: 'weather again'),
+        catalog: catalog(),
+        search: search,
+      );
+      expect(
+        search.httpCalls,
+        2,
+        reason:
+            'a timeout/401/empty body must not poison the session cache; '
+            'a later direct user send should be allowed to HTTP again',
+      );
+    });
 
     test('repeating the same query is a cache hit — no second HTTP', () async {
       await runCatalogRound(
@@ -328,8 +302,6 @@ void main() {
         search: search,
       );
       expect(search.httpCalls, 1);
-      // Reset the per-send HTTP cap so only the session cache can prevent a
-      // second network call.
       search.beginUserSend();
       await runCatalogRound(
         llm: callThen('Wandenreich Bleach'),
@@ -343,9 +315,7 @@ void main() {
 
     test('no tool call means no HTTP and no injection', () async {
       final round = await runCatalogRound(
-        llm: _ToolsLlm([
-          const LlmToolResponse(calls: [], text: 'those robes look sharp.'),
-        ]),
+        llm: _ToolsLlm([const LlmToolResponse(calls: [], text: 'those robes look sharp.')]),
         params: const GenerationParams(prompt: 'hello'),
         catalog: catalog(),
         search: search,
@@ -365,8 +335,7 @@ void main() {
       expect(fn['description'], contains("do not recognize"));
       final required = (fn['parameters'] as Map)['required'] as List;
       expect(required, contains('query'));
-      final query =
-          ((fn['parameters'] as Map)['properties'] as Map)['query'] as Map;
+      final query = ((fn['parameters'] as Map)['properties'] as Map)['query'] as Map;
       expect(query['maxLength'], kWebSearchQueryMaxChars);
     });
   });
@@ -375,14 +344,11 @@ void main() {
 String jsonSearch(Map<String, String> titleToDesc) {
   return jsonEncode({
     'results': [
-      for (final e in titleToDesc.entries)
-        {'title': e.key, 'content': e.value, 'url': 'https://example.invalid'},
+      for (final e in titleToDesc.entries) {'title': e.key, 'content': e.value, 'url': 'https://example.invalid'},
     ],
   });
 }
 
 List<String> jsonNames(List<Map<String, dynamic>> tools) {
-  return [
-    for (final t in tools) ((t['function'] as Map?)?['name'] as String?) ?? '',
-  ];
+  return [for (final t in tools) ((t['function'] as Map?)?['name'] as String?) ?? ''];
 }

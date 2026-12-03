@@ -33,15 +33,16 @@ import '../../golden/support/fakes.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          final dir = Directory.systemTemp.createTempSync('fpai_docs_');
-          addTearDown(() => dir.delete(recursive: true));
-          return dir.path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      final dir = Directory.systemTemp.createTempSync('fpai_docs_');
+      addTearDown(() => dir.delete(recursive: true));
+      return dir.path;
+    }
+    return null;
+  });
 }
 
 Future<void> _drain() async {
@@ -52,38 +53,23 @@ Future<void> _drain() async {
 
 String _avatar(String who) => p.join(Directory.systemTemp.path, '$who.png');
 
-/// Two personas named Sam, plus the seeded default.
-Future<(UserPersonaService, String knight, String stranger)> _twoSams(
-  AppDatabase db,
-) async {
+Future<(UserPersonaService, String knight, String stranger)> _twoSams(AppDatabase db) async {
   final personas = UserPersonaService(db);
   while (personas.personas.isEmpty) {
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
-  final knight = await personas.createPersona(
-    'Knight',
-    'Sam',
-    '',
-    _avatar('sam-knight'),
-  );
-  final stranger = await personas.createPersona(
-    'Stranger',
-    'Sam',
-    '',
-    _avatar('sam-stranger'),
-  );
+  final knight = await personas.createPersona('Knight', 'Sam', '', _avatar('sam-knight'));
+  final stranger = await personas.createPersona('Stranger', 'Sam', '', _avatar('sam-stranger'));
   return (personas, knight, stranger);
 }
 
-String? _shownAs(UserPersonaService personas, ChatMessage msg) =>
-    personaForUserMessage(
-      personas: personas.personas,
-      current: personas.persona,
-      sender: msg.sender,
-      stampedId: msg.activeMetadata?[kUserPersonaIdMeta],
-    )?.id;
+String? _shownAs(UserPersonaService personas, ChatMessage msg) => personaForUserMessage(
+  personas: personas.personas,
+  current: personas.persona,
+  sender: msg.sender,
+  stampedId: msg.activeMetadata?[kUserPersonaIdMeta],
+)?.id;
 
-/// The persona service a bubble reads: a fixed list and the chat's persona.
 class _Personas extends ChangeNotifier implements UserPersonaService {
   _Personas(this.personas, this.persona);
 
@@ -111,29 +97,15 @@ void main() {
 
     setUp(() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': false,
-      });
-      backend = await FakeBackendServer.start(
-        replyPieces: const ['The porch boards creak.'],
-      );
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
+      backend = await FakeBackendServer.start(replyPieces: const ['The porch boards creak.']);
       db = AppDatabase.forTesting();
       storage = StorageService();
       (personas, knight, stranger) = await _twoSams(db);
-      chat =
-          ChatService(
-              KoboldService(storage),
-              personas,
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setCharacterRepository(CharacterRepository(db, storage))
-            ..testLlmServiceOverride = OpenRouterService(
-              apiUrl: '${backend.baseUrl}/v1',
-              modelName: 'smoke-model',
-            );
+      chat = ChatService(KoboldService(storage), personas, storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setCharacterRepository(CharacterRepository(db, storage))
+        ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
       await storage.initialized;
     });
 
@@ -143,8 +115,6 @@ void main() {
       await db.close();
     });
 
-    // The chat speaks as the stranger, then switches to the knight. Both
-    // are "Sam"; each line must still show the one that wrote it.
     Future<void> speakAsBothSams() async {
       await personas.setActivePersona(stranger);
       await chat.sendMessage('Evening.');
@@ -175,9 +145,7 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 2)));
 
     test('in a group', () async {
-      await db.insertGroup(
-        GroupsCompanion.insert(id: 'grp-sams', name: 'Porch'),
-      );
+      await db.insertGroup(GroupsCompanion.insert(id: 'grp-sams', name: 'Porch'));
       for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
         await db.insertGroupMember(
           GroupMembersCompanion.insert(
@@ -201,16 +169,8 @@ void main() {
 
   testWidgets('a line saved before the stamp shows the chat\'s own Sam, '
       'not the first Sam in the list', (tester) async {
-    final knight = UserPersona(
-      id: 'p-knight',
-      name: 'Sam',
-      avatarPath: _avatar('sam-knight'),
-    );
-    final stranger = UserPersona(
-      id: 'p-stranger',
-      name: 'Sam',
-      avatarPath: _avatar('sam-stranger'),
-    );
+    final knight = UserPersona(id: 'p-knight', name: 'Sam', avatarPath: _avatar('sam-knight'));
+    final stranger = UserPersona(id: 'p-stranger', name: 'Sam', avatarPath: _avatar('sam-stranger'));
     final chat = FakeChatService();
     addTearDown(chat.dispose);
 

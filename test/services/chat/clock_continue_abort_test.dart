@@ -18,24 +18,17 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_cont_abort_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_cont_abort_').path;
+    }
+    return null;
+  });
 }
 
-const _needs = {
-  'hunger': 80,
-  'bladder': 80,
-  'energy': 80,
-  'social': 80,
-  'fun': 80,
-  'hygiene': 80,
-  'comfort': 80,
-};
+const _needs = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
 
 const _startIso = '2026-06-28';
 const _beforeIso = '2026-06-29T16:37:00.000Z';
@@ -101,11 +94,7 @@ void main() {
   late _ScriptedLlm llm;
 
   Future<void> drain() async {
-    for (
-      var i = 0;
-      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -125,16 +114,10 @@ void main() {
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo!)
+      ..testLlmServiceOverride = llm;
     llm.cancel = () => chat!.cancelRealismEval();
     await storage!.initialized;
     final nia = CharacterCard(
@@ -169,21 +152,14 @@ void main() {
         'sender': 'Nia',
         'user': false,
         'text': 'Evening.',
-        'meta': {
-          'story_clock_before': _beforeIso,
-          'story_clock_after': _beforeIso,
-        },
+        'meta': {'story_clock_before': _beforeIso, 'story_clock_after': _beforeIso},
       },
       {'sender': 'You', 'user': true, 'text': 'Hey.', 'meta': null},
       {
         'sender': 'Nia',
         'user': false,
         'text': 'On the rail.',
-        'meta': {
-          'story_clock_before': _beforeIso,
-          'story_clock_after': _afterIso,
-          'time_passed': '30 min',
-        },
+        'meta': {'story_clock_before': _beforeIso, 'story_clock_after': _afterIso, 'time_passed': '30 min'},
       },
     ];
     for (var i = 0; i < rows.length; i++) {

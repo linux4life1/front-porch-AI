@@ -61,11 +61,7 @@ thanks
 
     test('drops {{user}} belongings and caps the list', () {
       final id = parsePorchLifeIdentity({
-        'carrying': [
-          "{{user}}'s wallet",
-          'car keys',
-          for (var i = 0; i < 12; i++) 'thing $i',
-        ],
+        'carrying': ["{{user}}'s wallet", 'car keys', for (var i = 0; i < 12; i++) 'thing $i'],
       }, nsfw: false);
       expect(id.carrying, isNot(contains("{{user}}'s wallet")));
       expect(id.carrying.length, lessThanOrEqualTo(8));
@@ -101,10 +97,7 @@ thanks
     });
 
     test('ambitions-only proposal does not replace authored worn', () {
-      final out = applyPorchLifeProposal(
-        authored,
-        const PorchLifeIdentity(ambitions: ['stay fed']),
-      );
+      final out = applyPorchLifeProposal(authored, const PorchLifeIdentity(ambitions: ['stay fed']));
       final id = porchLifeIdentityOf(out);
       expect(id.ambitions, ['stay fed']);
       expect(id.worn, ['old coat']);
@@ -186,10 +179,7 @@ thanks
     });
 
     Set<String> keys(List<Map<String, dynamic>> schema) =>
-        ((schema.single['function'] as Map)['parameters'] as Map)['properties']
-            .keys
-            .cast<String>()
-            .toSet();
+        ((schema.single['function'] as Map)['parameters'] as Map)['properties'].keys.cast<String>().toSet();
 
     test('identityDone asks only what the greeting decides', () {
       expect(keys(porchLifeToolSchema(nsfw: true, identityDone: true)), {
@@ -259,8 +249,6 @@ thanks
   });
 }
 
-/// Answers every chargen stage with a valid base card, and the Porch Life
-/// extract with either a tool call or a text JSON object.
 class _PorchLifeLlm extends LLMService {
   _PorchLifeLlm({required this.tools});
 
@@ -293,16 +281,11 @@ class _PorchLifeLlm extends LLMService {
   }
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> toolSchemas,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> toolSchemas) async {
     askedForTools = true;
     if (!tools) return null;
     return LlmToolResponse(
-      calls: [
-        LlmToolCall(name: kPorchLifeToolName, arguments: Map.from(_porch)),
-      ],
+      calls: [LlmToolCall(name: kPorchLifeToolName, arguments: Map.from(_porch))],
       text: '',
     );
   }

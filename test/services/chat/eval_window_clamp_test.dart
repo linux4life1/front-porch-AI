@@ -16,40 +16,18 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE EVAL PROMPT DIET (2026-08-10, from the maintainer's EvalTraffic
-// capture): verbose models write 20k+ character replies, and every eval
-// window carried its messages UNCAPPED — four ~50k-char eval prompts in one
-// turn, 48k tokens and 50 seconds of LLM time to score a single exchange.
-// Every turn-time eval window (the three judges, one-shot, scene-time,
-// needs/climax/pockets via recentExchange, and the objective check — which
-// additionally read RAW m.text, think blocks included) now flows through
-// recentExchange, whose per-message clamp keeps the head and tail of a
-// long message around a visible omission marker.
-//
-// The objective-check site is the same one-line recentExchange call the
-// judges use; its conversion is covered by these function-level guards plus
-// review, not by a dedicated harness.
-//
-// Guards proven to fail before passing:
-//   * make clampEvalMessage return its input → the clamp tests AND the
-//     judge/one-shot capture tests go red
-//   * revert a judge window to its inline uncapped copy → that judge's
-//     capture test goes red (marker absent, window at full novella length)
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-/// A 21k-char reply, the size from the maintainer's live log (textLen=21248).
 final String _novella =
     'OPENING-REACTION ${'porch boards creak under the evening light and she '
             'keeps talking, unhurried, about everything at once. ' * 200}'
     'SCENE-LANDING';
 
 RealismEvals _evals({
-  required Future<String?> Function(String, {void Function(String)? onChunk})
-  fire,
+  required Future<String?> Function(String, {void Function(String)? onChunk}) fire,
   required List<ChatMessage> messages,
 }) {
   final rel = RelationshipService(
@@ -115,23 +93,13 @@ RealismEvals _evals({
     getEmotionIntensity: () => '',
     setEmotionIntensity: (_) {},
     relationshipService: rel,
-    nsfwService: NsfwService(
-      getGroupInt: (_, _) => 0,
-      getGroupValue: (_, _) => null,
-      setGroupValue: (_, _, _) {},
-    ),
+    nsfwService: NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {}),
     timeService: time,
     getExpressionEnabled: () => false,
     getCharacterDossier: (card) => card.personality,
     getPrimaryObjective: () => null,
     getActiveObjectives: () => [],
-    setObjective:
-        (
-          text, {
-          isPrimary = false,
-          autoGenerateTasks = false,
-          servedAmbition,
-        }) async {},
+    setObjective: (text, {isPrimary = false, autoGenerateTasks = false, servedAmbition}) async {},
     verifyRealismOutput: null,
   );
 }
@@ -162,10 +130,7 @@ void main() {
             'carries where the scene landed for the reply-readers — losing '
             'either defeats the window',
       );
-      expect(
-        clamped.length,
-        lessThan(kEvalMessageCharCap + kEvalClampMarker.length + 10),
-      );
+      expect(clamped.length, lessThan(kEvalMessageCharCap + kEvalClampMarker.length + 10));
     });
 
     test('deterministic — a regen sees the identical window', () {

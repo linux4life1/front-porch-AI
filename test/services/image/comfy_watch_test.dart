@@ -46,12 +46,9 @@ Future<int> _deadPort() async {
   return port;
 }
 
-/// Settings read from SharedPreferences the way the app reads them.
 Future<ImageGenSettings> _settings(Map<String, Object> stored) async {
   final keys = ImageGenSettings();
-  SharedPreferences.setMockInitialValues({
-    for (final e in stored.entries) keys.k(e.key): e.value,
-  });
+  SharedPreferences.setMockInitialValues({for (final e in stored.entries) keys.k(e.key): e.value});
   final prefs = await SharedPreferences.getInstance();
   final settings = ImageGenSettings()..initializeBase(prefs, () {});
   settings.load();
@@ -80,7 +77,6 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
 
-      // A ready check says down, then another says down again, mid-try.
       backoff.stop();
       backoff.start();
       inTry.first.complete(false);
@@ -96,60 +92,50 @@ void main() {
       }
     });
 
-    test(
-      'stopped, started and stopped again during a try, it stays stopped',
-      () async {
-        var tries = 0;
-        final inTry = Completer<bool>();
-        final backoff = ComfyBackoff(
-          first: const Duration(milliseconds: 10),
-          attempt: () {
-            tries++;
-            return inTry.future;
-          },
-        )..start();
-        while (tries == 0) {
-          await Future<void>.delayed(const Duration(milliseconds: 5));
-        }
-        backoff
-          ..stop()
-          ..start()
-          ..stop();
-        inTry.complete(false);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        expect(tries, 1);
-        expect(backoff.active, isFalse);
-      },
-    );
+    test('stopped, started and stopped again during a try, it stays stopped', () async {
+      var tries = 0;
+      final inTry = Completer<bool>();
+      final backoff = ComfyBackoff(
+        first: const Duration(milliseconds: 10),
+        attempt: () {
+          tries++;
+          return inTry.future;
+        },
+      )..start();
+      while (tries == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      backoff
+        ..stop()
+        ..start()
+        ..stop();
+      inTry.complete(false);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(tries, 1);
+      expect(backoff.active, isFalse);
+    });
   });
 
   group('one look at a time', () {
     test('ten callers at once share one look', () async {
       final live = await _comfy();
       final dead = await _deadPort();
-      final settings = await _settings({
-        'comfy_ui_url': 'http://127.0.0.1:$dead',
-      });
+      final settings = await _settings({'comfy_ui_url': 'http://127.0.0.1:$dead'});
       var scans = 0;
       final finder = ComfyUrlFinder(
         processes: () async {
           scans++;
           await Future<void>.delayed(const Duration(milliseconds: 50));
-          return [
-            ComfyProcessSnapshot(command: 'python main.py --port ${live.port}'),
-          ];
+          return [ComfyProcessSnapshot(command: 'python main.py --port ${live.port}')];
         },
         desktopPort: () async => null,
         fallbackPorts: const [],
       );
 
-      final all = await Future.wait([
-        for (var i = 0; i < 10; i++) redialComfy(settings, finder: finder),
-      ]);
+      final all = await Future.wait([for (var i = 0; i < 10; i++) redialComfy(settings, finder: finder)]);
 
       expect(scans, 1);
       expect(all.every((r) => r.reachable), isTrue);
-      // Once that look is over, the next one is a look of its own.
       await settings.adoptFoundComfyUiUrl('http://127.0.0.1:$dead');
       await redialComfy(settings, finder: finder);
       expect(scans, 2);
@@ -176,12 +162,7 @@ void main() {
       'a tool that hangs is stopped, and one that fails gives nothing',
       () async {
         final clock = Stopwatch()..start();
-        expect(
-          await runBounded('sleep', [
-            '30',
-          ], timeout: const Duration(milliseconds: 300)),
-          isNull,
-        );
+        expect(await runBounded('sleep', ['30'], timeout: const Duration(milliseconds: 300)), isNull);
         expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
         expect(await runBounded('sh', ['-c', 'echo hi']), 'hi\n');
         expect(await runBounded('sh', ['-c', 'exit 3']), isNull);
@@ -193,37 +174,31 @@ void main() {
   });
 
   group('an install from before the typed flag', () {
-    test(
-      'counts as not typed, and the ComfyUI found is saved to prefs',
-      () async {
-        final live = await _comfy();
-        final dead = await _deadPort();
-        final settings = await _settings({
-          'comfy_ui_url': 'http://127.0.0.1:$dead',
-        });
-        expect(settings.comfyUiUrlExplicit, isFalse);
+    test('counts as not typed, and the ComfyUI found is saved to prefs', () async {
+      final live = await _comfy();
+      final dead = await _deadPort();
+      final settings = await _settings({'comfy_ui_url': 'http://127.0.0.1:$dead'});
+      expect(settings.comfyUiUrlExplicit, isFalse);
 
-        final redial = await redialComfy(
-          settings,
-          finder: ComfyUrlFinder(
-            processes: () async => const [],
-            desktopPort: () async => null,
-            fallbackPorts: [live.port],
-          ),
-        );
+      final redial = await redialComfy(
+        settings,
+        finder: ComfyUrlFinder(
+          processes: () async => const [],
+          desktopPort: () async => null,
+          fallbackPorts: [live.port],
+        ),
+      );
 
-        final url = 'http://127.0.0.1:${live.port}';
-        expect(redial.adopted, isTrue);
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString(settings.k('comfy_ui_url')), url);
-        expect(prefs.getBool(settings.k('comfy_ui_url_explicit')), isFalse);
+      final url = 'http://127.0.0.1:${live.port}';
+      expect(redial.adopted, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(settings.k('comfy_ui_url')), url);
+      expect(prefs.getBool(settings.k('comfy_ui_url_explicit')), isFalse);
 
-        // Read again, as on the next start.
-        final reread = ImageGenSettings()..initializeBase(prefs, () {});
-        reread.load();
-        expect(reread.comfyUiUrl, url);
-        expect(reread.comfyUiUrlExplicit, isFalse);
-      },
-    );
+      final reread = ImageGenSettings()..initializeBase(prefs, () {});
+      reread.load();
+      expect(reread.comfyUiUrl, url);
+      expect(reread.comfyUiUrlExplicit, isFalse);
+    });
   });
 }

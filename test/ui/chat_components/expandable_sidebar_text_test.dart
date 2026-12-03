@@ -16,10 +16,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: SizedBox(
-            width: 180,
-            child: ExpandableSidebarText(text: long, maxLines: 4),
-          ),
+          body: SizedBox(width: 180, child: ExpandableSidebarText(text: long, maxLines: 4)),
         ),
       ),
     );
@@ -40,10 +37,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: SizedBox(
-            width: 400,
-            child: ExpandableSidebarText(text: 'Short.', maxLines: 4),
-          ),
+          body: SizedBox(width: 400, child: ExpandableSidebarText(text: 'Short.', maxLines: 4)),
         ),
       ),
     );

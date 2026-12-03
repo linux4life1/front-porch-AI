@@ -26,7 +26,6 @@ import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 
 import '../../helpers/reprocess_needs_harness.dart';
 
-/// Records what the relay pushes to the phones.
 class _RecordingHub extends StreamHub {
   _RecordingHub() : super(const Stream<String>.empty(), () => false);
 
@@ -37,9 +36,7 @@ class _RecordingHub extends StreamHub {
 }
 
 File _realPortrait400x600(String path) {
-  final photo = img.decodeImage(
-    File('assets/backgrounds/beach.png').readAsBytesSync(),
-  )!;
+  final photo = img.decodeImage(File('assets/backgrounds/beach.png').readAsBytesSync())!;
   final square = img.copyResizeCropSquare(photo, size: 600);
   final cropped = img.copyCrop(square, x: 100, y: 0, width: 400, height: 600);
   return File(path)..writeAsBytesSync(img.encodePng(cropped));
@@ -70,44 +67,30 @@ void main() {
   tearDown(() => h.dispose());
 
   Future<File> placeholderAt(String path) async {
-    await V2CardService().saveCardAsPng(
-      CharacterCard(name: 'Juniper'),
-      path,
-      null,
-    );
+    await V2CardService().saveCardAsPng(CharacterCard(name: 'Juniper'), path, null);
     return File(path);
   }
 
-  List<Map<String, dynamic>> cast() =>
-      (facade.state()['cast'] as List).cast<Map<String, dynamic>>();
+  List<Map<String, dynamic>> cast() => (facade.state()['cast'] as List).cast<Map<String, dynamic>>();
 
-  int chatUpdates() =>
-      hub.pushed.where((e) => e['event'] == 'chat_updated').length;
+  int chatUpdates() => hub.pushed.where((e) => e['event'] == 'chat_updated').length;
 
-  test(
-    'a 1:1 host with only the placeholder is marked, after one push',
-    () async {
-      final dir = h.storage.charactersDir..createSync(recursive: true);
-      final file = await placeholderAt(p.join(dir.path, 'Juniper_1.png'));
-      await h.chat.setActiveCharacter(
-        needsCard('Juniper')..imagePath = file.path,
-      );
-      await h.settleTurn();
-      hub.pushed.clear();
+  test('a 1:1 host with only the placeholder is marked, after one push', () async {
+    final dir = h.storage.charactersDir..createSync(recursive: true);
+    final file = await placeholderAt(p.join(dir.path, 'Juniper_1.png'));
+    await h.chat.setActiveCharacter(needsCard('Juniper')..imagePath = file.path);
+    await h.settleTurn();
+    hub.pushed.clear();
 
-      // Cold: answered at once, the unknown picture counted as real.
-      expect(cast().single['placeholderPortrait'], isFalse);
-      // The background probe finds the placeholder and asks for a refetch.
-      await _until(() => chatUpdates() > 0);
-      final warm = cast().single;
-      expect(warm['placeholderPortrait'], isTrue);
-      expect(warm['hasAvatar'], isTrue);
-      // Known now: no further pushes.
-      cast();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(chatUpdates(), 1);
-    },
-  );
+    expect(cast().single['placeholderPortrait'], isFalse);
+    await _until(() => chatUpdates() > 0);
+    final warm = cast().single;
+    expect(warm['placeholderPortrait'], isTrue);
+    expect(warm['hasAvatar'], isTrue);
+    cast();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(chatUpdates(), 1);
+  });
 
   test('a real 1:1 portrait is never marked and pushes nothing', () async {
     final dir = h.storage.charactersDir..createSync(recursive: true);
@@ -124,9 +107,7 @@ void main() {
   });
 
   test('group members: the chat cast and the library tile', () async {
-    final avatars = Directory(
-      p.join(h.storage.groupsDir.path, 'pp-grp', 'avatars'),
-    )..createSync(recursive: true);
+    final avatars = Directory(p.join(h.storage.groupsDir.path, 'pp-grp', 'avatars'))..createSync(recursive: true);
     await placeholderAt(p.join(avatars.path, 'juniper.png'));
     _realPortrait400x600(p.join(avatars.path, 'marlow.png'));
     await h.db.insertGroup(GroupsCompanion.insert(id: 'pp-grp', name: 'Porch'));
@@ -150,26 +131,19 @@ void main() {
     await h.settleTurn();
     hub.pushed.clear();
 
-    // The chat state's cast.
-    bool marked(String name) =>
-        cast().firstWhere((c) => c['name'] == name)['placeholderPortrait']
-            as bool;
+    bool marked(String name) => cast().firstWhere((c) => c['name'] == name)['placeholderPortrait'] as bool;
     expect(marked('Juniper'), isFalse);
     await _until(() => chatUpdates() > 0);
     expect(marked('Juniper'), isTrue);
     expect(marked('Marlow'), isFalse);
 
-    // The library's group tile (/api/groups).
     final library = GroupFacade(groups, h.storage, h.repo, h.db);
     var refetches = 0;
     library.onPlaceholderPortraitsFound = () => refetches++;
     Future<Map<String, bool>> members() async {
-      final group = (await library.list()).firstWhere(
-        (g) => g['id'] == 'pp-grp',
-      );
+      final group = (await library.list()).firstWhere((g) => g['id'] == 'pp-grp');
       return {
-        for (final m in (group['members'] as List).cast<Map>())
-          m['name'] as String: m['placeholderPortrait'] as bool,
+        for (final m in (group['members'] as List).cast<Map>()) m['name'] as String: m['placeholderPortrait'] as bool,
       };
     }
 

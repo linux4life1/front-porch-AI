@@ -57,28 +57,13 @@ Future<void> _pumpCard(
 void main() {
   setupPathProviderMock();
 
-  testWidgets('soft + NEXT header does not overflow at sidebar widths', (
-    tester,
-  ) async {
+  testWidgets('soft + NEXT header does not overflow at sidebar widths', (tester) async {
     final chat = FakeChatService(realismEnabled: false);
     addTearDown(chat.dispose);
 
-    // 280/320 are the live sidebar. 200 is the test-font width that
-    // still overflows a non-wrapping trailer Row (same class as the
-    // field's 52px stripe).
     for (final width in [320.0, 280.0, 200.0]) {
-      await _pumpCard(
-        tester,
-        width: width,
-        character: _lite('GuestPollen'),
-        chat: chat,
-        isNext: true,
-      );
-      expect(
-        tester.takeException(),
-        isNull,
-        reason: 'header overflowed at $width',
-      );
+      await _pumpCard(tester, width: width, character: _lite('GuestPollen'), chat: chat, isNext: true);
+      expect(tester.takeException(), isNull, reason: 'header overflowed at $width');
       expect(find.text('GUEST'), findsOneWidget);
       expect(find.text('Promote'), findsNothing);
       expect(find.text('NEXT'), findsOneWidget);
@@ -90,24 +75,14 @@ void main() {
   testWidgets('lite Character State card is GUEST status only', (tester) async {
     final chat = FakeChatService(realismEnabled: false);
     addTearDown(chat.dispose);
-    await _pumpCard(
-      tester,
-      width: 320,
-      character: _lite('Misty'),
-      chat: chat,
-      isNext: false,
-    );
+    await _pumpCard(tester, width: 320, character: _lite('Misty'), chat: chat, isNext: false);
     expect(find.text('GUEST'), findsOneWidget);
     expect(find.text('Misty'), findsOneWidget);
     expect(find.text('Promote'), findsNothing);
     expect(find.byType(TextButton), findsNothing);
   });
 
-  testWidgets('the Away switch is off while the turn is still settling', (
-    tester,
-  ) async {
-    // The service refuses Away / Back until post-gen settles, so a switch
-    // gated on isGenerating alone looked live and did nothing.
+  testWidgets('the Away switch is off while the turn is still settling', (tester) async {
     for (final busy in [true, false]) {
       final chat = _AwayCardChat(busy: busy);
       addTearDown(chat.dispose);
@@ -118,11 +93,7 @@ void main() {
         chat: chat,
         isNext: false,
       );
-      expect(
-        find.byKey(const ValueKey('presence-toggle')),
-        busy ? findsNothing : findsOneWidget,
-        reason: 'busy=$busy',
-      );
+      expect(find.byKey(const ValueKey('presence-toggle')), busy ? findsNothing : findsOneWidget, reason: 'busy=$busy');
     }
   });
 }
@@ -136,6 +107,5 @@ class _AwayCardChat extends FakeChatService {
   bool get isTurnBusy => busy;
 
   @override
-  String spatialStanceForGroupCharacter(CharacterCard character) =>
-      'left the room';
+  String spatialStanceForGroupCharacter(CharacterCard character) => 'left the room';
 }

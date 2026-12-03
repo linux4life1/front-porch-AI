@@ -27,16 +27,12 @@ import 'package:front_porch_ai/ui/story_setup/setup_widgets.dart';
 import 'package:front_porch_ai/ui/story_setup/story_setup_draft.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 
-/// Step 4 of 4 (sketch L): Quick or Studio, who does which job, prompt
-/// style. No engine card, no door into the chat's model dialog.
 class EngineStep extends StatelessWidget {
   final StorySetupDraft draft;
   final VoidCallback onChanged;
 
   const EngineStep({super.key, required this.draft, required this.onChanged});
 
-  /// What the world gives each stage, when the story has one and the
-  /// library still holds it.
   String? _worldLine(BuildContext context) {
     final pick = draft.world;
     final worlds = worldsOrNull(context);
@@ -62,10 +58,7 @@ class EngineStep extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(
-              'Quick',
-              style: StudioType.ui(context, weight: FontWeight.w700),
-            ),
+            Text('Quick', style: StudioType.ui(context, weight: FontWeight.w700)),
             const SizedBox(width: 8),
             const StoryChip('fewer calls'),
           ],
@@ -103,10 +96,7 @@ class EngineStep extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(
-              'Studio',
-              style: StudioType.ui(context, weight: FontWeight.w700),
-            ),
+            Text('Studio', style: StudioType.ui(context, weight: FontWeight.w700)),
             const SizedBox(width: 8),
             const StoryChip('recommended', tone: 'amber'),
           ],
@@ -177,8 +167,7 @@ class EngineStep extends StatelessWidget {
               const SizedBox(height: 12),
               studioCard,
             ],
-            if (worldLine != null)
-              SetupNote(worldLine, key: const ValueKey('story-engine-world')),
+            if (worldLine != null) SetupNote(worldLine, key: const ValueKey('story-engine-world')),
           ],
         ),
         const SizedBox(height: 12),
@@ -215,15 +204,10 @@ class EngineStep extends StatelessWidget {
               children: [
                 const Expanded(child: StoryKeyLabel('Prompt style')),
                 StorySegmented(
-                  options: {
-                    for (final e in storyTierOptions.entries)
-                      e.key.name: e.value,
-                  },
+                  options: {for (final e in storyTierOptions.entries) e.key.name: e.value},
                   selected: draft.tier.name,
                   onSelect: (v) {
-                    draft.tier = PromptTier.values.firstWhere(
-                      (t) => t.name == v,
-                    );
+                    draft.tier = PromptTier.values.firstWhere((t) => t.name == v);
                     onChanged();
                   },
                 ),
@@ -244,16 +228,8 @@ class EngineStep extends StatelessWidget {
     onChanged();
   }
 
-  Future<void> _pick(
-    BuildContext context,
-    String job,
-    StoryLaneChoice choice,
-  ) async {
-    final picked = await showModelPickerSheet(
-      context,
-      job: job,
-      current: choice,
-    );
+  Future<void> _pick(BuildContext context, String job, StoryLaneChoice choice) async {
+    final picked = await showModelPickerSheet(context, job: job, current: choice);
     if (picked == null) return;
     choice
       ..lane = picked.lane

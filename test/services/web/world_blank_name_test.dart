@@ -25,13 +25,14 @@ import 'package:front_porch_ai/services/web/routes/world_routes.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -47,9 +48,7 @@ void main() {
     db = AppDatabase.forTesting();
     await db.select(db.characters).get(); // create schema
     final storage = StorageService();
-    await storage.setRootPath(
-      Directory.systemTemp.createTempSync('fpai_root_').path,
-    );
+    await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
     repo = WorldRepository(storage, db);
     await repo.loadWorlds();
     router = Router();
@@ -58,7 +57,6 @@ void main() {
 
   tearDown(() => db.close());
 
-  // The real router, in process (dart:io's client is mocked under the binding).
   Future<(int, Map<String, dynamic>)> post(String path, Object body) async {
     final res = await router.call(
       shelf.Request(
@@ -68,10 +66,7 @@ void main() {
         body: jsonEncode(body),
       ),
     );
-    return (
-      res.statusCode,
-      jsonDecode(await res.readAsString()) as Map<String, dynamic>,
-    );
+    return (res.statusCode, jsonDecode(await res.readAsString()) as Map<String, dynamic>);
   }
 
   test('POST /api/worlds with a blank name is a 400 in plain words', () async {
@@ -88,11 +83,7 @@ void main() {
     expect(status, 200);
     final id = repo.worlds.single.id;
 
-    (status, _) = await post('/api/worlds', {
-      'id': id,
-      'name': '  ',
-      'originalName': 'Harbor Town',
-    });
+    (status, _) = await post('/api/worlds', {'id': id, 'name': '  ', 'originalName': 'Harbor Town'});
     expect(status, 400);
     expect((await db.getWorldById(id))!.name, 'Harbor Town');
   });
@@ -104,13 +95,7 @@ void main() {
     );
     await expectLater(
       repo.saveWorld(world),
-      throwsA(
-        isA<StateError>().having(
-          (e) => e.message,
-          'message',
-          'Give your world a name.',
-        ),
-      ),
+      throwsA(isA<StateError>().having((e) => e.message, 'message', 'Give your world a name.')),
     );
     expect(await db.getAllWorlds(), isEmpty);
     expect(repo.worlds, isEmpty);
@@ -126,24 +111,20 @@ void main() {
     expect((await db.getAllWorlds()).single.name, 'Harbor Town');
   });
 
-  test(
-    'a world file with no name still imports, as "Imported World"',
-    () async {
-      // Pins that the blank-name refusal in saveWorld does not reach imports.
-      final imported = await repo.importWorldJson({
-        'formatVersion': 1,
-        'id': 'src-1',
-        'name': '  ',
-        'lorebooks': [
-          {
-            'entries': [
-              {'key': 'pier', 'content': 'The pier creaks.'},
-            ],
-          },
-        ],
-      });
-      expect(imported.name, 'Imported World');
-      expect((await db.getAllWorlds()).single.name, 'Imported World');
-    },
-  );
+  test('a world file with no name still imports, as "Imported World"', () async {
+    final imported = await repo.importWorldJson({
+      'formatVersion': 1,
+      'id': 'src-1',
+      'name': '  ',
+      'lorebooks': [
+        {
+          'entries': [
+            {'key': 'pier', 'content': 'The pier creaks.'},
+          ],
+        },
+      ],
+    });
+    expect(imported.name, 'Imported World');
+    expect((await db.getAllWorlds()).single.name, 'Imported World');
+  });
 }

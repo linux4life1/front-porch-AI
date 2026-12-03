@@ -11,8 +11,6 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-/// One tool call is one row, and Undo reverts the coding work of the turn,
-/// not only the voice wrap-up that came after it.
 void main() {
   late Directory root;
   late List<http.Request> hits;
@@ -68,9 +66,7 @@ void main() {
     tool('pending');
     tool('running');
     tool('completed');
-    final rows = session.transcript
-        .where((m) => m.kind == WaifuMsgKind.tool)
-        .toList();
+    final rows = session.transcript.where((m) => m.kind == WaifuMsgKind.tool).toList();
     expect(rows, hasLength(1));
     expect(rows.single.toolCallId, 'call_1');
     expect(rows.single.toolOk, isTrue);
@@ -80,10 +76,7 @@ void main() {
     final store = WaifuStore(root.path);
     await store.saveLast(session);
     final back = await store.loadSession(root.path);
-    expect(
-      back!.transcript.where((m) => m.kind == WaifuMsgKind.tool),
-      hasLength(1),
-    );
+    expect(back!.transcript.where((m) => m.kind == WaifuMsgKind.tool), hasLength(1));
   });
 
   test('undo reverts the first coding message, not the wrap-up', () async {

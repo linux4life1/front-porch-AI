@@ -20,32 +20,20 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/group_member_start_overlay.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Another member of the group, for "how Ana starts out feeling about" them.
 class GroupMemberRef {
   const GroupMemberRef(this.id, this.name);
   final String id;
   final String name;
 }
 
-/// The shared scene a group sets for everyone (Edit group → Realism
-/// Engine), shown read-only in a member's greyed Time & Day.
 class GroupSceneTime {
-  const GroupSceneTime({
-    this.timeOfDay = 'morning',
-    this.dayCount = 1,
-    this.storyStartDate,
-    this.storyStartTime,
-  });
+  const GroupSceneTime({this.timeOfDay = 'morning', this.dayCount = 1, this.storyStartDate, this.storyStartTime});
   final String timeOfDay;
   final int dayCount;
   final String? storyStartDate;
   final String? storyStartTime;
 }
 
-/// The values the group stores for a member that the character editor also
-/// shows in "In the group": the system prompt for this group, the Author's
-/// Note with its Strength, and how they start out feeling about each other
-/// member (score by that member's id). The same values Edit group shows.
 class GroupMemberValues {
   const GroupMemberValues({
     this.systemPrompt = '',
@@ -59,7 +47,6 @@ class GroupMemberValues {
   final String note;
   final int strength;
 
-  /// The note's switch: off keeps [note] and starts new chats without it.
   final bool noteEnabled;
   final Map<String, int> feelings;
 
@@ -97,8 +84,6 @@ class GroupMemberValues {
   );
 }
 
-/// The shared scene [group] starts new chats in, for a member's greyed
-/// Time & Day: its time of day and day number, and its story start.
 GroupSceneTime groupSceneOf(GroupChat group) {
   final seed = parseGroupTimeSeedOf(group);
   return seed == null
@@ -111,10 +96,6 @@ GroupSceneTime groupSceneOf(GroupChat group) {
         );
 }
 
-/// What [group] stores for member [mid] that the member's editor shows in
-/// its "In the group" section and Edit group shows too: one store, read by
-/// both. Feelings the starting-feelings key holds win; a member's own
-/// `relationships` map in an older seed fills the rest.
 GroupMemberValues groupMemberValuesOf(GroupChat group, String mid) {
   final note = group.characterAuthorNotes[mid];
   final stored = parseGroupRealismSeeds(group.defaultMemberRealismState)[mid];
@@ -133,15 +114,7 @@ GroupMemberValues groupMemberValuesOf(GroupChat group, String mid) {
   );
 }
 
-/// Lays [values] for member [mid] onto [group]: the system prompt for this
-/// group, the Author's Note and Strength, and every feeling that moved. A
-/// blank prompt or note is dropped, as Edit group's Save drops it. Nothing
-/// else on the group changes.
-void applyGroupMemberValues(
-  GroupChat group,
-  String mid,
-  GroupMemberValues values,
-) {
+void applyGroupMemberValues(GroupChat group, String mid, GroupMemberValues values) {
   final prompt = values.systemPrompt.trim();
   if (prompt.isEmpty) {
     group.characterSystemPrompts.remove(mid);
@@ -152,11 +125,7 @@ void applyGroupMemberValues(
   if (note.isEmpty) {
     group.characterAuthorNotes.remove(mid);
   } else {
-    group.characterAuthorNotes[mid] = MemberAuthorNote(
-      note,
-      values.strength.clamp(1, 10),
-      enabled: values.noteEnabled,
-    );
+    group.characterAuthorNotes[mid] = MemberAuthorNote(note, values.strength.clamp(1, 10), enabled: values.noteEnabled);
   }
   final before = groupMemberValuesOf(group, mid).feelings;
   for (final e in values.feelings.entries) {

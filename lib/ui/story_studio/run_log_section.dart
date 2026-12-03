@@ -28,17 +28,11 @@ import 'package:front_porch_ai/ui/story_studio/studio_theme.dart';
 import 'package:front_porch_ai/ui/story_studio/studio_widgets.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Run log (sketch U): every model call, newest first, live while a run is
-/// on. A row opens the prompt and the reply. Clear asks first.
 class RunLogSection extends StatefulWidget {
   final StoryProject project;
   final StoryPipelineService pipeline;
 
-  const RunLogSection({
-    super.key,
-    required this.project,
-    required this.pipeline,
-  });
+  const RunLogSection({super.key, required this.project, required this.pipeline});
 
   @override
   State<RunLogSection> createState() => _RunLogSectionState();
@@ -89,12 +83,7 @@ class _RunLogSectionState extends State<RunLogSection> {
   Widget build(BuildContext context) {
     final muted = StudioColors.mutedOf(context);
     final shown = _filter == 'failures'
-        ? _entries
-              .where(
-                (e) =>
-                    verdictTone(e.verdict) == 'bad' || e.verdict == 'INVALID',
-              )
-              .toList()
+        ? _entries.where((e) => verdictTone(e.verdict) == 'bad' || e.verdict == 'INVALID').toList()
         : _entries;
     final running = widget.pipeline.isRunning;
     return ListView(
@@ -119,25 +108,17 @@ class _RunLogSectionState extends State<RunLogSection> {
               selected: _filter,
               onSelect: (v) => setState(() => _filter = v),
             ),
-            StoryButton.ghost(
-              'Clear…',
-              onPressed: _entries.isEmpty || running ? null : _clear,
-            ),
+            StoryButton.ghost('Clear…', onPressed: _entries.isEmpty || running ? null : _clear),
           ],
         ),
         const SizedBox(height: 10),
         if (_entries.isNotEmpty) ...[_timeCard(), const SizedBox(height: 10)],
         if (shown.isNotEmpty)
-          StoryCard(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-            children: [for (final e in shown) _row(e)],
-          ),
+          StoryCard(padding: const EdgeInsets.fromLTRB(14, 8, 14, 8), children: [for (final e in shown) _row(e)]),
       ],
     );
   }
 
-  /// Where the model time went, per job, and a plain note when checking
-  /// is what makes the story slow.
   Widget _timeCard() {
     final slow = slowChecksNote(_entries);
     return StoryCard(
@@ -145,17 +126,12 @@ class _RunLogSectionState extends State<RunLogSection> {
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       children: [
         const StoryKeyLabel('Time by job'),
-        for (final job in storyJobTimes(_entries))
-          Text(job.line, style: StudioType.mono(context, size: 11.5)),
+        for (final job in storyJobTimes(_entries)) Text(job.line, style: StudioType.mono(context, size: 11.5)),
         if (slow != null)
           Text(
             slow,
             key: const ValueKey('studio-log-slow'),
-            style: StudioType.ui(
-              context,
-              size: 12.5,
-              color: StudioColors.honeyOf(context),
-            ),
+            style: StudioType.ui(context, size: 12.5, color: StudioColors.honeyOf(context)),
           ),
       ],
     );
@@ -190,15 +166,9 @@ class _RunLogSectionState extends State<RunLogSection> {
                   ? 'honey'
                   : '',
             ),
-            if (e.verdict.isNotEmpty) ...[
-              const SizedBox(width: 6),
-              StoryChip(e.verdict, tone: tone),
-            ],
+            if (e.verdict.isNotEmpty) ...[const SizedBox(width: 6), StoryChip(e.verdict, tone: tone)],
             const SizedBox(width: 10),
-            Text(
-              '${seconds}s · ${e.tokens} tok',
-              style: StudioType.mono(context, size: 11.5, color: muted),
-            ),
+            Text('${seconds}s · ${e.tokens} tok', style: StudioType.mono(context, size: 11.5, color: muted)),
           ],
         ),
       ),
@@ -239,22 +209,14 @@ class _RunLogSectionState extends State<RunLogSection> {
                 StoryChip(e.backend),
                 StoryChip(e.role),
                 if (e.attempt > 1) StoryChip('try ${e.attempt}'),
-                if (e.verdict.isNotEmpty)
-                  StoryChip(e.verdict, tone: verdictTone(e.verdict)),
+                if (e.verdict.isNotEmpty) StoryChip(e.verdict, tone: verdictTone(e.verdict)),
                 StoryChip('${(e.millis / 1000).toStringAsFixed(1)}s'),
                 StoryChip('${e.tokens} tok'),
               ],
             ),
             if (e.note.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text(
-                e.note,
-                style: StudioType.ui(
-                  context,
-                  size: 12.5,
-                  color: StudioColors.mutedOf(context),
-                ),
-              ),
+              Text(e.note, style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context))),
             ],
             const SizedBox(height: 10),
             TabBar(
@@ -277,11 +239,7 @@ class _RunLogSectionState extends State<RunLogSection> {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: SelectableText(
                         text.isEmpty ? '(empty)' : text,
-                        style: StudioType.mono(
-                          context,
-                          size: 11.5,
-                          color: StudioColors.inkOf(context),
-                        ),
+                        style: StudioType.mono(context, size: 11.5, color: StudioColors.inkOf(context)),
                       ),
                     ),
                 ],
@@ -293,11 +251,8 @@ class _RunLogSectionState extends State<RunLogSection> {
       actions: (ctx) => [
         StoryButton.ghost(
           'Copy both',
-          onPressed: () => Clipboard.setData(
-            ClipboardData(
-              text: '### Prompt\n${e.prompt}\n\n### Reply\n${e.response}',
-            ),
-          ),
+          onPressed: () =>
+              Clipboard.setData(ClipboardData(text: '### Prompt\n${e.prompt}\n\n### Reply\n${e.response}')),
         ),
         StoryButton.primary('Close', onPressed: () => Navigator.pop(ctx)),
       ],

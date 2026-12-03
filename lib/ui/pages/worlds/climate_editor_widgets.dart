@@ -26,17 +26,11 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/pages/worlds/climate_season_start.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Artifact palette notes: the amber/ink/surface/text roles map to
-/// AppColors; the two semantic status hues below are the mockup's danger
-/// and warn tones, used for stance pills, error rows, and notice tints.
 const Color kClimateDanger = Color(0xFFE0644C); // theme-keep: mockup danger
 const Color kClimateWarn = Color(0xFFE3B341); // theme-keep: mockup warn
 
-/// Mono stack for every numeral (weights, anchors, temps, swing) — the
-/// artifact sets numbers in SF Mono/Menlo.
 const List<String> kMonoFallback = ['Menlo', 'Consolas', 'monospace'];
 
-/// Thermal-ordered band choices for the per-season dropdowns.
 const List<TempBand> kBandChoices = [
   TempBand.cryogenic,
   TempBand.cold,
@@ -59,8 +53,6 @@ String bandLabel(TempBand b) => switch (b) {
   TempBand.inferno => 'Inferno 🔥',
 };
 
-/// Draft skin row state: stance stays null until the author picks one, which
-/// is what lets Save enforce "a rename needs a danger level".
 String stanceLabel(WeatherStance s) => switch (s) {
   WeatherStance.pleasant => 'Pleasant',
   WeatherStance.ordinary => 'Ordinary',
@@ -69,18 +61,13 @@ String stanceLabel(WeatherStance s) => switch (s) {
   WeatherStance.deadly => 'Deadly',
 };
 
-/// Stance → pill border/text color (mockup: ordinary grey, harsh warn,
-/// dangerous/deadly danger).
 Color stanceColor(BuildContext context, WeatherStance? s) => switch (s) {
   null => AppColors.textTertiary(context),
-  WeatherStance.pleasant ||
-  WeatherStance.ordinary => AppColors.textSecondary(context),
+  WeatherStance.pleasant || WeatherStance.ordinary => AppColors.textSecondary(context),
   WeatherStance.harsh => StatusColors.climateWarnOf(context),
-  WeatherStance.dangerous ||
-  WeatherStance.deadly => StatusColors.climateDangerOf(context),
+  WeatherStance.dangerous || WeatherStance.deadly => StatusColors.climateDangerOf(context),
 };
 
-/// Section header in the artifact's register: small caps amber + hint.
 class ClimateSectionHeader extends StatelessWidget {
   const ClimateSectionHeader(this.title, {super.key, this.hint});
   final String title;
@@ -102,14 +89,7 @@ class ClimateSectionHeader extends StatelessWidget {
         ),
         if (hint != null) ...[
           const SizedBox(height: 3),
-          Text(
-            hint!,
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.4,
-              color: AppColors.textTertiary(context),
-            ),
-          ),
+          Text(hint!, style: TextStyle(fontSize: 11, height: 1.4, color: AppColors.textTertiary(context))),
         ],
         const SizedBox(height: 10),
       ],
@@ -117,9 +97,6 @@ class ClimateSectionHeader extends StatelessWidget {
   }
 }
 
-/// One season CARD from the artifact's 4-across grid: surface panel with
-/// the season name, the band dropdown, and the anchor row (mono amber input
-/// + "°C shown" caption) — or the dimmed "auto" input when classic.
 class SeasonCard extends StatelessWidget {
   const SeasonCard({
     super.key,
@@ -162,9 +139,7 @@ class SeasonCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerOf(context),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: clash ? kClimateDanger : AppColors.borderOf(context),
-        ),
+        border: Border.all(color: clash ? kClimateDanger : AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,15 +149,10 @@ class SeasonCard extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: labelController,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: kSeasons.contains(season)
-                        ? season[0].toUpperCase() + season.substring(1)
-                        : 'New season',
+                    hintText: kSeasons.contains(season) ? season[0].toUpperCase() + season.substring(1) : 'New season',
                     hintStyle: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -200,26 +170,14 @@ class SeasonCard extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   iconSize: 16,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 24,
-                    minHeight: 24,
-                  ),
+                  constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                   onPressed: onRemove,
-                  icon: Icon(
-                    Icons.close,
-                    size: 16,
-                    color: AppColors.textTertiary(context),
-                  ),
+                  icon: Icon(Icons.close, size: 16, color: AppColors.textTertiary(context)),
                 ),
             ],
           ),
           const SizedBox(height: 6),
-          SeasonStartRow(
-            month: startMonth,
-            day: startDay,
-            onStart: onStart,
-            clash: clash,
-          ),
+          SeasonStartRow(month: startMonth, day: startDay, onStart: onStart, clash: clash),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -234,14 +192,8 @@ class SeasonCard extends StatelessWidget {
                 isExpanded: true,
                 isDense: true,
                 dropdownColor: AppColors.surfaceContainerOf(context),
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textPrimary(context),
-                ),
-                items: [
-                  for (final b in kBandChoices)
-                    DropdownMenuItem(value: b, child: Text(bandLabel(b))),
-                ],
+                style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary(context)),
+                items: [for (final b in kBandChoices) DropdownMenuItem(value: b, child: Text(bandLabel(b)))],
                 onChanged: (b) {
                   if (b != null) onBand(b);
                 },
@@ -249,9 +201,6 @@ class SeasonCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          // Mockup: `[64px mono input] °C shown`. The caption is Flexible so
-          // the row can never overflow the card, and sized so the full
-          // "°F shown" fits at the dialog's spec width.
           Row(
             children: [
               SizedBox(
@@ -259,9 +208,7 @@ class SeasonCard extends StatelessWidget {
                 child: needsAnchor
                     ? TextField(
                         controller: anchorController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          signed: true,
-                        ),
+                        keyboardType: const TextInputType.numberWithOptions(signed: true),
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           fontSize: 13,
@@ -271,10 +218,7 @@ class SeasonCard extends StatelessWidget {
                         ),
                         decoration: InputDecoration(
                           isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 6,
-                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(7),
                             borderSide: BorderSide(color: amber),
@@ -287,15 +231,10 @@ class SeasonCard extends StatelessWidget {
                         onChanged: (_) => onAnchorChanged(),
                       )
                     : Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 6,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(7),
-                          border: Border.all(
-                            color: AppColors.borderOf(context),
-                          ),
+                          border: Border.all(color: AppColors.borderOf(context)),
                         ),
                         child: Text(
                           'auto',
@@ -316,10 +255,7 @@ class SeasonCard extends StatelessWidget {
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.fade,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textTertiary(context),
-                  ),
+                  style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
                 ),
               ),
             ],
@@ -330,17 +266,9 @@ class SeasonCard extends StatelessWidget {
   }
 }
 
-/// The 4-season × 7-condition weights grid, artifact-styled: mono numerals,
-/// dimmed zeros, and an amber-edged cell on each season's dominant weight.
 class WeightsGrid extends StatelessWidget {
-  const WeightsGrid({
-    super.key,
-    required this.controllers,
-    required this.seasons,
-    this.labels = const {},
-  });
+  const WeightsGrid({super.key, required this.controllers, required this.seasons, this.labels = const {}});
 
-  /// season → 7 controllers in [kWeatherConditions] order.
   final Map<String, List<TextEditingController>> controllers;
   final List<String> seasons;
   final Map<String, String> labels;
@@ -375,10 +303,7 @@ class WeightsGrid extends StatelessWidget {
               children: [
                 Text(
                   seasonDisplayName(season, labels),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary(context),
-                  ),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context)),
                 ),
                 for (final ctl in controllers[season]!)
                   Padding(
@@ -397,32 +322,22 @@ class WeightsGrid extends StatelessWidget {
                           keyboardType: TextInputType.number,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: n == 0
-                                ? tertiary
-                                : AppColors.textPrimary(context),
+                            color: n == 0 ? tertiary : AppColors.textPrimary(context),
                             fontFamily: kMonoFallback.first,
                             fontFamilyFallback: kMonoFallback,
                           ),
                           decoration: InputDecoration(
                             isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 7,
-                            ),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 7),
                             filled: true,
                             fillColor: AppColors.surfaceContainerOf(context),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(6),
-                              borderSide: BorderSide(
-                                color: isMax
-                                    ? amberEdge
-                                    : AppColors.borderOf(context),
-                              ),
+                              borderSide: BorderSide(color: isMax ? amberEdge : AppColors.borderOf(context)),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(6),
-                              borderSide: BorderSide(
-                                color: AppColors.porchAmberOf(context),
-                              ),
+                              borderSide: BorderSide(color: AppColors.porchAmberOf(context)),
                             ),
                           ),
                         );
@@ -437,8 +352,6 @@ class WeightsGrid extends StatelessWidget {
   }
 }
 
-/// The day–night swing slider with the artifact's amber fill, glowing knob,
-/// and mono "N.N× Earth" readout.
 class SwingSlider extends StatelessWidget {
   const SwingSlider({super.key, required this.value, required this.onChanged});
 
@@ -461,13 +374,7 @@ class SwingSlider extends StatelessWidget {
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
             ),
-            child: Slider(
-              value: value.clamp(0.2, 4.0),
-              min: 0.2,
-              max: 4.0,
-              divisions: 19,
-              onChanged: onChanged,
-            ),
+            child: Slider(value: value.clamp(0.2, 4.0), min: 0.2, max: 4.0, divisions: 19, onChanged: onChanged),
           ),
         ),
         SizedBox(

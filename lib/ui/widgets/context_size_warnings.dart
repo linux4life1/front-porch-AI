@@ -6,18 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Under a control that sets chat's context: a plain warning when it is set
-/// below [kKoboldContextFloor], and one when the longest reply allowed
-/// ([maxOutput]) would take up the whole context. Nothing when both are fine.
-/// The number stays the user's; this only says what it means.
 class ContextSizeWarnings extends StatelessWidget {
-  const ContextSizeWarnings({
-    super.key,
-    required this.contextSize,
-    this.maxOutput,
-  });
+  const ContextSizeWarnings({super.key, required this.contextSize, this.maxOutput});
 
-  /// Null while the box holds no number.
   final int? contextSize;
   final int? maxOutput;
 
@@ -35,14 +26,8 @@ class ContextSizeWarnings extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (low)
-            _line(
-              context,
-              const ValueKey('context-floor-warning'),
-              kKoboldContextFloorWords,
-            ),
-          if (fills != null)
-            _line(context, const ValueKey('context-reply-warning'), fills),
+          if (low) _line(context, const ValueKey('context-floor-warning'), kKoboldContextFloorWords),
+          if (fills != null) _line(context, const ValueKey('context-reply-warning'), fills),
         ],
       ),
     );
@@ -61,11 +46,7 @@ class ContextSizeWarnings extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                fontSize: 12,
-                color: honey,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontSize: 12, color: honey, fontWeight: FontWeight.w600),
             ),
           ),
         ],

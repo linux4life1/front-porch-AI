@@ -20,15 +20,11 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/prompts/studio_bible_prompts.dart';
 import 'package:front_porch_ai/services/story/prompts/studio_context.dart';
 
-/// The Director: turn a plain-language request into a list of small,
-/// targeted changes. Adapted from EllipsisProse's Directive Agent
-/// (Apache-2.0, see NOTICE).
 abstract final class DirectorPrompts {
   static const plannerRole =
       'You are a developmental editor. An author has asked for a change to '
       'their story; plan the smallest set of edits that fully delivers it.';
 
-  /// The whole story on one page: what exists, what is written, who is in it.
   static String outline(StoryProject p) {
     final lines = <String>[];
     for (var act = 0; act < p.acts.length; act++) {
@@ -41,9 +37,7 @@ abstract final class DirectorPrompts {
         for (final i in p.sceneIndexesInSequence(seq.number)) {
           final s = p.scenes[act]![i];
           final beats = p.beats['$act-$i'] ?? const <StoryBeat>[];
-          final state = p.sceneHasProse(act, i)
-              ? 'written'
-              : (beats.isEmpty ? 'outline only' : 'beats planned');
+          final state = p.sceneHasProse(act, i) ? 'written' : (beats.isEmpty ? 'outline only' : 'beats planned');
           final what = s.summary.isNotEmpty ? s.summary : s.description;
           lines.add(
             '    ${p.sceneLabel(act, i)} [$state] ${s.title} '
@@ -117,12 +111,9 @@ ${protect ? '- PROTECT WRITTEN PROSE is ON. For scenes marked [written], use onl
     if (previousPlan != null)
       StudioContext.block(
         'previous_plan',
-        previousPlan.actions
-            .map((a) => '- ${a.type.wire}: ${a.summary}')
-            .join('\n'),
+        previousPlan.actions.map((a) => '- ${a.type.wire}: ${a.summary}').join('\n'),
       ),
-    if (refinement.trim().isNotEmpty)
-      StudioContext.block('refinement_request', refinement),
+    if (refinement.trim().isNotEmpty) StudioContext.block('refinement_request', refinement),
     if (refinement.trim().isNotEmpty)
       'Revise <previous_plan>: keep what the author did not ask to change '
           'and alter only what <refinement_request> requires. Return the '
@@ -151,33 +142,32 @@ ${protect ? '- PROTECT WRITTEN PROSE is ON. For scenes marked [written], use onl
       'You are a continuity editor checking a plan of story changes before '
       'it is applied.';
 
-  static String review(StoryProject p, DirectorPlan plan) =>
-      StudioContext.join([
-        reviewRole,
-        StudioContext.block(
-          'review_criteria',
-          '''
+  static String review(StoryProject p, DirectorPlan plan) => StudioContext.join([
+    reviewRole,
+    StudioContext.block(
+      'review_criteria',
+      '''
 1. Would the plan contradict something the story has already established (who knows what, where people are, what has happened)?
 2. Does it leave the change half done — a secret planted but never revealed, a character removed but still in scenes?
 3. Do the actions contradict each other?
 
 PASS when the plan would leave the story consistent. FAIL only for a real contradiction or a clearly missing step, and say which.''',
-        ),
-        StudioContext.block('author_request', plan.directive),
-        StudioContext.block('consistency_notes', plan.consistencyNotes),
-        StudioContext.block('story_outline', outline(p)),
-        StudioContext.block(
-          'proposed_plan',
-          plan.actions
-              .map((a) {
-                final where = a.sceneId.isEmpty
-                    ? ''
-                    : ' @ ${p.sceneLabelById(a.sceneId)}'
-                          '${a.beat > 0 ? ' beat ${a.beat}' : ''}';
-                return '- ${a.type.wire}$where: ${a.summary}';
-              })
-              .join('\n'),
-        ),
-        StudioBiblePrompts.reviewFormat,
-      ]);
+    ),
+    StudioContext.block('author_request', plan.directive),
+    StudioContext.block('consistency_notes', plan.consistencyNotes),
+    StudioContext.block('story_outline', outline(p)),
+    StudioContext.block(
+      'proposed_plan',
+      plan.actions
+          .map((a) {
+            final where = a.sceneId.isEmpty
+                ? ''
+                : ' @ ${p.sceneLabelById(a.sceneId)}'
+                      '${a.beat > 0 ? ' beat ${a.beat}' : ''}';
+            return '- ${a.type.wire}$where: ${a.summary}';
+          })
+          .join('\n'),
+    ),
+    StudioBiblePrompts.reviewFormat,
+  ]);
 }

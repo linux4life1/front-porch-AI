@@ -1,17 +1,12 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The settings the preset editor manages, read and written back: experts
-// kept in system memory for the first N layers, the forced fit, MMQ, the
-// draft model, context shift, and CUDA options beside the card.
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 
-KoboldLaunchConfig _read(Map<String, Object?> map) =>
-    (readKcpps(jsonEncode(map)) as KcppsOk).config;
+KoboldLaunchConfig _read(Map<String, Object?> map) => (readKcpps(jsonEncode(map)) as KcppsOk).config;
 
 void main() {
   test('experts for the first N layers are kept as N', () {
@@ -19,7 +14,6 @@ void main() {
     expect(c.moeExpertsOnCpu, isTrue);
     expect(c.moeCpuLayers, 34);
     expect(kcppsMap(c)['moecpu'], 34);
-    // All of them, as the app's own settings ask.
     final all = c.copyWith(moeCpuLayers: 999);
     expect(kcppsMap(all)['moecpu'], 999);
   });
@@ -28,7 +22,6 @@ void main() {
     expect(kcppsMap(_read({'autofit': true}))['autofit'], isTrue);
     expect(kcppsMap(_read({'autofit': false}))['autofit'], isFalse);
     expect(kcppsMap(_read({'noswa': true})).containsKey('autofit'), isFalse);
-    // Not listed as a setting the app does not manage.
     final read = readKcpps(jsonEncode({'autofit': true})) as KcppsOk;
     expect(read.unmanagedKeys, isNot(contains('autofit')));
   });
@@ -71,11 +64,7 @@ void main() {
 
   test('the draft model is the editor\'s; its other draft settings ride '
       'along', () {
-    final read =
-        readKcpps(
-              jsonEncode({'draftmodel': '/m/small.gguf', 'draftgpulayers': 99}),
-            )
-            as KcppsOk;
+    final read = readKcpps(jsonEncode({'draftmodel': '/m/small.gguf', 'draftgpulayers': 99})) as KcppsOk;
     expect(read.config.draftModelPath, '/m/small.gguf');
     expect(read.unmanagedKeys, ['draftgpulayers']);
     final back = kcppsMap(read.config);
@@ -91,21 +80,20 @@ void main() {
   });
 
   group('the preset the editor writes', () {
-    KoboldLaunchConfig preset({int? layers, int moeCpu = 0}) =>
-        koboldGeneratedPreset(
-          modelPath: '/m/a.gguf',
-          contextSize: 16384,
-          batchSize: 512,
-          threads: 4,
-          greedyAllocation: true,
-          kvQuant: KvQuant.f16,
-          backend: KoboldGpuBackend.cuda,
-          gpuId: 0,
-          contextMode: ContextManagementMode.fastForwardSmartCache,
-          smartCacheSlots: 0,
-          manualLayers: layers,
-          moeCpuLayers: moeCpu,
-        );
+    KoboldLaunchConfig preset({int? layers, int moeCpu = 0}) => koboldGeneratedPreset(
+      modelPath: '/m/a.gguf',
+      contextSize: 16384,
+      batchSize: 512,
+      threads: 4,
+      greedyAllocation: true,
+      kvQuant: KvQuant.f16,
+      backend: KoboldGpuBackend.cuda,
+      gpuId: 0,
+      contextMode: ContextManagementMode.fastForwardSmartCache,
+      smartCacheSlots: 0,
+      manualLayers: layers,
+      moeCpuLayers: moeCpu,
+    );
 
     test('placed by hand: the layer count and experts as set, no forced '
         'fit, no spare-memory setting', () {

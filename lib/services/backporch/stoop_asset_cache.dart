@@ -24,32 +24,19 @@ import 'package:path/path.dart' as p;
 
 import 'backporch_api.dart';
 
-/// Card art loader shared by every Stoop image on desktop.
-///
-/// Mirrors what the hub site does for the same art: bytes are kept on disk
-/// under [dir] (`<id>.t` for the thumb, `<id>.f` for the original) so a
-/// relaunch never refetches, and at most [maxConcurrent] fetches run at once
-/// so a browse grid of two-megabyte originals cannot stall the hub. Flutter's
-/// own in-memory image cache sits above this and dedupes repeated tiles.
 class StoopAssetCache {
-  StoopAssetCache({required this.dir, BackporchApi? api})
-    : _api = api ?? BackporchApi();
+  StoopAssetCache({required this.dir, BackporchApi? api}) : _api = api ?? BackporchApi();
 
-  /// Hub `AVATAR_MAX` — the number the droplet is known to cope with.
   static const maxConcurrent = 3;
 
   static StoopAssetCache? _shared;
 
-  /// One loader per app so the cap spans every grid, hero and avatar.
   static StoopAssetCache shared(Directory dir) {
     final s = _shared;
     if (s != null && s.dir.path == dir.path) return s;
     return _shared = StoopAssetCache(dir: dir);
   }
 
-  /// Drop every picture on disk. Stoop art is served to signed-in users
-  /// only, so a sign-out must not leave the last account's grid behind for
-  /// whoever signs in next on the same machine.
   static Future<void> forgetAll() async {
     final s = _shared;
     if (s == null) return;
@@ -62,14 +49,7 @@ class StoopAssetCache {
   int _busy = 0;
   final _waiting = <Completer<void>>[];
 
-  /// Bytes for [assetId], from disk when present, else fetched with [token]
-  /// and written for next time. Throws like [BackporchApi.assetBytes] when
-  /// the server refuses, so an image's errorBuilder can show its placeholder.
-  Future<Uint8List> bytes(
-    String assetId, {
-    required bool thumb,
-    required String token,
-  }) async {
+  Future<Uint8List> bytes(String assetId, {required bool thumb, required String token}) async {
     final file = File(p.join(dir.path, _fileName(assetId, thumb)));
     if (await file.exists()) return file.readAsBytes();
 
@@ -83,17 +63,13 @@ class StoopAssetCache {
     }
   }
 
-  /// Whether [assetId] is already on disk (no fetch).
-  Future<bool> has(String assetId, {required bool thumb}) =>
-      File(p.join(dir.path, _fileName(assetId, thumb))).exists();
+  Future<bool> has(String assetId, {required bool thumb}) => File(p.join(dir.path, _fileName(assetId, thumb))).exists();
 
   static String _fileName(String assetId, bool thumb) {
     final safe = assetId.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
     return '$safe.${thumb ? 't' : 'f'}';
   }
 
-  // Write beside, then rename: a half-written file must never be served as
-  // an image on the next launch.
   Future<void> _store(File file, Uint8List data) async {
     await dir.create(recursive: true);
     final tmp = File('${file.path}.part');

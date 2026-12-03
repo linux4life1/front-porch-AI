@@ -39,8 +39,10 @@ void main() {
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('fpai_stoop_relay_');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async => tempDir.path);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => tempDir.path,
+    );
     SharedPreferences.setMockInitialValues({});
 
     upstreamUri = Completer<Uri>();
@@ -48,8 +50,7 @@ void main() {
     secondUpstreamFrame = Completer<Map<String, dynamic>>();
     upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     upstream.listen((request) async {
-      if (request.uri.path != '/ws' ||
-          !WebSocketTransformer.isUpgradeRequest(request)) {
+      if (request.uri.path != '/ws' || !WebSocketTransformer.isUpgradeRequest(request)) {
         request.response.statusCode = HttpStatus.notFound;
         await request.response.close();
         return;
@@ -77,9 +78,7 @@ void main() {
     final facade = StoopFacade(
       storage,
       db,
-      api: BackporchApi(
-        baseUrl: 'http://${upstream.address.address}:${upstream.port}',
-      ),
+      api: BackporchApi(baseUrl: 'http://${upstream.address.address}:${upstream.port}'),
     );
     final router = Router();
     WebStoopRoutes(facade, router);
@@ -97,43 +96,28 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  test(
-    'relay authenticates upstream in frame one without a token URL',
-    () async {
-      const token = 'relay.header.payload+/=?';
-      final browser = await WebSocket.connect(
-        'ws://${relay.address.address}:${relay.port}/api/stoop/ws',
-      );
-      addTearDown(browser.close);
+  test('relay authenticates upstream in frame one without a token URL', () async {
+    const token = 'relay.header.payload+/=?';
+    final browser = await WebSocket.connect('ws://${relay.address.address}:${relay.port}/api/stoop/ws');
+    addTearDown(browser.close);
 
-      // A cached older web bundle may omit `type`; the relay still normalizes
-      // its token frame into the backend's canonical auth envelope.
-      browser.add(jsonEncode({'token': token, 'thread': 'thread-7'}));
+    browser.add(jsonEncode({'token': token, 'thread': 'thread-7'}));
 
-      final uri = await upstreamUri.future.timeout(const Duration(seconds: 3));
-      expect(uri.path, '/ws');
-      expect(
-        uri.query,
-        isEmpty,
-        reason: 'the relay must not expose browser JWTs in upstream URLs',
-      );
-      expect(
-        await firstUpstreamFrame.future.timeout(const Duration(seconds: 3)),
-        {'type': 'auth', 'token': token, 'thread': 'thread-7'},
-      );
+    final uri = await upstreamUri.future.timeout(const Duration(seconds: 3));
+    expect(uri.path, '/ws');
+    expect(uri.query, isEmpty, reason: 'the relay must not expose browser JWTs in upstream URLs');
+    expect(await firstUpstreamFrame.future.timeout(const Duration(seconds: 3)), {
+      'type': 'auth',
+      'token': token,
+      'thread': 'thread-7',
+    });
 
-      expect(
-        jsonDecode(
-          await browser.first.timeout(const Duration(seconds: 3)) as String,
-        ),
-        {'type': 'ready', 'thread': 'thread-7'},
-      );
+    expect(jsonDecode(await browser.first.timeout(const Duration(seconds: 3)) as String), {
+      'type': 'ready',
+      'thread': 'thread-7',
+    });
 
-      browser.add(jsonEncode({'type': 'typing', 'isTyping': true}));
-      expect(
-        await secondUpstreamFrame.future.timeout(const Duration(seconds: 3)),
-        {'type': 'typing', 'isTyping': true},
-      );
-    },
-  );
+    browser.add(jsonEncode({'type': 'typing', 'isTyping': true}));
+    expect(await secondUpstreamFrame.future.timeout(const Duration(seconds: 3)), {'type': 'typing', 'isTyping': true});
+  });
 }

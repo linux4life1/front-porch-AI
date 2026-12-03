@@ -44,7 +44,6 @@ import '../../golden/support/fakes_storage.dart';
 CreatorState _seedState({required bool engineOn}) {
   final state = CreatorState();
   state.realismStepEnabled = engineOn;
-  // A card is required or RealismStep renders ValueKey('realism-error').
   state.generatedCard = CharacterCard(name: 'Aria Vale');
   return state;
 }
@@ -52,10 +51,7 @@ CreatorState _seedState({required bool engineOn}) {
 Widget _app(CreatorState state, {StorageService? storage}) {
   Widget home = Scaffold(body: RealismStep(state: state));
   if (storage != null) {
-    home = ChangeNotifierProvider<StorageService>.value(
-      value: storage,
-      child: home,
-    );
+    home = ChangeNotifierProvider<StorageService>.value(value: storage, child: home);
   }
   return MaterialApp(home: home);
 }
@@ -73,13 +69,7 @@ void _expectPorchLifeVisible() {
   expect(find.text('Day Number'), findsOneWidget);
   expect(find.text('Story begins: the day the chat starts'), findsOneWidget);
   expect(find.text('Chaos Mode (Chance Time)'), findsOneWidget);
-  // Section header + toggle row + IdentityChipLists header all say this
-  // now that RealismStep wires the per-char pair. Exactly-one is a false
-  // red — same shape as Needs Simulation below.
   expect(find.text('Pockets & Wardrobe'), findsAtLeastNWidgets(1));
-  // Unique toggle subtitle: the new control is on the step, not only the
-  // older chip-list header. (v64 re-anchor: the copy became a starting
-  // choice for new chats — docs/design/pockets-wardrobe-chat-toggle.md.)
   expect(find.textContaining('starting choice for new chats'), findsOneWidget);
   expect(find.text('WEARING'), findsOneWidget);
   expect(find.text('CARRYING'), findsOneWidget);
@@ -104,9 +94,7 @@ void _expectEngineOnlyHidden() {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('engine off keeps Porch Life and hides engine-only seeds', (
-    tester,
-  ) async {
+  testWidgets('engine off keeps Porch Life and hides engine-only seeds', (tester) async {
     final state = _seedState(engineOn: false);
     addTearDown(state.dispose);
 
@@ -115,22 +103,16 @@ void main() {
 
     _expectPorchLifeVisible();
     _expectEngineOnlyHidden();
-    // No StorageService in scope → adultThemesEnabledOf is false.
     expect(find.text('Intimate preferences'), findsNothing);
     expect(find.text('WARMS TO'), findsNothing);
     expect(find.text('NOT INTERESTED IN'), findsNothing);
   });
 
-  testWidgets('engine off still shows intimate lists when 18+ is on', (
-    tester,
-  ) async {
+  testWidgets('engine off still shows intimate lists when 18+ is on', (tester) async {
     final state = _seedState(engineOn: false);
     addTearDown(state.dispose);
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
-    // adultThemesEnabledOf reads realismSettings, not StorageService's
-    // own adultThemesEnabled getter (the fake's top-level getter is true
-    // for Porch Life goldens and would be the wrong switch here).
     await storage.realismSettings.setAdultThemesEnabled(true);
 
     await tester.pumpWidget(_app(state, storage: storage));
@@ -143,40 +125,27 @@ void main() {
     expect(find.text('NOT INTERESTED IN'), findsOneWidget);
   });
 
-  testWidgets(
-    'engine on reveals Needs and bond because RealismStep wires them',
-    (tester) async {
-      final state = _seedState(engineOn: true);
-      addTearDown(state.dispose);
-
-      await tester.pumpWidget(_app(state));
-      await tester.pumpAndSettle();
-
-      _expectPorchLifeVisible();
-      expect(find.byType(NeedsFormSection), findsOneWidget);
-      // Header + toggle row both say this; one would be a false red.
-      expect(find.text('Needs Simulation'), findsAtLeastNWidgets(1));
-      expect(find.text('Short-Term Bond'), findsOneWidget);
-      expect(find.text('Long-Term Bond'), findsOneWidget);
-      expect(find.text('Trust Level'), findsOneWidget);
-      expect(find.text('Starting Emotion'), findsOneWidget);
-      // 2026-10-24: no per-card Afterglow switch any more; Porch Life
-      // Afterglow (with 18+ on) is the one gate.
-      expect(find.text('Afterglow (intimacy pacing)'), findsNothing);
-      expect(
-        find.text('Realism Verification (Director/Verifier)'),
-        findsOneWidget,
-      );
-    },
-  );
-
-  testWidgets('shows the values generation seeded, through the same controls', (
-    tester,
-  ) async {
+  testWidgets('engine on reveals Needs and bond because RealismStep wires them', (tester) async {
     final state = _seedState(engineOn: true);
     addTearDown(state.dispose);
-    // What Phase A (the facts) and Phase B (mood, time, outfit) write on
-    // the card, applied the way the creator applies it.
+
+    await tester.pumpWidget(_app(state));
+    await tester.pumpAndSettle();
+
+    _expectPorchLifeVisible();
+    expect(find.byType(NeedsFormSection), findsOneWidget);
+    expect(find.text('Needs Simulation'), findsAtLeastNWidgets(1));
+    expect(find.text('Short-Term Bond'), findsOneWidget);
+    expect(find.text('Long-Term Bond'), findsOneWidget);
+    expect(find.text('Trust Level'), findsOneWidget);
+    expect(find.text('Starting Emotion'), findsOneWidget);
+    expect(find.text('Afterglow (intimacy pacing)'), findsNothing);
+    expect(find.text('Realism Verification (Director/Verifier)'), findsOneWidget);
+  });
+
+  testWidgets('shows the values generation seeded, through the same controls', (tester) async {
+    final state = _seedState(engineOn: true);
+    addTearDown(state.dispose);
     final card = CharacterCard(name: 'Aria Vale')
       ..frontPorchExtensions = FrontPorchExtensions(
         shortTermBond: 15,
@@ -193,34 +162,21 @@ void main() {
     await tester.pumpWidget(_app(state));
     await tester.pumpAndSettle();
 
-    RealismSliderRow slider(String label) => tester
-        .widgetList<RealismSliderRow>(find.byType(RealismSliderRow))
-        .firstWhere((w) => w.label == label);
+    RealismSliderRow slider(String label) =>
+        tester.widgetList<RealismSliderRow>(find.byType(RealismSliderRow)).firstWhere((w) => w.label == label);
     expect(slider('Short-Term Bond').value, 15);
     expect(slider('Trust Level').value, 12);
-    final mood = tester.widget<RealismEmotionCard>(
-      find.byType(RealismEmotionCard),
-    );
+    final mood = tester.widget<RealismEmotionCard>(find.byType(RealismEmotionCard));
     expect(mood.emotion, 'wistful');
     expect(mood.emotionIntensity, 'strong');
-    expect(
-      tester
-          .widget<RealismTimeDayCard>(find.byType(RealismTimeDayCard))
-          .timeOfDay,
-      'evening',
-    );
-    final identity = tester.widget<IdentityChipLists>(
-      find.byType(IdentityChipLists),
-    );
+    expect(tester.widget<RealismTimeDayCard>(find.byType(RealismTimeDayCard)).timeOfDay, 'evening');
+    final identity = tester.widget<IdentityChipLists>(find.byType(IdentityChipLists));
     expect(identity.occupation, 'lighthouse keeper');
     expect(identity.birthday, '1998-03-14');
     expect(state.realismCurrentTask, 'Trim the lamp before the storm.');
   });
 
-  // The engine switch opens on Porch Life's, not on a hard-coded off.
-  testWidgets('Porch Life engine on opens the step with the engine on', (
-    tester,
-  ) async {
+  testWidgets('Porch Life engine on opens the step with the engine on', (tester) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
     await storage.realismSettings.setRealismDefault(true);
@@ -239,13 +195,10 @@ void main() {
     expect(find.text('Starting Emotion'), findsOneWidget);
   });
 
-  testWidgets('Porch Life engine off opens the step with the engine off', (
-    tester,
-  ) async {
+  testWidgets('Porch Life engine off opens the step with the engine off', (tester) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
     await storage.realismSettings.setRealismDefault(false);
-    // A switch left on by an earlier visit must not outlive the global.
     final state = _seedState(engineOn: true);
     addTearDown(state.dispose);
 
@@ -258,33 +211,26 @@ void main() {
     _expectEngineOnlyHidden();
   });
 
-  test(
-    'Clear Everything puts the switch back on the Porch Life value',
-    () async {
-      final storage = FakeStorageService();
-      addTearDown(storage.dispose);
-      final state = CreatorState();
-      addTearDown(state.dispose);
+  test('Clear Everything puts the switch back on the Porch Life value', () async {
+    final storage = FakeStorageService();
+    addTearDown(storage.dispose);
+    final state = CreatorState();
+    addTearDown(state.dispose);
 
-      await storage.realismSettings.setRealismDefault(true);
-      state.seedRealismFromPorchLife(storage);
-      state.realismStepEnabled = false;
-      state.resetAllFields();
-      expect(state.realismStepEnabled, isTrue);
+    await storage.realismSettings.setRealismDefault(true);
+    state.seedRealismFromPorchLife(storage);
+    state.realismStepEnabled = false;
+    state.resetAllFields();
+    expect(state.realismStepEnabled, isTrue);
 
-      await storage.realismSettings.setRealismDefault(false);
-      state.seedRealismFromPorchLife(storage);
-      state.realismStepEnabled = true;
-      state.resetAllFields();
-      expect(state.realismStepEnabled, isFalse);
-    },
-  );
+    await storage.realismSettings.setRealismDefault(false);
+    state.seedRealismFromPorchLife(storage);
+    state.realismStepEnabled = true;
+    state.resetAllFields();
+    expect(state.realismStepEnabled, isFalse);
+  });
 
-  // The page is where the creator meets StorageService: leaving its call out
-  // leaves every other guard here green and the product unchanged.
-  testWidgets('the creator page opens its Realism switch on Porch Life\'s', (
-    tester,
-  ) async {
+  testWidgets('the creator page opens its Realism switch on Porch Life\'s', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -292,16 +238,11 @@ void main() {
     final storage = FakeStorageService();
     final personas = FakeUserPersonaService();
     final kobold = KoboldService(storage);
-    final models = ModelManager(
-      storage,
-      DownloadManager(targetDir: Directory.systemTemp.path),
-    );
+    final models = ModelManager(storage, DownloadManager(targetDir: Directory.systemTemp.path));
     final hardware = FakeHardwareService();
     for (final s in [llm, storage, personas, kobold, models, hardware]) {
       addTearDown(s.dispose);
     }
-    // The Setup step reads the backend type at build; the fake defaults to
-    // a remote one.
     await storage.backendSettings.setBackendType('kobold');
     await storage.realismSettings.setRealismDefault(true);
 
@@ -337,9 +278,7 @@ void main() {
     await tester.pumpWidget(_app(state, storage: storage));
     await tester.pumpAndSettle();
     final afterglowSwitch = find.descendant(
-      of: find
-          .ancestor(of: find.text('Afterglow'), matching: find.byType(Row))
-          .first,
+      of: find.ancestor(of: find.text('Afterglow'), matching: find.byType(Row)).first,
       matching: find.byType(Switch),
     );
     await tester.ensureVisible(afterglowSwitch);

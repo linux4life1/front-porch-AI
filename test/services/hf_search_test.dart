@@ -23,12 +23,7 @@ import 'package:front_porch_ai/ui/widgets/hf_model_card.dart';
 import 'package:http/http.dart' as http;
 
 HFModel _hit(String id, List<String> tags, {String? pipeline}) =>
-    HFModel.fromSearchResult({
-      'id': id,
-      'downloads': 100,
-      'tags': tags,
-      'pipeline_tag': ?pipeline,
-    });
+    HFModel.fromSearchResult({'id': id, 'downloads': 100, 'tags': tags, 'pipeline_tag': ?pipeline});
 
 final _scarlett = _hit('ReadyArt/Dark-Scarlett-27B-v3.0-GGUF', [
   'gguf',
@@ -38,23 +33,10 @@ final _scarlett = _hit('ReadyArt/Dark-Scarlett-27B-v3.0-GGUF', [
   'erp',
   'not-for-all-audiences',
 ]);
-final _instruct = _hit('bartowski/gemma-3-27b-it-GGUF', [
-  'gguf',
-  'text-generation',
-], pipeline: 'text-generation');
-final _flux = _hit('city96/FLUX.1-dev-gguf', [
-  'gguf',
-  'text-to-image',
-  'image-generation',
-], pipeline: 'text-to-image');
-final _ltxBare = _hit('darksidewalker/DaSiWa-LTX2.3', [
-  'gguf',
-  'base_model:Lightricks/LTX-2.3',
-]);
-final _wanDiffusion = _hit('DeepBeepMeep/Wan2.1', [
-  'diffusion-single-file',
-  'gguf',
-]);
+final _instruct = _hit('bartowski/gemma-3-27b-it-GGUF', ['gguf', 'text-generation'], pipeline: 'text-generation');
+final _flux = _hit('city96/FLUX.1-dev-gguf', ['gguf', 'text-to-image', 'image-generation'], pipeline: 'text-to-image');
+final _ltxBare = _hit('darksidewalker/DaSiWa-LTX2.3', ['gguf', 'base_model:Lightricks/LTX-2.3']);
+final _wanDiffusion = _hit('DeepBeepMeep/Wan2.1', ['diffusion-single-file', 'gguf']);
 final _sdxlBare = _hit('nuupy/WAI-illustrious-SDXL-GGUF', ['gguf']);
 final _plainQuant = _hit('mradermacher/SomeTune-12B-GGUF', ['gguf']);
 
@@ -74,20 +56,8 @@ void main() {
   group('HfSearch.rank', () {
     test('keeps chat repos with no pipeline tag, drops self-described '
         'image / video repos', () {
-      final ranked = HfSearch.rank([
-        _flux,
-        _plainQuant,
-        _ltxBare,
-        _wanDiffusion,
-        _sdxlBare,
-        _scarlett,
-        _instruct,
-      ]);
-      expect(ranked.map((m) => m.id), [
-        _scarlett.id,
-        _plainQuant.id,
-        _instruct.id,
-      ]);
+      final ranked = HfSearch.rank([_flux, _plainQuant, _ltxBare, _wanDiffusion, _sdxlBare, _scarlett, _instruct]);
+      expect(ranked.map((m) => m.id), [_scarlett.id, _plainQuant.id, _instruct.id]);
     });
 
     test('roleplay tunes rise above the downloads order, which is kept '
@@ -95,12 +65,7 @@ void main() {
       final rpA = _hit('a/RpA-GGUF', ['gguf', 'roleplay']);
       final rpB = _hit('b/RpB-GGUF', ['gguf', 'ERP']);
       final ranked = HfSearch.rank([_instruct, rpA, _plainQuant, rpB]);
-      expect(ranked.map((m) => m.id), [
-        rpA.id,
-        rpB.id,
-        _instruct.id,
-        _plainQuant.id,
-      ]);
+      expect(ranked.map((m) => m.id), [rpA.id, rpB.id, _instruct.id, _plainQuant.id]);
     });
 
     test('caps the list at the shown count after boosting', () {
@@ -115,11 +80,7 @@ void main() {
     Future<void> pump(WidgetTester tester, HFModel model) => tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: HFModelCard(
-            model: model,
-            availableVramMb: 24000,
-            onDownload: (_) {},
-          ),
+          body: HFModelCard(model: model, availableVramMb: 24000, onDownload: (_) {}),
         ),
       ),
     );
@@ -142,14 +103,10 @@ void main() {
 
     for (final query in ['Scarlett 27B', 'For-Her-Darkside', 'Dominatrix']) {
       test('"$query" finds roleplay tunes', () async {
-        // The same request and ranking ModelManager.searchHFModels makes.
-        final res = await http.get(
-          HfSearch.searchUri('https://huggingface.co', query),
-        );
+        final res = await http.get(HfSearch.searchUri('https://huggingface.co', query));
         expect(res.statusCode, 200);
         final hits = HfSearch.rank([
-          for (final m in jsonDecode(res.body) as List)
-            HFModel.fromSearchResult(m as Map<String, dynamic>),
+          for (final m in jsonDecode(res.body) as List) HFModel.fromSearchResult(m as Map<String, dynamic>),
         ]);
         expect(hits, isNotEmpty);
         expect(hits.first.isRoleplay, isTrue, reason: hits.first.id);
@@ -159,11 +116,7 @@ void main() {
 
   group('HfSearch filters', () {
     test('each sort asks HuggingFace for its own order', () {
-      String sortOf(HfSort s) => HfSearch.searchUri(
-        'https://huggingface.co',
-        'x',
-        sort: s,
-      ).queryParameters['sort']!;
+      String sortOf(HfSort s) => HfSearch.searchUri('https://huggingface.co', 'x', sort: s).queryParameters['sort']!;
       expect(sortOf(HfSort.downloads), 'downloads');
       expect(sortOf(HfSort.likes), 'likes');
       expect(sortOf(HfSort.newest), 'lastModified');
@@ -187,24 +140,11 @@ void main() {
       final unsized = _hit('p/Phi-mini-GGUF', ['gguf', 'roleplay']);
       final all = [rp12, rp32, plain12, unsized];
 
-      List<String> ids(HfSearchOptions o) =>
-          HfSearch.rank(all, options: o).map((m) => m.id).toList();
+      List<String> ids(HfSearchOptions o) => HfSearch.rank(all, options: o).map((m) => m.id).toList();
 
-      expect(ids(const HfSearchOptions(roleplayOnly: true)), [
-        rp12.id,
-        rp32.id,
-        unsized.id,
-      ]);
-      expect(ids(const HfSearchOptions(size: HfSizeBucket.small)), [
-        rp12.id,
-        plain12.id,
-      ]);
-      expect(
-        ids(
-          const HfSearchOptions(roleplayOnly: true, size: HfSizeBucket.medium),
-        ),
-        [rp32.id],
-      );
+      expect(ids(const HfSearchOptions(roleplayOnly: true)), [rp12.id, rp32.id, unsized.id]);
+      expect(ids(const HfSearchOptions(size: HfSizeBucket.small)), [rp12.id, plain12.id]);
+      expect(ids(const HfSearchOptions(roleplayOnly: true, size: HfSizeBucket.medium)), [rp32.id]);
     });
 
     test('the web relay reads its filters, and none means the default', () {
@@ -213,19 +153,12 @@ void main() {
       expect(none.roleplayOnly, isFalse);
       expect(none.size, HfSizeBucket.any);
 
-      final some = HfSearchOptions.fromQuery(const {
-        'sort': 'newest',
-        'rp': '1',
-        'size': 'large',
-      });
+      final some = HfSearchOptions.fromQuery(const {'sort': 'newest', 'rp': '1', 'size': 'large'});
       expect(some.sort, HfSort.newest);
       expect(some.roleplayOnly, isTrue);
       expect(some.size, HfSizeBucket.large);
 
-      expect(
-        HfSearchOptions.fromQuery(const {'sort': 'bogus'}).sort,
-        HfSort.downloads,
-      );
+      expect(HfSearchOptions.fromQuery(const {'sort': 'bogus'}).sort, HfSort.downloads);
     });
   });
 
@@ -262,20 +195,14 @@ void main() {
   });
 }
 
-/// A ModelManager whose searches answer when the test says so. No network:
-/// this pins the controller's ordering, not HuggingFace.
 class _ScriptedModels implements ModelManager {
   final List<(String, HfSearchOptions)> asked = [];
   final Map<String, Completer<List<HFModel>>> _pending = {};
 
-  void answer(String query, List<HFModel> results) =>
-      _pending[query]!.complete(results);
+  void answer(String query, List<HFModel> results) => _pending[query]!.complete(results);
 
   @override
-  Future<List<HFModel>> searchHFModels(
-    String query, {
-    int limit = HfSearch.shown,
-  }) => searchHFModelsFiltered(query);
+  Future<List<HFModel>> searchHFModels(String query, {int limit = HfSearch.shown}) => searchHFModelsFiltered(query);
 
   @override
   Future<List<HFModel>> searchHFModelsFiltered(
@@ -288,9 +215,7 @@ class _ScriptedModels implements ModelManager {
   }
 
   @override
-  Future<Map<String, HFModel>> fetchFilesForModels(
-    List<HFModel> models,
-  ) async => {for (final m in models) m.id: m};
+  Future<Map<String, HFModel>> fetchFilesForModels(List<HFModel> models) async => {for (final m in models) m.id: m};
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

@@ -13,8 +13,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../../helpers/settings_page_harness.dart';
 
-const _noModel =
-    'No model loaded yet. Select a model on the Backend tab first.';
+const _noModel = 'No model loaded yet. Select a model on the Backend tab first.';
 
 Future<void> _openLaunchOptions(WidgetTester tester) async {
   await openTab(tester, 'Advanced');
@@ -24,9 +23,7 @@ Future<void> _openLaunchOptions(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('chat on a Custom server: the options say they do not apply', (
-    tester,
-  ) async {
+  testWidgets('chat on a Custom server: the options say they do not apply', (tester) async {
     await mountSettings(
       tester,
       lastUsedIsB: false,
@@ -64,9 +61,7 @@ void main() {
     expect(find.textContaining('You\'re using OpenRouter'), findsOneWidget);
   });
 
-  testWidgets('a helper model on the built-in engine keeps the options live', (
-    tester,
-  ) async {
+  testWidgets('a helper model on the built-in engine keeps the options live', (tester) async {
     await mountSettings(
       tester,
       lastUsedIsB: false,

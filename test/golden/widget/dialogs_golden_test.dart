@@ -20,22 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for dialog widgets pumped directly (not via
-// showDialog) so they render inside pumpGolden's Scaffold body.
-//
-// Skipped dialogs:
-//   _RocmGuidanceDialog     — private class, not directly pumpable
-//   _LorebookEntryDialog    — private class, not directly pumpable
-//
-// Cases:
-//   ByafImportDialog    — seeded preview (name + persona + first message)
-//   StableDbImportDialog — const glassmorphic import prompt
-//   TagDialog           — character with two existing tags; CharacterRepository
-//                         is only read in _updateSuggestions (onChanged handler,
-//                         never invoked during static golden) so no provider needed
-//   UpdateDialog        — prompt stage (downloadComplete=false, downloading=false);
-//                         FakeUpdateService supplied via ChangeNotifierProvider
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -107,17 +91,13 @@ void main() {
     final updateService = FakeUpdateService(
       updateAvailable: true,
       latestVersion: '0.9.1',
-      releaseNotes:
-          '## What\'s New\n- Realism Engine improvements\n- Bug fixes',
+      releaseNotes: '## What\'s New\n- Realism Engine improvements\n- Bug fixes',
     );
     addTearDown(updateService.dispose);
 
     await expectThemedGoldens(
       tester,
-      child: ChangeNotifierProvider<UpdateService>.value(
-        value: updateService,
-        child: const UpdateDialog(),
-      ),
+      child: ChangeNotifierProvider<UpdateService>.value(value: updateService, child: const UpdateDialog()),
       group: 'dialogs',
       name: 'update_dialog_prompt',
       surface: const Size(620, 720),

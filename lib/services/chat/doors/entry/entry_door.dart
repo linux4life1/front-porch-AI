@@ -44,35 +44,15 @@ export 'group_member_settings.dart';
 export 'group_roster.dart';
 export 'group_store_migrate.dart';
 
-/// Opening a chat and keeping a group's roster: a 1:1 ([ChatEntry]), a
-/// group ([GroupEntry]), and the group's members ([GroupRoster]: join,
-/// leave, the 1:1 to group fork, each member's switches, notes and
-/// prompts, the legacy re-key of their stores), with the per-member reads
-/// and Director Mode the group UI shows.
-///
-/// An entry is a sequence of calls on the other doors: the session store
-/// clears and loads the row, the cast door resets guests and greetings,
-/// the objectives door reloads quests. What this door owns is the state no
-/// other door has: the group repository main.dart wires in, the forked
-/// entrances' flag and the auto-chat budget.
-///
-/// Not a notifier: every piece calls the service's own notify in place
-/// ([EntryDeps.notify]), as the parts it replaces did.
 class EntryDoor {
   EntryDoor(this._d);
 
   final EntryDeps _d;
 
-  /// Wired by main.dart so a group opens for every caller (creation, home
-  /// taps, fork) even when the caller passes no repository.
   GroupChatRepository? groupRepository;
 
-  /// True while forked-in character entrances are still playing (fire and
-  /// forget after [GroupFork.forkToGroupChat]). Blocks user turns so the
-  /// one-shot entrance directive can't be consumed by a racing user turn.
   bool entrancesInFlight = false;
 
-  /// The running auto-chat's turn budget.
   final AutoChatBudget autoChat = AutoChatBudget();
 
   late final EntryCover cover = EntryCover(_d);
@@ -89,48 +69,28 @@ class EntryDoor {
   GroupChat? get _activeGroup => _session.activeGroup;
   List<CharacterCard> get _groupCharacters => _session.groupCharacters;
 
-  /// Light in-place refresh after the active/focused character's card was
-  /// edited: swap the reference (matched by dbId, so RENAMES stay light) and
-  /// repaint — WITHOUT the full chat-entry dance. Never cancels an in-flight
-  /// generation, never reloads the session, and is group-safe: editing a
-  /// focused group member updates that member's reference instead of tearing
-  /// the group down. (The deleted EditCharacterDialog called setActiveCharacter
-  /// for this, which cancels generation, full-reloads on rename, and leaves the
-  /// group — the exact failure modes this exists to avoid.)
   void refreshActiveCharacterCard(CharacterCard card) {
     if (_activeGroup != null) {
-      // identical() first: the editor mutates the roster's own instance;
-      // dbId (the member's row id) covers callers that hand back a copy.
-      final i = _groupCharacters.indexWhere(
-        (c) => identical(c, card) || (c.dbId != null && c.dbId == card.dbId),
-      );
+      final i = _groupCharacters.indexWhere((c) => identical(c, card) || (c.dbId != null && c.dbId == card.dbId));
       if (i != -1) {
-        // A copy from outside the chat (Edit group) has no expression images:
-        // the chat inherits those from the library when it loads the roster.
         final old = _groupCharacters[i];
         if (!identical(old, card) && card.avatarImages == null) {
           card
             ..avatarImages = old.avatarImages
             ..primeAvatarIndex = old.primeAvatarIndex;
         }
-        // Nor the row's provenance, its only link to its library card.
-        if (!identical(old, card) &&
-            card.originLibraryDbId == null &&
-            card.originStableId == null) {
+        if (!identical(old, card) && card.originLibraryDbId == null && card.originStableId == null) {
           card
             ..originLibraryDbId = old.originLibraryDbId
             ..originStableId = old.originStableId;
         }
-        // characters is an unmodifiable view; writing it throws on Save.
         _session.groupManager?.replaceCharacterAt(i, card);
-        // Only while a turn's pass has lent the pointer to this member.
         if (identical(_session.activeCharacter, old)) {
           _session.activeCharacter = card;
         }
       }
     } else if (_session.activeCharacter != null &&
-        (_session.activeCharacter!.dbId == null ||
-            _session.activeCharacter!.dbId == card.dbId)) {
+        (_session.activeCharacter!.dbId == null || _session.activeCharacter!.dbId == card.dbId)) {
       _session.activeCharacter = card;
     }
     _d.services.controls().refreshEnjoysLowHygieneFromActiveCharacter();
@@ -138,8 +98,6 @@ class EntryDoor {
     _d.notify();
   }
 
-  /// Drops a removed member from the per-character group maps (realism
-  /// slot, author notes, system prompts, RAG priorities).
   void forgetMember(String id) {
     final config = _d.sessions().groupConfig;
     _d.services.realism().groups.members.remove(id);

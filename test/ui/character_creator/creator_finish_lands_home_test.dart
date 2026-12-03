@@ -32,8 +32,6 @@ class _NoHardware extends ChangeNotifier implements HardwareService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Stands in for the main screen: shows which sidebar page is selected and
-/// opens the wizard the way the sidebar's AI Character Creator entry does.
 class _MainScreen extends StatelessWidget {
   const _MainScreen();
 
@@ -45,9 +43,8 @@ class _MainScreen extends StatelessWidget {
         children: [
           Text('main page $index'),
           TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CharacterCreatorPage()),
-            ),
+            onPressed: () =>
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CharacterCreatorPage())),
             child: const Text('open creator'),
           ),
         ],
@@ -75,25 +72,12 @@ void main() {
     final provider = FakeLLMProvider();
     final personas = FakeUserPersonaService();
     final kobold = KoboldService(storage);
-    final models = ModelManager(
-      storage,
-      DownloadManager(targetDir: Directory.systemTemp.path),
-    );
+    final models = ModelManager(storage, DownloadManager(targetDir: Directory.systemTemp.path));
     final hardware = _NoHardware();
     final repo = FakeCharacterRepository();
     final images = ImageGenService(storage);
     final appState = AppState()..setIndex(4); // User Personas
-    for (final s in [
-      provider,
-      storage,
-      personas,
-      kobold,
-      models,
-      hardware,
-      repo,
-      images,
-      appState,
-    ]) {
+    for (final s in [provider, storage, personas, kobold, models, hardware, repo, images, appState]) {
       addTearDown(s.dispose);
     }
 
@@ -120,7 +104,6 @@ void main() {
     final dynamic page = tester.state(find.byType(CharacterCreatorPage));
     final state = page.creatorState as CreatorState;
 
-    // A card the Portrait panel already saved, now on Review.
     state.generatedCard = CharacterCard(dbId: 'juniper-db', name: 'Juniper');
     state.currentStep = 7; // Review (step 7 since #530 added Profile)
     state.notify();
@@ -141,9 +124,7 @@ void main() {
     );
   });
 
-  testWidgets('Save & Finish asks before dropping an unsaved page under it', (
-    tester,
-  ) async {
+  testWidgets('Save & Finish asks before dropping an unsaved page under it', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.binding.setSurfaceSize(const Size(1280, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -152,25 +133,12 @@ void main() {
     final provider = FakeLLMProvider();
     final personas = FakeUserPersonaService();
     final kobold = KoboldService(storage);
-    final models = ModelManager(
-      storage,
-      DownloadManager(targetDir: Directory.systemTemp.path),
-    );
+    final models = ModelManager(storage, DownloadManager(targetDir: Directory.systemTemp.path));
     final hardware = _NoHardware();
     final repo = FakeCharacterRepository();
     final images = ImageGenService(storage);
     final appState = AppState()..setIndex(4); // a persona edit, unsaved
-    for (final s in [
-      provider,
-      storage,
-      personas,
-      kobold,
-      models,
-      hardware,
-      repo,
-      images,
-      appState,
-    ]) {
+    for (final s in [provider, storage, personas, kobold, models, hardware, repo, images, appState]) {
       addTearDown(s.dispose);
     }
 
@@ -188,10 +156,7 @@ void main() {
           ChangeNotifierProvider<ImageGenService>.value(value: images),
         ],
         child: MaterialApp(
-          home: UnsavedChangesGuard(
-            isDirty: () => true,
-            child: const _MainScreen(),
-          ),
+          home: UnsavedChangesGuard(isDirty: () => true, child: const _MainScreen()),
         ),
       ),
     );

@@ -14,8 +14,9 @@ import '../../golden/support/fakes.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -39,7 +40,6 @@ void main() {
 
     test('status reflects storage flags + STT availability', () {
       final s = facade.status();
-      // Defaults: TTS/STT off, so nothing is usable yet.
       expect(s['ttsEnabled'], isFalse);
       expect(s['sttEnabled'], isFalse);
       expect(s['sttAvailable'], isFalse);

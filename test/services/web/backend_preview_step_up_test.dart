@@ -29,38 +29,31 @@ import '../../golden/support/fakes_services.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_test_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_test_').path;
+    }
+    return null;
+  });
 }
 
 class _CountingBackend extends BackendFacade {
-  _CountingBackend(StorageService storage)
-    : super(FakeLLMProvider(), storage, FakeModelManager());
+  _CountingBackend(StorageService storage) : super(FakeLLMProvider(), storage, FakeModelManager());
 
   int remoteHits = 0;
   int menuHits = 0;
   int testHits = 0;
 
   @override
-  Future<List<Map<String, dynamic>>> remoteModels({
-    String? apiUrl,
-    String? apiKey,
-  }) async {
+  Future<List<Map<String, dynamic>>> remoteModels({String? apiUrl, String? apiKey}) async {
     remoteHits++;
     return const [];
   }
 
   @override
-  Future<Map<String, dynamic>> reasoningMenu({
-    required String model,
-    String? apiUrl,
-    String? apiKey,
-  }) async {
+  Future<Map<String, dynamic>> reasoningMenu({required String model, String? apiUrl, String? apiKey}) async {
     menuHits++;
     return const {'efforts': <String>[]};
   }
@@ -100,14 +93,7 @@ void main() {
       router,
       backend: spy,
     );
-    expect(
-      await auth.setupAccount(
-        'admin',
-        'password123',
-        isDirectLoopbackClient: true,
-      ),
-      SetupStatus.success,
-    );
+    expect(await auth.setupAccount('admin', 'password123', isDirectLoopbackClient: true), SetupStatus.success);
   });
 
   tearDown(() => db.close());
@@ -129,10 +115,7 @@ void main() {
     final testBefore = spy.testHits;
     final res = await post(path, body);
     expect(res.statusCode, 401);
-    expect(
-      jsonDecode(await res.readAsString())['error'],
-      'Current password is incorrect',
-    );
+    expect(jsonDecode(await res.readAsString())['error'], 'Current password is incorrect');
     expect(spy.remoteHits, remoteBefore);
     expect(spy.menuHits, menuBefore);
     expect(spy.testHits, testBefore);
@@ -141,11 +124,7 @@ void main() {
   group('remoteCredentialPreviewNeedsStepUp', () {
     test('empty / omitted fields stay session-only', () {
       expect(
-        remoteCredentialPreviewNeedsStepUp(
-          {},
-          currentRemoteApiUrl: storedUrl,
-          currentRemoteApiKey: storedKey,
-        ),
+        remoteCredentialPreviewNeedsStepUp({}, currentRemoteApiUrl: storedUrl, currentRemoteApiKey: storedKey),
         isFalse,
       );
     });
@@ -201,9 +180,7 @@ void main() {
     });
 
     test('refuses a non-stored apiKey without step-up', () async {
-      await expectRefused('/api/backend/test-connection', {
-        'apiKey': 'sk-other',
-      });
+      await expectRefused('/api/backend/test-connection', {'apiKey': 'sk-other'});
     });
 
     test('session-only when the body uses the stored pair', () async {
@@ -213,18 +190,13 @@ void main() {
     });
 
     test('session-only when apiUrl equals the stored URL', () async {
-      final res = await post('/api/backend/test-connection', {
-        'apiUrl': storedUrl,
-      });
+      final res = await post('/api/backend/test-connection', {'apiUrl': storedUrl});
       expect(res.statusCode, 200);
       expect(spy.testHits, 1);
     });
 
     test('a non-stored host proceeds after password step-up', () async {
-      final res = await post('/api/backend/test-connection', {
-        'apiUrl': attacker,
-        'currentPassword': 'password123',
-      });
+      final res = await post('/api/backend/test-connection', {'apiUrl': attacker, 'currentPassword': 'password123'});
       expect(res.statusCode, 200);
       expect(spy.testHits, 1);
     });
@@ -246,9 +218,7 @@ void main() {
     });
 
     test('session-only when apiUrl equals the stored URL', () async {
-      final res = await post('/api/backend/remote-models', {
-        'apiUrl': storedUrl,
-      });
+      final res = await post('/api/backend/remote-models', {'apiUrl': storedUrl});
       expect(res.statusCode, 200);
       expect(spy.remoteHits, 1);
     });
@@ -256,32 +226,21 @@ void main() {
 
   group('POST /api/backend/reasoning-menu', () {
     test('refuses a non-stored apiUrl without step-up', () async {
-      await expectRefused('/api/backend/reasoning-menu', {
-        'model': 'some/model',
-        'apiUrl': attacker,
-      });
+      await expectRefused('/api/backend/reasoning-menu', {'model': 'some/model', 'apiUrl': attacker});
     });
 
     test('refuses a non-stored apiKey without step-up', () async {
-      await expectRefused('/api/backend/reasoning-menu', {
-        'model': 'some/model',
-        'apiKey': 'sk-other',
-      });
+      await expectRefused('/api/backend/reasoning-menu', {'model': 'some/model', 'apiKey': 'sk-other'});
     });
 
     test('empty model is 400 before the facade', () async {
-      final res = await post('/api/backend/reasoning-menu', {
-        'apiUrl': attacker,
-      });
+      final res = await post('/api/backend/reasoning-menu', {'apiUrl': attacker});
       expect(res.statusCode, 400);
       expect(spy.menuHits, 0);
     });
 
     test('session-only when apiUrl equals the stored URL', () async {
-      final res = await post('/api/backend/reasoning-menu', {
-        'model': 'some/model',
-        'apiUrl': storedUrl,
-      });
+      final res = await post('/api/backend/reasoning-menu', {'model': 'some/model', 'apiUrl': storedUrl});
       expect(res.statusCode, 200);
       expect(spy.menuHits, 1);
     });

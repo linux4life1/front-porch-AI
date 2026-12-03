@@ -14,15 +14,14 @@ import 'package:front_porch_ai/ui/chat_components/stage/transcript_auto_scroll.d
 ChatMessage _m(String text, {bool user = false}) =>
     ChatMessage(text: text, sender: user ? 'You' : 'Iris', isUser: user);
 
-bool _prepend(List<ChatMessage> before, List<ChatMessage> after) =>
-    isTranscriptPrepend(
-      prevLen: before.length,
-      prevTip: transcriptTipKey(before),
-      nextLen: after.length,
-      nextTip: transcriptTipKey(after),
-      prevHead: transcriptHeadKey(before),
-      nextHead: transcriptHeadKey(after),
-    );
+bool _prepend(List<ChatMessage> before, List<ChatMessage> after) => isTranscriptPrepend(
+  prevLen: before.length,
+  prevTip: transcriptTipKey(before),
+  nextLen: after.length,
+  nextTip: transcriptTipKey(after),
+  prevHead: transcriptHeadKey(before),
+  nextHead: transcriptHeadKey(after),
+);
 
 void main() {
   final head = _m('ok');

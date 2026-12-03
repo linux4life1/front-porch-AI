@@ -1,15 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Chat's prompts are held to the context its KoboldCpp runs. A chat preset
-// that names no context runs the engine's own default, which the app learns
-// from the engine once a load is confirmed. Staging chat's config is not a
-// load, and a swap back to chat stages it before every reply when two
-// KoboldCpp roles share the engine: it must not forget what was learned,
-// or prompts are no longer held to anything.
-//
-// The engine is a real HTTP server on loopback (see loopback_kobold.dart).
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -75,8 +66,6 @@ void main() {
     await rig.provider.reloadChatKobold();
     expect(rig.storage.backendSettings.engineContextSize, 12288);
 
-    // As every reply does when chat shares the engine with a helper model:
-    // staged again, found loaded already, nothing sent.
     await rig.provider.reloadChatKobold();
 
     expect(rig.engine.reloads, hasLength(1));

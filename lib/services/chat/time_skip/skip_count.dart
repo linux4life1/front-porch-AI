@@ -44,14 +44,10 @@ const Map<String, int> _unitMinutes = {
 };
 
 final RegExp _span = RegExp(
-  r'\b(\d+|' +
-      _numberWords.keys.join('|') +
-      r')\s+(minute|hour|day|week|fortnight|month|year)s?\b',
+  r'\b(\d+|' + _numberWords.keys.join('|') + r')\s+(minute|hour|day|week|fortnight|month|year)s?\b',
   caseSensitive: false,
 );
 
-/// The minutes [line] counts out in narration, or null when it names no
-/// span or more than one.
 int? countedSkipMinutes(String line) {
   final spans = _span.allMatches(stripQuotedSpeech(line)).toList();
   if (spans.length != 1) return null;

@@ -36,10 +36,7 @@ void main() {
         '&nbsp;&amp; more</p>\n![shot](https://cdn.example/s.png)',
       );
       expect(out, contains('[image: Banner](https://cdn.example/banner.png)'));
-      expect(
-        out,
-        contains('See [the original](https://huggingface.co/x/y) & more'),
-      );
+      expect(out, contains('See [the original](https://huggingface.co/x/y) & more'));
       expect(out, contains('[image: shot](https://cdn.example/s.png)'));
       expect(out, isNot(contains('<')));
     });
@@ -48,18 +45,14 @@ void main() {
       const prompt =
           '```\n<start_of_turn>user\n{prompt}<end_of_turn>\n'
           '<start_of_turn>model\n```';
-      final out = HfReadme.clean(
-        '## Prompt format\n$prompt\nUse `<|im_start|>` too.',
-      );
+      final out = HfReadme.clean('## Prompt format\n$prompt\nUse `<|im_start|>` too.');
       expect(out, contains(prompt));
       expect(out, contains('`<|im_start|>`'));
     });
 
     test('indentation left by removed HTML is not read as a code block, '
         'nested list items keep theirs', () {
-      final out = HfReadme.clean(
-        '<div>\n        NSFW\n        ERP\n</div>\n- top\n    - nested',
-      );
+      final out = HfReadme.clean('<div>\n        NSFW\n        ERP\n</div>\n- top\n    - nested');
       expect(out, startsWith('NSFW\nERP\n'));
       expect(out, contains('    - nested'));
     });
@@ -88,8 +81,7 @@ void main() {
         MaterialApp(
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () =>
-                  showHfReadme(context, repoId: quant.repoId, load: load),
+              onPressed: () => showHfReadme(context, repoId: quant.repoId, load: load),
               child: const Text('open'),
             ),
           ),
@@ -103,25 +95,17 @@ void main() {
     testWidgets('shows the card, its facts, and goes through to the '
         'original and back', (tester) async {
       final asked = await open(tester);
-      expect(
-        find.textContaining('static quants of the original'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('static quants of the original'), findsOneWidget);
       expect(find.text('Licence: apache-2.0'), findsOneWidget);
 
-      await tester.tap(
-        find.text('Original: allura-org/Qwen3.8-27B-Dominatrix'),
-      );
+      await tester.tap(find.text('Original: allura-org/Qwen3.8-27B-Dominatrix'));
       await tester.pumpAndSettle();
       expect(find.textContaining('A roleplay tune.'), findsOneWidget);
       expect(asked, [quant.repoId, original.repoId]);
 
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('static quants of the original'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('static quants of the original'), findsOneWidget);
     });
 
     testWidgets('a gated card says how to read it', (tester) async {
@@ -130,8 +114,7 @@ void main() {
           home: Scaffold(
             body: HfReadmeView(
               repoId: 'google/gemma-3-27b-it',
-              load: (id) async =>
-                  HfReadme(repoId: id, problem: HfFilesProblem.gated),
+              load: (id) async => HfReadme(repoId: id, problem: HfFilesProblem.gated),
             ),
           ),
         ),
@@ -140,9 +123,7 @@ void main() {
       expect(find.textContaining('Gated repo'), findsOneWidget);
     });
 
-    testWidgets('the result card\'s Model card button names its repo', (
-      tester,
-    ) async {
+    testWidgets('the result card\'s Model card button names its repo', (tester) async {
       String? shown;
       final model = HFModel(id: quant.repoId, author: 'mradermacher');
       await tester.pumpWidget(
@@ -173,10 +154,7 @@ void main() {
     setUpAll(() => HttpOverrides.global = null);
 
     test('an HTML-heavy roleplay card comes back as clean markdown', () async {
-      final card = await HfReadme.fetch(
-        'https://huggingface.co',
-        'ReadyArt/Dark-Scarlett-27B-v3.0-GGUF',
-      );
+      final card = await HfReadme.fetch('https://huggingface.co', 'ReadyArt/Dark-Scarlett-27B-v3.0-GGUF');
       expect(card.problem, isNull);
       expect(card.markdown, contains('Dark Scarlett'));
       expect(card.markdown, isNot(matches(RegExp(r'</?(div|img|span|p)\b'))));
@@ -185,10 +163,7 @@ void main() {
     }, skip: skip);
 
     test('a gated repo reports gated rather than an empty card', () async {
-      final card = await HfReadme.fetch(
-        'https://huggingface.co',
-        'google/gemma-3-27b-it',
-      );
+      final card = await HfReadme.fetch('https://huggingface.co', 'google/gemma-3-27b-it');
       expect(card.problem, HfFilesProblem.gated);
     }, skip: skip);
   });

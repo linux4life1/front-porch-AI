@@ -43,18 +43,9 @@ void main() {
     expect((api['1'] as Map)['inputs']['unet_name'], 'diffusion.gguf');
     expect((api['2'] as Map)['inputs']['clip_name'], 'encoder.gguf');
     final adapted = adaptComfyApiWorkflow(api);
-    expect(
-      adapted.slots.map((s) => s.loaderClass),
-      containsAll(['UnetLoaderGGUF', 'CLIPLoaderGGUF']),
-    );
-    expect(
-      (adapted.template['1'] as Map)['inputs']['unet_name'],
-      '%MODEL_DIFFUSION%',
-    );
-    expect(
-      (adapted.template['2'] as Map)['inputs']['clip_name'],
-      '%MODEL_CLIP%',
-    );
+    expect(adapted.slots.map((s) => s.loaderClass), containsAll(['UnetLoaderGGUF', 'CLIPLoaderGGUF']));
+    expect((adapted.template['1'] as Map)['inputs']['unet_name'], '%MODEL_DIFFUSION%');
+    expect((adapted.template['2'] as Map)['inputs']['clip_name'], '%MODEL_CLIP%');
   });
 
   test('Qwen prompt inputs remain available after adaptation', () {
@@ -73,9 +64,6 @@ void main() {
     });
     expect((adapted.template['text'] as Map)['inputs']['prompt'], '%PROMPT%');
     expect((adapted.template['qwen'] as Map)['inputs']['prompt'], ['text', 0]);
-    expect(
-      (adapted.template['qwen'] as Map)['inputs']['negative_prompt'],
-      '%NEGATIVE%',
-    );
+    expect((adapted.template['qwen'] as Map)['inputs']['negative_prompt'], '%NEGATIVE%');
   });
 }

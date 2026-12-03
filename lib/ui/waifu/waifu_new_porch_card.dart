@@ -21,7 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_motion.dart';
 
-/// Grid tile that starts the folder → character wizard.
 class WaifuNewPorchCard extends StatefulWidget {
   const WaifuNewPorchCard({super.key, required this.onTap, this.index = 0});
 
@@ -68,11 +67,7 @@ class _WaifuNewPorchCardState extends State<WaifuNewPorchCard> {
                   blurRadius: _hot ? 28 : 16,
                   spreadRadius: _hot ? 2 : 0,
                 ),
-                BoxShadow(
-                  color: honey.withValues(alpha: 0.22),
-                  blurRadius: 18,
-                  offset: const Offset(0, 10),
-                ),
+                BoxShadow(color: honey.withValues(alpha: 0.22), blurRadius: 18, offset: const Offset(0, 10)),
               ],
             ),
             child: CustomPaint(
@@ -106,18 +101,9 @@ class _WaifuNewPorchCardState extends State<WaifuNewPorchCard> {
                               end: Alignment.bottomRight,
                               colors: [amber, honey, terra],
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: amber.withValues(alpha: 0.55),
-                                blurRadius: 16,
-                              ),
-                            ],
+                            boxShadow: [BoxShadow(color: amber.withValues(alpha: 0.55), blurRadius: 16)],
                           ),
-                          child: Icon(
-                            Icons.add_rounded,
-                            size: 44,
-                            color: AppColors.onAccentOf(context),
-                          ),
+                          child: Icon(Icons.add_rounded, size: 44, color: AppColors.onAccentOf(context)),
                         ),
                         const SizedBox(height: 14),
                         Text(
@@ -133,11 +119,7 @@ class _WaifuNewPorchCardState extends State<WaifuNewPorchCard> {
                         Text(
                           'Folder, then character',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: honey,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: honey, fontWeight: FontWeight.w700, fontSize: 12),
                         ),
                       ],
                     ),
@@ -191,6 +173,5 @@ class _DashFramePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DashFramePainter old) =>
-      old.color != color || old.fill != fill;
+  bool shouldRepaint(covariant _DashFramePainter old) => old.color != color || old.fill != fill;
 }

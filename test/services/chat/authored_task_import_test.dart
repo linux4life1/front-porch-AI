@@ -16,26 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The card keeps its authored "Current Task / Quest" after the editors stopped
-// asking for one.
-//
-// Retiring an authoring surface is the moment a field quietly dies: nothing
-// writes it any more, so the next person to read the code sees a value with no
-// producer and deletes it. But cards on disk — and cards on The Stoop — still
-// carry tasks their authors typed, and the chat now imports them as a starting
-// objective on first entry. Delete the field and that import silently finds
-// nothing, for every card made before today.
-//
-// Two halves are pinned here: the card's own JSON (§1) and the web bridge (§2),
-// which is the half the parity work just made fragile — the React form no
-// longer sends `currentTask`, so an edit-from-web must fall back to the stored
-// value instead of overwriting it with a default.
-//
-// §3 is the structural half, and is honestly a tripwire rather than a
-// behaviour test: a real one needs a live ChatService with a database and a
-// session, which only integration_test/ can build. Read it as "nobody deleted
-// the call", not "the import works".
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -46,9 +26,7 @@ void main() {
 
   group('§1 the card still carries the task nobody authors any more', () {
     test('current_task survives a full JSON round-trip', () {
-      final saved = FrontPorchExtensions(
-        currentTask: 'Find the missing artifact',
-      );
+      final saved = FrontPorchExtensions(currentTask: 'Find the missing artifact');
 
       final restored = FrontPorchExtensions.fromJson(saved.toJson());
 
@@ -63,9 +41,7 @@ void main() {
     });
 
     test('a card that never had a task reads back empty, not null', () {
-      final restored = FrontPorchExtensions.fromJson(
-        FrontPorchExtensions().toJson(),
-      );
+      final restored = FrontPorchExtensions.fromJson(FrontPorchExtensions().toJson());
 
       expect(
         restored.currentTask,
@@ -78,9 +54,6 @@ void main() {
   });
 
   group('§2 a web edit must not wipe the stored task', () {
-    // The React Realism form stopped rendering — and therefore stopped sending
-    // — `currentTask` when Ambitions replaced it. Every save from the web is
-    // now a partial payload with respect to this field.
     test('a payload with no currentTask key keeps the base value', () {
       final base = FrontPorchExtensions(currentTask: 'Survive the first day');
 
@@ -101,9 +74,7 @@ void main() {
     });
 
     test('the bridge still hands the task back out', () {
-      final json = frontPorchToJson(
-        FrontPorchExtensions(currentTask: 'Guard the north gate'),
-      );
+      final json = frontPorchToJson(FrontPorchExtensions(currentTask: 'Guard the north gate'));
 
       expect(
         json['currentTask'],

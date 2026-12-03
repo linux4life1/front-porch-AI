@@ -20,10 +20,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 
-/// A proposed add, as `growth_moments.payload` stores it: the ring text
-/// (names resolved), its category and the messages that showed it — and,
-/// for a new bogey the Growth pass linked (phase 7), the boon ring id that
-/// pushes against it. Exported by `growth_milestones.dart`.
 class MilestoneProposal {
   const MilestoneProposal({
     required this.text,
@@ -37,12 +33,8 @@ class MilestoneProposal {
   final String category;
   final List<int> sourcePositions;
 
-  /// The linked boon's ring id for a new bogey; null for none. An older
-  /// payload without the key reads as unlinked.
   final String? linkedBoon;
 
-  /// Why a fade card was queued (`wear` or `request`). Null on every other
-  /// kind, and on a fade card written before the field existed.
   final String? reason;
 
   String encode() => jsonEncode({

@@ -7,9 +7,7 @@ import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 import '../../helpers/expression_workspace_harness.dart' as fixture;
 
 void main() {
-  testWidgets('full batch skips existing expressions and freezes local rules', (
-    tester,
-  ) async {
+  testWidgets('full batch skips existing expressions and freezes local rules', (tester) async {
     final rig = await fixture.workspaceRig(tester);
     late ImageBatchService queue;
     var done = false;
@@ -28,23 +26,16 @@ void main() {
               rig.image.picture,
               kFullExpressionSet.first,
             );
-            await rig.storage.expressionSettings.setExpressionPromptRules(
-              ExpressionPromptRules(prefix: 'global'),
-            );
+            await rig.storage.expressionSettings.setExpressionPromptRules(ExpressionPromptRules(prefix: 'global'));
             await queue.prepare(
               repository: rig.repository,
               characterIds: [rig.first.dbId!],
               kind: 'expressions',
               prompt: '{character} in a garden',
               fullSet: true,
-              promptRules: ExpressionPromptRules(
-                prefix: 'local',
-                suffix: 'keep the costume',
-              ),
+              promptRules: ExpressionPromptRules(prefix: 'local', suffix: 'keep the costume'),
             );
-            await rig.storage.expressionSettings.setExpressionPromptRules(
-              ExpressionPromptRules(prefix: 'changed'),
-            );
+            await rig.storage.expressionSettings.setExpressionPromptRules(ExpressionPromptRules(prefix: 'changed'));
           }()
           .then<void>((_) {
             done = true;
@@ -55,17 +46,12 @@ void main() {
           });
     });
     for (var i = 0; i < 100 && !done; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
     expect(done, isTrue);
     if (failure != null) throw failure!;
-    expect(
-      queue.jobs.map((j) => j.label).toSet(),
-      kFullExpressionSet.skip(1).toSet(),
-    );
+    expect(queue.jobs.map((j) => j.label).toSet(), kFullExpressionSet.skip(1).toSet());
     expect(queue.jobs, hasLength(kFullExpressionSet.length - 1));
     for (final job in queue.jobs) {
       expect(job.prompt, startsWith('local '));

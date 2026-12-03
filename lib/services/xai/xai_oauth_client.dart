@@ -22,23 +22,13 @@ import 'package:http/http.dart' as http;
 
 import 'package:front_porch_ai/services/xai/xai_tokens.dart';
 
-/// UNOFFICIAL. xAI only accepts this login from allow-listed apps, so — like
-/// every third-party SuperGrok integration — this borrows the public Grok CLI
-/// client id. The consent screen says "Grok CLI". xAI can switch it off at
-/// any time; if it does, delete `lib/services/xai/` and the SuperGrok card.
 const kGrokCliClientId = 'b1a00492-073a-47ea-816f-4c329264a828';
 const kXaiDeviceCodeUrl = 'https://auth.x.ai/oauth2/device/code';
 const kXaiTokenUrl = 'https://auth.x.ai/oauth2/token';
-const kXaiOAuthScope =
-    'openid profile email offline_access grok-cli:access api:access';
+const kXaiOAuthScope = 'openid profile email offline_access grok-cli:access api:access';
 const _deviceGrant = 'urn:ietf:params:oauth:grant-type:device_code';
-const _formHeaders = {
-  'Content-Type': 'application/x-www-form-urlencoded',
-  'Accept': 'application/json',
-};
+const _formHeaders = {'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'};
 
-/// A plain-English failure. [signedOut] means the saved session is dead
-/// (refresh refused) and the user has to sign in again.
 class XaiOAuthException implements Exception {
   const XaiOAuthException(this.message, {this.signedOut = false});
 
@@ -49,7 +39,6 @@ class XaiOAuthException implements Exception {
   String toString() => message;
 }
 
-/// What the user types (or taps) to approve this app in their browser.
 class XaiDeviceCode {
   const XaiDeviceCode({
     required this.deviceCode,
@@ -66,8 +55,6 @@ class XaiDeviceCode {
   final DateTime expiresAt;
 }
 
-/// One device-code poll: tokens once approved, otherwise keep waiting
-/// ([slowDown] asks for a longer gap).
 class XaiPollResult {
   const XaiPollResult.pending({this.slowDown = false}) : tokens = null;
   const XaiPollResult.approved(XaiTokens this.tokens) : slowDown = false;
@@ -76,17 +63,12 @@ class XaiPollResult {
   final bool slowDown;
 }
 
-/// RFC 8628 device-code login + refresh against xAI's auth server.
 class XaiOAuthClient {
-  XaiOAuthClient({http.Client Function()? clientFactory})
-    : _clientFactory = clientFactory ?? http.Client.new;
+  XaiOAuthClient({http.Client Function()? clientFactory}) : _clientFactory = clientFactory ?? http.Client.new;
 
   final http.Client Function() _clientFactory;
 
-  Future<(int, Map<String, dynamic>)> _post(
-    String url,
-    Map<String, String> form,
-  ) async {
+  Future<(int, Map<String, dynamic>)> _post(String url, Map<String, String> form) async {
     final client = _clientFactory();
     try {
       final res = await client
@@ -106,29 +88,19 @@ class XaiOAuthClient {
   }
 
   Future<XaiDeviceCode> startDeviceLogin() async {
-    final (status, body) = await _post(kXaiDeviceCodeUrl, {
-      'client_id': kGrokCliClientId,
-      'scope': kXaiOAuthScope,
-    });
+    final (status, body) = await _post(kXaiDeviceCodeUrl, {'client_id': kGrokCliClientId, 'scope': kXaiOAuthScope});
     final device = body['device_code']?.toString() ?? '';
     final user = body['user_code']?.toString() ?? '';
-    final uri =
-        body['verification_uri_complete']?.toString() ??
-        body['verification_uri']?.toString() ??
-        '';
+    final uri = body['verification_uri_complete']?.toString() ?? body['verification_uri']?.toString() ?? '';
     if (status != 200 || device.isEmpty || user.isEmpty || uri.isEmpty) {
-      throw XaiOAuthException(
-        'xAI would not start a sign-in (${_detail(status, body)}).',
-      );
+      throw XaiOAuthException('xAI would not start a sign-in (${_detail(status, body)}).');
     }
     return XaiDeviceCode(
       deviceCode: device,
       userCode: user,
       verificationUri: uri,
       interval: Duration(seconds: _int(body['interval'], 5).clamp(1, 60)),
-      expiresAt: DateTime.now().add(
-        Duration(seconds: _int(body['expires_in'], 600)),
-      ),
+      expiresAt: DateTime.now().add(Duration(seconds: _int(body['expires_in'], 600))),
     );
   }
 
@@ -154,7 +126,6 @@ class XaiOAuthClient {
     throw XaiOAuthException('xAI sign-in failed (${_detail(status, body)}).');
   }
 
-  /// xAI rotates refresh tokens, so the result carries the new one.
   Future<XaiTokens> refresh(XaiTokens current) async {
     final (status, body) = await _post(kXaiTokenUrl, {
       'grant_type': 'refresh_token',
@@ -171,14 +142,10 @@ class XaiOAuthClient {
     );
   }
 
-  static int _int(Object? v, int fallback) =>
-      v is num ? v.toInt() : int.tryParse('$v') ?? fallback;
+  static int _int(Object? v, int fallback) => v is num ? v.toInt() : int.tryParse('$v') ?? fallback;
 
   static String _detail(int status, Map<String, dynamic> body) {
-    final text =
-        body['error_description']?.toString() ??
-        body['error']?.toString() ??
-        '';
+    final text = body['error_description']?.toString() ?? body['error']?.toString() ?? '';
     return text.isEmpty ? 'HTTP $status' : 'HTTP $status: $text';
   }
 }

@@ -26,18 +26,7 @@ import 'package:front_porch_ai/services/vision_eval.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// The ONE click-time vision gate for every Vision-QC surface (the Studio's
-/// pack grid, the creator's Portrait & Avatars panel): resolve whether the
-/// active text LLM can see images and hand back the vision-eval closure — or
-/// explain why not with the shared warm dialog and return null.
-///
-/// Only ever call this from an explicit user action: for generic
-/// OpenAI-compatible remotes the resolver's first verdict costs a tiny probe
-/// request, so it must never run automatically on dialog/step open (probes
-/// also mis-verdict while a local server is still loading its model).
-Future<VisionEvalFn?> resolveVisionFireWithExplainer(
-  BuildContext context,
-) async {
+Future<VisionEvalFn?> resolveVisionFireWithExplainer(BuildContext context) async {
   final llmProvider = Provider.of<LLMProvider>(context, listen: false);
   final storage = Provider.of<StorageService>(context, listen: false);
   final support = await VisionSupportResolver.instance.resolveForActiveLlm(

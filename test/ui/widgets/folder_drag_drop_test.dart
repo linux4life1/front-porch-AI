@@ -25,12 +25,9 @@ import 'package:front_porch_ai/services/group_chat_repository.dart';
 import 'package:front_porch_ai/ui/pages/home/cards/character_grid_card.dart';
 import 'package:front_porch_ai/ui/pages/home/cards/folder_grid_card.dart';
 import 'package:front_porch_ai/ui/pages/home/cards/group_grid_card.dart';
-import 'package:front_porch_ai/ui/widgets/character_card_grid.dart'
-    show FolderDialogAction, kFolderDragHoldDelay;
+import 'package:front_porch_ai/ui/widgets/character_card_grid.dart' show FolderDialogAction, kFolderDragHoldDelay;
 
-/// Empty character store — the folder card reads it for preview art only.
-class _FakeCharacterRepository extends ChangeNotifier
-    implements CharacterRepository {
+class _FakeCharacterRepository extends ChangeNotifier implements CharacterRepository {
   @override
   List<CharacterCard> get characters => const [];
 
@@ -38,10 +35,7 @@ class _FakeCharacterRepository extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Group store whose avatar lookup resolves to "no avatars" (the montage then
-/// falls back to its glyph — no file I/O in the test).
-class _FakeGroupChatRepository extends ChangeNotifier
-    implements GroupChatRepository {
+class _FakeGroupChatRepository extends ChangeNotifier implements GroupChatRepository {
   @override
   Future<List<File>> getMemberAvatarFiles(String groupId) async => const [];
 
@@ -53,16 +47,11 @@ void main() {
   final folder = CharacterFolder(id: 'f1', name: 'Ensembles');
   final group = GroupChat(id: 'group_1', name: 'Porch Crew');
 
-  /// A folder tile beside a group tile, both wired to record drops.
   Widget host({required void Function(Object item) onDrop}) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider<CharacterRepository>.value(
-          value: _FakeCharacterRepository(),
-        ),
-        ChangeNotifierProvider<GroupChatRepository>.value(
-          value: _FakeGroupChatRepository(),
-        ),
+        ChangeNotifierProvider<CharacterRepository>.value(value: _FakeCharacterRepository()),
+        ChangeNotifierProvider<GroupChatRepository>.value(value: _FakeGroupChatRepository()),
       ],
       child: MaterialApp(
         home: Scaffold(
@@ -75,8 +64,7 @@ void main() {
                   folder: folder,
                   onAcceptFolderDrop: (item, _) => onDrop(item),
                   onFolderTap: (_) {},
-                  onFolderDialogAction:
-                      (FolderDialogAction _, {folder, parentId}) {},
+                  onFolderDialogAction: (FolderDialogAction _, {folder, parentId}) {},
                   onResolveCharImage: (c) => File('/nonexistent.png'),
                 ),
               ),
@@ -117,17 +105,12 @@ void main() {
     );
   }
 
-  testWidgets('a group cast drags onto a folder (was impossible)', (
-    tester,
-  ) async {
+  testWidgets('a group cast drags onto a folder (was impossible)', (tester) async {
     Object? dropped;
     await tester.pumpWidget(host(onDrop: (item) => dropped = item));
     await tester.pump(); // let the avatar future resolve
 
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('Porch Crew')),
-    );
-    // Held longer than the new delay but SHORTER than Flutter's stock 500 ms.
+    final gesture = await tester.startGesture(tester.getCenter(find.text('Porch Crew')));
     await tester.pump(const Duration(milliseconds: 300));
     await gesture.moveTo(tester.getCenter(find.text('Ensembles')));
     await tester.pump();
@@ -138,16 +121,12 @@ void main() {
     expect((dropped as GroupChat).id, 'group_1');
   });
 
-  testWidgets('a press shorter than the hold delay does not drag', (
-    tester,
-  ) async {
+  testWidgets('a press shorter than the hold delay does not drag', (tester) async {
     Object? dropped;
     await tester.pumpWidget(host(onDrop: (item) => dropped = item));
     await tester.pump();
 
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('Porch Crew')),
-    );
+    final gesture = await tester.startGesture(tester.getCenter(find.text('Porch Crew')));
     await tester.pump(const Duration(milliseconds: 100)); // under 250 ms
     await gesture.moveTo(tester.getCenter(find.text('Ensembles')));
     await tester.pump();
@@ -157,16 +136,12 @@ void main() {
     expect(dropped, isNull);
   });
 
-  testWidgets('characters still drop on folders (drop target went generic)', (
-    tester,
-  ) async {
+  testWidgets('characters still drop on folders (drop target went generic)', (tester) async {
     Object? dropped;
     await tester.pumpWidget(host(onDrop: (item) => dropped = item));
     await tester.pump();
 
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('Misty')),
-    );
+    final gesture = await tester.startGesture(tester.getCenter(find.text('Misty')));
     await tester.pump(const Duration(milliseconds: 300));
     await gesture.moveTo(tester.getCenter(find.text('Ensembles')));
     await tester.pump();

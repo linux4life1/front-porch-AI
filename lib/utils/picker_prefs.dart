@@ -19,22 +19,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/app_version.dart';
 
-// Re-export the file_picker types call sites need. FilePickerResult is gone
-// since file_picker 12; we keep a local shim below.
 export 'package:file_picker/file_picker.dart' show FileType, PlatformFile;
 
-/// Compatibility shim for file_picker 12+, which dropped [FilePickerResult]
-/// and now returns `List<PlatformFile>` (empty list = cancel).
 class FilePickerResult {
   const FilePickerResult(this.files);
 
   final List<PlatformFile> files;
 
-  /// Bytes of the first picked file, or null when empty / unreadable.
-  ///
-  /// Uses [PlatformFile.readAsBytes] (file_picker 12 dropped `.bytes`).
-  /// Call only for small picks (images, json, txt, lore). Never use this
-  /// for GGUF; path-based model/voice imports stay on [PlatformFile.path].
   Future<Uint8List?> firstBytes() async {
     if (files.isEmpty) return null;
     final bytes = await files.first.readAsBytes();
@@ -42,12 +33,8 @@ class FilePickerResult {
   }
 }
 
-/// In-memory [PlatformFile] for tests and the web chargen facade.
-/// file_picker 12 made [PlatformFile] an abstract base with no constructor.
-/// file_picker 13 / platform_interface 4.0 added abstract [lengthSync].
 base class MemoryPlatformFile extends PlatformFile {
-  MemoryPlatformFile({required this.name, required Uint8List bytes})
-    : _bytes = bytes;
+  MemoryPlatformFile({required this.name, required Uint8List bytes}) : _bytes = bytes;
 
   @override
   final String name;
@@ -73,83 +60,36 @@ base class MemoryPlatformFile extends PlatformFile {
   Stream<Uint8List> readAsByteStream() => Stream<Uint8List>.value(_bytes);
 }
 
-/// The Windows file dialog never returned. The remembered folder for that
-/// category has already been cleared. Callers surface this as
-/// `Export failed: $e`.
 class PickerDialogTimeout implements Exception {
   const PickerDialogTimeout();
 
   @override
-  String toString() =>
-      'The file dialog did not open. The remembered folder was cleared; try again.';
+  String toString() => 'The file dialog did not open. The remembered folder was cleared; try again.';
 }
 
-/// Thin wrapper around `FilePicker` that remembers the last folder
-/// used per [category] and reopens the native dialog there (#84).
-///
-/// file_picker ≥13.1.0 is required. 13 removed top-level
-/// `lockParentWindow` / `allowMultiple` / `withData` on the FilePicker
-/// facade; modal lock is [WindowsOptions] / [LinuxOptions], multi-file
-/// is [FilePicker.pickFiles] (always multi), single-file is
-/// [FilePicker.pickFile], and bytes come from [PlatformFile.readAsBytes].
-/// Android SAF persistable URI grants are never enabled (we never pass
-/// AndroidOptions).
-///
-/// Every open/save/directory dialog previously started at the OS default (root
-/// of the drive on macOS), which made repetitive imports from the same folder
-/// slow. This records the parent directory of whatever the user picks and feeds
-/// it back as `initialDirectory` next time — bucketed by [category] so image
-/// imports, general file imports, exports and folder pickers each resume where
-/// that particular workflow last left off.
-///
-/// A remembered folder that is gone or unreachable is not passed again, and
-/// its key is cleared. On Windows the dialog call is also bounded:
-/// windows_file_picker 2.0.0 runs the dialog in an isolate and waits on
-/// `port.first`. `SHCreateItemFromParsingName` throws for a deleted,
-/// renamed, cloud-only, or missing-drive folder, the isolate sends nothing,
-/// and that wait never finishes.
-///
-/// Self-contained on [SharedPreferences] (the same store [StorageService] uses)
-/// so call sites don't need a BuildContext/service handle. Keys follow the same
-/// `beta_`-prefix convention as the rest of the app's preferences.
 class PickerPrefs {
   PickerPrefs._();
 
-  /// Image / avatar / background picks.
   static const String catImage = 'image';
 
-  /// General file imports (cards, lorebooks, JSON, GGUF, .kcpps, data bank…).
   static const String catImport = 'import';
 
-  /// Save/export dialogs (chats, personas, worlds, character transfer…).
   static const String catExport = 'export';
-
-  /// Folder pickers (data root, models folder, export destination…).
 
   static const String catDirectory = 'directory';
 
-  /// Custom scene-sound picks (Phase B: a user's own MP3 ambience).
   static const String catAudio = 'audio';
 
-  static String _key(String category) =>
-      '${isPreRelease ? 'beta_' : ''}last_picker_dir_$category';
+  static String _key(String category) => '${isPreRelease ? 'beta_' : ''}last_picker_dir_$category';
 
-  static String? _read(SharedPreferences prefs, String category) =>
-      prefs.getString(_key(category));
+  static String? _read(SharedPreferences prefs, String category) => prefs.getString(_key(category));
 
-  static Future<void> _remember(
-    SharedPreferences prefs,
-    String category,
-    String? dir,
-  ) async {
+  static Future<void> _remember(SharedPreferences prefs, String category, String? dir) async {
     if (dir != null && dir.isNotEmpty) {
       await prefs.setString(_key(category), dir);
     }
   }
 
-  /// Convert file_picker's [Uri?] save result back to the [String?] path
-  /// callers still expect. File URIs become filesystem paths; other schemes
-  /// keep `toString()`.
   @visibleForTesting
   static String? uriToSavePath(Uri? uri) {
     if (uri == null) return null;
@@ -163,27 +103,10 @@ class PickerPrefs {
     return uri.toString();
   }
 
-  /// Test seam: when set, [pickFiles] returns this instead of opening the OS
-  /// dialog, and the last-folder bookkeeping is skipped.
-  ///
-  /// The native picker is the hard stop for every import journey — the file
-  /// dialog belongs to the OS, so a suite can reach the button and no further.
-  /// That left the Import Lorebook wizard's later steps untestable even though
-  /// everything AFTER the pick is ordinary Flutter. One seam here unblocks all
-  /// of them, and it is deliberately a function (not a fixed result) so a test
-  /// can assert WHICH category/extensions a flow asked for.
-  ///
-  /// Set it in a test, and always null it again in the teardown.
   @visibleForTesting
-  static Future<FilePickerResult?> Function({
-    required String category,
-    List<String>? allowedExtensions,
-  })?
+  static Future<FilePickerResult?> Function({required String category, List<String>? allowedExtensions})?
   testPickFilesOverride;
 
-  /// Test seam for [saveFile]. When set, the OS save dialog is skipped and
-  /// this receives the bytes that would have been written. Empty bytes still
-  /// throw before this runs. Always null it in teardown.
   @visibleForTesting
   static Future<String?> Function({
     required String category,
@@ -195,28 +118,15 @@ class PickerPrefs {
   })?
   testSaveFileOverride;
 
-  /// Stands in for the native dialog after the remembered-folder check.
-  ///
-  /// [op] is `saveFile`, `pickFile`, `pickFiles`, or `getDirectoryPath`.
-  /// [initialDirectory] is the folder that would be passed (null when none
-  /// or the remembered folder is gone). Return null to act as a cancel.
-  /// `pickFiles` may also return a `List<PlatformFile>`.
   @visibleForTesting
-  static Future<Object?> Function({
-    required String op,
-    required String? initialDirectory,
-  })?
-  testNativePicker;
+  static Future<Object?> Function({required String op, required String? initialDirectory})? testNativePicker;
 
-  /// When true, the Windows dialog timeout applies on this platform too.
   @visibleForTesting
   static bool testForceWindowsPickerGuard = false;
 
-  /// How long a Windows dialog may sit before [PickerDialogTimeout].
   @visibleForTesting
   static Duration testWindowsPickerTimeout = const Duration(minutes: 10);
 
-  /// SharedPreferences key for [category], including the beta prefix.
   @visibleForTesting
   static String testPrefsKey(String category) => _key(category);
 
@@ -228,12 +138,7 @@ class PickerPrefs {
     }
   }
 
-  /// Remembered folder for [category], or null when it is missing.
-  /// A missing folder is dropped so the next dialog is not pointed at it.
-  static Future<String?> _initialDirectory(
-    SharedPreferences prefs,
-    String category,
-  ) async {
+  static Future<String?> _initialDirectory(SharedPreferences prefs, String category) async {
     final remembered = _read(prefs, category);
     if (remembered == null || remembered.isEmpty) return null;
     if (_folderExists(remembered)) return remembered;
@@ -241,25 +146,14 @@ class PickerPrefs {
     return null;
   }
 
-  static bool get _guardHungWindowsDialog =>
-      Platform.isWindows || testForceWindowsPickerGuard;
+  static bool get _guardHungWindowsDialog => Platform.isWindows || testForceWindowsPickerGuard;
 
-  static Future<T> _callPicker<T>(
-    Future<T> pending,
-    SharedPreferences prefs,
-    String category,
-  ) {
+  static Future<T> _callPicker<T>(Future<T> pending, SharedPreferences prefs, String category) {
     if (!_guardHungWindowsDialog) return pending;
-    return pending.timeout(
-      testWindowsPickerTimeout,
-      onTimeout: () => _pickerTimedOut<T>(prefs, category),
-    );
+    return pending.timeout(testWindowsPickerTimeout, onTimeout: () => _pickerTimedOut<T>(prefs, category));
   }
 
-  static Future<T> _pickerTimedOut<T>(
-    SharedPreferences prefs,
-    String category,
-  ) async {
+  static Future<T> _pickerTimedOut<T>(SharedPreferences prefs, String category) async {
     await prefs.remove(_key(category));
     throw const PickerDialogTimeout();
   }
@@ -275,13 +169,6 @@ class PickerPrefs {
     return hook(op: op, initialDirectory: initialDirectory).then(decode);
   }
 
-  /// Drop-in for `FilePicker.pickFiles` that resumes at (and records)
-  /// the last folder used for [category].
-  ///
-  /// [allowMultiple] defaults to false and routes through [FilePicker.pickFile]
-  /// so file_picker 13's always-multi [FilePicker.pickFiles] cannot leak in.
-  /// Bytes are read later via [PlatformFile.readAsBytes]. pickFiles itself
-  /// does not eager-read GGUF/ZIP/PDF.
   static Future<FilePickerResult?> pickFiles({
     required String category,
     String? dialogTitle,
@@ -312,9 +199,7 @@ class PickerPrefs {
             windowsOptions: windowsOptions,
             linuxOptions: linuxOptions,
           ),
-          decode: (raw) => raw == null
-              ? const <PlatformFile>[]
-              : (raw as List<PlatformFile>),
+          decode: (raw) => raw == null ? const <PlatformFile>[] : (raw as List<PlatformFile>),
         ),
         prefs,
         category,
@@ -350,18 +235,8 @@ class PickerPrefs {
 
   static final RegExp _unsafeNameChars = RegExp(r'[<>:"/\\|?*\x00-\x1F]');
 
-  /// [name] with each character Windows refuses in a file name replaced by
-  /// `_`. windows_file_picker checks the suggested name inside its dialog
-  /// isolate; a refused character throws there, nothing is sent back, and
-  /// the save window never opens (a card named "Dr. Who: Reborn").
-  static String _safeFileName(String name) =>
-      name.replaceAll(_unsafeNameChars, '_');
+  static String _safeFileName(String name) => name.replaceAll(_unsafeNameChars, '_');
 
-  /// Save [bytes] through the native dialog. file_picker writes those
-  /// bytes itself (Windows/Linux/macOS `writeAsBytes` after the dialog).
-  /// [bytes] is required and must be non-empty — a dummy `Uint8List(0)`
-  /// truncates/wipes the chosen file. The suggested [fileName] is made
-  /// safe for Windows first.
   static Future<String?> saveFile({
     required String category,
     required Uint8List bytes,
@@ -372,11 +247,7 @@ class PickerPrefs {
     bool lockParentWindow = false,
   }) async {
     if (bytes.isEmpty) {
-      throw ArgumentError.value(
-        bytes,
-        'bytes',
-        'file_picker writes these bytes; empty would wipe the chosen file',
-      );
+      throw ArgumentError.value(bytes, 'bytes', 'file_picker writes these bytes; empty would wipe the chosen file');
     }
     final suggested = fileName == null ? null : _safeFileName(fileName);
     final override = testSaveFileOverride;
@@ -416,10 +287,6 @@ class PickerPrefs {
     return path;
   }
 
-  /// Path-then-write exporters: write to a temp file, then pass the real
-  /// bytes to [saveFile] so the plugin writes the chosen path. Never a dummy.
-  /// The name is made safe before it becomes a path, so a slash in a
-  /// character's name is kept as `_` instead of cutting the name short.
   static Future<String?> saveFromBuilder({
     required String category,
     required Future<void> Function(String tempPath) writeTemp,
@@ -447,13 +314,10 @@ class PickerPrefs {
     } finally {
       try {
         await dir.delete(recursive: true);
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
     }
   }
 
-  /// Filesystem path if this pick is file://. Otherwise write bytes to a
-  /// temp file so path-based card/lore/backup imports do not silently skip
-  /// when path is null (web blob: / Android content://). Do not use for GGUF.
   static Future<String?> localPathOrTemp(PlatformFile file) async {
     final path = file.path;
     if (path != null) return path;
@@ -465,8 +329,6 @@ class PickerPrefs {
     return out.path;
   }
 
-  /// Drop-in for `FilePicker.getDirectoryPath`. Remembers the chosen
-  /// directory itself so the next pick starts there.
   static Future<String?> getDirectoryPath({
     required String category,
     String? dialogTitle,

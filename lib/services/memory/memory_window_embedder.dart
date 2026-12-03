@@ -38,15 +38,11 @@ class MemoryWindowEmbedder {
   bool _isEmbedding = false;
   int _pendingEmbeddings = 0;
 
-  /// Per-session chain so import backfill and live post-gen embed cannot both
-  /// discover the same missing window and insert duplicate rows (no unique
-  /// key on position ranges).
   final Map<String, Future<void>> _embedChains = {};
 
   bool get isEmbedding => _isEmbedding;
   int get pendingEmbeddings => _pendingEmbeddings;
 
-  /// See [MemoryService.embedMessageWindow].
   Future<EmbedPassResult> embed({
     required String sessionId,
     required String characterId,
@@ -58,8 +54,6 @@ class MemoryWindowEmbedder {
     List<bool>? lineMask,
     List<String> skipRangesStoredUnder = const [],
   }) {
-    // Serialize discover+insert per session so import backfill and live
-    // post-gen cannot double-insert the same range (no unique DB key).
     return _withSessionEmbedLock(
       sessionId,
       () => _embedBody(
@@ -76,10 +70,7 @@ class MemoryWindowEmbedder {
     );
   }
 
-  Future<T> _withSessionEmbedLock<T>(
-    String sessionId,
-    Future<T> Function() body,
-  ) async {
+  Future<T> _withSessionEmbedLock<T>(String sessionId, Future<T> Function() body) async {
     final prev = _embedChains[sessionId] ?? Future<void>.value();
     final gate = Completer<void>();
     _embedChains[sessionId] = gate.future;
@@ -127,30 +118,16 @@ class MemoryWindowEmbedder {
     try {
       final windowSize = _storage.memorySettings.ragWindowSize;
 
-      // Ranges only — never load embedding BLOBs for a presence check.
-      final existingRanges = await _db().getEmbeddingRangesForSession(
-        sessionId,
-        characterId: characterId,
-      );
+      final existingRanges = await _db().getEmbeddingRangesForSession(sessionId, characterId: characterId);
 
-      // Ranges another owner already filed (the old shared group pool) stay
-      // covered there; re-filing them would be a hidden migration.
       final covered = <(int, int)>{...existingRanges};
       for (final other in skipRangesStoredUnder) {
-        covered.addAll(
-          await _db().getEmbeddingRangesForSession(
-            sessionId,
-            characterId: other,
-          ),
-        );
+        covered.addAll(await _db().getEmbeddingRangesForSession(sessionId, characterId: other));
       }
 
-      debugPrint(
-        '[RAG:Memory] Existing ranges: ${existingRanges.length}, window size: $windowSize',
-      );
+      debugPrint('[RAG:Memory] Existing ranges: ${existingRanges.length}, window size: $windowSize');
 
-      bool lineShown(int k) =>
-          lineMask == null || k >= lineMask.length || lineMask[k];
+      bool lineShown(int k) => lineMask == null || k >= lineMask.length || lineMask[k];
       bool anyShown(int from, int to) {
         for (var k = from; k <= to; k++) {
           if (lineShown(k)) return true;
@@ -158,18 +135,11 @@ class MemoryWindowEmbedder {
         return false;
       }
 
-      // Discover missing windows. When [maxWindows] is set, stop after finding
-      // that many candidates and remember that more may exist past the scan.
       final newWindows = <({int start, int end, String text})>[];
       var cappedDiscovery = false;
 
-      for (
-        int i = 0;
-        i <= formattedMessages.length - windowSize;
-        i += windowSize
-      ) {
+      for (int i = 0; i <= formattedMessages.length - windowSize; i += windowSize) {
         final end = (i + windowSize - 1).clamp(0, formattedMessages.length - 1);
-        // Persist positions — never the in-memory 0..N of a 24-row tail.
         final persistStart = i + positionOffset;
         final persistEnd = end + positionOffset;
         final range = (persistStart, persistEnd);
@@ -185,27 +155,11 @@ class MemoryWindowEmbedder {
         ].join('\n');
         final cleanedText = cleanForEmbedding(windowText);
         if (cleanedText.isEmpty) continue; // Skip if only think blocks
-        newWindows.add((
-          start: persistStart,
-          end: persistEnd,
-          text: cleanedText,
-        ));
+        newWindows.add((start: persistStart, end: persistEnd, text: cleanedText));
         if (maxWindows != null && newWindows.length >= maxWindows) {
-          // Peek whether any further missing range exists without cleaning.
-          for (
-            int j = i + windowSize;
-            j <= formattedMessages.length - windowSize;
-            j += windowSize
-          ) {
-            final jEnd = (j + windowSize - 1).clamp(
-              0,
-              formattedMessages.length - 1,
-            );
-            if (!covered.contains((
-                  j + positionOffset,
-                  jEnd + positionOffset,
-                )) &&
-                anyShown(j, jEnd)) {
+          for (int j = i + windowSize; j <= formattedMessages.length - windowSize; j += windowSize) {
+            final jEnd = (j + windowSize - 1).clamp(0, formattedMessages.length - 1);
+            if (!covered.contains((j + positionOffset, jEnd + positionOffset)) && anyShown(j, jEnd)) {
               cappedDiscovery = true;
               break;
             }
@@ -215,9 +169,7 @@ class MemoryWindowEmbedder {
       }
 
       if (newWindows.isEmpty) {
-        debugPrint(
-          '[RAG:Memory] No new windows to embed (all ${existingRanges.length} windows already stored)',
-        );
+        debugPrint('[RAG:Memory] No new windows to embed (all ${existingRanges.length} windows already stored)');
         return (stored: 0, hasMore: false, aborted: false);
       }
 
@@ -227,8 +179,6 @@ class MemoryWindowEmbedder {
         '${cappedDiscovery ? ', more remain' : ''}...',
       );
 
-      // Embed each window and store. Null embeds skip to the next candidate
-      // in this pass rather than treating the whole backfill as finished.
       for (var wi = 0; wi < newWindows.length; wi++) {
         final window = newWindows[wi];
         if (shouldContinue != null && !shouldContinue()) {
@@ -240,22 +190,15 @@ class MemoryWindowEmbedder {
           );
           break;
         }
-        debugPrint(
-          '[RAG:Memory]   Window [${window.start}-${window.end}] (${window.text.length} chars)...',
-        );
+        debugPrint('[RAG:Memory]   Window [${window.start}-${window.end}] (${window.text.length} chars)...');
         final vector = await _embeddings.embed(window.text);
         if (vector == null) {
-          debugPrint(
-            '[RAG:Memory]   ✗ Embedding returned null for window [${window.start}-${window.end}]',
-          );
-          // Still more work (this window + any after) — do not claim done.
+          debugPrint('[RAG:Memory]   ✗ Embedding returned null for window [${window.start}-${window.end}]');
           hasMore = true;
           continue;
         }
 
-        final bytes = Float32List.fromList(
-          vector.map((e) => e.toDouble()).toList(),
-        );
+        final bytes = Float32List.fromList(vector.map((e) => e.toDouble()).toList());
 
         await _db().insertEmbedding(
           MessageEmbeddingsCompanion(
@@ -269,9 +212,7 @@ class MemoryWindowEmbedder {
           ),
         );
         stored++;
-        debugPrint(
-          '[RAG:Memory]   ✅ Stored in DB (${vector.length}d, ${bytes.lengthInBytes} bytes)',
-        );
+        debugPrint('[RAG:Memory]   ✅ Stored in DB (${vector.length}d, ${bytes.lengthInBytes} bytes)');
       }
 
       if (!aborted) {
@@ -284,7 +225,6 @@ class MemoryWindowEmbedder {
       );
     } catch (e) {
       debugPrint('[RAG:Memory] ✗ Embedding failed: $e');
-      // Fail soft: allow caller to retry later rather than claim finished.
       hasMore = true;
     } finally {
       _pendingEmbeddings--;

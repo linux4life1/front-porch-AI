@@ -16,33 +16,21 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Small pure decoders shared by the ring writers. Kept out of the writer
-// files so both the ordinary and boon/bogey writers can use them without a
-// cycle.
-
 import 'dart:convert';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Decodes a session's groupEvolved* JSON column into charId → text
-/// (empty on null/garbage).
 Map<String, String> parseEvolvedJsonMap(String? json) {
   if (json == null || json.isEmpty) return {};
   try {
-    return (jsonDecode(json) as Map<String, dynamic>).map(
-      (k, v) => MapEntry(k, v?.toString() ?? ''),
-    );
+    return (jsonDecode(json) as Map<String, dynamic>).map((k, v) => MapEntry(k, v?.toString() ?? ''));
   } catch (_) {
     return {};
   }
 }
 
-/// Merged, deduplicated receipt positions for a ring + new citations.
 List<int> mergedGrowthReceipts(GrowthRingData ring, List<int> extra) {
-  final merged = <int>{
-    ...decodeReceiptIds(ring.sourceMessageIds),
-    ...extra,
-  }.toList()..sort();
+  final merged = <int>{...decodeReceiptIds(ring.sourceMessageIds), ...extra}.toList()..sort();
   return merged;
 }

@@ -27,11 +27,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'acceleration_section.dart';
 
-/// The top of Advanced Launch Options: what a preset already sets, the
-/// acceleration backend, flash attention and memory lock.
-/// These are what auto mode launches with; a preset is launched as written.
-///
-/// Returned as a list because the rows sit directly in the caller's Column.
 List<Widget> launchEngineRows(
   BuildContext context, {
   required StorageService storage,
@@ -40,7 +35,6 @@ List<Widget> launchEngineRows(
 }) {
   final b = storage.backendSettings;
   final hardware = Provider.of<HardwareService>(context);
-  // Only a machine that launches on Vulkan has the Gemma 4 switch.
   final vulkan =
       hardware.hardwareInfo != null &&
       koboldBackendFor(
@@ -61,10 +55,7 @@ List<Widget> launchEngineRows(
       ),
       const SizedBox(height: 12),
     ],
-    AccelerationSection(
-      hardwareService: hardware,
-      onRocmChanged: onRocmChanged,
-    ),
+    AccelerationSection(hardwareService: hardware, onRocmChanged: onRocmChanged),
     const SizedBox(height: 4),
     const SizedBox(height: 12),
     Divider(color: AppColors.borderOf(context), height: 1),
@@ -79,19 +70,13 @@ List<Widget> launchEngineRows(
       recommended: true,
       onChanged: (v) => storage.backendSettings.setFlashAttentionEnabled(v),
     ),
-    // Switched off, it still runs with a compressed cache.
-    if (!storage.backendSettings.flashAttentionEnabled &&
-        storage.backendSettings.kvQuant.needsFlashAttention)
+    if (!storage.backendSettings.flashAttentionEnabled && storage.backendSettings.kvQuant.needsFlashAttention)
       Padding(
         padding: const EdgeInsets.only(bottom: 4),
         child: Text(
           kKoboldCompressedTurnsFlashOn,
           key: const ValueKey('flash-attention-compressed-note'),
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: accent,
-          ),
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: accent),
         ),
       ),
     if (vulkan) ...[
@@ -108,9 +93,7 @@ List<Widget> launchEngineRows(
       ),
       const Padding(
         padding: EdgeInsets.only(bottom: 4),
-        child: FlashAttentionCrashWarning(
-          key: ValueKey('gemma4-vulkan-flash-attention-warning'),
-        ),
+        child: FlashAttentionCrashWarning(key: ValueKey('gemma4-vulkan-flash-attention-warning')),
       ),
     ],
     _launchToggle(
@@ -147,53 +130,29 @@ Widget _launchToggle(
             children: [
               Row(
                 children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textPrimary(context),
-                    ),
-                  ),
+                  Text(label, style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
                   if (recommended) ...[
                     const SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
                         color: accent.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         'RECOMMENDED',
-                        style: TextStyle(
-                          fontSize: 9,
-                          color: accent,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: TextStyle(fontSize: 9, color: accent, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],
                 ],
               ),
               const SizedBox(height: 2),
-              Text(
-                tooltip,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
-              ),
+              Text(tooltip, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             ],
           ),
         ),
-        Switch(
-          key: switchKey,
-          value: value,
-          onChanged: onChanged,
-          activeTrackColor: accent,
-        ),
+        Switch(key: switchKey, value: value, onChanged: onChanged, activeTrackColor: accent),
       ],
     ),
   );

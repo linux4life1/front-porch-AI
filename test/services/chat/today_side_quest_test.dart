@@ -16,19 +16,18 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
-final Directory _root = Directory.systemTemp.createTempSync(
-  'fpai_today_quest_',
-);
+final Directory _root = Directory.systemTemp.createTempSync('fpai_today_quest_');
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return _root.path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return _root.path;
+    }
+    return null;
+  });
 }
 
 class _YesLlm extends LLMService {
@@ -66,16 +65,10 @@ void main() {
     });
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = _YesLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = _YesLlm();
     await storage.initialized;
     await storage.realismSettings.setPlannerEnabled(true);
   });
@@ -105,15 +98,12 @@ void main() {
       getCharacterEmotion: () => '',
       getEmotionIntensity: () => '',
       oneShotMode: true,
-      oneShotText:
-          '{"minutes_elapsed": 5, "new_day": false, "today_sentence": "$sentence"}',
+      oneShotText: '{"minutes_elapsed": 5, "new_day": false, "today_sentence": "$sentence"}',
     );
     for (var i = 0; i < 400; i++) {
       await Future<void>.delayed(Duration.zero);
       if (c.todayObjectiveId != null &&
-          c.activeObjectives.any(
-            (o) => o.id == c.todayObjectiveId && o.objective == sentence,
-          )) {
+          c.activeObjectives.any((o) => o.id == c.todayObjectiveId && o.objective == sentence)) {
         break;
       }
     }
@@ -121,10 +111,7 @@ void main() {
   }
 
   Future<List<Objective>> allRows(ChatService c, CharacterCard who) {
-    return db.getObjectivesForCharacter(
-      c.characterIdFor(who),
-      chatId: c.currentSessionId,
-    );
+    return db.getObjectivesForCharacter(c.characterIdFor(who), chatId: c.currentSessionId);
   }
 
   Objective todayRow(ChatService c) {
@@ -162,77 +149,64 @@ void main() {
     expect(chat.activeObjectives.single.id, id);
   });
 
-  test(
-    'new sentence retires the old today-row and inserts the new one',
-    () async {
-      final who = card();
-      await chat.setActiveCharacter(who);
-      await fireToday(chat, 'Sweep the stoop before dusk.');
-      final oldId = chat.todayObjectiveId!;
-      await fireToday(chat, 'Hold the porch light.');
+  test('new sentence retires the old today-row and inserts the new one', () async {
+    final who = card();
+    await chat.setActiveCharacter(who);
+    await fireToday(chat, 'Sweep the stoop before dusk.');
+    final oldId = chat.todayObjectiveId!;
+    await fireToday(chat, 'Hold the porch light.');
 
-      expect(chat.todaySentence, 'Hold the porch light.');
-      expect(chat.todayObjectiveId, isNotNull);
-      expect(chat.todayObjectiveId, isNot(oldId));
-      final live = todayRow(chat);
-      expect(live.objective, 'Hold the porch light.');
-      expect(live.isPrimary, isFalse);
-      expect(live.servedAmbition, isNull);
-      expect(live.tasks, '[]');
+    expect(chat.todaySentence, 'Hold the porch light.');
+    expect(chat.todayObjectiveId, isNotNull);
+    expect(chat.todayObjectiveId, isNot(oldId));
+    final live = todayRow(chat);
+    expect(live.objective, 'Hold the porch light.');
+    expect(live.isPrimary, isFalse);
+    expect(live.servedAmbition, isNull);
+    expect(live.tasks, '[]');
 
-      final rows = await allRows(chat, who);
-      final retired = rows.singleWhere((o) => o.id == oldId);
-      expect(retired.active, isFalse);
-      expect(retired.isPrimary, isFalse);
-    },
-  );
+    final rows = await allRows(chat, who);
+    final retired = rows.singleWhere((o) => o.id == oldId);
+    expect(retired.active, isFalse);
+    expect(retired.isPrimary, isFalse);
+  });
 
-  test(
-    'abandonToday deactivates the today-row and does not complete it',
-    () async {
-      final who = card();
-      await chat.setActiveCharacter(who);
-      await fireToday(chat, 'Sweep the stoop before dusk.');
-      final id = chat.todayObjectiveId!;
-      chat.abandonToday();
-      for (var i = 0; i < 200; i++) {
-        await Future<void>.delayed(Duration.zero);
-        if (chat.todayObjectiveId == null &&
-            chat.activeObjectives.every((o) => o.id != id)) {
-          break;
-        }
+  test('abandonToday deactivates the today-row and does not complete it', () async {
+    final who = card();
+    await chat.setActiveCharacter(who);
+    await fireToday(chat, 'Sweep the stoop before dusk.');
+    final id = chat.todayObjectiveId!;
+    chat.abandonToday();
+    for (var i = 0; i < 200; i++) {
+      await Future<void>.delayed(Duration.zero);
+      if (chat.todayObjectiveId == null && chat.activeObjectives.every((o) => o.id != id)) {
+        break;
       }
-      await _drain();
+    }
+    await _drain();
 
-      expect(chat.todaySentence, isNull);
-      expect(chat.todayObjectiveId, isNull);
-      expect(chat.characterEmotion, 'annoyed');
-      expect(chat.activeObjectives, isEmpty);
-      final retired = (await allRows(chat, who)).singleWhere((o) => o.id == id);
-      expect(retired.active, isFalse);
-      expect(retired.isPrimary, isFalse);
-      expect(retired.servedAmbition, isNull);
-      expect(retired.tasks, '[]');
-      final cards = await chat.journalStore.cardsFor(
-        chat.currentSessionId!,
-        chat.characterIdFor(who),
-      );
-      expect(cards, isEmpty);
-    },
-  );
+    expect(chat.todaySentence, isNull);
+    expect(chat.todayObjectiveId, isNull);
+    expect(chat.characterEmotion, 'annoyed');
+    expect(chat.activeObjectives, isEmpty);
+    final retired = (await allRows(chat, who)).singleWhere((o) => o.id == id);
+    expect(retired.active, isFalse);
+    expect(retired.isPrimary, isFalse);
+    expect(retired.servedAmbition, isNull);
+    expect(retired.tasks, '[]');
+    final cards = await chat.journalStore.cardsFor(chat.currentSessionId!, chat.characterIdFor(who));
+    expect(cards, isEmpty);
+  });
 
   test('day-roll miss deactivates and does not mark complete', () async {
     final who = card();
     await chat.setActiveCharacter(who);
     await fireToday(chat, 'Hold the porch light.');
     final id = chat.todayObjectiveId!;
-    await chat.timeService.setClockDirect(
-      chat.timeService.clock.add(const Duration(days: 1)),
-    );
+    await chat.timeService.setClockDirect(chat.timeService.clock.add(const Duration(days: 1)));
     for (var i = 0; i < 200; i++) {
       await Future<void>.delayed(Duration.zero);
-      if (chat.todayObjectiveId == null &&
-          chat.activeObjectives.every((o) => o.id != id)) {
+      if (chat.todayObjectiveId == null && chat.activeObjectives.every((o) => o.id != id)) {
         break;
       }
     }
@@ -246,90 +220,66 @@ void main() {
     expect(retired.isPrimary, isFalse);
   });
 
-  test(
-    'complete keeps secondary shape and does not serve an ambition',
-    () async {
-      final who = card();
-      await chat.setActiveCharacter(who);
-      await fireToday(chat, 'Sweep the stoop before dusk.');
-      final todayId = chat.todayObjectiveId!;
-      expect(chat.primaryObjective, isNull);
-      expect(todayRow(chat).isPrimary, isFalse);
+  test('complete keeps secondary shape and does not serve an ambition', () async {
+    final who = card();
+    await chat.setActiveCharacter(who);
+    await fireToday(chat, 'Sweep the stoop before dusk.');
+    final todayId = chat.todayObjectiveId!;
+    expect(chat.primaryObjective, isNull);
+    expect(todayRow(chat).isPrimary, isFalse);
 
-      chat.forceCheckCompletion();
-      for (var i = 0; i < 200; i++) {
-        await Future<void>.delayed(Duration.zero);
-        if (chat.todayObjectiveId == null && chat.todaySentence == null) {
-          break;
-        }
+    chat.forceCheckCompletion();
+    for (var i = 0; i < 200; i++) {
+      await Future<void>.delayed(Duration.zero);
+      if (chat.todayObjectiveId == null && chat.todaySentence == null) {
+        break;
       }
-      await _drain(20);
+    }
+    await _drain(20);
 
-      expect(chat.todaySentence, isNull);
-      expect(chat.todayObjectiveId, isNull);
-      expect(chat.characterEmotion, 'content');
-      expect(chat.primaryObjective, isNull);
+    expect(chat.todaySentence, isNull);
+    expect(chat.todayObjectiveId, isNull);
+    expect(chat.characterEmotion, 'content');
+    expect(chat.primaryObjective, isNull);
 
-      final done = (await allRows(
-        chat,
-        who,
-      )).singleWhere((o) => o.id == todayId);
-      expect(done.active, isFalse);
-      expect(done.isPrimary, isFalse);
-      expect(done.servedAmbition, isNull);
-      expect(done.tasks, '[]');
+    final done = (await allRows(chat, who)).singleWhere((o) => o.id == todayId);
+    expect(done.active, isFalse);
+    expect(done.isPrimary, isFalse);
+    expect(done.servedAmbition, isNull);
+    expect(done.tasks, '[]');
 
-      final cards = await chat.journalStore.cardsFor(
-        chat.currentSessionId!,
-        chat.characterIdFor(who),
-      );
-      expect(
-        cards.any((c) => c.content == 'Sweep the stoop before dusk.'),
-        isTrue,
-      );
-    },
-  );
+    final cards = await chat.journalStore.cardsFor(chat.currentSessionId!, chat.characterIdFor(who));
+    expect(cards.any((c) => c.content == 'Sweep the stoop before dusk.'), isTrue);
+  });
 
-  test(
-    'today insert does not evict other secondaries or steal primary',
-    () async {
-      final who = card();
-      await chat.setActiveCharacter(who);
-      await chat.setObjective('Main quest', isPrimary: true);
-      await chat.setObjective('Side one', isPrimary: false);
-      await chat.setObjective('Side two', isPrimary: false);
-      final before = chat.activeObjectives.map((o) => o.id).toSet();
-      expect(chat.primaryObjective?.objective, 'Main quest');
-      expect(chat.secondaryObjectives, hasLength(2));
+  test('today insert does not evict other secondaries or steal primary', () async {
+    final who = card();
+    await chat.setActiveCharacter(who);
+    await chat.setObjective('Main quest', isPrimary: true);
+    await chat.setObjective('Side one', isPrimary: false);
+    await chat.setObjective('Side two', isPrimary: false);
+    final before = chat.activeObjectives.map((o) => o.id).toSet();
+    expect(chat.primaryObjective?.objective, 'Main quest');
+    expect(chat.secondaryObjectives, hasLength(2));
 
-      await fireToday(chat, 'Sweep the stoop before dusk.');
-      expect(chat.primaryObjective?.objective, 'Main quest');
-      expect(chat.todayObjectiveId, isNotNull);
-      expect(chat.secondaryObjectives.length, greaterThanOrEqualTo(3));
-      for (final id in before) {
-        expect(chat.activeObjectives.any((o) => o.id == id), isTrue);
-      }
-      final row = todayRow(chat);
-      expect(row.isPrimary, isFalse);
-      expect(row.servedAmbition, isNull);
-      expect(row.tasks, '[]');
-    },
-  );
+    await fireToday(chat, 'Sweep the stoop before dusk.');
+    expect(chat.primaryObjective?.objective, 'Main quest');
+    expect(chat.todayObjectiveId, isNotNull);
+    expect(chat.secondaryObjectives.length, greaterThanOrEqualTo(3));
+    for (final id in before) {
+      expect(chat.activeObjectives.any((o) => o.id == id), isTrue);
+    }
+    final row = todayRow(chat);
+    expect(row.isPrimary, isFalse);
+    expect(row.servedAmbition, isNull);
+    expect(row.tasks, '[]');
+  });
 
   test('proposed_objective matching today_sentence is a collision', () {
     const payload =
         '{"today_sentence": "Sweep the stoop before dusk.", "proposed_objective": "Sweep the stoop before dusk."}';
-    expect(
-      TodayLineTag.proposedCollidesWithToday(
-        'Sweep the stoop before dusk.',
-        payload,
-      ),
-      isTrue,
-    );
-    expect(
-      TodayLineTag.proposedCollidesWithToday('Climb the mountain', payload),
-      isFalse,
-    );
+    expect(TodayLineTag.proposedCollidesWithToday('Sweep the stoop before dusk.', payload), isTrue);
+    expect(TodayLineTag.proposedCollidesWithToday('Climb the mountain', payload), isFalse);
   });
 
   test('new chat + same sentence inserts in the new session', () async {
@@ -351,40 +301,28 @@ void main() {
     expect(chat.todayObjectiveId, isNot(oldId));
     expect(chat.currentSessionId, isNot(oldSid));
 
-    final oldRows = await db.getObjectivesForCharacter(
-      chat.characterIdFor(who),
-      chatId: oldSid,
-    );
+    final oldRows = await db.getObjectivesForCharacter(chat.characterIdFor(who), chatId: oldSid);
     expect(oldRows.where((o) => o.id == oldId && o.active).length, 1);
     final newRows = await allRows(chat, who);
-    expect(
-      newRows.where((o) => o.id == chat.todayObjectiveId && o.active).length,
-      1,
-    );
+    expect(newRows.where((o) => o.id == chat.todayObjectiveId && o.active).length, 1);
   });
 
-  test(
-    'new chat + new sentence leaves the previous session row active',
-    () async {
-      final who = card();
-      await chat.setActiveCharacter(who);
-      await fireToday(chat, 'Sweep the stoop before dusk.');
-      final oldSid = chat.currentSessionId;
-      final oldId = chat.todayObjectiveId;
+  test('new chat + new sentence leaves the previous session row active', () async {
+    final who = card();
+    await chat.setActiveCharacter(who);
+    await fireToday(chat, 'Sweep the stoop before dusk.');
+    final oldSid = chat.currentSessionId;
+    final oldId = chat.todayObjectiveId;
 
-      await chat.startNewChat();
-      await _drain();
-      await fireToday(chat, 'Water the geraniums.');
-      expect(chat.todayObjectiveId, isNot(oldId));
-      expect(todayRow(chat).objective, 'Water the geraniums.');
+    await chat.startNewChat();
+    await _drain();
+    await fireToday(chat, 'Water the geraniums.');
+    expect(chat.todayObjectiveId, isNot(oldId));
+    expect(todayRow(chat).objective, 'Water the geraniums.');
 
-      final oldRows = await db.getObjectivesForCharacter(
-        chat.characterIdFor(who),
-        chatId: oldSid,
-      );
-      expect(oldRows.where((o) => o.id == oldId && o.active).length, 1);
-    },
-  );
+    final oldRows = await db.getObjectivesForCharacter(chat.characterIdFor(who), chatId: oldSid);
+    expect(oldRows.where((o) => o.id == oldId && o.active).length, 1);
+  });
 
   test('today plus a user side quest rebinds on loadSession', () async {
     final who = card();
@@ -406,10 +344,7 @@ void main() {
     expect(chat.currentSessionId, sid);
     expect(chat.todayObjectiveId, held);
     expect(chat.todaySentence, 'Sweep the stoop before dusk.');
-    expect(
-      chat.activeObjectives.any((o) => o.id == sideId && o.active),
-      isTrue,
-    );
+    expect(chat.activeObjectives.any((o) => o.id == sideId && o.active), isTrue);
 
     await fireToday(chat, 'Water the geraniums.');
     expect(chat.todayObjectiveId, isNot(held));
@@ -417,9 +352,6 @@ void main() {
     final rows = await allRows(chat, who);
     expect(rows.where((o) => o.id == held).single.active, isFalse);
     expect(rows.where((o) => o.id == sideId).single.active, isTrue);
-    expect(
-      rows.where((o) => o.active && !o.isPrimary).map((o) => o.id).toSet(),
-      {sideId, chat.todayObjectiveId},
-    );
+    expect(rows.where((o) => o.active && !o.isPrimary).map((o) => o.id).toSet(), {sideId, chat.todayObjectiveId});
   });
 }

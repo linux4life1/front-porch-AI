@@ -20,18 +20,11 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Chat Settings' title row: the Custom badge and reset when this chat has
-/// its own values, and close.
 class ChatSettingsHeader extends StatelessWidget {
-  const ChatSettingsHeader({
-    super.key,
-    required this.hasOverrides,
-    required this.onReset,
-  });
+  const ChatSettingsHeader({super.key, required this.hasOverrides, required this.onReset});
 
   final bool hasOverrides;
 
-  /// Back to the global values for everything.
   final VoidCallback onReset;
 
   @override
@@ -48,29 +41,16 @@ class ChatSettingsHeader extends StatelessWidget {
               children: [
                 Text(
                   'Chat Settings',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                 ),
                 if (hasOverrides) ...[
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.porchAmberOf(
-                        context,
-                      ).withValues(alpha: 0.15),
+                      color: AppColors.porchAmberOf(context).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: AppColors.porchAmberOf(
-                          context,
-                        ).withValues(alpha: 0.4),
-                      ),
+                      border: Border.all(color: AppColors.porchAmberOf(context).withValues(alpha: 0.4)),
                     ),
                     child: Text(
                       'Custom',
@@ -91,19 +71,12 @@ class ChatSettingsHeader extends StatelessWidget {
                   Tooltip(
                     message: 'Reset to global defaults',
                     child: IconButton(
-                      icon: Icon(
-                        Icons.restart_alt,
-                        color: AppColors.porchAmberOf(context),
-                        size: 20,
-                      ),
+                      icon: Icon(Icons.restart_alt, color: AppColors.porchAmberOf(context), size: 20),
                       onPressed: onReset,
                     ),
                   ),
                 IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  icon: Icon(Icons.close, color: AppColors.iconSecondary(context)),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -115,10 +88,7 @@ class ChatSettingsHeader extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               'This chat has custom generation settings that override global defaults.',
-              style: TextStyle(
-                color: AppColors.porchAmberOf(context).withValues(alpha: 0.7),
-                fontSize: 11,
-              ),
+              style: TextStyle(color: AppColors.porchAmberOf(context).withValues(alpha: 0.7), fontSize: 11),
             ),
           ),
       ],

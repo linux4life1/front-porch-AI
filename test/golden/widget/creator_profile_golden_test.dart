@@ -20,12 +20,6 @@
 @TestOn('linux')
 library;
 
-// Pixel goldens for the AI creator's Profile step (#530), seeded with the
-// approved sketch's kind of text: the step at rest, the profile rewrite
-// streaming into Description while Personality waits, the facts card
-// dimmed during a re-read, the Greetings step's "The profile changed" hint,
-// and a Review rewrite card. Light + dark each.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -81,12 +75,9 @@ CreatorState _seed() {
   return state;
 }
 
-/// The page wraps every step in [CreatorTheme] (fields, chips and menus
-/// take the spec's look from it); the goldens do the same.
 Widget _themed(Widget child) => CreatorTheme(child: child);
 
-Widget _sized(Widget child, {double height = 2200}) =>
-    _themed(SizedBox(width: 900, height: height, child: child));
+Widget _sized(Widget child, {double height = 2200}) => _themed(SizedBox(width: 900, height: height, child: child));
 
 void main() {
   setupPathProviderMock();

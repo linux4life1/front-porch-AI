@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Why KoboldCpp stopped, told from what it printed. The log lines are
-// real, from KoboldCpp on an RX 6900 XT (2026-10-04): the ROCm build
-// running out of memory on the first prompt after a load that worked, and
-// the Vulkan build dying silently on Gemma 4's first prompt.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 
@@ -39,11 +34,7 @@ void main() {
   });
 
   test('running out of memory while loading', () {
-    final f = classifyKoboldExit(
-      log: const ['CUDA error: out of memory'],
-      exitCode: 1,
-      wasReady: false,
-    );
+    final f = classifyKoboldExit(log: const ['CUDA error: out of memory'], exitCode: 1, wasReady: false);
     expect(f.kind, KoboldFailureKind.outOfMemory);
     expect(f.message, contains('while loading'));
   });
@@ -88,41 +79,25 @@ void main() {
 
     test('starts again without it when the ROCm build died mid-answer', () {
       expect(
-        koboldRetryWithoutFlashAttention(
-          failure: died,
-          rocmWithFlashAttention: true,
-          alreadyMarked: false,
-        ),
+        koboldRetryWithoutFlashAttention(failure: died, rocmWithFlashAttention: true, alreadyMarked: false),
         isTrue,
       );
     });
 
     test('not for running out of memory, which flash attention eases', () {
       expect(
-        koboldRetryWithoutFlashAttention(
-          failure: oom,
-          rocmWithFlashAttention: true,
-          alreadyMarked: false,
-        ),
+        koboldRetryWithoutFlashAttention(failure: oom, rocmWithFlashAttention: true, alreadyMarked: false),
         isFalse,
       );
     });
 
     test('only once, and only for the ROCm build with it on', () {
       expect(
-        koboldRetryWithoutFlashAttention(
-          failure: died,
-          rocmWithFlashAttention: true,
-          alreadyMarked: true,
-        ),
+        koboldRetryWithoutFlashAttention(failure: died, rocmWithFlashAttention: true, alreadyMarked: true),
         isFalse,
       );
       expect(
-        koboldRetryWithoutFlashAttention(
-          failure: died,
-          rocmWithFlashAttention: false,
-          alreadyMarked: false,
-        ),
+        koboldRetryWithoutFlashAttention(failure: died, rocmWithFlashAttention: false, alreadyMarked: false),
         isFalse,
       );
     });

@@ -16,24 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Ambitions must NO-OP when they cannot do anything — maintainer, 2026-08-07:
-// "when objectives are off the ambitions coded into the character PNG need to
-// no-op to not waste user tokens for something that doesn't work."
-//
-// Why this file exists rather than a line in prompt_injection_test.dart: that
-// suite builds its composer with a character that has NO ambitions, and says
-// so in a comment ("active char has none, so the fragment contributes ''").
-// A gate tested only against empty content proves nothing — it would stay
-// green if the gate were deleted outright. So this builds a character that
-// really does carry ambitions and proves the fragment is genuinely non-empty,
-// which is what gives the gate something to suppress. See the honesty note on
-// the second group for what this file does and does NOT prove about the gate
-// itself.
-//
-// The cost being prevented is per-TURN, not per-chat: the state block is
-// rebuilt into the prompt on every single message, so a frozen ambition line
-// is billed again with every reply for the life of the conversation.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -45,9 +27,7 @@ void main() {
 
   CharacterCard cardWithAmbitions() => CharacterCard(
     name: 'Nia',
-    frontPorchExtensions: FrontPorchExtensions(
-      ambitions: const ['open her own bakery', 'see the coast again'],
-    ),
+    frontPorchExtensions: FrontPorchExtensions(ambitions: const ['open her own bakery', 'see the coast again']),
   );
 
   AmbitionInjection build(CharacterCard card) => AmbitionInjection(
@@ -57,7 +37,6 @@ void main() {
       fireEval: (_) async => null,
       getMaxCards: () => 30,
     ),
-    // A session id is required for the fragment to build at all.
     getSessionId: () => 'session-1',
     getActiveCharacter: () => card,
     getIsGroupNonObserverMode: () => false,
@@ -68,8 +47,6 @@ void main() {
 
   group('the ambition fragment is real before it is gated', () {
     test('a card carrying ambitions produces actual prompt text', () {
-      // The control. Without this the suppression test below would pass even
-      // if the fragment could never produce anything in the first place.
       final text = build(cardWithAmbitions()).buildAmbitionInjection();
       expect(text, contains('open her own bakery'));
       expect(

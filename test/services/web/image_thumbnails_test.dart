@@ -87,12 +87,7 @@ void main() {
     final src = writePng('cached.png', opaque(800, 800));
 
     final first = await cache.bytesFor(src, 400);
-    // A cache file for this key/format now exists.
-    final cachedFiles = cacheDir
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.jpg'))
-        .toList();
+    final cachedFiles = cacheDir.listSync().whereType<File>().where((f) => f.path.endsWith('.jpg')).toList();
     expect(cachedFiles, hasLength(1));
 
     final second = await cache.bytesFor(src, 400);
@@ -104,12 +99,10 @@ void main() {
     final src = writePng('stale.png', opaque(800, 800));
     await cache.bytesFor(src, 400);
 
-    // Age the cached thumbnail so it predates the source mtime.
     final cached = cacheDir.listSync().whereType<File>().single;
     final sourceMtime = src.statSync().modified;
     cached.setLastModifiedSync(sourceMtime.subtract(const Duration(hours: 1)));
 
-    // Regeneration must produce a valid image (not throw / not serve garbage).
     final regen = await cache.bytesFor(src, 400);
     expect(regen.contentType, 'image/jpeg');
     expect(img.decodeImage(regen.bytes)!.width, 400);

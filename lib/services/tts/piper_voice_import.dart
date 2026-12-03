@@ -16,33 +16,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Pure transforms that turn a RAW Piper voice (`.onnx` + `.onnx.json`, as
-/// published on rhasspy/piper-voices or produced by piper training) into the
-/// exact artifacts sherpa-onnx's vits loader requires — the same contract as
-/// sherpa's own `vits-piper-*` re-export bundles, produced on the fly:
-///
-///  * `tokens.txt` derived from the config's `phoneme_id_map`
-///    (`{phoneme} {id}` per line — byte-for-byte what sherpa's official
-///    conversion script writes; the id is the FIRST element of the map's
-///    list value).
-///  * The required ONNX metadata (`sample_rate`, `n_speakers`, `language`,
-///    `comment` containing "piper" — which also selects the piper inference
-///    path — plus `voice`, `model_type`, `has_espeak`), embedded by
-///    APPENDING protobuf `metadata_props` entries (ModelProto field 14) to
-///    the model bytes. Appending repeated fields is valid protobuf, so no
-///    ONNX/protobuf dependency is needed. Raw piper exports carry none of
-///    these keys, so appends cannot conflict.
-///
-/// References: sherpa's piper conversion docs (k2-fsa.github.io/sherpa/onnx/
-/// tts/piper.html) and offline-tts-vits-model.cc's Init() metadata reads.
-/// Verified independently by two reviewers 2026-07-25.
 library;
 
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// Returns a human-readable reason the config cannot be imported, or null
-/// when it looks like a standard espeak-phonemized Piper voice.
 String? validatePiperConfig(Map<String, dynamic> config) {
   final phonemeType = config['phoneme_type'];
   if (phonemeType != null && phonemeType != 'espeak') {
@@ -70,9 +48,6 @@ String? validatePiperConfig(Map<String, dynamic> config) {
   return null;
 }
 
-/// `tokens.txt` content from a validated Piper config: one `{phoneme} {id}`
-/// line per phoneme_id_map entry, insertion order preserved, trailing
-/// newline — identical to sherpa's official conversion output.
 String tokensFromPiperConfig(Map<String, dynamic> config) {
   final idMap = config['phoneme_id_map'] as Map;
   final buf = StringBuffer();
@@ -83,11 +58,9 @@ String tokensFromPiperConfig(Map<String, dynamic> config) {
   return buf.toString();
 }
 
-/// The ONNX metadata entries sherpa's vits loader needs, keyed from the
-/// Piper config. All values are strings (ONNX metadata_props are
-/// string→string, matching sherpa's own conversion).
 Map<String, String> piperMetadataFor(Map<String, dynamic> config) {
-  final language = (config['language'] as Map?)?['name_english'] as String? ??
+  final language =
+      (config['language'] as Map?)?['name_english'] as String? ??
       (config['language'] as Map?)?['code'] as String? ??
       'unknown';
   return {
@@ -97,14 +70,10 @@ Map<String, String> piperMetadataFor(Map<String, dynamic> config) {
     'voice': (config['espeak'] as Map)['voice'] as String,
     'has_espeak': '1',
     'n_speakers': ((config['num_speakers'] as num?) ?? 1).toInt().toString(),
-    'sample_rate':
-        ((config['audio'] as Map)['sample_rate'] as num).toInt().toString(),
+    'sample_rate': ((config['audio'] as Map)['sample_rate'] as num).toInt().toString(),
   };
 }
 
-/// Encodes [metadata] as ModelProto `metadata_props` wire bytes (repeated
-/// field 14 of StringStringEntryProto{key=1, value=2}) — appending these to
-/// an .onnx file's bytes adds the entries to the model.
 Uint8List encodeOnnxMetadataProps(Map<String, String> metadata) {
   final out = BytesBuilder();
   for (final e in metadata.entries) {

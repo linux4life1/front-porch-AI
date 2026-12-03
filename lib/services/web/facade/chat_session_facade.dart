@@ -19,9 +19,6 @@
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Session list / load / delete leaf for [ChatFacade]. Keeps chat_facade.dart
-/// under the ratchet: list-by-character, list-by-group, and `action: delete`
-/// all live here.
 class ChatSessionFacade {
   ChatSessionFacade(this._chat, this._characters, this._notify);
 
@@ -29,25 +26,13 @@ class ChatSessionFacade {
   final CharacterRepository _characters;
   final void Function() _notify;
 
-  /// All saved conversations, newest first. [characterId] is a library dbId
-  /// (mapped to stableGroupId). [groupId] lists that group's chats. Either
-  /// lists WITHOUT touching the active chat. Absent both → active chat.
-  Future<List<Map<String, dynamic>>> list({
-    String? characterId,
-    String? groupId,
-  }) async {
+  Future<List<Map<String, dynamic>>> list({String? characterId, String? groupId}) async {
     List<Map<String, dynamic>> raw;
     if (groupId != null && groupId.isNotEmpty) {
       raw = await _chat.getSessionsForId('group_$groupId');
     } else if (characterId != null && characterId.isNotEmpty) {
-      final card = _characters.characters
-          .where((c) => c.dbId == characterId)
-          .firstOrNull;
-      // getSessionsForId keys by imagePath basename (stableGroupId) — a UUID
-      // silently returns [] (the documented fall-through).
-      raw = card == null
-          ? const []
-          : await _chat.getSessionsForId(card.stableGroupId);
+      final card = _characters.characters.where((c) => c.dbId == characterId).firstOrNull;
+      raw = card == null ? const [] : await _chat.getSessionsForId(card.stableGroupId);
     } else {
       raw = await _chat.getSessions();
     }
@@ -57,13 +42,7 @@ class ChatSessionFacade {
     }).toList();
   }
 
-  /// New chat, load an existing session, or delete one. Returns the resulting
-  /// session id (nullable after a no-replacement delete of the last chat).
-  Future<String?> apply({
-    String? action,
-    String? sessionId,
-    bool startReplacement = true,
-  }) async {
+  Future<String?> apply({String? action, String? sessionId, bool startReplacement = true}) async {
     if (action == 'new') {
       await _chat.startNewChat();
     } else if (action == 'delete') {
@@ -78,9 +57,6 @@ class ChatSessionFacade {
     return _chat.currentSessionId;
   }
 
-  /// Fork the open chat at [messageIndex] (inclusive). Returns the new
-  /// session id, or null when there is no chat / the index is out of range
-  /// (ChatService no-ops those). Broadcasts so the PWA refetches state.
   Future<String?> fork(int messageIndex) async {
     final before = _chat.currentSessionId;
     await _chat.forkFromMessage(messageIndex);

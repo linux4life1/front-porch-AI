@@ -30,10 +30,7 @@ void main() {
     });
 
     test('adds download to queue', () {
-      final task = manager.addDownload(
-        url: 'https://example.com/model.gguf',
-        filename: 'test-model.gguf',
-      );
+      final task = manager.addDownload(url: 'https://example.com/model.gguf', filename: 'test-model.gguf');
 
       expect(manager.queue.length, equals(1));
       expect(manager.queue.first, equals(task));
@@ -41,27 +38,17 @@ void main() {
     });
 
     test('returns existing task if same filename already queued', () {
-      final task1 = manager.addDownload(
-        url: 'https://example.com/model.gguf',
-        filename: 'test-model.gguf',
-      );
+      final task1 = manager.addDownload(url: 'https://example.com/model.gguf', filename: 'test-model.gguf');
 
-      final task2 = manager.addDownload(
-        url: 'https://example.com/model.gguf',
-        filename: 'test-model.gguf',
-      );
+      final task2 = manager.addDownload(url: 'https://example.com/model.gguf', filename: 'test-model.gguf');
 
       expect(manager.queue.length, equals(1));
       expect(task1, equals(task2));
     });
 
     test('pauses active download', () {
-      final task = manager.addDownload(
-        url: 'https://example.com/model.gguf',
-        filename: 'test-model.gguf',
-      );
+      final task = manager.addDownload(url: 'https://example.com/model.gguf', filename: 'test-model.gguf');
 
-      // Simulate download in progress
       task.state = DownloadTaskState.downloading;
       task.progress = 0.5;
 
@@ -71,10 +58,7 @@ void main() {
     });
 
     test('cannot pause non-active download', () {
-      final task = manager.addDownload(
-        url: 'https://example.com/model.gguf',
-        filename: 'test-model.gguf',
-      );
+      final task = manager.addDownload(url: 'https://example.com/model.gguf', filename: 'test-model.gguf');
 
       final result = manager.pauseDownload(task.id);
       expect(result, isFalse);
@@ -82,10 +66,7 @@ void main() {
     });
 
     test('resumes paused download', () {
-      final task = manager.addDownload(
-        url: 'https://example.com/model.gguf',
-        filename: 'test-model.gguf',
-      );
+      final task = manager.addDownload(url: 'https://example.com/model.gguf', filename: 'test-model.gguf');
 
       task.state = DownloadTaskState.paused;
 
@@ -94,10 +75,7 @@ void main() {
     });
 
     test('cannot resume completed download', () {
-      final task = manager.addDownload(
-        url: 'https://example.com/model.gguf',
-        filename: 'test-model.gguf',
-      );
+      final task = manager.addDownload(url: 'https://example.com/model.gguf', filename: 'test-model.gguf');
 
       task.state = DownloadTaskState.completed;
 
@@ -106,10 +84,7 @@ void main() {
     });
 
     test('cancels download', () {
-      final task = manager.addDownload(
-        url: 'https://example.com/model.gguf',
-        filename: 'test-model.gguf',
-      );
+      final task = manager.addDownload(url: 'https://example.com/model.gguf', filename: 'test-model.gguf');
 
       final result = manager.cancelDownload(task.id);
       expect(result, isTrue);
@@ -117,10 +92,7 @@ void main() {
     });
 
     test('removes completed download', () {
-      final task = manager.addDownload(
-        url: 'https://example.com/model.gguf',
-        filename: 'test-model.gguf',
-      );
+      final task = manager.addDownload(url: 'https://example.com/model.gguf', filename: 'test-model.gguf');
 
       task.state = DownloadTaskState.completed;
 
@@ -130,10 +102,7 @@ void main() {
     });
 
     test('cannot remove active download', () {
-      final task = manager.addDownload(
-        url: 'https://example.com/model.gguf',
-        filename: 'test-model.gguf',
-      );
+      final task = manager.addDownload(url: 'https://example.com/model.gguf', filename: 'test-model.gguf');
 
       task.state = DownloadTaskState.downloading;
 
@@ -143,16 +112,9 @@ void main() {
     });
 
     test('pauseAll pauses all active downloads', () {
-      manager.addDownload(
-        url: 'https://example.com/model1.gguf',
-        filename: 'model1.gguf',
-      );
-      manager.addDownload(
-        url: 'https://example.com/model2.gguf',
-        filename: 'model2.gguf',
-      );
+      manager.addDownload(url: 'https://example.com/model1.gguf', filename: 'model1.gguf');
+      manager.addDownload(url: 'https://example.com/model2.gguf', filename: 'model2.gguf');
 
-      // Simulate both downloading
       for (final task in manager.queue) {
         task.state = DownloadTaskState.downloading;
       }
@@ -165,18 +127,9 @@ void main() {
     });
 
     test('clearCompleted removes only completed tasks', () {
-      final task1 = manager.addDownload(
-        url: 'https://example.com/model1.gguf',
-        filename: 'model1.gguf',
-      );
-      final task2 = manager.addDownload(
-        url: 'https://example.com/model2.gguf',
-        filename: 'model2.gguf',
-      );
-      final task3 = manager.addDownload(
-        url: 'https://example.com/model3.gguf',
-        filename: 'model3.gguf',
-      );
+      final task1 = manager.addDownload(url: 'https://example.com/model1.gguf', filename: 'model1.gguf');
+      final task2 = manager.addDownload(url: 'https://example.com/model2.gguf', filename: 'model2.gguf');
+      final task3 = manager.addDownload(url: 'https://example.com/model3.gguf', filename: 'model3.gguf');
 
       task1.state = DownloadTaskState.completed;
       task2.state = DownloadTaskState.downloading;
@@ -189,14 +142,8 @@ void main() {
     });
 
     test('overallProgress calculates average of active downloads', () {
-      manager.addDownload(
-        url: 'https://example.com/model1.gguf',
-        filename: 'model1.gguf',
-      );
-      manager.addDownload(
-        url: 'https://example.com/model2.gguf',
-        filename: 'model2.gguf',
-      );
+      manager.addDownload(url: 'https://example.com/model1.gguf', filename: 'model1.gguf');
+      manager.addDownload(url: 'https://example.com/model2.gguf', filename: 'model2.gguf');
 
       final tasks = manager.queue;
       tasks[0].state = DownloadTaskState.downloading;
@@ -212,14 +159,8 @@ void main() {
     });
 
     test('activeDownloads returns only active tasks', () {
-      final task1 = manager.addDownload(
-        url: 'https://example.com/model1.gguf',
-        filename: 'model1.gguf',
-      );
-      final task2 = manager.addDownload(
-        url: 'https://example.com/model2.gguf',
-        filename: 'model2.gguf',
-      );
+      final task1 = manager.addDownload(url: 'https://example.com/model1.gguf', filename: 'model1.gguf');
+      final task2 = manager.addDownload(url: 'https://example.com/model2.gguf', filename: 'model2.gguf');
 
       task1.state = DownloadTaskState.downloading;
       task2.state = DownloadTaskState.pending;
@@ -229,17 +170,10 @@ void main() {
     });
 
     test('pendingDownloads returns only pending tasks', () {
-      final task1 = manager.addDownload(
-        url: 'https://example.com/model1.gguf',
-        filename: 'model1.gguf',
-      );
-      final task2 = manager.addDownload(
-        url: 'https://example.com/model2.gguf',
-        filename: 'model2.gguf',
-      );
+      final task1 = manager.addDownload(url: 'https://example.com/model1.gguf', filename: 'model1.gguf');
+      final task2 = manager.addDownload(url: 'https://example.com/model2.gguf', filename: 'model2.gguf');
 
       task1.state = DownloadTaskState.downloading;
-      // task2 is already pending
 
       expect(manager.pendingDownloads.length, equals(1));
       expect(manager.pendingDownloads.first, equals(task2));
@@ -248,26 +182,14 @@ void main() {
 
   group('DownloadTask', () {
     test('generates unique ID', () {
-      final task1 = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-      );
-      final task2 = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-      );
+      final task1 = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp');
+      final task2 = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp');
 
       expect(task1.id, isNot(equals(task2.id)));
     });
 
     test('calculates progress correctly', () {
-      final task = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-      );
+      final task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp');
 
       task.updateProgress(500, 1000);
       expect(task.progress, equals(0.5));
@@ -277,11 +199,7 @@ void main() {
     });
 
     test('formats speed display correctly', () {
-      final task = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-      );
+      final task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp');
 
       task.speedBytesPerSec = 500;
       expect(task.speedDisplay, contains('B/s'));
@@ -294,11 +212,7 @@ void main() {
     });
 
     test('formats ETA display correctly', () {
-      final task = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-      );
+      final task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp');
 
       task.etaSeconds = 0;
       expect(task.etaDisplay, equals('--:--'));
@@ -311,11 +225,7 @@ void main() {
     });
 
     test('formats size display correctly', () {
-      final task = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-      );
+      final task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp');
 
       task.totalBytes = 500;
       expect(task.totalDisplay, equals('500 B'));
@@ -331,11 +241,7 @@ void main() {
     });
 
     test('pause and resume work correctly', () {
-      final task = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-      );
+      final task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp');
 
       task.start();
       expect(task.state, equals(DownloadTaskState.downloading));
@@ -350,11 +256,7 @@ void main() {
     });
 
     test('cancel cleans up and sets state', () {
-      final task = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-      );
+      final task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp');
 
       task.start();
       task.cancel();
@@ -365,11 +267,7 @@ void main() {
     });
 
     test('retry increments count and resets error', () {
-      final task = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-      );
+      final task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp');
 
       task.fail('Test error');
       expect(task.errorMessage, equals('Test error'));
@@ -387,7 +285,6 @@ void main() {
         maxRetries: 2,
       );
 
-      // Simulate 2 previous retries
       task.retryCount = 2;
       task.fail('Test error');
 
@@ -443,11 +340,8 @@ void main() {
       await tempDir.delete(recursive: true);
     });
 
-    DownloadTask queue({String? expectedSha256}) => manager.addDownload(
-      url: server.url,
-      filename: 'model.gguf',
-      expectedSha256: expectedSha256,
-    );
+    DownloadTask queue({String? expectedSha256}) =>
+        manager.addDownload(url: server.url, filename: 'model.gguf', expectedSha256: expectedSha256);
 
     test('pause keeps the partial file and never marks it complete; '
         'resume finishes it byte-exact with a Range request', () async {
@@ -472,34 +366,27 @@ void main() {
       expect(server.ranges.last, isNot('bytes=0-'));
     });
 
-    test(
-      'a refused Range restarts once from zero instead of looping',
-      () async {
-        server.chunkDelay = const Duration(milliseconds: 20);
-        final task = queue();
-        await _until(() => task.bytesDownloaded >= 32 * 1024);
-        manager.pauseDownload(task.id);
-        await _until(() => server.openResponses == 0);
+    test('a refused Range restarts once from zero instead of looping', () async {
+      server.chunkDelay = const Duration(milliseconds: 20);
+      final task = queue();
+      await _until(() => task.bytesDownloaded >= 32 * 1024);
+      manager.pauseDownload(task.id);
+      await _until(() => server.openResponses == 0);
 
-        server
-          ..refuseRanges = true
-          ..chunkDelay = Duration.zero;
-        manager.resumeDownload(task.id);
-        await _until(() => task.state == DownloadTaskState.completed);
+      server
+        ..refuseRanges = true
+        ..chunkDelay = Duration.zero;
+      manager.resumeDownload(task.id);
+      await _until(() => task.state == DownloadTaskState.completed);
 
-        expect(File(task.targetPath).readAsBytesSync(), bytes);
-        expect(server.requests, 3); // first, refused Range, from zero
-      },
-    );
+      expect(File(task.targetPath).readAsBytesSync(), bytes);
+      expect(server.requests, 3); // first, refused Range, from zero
+    });
 
     test('a matching SHA-256 completes', () async {
       final task = queue(expectedSha256: sha.toUpperCase());
       await _until(() => task.state.isTerminal);
-      expect(
-        task.state,
-        DownloadTaskState.completed,
-        reason: task.errorMessage,
-      );
+      expect(task.state, DownloadTaskState.completed, reason: task.errorMessage);
       expect(File(task.targetPath).readAsBytesSync(), bytes);
     });
 
@@ -514,10 +401,7 @@ void main() {
 
     test('too little free space fails at once, without retrying', () async {
       manager.dispose();
-      manager = DownloadManager(
-        targetDir: tempDir.path,
-        freeBytes: (_) async => 1024 * 1024,
-      );
+      manager = DownloadManager(targetDir: tempDir.path, freeBytes: (_) async => 1024 * 1024);
       final task = queue();
       await _until(() => task.state.isTerminal);
       await Future<void>.delayed(const Duration(milliseconds: 2500));
@@ -529,21 +413,18 @@ void main() {
       expect(File(task.tempPath).existsSync(), isFalse);
     });
 
-    test(
-      'cancel mid-transfer leaves neither file and stays cancelled',
-      () async {
-        server.chunkDelay = const Duration(milliseconds: 20);
-        final task = queue();
-        await _until(() => task.bytesDownloaded >= 32 * 1024);
-        expect(manager.cancelDownload(task.id), isTrue);
-        await _until(() => server.openResponses == 0);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+    test('cancel mid-transfer leaves neither file and stays cancelled', () async {
+      server.chunkDelay = const Duration(milliseconds: 20);
+      final task = queue();
+      await _until(() => task.bytesDownloaded >= 32 * 1024);
+      expect(manager.cancelDownload(task.id), isTrue);
+      await _until(() => server.openResponses == 0);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
 
-        expect(task.state, DownloadTaskState.cancelled);
-        expect(File(task.targetPath).existsSync(), isFalse);
-        expect(File(task.tempPath).existsSync(), isFalse);
-      },
-    );
+      expect(task.state, DownloadTaskState.cancelled);
+      expect(File(task.targetPath).existsSync(), isFalse);
+      expect(File(task.tempPath).existsSync(), isFalse);
+    });
   });
 
   group('DownloadManager parallel segments', () {
@@ -558,11 +439,7 @@ void main() {
       tempDir = await Directory.systemTemp.createTemp('fpai_segment_test_');
       server = await _ByteServer.start(bytes)
         ..acceptRanges = true;
-      // 32 KB segments: the 512 KB file splits into the full eight.
-      manager = DownloadManager(
-        targetDir: tempDir.path,
-        segmentMinBytes: 32 * 1024,
-      );
+      manager = DownloadManager(targetDir: tempDir.path, segmentMinBytes: 32 * 1024);
     });
 
     tearDown(() async {
@@ -571,8 +448,7 @@ void main() {
       await tempDir.delete(recursive: true);
     });
 
-    DownloadTask queue() =>
-        manager.addDownload(url: server.url, filename: 'big.gguf');
+    DownloadTask queue() => manager.addDownload(url: server.url, filename: 'big.gguf');
 
     test('a large file that allows ranges comes down over several '
         'connections at once, byte-exact', () async {
@@ -580,11 +456,7 @@ void main() {
       final task = queue();
       await _until(() => task.state.isTerminal);
 
-      expect(
-        task.state,
-        DownloadTaskState.completed,
-        reason: task.errorMessage,
-      );
+      expect(task.state, DownloadTaskState.completed, reason: task.errorMessage);
       expect(File(task.targetPath).readAsBytesSync(), bytes);
       expect(server.maxOpen, greaterThan(1));
       expect(server.ranges, hasLength(7)); // segment 0 rides the first GET
@@ -592,7 +464,6 @@ void main() {
     });
 
     test('pause and resume keep every segment\'s progress', () async {
-      // Pause a quarter of the way in, by what the server has sent.
       server.chunkDelay = const Duration(milliseconds: 80);
       final task = queue();
       await _until(() => server.served >= 128 * 1024);
@@ -609,35 +480,23 @@ void main() {
       manager.resumeDownload(task.id);
       await _until(() => task.state.isTerminal);
 
-      expect(
-        task.state,
-        DownloadTaskState.completed,
-        reason: task.errorMessage,
-      );
+      expect(task.state, DownloadTaskState.completed, reason: task.errorMessage);
       expect(File(task.targetPath).readAsBytesSync(), bytes);
       expect(File(task.segmentsPath).existsSync(), isFalse);
-      // Resumed segments ask for what is left, not their whole range.
       final resumed = server.ranges.skip(rangesBefore);
       expect(resumed, isNotEmpty);
       expect(resumed.every((r) => !r.startsWith('bytes=0-')), isTrue);
     });
 
-    test(
-      'a segment whose connection drops picks up where it stopped',
-      () async {
-        server.dropRangeAfter = 8192;
-        final task = queue();
-        await _until(() => task.state.isTerminal);
+    test('a segment whose connection drops picks up where it stopped', () async {
+      server.dropRangeAfter = 8192;
+      final task = queue();
+      await _until(() => task.state.isTerminal);
 
-        expect(
-          task.state,
-          DownloadTaskState.completed,
-          reason: task.errorMessage,
-        );
-        expect(File(task.targetPath).readAsBytesSync(), bytes);
-        expect(server.ranges.length, greaterThan(7));
-      },
-    );
+      expect(task.state, DownloadTaskState.completed, reason: task.errorMessage);
+      expect(File(task.targetPath).readAsBytesSync(), bytes);
+      expect(server.ranges.length, greaterThan(7));
+    });
   });
 
   group('DownloadManager credentials', () {
@@ -658,7 +517,6 @@ void main() {
       final hf = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       hf.listen((req) async {
         seen['hf'] = req.headers.value('authorization');
-        // A different host name for the same machine stands in for the CDN.
         req.response
           ..statusCode = HttpStatus.found
           ..headers.set('location', 'http://localhost:${cdn.port}/blob');
@@ -666,9 +524,7 @@ void main() {
       });
       final dir = await Directory.systemTemp.createTemp('fpai_token_redirect_');
       final manager = DownloadManager(targetDir: dir.path)
-        ..headersFor = (url) => url.host == '127.0.0.1'
-            ? const {'Authorization': 'Bearer hf_secret'}
-            : const {};
+        ..headersFor = (url) => url.host == '127.0.0.1' ? const {'Authorization': 'Bearer hf_secret'} : const {};
       addTearDown(() async {
         manager.dispose();
         await hf.close(force: true);
@@ -676,17 +532,10 @@ void main() {
         await dir.delete(recursive: true);
       });
 
-      final task = manager.addDownload(
-        url: 'http://127.0.0.1:${hf.port}/r/m/resolve/main/m.gguf',
-        filename: 'm.gguf',
-      );
+      final task = manager.addDownload(url: 'http://127.0.0.1:${hf.port}/r/m/resolve/main/m.gguf', filename: 'm.gguf');
       await _until(() => task.state.isTerminal);
 
-      expect(
-        task.state,
-        DownloadTaskState.completed,
-        reason: task.errorMessage,
-      );
+      expect(task.state, DownloadTaskState.completed, reason: task.errorMessage);
       expect(File(task.targetPath).readAsBytesSync(), bytes);
       expect(seen['hf'], 'Bearer hf_secret');
       expect(seen.containsKey('cdn'), isTrue);
@@ -703,11 +552,8 @@ void main() {
     setUp(() async {
       tempDir = await Directory.systemTemp.createTemp('fpai_download_pump_');
       manager = DownloadManager(targetDir: tempDir.path);
-      task = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: tempDir.path,
-      )..start();
+      task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: tempDir.path)
+        ..start();
       notifies = 0;
       manager.addListener(() => notifies++);
     });
@@ -717,49 +563,30 @@ void main() {
       await tempDir.delete(recursive: true);
     });
 
-    File partFile() =>
-        File('${tempDir.path}${Platform.pathSeparator}model.gguf.part');
+    File partFile() => File('${tempDir.path}${Platform.pathSeparator}model.gguf.part');
 
     test('a burst of small chunks does not notify once per chunk', () async {
       const chunkCount = 2000;
       const chunkSize = 1024;
-      final body = Stream<List<int>>.fromIterable(
-        List.generate(chunkCount, (_) => List<int>.filled(chunkSize, 7)),
-      );
+      final body = Stream<List<int>>.fromIterable(List.generate(chunkCount, (_) => List<int>.filled(chunkSize, 7)));
 
-      await manager.pumpBody(
-        task,
-        body,
-        partFile().openWrite(),
-        startOffset: 0,
-        totalSize: chunkCount * chunkSize,
-      );
+      await manager.pumpBody(task, body, partFile().openWrite(), startOffset: 0, totalSize: chunkCount * chunkSize);
 
-      // Every byte still lands on the task and on disk.
       expect(task.bytesDownloaded, chunkCount * chunkSize);
       expect(task.progress, 1.0);
       expect(await partFile().length(), chunkCount * chunkSize);
-      // A notify per chunk rebuilt Settings thousands of times a second.
       expect(notifies, lessThan(10));
     });
 
     test('a slow stream still reports progress while it runs', () async {
       Stream<List<int>> slowBody() async* {
         for (var i = 0; i < 3; i++) {
-          await Future<void>.delayed(
-            DownloadManager.progressNotifyInterval * 1.5,
-          );
+          await Future<void>.delayed(DownloadManager.progressNotifyInterval * 1.5);
           yield List<int>.filled(1024, 7);
         }
       }
 
-      await manager.pumpBody(
-        task,
-        slowBody(),
-        partFile().openWrite(),
-        startOffset: 0,
-        totalSize: 3 * 1024,
-      );
+      await manager.pumpBody(task, slowBody(), partFile().openWrite(), startOffset: 0, totalSize: 3 * 1024);
 
       expect(notifies, greaterThanOrEqualTo(2));
     });
@@ -770,11 +597,7 @@ void main() {
         'hanging the download forever', () async {
       final dir = await Directory.systemTemp.createTemp('fpai_stall_');
       addTearDown(() => dir.delete(recursive: true));
-      final task = DownloadTask(
-        url: 'https://example.com/m.gguf',
-        filename: 'm.gguf',
-        targetDir: dir.path,
-      )..start();
+      final task = DownloadTask(url: 'https://example.com/m.gguf', filename: 'm.gguf', targetDir: dir.path)..start();
       final quiet = StreamController<List<int>>();
       addTearDown(quiet.close);
       quiet.add(List<int>.filled(1024, 7)); // then nothing, never done
@@ -799,10 +622,7 @@ void main() {
   });
 }
 
-Future<void> _until(
-  bool Function() done, {
-  Duration timeout = const Duration(seconds: 15),
-}) async {
+Future<void> _until(bool Function() done, {Duration timeout = const Duration(seconds: 15)}) async {
   final end = DateTime.now().add(timeout);
   while (!done()) {
     if (DateTime.now().isAfter(end)) fail('timed out waiting');
@@ -810,11 +630,6 @@ Future<void> _until(
   }
 }
 
-/// Serves one byte array over loopback HTTP with real Range support
-/// (`bytes=a-` and `bytes=a-b`), in 8 KB chunks spaced by [chunkDelay] so a
-/// test can pause mid-file. [acceptRanges] advertises ranges on a plain
-/// GET, which is what lets the downloader split a file; [dropRangeAfter]
-/// cuts the first mid-file range response off after that many bytes.
 class _ByteServer {
   _ByteServer._(this._server, this._bytes);
 
@@ -866,10 +681,7 @@ class _ByteServer {
           cutAt = end;
         }
         res.statusCode = HttpStatus.partialContent;
-        res.headers.set(
-          'content-range',
-          'bytes $start-${end - 1}/${_bytes.length}',
-        );
+        res.headers.set('content-range', 'bytes $start-${end - 1}/${_bytes.length}');
       } else if (acceptRanges) {
         res.headers.set('accept-ranges', 'bytes');
       }
@@ -878,17 +690,13 @@ class _ByteServer {
         if (i >= cutAt) return; // hang up mid-body: the client sees a drop
         res.add(_bytes.sublist(i, (i + 8192).clamp(0, end)));
         served += (i + 8192).clamp(0, end) - i;
-        // On Linux a flush to a client that hung up can stay pending
-        // forever instead of throwing; a stuck flush is that hang-up.
         await res.flush().timeout(const Duration(seconds: 2));
         if (chunkDelay > Duration.zero) await Future<void>.delayed(chunkDelay);
       }
-    } catch (_) {
-      // The client hung up (pause or cancel); that is the point.
-    } finally {
+    } catch (_) { /* no-op */ } finally {
       try {
         await res.close().timeout(const Duration(seconds: 2));
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
       openResponses--;
     }
   }

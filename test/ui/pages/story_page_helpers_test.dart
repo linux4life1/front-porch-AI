@@ -15,8 +15,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:front_porch_ai/ui/pages/pages.dart'
-    show distilledEventCount, storySceneExportPath;
+import 'package:front_porch_ai/ui/pages/pages.dart' show distilledEventCount, storySceneExportPath;
 
 void main() {
   group('distilledEventCount', () {
@@ -30,24 +29,15 @@ void main() {
 
     test('an empty timeline is zero, prose without markers is zero', () {
       expect(distilledEventCount(''), 0);
-      expect(
-        distilledEventCount('EVENT 1 without brackets, and [EVENT] with no n'),
-        0,
-      );
+      expect(distilledEventCount('EVENT 1 without brackets, and [EVENT] with no n'), 0);
     });
   });
 
   group('storySceneExportPath', () {
     test('keeps the directory intact and only sanitizes the file name', () {
-      final path = storySceneExportPath(
-        p.join('/Users', 'bob', 'Documents'),
-        'My: Story',
-        'Scene/1',
-      );
+      final path = storySceneExportPath(p.join('/Users', 'bob', 'Documents'), 'My: Story', 'Scene/1');
       expect(p.dirname(path), p.join('/Users', 'bob', 'Documents'));
       expect(p.basename(path), 'My_ Story_Scene_1.txt');
-      // The whole-path sanitizer produced a bare relative name — the bug that
-      // wrote exports into the process CWD.
       expect(p.isAbsolute(path), isTrue);
     });
 

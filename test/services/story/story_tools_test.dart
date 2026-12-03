@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Tool calling is the primary transport for the structured Studio stages;
-// tags are the backup. Two contracts: (1) a tool call's arguments, turned
-// back into tag text, read correctly through the REAL parsers — the
-// schemas mirror the prompt templates; (2) the pipeline asks for the tool
-// first, uses the call it gets back, and a host that refuses the tool gets
-// the tag prompt from then on instead of being asked again.
-
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -56,9 +49,7 @@ void main() {
     });
 
     test('a passing review with no reasons', () {
-      final v = StoryReview.parse(
-        StoryTools.toTags(StoryTools.review, {'status': 'PASS'}),
-      );
+      final v = StoryReview.parse(StoryTools.toTags(StoryTools.review, {'status': 'PASS'}));
       expect(v.pass, isTrue);
     });
 
@@ -105,21 +96,10 @@ void main() {
       final text = StoryTools.toTags(StoryTools.archive, {
         'scene_summary': 'They talked on the porch.',
         'continuity_facts': [
-          {
-            'category': 'Object',
-            'key': 'The letters',
-            'detail': 'Dov has them in his coat.',
-            'character': 'Dov Marsh',
-          },
+          {'category': 'Object', 'key': 'The letters', 'detail': 'Dov has them in his coat.', 'character': 'Dov Marsh'},
         ],
         'relationship_updates': [
-          {
-            'from': 'Wren Hale',
-            'to': 'Dov Marsh',
-            'new_feeling': 'Wary',
-            'trust_level': 4,
-            'trigger': 'the letters',
-          },
+          {'from': 'Wren Hale', 'to': 'Dov Marsh', 'new_feeling': 'Wary', 'trust_level': 4, 'trigger': 'the letters'},
         ],
       });
       StudioParseProse.applyArchive(p, 0, 0, text);
@@ -159,22 +139,15 @@ void main() {
     });
 
     test('the shared definition list names every spec once', () {
-      final names = StoryTools.definitions
-          .map((d) => (d['function'] as Map)['name'])
-          .toList();
+      final names = StoryTools.definitions.map((d) => (d['function'] as Map)['name']).toList();
       expect(names.toSet().length, names.length);
-      expect(
-        names,
-        containsAll(['report_review', 'plan_beats', 'plan_director']),
-      );
+      expect(names, containsAll(['report_review', 'plan_beats', 'plan_director']));
     });
   });
 
   group('the pipeline asks for the tool first', () {
     test('a tool call is used; a refusal falls back to tags and is '
         'remembered', () async {
-      // The reviewer answers by tool on a willing host and by tags on one
-      // that refuses; the generator always answers in tags.
       final willing = _ToolLlm(refuse: false);
       final refusing = _ToolLlm(refuse: true);
       for (final llm in [willing, refusing]) {
@@ -186,31 +159,21 @@ void main() {
           ..reviewEnabled = true
           ..reviewLane = StoryLaneChoice.chat();
         await h.repo.saveProject(p);
-        // The Director is the smallest reviewed stage: plan → review.
         p.acts = [StoryAct(number: 1, title: 'One', description: '')];
         p.scenes = {
           0: [StoryScene(number: 1, title: 'Porch', id: 's1', sequence: 1)],
         };
-        await h.pipeline.runDirectorPlan(
-          p,
-          'lamp oil',
-          protectWrittenProse: true,
-        );
+        await h.pipeline.runDirectorPlan(p, 'lamp oil', protectWrittenProse: true);
         await h.dispose();
       }
-      // Willing host: both calls went through the tool, none by text.
       expect(willing.toolCalls, ['plan_director', 'report_review']);
       expect(willing.textCalls, 0);
-      // Refusing host: asked once, refused, then every call by text —
-      // the second stage never asks again.
       expect(refusing.toolCalls, ['plan_director']);
       expect(refusing.textCalls, 2);
     });
   });
 }
 
-/// Answers a Director plan and a PASS review, by tool when asked and
-/// willing, otherwise by tags over the text stream.
 class _ToolLlm extends LLMService {
   _ToolLlm({required this.refuse});
 
@@ -227,20 +190,14 @@ class _ToolLlm extends LLMService {
   bool _isReview(String prompt) => prompt.contains(DirectorPrompts.reviewRole);
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
     toolCalls.add(params.toolChoice ?? '?');
     if (refuse) return null;
     expect(tools, same(StoryTools.definitions), reason: 'one shared list');
     if (_isReview(params.prompt)) {
       return const LlmToolResponse(
         calls: [
-          LlmToolCall(
-            name: 'report_review',
-            arguments: {'status': 'PASS', 'critique_analysis': 'Fine.'},
-          ),
+          LlmToolCall(name: 'report_review', arguments: {'status': 'PASS', 'critique_analysis': 'Fine.'}),
         ],
         text: '',
       );
@@ -305,9 +262,6 @@ class _Harness {
 Future<_Harness> _harness(LLMService llm) async {
   final db = AppDatabase.forTesting(sameIsolate: true);
   final repo = StoryRepository(db);
-  // A sandbox, not StorageService(): that constructor starts an unawaited
-  // _init() on the real prefs and documents folder, which can fail after
-  // the test has passed and fail it late.
   final root = Directory.systemTemp.createTempSync('fpai_story_tools_');
   final storage = StorageService.sandbox(root.path);
   final memory = MemoryService(EmbeddingService(storage), storage, db);

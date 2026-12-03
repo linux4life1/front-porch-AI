@@ -72,10 +72,7 @@ void main() {
       await req.response.close();
     });
 
-    final client = HttpStoopCommentsClient(
-      BackporchApi(baseUrl: 'http://127.0.0.1:${upstream.port}'),
-      () => 'tok',
-    );
+    final client = HttpStoopCommentsClient(BackporchApi(baseUrl: 'http://127.0.0.1:${upstream.port}'), () => 'tok');
 
     final listed = await client.list('card1');
     expect(seenMethod, 'GET');
@@ -84,11 +81,7 @@ void main() {
     expect(listed, hasLength(1));
     expect(listed.single.body, 'hello');
 
-    final created = await client.create(
-      cardId: 'card1',
-      body: 'yo',
-      author: _user,
-    );
+    final created = await client.create(cardId: 'card1', body: 'yo', author: _user);
     expect(seenMethod, 'POST');
     expect(jsonDecode(seenBody!), {'body': 'yo'});
     expect(created.id, 'c2');
@@ -104,19 +97,10 @@ void main() {
         ..write('{"error":"comments_disabled"}');
       await req.response.close();
     });
-    final client = HttpStoopCommentsClient(
-      BackporchApi(baseUrl: 'http://127.0.0.1:${upstream.port}'),
-      () => 'tok',
-    );
+    final client = HttpStoopCommentsClient(BackporchApi(baseUrl: 'http://127.0.0.1:${upstream.port}'), () => 'tok');
     expect(
       () => client.create(cardId: 'card1', body: 'yo', author: _user),
-      throwsA(
-        isA<BackporchApiException>().having(
-          (e) => e.code,
-          'code',
-          'comments_disabled',
-        ),
-      ),
+      throwsA(isA<BackporchApiException>().having((e) => e.code, 'code', 'comments_disabled')),
     );
   });
 }

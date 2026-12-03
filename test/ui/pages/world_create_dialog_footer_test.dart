@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Create World dialog: the footer is a Column sibling under a bounded
-// Expanded scroll body, so Climate / Place traits / lorebook empty-state
-// never paint through Save. Header AnimationController.repeat() — bounded
-// pumps only, never pumpAndSettle.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -37,19 +32,11 @@ Finder _newWorldBtn() => find.widgetWithText(ElevatedButton, 'New World');
 
 Finder _scrollBody() => find.byType(SingleChildScrollView);
 
-void _expectFullyAboveFooter(
-  WidgetTester tester,
-  Finder content,
-  String reason,
-) {
+void _expectFullyAboveFooter(WidgetTester tester, Finder content, String reason) {
   final c = tester.getRect(content);
   final footer = tester.getRect(_createWorldBtn());
   final body = tester.getRect(_scrollBody());
-  expect(
-    c.top,
-    greaterThanOrEqualTo(body.top - 0.5),
-    reason: '$reason: top clipped by scroll (content=$c body=$body)',
-  );
+  expect(c.top, greaterThanOrEqualTo(body.top - 0.5), reason: '$reason: top clipped by scroll (content=$c body=$body)');
   expect(
     c.bottom,
     lessThanOrEqualTo(body.bottom + 0.5),
@@ -60,11 +47,7 @@ void _expectFullyAboveFooter(
     lessThanOrEqualTo(footer.top + 0.5),
     reason: '$reason: bottom ${c.bottom} below footer.top ${footer.top}',
   );
-  expect(
-    c.overlaps(footer),
-    isFalse,
-    reason: '$reason: overlaps footer (content=$c footer=$footer)',
-  );
+  expect(c.overlaps(footer), isFalse, reason: '$reason: overlaps footer (content=$c footer=$footer)');
 }
 
 Future<void> _pumpPage(WidgetTester tester, Size window) async {
@@ -85,7 +68,6 @@ Future<void> _pumpPage(WidgetTester tester, Size window) async {
       ),
     ),
   );
-  // Header glow ticker — two bounded frames, never settle.
   await tester.pump(const Duration(milliseconds: 50));
   await tester.pump(const Duration(milliseconds: 50));
 }
@@ -108,9 +90,7 @@ void main() {
   for (final size in const [Size(1280, 720), Size(800, 600)]) {
     final tag = '${size.width.toInt()}x${size.height.toInt()}';
 
-    testWidgets('Create World climate ON at rest — footer clear ($tag)', (
-      tester,
-    ) async {
+    testWidgets('Create World climate ON at rest — footer clear ($tag)', (tester) async {
       await _pumpPage(tester, size);
       await _openCreate(tester);
 
@@ -123,61 +103,28 @@ void main() {
       );
       expect(find.textContaining('Optional art'), findsNothing);
 
-      _expectFullyAboveFooter(
-        tester,
-        find.text('Climate, weather, and place traits'),
-        '$tag climate toggle title',
-      );
-      _expectFullyAboveFooter(
-        tester,
-        find.byType(Switch).first,
-        '$tag climate switch',
-      );
-      _expectFullyAboveFooter(
-        tester,
-        find.text('Climate'),
-        '$tag Climate picker label',
-      );
-      _expectFullyAboveFooter(
-        tester,
-        find.byKey(const Key('world-climate-picker')),
-        '$tag Climate picker dropdown',
-      );
-      _expectFullyAboveFooter(
-        tester,
-        find.text('Temperate'),
-        '$tag Climate picker Temperate',
-      );
+      _expectFullyAboveFooter(tester, find.text('Climate, weather, and place traits'), '$tag climate toggle title');
+      _expectFullyAboveFooter(tester, find.byType(Switch).first, '$tag climate switch');
+      _expectFullyAboveFooter(tester, find.text('Climate'), '$tag Climate picker label');
+      _expectFullyAboveFooter(tester, find.byKey(const Key('world-climate-picker')), '$tag Climate picker dropdown');
+      _expectFullyAboveFooter(tester, find.text('Temperate'), '$tag Climate picker Temperate');
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-      'Create World climate ON after traits visible — footer clear ($tag)',
-      (tester) async {
-        await _pumpPage(tester, size);
-        await _openCreate(tester);
+    testWidgets('Create World climate ON after traits visible — footer clear ($tag)', (tester) async {
+      await _pumpPage(tester, size);
+      await _openCreate(tester);
 
-        await tester.ensureVisible(find.byType(PlaceTraitsEditor));
-        await _bounded(tester);
+      await tester.ensureVisible(find.byType(PlaceTraitsEditor));
+      await _bounded(tester);
 
-        _expectFullyAboveFooter(
-          tester,
-          find.text('Atmosphere'),
-          '$tag Atmosphere',
-        );
-        _expectFullyAboveFooter(tester, find.text('Gravity'), '$tag Gravity');
-        _expectFullyAboveFooter(
-          tester,
-          find.text('No lorebook entries yet'),
-          '$tag lorebook empty-state',
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+      _expectFullyAboveFooter(tester, find.text('Atmosphere'), '$tag Atmosphere');
+      _expectFullyAboveFooter(tester, find.text('Gravity'), '$tag Gravity');
+      _expectFullyAboveFooter(tester, find.text('No lorebook entries yet'), '$tag lorebook empty-state');
+      expect(tester.takeException(), isNull);
+    });
 
-    testWidgets('Create World climate OFF — lorebook above footer ($tag)', (
-      tester,
-    ) async {
+    testWidgets('Create World climate OFF — lorebook above footer ($tag)', (tester) async {
       await _pumpPage(tester, size);
       await _openCreate(tester);
 
@@ -189,11 +136,7 @@ void main() {
 
       await tester.ensureVisible(find.text('No lorebook entries yet'));
       await _bounded(tester);
-      _expectFullyAboveFooter(
-        tester,
-        find.text('No lorebook entries yet'),
-        '$tag lorebook empty-state climate OFF',
-      );
+      _expectFullyAboveFooter(tester, find.text('No lorebook entries yet'), '$tag lorebook empty-state climate OFF');
       expect(tester.takeException(), isNull);
     });
   }

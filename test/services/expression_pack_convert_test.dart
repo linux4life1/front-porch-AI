@@ -29,17 +29,11 @@ img.Image _picture(int width, int height) {
   return image;
 }
 
-Uint8List _jpeg(int width, int height) =>
-    Uint8List.fromList(img.encodeJpg(_picture(width, height)));
+Uint8List _jpeg(int width, int height) => Uint8List.fromList(img.encodeJpg(_picture(width, height)));
 Uint8List _webp(int width, int height, {bool lossless = true}) =>
-    Uint8List.fromList(
-      img.encodeWebP(_picture(width, height), lossless: lossless),
-    );
-Uint8List _png(int width, int height) =>
-    Uint8List.fromList(img.encodePng(_picture(width, height)));
+    Uint8List.fromList(img.encodeWebP(_picture(width, height), lossless: lossless));
+Uint8List _png(int width, int height) => Uint8List.fromList(img.encodePng(_picture(width, height)));
 
-/// What an isolate that never finishes in time does: works for a while, then
-/// answers with a picture (which is not what a timeout should return).
 void _slowEntry(PackConvertJob job) {
   final until = DateTime.now().add(const Duration(seconds: 4));
   while (DateTime.now().isBefore(until)) {}
@@ -50,7 +44,6 @@ void _slowEntry(PackConvertJob job) {
   ]);
 }
 
-/// Works for a moment, then answers with a refusal.
 void _briefEntry(PackConvertJob job) {
   final until = DateTime.now().add(const Duration(milliseconds: 250));
   while (DateTime.now().isBefore(until)) {}
@@ -88,42 +81,22 @@ void main() {
 
     test('its EXIF is not read, and it still converts', () async {
       final jpeg = _jpeg(120, 80);
-      final exif = [
-        0xFF,
-        0xE1,
-        0x00,
-        0x0A,
-        0x45,
-        0x78,
-        0x69,
-        0x66,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-      ];
-      final withExif = Uint8List.fromList([
-        ...jpeg.sublist(0, 2),
-        ...exif,
-        ...jpeg.sublist(2),
-      ]);
+      final exif = [0xFF, 0xE1, 0x00, 0x0A, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x00, 0x00];
+      final withExif = Uint8List.fromList([...jpeg.sublist(0, 2), ...exif, ...jpeg.sublist(2)]);
       final done = await convertPackBase(withExif);
       expect(inspectPackBase(done.png!).size, (120, 80));
     });
   });
 
   group('preparing a base', () {
-    test(
-      'a JPEG and a WebP build a 768 base and say they were converted',
-      () async {
-        final jpeg = await preparePackBase(_jpeg(1200, 900));
-        expect((jpeg!.width, jpeg.height, jpeg.converted), (768, 576, true));
-        expect(inspectPackBase(jpeg.bytes).size, (768, 576));
+    test('a JPEG and a WebP build a 768 base and say they were converted', () async {
+      final jpeg = await preparePackBase(_jpeg(1200, 900));
+      expect((jpeg!.width, jpeg.height, jpeg.converted), (768, 576, true));
+      expect(inspectPackBase(jpeg.bytes).size, (768, 576));
 
-        final webp = await preparePackBase(_webp(900, 1200));
-        expect((webp!.width, webp.height, webp.converted), (576, 768, true));
-      },
-    );
+      final webp = await preparePackBase(_webp(900, 1200));
+      expect((webp!.width, webp.height, webp.converted), (576, 768, true));
+    });
 
     test('a PNG is taken as it was, and not called converted', () async {
       final base = await preparePackBase(_png(1200, 900));
@@ -140,127 +113,90 @@ void main() {
         Uint8List(0),
       ];
       for (final bytes in things) {
-        expect(
-          await preparePackBase(
-            bytes,
-            onRefused: (r) => refused.add(r.message),
-          ),
-          isNull,
-        );
+        expect(await preparePackBase(bytes, onRefused: (r) => refused.add(r.message)), isNull);
       }
       expect(refused, hasLength(things.length));
-      expect(
-        refused,
-        everyElement(contains('Please use a PNG, JPEG or still WebP picture')),
-      );
+      expect(refused, everyElement(contains('Please use a PNG, JPEG or still WebP picture')));
 
       String? animated;
-      expect(
-        await preparePackBase(
-          webpAnimated(),
-          onRefused: (r) => animated = r.message,
-        ),
-        isNull,
-      );
+      expect(await preparePackBase(webpAnimated(), onRefused: (r) => animated = r.message), isNull);
       expect(animated, contains('animated'));
     });
 
-    test(
-      'a converted picture that is oversized says it is too large',
-      () async {
-        PackBaseRefusal? got;
-        expect(
-          await preparePackBase(
-            tinyJpeg(16000, 16000),
-            onRefused: (r) => got = r,
-          ),
-          isNull,
-        );
-        expect(got?.tooLarge, isTrue);
-      },
-    );
+    test('a converted picture that is oversized says it is too large', () async {
+      PackBaseRefusal? got;
+      expect(await preparePackBase(tinyJpeg(16000, 16000), onRefused: (r) => got = r), isNull);
+      expect(got?.tooLarge, isTrue);
+    });
   });
 
   group('the isolate', () {
-    test(
-      'a conversion that takes too long is stopped, and is a refusal',
-      () async {
-        late Isolate spawned;
-        final exited = Completer<void>();
-        final watch = Stopwatch()..start();
-        final done = await convertPackBase(
-          Uint8List(8),
-          timeout: const Duration(milliseconds: 300),
-          entry: _slowEntry,
-          onSpawn: (isolate) {
-            spawned = isolate;
-            final port = ReceivePort();
-            isolate.addOnExitListener(port.sendPort);
-            port.first.then((_) => exited.complete());
-          },
-        );
-        watch.stop();
+    test('a conversion that takes too long is stopped, and is a refusal', () async {
+      late Isolate spawned;
+      final exited = Completer<void>();
+      final watch = Stopwatch()..start();
+      final done = await convertPackBase(
+        Uint8List(8),
+        timeout: const Duration(milliseconds: 300),
+        entry: _slowEntry,
+        onSpawn: (isolate) {
+          spawned = isolate;
+          final port = ReceivePort();
+          isolate.addOnExitListener(port.sendPort);
+          port.first.then((_) => exited.complete());
+        },
+      );
+      watch.stop();
 
-        expect(done.png, isNull);
-        expect(done.refusal!.message, contains('took too long'));
-        expect(done.refusal!.tooLarge, isFalse);
-        expect(watch.elapsedMilliseconds, lessThan(2500));
-        await exited.future.timeout(
-          const Duration(milliseconds: 1500),
-          onTimeout: () => fail('the isolate was left running: $spawned'),
-        );
-      },
-    );
+      expect(done.png, isNull);
+      expect(done.refusal!.message, contains('took too long'));
+      expect(done.refusal!.tooLarge, isFalse);
+      expect(watch.elapsedMilliseconds, lessThan(2500));
+      await exited.future.timeout(
+        const Duration(milliseconds: 1500),
+        onTimeout: () => fail('the isolate was left running: $spawned'),
+      );
+    });
 
-    test(
-      'a real conversion that runs out of time is stopped the same way',
-      () async {
-        late Isolate spawned;
-        final exited = Completer<void>();
-        final done = await convertPackBase(
-          _jpeg(2400, 1800),
-          timeout: const Duration(milliseconds: 1),
-          onSpawn: (isolate) {
-            spawned = isolate;
-            final port = ReceivePort();
-            isolate.addOnExitListener(port.sendPort);
-            port.first.then((_) => exited.complete());
-          },
-        );
-        expect(done.refusal?.message, contains('took too long'));
-        await exited.future.timeout(
-          const Duration(seconds: 2),
-          onTimeout: () => fail('the isolate was left running: $spawned'),
-        );
-      },
-    );
+    test('a real conversion that runs out of time is stopped the same way', () async {
+      late Isolate spawned;
+      final exited = Completer<void>();
+      final done = await convertPackBase(
+        _jpeg(2400, 1800),
+        timeout: const Duration(milliseconds: 1),
+        onSpawn: (isolate) {
+          spawned = isolate;
+          final port = ReceivePort();
+          isolate.addOnExitListener(port.sendPort);
+          port.first.then((_) => exited.complete());
+        },
+      );
+      expect(done.refusal?.message, contains('took too long'));
+      await exited.future.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => fail('the isolate was left running: $spawned'),
+      );
+    });
 
-    test(
-      'only one conversion runs at a time, the rest wait their turn',
-      () async {
-        // An isolate is counted from its spawn until it has exited. The exit
-        // is heard through onExit (the listener given at spawn), not a
-        // listener added after: a dying isolate tells its listeners one by
-        // one, so a late one can hear it after the next isolate has spawned.
-        var running = 0;
-        var mostAtOnce = 0;
-        final all = await Future.wait([
-          for (var i = 0; i < 3; i++)
-            convertPackBase(
-              Uint8List(8),
-              entry: _briefEntry,
-              onSpawn: (_) {
-                running++;
-                mostAtOnce = running > mostAtOnce ? running : mostAtOnce;
-              },
-              onExit: () => running--,
-            ),
-        ]);
-        expect(all.map((c) => c.refusal?.message), ['done', 'done', 'done']);
-        expect(mostAtOnce, 1);
-        expect(running, 0);
-      },
-    );
+    test('only one conversion runs at a time, the rest wait their turn', () async {
+      var running = 0;
+      var mostAtOnce = 0;
+      final all = await Future.wait([
+        for (var i = 0; i < 3; i++)
+          convertPackBase(
+            Uint8List(8),
+            entry: _briefEntry,
+            onSpawn: (_) {
+              running++;
+              mostAtOnce = running > mostAtOnce ? running : mostAtOnce;
+            },
+            onExit: () => running--,
+          ),
+      ]);
+      expect(all.map((c) => c.refusal?.message), ['done', 'done', 'done']);
+      expect(mostAtOnce, 1);
+      expect(running, 0);
+    });
 
     test('a conversion that fails does not hold up the next one', () async {
       await convertPackBase(Uint8List(8), entry: _throwingEntry);
@@ -280,13 +216,10 @@ void main() {
       expect(done.refusal, isNotNull);
     });
 
-    test(
-      'a file over the byte limit is refused as too large, unread',
-      () async {
-        final done = await convertPackBase(Uint8List(kMaxConvertBytes + 1));
-        expect(done.refusal!.tooLarge, isTrue);
-      },
-    );
+    test('a file over the byte limit is refused as too large, unread', () async {
+      final done = await convertPackBase(Uint8List(kMaxConvertBytes + 1));
+      expect(done.refusal!.tooLarge, isTrue);
+    });
 
     test('the original bytes are left as they were', () async {
       final jpeg = _jpeg(200, 100);

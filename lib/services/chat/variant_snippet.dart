@@ -20,9 +20,6 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 final _htmlCommentRe = RegExp(r'<!--.*?-->', dotAll: true);
 
-/// Think-stripped greeting/swipe body with HTML comments removed. Card greets
-/// often open with an author `<!-- [Context: …] -->` block — that must not be
-/// the picker preview. Newlines are kept so the card can show real prose.
 String variantDisplayText(String text) {
   final noThink = stripThinkTags(text);
   final noComments = noThink.replaceAll(_htmlCommentRe, '\n');
@@ -37,24 +34,16 @@ String variantDisplayText(String text) {
   return cleaned;
 }
 
-/// First [maxWords] words of [text] for compact API snippets. Uses
-/// [variantDisplayText] so HTML comments never leak into the one-line form.
 String variantSnippet(String text, {int maxWords = 15}) {
-  final cleaned = variantDisplayText(
-    text,
-  ).replaceAll(RegExp(r'\s+'), ' ').trim();
+  final cleaned = variantDisplayText(text).replaceAll(RegExp(r'\s+'), ' ').trim();
   if (cleaned.isEmpty) return '';
   final words = cleaned.split(' ');
   if (words.length <= maxWords) return cleaned;
   return '${words.take(maxWords).join(' ')}…';
 }
 
-/// Rough token estimate (same chars/4 floor as lorebook analysis).
-int variantApproxTokens(int charCount) =>
-    charCount <= 0 ? 0 : (charCount / 4).ceil();
+int variantApproxTokens(int charCount) => charCount <= 0 ? 0 : (charCount / 4).ceil();
 
-/// Card greet vs a regenerated swipe. Pre-existing regen swipes on the
-/// opening message must not be labeled as greets.
 enum VariantKind { greet, regen }
 
 String variantKindLabel(VariantKind kind) => switch (kind) {
@@ -62,14 +51,9 @@ String variantKindLabel(VariantKind kind) => switch (kind) {
   VariantKind.regen => 'Regen',
 };
 
-/// Per-row picker label. The first regen swipe is the reply as first
-/// written ("Original"); later ones stay "Regen" (the card's #N numbers them).
 String variantRowLabel(VariantKind kind, int index) =>
-    kind == VariantKind.regen && index == 0
-    ? 'Original'
-    : variantKindLabel(kind);
+    kind == VariantKind.regen && index == 0 ? 'Original' : variantKindLabel(kind);
 
-/// One row in the shared greet/swipe picker.
 class VariantOption {
   final int index;
   final String snippet;
@@ -103,29 +87,13 @@ class VariantOption {
   };
 }
 
-/// Build picker rows from the full variant texts. [currentIndex] is clamped
-/// so a stale swipe cursor never marks two rows (or none) as current.
-/// Counts cover the visible text only: hidden thinking is not part of what
-/// the reader sees in the bubble.
-List<VariantOption> buildVariantOptions(
-  List<String> texts,
-  int currentIndex, {
-  VariantKind kind = VariantKind.regen,
-}) {
+List<VariantOption> buildVariantOptions(List<String> texts, int currentIndex, {VariantKind kind = VariantKind.regen}) {
   if (texts.isEmpty) return const [];
   final current = currentIndex.clamp(0, texts.length - 1);
-  return [
-    for (var i = 0; i < texts.length; i++)
-      _option(texts[i], i, isCurrent: i == current, kind: kind),
-  ];
+  return [for (var i = 0; i < texts.length; i++) _option(texts[i], i, isCurrent: i == current, kind: kind)];
 }
 
-VariantOption _option(
-  String raw,
-  int index, {
-  required bool isCurrent,
-  required VariantKind kind,
-}) {
+VariantOption _option(String raw, int index, {required bool isCurrent, required VariantKind kind}) {
   final shown = variantDisplayText(raw);
   return VariantOption(
     index: index,
@@ -138,18 +106,9 @@ VariantOption _option(
   );
 }
 
-/// First greet keeps the card's starting emotion. Alternative greets get
-/// reading-the-room only when the author did **not** attach a greeting seed
-/// (null slot). An authored overlay — even `{}` inherit — skips the eval.
-bool shouldReadRoomForGreeting(
-  int index, {
-  bool hasAuthoredSeed = false,
-  bool firstMesEmpty = false,
-}) => (index > 0 || firstMesEmpty) && !hasAuthoredSeed;
+bool shouldReadRoomForGreeting(int index, {bool hasAuthoredSeed = false, bool firstMesEmpty = false}) =>
+    (index > 0 || firstMesEmpty) && !hasAuthoredSeed;
 
-/// Opening-message picker shows card greets only while the chat is still
-/// the opening (no user reply yet) and that message has no stored regen
-/// swipes. `swipeCount > 1` is a leftover of the old greet-regen button.
 bool usesGreetingPicker({
   required int messageIndex,
   required bool isUser,

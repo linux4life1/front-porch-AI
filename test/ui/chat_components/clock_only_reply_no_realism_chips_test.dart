@@ -13,15 +13,8 @@ import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('a clock-only reply shows its time and no bond or trust', (
-    tester,
-  ) async {
-    final msg = ChatMessage(
-      text: 'She nods.',
-      sender: 'Sophia',
-      isUser: false,
-      metadata: {'time_passed': '5 min'},
-    );
+  testWidgets('a clock-only reply shows its time and no bond or trust', (tester) async {
+    final msg = ChatMessage(text: 'She nods.', sender: 'Sophia', isUser: false, metadata: {'time_passed': '5 min'});
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: MessageBubble(message: msg, index: 1)),

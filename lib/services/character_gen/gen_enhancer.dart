@@ -9,27 +9,12 @@ import 'package:front_porch_ai/services/character_gen/gen_stages.dart';
 import 'package:front_porch_ai/services/character_gen/greeting_recipe.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 
-/// AI Enhance: re-run the creator pipeline for an EXISTING character, grounded
-/// in a real chat, producing a detached result card the caller merges onto a
-/// duplicate. This class deliberately reuses the wizard's stages — the
-/// interview, enrichment, dialogue, greeting, and lorebook steps are the SAME
-/// methods the wizard calls, with the chat transcript riding their existing
-/// context seams. The base-card JSON, truncation-recovery, and image-prompt
-/// stages are skipped: the card already exists.
 class GenEnhancer {
   GenEnhancer(this._s);
 
   final GenStages _s;
   GenRunState get _state => _s.state;
 
-  /// Rewrite the [selection]-chosen text fields of [source] using
-  /// [chatGrounding] (built by `buildChatExcerptBlock`) as the source of truth
-  /// for voice and history.
-  ///
-  /// [source] is never mutated. The returned card carries the enhanced text
-  /// fields (unselected ones keep [source]'s values verbatim); `lorebook` is
-  /// non-null only when the selection asked for one. Returns null on abort or
-  /// when nothing was selected.
   Future<CharacterCard?> run({
     required CharacterCard source,
     required EnhanceSelection selection,
@@ -49,9 +34,6 @@ class GenEnhancer {
     if (!selection.anySelected) return null;
     final name = source.name;
 
-    // The stored card carries {{char}} macros (applyCharMacroToCard writes
-    // them on save); expand them for prompting so the interview seed and
-    // rewrite prompts read naturally, then re-normalize at the end.
     String expand(String s) => s.replaceAll('{{char}}', name);
     final card = CharacterCard(
       name: name,
@@ -67,16 +49,11 @@ class GenEnhancer {
       'CharacterGen: Enhancing "$name" (${selection.toJson()}, '
       'grounding ${chatGrounding.length} chars)',
     );
-    // Same reasoning as the Scene Guest mint: an enhance launched from the
-    // home screen must not kill journal/growth/realism evals a background
-    // chat may legitimately have in flight on the shared backend.
     final int currentEpoch = _state.beginRun(
       abortInFlight: abortInFlight,
       reasoningEnabled: reasoningEnabled,
       includeDynamicMacros: false,
     );
-    // Keep the card's Create voice. Params override the stamp; omitted
-    // (and unstamped cards) stay first-person present.
     final resolved = resolveEnhanceVoice(
       narrativePerspective: narrativePerspective,
       narrativeTense: narrativeTense,
@@ -86,8 +63,6 @@ class GenEnhancer {
     _state.narrativeVoice = resolved.voice;
     _state.narrativeSex = resolved.sex;
 
-    // ── Interview, grounded in the real chat (always runs) ─────────
-    // Enhance has no question editor: the standard set, in the card's voice.
     final pronouns = resolveNarrativePronouns(resolved.sex);
     final questions = renderInterviewQuestions(
       null,
@@ -110,7 +85,6 @@ class GenEnhancer {
     );
     if (_state.isStale(currentEpoch)) return null;
 
-    // ── Enrichment: one call rewrites description + personality + scenario ──
     if (selection.needsEnrichment && interviewTranscript.isNotEmpty) {
       onStatus?.call('Rewriting profile from the chat...');
       onProgress?.call('');
@@ -120,20 +94,15 @@ class GenEnhancer {
         card: card,
         name: name,
         interviewTranscript: interviewTranscript,
-        // Reuses the wizard's verbatim-scenario gate: an unselected scenario
-        // is "user-authored" and must never drift.
         preserveUserScenario: !selection.scenario,
         chatGrounding: chatGrounding,
         onProgress: onProgress,
       );
-      // The enrichment call rewrites all three fields at once (cheaper than
-      // three calls); revert the ones the user did not ask to change.
       if (!selection.description) card.description = origDescription;
       if (!selection.personality) card.personality = origPersonality;
     }
     if (_state.isStale(currentEpoch)) return null;
 
-    // ── Example dialogue, mined from real chat lines ─────────────
     if (selection.exampleDialogue && interviewTranscript.isNotEmpty) {
       onStatus?.call('Writing example dialogue from real lines...');
       onProgress?.call('');
@@ -147,7 +116,6 @@ class GenEnhancer {
     }
     if (_state.isStale(currentEpoch)) return null;
 
-    // ── Lorebook, grounded in the chat via the existing worldLore seam ──
     if (selection.lorebook) {
       onStatus?.call('Generating lorebook from the story so far...');
       onProgress?.call('');
@@ -164,7 +132,6 @@ class GenEnhancer {
     }
     if (_state.isStale(currentEpoch)) return null;
 
-    // ── Greetings: first message + as many alts as the source had ──
     if (selection.greetings) {
       onStatus?.call('Writing first message...');
       onProgress?.call('');
@@ -176,18 +143,11 @@ class GenEnhancer {
         length: greetingLength,
         tone: 'Neutral',
         previousGreetings: [],
-        // The chat grounding rides the existing characterContext seam — its
-        // documented purpose ("weave these details naturally into the scene").
         characterContext: chatGrounding,
         userPersonaContext: userPersonaContext,
         interviewTranscript: interviewTranscript,
       );
-      final firstMsgOutput = await _s.llm.call(
-        firstMsgPrompt,
-        maxLen: 4096,
-        minLen: 512,
-        onProgress: onProgress,
-      );
+      final firstMsgOutput = await _s.llm.call(firstMsgPrompt, maxLen: 4096, minLen: 512, onProgress: onProgress);
       if (firstMsgOutput != null && firstMsgOutput.trim().isNotEmpty) {
         card.firstMessage = cleanGeneratedGreeting(firstMsgOutput);
       }
@@ -209,10 +169,7 @@ class GenEnhancer {
         for (int i = 0; i < altCount; i++) {
           onStatus?.call('Writing alternate greeting ${i + 1} of $altCount...');
           onProgress?.call('');
-          final altScenario =
-              (i < altScenarios.length && altScenarios[i].isNotEmpty)
-              ? altScenarios[i]
-              : card.scenario;
+          final altScenario = (i < altScenarios.length && altScenarios[i].isNotEmpty) ? altScenarios[i] : card.scenario;
           final altPrompt = _s.greetingPrompt(
             name: name,
             description: card.description,
@@ -225,38 +182,20 @@ class GenEnhancer {
             userPersonaContext: userPersonaContext,
             interviewTranscript: interviewTranscript,
           );
-          final altOutput = await _s.llm.call(
-            altPrompt,
-            maxLen: 4096,
-            minLen: 512,
-            onProgress: onProgress,
-          );
+          final altOutput = await _s.llm.call(altPrompt, maxLen: 4096, minLen: 512, onProgress: onProgress);
           if (altOutput != null && altOutput.trim().isNotEmpty) {
             alts.add(cleanGeneratedGreeting(altOutput));
           }
         }
-        // Seeds are not authored with these rewritten alts — compact against
-        // empty so leftover source furious cannot land on Get out.
         card.assignRewrittenAlternateGreetings(alts);
       }
     }
     if (_state.isStale(currentEpoch)) return null;
 
-    // Same seed as AI Create, proposed not applied — Review's "Use this"
-    // is what writes it onto the (Enhanced) duplicate.
     if (selection.porchLife) {
       onStatus?.call('Proposing wardrobe and ambitions...');
       onProgress?.call('');
-      // copyWith() keeps source greetingSeeds. When greetings were rewritten
-      // without authored seeds, pass compact-empty so leftover furious cannot
-      // land on Get out. Authored enhance seeds (if any) pair as written.
-      final sourceExt =
-          source.frontPorchExtensions ??
-          FrontPorchExtensions(needsSimEnabled: true);
-      // The proposal starts with no lists: Review shows only what this
-      // pass proposed and merges it over the original at "Use this".
-      // Structured sex carries from the source; an enhance-resolved one
-      // (params or the stamped voice) updates it (recovery prior, PR 2).
+      final sourceExt = source.frontPorchExtensions ?? FrontPorchExtensions(needsSimEnabled: true);
       final proposal = sourceExt.copyWith(
         ambitions: const [],
         likes: const [],
@@ -279,9 +218,6 @@ class GenEnhancer {
       } else {
         card.frontPorchExtensions = proposal;
       }
-      // The lists come from the identity facts pass, as at creation; only
-      // the lists are proposed (Review never shows the other facts, so it
-      // must not carry them onto the copy).
       final facts = await _s.identity.read(
         name: name,
         age: '',
@@ -308,7 +244,6 @@ class GenEnhancer {
         name: name,
         interviewTranscript: interviewTranscript,
         nsfwEnabled: nsfwEnabled,
-        // A facts call that gave nothing leaves the lists to this pass.
         identityDone: facts != null,
         onProgress: onProgress,
       );
@@ -316,19 +251,9 @@ class GenEnhancer {
     if (_state.isStale(currentEpoch)) return null;
 
     applyCharMacroToCard(card, name);
-    // Unselected fields must carry over BYTE-VERBATIM. The clone expanded
-    // {{char}} and the macro pass above re-collapsed the name everywhere —
-    // a round-trip that can rewrite text the user never asked to change
-    // (hand-written names become {{char}}). The mid-run reverts above exist
-    // so later prompts read the original persona; this restore exists so the
-    // returned card carries the original bytes.
     if (!selection.description) card.description = source.description;
     if (!selection.personality) card.personality = source.personality;
     if (!selection.scenario) card.scenario = source.scenario;
-    // How these greetings were written, for the copy that takes them (it is
-    // a duplicate, so it starts with the original creation's recipe): one
-    // neutral tone, this length, no lore. The chat they were grounded in and
-    // its interview stay out: a card travels, a chat stays where it is.
     if (selection.greetings) {
       stampGreetingRecipe(
         card,

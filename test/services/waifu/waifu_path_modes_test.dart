@@ -13,14 +13,8 @@ void main() {
     expect(open, contains('starting point, not a fence'));
     expect(open, contains('absolute paths, ~, .., and cd'));
 
-    expect(
-      waifuYoloWarning(WaifuPathMode.folderJail),
-      contains('still stay inside this folder'),
-    );
+    expect(waifuYoloWarning(WaifuPathMode.folderJail), contains('still stay inside this folder'));
     expect(waifuYoloWarning(WaifuPathMode.wholeDisk), contains('whole disk'));
-    expect(
-      waifuYoloWarning(WaifuPathMode.wholeDisk),
-      isNot(contains('stay inside this folder')),
-    );
+    expect(waifuYoloWarning(WaifuPathMode.wholeDisk), isNot(contains('stay inside this folder')));
   });
 }

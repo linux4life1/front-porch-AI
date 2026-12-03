@@ -22,17 +22,16 @@ import 'package:front_porch_ai/services/web/facade/character_authoring_facade.da
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_facade_test_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall methodCall,
+  ) async {
+    if (methodCall.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_facade_test_').path;
+    }
+    return null;
+  });
 }
 
-/// Real PNG — addLook bootstraps a missing portrait then re-embeds via
-/// updateCharacter/saveCardAsPng, which must decode the bytes.
 Uint8List get _png {
   final image = img.Image(width: 8, height: 8);
   img.fill(image, color: img.ColorRgb8(40, 80, 120));
@@ -69,12 +68,9 @@ void main() {
           'label TEXT, display_order INTEGER NOT NULL DEFAULT 0, '
           'created_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (id))',
         );
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
       charId = await db.insertCharacterReturningId(
-        const CharactersCompanion(
-          name: Value('Gallery Test'),
-          description: Value('web avatar gallery target'),
-        ),
+        const CharactersCompanion(name: Value('Gallery Test'), description: Value('web avatar gallery target')),
       );
       storage = StorageService();
       await storage.initialized;
@@ -86,14 +82,14 @@ void main() {
 
     tearDown(() async => db.close());
 
-    test('addLook → looks/ (isLook); addAvatar → an expression (label, !isLook)',
-        () async {
-      // First addLook on a portrait-less card fills the portrait only (no look
-      // row — avoids portrait+look dupe). Seed a real portrait, then addLook.
+    test('addLook → looks/ (isLook); addAvatar → an expression (label, !isLook)', () async {
       expect(await facade.addLook(charId, _png), isTrue);
       final afterPortrait = await facade.avatars(charId);
-      expect(afterPortrait.where((a) => a['isLook'] == true), isEmpty,
-          reason: 'first image is portrait-only when no prior face');
+      expect(
+        afterPortrait.where((a) => a['isLook'] == true),
+        isEmpty,
+        reason: 'first image is portrait-only when no prior face',
+      );
 
       expect(await facade.addLook(charId, _png), isTrue); // now a gallery look
       expect(await facade.addAvatar(charId, _png, 'happy'), isTrue);
@@ -110,21 +106,20 @@ void main() {
     test('avatarFile serves a LOOK from looks/ (was avatars/-only)', () async {
       await facade.addLook(charId, _png); // portrait bootstrap
       await facade.addLook(charId, _png); // gallery look
-      final lookId =
-          (await facade.avatars(charId)).firstWhere((a) => a['isLook'] == true)['id']
-              as String;
+      final lookId = (await facade.avatars(charId)).firstWhere((a) => a['isLook'] == true)['id'] as String;
       final file = await facade.avatarFile(charId, lookId);
       expect(file, isNotNull, reason: 'a look must resolve + serve');
-      expect(file!.path.contains('${Platform.pathSeparator}looks${Platform.pathSeparator}'),
-          isTrue,
-          reason: 'served from looks/, not avatars/: ${file.path}');
+      expect(
+        file!.path.contains('${Platform.pathSeparator}looks${Platform.pathSeparator}'),
+        isTrue,
+        reason: 'served from looks/, not avatars/: ${file.path}',
+      );
       expect(file.existsSync(), isTrue);
     });
 
     test('an EXPRESSION still serves from avatars/', () async {
       await facade.addAvatar(charId, _png, 'sad');
-      final id =
-          (await facade.avatars(charId)).first['id'] as String;
+      final id = (await facade.avatars(charId)).first['id'] as String;
       final file = await facade.avatarFile(charId, id);
       expect(file, isNotNull);
       expect(
@@ -134,13 +129,10 @@ void main() {
       );
     });
 
-    test('★ favorite round-trips through avatars().isFavorite (set + clear)',
-        () async {
+    test('★ favorite round-trips through avatars().isFavorite (set + clear)', () async {
       await facade.addLook(charId, _png); // portrait
       await facade.addLook(charId, _png); // gallery look to star
-      final lookId =
-          (await facade.avatars(charId)).firstWhere((a) => a['isLook'] == true)['id']
-              as String;
+      final lookId = (await facade.avatars(charId)).firstWhere((a) => a['isLook'] == true)['id'] as String;
 
       expect(await facade.setFavorite(charId, lookId), isTrue);
       var avatars = await facade.avatars(charId);

@@ -19,28 +19,10 @@
 import 'package:front_porch_ai/services/story/story_json.dart';
 import 'package:front_porch_ai/services/story/story_xml.dart';
 
-/// The Quick engine's planning replies as tags, folded into the same maps
-/// its JSON parsing always produced — so the stages keep one code path and
-/// a model that still answers in JSON still works ([parse] falls back to
-/// [StoryJson.parseJson]). Tags survive a small local model's slips where a
-/// single lost comma ruins a whole JSON reply.
 abstract final class StoryQuickXml {
-  static const _lists = {
-    'focus_thread_ids',
-    'active_thread_ids',
-    'cast_names',
-    'related_to',
-  };
-  static const _ints = {
-    'number',
-    'valence',
-    'pacing',
-    'valid_from_act',
-    'valid_from_scene',
-  };
+  static const _lists = {'focus_thread_ids', 'active_thread_ids', 'cast_names', 'related_to'};
+  static const _ints = {'number', 'valence', 'pacing', 'valid_from_act', 'valid_from_scene'};
 
-  /// Tags for [stage] ('architect', 'acts', 'scenes', 'beats', 'archivist',
-  /// 'validator'), else the JSON the reply may hold, else null.
   static Map<String, dynamic>? parse(String stage, String raw) {
     final text = StoryXml.clean(raw);
     final root = StoryXml.all(text, 'response', limit: 1).firstOrNull ?? text;
@@ -59,11 +41,7 @@ abstract final class StoryQuickXml {
   static dynamic _value(String block, String name) {
     final v = StoryXml.tag(block, name);
     if (_lists.contains(name)) {
-      return v
-          .split(RegExp(r'[,\n]'))
-          .map((s) => s.trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
+      return v.split(RegExp(r'[,\n]')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
     }
     if (_ints.contains(name)) {
       return int.tryParse(RegExp(r'-?\d+').firstMatch(v)?.group(0) ?? '') ?? 0;
@@ -71,16 +49,9 @@ abstract final class StoryQuickXml {
     return v;
   }
 
-  static Map<String, dynamic> _fields(String block, List<String> names) => {
-    for (final n in names) n: _value(block, n),
-  };
+  static Map<String, dynamic> _fields(String block, List<String> names) => {for (final n in names) n: _value(block, n)};
 
-  static List<Map<String, dynamic>> _each(
-    String text,
-    String parent,
-    String child,
-    List<String> names,
-  ) {
+  static List<Map<String, dynamic>> _each(String text, String parent, String child, List<String> names) {
     final block = StoryXml.all(text, parent, limit: 1).firstOrNull ?? '';
     return [for (final b in StoryXml.all(block, child)) _fields(b, names)];
   }
@@ -91,73 +62,39 @@ abstract final class StoryQuickXml {
     }
     final style = StoryXml.all(t, 'style', limit: 1).firstOrNull ?? '';
     final protagonist = StoryXml.all(t, 'protagonist', limit: 1).firstOrNull;
-    final details = protagonist == null
-        ? ''
-        : StoryXml.all(protagonist, 'details', limit: 1).firstOrNull ?? '';
+    final details = protagonist == null ? '' : StoryXml.all(protagonist, 'details', limit: 1).firstOrNull ?? '';
     return {
       'concept': StoryXml.tag(t, 'concept'),
       'status_quo': StoryXml.tag(t, 'status_quo'),
       'inciting_incident': StoryXml.tag(t, 'inciting_incident'),
       'themes': StoryXml.tag(t, 'themes'),
       'style': _fields(style, const ['genre', 'mood', 'writing_guide']),
-      'threads': _each(t, 'threads', 'thread', const [
-        'id',
-        'name',
-        'description',
-      ]),
+      'threads': _each(t, 'threads', 'thread', const ['id', 'name', 'description']),
       if (protagonist != null)
         'protagonist': {
-          ..._fields(protagonist, const [
-            'name',
-            'role',
-            'description',
-            'voice_sample',
-          ]),
-          'details': _fields(details, const [
-            'history',
-            'story_events',
-            'goals',
-            'evolution',
-          ]),
+          ..._fields(protagonist, const ['name', 'role', 'description', 'voice_sample']),
+          'details': _fields(details, const ['history', 'story_events', 'goals', 'evolution']),
         },
-      'world_lore': _each(t, 'world_lore', 'entry', const [
-        'topic',
-        'detail',
-        'related_to',
-      ]),
+      'world_lore': _each(t, 'world_lore', 'entry', const ['topic', 'detail', 'related_to']),
     };
   }
 
   static Map<String, dynamic>? _acts(String t) {
-    final acts = StoryXml.all(
-      StoryXml.all(t, 'acts', limit: 1).firstOrNull ?? '',
-      'act',
-    );
+    final acts = StoryXml.all(StoryXml.all(t, 'acts', limit: 1).firstOrNull ?? '', 'act');
     if (acts.isEmpty) return null;
     return {
       'acts': [
         for (final a in acts)
           {
-            ..._fields(a, const [
-              'number',
-              'title',
-              'description',
-              'focus_thread_ids',
-            ]),
-            'knots': _each(a, 'knots', 'knot', const [
-              'description',
-              'interaction',
-            ]),
+            ..._fields(a, const ['number', 'title', 'description', 'focus_thread_ids']),
+            'knots': _each(a, 'knots', 'knot', const ['description', 'interaction']),
           },
       ],
     };
   }
 
   static Map<String, dynamic>? _scenes(String t) {
-    final scenes = StoryXml.all(
-      StoryXml.all(t, 'scenes', limit: 1).firstOrNull ?? '',
-      'scene',
-    );
+    final scenes = StoryXml.all(StoryXml.all(t, 'scenes', limit: 1).firstOrNull ?? '', 'scene');
     if (scenes.isEmpty) return null;
     return {
       'scenes': [
@@ -172,28 +109,17 @@ abstract final class StoryQuickXml {
               'cast_names',
               'valence',
             ]),
-            'causality': _fields(
-              StoryXml.all(s, 'causality', limit: 1).firstOrNull ?? '',
-              const ['interaction_type', 'description'],
-            ),
+            'causality': _fields(StoryXml.all(s, 'causality', limit: 1).firstOrNull ?? '', const [
+              'interaction_type',
+              'description',
+            ]),
           },
       ],
-      'new_characters': _each(t, 'new_characters', 'character', const [
-        'name',
-        'role',
-        'description',
-      ]),
+      'new_characters': _each(t, 'new_characters', 'character', const ['name', 'role', 'description']),
     };
   }
 
-  static const _beatFields = [
-    'number',
-    'type',
-    'description',
-    'emotional_shift',
-    'valence',
-    'pacing',
-  ];
+  static const _beatFields = ['number', 'type', 'description', 'emotional_shift', 'valence', 'pacing'];
 
   static Map<String, dynamic>? _beats(String t) {
     final beats = _each(t, 'beats', 'beat', _beatFields);
@@ -211,11 +137,7 @@ abstract final class StoryQuickXml {
         'append_story_events',
         'update_goals',
       ]),
-      'lore_updates': _each(t, 'lore_updates', 'entry', const [
-        'topic',
-        'detail',
-        'related_to',
-      ]),
+      'lore_updates': _each(t, 'lore_updates', 'entry', const ['topic', 'detail', 'related_to']),
     };
   }
 

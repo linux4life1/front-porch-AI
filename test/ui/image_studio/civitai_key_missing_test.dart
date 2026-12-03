@@ -13,9 +13,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('adult search with no key says so instead of doing nothing', (
-    tester,
-  ) async {
+  testWidgets('adult search with no key says so instead of doing nothing', (tester) async {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -23,13 +21,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: StudioCivitaiGet(
-          lora: true,
-          adult: true,
-          adultAllowed: true,
-          backend: 'comfyui',
-          onInstalled: (_) {},
-        ),
+        home: StudioCivitaiGet(lora: true, adult: true, adultAllowed: true, backend: 'comfyui', onInstalled: (_) {}),
       ),
     );
     await tester.pumpAndSettle();
@@ -37,9 +29,6 @@ void main() {
     await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Paste an API key to search adult models.'),
-      findsOneWidget,
-    );
+    expect(find.text('Paste an API key to search adult models.'), findsOneWidget);
   });
 }

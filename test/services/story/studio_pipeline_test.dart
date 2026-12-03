@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The Studio engine against a REAL StoryPipelineService (real in-memory DB,
-// real StoryRepository) and a scripted model that answers by the stage it
-// is asked for. The script is deliberately awkward — a reviewer that fails
-// the first arc, a beat with a continuity slip, a Director plan that touches
-// a written scene — so the loops that handle those are what get exercised.
-
 // ignore_for_file: must_call_super
 
 import 'dart:io';
@@ -39,17 +33,16 @@ import 'package:front_porch_ai/services/story/story.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_studio_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_studio_').path;
+    }
+    return null;
+  });
 }
 
-/// Answers by the role sentence each Studio prompt opens with, counting
-/// calls per stage so an answer can change on the retry.
 class _StageLlm extends LLMService {
   final List<String> prompts = [];
   final Map<String, int> calls = {};
@@ -91,10 +84,7 @@ class _StageLlm extends LLMService {
   Stream<String> generateStream(GenerationParams params) async* {
     prompts.add(params.prompt);
     final stage = _stages.entries
-        .firstWhere(
-          (e) => params.prompt.contains(e.value),
-          orElse: () => const MapEntry('unknown', ''),
-        )
+        .firstWhere((e) => params.prompt.contains(e.value), orElse: () => const MapEntry('unknown', ''))
         .key;
     final n = (calls[stage] ?? 0) + 1;
     calls[stage] = n;
@@ -119,8 +109,7 @@ const _fail =
     '<reason>The theme is a slogan. Make it debatable.</reason>'
     '</deviation_reasons></response>';
 
-String _foundation() =>
-    '''<response><genre_label>Cozy fantasy</genre_label><mood_label>Warm</mood_label>
+String _foundation() => '''<response><genre_label>Cozy fantasy</genre_label><mood_label>Warm</mood_label>
 <genre_classification>Small-town magic.</genre_classification>
 <tone_and_atmosphere>Gentle, wry.</tone_and_atmosphere>
 <writing_style_description>Close third, plain sentences.</writing_style_description>
@@ -192,9 +181,7 @@ class _Harness {
   Future<void> dispose() => db.close();
 }
 
-Future<_Harness> _harness(
-  String Function(String stage, int n, String prompt) answer,
-) async {
+Future<_Harness> _harness(String Function(String stage, int n, String prompt) answer) async {
   final db = AppDatabase.forTesting(sameIsolate: true);
   final repo = StoryRepository(db);
   final storage = StorageService();
@@ -242,17 +229,10 @@ void main() {
     expect(p.relationship('Wren', 'Dov')!.trust, 7);
     expect(p.threads.length, 2);
     expect(p.incitingIncident, contains('flickers'));
-    // Only the lead is interviewed up front; Dov is Supporting.
     expect(h.llm.calls['interview'], 1);
-    // The second arc attempt carried the reviewer's objection.
     expect(h.llm.calls['arc'], 2);
-    expect(
-      h.llm.prompts.where((t) => t.contains(StudioBiblePrompts.arcRole)).last,
-      contains('Make it debatable'),
-    );
+    expect(h.llm.prompts.where((t) => t.contains(StudioBiblePrompts.arcRole)).last, contains('Make it debatable'));
     final log = await h.pipeline.store.entries(p.dbId!);
-    // The bounced attempt and its review both carry FAIL; the accepted
-    // attempt and its review both carry PASS.
     expect(log.where((e) => e.verdict == 'FAIL').length, 2);
     expect(log.where((e) => e.verdict == 'PASS').length, 2);
     expect(log.where((e) => e.stage == 'Story Arc').length, 2);
@@ -286,12 +266,8 @@ void main() {
     expect(p.acts.length, 3);
     expect(h.llm.calls['foundation'], 1);
     expect(h.llm.calls['interview'], 1);
-    final arcAt = h.llm.prompts.lastIndexWhere(
-      (t) => t.contains(StudioBiblePrompts.arcRole),
-    );
-    final actsAt = h.llm.prompts.indexWhere(
-      (t) => t.contains(StudioStructurePrompts.actsRole),
-    );
+    final arcAt = h.llm.prompts.lastIndexWhere((t) => t.contains(StudioBiblePrompts.arcRole));
+    final actsAt = h.llm.prompts.indexWhere((t) => t.contains(StudioStructurePrompts.actsRole));
     expect(arcAt, lessThan(actsAt), reason: 'acts are planned on the arc');
     await h.dispose();
   });
@@ -303,8 +279,7 @@ void main() {
       (stage, n, prompt) => switch (stage) {
         'foundation' => _foundation(),
         'interview' => _interview(),
-        'arc' =>
-          take == 1 ? _arc() : _arc().replaceAll('flickers', 'goes dark with'),
+        'arc' => take == 1 ? _arc() : _arc().replaceAll('flickers', 'goes dark with'),
         _ => _pass,
       },
     );
@@ -336,8 +311,7 @@ void main() {
         'continuity' => n == 1 ? _continuityFail : _pass,
         'fix' => _fixFor(1),
         'archivist' => _archive,
-        'summary' =>
-          '<response><story_so_far>Two scenes passed.</story_so_far></response>',
+        'summary' => '<response><story_so_far>Two scenes passed.</story_so_far></response>',
         _ => _pass,
       },
     );
@@ -351,7 +325,6 @@ void main() {
     expect(p.sequences.map((s) => s.act), [1, 1, 2, 2, 2, 2, 3, 3]);
     expect(p.sequences[3].dramaticQuestion, 'Q4?');
 
-    // Plan one sequence's scenes on its own, then write the whole act.
     await h.pipeline.planSequenceScenes(p, 1);
     expect(p.sceneIndexesInSequence(1).length, 2);
     final first = p.scenes[0]!.first;
@@ -361,7 +334,6 @@ void main() {
     expect(p.sceneLabel(0, 1), '1.2');
 
     await h.pipeline.generateFullAct(p, 0);
-    // Sequence 2 got planned by the act run; both sequences are written.
     expect(p.sceneIndexesInSequence(2).length, 2);
     expect(p.beats['0-0']!.length, 3);
     expect(p.beats['0-0']!.first.anchor, 'Fact 1.');
@@ -378,7 +350,6 @@ void main() {
     expect(p.relationship('Wren', 'Dov')!.feeling, 'Wary');
     expect(p.sequenceByNumber(1)!.summary, 'Two scenes passed.');
 
-    // Undo the fix puts the original words back.
     await h.pipeline.undoContinuityFix(p, 0, 0, 0);
     expect(p.prose['0-0-0']!.final_, contains('stood at the gate'));
     expect(p.prose['0-0-0']!.fix, isNull);
@@ -402,8 +373,7 @@ void main() {
         'beats' => _beats(3),
         'write' => _prose(n),
         'archivist' => _archive,
-        'summary' =>
-          '<response><story_so_far>Two scenes passed.</story_so_far></response>',
+        'summary' => '<response><story_so_far>Two scenes passed.</story_so_far></response>',
         _ => _pass,
       };
     });
@@ -413,8 +383,6 @@ void main() {
     await h.pipeline.runActStructurer(p);
     await h.pipeline.planSequenceScenes(p, 1);
 
-    // Stop lands on the archivist: every beat of 1.1 is written, but the
-    // scene's summary and facts never were.
     await h.pipeline.writeNextScene(p);
     final first = p.scenes[0]!.first;
     expect(p.beatsWritten(0, 0), 3);
@@ -502,23 +470,17 @@ void main() {
     ];
     p.acts = [for (var i = 1; i <= 3; i++) StoryAct(number: i, title: 'A$i')];
     p.sequences = [
-      for (final s in StoryPacing.sequenceSlots)
-        StorySequence(number: s.number, act: s.act, title: s.function),
+      for (final s in StoryPacing.sequenceSlots) StorySequence(number: s.number, act: s.act, title: s.function),
     ];
     p.scenes[0] = [StoryScene(id: 's1', number: 1, title: 'Dark', sequence: 1)];
     p.beats['0-0'] = [StoryBeat(number: 1, description: 'They sit.')];
     p.prose['0-0-0'] = BeatProse(final_: 'The porch was dark. They sat.');
     await h.repo.saveProject(p);
 
-    await h.pipeline.runDirectorPlan(
-      p,
-      'Dov burned the letters',
-      protectWrittenProse: true,
-    );
+    await h.pipeline.runDirectorPlan(p, 'Dov burned the letters', protectWrittenProse: true);
     final plan = p.directorPlan!;
     expect(plan.scope, 'arc');
     expect(plan.review, 'consistent');
-    // The unresolvable scene was dropped; the rewrite is locked.
     expect(plan.actions.map((a) => a.type), [
       DirectorActionType.modifyCharacter,
       DirectorActionType.editProse,

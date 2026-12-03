@@ -21,8 +21,6 @@ import 'package:flutter/services.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// One expandable section line in the Context Viewer: colour, tokens, share,
-/// and the section's raw text with a copy button.
 class ContextSectionRow extends StatefulWidget {
   final String label;
   final int tokens;
@@ -30,7 +28,6 @@ class ContextSectionRow extends StatefulWidget {
   final Color color;
   final String rawText;
 
-  /// Shown when [rawText] is empty.
   final String emptyText;
 
   const ContextSectionRow({
@@ -64,38 +61,22 @@ class _ContextSectionRowState extends State<ContextSectionRow> {
                 Container(
                   width: 12,
                   height: 12,
-                  decoration: BoxDecoration(
-                    color: widget.color,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
+                  decoration: BoxDecoration(color: widget.color, borderRadius: BorderRadius.circular(3)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    widget.label,
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontSize: 13,
-                    ),
-                  ),
+                  child: Text(widget.label, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
                 ),
                 Text(
                   '${widget.tokens}',
-                  style: TextStyle(
-                    color: widget.color,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: widget.color, fontWeight: FontWeight.w600, fontSize: 13),
                 ),
                 const SizedBox(width: 8),
                 SizedBox(
                   width: 48,
                   child: Text(
                     widget.percentage,
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                     textAlign: TextAlign.right,
                   ),
                 ),
@@ -124,25 +105,16 @@ class _ContextSectionRowState extends State<ContextSectionRow> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: Icon(
-                    Icons.copy_outlined,
-                    size: 14,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  icon: Icon(Icons.copy_outlined, size: 14, color: AppColors.iconSecondary(context)),
                   padding: const EdgeInsets.only(top: 6, right: 6),
                   constraints: const BoxConstraints(),
                   tooltip: 'Copy section text',
                   onPressed: widget.rawText.isEmpty
                       ? null
                       : () {
-                          Clipboard.setData(
-                            ClipboardData(text: widget.rawText),
-                          );
+                          Clipboard.setData(ClipboardData(text: widget.rawText));
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Section text copied.'),
-                              duration: Duration(seconds: 2),
-                            ),
+                            const SnackBar(content: Text('Section text copied.'), duration: Duration(seconds: 2)),
                           );
                         },
                 ),
@@ -152,9 +124,7 @@ class _ContextSectionRowState extends State<ContextSectionRow> {
                     child: SizedBox(
                       width: double.infinity,
                       child: SelectableText(
-                        widget.rawText.isEmpty
-                            ? widget.emptyText
-                            : widget.rawText,
+                        widget.rawText.isEmpty ? widget.emptyText : widget.rawText,
                         style: TextStyle(
                           color: AppColors.textSecondary(context),
                           fontSize: 11,

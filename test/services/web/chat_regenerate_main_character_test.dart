@@ -23,8 +23,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
-import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
 import 'package:front_porch_ai/services/web/routes/chat_routes.dart';
 import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
@@ -117,11 +115,6 @@ void main() {
       .where((e) => e['event'] == 'chat_updated' || e['type'] == 'chat_updated')
       .length;
 
-  /// The fire-and-forget regen answers the HTTP call immediately; the state
-  /// lands across a pre-busy gap the busy flags do not cover (the guest tail
-  /// pops before the nested regen raises `isPostGenerating`, and the
-  /// realism replay runs on real timers). The completion `whenComplete`
-  /// notify is the honest finish line — the second `chat_updated`.
   Future<void> waitForRegenCompletion() async {
     for (var i = 0; i < 500 && chatUpdates() < 2; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -143,8 +136,6 @@ void main() {
       .where((m) => m.sender == 'Riley')
       .length;
 
-  /// User line + host reply, then an explicit guest chime so the tail is
-  /// deterministic: no mention of Riley, so the chime gate never adds one.
   Future<void> buryHost() async {
     await h.chat.sendMessage('How did the market go?');
     await waitIdle();
@@ -164,8 +155,6 @@ void main() {
     expect(idx, greaterThanOrEqualTo(0));
     expect(snapshotIndex(), idx);
 
-    // Drop the guest tail: the host is last, so the normal regen reaches it
-    // and the buried-host offer must vanish.
     while (h.chat.messages.last.sender == 'Riley') {
       h.chat.deleteMessage(h.chat.messages.length - 1);
     }
@@ -194,8 +183,6 @@ void main() {
     );
     expect(guestsAfterHost(), 0, reason: 'the stale guest tail was removed');
     expect(h.chat.messages.length, lessThan(before));
-    // Both the immediate and the completion notify ride the hub: a browser
-    // that missed the splice still learns the tail is gone.
     final updates = hub.pushed
         .where(
           (e) => e['event'] == 'chat_updated' || e['type'] == 'chat_updated',

@@ -16,30 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Regression guards for the "my context limit doesn't survive a restart"
-// report. The persistence layer was never the bug — setContextSize always
-// round-tripped — the Settings page's silent auto-config was re-running on
-// every visit for users whose saved gpuLayers was 0 and persisting a
-// recomputed context over the saved one. These tests pin the facts the fix
-// relies on: the round trip works, and `gpuLayersConfigured` distinguishes
-// "never configured" from "deliberately 0".
-//
-// A third group used to pin that the optimizer honoured a requested context
-// size. It went with the optimizer: KoboldCpp now fits the model itself and
-// nothing in the app recomputes the context size, so there is no longer
-// anything that could overwrite the saved one.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/services/storage/settings/backend_settings.dart';
 
 Future<BackendSettings> _loadedSettings(Map<String, Object> values) async {
-  // Keys must ride the beta-aware prefix exactly as production writes them.
   final probe = BackendSettings();
-  SharedPreferences.setMockInitialValues({
-    for (final e in values.entries) probe.k(e.key): e.value,
-  });
+  SharedPreferences.setMockInitialValues({for (final e in values.entries) probe.k(e.key): e.value});
   final prefs = await SharedPreferences.getInstance();
   final settings = BackendSettings();
   settings.initializeBase(prefs, () {});

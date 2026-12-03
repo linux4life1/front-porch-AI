@@ -28,39 +28,26 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/byaf_chat.dart';
 import 'package:front_porch_ai/services/persona/user_persona.dart';
 
-export 'package:front_porch_ai/services/byaf_chat.dart'
-    show ByafChat, ByafChatMessage, recommendByafPersonaId;
+export 'package:front_porch_ai/services/byaf_chat.dart' show ByafChat, ByafChatMessage, recommendByafPersonaId;
 
-/// Preview data from a parsed .byaf file.
 class ByafImportPreview {
-  /// What the character is called in chat (Backyard's `name`).
   final String name;
 
-  /// Backyard's title (`displayName`, its "full name"), or null.
   final String? title;
   final String persona;
   final List<ByafLoreItem> loreItems;
 
-  /// Every extracted archive image, in listed order. Index 0 is the portrait.
   final List<String> galleryImagePaths;
 
-  /// The portrait's bytes, held in memory so the preview never opens the
-  /// temp extract. On Windows an open or mapped file cannot be deleted, so a
-  /// preview reading [extractedImagePath] would leave it behind on Cancel.
   final Uint8List? portraitBytes;
   final String? firstMessage;
   final String? narrative;
   final String? formattingInstructions;
   final List<String> exampleMessages; // raw example-dialogue texts
-  /// Every turn of every chat, in archive order (counts and the persona
-  /// guess read this; the import itself goes chat by chat via [chats]).
   final List<ByafChatMessage> messages;
 
-  /// The first chat's sampler values.
   final Map<String, double> modelSettings;
 
-  /// Every chat in the archive, one per Backyard scenario. Built from
-  /// [firstMessage], [messages] and [modelSettings] when not given.
   final List<ByafChat> chats;
 
   ByafImportPreview({
@@ -77,19 +64,9 @@ class ByafImportPreview {
     this.messages = const [],
     this.modelSettings = const {},
     List<ByafChat>? chats,
-  }) : chats =
-           chats ??
-           [
-             ByafChat(
-               firstMessage: firstMessage,
-               messages: messages,
-               modelSettings: modelSettings,
-             ),
-           ];
+  }) : chats = chats ?? [ByafChat(firstMessage: firstMessage, messages: messages, modelSettings: modelSettings)];
 
-  /// Portrait extract, or null when the archive carried no usable image.
-  String? get extractedImagePath =>
-      galleryImagePaths.isNotEmpty ? galleryImagePaths.first : null;
+  String? get extractedImagePath => galleryImagePaths.isNotEmpty ? galleryImagePaths.first : null;
 }
 
 class ByafLoreItem {
@@ -100,27 +77,18 @@ class ByafLoreItem {
 
 typedef TemporaryDirectoryProvider = Future<Directory> Function();
 
-/// Service to parse and import Backyard AI .byaf archive files.
 class ByafService {
   ByafService({TemporaryDirectoryProvider? getTemporaryDirectory})
-    : _getTemporaryDirectory =
-          getTemporaryDirectory ?? path_provider.getTemporaryDirectory;
+    : _getTemporaryDirectory = getTemporaryDirectory ?? path_provider.getTemporaryDirectory;
 
   final TemporaryDirectoryProvider _getTemporaryDirectory;
 
-  /// Every chat's history in a .byaf, without extracting any images (a
-  /// batch import reads every file's chats before asking who the user was).
-  /// Empty when the archive has no scenario or cannot be read.
   Future<List<ByafChatMessage>> readChat(String filePath) async {
     try {
-      final archive = ZipDecoder().decodeBytes(
-        await File(filePath).readAsBytes(),
-      );
+      final archive = ZipDecoder().decodeBytes(await File(filePath).readAsBytes());
       final manifest = archive.findFile('manifest.json');
       if (manifest == null) return const [];
-      final scenarios =
-          (jsonDecode(utf8.decode(manifest.content as List<int>))
-              as Map)['scenarios'];
+      final scenarios = (jsonDecode(utf8.decode(manifest.content as List<int>)) as Map)['scenarios'];
       if (scenarios is! List) return const [];
       final out = <ByafChatMessage>[];
       for (final path in scenarios) {
@@ -136,65 +104,41 @@ class ByafService {
     }
   }
 
-  /// Parse a .byaf file and return a preview of the character data.
   Future<ByafImportPreview> parseByaf(String filePath) async {
     final bytes = await File(filePath).readAsBytes();
     final archive = ZipDecoder().decodeBytes(bytes);
 
-    // 1. Read manifest.json
     final manifestFile = archive.findFile('manifest.json');
     if (manifestFile == null) {
       throw FormatException('Invalid .byaf file: missing manifest.json');
     }
-    final manifest =
-        jsonDecode(utf8.decode(manifestFile.content as List<int>))
-            as Map<String, dynamic>;
+    final manifest = jsonDecode(utf8.decode(manifestFile.content as List<int>)) as Map<String, dynamic>;
 
-    // 2. Read character JSON
-    final characterPaths =
-        (manifest['characters'] as List?)?.cast<String>() ?? [];
+    final characterPaths = (manifest['characters'] as List?)?.cast<String>() ?? [];
     if (characterPaths.isEmpty) {
       throw FormatException('Invalid .byaf file: no characters defined');
     }
     final characterPath = characterPaths.first;
     final characterFile = archive.findFile(characterPath);
     if (characterFile == null) {
-      throw FormatException(
-        'Invalid .byaf file: character file not found at $characterPath',
-      );
+      throw FormatException('Invalid .byaf file: character file not found at $characterPath');
     }
-    final charJson =
-        jsonDecode(utf8.decode(characterFile.content as List<int>))
-            as Map<String, dynamic>;
+    final charJson = jsonDecode(utf8.decode(characterFile.content as List<int>)) as Map<String, dynamic>;
 
-    // 3. Extract character fields. The BYAF spec: `name` is the shorthand
-    // the character goes by ({character} in its text), `displayName` its full
-    // name, which Backyard shows as the title. A card missing `name` falls
-    // back to the title.
     final title = charJson['displayName']?.toString().trim() ?? '';
     final shortName = charJson['name']?.toString().trim() ?? '';
-    final name = shortName.isNotEmpty
-        ? shortName
-        : (title.isNotEmpty ? title : 'Unknown');
+    final name = shortName.isNotEmpty ? shortName : (title.isNotEmpty ? title : 'Unknown');
     final persona = (charJson['persona'] ?? '').toString();
 
-    // Parse lore items
     final loreItems = <ByafLoreItem>[];
     if (charJson['loreItems'] is List) {
       for (final item in charJson['loreItems']) {
         if (item is Map<String, dynamic>) {
-          loreItems.add(
-            ByafLoreItem(
-              key: item['key']?.toString() ?? '',
-              value: item['value']?.toString() ?? '',
-            ),
-          );
+          loreItems.add(ByafLoreItem(key: item['key']?.toString() ?? '', value: item['value']?.toString() ?? ''));
         }
       }
     }
 
-    // 4. Extract the archive's image set. First listed image is the
-    // portrait; the rest become gallery looks at confirm time.
     final galleryImagePaths = <String>[];
     Uint8List? portraitBytes;
     if (charJson['images'] is List && (charJson['images'] as List).isNotEmpty) {
@@ -210,11 +154,8 @@ class ByafService {
         final fullImgPath = '$charDir/$imgRelPath';
         final imgFile = archive.findFile(fullImgPath);
         if (imgFile == null) continue;
-        final ext = path.extension(imgRelPath).isNotEmpty
-            ? path.extension(imgRelPath)
-            : '.png';
-        final tempPath =
-            '${tempDir.path}/byaf_import_${i}_${DateTime.now().millisecondsSinceEpoch}$ext';
+        final ext = path.extension(imgRelPath).isNotEmpty ? path.extension(imgRelPath) : '.png';
+        final tempPath = '${tempDir.path}/byaf_import_${i}_${DateTime.now().millisecondsSinceEpoch}$ext';
         final bytes = Uint8List.fromList(imgFile.content as List<int>);
         await File(tempPath).writeAsBytes(bytes);
         portraitBytes ??= bytes;
@@ -222,8 +163,6 @@ class ByafService {
       }
     }
 
-    // 5. Read scenarios: each one is a separate chat. The card's own
-    // fields (narrative, formatting, examples) come from the first.
     String? narrative;
     String? formattingInstructions;
     final exampleMessages = <String>[];
@@ -232,17 +171,11 @@ class ByafService {
     for (final scenarioPath in scenarioPaths) {
       final scenarioFile = archive.findFile(scenarioPath.toString());
       if (scenarioFile == null) continue;
-      final scenarioJson = jsonDecode(
-        utf8.decode(scenarioFile.content as List<int>),
-      );
+      final scenarioJson = jsonDecode(utf8.decode(scenarioFile.content as List<int>));
       if (scenarioJson is! Map) continue;
       if (chats.isEmpty) {
         narrative = scenarioJson['narrative']?.toString();
-        formattingInstructions = scenarioJson['formattingInstructions']
-            ?.toString();
-        // Example dialogue: BYAF spec items are {characterID, text}. The
-        // speaker attribution (including any #{user}:/#{character}: turn
-        // markers Backyard authors used) lives inside the text itself.
+        formattingInstructions = scenarioJson['formattingInstructions']?.toString();
         final examples = scenarioJson['exampleMessages'];
         if (examples is List) {
           for (final ex in examples) {
@@ -274,21 +207,11 @@ class ByafService {
 
   String _convertPlaceholders(String text) => convertByafPlaceholders(text);
 
-  /// Build a V2 `mes_example` block from BYAF example-dialogue texts.
-  ///
-  /// Backyard authors example dialogue as `#{character}:` / `#{user}:` turns;
-  /// after placeholder conversion those become `#{{char}}:` / `#{{user}}:`,
-  /// so the leading `#` turn marker is stripped to match V2 conventions. Texts
-  /// with no speaker marker at all are attributed to the character. The block
-  /// opens with `<START>` per the V2 spec (the prompt builder renders
-  /// mes_example verbatim).
   String _buildMesExample(List<String> exampleMessages) {
     if (exampleMessages.isEmpty) return '';
     final lines = <String>['<START>'];
     for (final raw in exampleMessages) {
-      var text = _convertPlaceholders(raw)
-          .replaceAll('#{{char}}:', '{{char}}:')
-          .replaceAll('#{{user}}:', '{{user}}:');
+      var text = _convertPlaceholders(raw).replaceAll('#{{char}}:', '{{char}}:').replaceAll('#{{user}}:', '{{user}}:');
       if (!text.contains('{{char}}:') && !text.contains('{{user}}:')) {
         text = '{{char}}: $text';
       }
@@ -297,10 +220,7 @@ class ByafService {
     return lines.join('\n');
   }
 
-  /// Map the scenario's Backyard sampler values onto per-session overrides.
-  /// Returns null when the archive carried no model settings.
-  ChatGenerationSettings? toGenerationSettings(ByafImportPreview preview) =>
-      _samplerOverrides(preview.modelSettings);
+  ChatGenerationSettings? toGenerationSettings(ByafImportPreview preview) => _samplerOverrides(preview.modelSettings);
 
   ChatGenerationSettings? _samplerOverrides(Map<String, double> s) {
     if (s.isEmpty) return null;
@@ -314,9 +234,7 @@ class ByafService {
     );
   }
 
-  /// Convert a ByafImportPreview into a CharacterCard for import.
   CharacterCard toCharacterCard(ByafImportPreview preview) {
-    // Convert lore items to Lorebook (with placeholder conversion)
     Lorebook? lorebook;
     if (preview.loreItems.isNotEmpty) {
       lorebook = Lorebook(
@@ -350,13 +268,7 @@ class ByafService {
     );
   }
 
-  /// Save the character card as a PNG with embedded V2 metadata.
-  /// Returns the saved file path.
-  /// [charactersDirPath] is the absolute path to the Characters directory.
-  Future<String> saveCharacterPng(
-    CharacterCard card, {
-    String? charactersDirPath,
-  }) async {
+  Future<String> saveCharacterPng(CharacterCard card, {String? charactersDirPath}) async {
     final String charDirPath;
     if (charactersDirPath != null) {
       charDirPath = charactersDirPath;
@@ -369,13 +281,9 @@ class ByafService {
       await charDir.create(recursive: true);
     }
 
-    final safeName = card.name
-        .replaceAll(RegExp(r'[<>:"/\\|?*]'), '')
-        .replaceAll(' ', '_');
-    final outputPath =
-        '${charDir.path}/${safeName}_${DateTime.now().millisecondsSinceEpoch}.png';
+    final safeName = card.name.replaceAll(RegExp(r'[<>:"/\\|?*]'), '').replaceAll(' ', '_');
+    final outputPath = '${charDir.path}/${safeName}_${DateTime.now().millisecondsSinceEpoch}.png';
 
-    // If we have an extracted image, copy it as the base PNG
     if (card.imagePath != null && File(card.imagePath!).existsSync()) {
       await File(card.imagePath!).copy(outputPath);
     } else {
@@ -385,14 +293,6 @@ class ByafService {
     return outputPath;
   }
 
-  /// Create the imported chats: one session per Backyard scenario that has
-  /// a history (when [includeMessages]). Passing [genSettings] applies
-  /// Backyard's sampler values, each chat its own scenario's (falling back
-  /// to [genSettings]), stored on the session's generation_settings column
-  /// so resuming or forking samples like Backyard did; with no history to
-  /// import it still makes one empty session carrying [genSettings].
-  /// [persona] is who the user's lines were written as; null keeps "User".
-  /// Returns how many chats were written.
   Future<int> importSession(
     AppDatabase db,
     ByafImportPreview preview,
@@ -409,8 +309,6 @@ class ByafService {
               if (c.messages.isNotEmpty) c,
           ]
         : const <ByafChat>[];
-    // Session ids are timestamps (the app's convention). Several chats, or
-    // a fast batch of files, land in the same millisecond: skip taken ids.
     var next = DateTime.now().millisecondsSinceEpoch;
     Future<String> freshId() async {
       while (await db.getSessionById('$next') != null) {
@@ -435,18 +333,13 @@ class ByafService {
     for (var i = 0; i < chats.length; i++) {
       final chat = chats[i];
       final sessionId = await freshId();
-      final settings = genSettings == null
-          ? null
-          : _samplerOverrides(chat.modelSettings) ?? genSettings;
+      final settings = genSettings == null ? null : _samplerOverrides(chat.modelSettings) ?? genSettings;
       await db.insertSession(
         SessionsCompanion.insert(
           id: sessionId,
           characterId: Value(characterId),
           name: Value(
-            chat.title ??
-                (chats.length == 1
-                    ? 'Imported from Backyard AI'
-                    : 'Imported from Backyard AI (${i + 1})'),
+            chat.title ?? (chats.length == 1 ? 'Imported from Backyard AI' : 'Imported from Backyard AI (${i + 1})'),
           ),
           generationSettings: Value(settings?.toJsonString()),
           userPersonaId: Value(persona?.id),
@@ -466,7 +359,6 @@ class ByafService {
   }
 
   Future<void> _createPlaceholderPng(String outputPath) async {
-    // Minimal blank placeholder written when a BYAF card carries no image.
     final pngBytes = base64Decode(
       'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mP4/vU9VsQwtCQAafG2wXWW5mYAAAAASUVORK5CYII=',
     );

@@ -23,7 +23,6 @@ import '../../helpers/real_temp_dir.dart';
 
 const _zimageId = 'comfy:default:zimage';
 
-/// A Z-Image style graph: diffusion model, text encoder and VAE loaders.
 const _zimage = {
   'unet': {
     'class_type': 'UNETLoader',
@@ -177,18 +176,11 @@ void main() {
   Future<void> settle(WidgetTester tester, [_Comfy? comfy]) async {
     final timers = Zone.current[_startedTimers] as List<Timer>? ?? const [];
     for (var i = 0; i < 200; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
-      final quiet =
-          comfy == null ||
-          DateTime.now().difference(comfy.lastRequest).inMilliseconds > 400;
+      final quiet = comfy == null || DateTime.now().difference(comfy.lastRequest).inMilliseconds > 400;
       final idle = timers.every((timer) => !timer.isActive);
-      if (i >= 2 &&
-          quiet &&
-          idle &&
-          find.text('Checking…').evaluate().isEmpty) {
+      if (i >= 2 && quiet && idle && find.text('Checking…').evaluate().isEmpty) {
         break;
       }
     }
@@ -201,15 +193,11 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
-          ChangeNotifierProvider<ImageGenService>(
-            create: (_) => ImageGenService(storage),
-          ),
+          ChangeNotifierProvider<ImageGenService>(create: (_) => ImageGenService(storage)),
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: StudioDesk(editMode: false, onGenerate: () {}),
-            ),
+            body: SingleChildScrollView(child: StudioDesk(editMode: false, onGenerate: () {})),
           ),
         ),
       ),
@@ -218,9 +206,8 @@ void main() {
     await settle(tester, comfy);
   }
 
-  bool generateOn(WidgetTester tester) => tester
-      .widget<FilledButton>(find.widgetWithText(FilledButton, 'Generate'))
-      .enabled;
+  bool generateOn(WidgetTester tester) =>
+      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Generate')).enabled;
 
   _deskTest('names the files a graph still needs', (tester) async {
     await initSettings();
@@ -229,25 +216,16 @@ void main() {
     await s.setImageGenBackend('comfyui');
     await s.setComfyUiUrl(comfy.url);
     await s.setComfyCreateWorkflowId(_zimageId);
-    await s.setComfyCreateModelChoice(
-      _zimageId,
-      '%MODEL_DIFFUSION%',
-      'z_image_turbo_bf16.safetensors',
-    );
+    await s.setComfyCreateModelChoice(_zimageId, '%MODEL_DIFFUSION%', 'z_image_turbo_bf16.safetensors');
 
     await pumpDesk(tester, comfy);
 
-    expect(
-      find.text('Not ready — choose a file for Text encoder and VAE.'),
-      findsOneWidget,
-    );
+    expect(find.text('Not ready — choose a file for Text encoder and VAE.'), findsOneWidget);
     expect(find.text('Not ready.'), findsNothing);
     expect(generateOn(tester), isFalse);
   });
 
-  _deskTest('a dropped-in Create graph runs with the files it names', (
-    tester,
-  ) async {
+  _deskTest('a dropped-in Create graph runs with the files it names', (tester) async {
     await initSettings();
     final comfy = (await tester.runAsync(_serve))!;
     final s = storage.imageGenSettings;
@@ -268,11 +246,7 @@ void main() {
 
     await pumpDesk(tester);
 
-    // A fresh install is on Remote with no key: the panel asks for one.
-    expect(
-      find.text('Add an OpenRouter key, or pick another host.'),
-      findsOneWidget,
-    );
+    expect(find.text('Add an OpenRouter key, or pick another host.'), findsOneWidget);
     expect(generateOn(tester), isFalse);
   });
 }

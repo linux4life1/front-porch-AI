@@ -17,38 +17,26 @@ void main() {
     final store = broken(PlatformException(code: 'locked'));
     await expectLater(
       store.read('local'),
+      throwsA(isA<CivitaiKeyStoreException>().having((e) => e.message, 'message', kCivitaiKeyUnreadable)),
+    );
+  });
+
+  test('a key store that cannot be written says so, and not the secret', () async {
+    final store = broken(StateError('keychain says secret-token is locked'));
+    await expectLater(
+      store.save('local', 'secret-token'),
       throwsA(
         isA<CivitaiKeyStoreException>().having(
           (e) => e.message,
           'message',
-          kCivitaiKeyUnreadable,
+          allOf('Could not save the CivitAI key.', isNot(contains('secret'))),
         ),
       ),
     );
   });
 
-  test(
-    'a key store that cannot be written says so, and not the secret',
-    () async {
-      final store = broken(StateError('keychain says secret-token is locked'));
-      await expectLater(
-        store.save('local', 'secret-token'),
-        throwsA(
-          isA<CivitaiKeyStoreException>().having(
-            (e) => e.message,
-            'message',
-            allOf('Could not save the CivitAI key.', isNot(contains('secret'))),
-          ),
-        ),
-      );
-    },
-  );
-
   test('a sign-out that cannot reach the store is an error too', () async {
-    await expectLater(
-      broken(StateError('x')).signOut('local'),
-      throwsA(isA<CivitaiKeyStoreException>()),
-    );
+    await expectLater(broken(StateError('x')).signOut('local'), throwsA(isA<CivitaiKeyStoreException>()));
   });
 
   test('a bad account id is still an argument error, not a store error', () {

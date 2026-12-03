@@ -13,18 +13,13 @@ class _Api implements KoboldSlotApi {
   final List<int> saved = [];
   int live = 0;
 
-  /// While set, a save waits for it, as a copy of a big cache would.
   Completer<void>? hold;
   final Completer<void> saveStarted = Completer<void>();
   int savesStarted = 0;
   final List<int> loaded = [];
 
   @override
-  Future<KoboldSlotCheck> check() async => KoboldSlotCheck(
-    ok: true,
-    slotTokens: List.of(slotTokens),
-    liveTokens: live,
-  );
+  Future<KoboldSlotCheck> check() async => KoboldSlotCheck(ok: true, slotTokens: List.of(slotTokens), liveTokens: live);
 
   @override
   Future<KoboldSlotLoad> load(int slot) async {
@@ -130,11 +125,7 @@ void main() {
     await saving;
 
     expect(api.saved, [0, 1, 0], reason: 'C did not take A\'s slot');
-    expect(
-      keeper.kept,
-      1,
-      reason: 'A is still counted as kept, but C wrote over its cache',
-    );
+    expect(keeper.kept, 1, reason: 'A is still counted as kept, but C wrote over its cache');
     keeper.helperStart();
     await keeper.chatStart('B');
     expect(api.loaded, [1], reason: 'B, kept, is not loaded back');

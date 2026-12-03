@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The phone's preset picker and a preset chat uses that is not in the engine
-// folder (picked with Browse on the desktop). The phone only takes presets
-// from the folder, but it has to show the one in use: the host's answer
-// carries the picker's line for it, as it does for each preset in the folder.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -30,8 +25,7 @@ class _Storage extends FakeStorageService {
 
 class _Models extends FakeModelManager {
   @override
-  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) =>
-      GGUFParser.getModelArchitectureInfo(filePath);
+  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) => GGUFParser.getModelArchitectureInfo(filePath);
 }
 
 class _Llm extends FakeLLMProvider {
@@ -82,8 +76,6 @@ void main() {
     expect(preset['path'], outside);
     expect(preset['name'], 'Mine');
     expect(preset['line'], '32k chat · fitted to the card · smart cache off');
-    expect((card['presets'] as List).map((e) => (e as Map)['path']), [
-      inFolder,
-    ]);
+    expect((card['presets'] as List).map((e) => (e as Map)['path']), [inFolder]);
   });
 }

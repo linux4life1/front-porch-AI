@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The Local model card's speed test on the desktop, tapped through: the
-// button, the question with how long it takes, the overlay while it runs
-// (progress, the step, the time left, what it does, Cancel), the one line it
-// ends with, and that line under the button afterwards. Nothing on screen
-// names a setting. The test runs the real KoboldSpeedTest; the engine's
-// timings are held and released by the test, one at a time.
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -18,8 +11,6 @@ import 'package:front_porch_ai/ui/settings/tabs/backend/backend.dart';
 
 import '../../golden/support/fakes_services.dart';
 
-/// The engine: each timing waits for the test to let it go, then reports a
-/// turn's speeds (reading at [read] tokens a second, writing at 200).
 class _Kobold extends FakeKoboldService {
   final gates = <int, Completer<void>>{};
   double read = 1000;
@@ -34,22 +25,11 @@ class _Kobold extends FakeKoboldService {
   @override
   Future<KoboldSpeed?> timeTurn(int round) async {
     await (gates[round] ??= Completer<void>()).future;
-    return (
-      read: 2000,
-      readSeconds: 2000 / read,
-      written: 200,
-      writeSeconds: 1.0,
-    );
+    return (read: 2000, readSeconds: 2000 / read, written: 200, writeSeconds: 1.0);
   }
 }
 
-const _start = KoboldKnobs(
-  batch: 1024,
-  mmq: true,
-  mmap: true,
-  mlock: false,
-  flashAttention: true,
-);
+const _start = KoboldKnobs(batch: 1024, mmq: true, mmap: true, mlock: false, flashAttention: true);
 
 void main() {
   late _Kobold kobold;
@@ -70,12 +50,7 @@ void main() {
         backend: 'cuda',
         engine: '1.122.1',
         start: _start,
-        facts: KoboldSpeedFacts(
-          batches: [512, 1024],
-          mmq: true,
-          mlock: false,
-          flashAttention: true,
-        ),
+        facts: KoboldSpeedFacts(batches: [512, 1024], mmq: true, mlock: false, flashAttention: true),
         load: Duration(seconds: 10),
         timing: Duration(seconds: 20),
       ),
@@ -96,11 +71,7 @@ void main() {
         home: Scaffold(
           body: Padding(
             padding: const EdgeInsets.all(24),
-            child: KoboldSpeedTestButton(
-              test: test,
-              model: '/m/Qwen3-14B.gguf',
-              phase: KoboldPhase.ready,
-            ),
+            child: KoboldSpeedTestButton(test: test, model: '/m/Qwen3-14B.gguf', phase: KoboldPhase.ready),
           ),
         ),
       ),
@@ -113,12 +84,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String overlayLine(WidgetTester tester) =>
-      tester.widget<Text>(find.byKey(const ValueKey('speed-test-line'))).data!;
+  String overlayLine(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('speed-test-line'))).data!;
 
-  String screenText(WidgetTester tester) => [
-    for (final t in tester.widgetList<Text>(find.byType(Text))) t.data ?? '',
-  ].join(' | ');
+  String screenText(WidgetTester tester) =>
+      [for (final t in tester.widgetList<Text>(find.byType(Text))) t.data ?? ''].join(' | ');
 
   testWidgets('asked first, then followed step by step, then one line; '
       'Cancel stops after the step and puts the model back', (tester) async {
@@ -126,7 +95,6 @@ void main() {
     await tester.tap(find.text('Find the fastest settings for this computer'));
     await tester.pumpAndSettle();
 
-    // Five timings at 30 s each, a reload and a timing, in all.
     expect(
       find.text(
         'This takes about 3 minutes. Replies may start sooner afterwards. '
@@ -145,22 +113,15 @@ void main() {
 
     await release(tester, 1);
     expect(find.text('Step 2 of 5'), findsOneWidget);
-    expect(
-      find.text('Loading the model with other settings, then timing it…'),
-      findsOneWidget,
-    );
+    expect(find.text('Loading the model with other settings, then timing it…'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('speed-test-cancel')));
     await tester.pump();
     expect(find.text('Stopping after this step…'), findsOneWidget);
     await release(tester, 2);
 
-    // The overlay's line, and the same line under the button behind it.
     expect(overlayLine(tester), 'Stopped. Your settings were not changed.');
-    expect(
-      find.text('Stopped. Your settings were not changed.'),
-      findsNWidgets(2),
-    );
+    expect(find.text('Stopped. Your settings were not changed.'), findsNWidgets(2));
     expect(putBack, 1);
     expect(saved, isEmpty);
     expect(kobold.holds, 0, reason: 'chat goes again');
@@ -169,10 +130,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('speed-test-done')));
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('local-model-speed-test-line')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('local-model-speed-test-line')), findsOneWidget);
   });
 
   testWidgets('a finished test says how much sooner replies come, and the '
@@ -183,24 +141,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('speed-test-run')));
     await tester.pumpAndSettle();
     await release(tester, 1);
-    // 512 reads slower: kept at 1,024. Then the other settings, as fast.
     kobold.read = 800;
     await release(tester, 2);
     kobold.read = 1000;
     for (var round = 3; round <= 5; round++) {
       await release(tester, round);
     }
-    expect(
-      overlayLine(tester),
-      'Your current settings were already the fastest.',
-    );
+    expect(overlayLine(tester), 'Your current settings were already the fastest.');
     expect(saved, [_start]);
     await tester.tap(find.byKey(const ValueKey('speed-test-done')));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Your current settings were already the fastest.'),
-      findsOneWidget,
-    );
+    expect(find.text('Your current settings were already the fastest.'), findsOneWidget);
   });
 
   testWidgets('one that cannot run says why, and runs nothing', (tester) async {
@@ -215,13 +166,8 @@ void main() {
       replaces: (s) async => null,
     );
     await pumpCard(tester);
-    expect(
-      find.text('Start the model first, then run the test.'),
-      findsOneWidget,
-    );
-    final button = tester.widget<Widget>(
-      find.byKey(const ValueKey('local-model-speed-test')),
-    );
+    expect(find.text('Start the model first, then run the test.'), findsOneWidget);
+    final button = tester.widget<Widget>(find.byKey(const ValueKey('local-model-speed-test')));
     expect((button as dynamic).onPressed, isNull);
     expect(kobold.holds, 0);
   });

@@ -11,7 +11,6 @@ class _Api implements KoboldSlotApi {
 
   final List<String> calls = [];
 
-  /// Tokens saved in each slot, and in the cache now.
   final List<int> slotTokens;
   int live = 0;
 
@@ -33,11 +32,7 @@ class _Api implements KoboldSlotApi {
   Future<KoboldSlotCheck> check() async {
     calls.add('check');
     _maybeFail();
-    return KoboldSlotCheck(
-      ok: checkOk,
-      slotTokens: checkOk ? List.of(slotTokens) : const [],
-      liveTokens: live,
-    );
+    return KoboldSlotCheck(ok: checkOk, slotTokens: checkOk ? List.of(slotTokens) : const [], liveTokens: live);
   }
 
   @override
@@ -105,24 +100,20 @@ void main() {
     keeper = build();
   });
 
-  /// One reply of [chat] that leaves [tokens] in the engine's cache.
   Future<void> reply(String chat, int tokens, {bool ok = true}) async {
     await keeper.chatStart(chat);
     api.live = tokens;
     await keeper.chatEnd(chat, ok: ok);
   }
 
-  test(
-    'the first reply looks at the engine once, then keeps its chat',
-    () async {
-      await reply('A', 500);
+  test('the first reply looks at the engine once, then keeps its chat', () async {
+    await reply('A', 500);
 
-      expect(api.calls, ['check', 'save:0']);
-      expect(api.slotTokens[0], 500);
-      expect(log, hasLength(1));
-      expect(log.single, contains('Keeping up to 3 chats'));
-    },
-  );
+    expect(api.calls, ['check', 'save:0']);
+    expect(api.slotTokens[0], 500);
+    expect(log, hasLength(1));
+    expect(log.single, contains('Keeping up to 3 chats'));
+  });
 
   test('a chat that is still in the engine is not loaded again', () async {
     await reply('A', 500);
@@ -155,28 +146,25 @@ void main() {
     expect(api.calls, isEmpty);
   });
 
-  test(
-    'three chats in two slots: the one used longest ago makes room',
-    () async {
-      plan = const KoboldKeeperPlan.keep(2);
-      await reply('A', 100);
-      await reply('B', 200);
-      keeper.helperStart();
-      await reply('A', 150); // A is newer than B now
-      api.calls.clear();
+  test('three chats in two slots: the one used longest ago makes room', () async {
+    plan = const KoboldKeeperPlan.keep(2);
+    await reply('A', 100);
+    await reply('B', 200);
+    keeper.helperStart();
+    await reply('A', 150); // A is newer than B now
+    api.calls.clear();
 
-      await reply('C', 300);
+    await reply('C', 300);
 
-      expect(api.calls, ['save:1'], reason: 'B had the slot used longest ago');
-      expect(api.slotTokens.take(2), [150, 300]);
-      keeper.helperStart();
-      api.calls.clear();
-      await keeper.chatStart('B');
-      expect(api.calls, isEmpty, reason: 'B is gone');
-      await keeper.chatStart('A');
-      expect(api.calls, ['load:0']);
-    },
-  );
+    expect(api.calls, ['save:1'], reason: 'B had the slot used longest ago');
+    expect(api.slotTokens.take(2), [150, 300]);
+    keeper.helperStart();
+    api.calls.clear();
+    await keeper.chatStart('B');
+    expect(api.calls, isEmpty, reason: 'B is gone');
+    await keeper.chatStart('A');
+    expect(api.calls, ['load:0']);
+  });
 
   test("the chats kept never exceed the engine's slots", () async {
     api = _Api(slots: 2);
@@ -188,11 +176,7 @@ void main() {
     await reply('C', 100);
 
     expect(log.first, contains('Keeping up to 2 chats'));
-    expect(api.calls.where((c) => c.startsWith('save')), [
-      'save:0',
-      'save:1',
-      'save:0',
-    ]);
+    expect(api.calls.where((c) => c.startsWith('save')), ['save:0', 'save:1', 'save:0']);
   });
 
   test('a slot that came back empty drops only that chat', () async {
@@ -259,25 +243,22 @@ void main() {
     expect(api.calls.last, 'load:0');
   });
 
-  test(
-    'an engine that fails a call steps aside; one that is busy does not',
-    () async {
-      await reply('A', 500);
-      keeper.helperStart();
+  test('an engine that fails a call steps aside; one that is busy does not', () async {
+    await reply('A', 500);
+    keeper.helperStart();
 
-      api.failNext = const KoboldSlotException('busy', busy: true);
-      await keeper.chatStart('A');
-      expect(failures, isEmpty, reason: 'busy is only skipped this time');
+    api.failNext = const KoboldSlotException('busy', busy: true);
+    await keeper.chatStart('A');
+    expect(failures, isEmpty, reason: 'busy is only skipped this time');
 
-      await keeper.chatStart('A');
-      expect(api.calls.last, 'load:0', reason: 'the chat is still kept');
+    await keeper.chatStart('A');
+    expect(api.calls.last, 'load:0', reason: 'the chat is still kept');
 
-      keeper.helperStart();
-      api.failNext = const KoboldSlotException('connection lost');
-      await keeper.chatStart('A');
-      expect(failures, ['connection lost']);
-    },
-  );
+    keeper.helperStart();
+    api.failNext = const KoboldSlotException('connection lost');
+    await keeper.chatStart('A');
+    expect(failures, ['connection lost']);
+  });
 
   test('a new load empties the table without asking the engine', () async {
     await reply('A', 500);
@@ -303,19 +284,16 @@ void main() {
     expect(plansAsked, 1);
   });
 
-  test(
-    'a plan that keeps nothing means no calls, and one line saying why',
-    () async {
-      plan = const KoboldKeeperPlan.off('Not for this model.');
+  test('a plan that keeps nothing means no calls, and one line saying why', () async {
+    plan = const KoboldKeeperPlan.off('Not for this model.');
 
-      await reply('A', 500);
-      await reply('A', 500);
+    await reply('A', 500);
+    await reply('A', 500);
 
-      expect(api.calls, isEmpty);
-      expect(log, ['Not for this model.']);
-      expect(failures, isEmpty);
-    },
-  );
+    expect(api.calls, isEmpty);
+    expect(log, ['Not for this model.']);
+    expect(failures, isEmpty);
+  });
 
   test('a plan that is not known yet is asked again next time', () async {
     plan = const KoboldKeeperPlan.later();
@@ -340,8 +318,6 @@ void main() {
 
   test('an engine that will not keep chats steps aside and says so, but a '
       'first look that finds nothing is not a failure', () async {
-    // The engine may still be starting, or an admin call blipped: the next
-    // load looks again, and nothing is remembered against the model.
     api.checkOk = false;
 
     await reply('A', 500);
@@ -358,7 +334,6 @@ void main() {
     expect(log.last, contains('no longer kept'));
     expect(failures, isEmpty);
 
-    // A new load, and this time the look works and a chat is saved.
     generation = 2;
     keeper = build();
     await reply('A', 500);
@@ -369,23 +344,20 @@ void main() {
     expect(failures, ['connection lost']);
   });
 
-  test(
-    'an outside client makes the keeper wait, and it picks up after',
-    () async {
-      await reply('A', 500);
-      api.calls.clear();
+  test('an outside client makes the keeper wait, and it picks up after', () async {
+    await reply('A', 500);
+    api.calls.clear();
 
-      keeper.outsideStart();
-      await keeper.chatStart('A');
-      await keeper.chatEnd('A', ok: true);
-      expect(api.calls, isEmpty);
+    keeper.outsideStart();
+    await keeper.chatStart('A');
+    await keeper.chatEnd('A', ok: true);
+    expect(api.calls, isEmpty);
 
-      keeper.outsideEnd();
-      api.live = 90;
-      await keeper.chatStart('A');
-      expect(api.calls, ['load:0'], reason: 'the saved chat is still there');
-    },
-  );
+    keeper.outsideEnd();
+    api.live = 90;
+    await keeper.chatStart('A');
+    expect(api.calls, ['load:0'], reason: 'the saved chat is still there');
+  });
 
   test('a reply that failed is not saved, and the next one loads', () async {
     await reply('A', 500);
@@ -412,55 +384,42 @@ void main() {
     expect(api.calls, isEmpty);
   });
 
-  test(
-    'every call runs in the swap lock, and not once the model has changed',
-    () async {
-      await reply('A', 500);
-      expect(locked, 2, reason: 'the look and the save');
+  test('every call runs in the swap lock, and not once the model has changed', () async {
+    await reply('A', 500);
+    expect(locked, 2, reason: 'the look and the save');
 
-      api.calls.clear();
-      final changing = KoboldSlotKeeper(
-        api: api,
-        loadGeneration: () => generation,
-        plan: () async => plan,
-        underSwapLock: <T>(work) async {
-          generation++; // a swap got in first
-          return work();
-        },
-        log: log.add,
-      );
-      await changing.chatStart('A');
+    api.calls.clear();
+    final changing = KoboldSlotKeeper(
+      api: api,
+      loadGeneration: () => generation,
+      plan: () async => plan,
+      underSwapLock: <T>(work) async {
+        generation++; // a swap got in first
+        return work();
+      },
+      log: log.add,
+    );
+    await changing.chatStart('A');
 
-      expect(api.calls, isEmpty, reason: 'the engine changed before the call');
-    },
-  );
+    expect(api.calls, isEmpty, reason: 'the engine changed before the call');
+  });
 
-  test(
-    'something unexpected inside the keeper never reaches the reply',
-    () async {
-      api.failNext = StateError('a bug');
+  test('something unexpected inside the keeper never reaches the reply', () async {
+    api.failNext = StateError('a bug');
 
-      await reply('A', 500);
+    await reply('A', 500);
 
-      expect(log.last, contains('no longer kept'));
-      expect(
-        failures,
-        isEmpty,
-        reason: 'before a working look: not remembered',
-      );
-    },
-  );
+    expect(log.last, contains('no longer kept'));
+    expect(failures, isEmpty, reason: 'before a working look: not remembered');
+  });
 
-  test(
-    'something unexpected after a working look is a failure to remember',
-    () async {
-      await reply('A', 500);
-      keeper.helperStart();
-      api.failNext = StateError('a bug');
+  test('something unexpected after a working look is a failure to remember', () async {
+    await reply('A', 500);
+    keeper.helperStart();
+    api.failNext = StateError('a bug');
 
-      await keeper.chatStart('A');
+    await keeper.chatStart('A');
 
-      expect(failures, hasLength(1));
-    },
-  );
+    expect(failures, hasLength(1));
+  });
 }

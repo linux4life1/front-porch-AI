@@ -8,29 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// Dialogs go through the warm-porch primitives. showWarmDialog
-// (lib/ui/widgets/warm_dialog.dart) exists because hand-rolled dialogs left
-// the app with a dozen mismatched, dark-only boxes. Every dialog opened any
-// other way, anywhere in lib/, is drift from the one warm-porch look.
-//
-// "Any other way" is every modal Flutter's material, cupertino and widgets
-// libraries open, generic or not: showDialog, showModalBottomSheet,
-// showGeneralDialog, showAdaptiveDialog, showRawDialog, showCupertinoDialog,
-// showCupertinoModalPopup, showCupertinoSheet, showBottomSheet,
-// showAboutDialog, showAdaptiveAboutDialog, their routes, and the AlertDialog
-// / SimpleDialog / CupertinoAlertDialog widgets. A bare `Dialog(` shell is not
-// counted: it cannot open itself, and the call that shows it is. Date and
-// time pickers are not counted: there is no warm picker to send them to.
-// Deliberately not matched, because nobody writes them by accident: a
-// tear-off called through `.call(` or `.new(`, and a dialog built inside
-// string interpolation.
-//
-// When this guard landed lib/ had a few hundred of these, so it is a ratchet
-// over test/baselines/raw_dialogs.json (file -> count). A file may never go
-// above its count; a file not listed must have none. Converting a dialog
-// fails nothing. To lock the progress in, run this test with
-// FPAI_TIGHTEN_BASELINES=1: it lowers the counts and can never raise them.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/source_ratchet.dart';
@@ -51,8 +28,7 @@ final _rawDialog = RegExp(
 
 Map<String, List<RatchetHit>> _census() => {
   for (final path in dartFiles('lib'))
-    if (path != _primitive && !path.endsWith('.g.dart'))
-      path: DartSource.read(path).hits(_rawDialog),
+    if (path != _primitive && !path.endsWith('.g.dart')) path: DartSource.read(path).hits(_rawDialog),
 }..removeWhere((_, hits) => hits.isEmpty);
 
 String _advice(RatchetHit hit) => hit.match.contains('BottomSheet')
@@ -82,7 +58,6 @@ void main() {
   });
 
   test('the pattern matches the calls the primitive itself makes', () {
-    // A pattern that matches nothing would pass the test above forever.
     final own = DartSource.read(_primitive).hits(_rawDialog);
     expect(own.where((h) => h.text.contains('showDialog<')), isNotEmpty);
     expect(own.where((h) => h.text.contains('AlertDialog(')), isNotEmpty);
@@ -91,8 +66,7 @@ void main() {
   test('every call form counts; comments, strings and wrappers do not', () {
     final source = DartSource('forms.dart', _forms);
     final found = [
-      for (final hit in source.hits(_rawDialog))
-        RegExp(r'\w+').matchAsPrefix(source.code, hit.offset)![0],
+      for (final hit in source.hits(_rawDialog)) RegExp(r'\w+').matchAsPrefix(source.code, hit.offset)![0],
     ];
     expect(found, [
       'showDialog',

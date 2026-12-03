@@ -7,12 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart' show GenerationPhase;
 import 'package:front_porch_ai/services/live_gen_progress.dart';
-import 'package:front_porch_ai/ui/chat_components/chat_components.dart'
-    show GenerationStatusBar;
+import 'package:front_porch_ai/ui/chat_components/chat_components.dart' show GenerationStatusBar;
 
 import '../../golden/support/fakes.dart';
 
-/// A reply that waits: nothing read yet, the engine held by [_live].
 class _Waiting extends FakeChatService {
   _Waiting(this._live)
     : super(
@@ -28,7 +26,6 @@ class _Waiting extends FakeChatService {
   LiveGenProgress? get activeLiveProgress => _live;
 }
 
-/// A reply reading its own prompt from [_live]: nothing holds the engine.
 class _Reading extends FakeChatService {
   _Reading(this._live)
     : super(
@@ -46,9 +43,7 @@ class _Reading extends FakeChatService {
 }
 
 void main() {
-  testWidgets('a reply waiting for the speed test says what it waits for', (
-    tester,
-  ) async {
+  testWidgets('a reply waiting for the speed test says what it waits for', (tester) async {
     final chat = _Waiting(LiveGenProgress()..heldBy = 'the speed test');
     addTearDown(chat.dispose);
 
@@ -58,11 +53,7 @@ void main() {
       ),
     );
 
-    expect(
-      find.text('Waiting — the speed test is using the model (12s)'),
-      findsOneWidget,
-    );
-    // The bar ticks on a timer: take it down before the test ends.
+    expect(find.text('Waiting — the speed test is using the model (12s)'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -70,14 +61,8 @@ void main() {
       'with the estimate as time left', (tester) async {
     final now = DateTime.now();
     final live = LiveGenProgress()
-      ..ingest(
-        'Processing Prompt [BATCH] (8192 / 22124 tokens)',
-        now: now.subtract(const Duration(seconds: 330)),
-      )
-      ..ingest(
-        'Processing Prompt [BATCH] (16384 / 22124 tokens)',
-        now: now.subtract(const Duration(seconds: 60)),
-      );
+      ..ingest('Processing Prompt [BATCH] (8192 / 22124 tokens)', now: now.subtract(const Duration(seconds: 330)))
+      ..ingest('Processing Prompt [BATCH] (16384 / 22124 tokens)', now: now.subtract(const Duration(seconds: 60)));
     final chat = _Reading(live);
     addTearDown(chat.dispose);
 
@@ -87,11 +72,7 @@ void main() {
       ),
     );
 
-    // KoboldCpp printed 16,384 as batch two STARTED; 8,192 is what is read.
-    expect(
-      find.textContaining('Reading prompt — 8,192 / 22,124 tokens (37%) · ~'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Reading prompt — 8,192 / 22,124 tokens (37%) · ~'), findsOneWidget);
     expect(find.textContaining('min left'), findsOneWidget);
     expect(find.textContaining('16,384'), findsNothing);
     await tester.pumpWidget(const SizedBox());

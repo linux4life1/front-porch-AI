@@ -46,8 +46,7 @@ void main() {
         child: MaterialApp(
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () =>
-                  showPersonaPickerDialog(context, subject: 'Mabel'),
+              onPressed: () => showPersonaPickerDialog(context, subject: 'Mabel'),
               child: const Text('open'),
             ),
           ),
@@ -60,10 +59,7 @@ void main() {
     final badge = find.text('Default');
     expect(badge, findsOneWidget);
     final row = find.ancestor(of: badge, matching: find.byType(ListTile));
-    expect(
-      find.descendant(of: row, matching: find.text('Wren')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: row, matching: find.text('Wren')), findsOneWidget);
     expect(find.text('Current'), findsNothing);
 
     await tester.runAsync(() async {

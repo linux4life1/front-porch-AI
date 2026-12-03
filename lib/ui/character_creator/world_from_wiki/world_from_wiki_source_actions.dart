@@ -23,13 +23,7 @@ import 'package:front_porch_ai/services/world_from_wiki/world_from_wiki.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_state.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_wizard_source.dart';
 
-/// The wizard state's view of its source: which engine a run gets, and
-/// the words the title bar and Next use for it. Lives beside the state
-/// (file-size rule); the state stays the one owner of the fields.
 extension WorldFromWikiSourceActions on WorldFromWikiState {
-  /// One engine for scout and for write, on the source this run reads.
-  /// A character source is built once per pick, so the chat is skimmed
-  /// once; Deep runs as Full there and the mode is the Book step's.
   Future<WorldFromWikiEngine> engineFor(
     LLMService svc, {
     required int contextTokens,
@@ -37,9 +31,7 @@ extension WorldFromWikiSourceActions on WorldFromWikiState {
   }) async {
     final character = wizardSource.isCharacter;
     return WorldFromWikiEngine(
-      source: character
-          ? await characterPick.buildSource()
-          : WikiWorldSource(wikiService()),
+      source: character ? await characterPick.buildSource() : WikiWorldSource(wikiService()),
       llm: svc,
       contextTokens: contextTokens,
       depth: character ? worldCharacterDepth(depth) : depth,
@@ -49,31 +41,21 @@ extension WorldFromWikiSourceActions on WorldFromWikiState {
     );
   }
 
-  /// Plain words when the source is not picked yet, else null.
-  String? get sourcePickError => wizardSource.isCharacter
-      ? characterPick.pickError
-      : (wikiUrl.trim().isEmpty ? 'Pick a wiki first.' : null);
+  String? get sourcePickError =>
+      wizardSource.isCharacter ? characterPick.pickError : (wikiUrl.trim().isEmpty ? 'Pick a wiki first.' : null);
 
-  /// The title bar's word for the source: the wiki's host, or the
-  /// character and chat.
-  String get sourceLabel => wizardSource.isCharacter
-      ? characterPick.label
-      : (wikiUrl.isEmpty ? '' : wikiHostLabel(wikiUrl));
+  String get sourceLabel =>
+      wizardSource.isCharacter ? characterPick.label : (wikiUrl.isEmpty ? '' : wikiHostLabel(wikiUrl));
 
-  /// The Book step's Next: what the first pass is called.
   String get scoutLabel => !wizardSource.isCharacter
       ? 'Scout wiki'
       : characterPick.hasChat
       ? 'Skim chat'
       : 'Scout card';
 
-  /// The wiki client for the picked address (the test seam first).
   WikiSearchService wikiService() {
     final factory = wikiFactory;
     if (factory != null) return factory(wikiUrl);
-    return WikiSearchService(
-      getBaseUrl: () => wikiUrl,
-      sendRequest: sendRequest,
-    );
+    return WikiSearchService(getBaseUrl: () => wikiUrl, sendRequest: sendRequest);
   }
 }

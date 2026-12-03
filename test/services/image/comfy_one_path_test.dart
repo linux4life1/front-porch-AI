@@ -49,52 +49,34 @@ void main() {
   }
 
   test('SD and Z-Image fill through the same token entry', () {
-    final sd = filled('sd', const {
-      'sd/%MODEL_CHECKPOINT%': 'ponyDiffusion.safetensors',
-    });
+    final sd = filled('sd', const {'sd/%MODEL_CHECKPOINT%': 'ponyDiffusion.safetensors'});
     final zit = filled('z_image_turbo', const {
       'z_image_turbo/%MODEL_DIFFUSION%': 'z_image_turbo_bf16.safetensors',
       'z_image_turbo/%MODEL_CLIP%': 'qwen_3_4b.safetensors',
       'z_image_turbo/%MODEL_VAE%': 'ae.safetensors',
     });
 
-    final sdCkpt = sd.values.cast<Map>().firstWhere(
-      (n) => n['class_type'] == 'CheckpointLoaderSimple',
-    );
+    final sdCkpt = sd.values.cast<Map>().firstWhere((n) => n['class_type'] == 'CheckpointLoaderSimple');
     expect(sdCkpt['inputs']['ckpt_name'], 'ponyDiffusion.safetensors');
     final sdPrompt = sd.values.cast<Map>().firstWhere(
-      (n) =>
-          n['class_type'] == 'CLIPTextEncode' && n['inputs']['text'] != 'blur',
+      (n) => n['class_type'] == 'CLIPTextEncode' && n['inputs']['text'] != 'blur',
     );
     expect(sdPrompt['inputs']['text'], 'a porch at dusk');
-    final sdLatent = sd.values.cast<Map>().firstWhere(
-      (n) => n['class_type'] == 'EmptyLatentImage',
-    );
+    final sdLatent = sd.values.cast<Map>().firstWhere((n) => n['class_type'] == 'EmptyLatentImage');
     expect(sdLatent['inputs']['width'], 768);
     expect(sdLatent['inputs']['height'], 512);
-    final sdSampler = sd.values.cast<Map>().firstWhere(
-      (n) => n['class_type'] == 'KSampler',
-    );
+    final sdSampler = sd.values.cast<Map>().firstWhere((n) => n['class_type'] == 'KSampler');
     expect(sdSampler['inputs']['sampler_name'], 'euler');
     expect(sdSampler['inputs']['steps'], 12);
 
-    final unet = zit.values.cast<Map>().firstWhere(
-      (n) => n['class_type'] == 'UNETLoader',
-    );
+    final unet = zit.values.cast<Map>().firstWhere((n) => n['class_type'] == 'UNETLoader');
     expect(unet['inputs']['unet_name'], 'z_image_turbo_bf16.safetensors');
-    expect(
-      sd.values.cast<Map>().any(
-        (n) => n['class_type'] == 'CheckpointLoaderSimple',
-      ),
-      isTrue,
-    );
+    expect(sd.values.cast<Map>().any((n) => n['class_type'] == 'CheckpointLoaderSimple'), isTrue);
     expect(kSdCreatePreset.usesCheckpointBuilder, isFalse);
     expect(kSdCreatePreset.id, 'sd');
   });
 
   test('the sd graph the phone falls back to is a desktop preset', () {
-    // The phone side (no graph named → sd) is driven through the real desk in
-    // web_ui/src/components/models/ImageGen.test.tsx.
     expect(kComfyCreatePresets.map((p) => p.id), contains('sd'));
   });
 
@@ -126,25 +108,17 @@ void main() {
     );
     expect(g['lora']['inputs']['model'], ['ckpt', 0]);
     expect(g['lora']['inputs']['clip'], ['ckpt', 1]);
-    final encodes = g.values.cast<Map>().where(
-      (n) => n['class_type'] == 'CLIPTextEncode',
-    );
+    final encodes = g.values.cast<Map>().where((n) => n['class_type'] == 'CLIPTextEncode');
     expect(encodes, isNotEmpty);
     for (final node in encodes) {
       expect(node['inputs']['clip'], ['lora', 1]);
     }
-    final sampler = g.values.cast<Map>().firstWhere(
-      (n) => n['class_type'] == 'KSampler',
-    );
+    final sampler = g.values.cast<Map>().firstWhere((n) => n['class_type'] == 'KSampler');
     expect(sampler['inputs']['model'], ['lora', 0]);
-    final decode = g.values.cast<Map>().firstWhere(
-      (n) => n['class_type'] == 'VAEDecode',
-    );
+    final decode = g.values.cast<Map>().firstWhere((n) => n['class_type'] == 'VAEDecode');
     expect(decode['inputs']['vae'], ['ckpt', 2]);
 
-    final service = File(
-      'lib/services/image_gen/image_gen_comfy.dart',
-    ).readAsStringSync();
+    final service = File('lib/services/image_gen/image_gen_comfy.dart').readAsStringSync();
     expect(service.contains('clipOutputIndex: req.clipOutputIndex'), isTrue);
 
     final zit = resolveComfyCreateRequest(

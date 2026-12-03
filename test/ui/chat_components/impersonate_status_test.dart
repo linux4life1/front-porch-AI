@@ -17,8 +17,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../golden/support/creator_test_support.dart';
 import '../../golden/support/fakes.dart';
 
-/// The last reply as the field report left it: a think start from half an
-/// hour ago and no duration on the swipe now showing.
 ChatMessage _staleReply() =>
     ChatMessage(text: 'She leans on the rail.', sender: 'Iris', isUser: false)
       ..thinkingStartTime = DateTime.now().millisecondsSinceEpoch - 1797000;
@@ -37,9 +35,7 @@ Future<void> _pump(WidgetTester tester, FakeChatService chat) async {
             ChangeNotifierProvider<StorageService>.value(value: storage),
             ChangeNotifierProvider<TtsService>.value(value: tts),
             ChangeNotifierProvider<ChatService>.value(value: chat),
-            ChangeNotifierProvider<UserPersonaService>.value(
-              value: FakeUserPersonaService(),
-            ),
+            ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
           ],
           child: Column(
             children: [
@@ -64,9 +60,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupPathProviderMock();
 
-  testWidgets('Impersonate puts no thinking timer on the last reply', (
-    tester,
-  ) async {
+  testWidgets('Impersonate puts no thinking timer on the last reply', (tester) async {
     final chat = FakeChatService(
       isGenerating: true,
       generationPhase: GenerationPhase.impersonating,
@@ -79,15 +73,10 @@ void main() {
     expect(find.text('Writing your reply…'), findsOneWidget);
     expect(find.text('Idle'), findsNothing);
     expect(find.textContaining('She leans on the rail'), findsOneWidget);
-    // The bars tick on timers: take them down before the test ends.
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a reply streaming into that bubble still shows its timer', (
-    tester,
-  ) async {
-    // Control: the harness does see the timer when the bubble is the one
-    // being written, so the case above is not passing by accident.
+  testWidgets('a reply streaming into that bubble still shows its timer', (tester) async {
     final chat = FakeChatService(
       isGenerating: true,
       generationPhase: GenerationPhase.thinking,

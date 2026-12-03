@@ -28,17 +28,12 @@ import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 import '../../golden/support/fakes.dart';
 import '../../helpers/chat_db_teardown.dart';
 
-Map<String, Object> _tok(
-  String t,
-  double p, [
-  Map<String, double> alts = const {},
-]) => {
+Map<String, Object> _tok(String t, double p, [Map<String, double> alts = const {}]) => {
   'token': t,
   'logprob': math.log(p),
   'top_logprobs': [
     {'token': t, 'logprob': math.log(p)},
-    for (final e in alts.entries)
-      {'token': e.key, 'logprob': math.log(e.value)},
+    for (final e in alts.entries) {'token': e.key, 'logprob': math.log(e.value)},
   ],
 };
 
@@ -72,20 +67,17 @@ class _KoboldLikeLlm extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_tokpick_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_tokpick_').path;
+    }
+    return null;
+  });
 
   Future<void> settle(ChatService chat) async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -108,17 +100,11 @@ void main() {
     await tester.runAsync(() async {
       db = AppDatabase.forTesting();
       storage = StorageService();
-      chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(db),
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setCharacterRepository(CharacterRepository(db, storage))
-            ..testLlmServiceOverride = _KoboldLikeLlm()
-            ..testIsLocalOverride = true;
+      chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setCharacterRepository(CharacterRepository(db, storage))
+        ..testLlmServiceOverride = _KoboldLikeLlm()
+        ..testIsLocalOverride = true;
       await storage.initialized;
       await chat.setActiveCharacter(
         CharacterCard(
@@ -142,17 +128,11 @@ void main() {
           ChangeNotifierProvider<StorageService>.value(value: storage),
           ChangeNotifierProvider<TtsService>.value(value: tts),
           ChangeNotifierProvider<ChatService>.value(value: chat),
-          ChangeNotifierProvider<UserPersonaService>.value(
-            value: FakeUserPersonaService(),
-          ),
+          ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: MessageBubble(
-              message: reply,
-              index: index,
-              chatService: chat,
-            ),
+            body: MessageBubble(message: reply, index: index, chatService: chat),
           ),
         ),
       ),
@@ -172,19 +152,9 @@ void main() {
     );
 
     await tester.tap(find.text('steps  30%'));
-    // The rewrite starts on the widget clock but waits on the database,
-    // which answers in real time: alternate real time with frames until the
-    // swipe has landed and the turn has settled. The bound is wall-clock,
-    // not a pass count a loaded runner can use up, and settle() alone cannot
-    // finish a turn that resumes on the widget clock.
     final deadline = DateTime.now().add(const Duration(seconds: 60));
-    while ((reply.swipes.length < 2 ||
-            chat.isGenerating ||
-            chat.isSettlingTurn) &&
-        DateTime.now().isBefore(deadline)) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+    while ((reply.swipes.length < 2 || chat.isGenerating || chat.isSettlingTurn) && DateTime.now().isBefore(deadline)) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump(const Duration(milliseconds: 50));
     }
     await tester.pump();

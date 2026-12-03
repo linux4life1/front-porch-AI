@@ -36,17 +36,10 @@ void main() {
   test('below the floor is the red box, with or without the network or the '
       'auto-check', () {
     expect(gate(version: '1.100'), KoboldUpdateGate.tooOld);
-    expect(
-      gate(version: '1.111', remoteVersion: null, updateAvailable: false),
-      KoboldUpdateGate.tooOld,
-    );
+    expect(gate(version: '1.111', remoteVersion: null, updateAvailable: false), KoboldUpdateGate.tooOld);
     expect(gate(version: '1.100', autoCheck: false), KoboldUpdateGate.tooOld);
     expect(
-      gate(
-        version: '1.100',
-        snoozedUntil: now.add(const Duration(days: 30)),
-        snoozedVersion: '1.130',
-      ),
+      gate(version: '1.100', snoozedUntil: now.add(const Duration(days: 30)), snoozedVersion: '1.130'),
       KoboldUpdateGate.tooOld,
       reason: 'a snooze is for the amber box only',
     );
@@ -54,20 +47,13 @@ void main() {
 
   test('the floor itself and above are not too old', () {
     expect(gate(version: KoboldBinaryVersion.minimum), KoboldUpdateGate.newer);
-    expect(
-      gate(version: '1.130', updateAvailable: false),
-      KoboldUpdateGate.nothing,
-    );
+    expect(gate(version: '1.130', updateAvailable: false), KoboldUpdateGate.nothing);
   });
 
   test('no record counts as current: amber only when a newer release is '
       'known', () {
     expect(gate(version: null), KoboldUpdateGate.newer);
-    expect(
-      gate(version: null, remoteVersion: null),
-      KoboldUpdateGate.nothing,
-      reason: 'nothing to update to',
-    );
+    expect(gate(version: null, remoteVersion: null), KoboldUpdateGate.nothing, reason: 'nothing to update to');
   });
 
   test('the amber box needs the auto-check, a known release and an update', () {
@@ -80,10 +66,7 @@ void main() {
   test('"Not now" holds for the release it was pressed on, until it runs '
       'out', () {
     final until = now.add(kKoboldUpdateSnooze);
-    expect(
-      gate(snoozedUntil: until, snoozedVersion: '1.130'),
-      KoboldUpdateGate.nothing,
-    );
+    expect(gate(snoozedUntil: until, snoozedVersion: '1.130'), KoboldUpdateGate.nothing);
     expect(
       gate(snoozedUntil: until, snoozedVersion: '1.129'),
       KoboldUpdateGate.newer,

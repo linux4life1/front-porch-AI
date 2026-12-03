@@ -1,17 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A preset that says nothing about sliding window stays silent on every save
-// until the user answers the sliding-window switch. The editor kept a silent
-// file's own word only while the model in the form had a sliding window: on
-// one without (or after the form's model was changed to one), a smart cache
-// edit, which rewrites that whole group of settings, wrote "noswa": true and
-// "nofastforward": false into a file that had said neither.
-//
-// Used as a person would: the whole dialog, a typed slot count, a model
-// picked in the form, Save, and the file read back. Real model headers:
-// Llama 3.2 has no sliding window, Gemma 3 has one.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -51,12 +40,8 @@ void main() {
     gemma = p.join(bin.path, 'gemma-3-12b-it-Q4_K_M.gguf');
     llama = p.join(bin.path, 'Llama-3.2-3B-Instruct-Q4_K_M.gguf');
     final infos = {
-      gemma: await GGUFParser.getModelArchitectureInfo(
-        '$headers/gemma-3-12b-it.gguf',
-      ),
-      llama: await GGUFParser.getModelArchitectureInfo(
-        '$headers/Llama-3.2-3B.gguf',
-      ),
+      gemma: await GGUFParser.getModelArchitectureInfo('$headers/gemma-3-12b-it.gguf'),
+      llama: await GGUFParser.getModelArchitectureInfo('$headers/Llama-3.2-3B.gguf'),
     };
     c = KcppsEditorController(
       storage: _Storage(bin),
@@ -83,14 +68,11 @@ void main() {
     await bin.delete(recursive: true);
   });
 
-  /// The silent preset on [model], opened in the whole dialog.
   Future<void> mount(WidgetTester tester, String model) async {
     await tester.binding.setSurfaceSize(const Size(1280, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.runAsync(() async {
-      await file.writeAsString(
-        jsonEncode({'model_param': model, 'contextsize': 16384}),
-      );
+      await file.writeAsString(jsonEncode({'model_param': model, 'contextsize': 16384}));
       await c.init();
     });
     await tester.pumpWidget(
@@ -104,28 +86,20 @@ void main() {
     await tester.pump();
   }
 
-  /// Types a slot count (the smart cache is saved with sliding window and
-  /// fast forward), saves, and reads the file back.
   Future<Map<String, dynamic>> saveSlots(WidgetTester tester) async {
     await tester.enterText(find.byKey(const ValueKey('kcpps-slots')), '4');
     await tester.pump();
     expect(c.dirty, isTrue, reason: 'something was edited');
     await tester.tap(find.widgetWithText(KeButton, 'Save'));
     for (var i = 0; i < 100 && c.dirty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     }
     await tester.pump();
     expect(c.dirty, isFalse, reason: 'it was saved');
-    return (jsonDecode(await tester.runAsync(file.readAsString) as String)
-            as Map)
-        .cast<String, dynamic>();
+    return (jsonDecode(await tester.runAsync(file.readAsString) as String) as Map).cast<String, dynamic>();
   }
 
-  testWidgets('on a model without a sliding window the file stays silent', (
-    tester,
-  ) async {
+  testWidgets('on a model without a sliding window the file stays silent', (tester) async {
     await mount(tester, llama);
 
     final saved = await saveSlots(tester);

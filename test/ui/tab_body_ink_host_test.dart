@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The Settings page's twins: tabbed views whose tab bar is see-through and
-// sits on the same Material as the tab bodies. Ink in a tab body (a focused
-// row's grey box) is painted on the nearest Material and clipped only to its
-// bounds, so that Material must stop at the tab body or a focused row
-// scrolled up shows its box through the tab bar. The Settings page itself is
-// pinned by painting in test/ui/settings/settings_tab_focus_ink_test.dart.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -68,14 +61,8 @@ class _JournalChat extends FakeChatService {
   String? get currentSessionId => 's1';
 }
 
-/// Where the tab bodies' ink may land, against where the tab bar is.
 void expectTabInkStaysInBody(WidgetTester tester) {
-  final body = find
-      .descendant(
-        of: find.byType(TabBarView),
-        matching: find.byType(Scrollable),
-      )
-      .first;
+  final body = find.descendant(of: find.byType(TabBarView), matching: find.byType(Scrollable)).first;
   final host = Material.of(tester.element(body)) as RenderBox;
   final inkClip = host.localToGlobal(Offset.zero) & host.size;
   final tabBar = tester.getRect(find.byType(TabBar));
@@ -91,9 +78,7 @@ void expectTabInkStaysInBody(WidgetTester tester) {
 void main() {
   setupPathProviderMock();
 
-  testWidgets('Model Manager tabs keep their ink off the tab bar', (
-    tester,
-  ) async {
+  testWidgets('Model Manager tabs keep their ink off the tab bar', (tester) async {
     final modelManager = FakeModelManager();
     final hardware = FakeHardwareService();
     final storage = FakeStorageService();
@@ -142,11 +127,7 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               body: Center(
-                child: JournalDialog(
-                  chatService: chat,
-                  ownerId: 'mara',
-                  ownerName: 'Mara',
-                ),
+                child: JournalDialog(chatService: chat, ownerId: 'mara', ownerName: 'Mara'),
               ),
             ),
           ),

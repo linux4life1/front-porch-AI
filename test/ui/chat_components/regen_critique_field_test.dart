@@ -31,28 +31,16 @@ const _fieldKey = Key('regen-critique-field');
 void main() {
   setupPathProviderMock();
 
-  Future<void> pumpBubble(
-    WidgetTester tester, {
-    required List<ChatMessage> messages,
-    required int index,
-  }) async {
+  Future<void> pumpBubble(WidgetTester tester, {required List<ChatMessage> messages, required int index}) async {
     final character = CharacterCard(name: 'Mara');
-    final chat = FakeChatService(
-      activeCharacter: character,
-      messages: messages,
-    );
+    final chat = FakeChatService(activeCharacter: character, messages: messages);
     addTearDown(chat.dispose);
     final tts = FakeTtsService();
     addTearDown(tts.dispose);
     final storage = _storage();
     addTearDown(storage.dispose);
 
-    final bubble = MessageBubble(
-      message: messages[index],
-      index: index,
-      character: character,
-      chatService: chat,
-    );
+    final bubble = MessageBubble(message: messages[index], index: index, character: character, chatService: chat);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -62,9 +50,7 @@ void main() {
               ChangeNotifierProvider<StorageService>.value(value: storage),
               ChangeNotifierProvider<TtsService>.value(value: tts),
               ChangeNotifierProvider<ChatService>.value(value: chat),
-              ChangeNotifierProvider<UserPersonaService>.value(
-                value: FakeUserPersonaService(),
-              ),
+              ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
             ],
             child: SizedBox(width: 680, child: bubble),
           ),
@@ -79,11 +65,7 @@ void main() {
       tester,
       messages: [
         ChatMessage(text: 'hi', sender: 'Sam', isUser: true),
-        ChatMessage(
-          text: 'He stands at the window.',
-          sender: 'Mara',
-          isUser: false,
-        ),
+        ChatMessage(text: 'He stands at the window.', sender: 'Mara', isUser: false),
       ],
       index: 1,
     );
@@ -101,31 +83,19 @@ void main() {
   testWidgets('field is hidden on the opening greet', (tester) async {
     await pumpBubble(
       tester,
-      messages: [
-        ChatMessage(
-          text: 'The porch light hums.',
-          sender: 'Mara',
-          isUser: false,
-        ),
-      ],
+      messages: [ChatMessage(text: 'The porch light hums.', sender: 'Mara', isUser: false)],
       index: 0,
     );
     expect(find.byKey(_fieldKey), findsNothing);
     expect(find.byTooltip('Regenerate'), findsNothing);
   });
 
-  testWidgets('cancel closes the dialog without a field left behind', (
-    tester,
-  ) async {
+  testWidgets('cancel closes the dialog without a field left behind', (tester) async {
     await pumpBubble(
       tester,
       messages: [
         ChatMessage(text: 'hi', sender: 'Sam', isUser: true),
-        ChatMessage(
-          text: 'He stands at the window.',
-          sender: 'Mara',
-          isUser: false,
-        ),
+        ChatMessage(text: 'He stands at the window.', sender: 'Mara', isUser: false),
       ],
       index: 1,
     );
@@ -159,17 +129,12 @@ void main() {
     expect(got, '');
   });
 
-  testWidgets('long critique expands downward instead of scrolling sideways', (
-    tester,
-  ) async {
+  testWidgets('long critique expands downward instead of scrolling sideways', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => showRegenCritiqueDialog(context),
-              child: const Text('open'),
-            ),
+            body: TextButton(onPressed: () => showRegenCritiqueDialog(context), child: const Text('open')),
           ),
         ),
       ),
@@ -194,10 +159,7 @@ void main() {
       greaterThanOrEqualTo(oneLineHeight),
       reason: 'field must grow down (or stay a multi-line box), never one line',
     );
-    expect(
-      grown.width,
-      lessThanOrEqualTo(tester.getSize(find.byType(AlertDialog)).width),
-    );
+    expect(grown.width, lessThanOrEqualTo(tester.getSize(find.byType(AlertDialog)).width));
   });
 
   testWidgets('dialog field is hittable when focused', (tester) async {
@@ -205,10 +167,7 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => showRegenCritiqueDialog(context),
-              child: const Text('open'),
-            ),
+            body: TextButton(onPressed: () => showRegenCritiqueDialog(context), child: const Text('open')),
           ),
         ),
       ),

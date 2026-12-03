@@ -23,13 +23,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -46,39 +47,25 @@ void main() {
     await storage.initialized;
     final personas = UserPersonaService(db);
     final worlds = WorldRepository(storage, db);
-    chat = ChatService(KoboldService(storage), personas, storage, worlds)
-      ..setDatabase(db);
+    chat = ChatService(KoboldService(storage), personas, storage, worlds)..setDatabase(db);
     await Future<void>.delayed(const Duration(milliseconds: 50));
     await chat.startFreshChatWith(
-      character: CharacterCard(
-        name: 'Misty',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
-      )..dbId = 'char-misty',
+      character: CharacterCard(name: 'Misty', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true))
+        ..dbId = 'char-misty',
       personaId: personas.persona.id,
     );
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  // Recovery overhaul PR 3: a soft body's snapshot grows two keys, and the
-  // awareness list must already cover them — the same trap the turn-count
-  // keys once sprang.
   test('soft-gate keys ride the fpchat capture (PR 3)', () {
     chat.nsfwService.setNsfwCooldownEnabled(true);
-    chat.nsfwService.setRefractory(
-      const Refractory(minutes: 12, total: 15, soft: true, peaks: [20, 0]),
-    );
+    chat.nsfwService.setRefractory(const Refractory(minutes: 12, total: 15, soft: true, peaks: [20, 0]));
     final captured = chat.debugCaptureRealismStateForFpchat();
     expect(captured[RefractoryKeys.soft], true);
     expect(captured[RefractoryKeys.peaks], [20, 0]);
-    final unknown = captured.keys.toSet().difference(
-      kFpchatRealismStateCoreKeys,
-    );
-    expect(
-      unknown,
-      isEmpty,
-      reason: 'soft + peaks must be listed in the core-keys set',
-    );
+    final unknown = captured.keys.toSet().difference(kFpchatRealismStateCoreKeys);
+    expect(unknown, isEmpty, reason: 'soft + peaks must be listed in the core-keys set');
   });
 
   test('live capture keys are covered by kFpchatRealismStateCoreKeys', () {
@@ -92,18 +79,7 @@ void main() {
           'New realism_state keys $unknown must be added to '
           'kFpchatRealismStateCoreKeys (and package docs) before shipping',
     );
-    // Required always-on keys (optional: pockets, needs, interCharacterRelationships)
-    const required = {
-      'affectionScore',
-      'trustLevel',
-      'characterEmotion',
-      'storyClock',
-      'arousalLevel',
-    };
-    expect(
-      keys.containsAll(required),
-      isTrue,
-      reason: 'missing $required from $keys',
-    );
+    const required = {'affectionScore', 'trustLevel', 'characterEmotion', 'storyClock', 'arousalLevel'};
+    expect(keys.containsAll(required), isTrue, reason: 'missing $required from $keys');
   });
 }

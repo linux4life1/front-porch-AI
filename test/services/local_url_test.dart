@@ -33,17 +33,8 @@ void main() {
   }
 
   test('a Custom backend at a loopback URL is a local lane', () {
-    expect(
-      backendLaneIsLocal('openRouter', 'http://127.0.0.1:5001/v1'),
-      isTrue,
-    );
-    expect(
-      backendLaneIsLocal('openRouter', 'http://127.1.2.3:5001/v1'),
-      isTrue,
-    );
-    expect(
-      backendLaneIsLocal('openRouter', 'https://openrouter.ai/api/v1'),
-      isFalse,
-    );
+    expect(backendLaneIsLocal('openRouter', 'http://127.0.0.1:5001/v1'), isTrue);
+    expect(backendLaneIsLocal('openRouter', 'http://127.1.2.3:5001/v1'), isTrue);
+    expect(backendLaneIsLocal('openRouter', 'https://openrouter.ai/api/v1'), isFalse);
   });
 }

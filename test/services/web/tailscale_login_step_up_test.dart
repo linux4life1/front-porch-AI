@@ -23,13 +23,14 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_tslogin_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_tslogin_').path;
+    }
+    return null;
+  });
 }
 
 class _FakeTailscale extends TailscaleProvider {
@@ -62,19 +63,8 @@ void main() {
     await storage.initialized;
     ts = _FakeTailscale();
     router = Router();
-    WebRemoteRoutes(
-      WebServerDeps(storage: storage, db: db, auth: auth),
-      TunnelManager(8080, tailscale: ts),
-      router,
-    );
-    expect(
-      await auth.setupAccount(
-        'admin',
-        'password123',
-        isDirectLoopbackClient: true,
-      ),
-      SetupStatus.success,
-    );
+    WebRemoteRoutes(WebServerDeps(storage: storage, db: db, auth: auth), TunnelManager(8080, tailscale: ts), router);
+    expect(await auth.setupAccount('admin', 'password123', isDirectLoopbackClient: true), SetupStatus.success);
   });
 
   tearDown(() => db.close());
@@ -90,26 +80,17 @@ void main() {
     );
   }
 
-  test(
-    'login without a password is refused and never starts Tailscale',
-    () async {
-      final res = await post({});
-      expect(res.statusCode, 401);
-      expect(
-        jsonDecode(await res.readAsString())['error'],
-        'Current password is incorrect',
-      );
-      expect(ts.loginCalls, 0);
-    },
-  );
+  test('login without a password is refused and never starts Tailscale', () async {
+    final res = await post({});
+    expect(res.statusCode, 401);
+    expect(jsonDecode(await res.readAsString())['error'], 'Current password is incorrect');
+    expect(ts.loginCalls, 0);
+  });
 
   test('login proceeds after password step-up', () async {
     final res = await post({'currentPassword': 'password123'});
     expect(res.statusCode, 200);
-    expect(
-      jsonDecode(await res.readAsString())['url'],
-      'https://login.tailscale.com/a/test',
-    );
+    expect(jsonDecode(await res.readAsString())['url'], 'https://login.tailscale.com/a/test');
     expect(ts.loginCalls, 1);
   });
 }

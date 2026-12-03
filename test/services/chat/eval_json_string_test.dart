@@ -23,10 +23,7 @@ const _quotedTrust =
 void main() {
   group('evalJsonString', () {
     test('an escaped quote inside the value does not end it', () {
-      expect(
-        evalJsonString(_quotedTrust, 'trust_reason'),
-        '"They kept their word," I think. I trust them more.',
-      );
+      expect(evalJsonString(_quotedTrust, 'trust_reason'), '"They kept their word," I think. I trust them more.');
     });
 
     test('the tool-call path (jsonEncode of the arguments) reads the same', () {
@@ -36,28 +33,16 @@ void main() {
     });
 
     test('escaped newline and backslash decode', () {
-      expect(
-        evalJsonString(r'{"reason": "first line\nsecond"}', 'reason'),
-        'first line\nsecond',
-      );
-      expect(
-        evalJsonString(r'{"reason": "a \\ b", "x": 1}', 'reason'),
-        r'a \ b',
-      );
+      expect(evalJsonString(r'{"reason": "first line\nsecond"}', 'reason'), 'first line\nsecond');
+      expect(evalJsonString(r'{"reason": "a \\ b", "x": 1}', 'reason'), r'a \ b');
     });
 
     test('a raw newline (invalid JSON) still reads, unescaped', () {
-      expect(
-        evalJsonString('{"reason": "one\n\\"two\\""}', 'reason'),
-        'one\n"two"',
-      );
+      expect(evalJsonString('{"reason": "one\n\\"two\\""}', 'reason'), 'one\n"two"');
     });
 
     test('plain value, "none" sentinel, empty and missing field', () {
-      expect(
-        evalJsonString('Sure! {"reason": "a fine dinner"} done', 'reason'),
-        'a fine dinner',
-      );
+      expect(evalJsonString('Sure! {"reason": "a fine dinner"} done', 'reason'), 'a fine dinner');
       expect(evalJsonString('{"reason": "none"}', 'reason'), 'none');
       expect(evalJsonString('{"reason": ""}', 'reason'), '');
       expect(evalJsonString('{"trust_delta": 2}', 'trust_reason'), isNull);
@@ -66,10 +51,7 @@ void main() {
 
     test('the key is matched exactly, not as a suffix', () {
       expect(
-        evalJsonString(
-          '{"bond_reason": "warm", "trust_reason": "kept a promise"}',
-          'trust_reason',
-        ),
+        evalJsonString('{"bond_reason": "warm", "trust_reason": "kept a promise"}', 'trust_reason'),
         'kept a promise',
       );
     });
@@ -86,24 +68,21 @@ void main() {
       );
     });
 
-    test(
-      'Director fixation damp rewrites a quoted topic to valid JSON',
-      () async {
-        final v = createTestRealismVerification();
-        final r = await v.verify(
-          evalKind: 'narrative',
-          rawOutput:
-              r'{"fixation_topic": "her \"secret\" garden", '
-              r'"proposed_objective": "none"}',
-          sceneResponse: 'she asks about the weather and pours the coffee',
-          strictnessOverride: 3,
-          maxPassesOverride: 0,
-        );
-        expect(r.reason, 'fixation w/o obsessive');
-        final fixed = jsonDecode(r.correctedRaw!) as Map<String, dynamic>;
-        expect(fixed['fixation_topic'], 'none');
-        expect(fixed['proposed_objective'], 'none');
-      },
-    );
+    test('Director fixation damp rewrites a quoted topic to valid JSON', () async {
+      final v = createTestRealismVerification();
+      final r = await v.verify(
+        evalKind: 'narrative',
+        rawOutput:
+            r'{"fixation_topic": "her \"secret\" garden", '
+            r'"proposed_objective": "none"}',
+        sceneResponse: 'she asks about the weather and pours the coffee',
+        strictnessOverride: 3,
+        maxPassesOverride: 0,
+      );
+      expect(r.reason, 'fixation w/o obsessive');
+      final fixed = jsonDecode(r.correctedRaw!) as Map<String, dynamic>;
+      expect(fixed['fixation_topic'], 'none');
+      expect(fixed['proposed_objective'], 'none');
+    });
   });
 }

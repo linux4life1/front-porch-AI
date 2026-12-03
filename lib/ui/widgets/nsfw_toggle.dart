@@ -29,8 +29,7 @@ class NsfwToggle extends StatelessWidget {
       decoration: BoxDecoration(
         color: value
             ? accentColor.withValues(alpha: 0.08)
-            : context.creatorPalette?.raise ??
-                  AppColors.surfaceContainerOf(context),
+            : context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: value
@@ -43,10 +42,7 @@ class NsfwToggle extends StatelessWidget {
         children: [
           Icon(
             Icons.local_fire_department,
-            color: value
-                ? accentColor
-                : context.creatorPalette?.muted ??
-                      AppColors.textTertiary(context),
+            color: value ? accentColor : context.creatorPalette?.muted ?? AppColors.textTertiary(context),
             size: 18,
           ),
           const SizedBox(width: 8),
@@ -57,10 +53,7 @@ class NsfwToggle extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    color: value
-                        ? accentColor
-                        : context.creatorPalette?.prose ??
-                              AppColors.textSecondary(context),
+                    color: value ? accentColor : context.creatorPalette?.prose ?? AppColors.textSecondary(context),
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -71,8 +64,7 @@ class NsfwToggle extends StatelessWidget {
                   style: TextStyle(
                     color: value
                         ? accentColor.withValues(alpha: 0.6)
-                        : context.creatorPalette?.muted ??
-                              AppColors.textTertiary(context),
+                        : context.creatorPalette?.muted ?? AppColors.textTertiary(context),
                     fontSize: 10,
                   ),
                 ),
@@ -81,10 +73,7 @@ class NsfwToggle extends StatelessWidget {
           ),
           Switch(
             value: value,
-            // Switches are porch amber app-wide; [accentColor] tints the card.
-            activeTrackColor:
-                context.creatorPalette?.amber ??
-                AppColors.porchAmberOf(context),
+            activeTrackColor: context.creatorPalette?.amber ?? AppColors.porchAmberOf(context),
             onChanged: onChanged,
           ),
         ],
@@ -92,11 +81,7 @@ class NsfwToggle extends StatelessWidget {
     );
 
     if (animated) {
-      return InkWell(
-        onTap: () => onChanged(!value),
-        borderRadius: BorderRadius.circular(12),
-        child: container,
-      );
+      return InkWell(onTap: () => onChanged(!value), borderRadius: BorderRadius.circular(12), child: container);
     }
 
     return container;

@@ -17,8 +17,6 @@ const _refusal = '''
 "node_errors":{"28":{"class_type":"UNETLoader","dependent_outputs":[],"errors":[{"type":"value_not_in_list","message":"Value not in list","details":"unet_name: 'z_image_turbo_bf16.safetensors' not in []"}]}}}
 ''';
 
-/// Loopback ComfyUI that refuses `/prompt`, or accepts it and then reports an
-/// execution error in `/history`.
 Future<HttpServer> _comfy({required bool refuse}) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((request) async {
@@ -58,11 +56,7 @@ Future<HttpServer> _comfy({required bool refuse}) async {
               'messages': [
                 [
                   'execution_error',
-                  {
-                    'node_id': '7',
-                    'node_type': 'KSampler',
-                    'exception_message': 'CUDA out of memory',
-                  },
+                  {'node_id': '7', 'node_type': 'KSampler', 'exception_message': 'CUDA out of memory'},
                 ],
               ],
             },
@@ -85,11 +79,7 @@ Future<ImageGenService> _studio(HttpServer server, Directory dir) async {
   await settings.setImageGenBackend('comfyui');
   await settings.setComfyUiUrl('http://127.0.0.1:${server.port}');
   await settings.setComfyCreateWorkflowId('sd');
-  await settings.setComfyCreateModelChoice(
-    'sd',
-    '%MODEL_CHECKPOINT%',
-    'v1-5-pruned.safetensors',
-  );
+  await settings.setComfyCreateModelChoice('sd', '%MODEL_CHECKPOINT%', 'v1-5-pruned.safetensors');
   return ImageGenService(storage);
 }
 

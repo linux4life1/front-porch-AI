@@ -31,23 +31,13 @@ import 'growth_panel.actions.dart';
 import 'growth_panel.bb.dart';
 import 'growth_panel.card.dart';
 
-/// Growth Rings sidebar panel (docs/design/boons-and-bogies.md; replaced the
-/// Character Evolution panel) — the focused character's growth timeline for
-/// this chat: rings grouped by tier (Established / Developing / Emerging),
-/// a collapsible Past growth section, receipt pills that jump to the message
-/// that earned the ring, the cadence slider, the opt-in review toggle
-/// (default OFF — autonomous growth), and Check now / Plant a ring / Reset.
-/// Follows the focused participant like JournalPanel — every group member
-/// (and scene guest) grows their own rings.
 class GrowthPanel extends StatelessWidget {
   final ChatService chatService;
   final String characterId;
   final String characterName;
 
-  /// Receipts tap-to-jump (null in tests or hosts without a chat behind).
   final ValueChanged<int>? onJumpToMessage;
 
-  /// The reorder grip when this leaf sits in the reorderable accordion body.
   final Widget? dragHandle;
 
   const GrowthPanel({
@@ -59,7 +49,6 @@ class GrowthPanel extends StatelessWidget {
     this.dragHandle,
   });
 
-  /// Friendly label + accent for a ring category chip.
   static String categoryLabel(String category) => switch (category) {
     'stance' => 'stance',
     'habit' => 'habit',
@@ -70,16 +59,15 @@ class GrowthPanel extends StatelessWidget {
     _ => 'trait',
   };
 
-  static Color categoryAccent(BuildContext context, String category) =>
-      switch (category) {
-        'stance' => AppColors.porchTerracottaOf(context),
-        'habit' => AppColors.trustHighOf(context),
-        'skill' => AppColors.porchAmberOf(context),
-        'scar' => AppColors.fixationAccentOf(context),
-        BoonsBogies.kCategoryBogey => ChatColors.bogeyOf(context),
-        GrowthPhysics.kArchiveCategory => AppColors.textTertiary(context),
-        _ => AppColors.porchHoneyOf(context),
-      };
+  static Color categoryAccent(BuildContext context, String category) => switch (category) {
+    'stance' => AppColors.porchTerracottaOf(context),
+    'habit' => AppColors.trustHighOf(context),
+    'skill' => AppColors.porchAmberOf(context),
+    'scar' => AppColors.fixationAccentOf(context),
+    BoonsBogies.kCategoryBogey => ChatColors.bogeyOf(context),
+    GrowthPhysics.kArchiveCategory => AppColors.textTertiary(context),
+    _ => AppColors.porchHoneyOf(context),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -87,17 +75,13 @@ class GrowthPanel extends StatelessWidget {
     final enabled = storage.memorySettings.characterEvolutionEnabled;
     final accent = AppColors.porchHoneyOf(context);
 
-    // Rings come from the session-scoped sync cache; ListenableBuilder keeps
-    // the timeline current after passes/edits (they all notifyListeners).
     return ListenableBuilder(
       listenable: chatService,
       builder: (context, _) {
         final rings = chatService.growthRingsForOwner(characterId);
         final active = rings.where((r) => !r.retired).toList();
         final past = rings.where((r) => r.retired).toList();
-        final ordinary = active
-            .where((r) => !BoonsBogies.isBoonOrBogey(r))
-            .toList();
+        final ordinary = active.where((r) => !BoonsBogies.isBoonOrBogey(r)).toList();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,23 +96,17 @@ class GrowthPanel extends StatelessWidget {
                 children: [
                   if (enabled)
                     IconButton(
-                      icon: Icon(
-                        Icons.settings,
-                        size: 14,
-                        color: AppColors.iconSecondary(context),
-                      ),
+                      icon: Icon(Icons.settings, size: 14, color: AppColors.iconSecondary(context)),
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Growth settings',
-                      onPressed: () =>
-                          showGrowthSettingsDialog(context, storage),
+                      onPressed: () => showGrowthSettingsDialog(context, storage),
                     ),
                   SizedBox(
                     height: 28,
                     child: FittedBox(
                       child: Switch(
                         value: enabled,
-                        onChanged: (v) => storage.memorySettings
-                            .setCharacterEvolutionEnabled(v),
+                        onChanged: (v) => storage.memorySettings.setCharacterEvolutionEnabled(v),
                         activeTrackColor: accent,
                       ),
                     ),
@@ -142,18 +120,12 @@ class GrowthPanel extends StatelessWidget {
                 child: Text(
                   'Characters grow small, evidence-backed "rings" as you '
                   'chat — the original card is always preserved.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textTertiary(context),
-                  ),
+                  style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
                 ),
               ),
             if (enabled) ...[
               const SizedBox(height: 4),
-              if (chatService.growthReview.hasPendingFor(
-                chatService.currentSessionId,
-              ))
-                _reviewBanner(context),
+              if (chatService.growthReview.hasPendingFor(chatService.currentSessionId)) _reviewBanner(context),
               if (chatService.growthKitOffer case final KitOffer kit)
                 GrowthKitOfferBanner(chatService: chatService, offer: kit),
               _cadenceSlider(context, storage, accent),
@@ -170,35 +142,19 @@ class GrowthPanel extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (active.isEmpty &&
-                  past.isEmpty &&
-                  !chatService.hasLegacyGrowthBlobFor(characterId))
+              if (active.isEmpty && past.isEmpty && !chatService.hasLegacyGrowthBlobFor(characterId))
                 Padding(
                   padding: const EdgeInsets.only(left: 20, top: 2),
                   child: Text(
                     '$characterName hasn\'t grown yet — rings appear as the '
                     'story changes them.',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
                   ),
                 ),
-              // Boons and bogies live on the Character State line now
-              // (maintainer, 2026-11-23): one home, not two. This panel
-              // keeps the ordinary rings, the banners and the cadence.
-              for (final tier in const [
-                'established',
-                'developing',
-                'emerging',
-              ])
+              for (final tier in const ['established', 'developing', 'emerging'])
                 ..._tierSection(context, tier, ordinary),
               if (past.isNotEmpty)
-                GrowthPastSection(
-                  past: past,
-                  chatService: chatService,
-                  onJumpToMessage: onJumpToMessage,
-                ),
+                GrowthPastSection(past: past, chatService: chatService, onJumpToMessage: onJumpToMessage),
               const SizedBox(height: 6),
               GrowthActionsRow(
                 chatService: chatService,
@@ -213,13 +169,7 @@ class GrowthPanel extends StatelessWidget {
     );
   }
 
-  // ── Sections ──────────────────────────────────────────────────────────
-
-  List<Widget> _tierSection(
-    BuildContext context,
-    String tier,
-    List<GrowthRingData> active,
-  ) {
+  List<Widget> _tierSection(BuildContext context, String tier, List<GrowthRingData> active) {
     final rings = active.where((r) => GrowthPhysics.tierOf(r) == tier).toList();
     if (rings.isEmpty) return const [];
     final dot = switch (tier) {
@@ -248,23 +198,14 @@ class GrowthPanel extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(
-              child: Divider(
-                height: 1,
-                color: AppColors.borderOf(context).withValues(alpha: 0.4),
-              ),
-            ),
+            Expanded(child: Divider(height: 1, color: AppColors.borderOf(context).withValues(alpha: 0.4))),
           ],
         ),
       ),
       for (final ring in rings)
         Padding(
           padding: const EdgeInsets.only(left: 20, bottom: 6),
-          child: GrowthRingCard(
-            ring: ring,
-            chatService: chatService,
-            onJumpToMessage: onJumpToMessage,
-          ),
+          child: GrowthRingCard(ring: ring, chatService: chatService, onJumpToMessage: onJumpToMessage),
         ),
     ];
   }
@@ -292,11 +233,7 @@ class GrowthPanel extends StatelessWidget {
                   '$characterName has grown — '
                   '${chatService.growthReview.pending!.totalProposals} '
                   'proposal(s) waiting. Tap to review.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: honey,
-                  ),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: honey),
                 ),
               ),
             ],
@@ -306,11 +243,7 @@ class GrowthPanel extends StatelessWidget {
     );
   }
 
-  Widget _cadenceSlider(
-    BuildContext context,
-    StorageService storage,
-    Color accent,
-  ) {
+  Widget _cadenceSlider(BuildContext context, StorageService storage, Color accent) {
     final value = storage.memorySettings.growthInterval.toDouble();
     return Padding(
       padding: const EdgeInsets.only(left: 20),
@@ -319,21 +252,11 @@ class GrowthPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                'Check for growth every',
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 10,
-                ),
-              ),
+              Text('Check for growth every', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 10)),
               const Spacer(),
               Text(
                 '${storage.memorySettings.growthInterval} messages',
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -345,8 +268,7 @@ class GrowthPanel extends StatelessWidget {
               max: 20,
               divisions: 18,
               activeColor: accent,
-              onChanged: (v) =>
-                  storage.memorySettings.setGrowthInterval(v.round()),
+              onChanged: (v) => storage.memorySettings.setGrowthInterval(v.round()),
             ),
           ),
         ],

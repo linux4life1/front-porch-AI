@@ -52,21 +52,12 @@ Future<bool> _chordR(WidgetTester tester, LogicalKeyboardKey modifier) async {
 
 bool get _mac => defaultTargetPlatform == TargetPlatform.macOS;
 
-final _platforms = TargetPlatformVariant(const {
-  TargetPlatform.linux,
-  TargetPlatform.windows,
-  TargetPlatform.macOS,
-});
+final _platforms = TargetPlatformVariant(const {TargetPlatform.linux, TargetPlatform.windows, TargetPlatform.macOS});
 
 void main() {
-  testWidgets('pressing the shortcut again regenerates with no reason', (
-    tester,
-  ) async {
+  testWidgets('pressing the shortcut again regenerates with no reason', (tester) async {
     final seen = await _open(tester);
-    final handled = await _chordR(
-      tester,
-      _mac ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft,
-    );
+    final handled = await _chordR(tester, _mac ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft);
     expect(handled, isTrue, reason: 'unhandled is the macOS error sound');
     expect(seen.regens, 1);
     expect(seen.critique, '');
@@ -76,22 +67,14 @@ void main() {
   testWidgets('a reason already typed goes with it', (tester) async {
     final seen = await _open(tester);
     await tester.enterText(find.byKey(_field), 'shorter');
-    await _chordR(
-      tester,
-      _mac ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft,
-    );
+    await _chordR(tester, _mac ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft);
     expect(seen.regens, 1);
     expect(seen.critique, 'shorter');
   }, variant: _platforms);
 
-  testWidgets('the other platform\'s modifier with R does nothing', (
-    tester,
-  ) async {
+  testWidgets('the other platform\'s modifier with R does nothing', (tester) async {
     final seen = await _open(tester);
-    await _chordR(
-      tester,
-      _mac ? LogicalKeyboardKey.controlLeft : LogicalKeyboardKey.metaLeft,
-    );
+    await _chordR(tester, _mac ? LogicalKeyboardKey.controlLeft : LogicalKeyboardKey.metaLeft);
     expect(seen.regens, 0);
     expect(find.byKey(_field), findsOneWidget);
   }, variant: _platforms);

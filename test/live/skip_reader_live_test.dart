@@ -26,7 +26,6 @@ import 'package:front_porch_ai/services/llm_service.dart';
 import 'package:front_porch_ai/services/open_router_service.dart';
 import 'package:front_porch_ai/utils/think_tags.dart';
 
-/// flutter_test stubs HttpClient to 400; this restores the real client.
 class _RealHttpOverrides extends HttpOverrides {}
 
 String? _env(String key) {
@@ -45,17 +44,10 @@ void main() {
   final clock = DateTime.utc(2026, 8, 22, 1, 40);
 
   Future<SkipVerdict?> read(String line) {
-    final llm = OpenRouterService(
-      apiUrl: apiUrl!,
-      apiKey: _env('FPAI_LIVE_API_KEY') ?? '',
-      modelName: model!,
-    );
+    final llm = OpenRouterService(apiUrl: apiUrl!, apiKey: _env('FPAI_LIVE_API_KEY') ?? '', modelName: model!);
     final reader = SkipReader(
-      fireLLMEval: (prompt) => llm
-          .generateStream(
-            GenerationParams(prompt: prompt, maxLength: 400, temperature: 0),
-          )
-          .join(),
+      fireLLMEval: (prompt) =>
+          llm.generateStream(GenerationParams(prompt: prompt, maxLength: 400, temperature: 0)).join(),
       stripThinkBlocks: stripThinkBlocks,
     );
     return reader.read(line: line, clock: clock);
@@ -139,38 +131,23 @@ void main() {
     (v) => expect(v.isSkip, isFalse),
   );
 
-  // The after-reply scene-time judge, through the app's own prompt and
-  // parse, on replies that jump hours, days, a night, or nothing.
   group('the scene-time judge', () {
     Future<TimeService> judge(String reply) async {
-      final llm = OpenRouterService(
-        apiUrl: apiUrl!,
-        apiKey: _env('FPAI_LIVE_API_KEY') ?? '',
-        modelName: model!,
-      );
-      final t =
-          TimeService(
-            onNotify: () {},
-            onSaveChat: () async {},
-            onSetPendingRealismMetadata: (_, _) {},
-            onPatchLastMessageRealismState: (_, _, _) {},
-          )..seedFromV2OrExt(
-            dayCount: 1,
-            timeOfDay: 'night',
-            storyStartDate: '2026-08-22',
-            storyStartTime: '22:00',
-          );
+      final llm = OpenRouterService(apiUrl: apiUrl!, apiKey: _env('FPAI_LIVE_API_KEY') ?? '', modelName: model!);
+      final t = TimeService(
+        onNotify: () {},
+        onSaveChat: () async {},
+        onSetPendingRealismMetadata: (_, _) {},
+        onPatchLastMessageRealismState: (_, _, _) {},
+      )..seedFromV2OrExt(dayCount: 1, timeOfDay: 'night', storyStartDate: '2026-08-22', storyStartTime: '22:00');
       t.setPassageOfTimeEnabled(true);
       await t.evaluateTimeProgressAndPostureIfNeeded(
         charName: 'Mae',
         recent: 'User: I sit down next to her.\nMae: $reply',
         shortTermTierName: 'Warm',
         onChunk: null,
-        fireLLMEval: (p, {onChunk}) => llm
-            .generateStream(
-              GenerationParams(prompt: p, maxLength: 400, temperature: 0),
-            )
-            .join(),
+        fireLLMEval: (p, {onChunk}) =>
+            llm.generateStream(GenerationParams(prompt: p, maxLength: 400, temperature: 0)).join(),
         stripThinkBlocks: stripThinkBlocks,
         extractJsonBool: (text, key) {
           final m = RegExp('"$key"\\s*:\\s*(true|false)').firstMatch(text);

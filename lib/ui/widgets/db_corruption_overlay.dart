@@ -21,19 +21,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// A backup file with its stat read off the build path.
 typedef BackupListing = ({File file, FileStat stat});
 
-/// Full-screen "Database Issue Detected" card shown when the post-first-frame
-/// integrity check fails: lists [backups] to restore from, or lets the user
-/// continue without restoring. A direct child of the app's home Stack.
 class DbCorruptionOverlay extends StatelessWidget {
-  const DbCorruptionOverlay({
-    super.key,
-    required this.backups,
-    required this.onRestore,
-    required this.onContinue,
-  });
+  const DbCorruptionOverlay({super.key, required this.backups, required this.onRestore, required this.onContinue});
 
   final List<BackupListing> backups;
   final ValueChanged<File> onRestore;
@@ -50,7 +41,6 @@ class DbCorruptionOverlay extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Warning icon
                 Container(
                   width: 80,
                   height: 80,
@@ -71,11 +61,7 @@ class DbCorruptionOverlay extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.warning_amber_rounded,
-                    size: 40,
-                    color: InkColors.onImage,
-                  ),
+                  child: const Icon(Icons.warning_amber_rounded, size: 40, color: InkColors.onImage),
                 ),
                 const SizedBox(height: 32),
                 Text(
@@ -92,11 +78,7 @@ class DbCorruptionOverlay extends StatelessWidget {
                   'An integrity check found possible corruption.\n'
                   'This can happen after a power failure or crash.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: InkColors.mutedTextOf(context, 0.5),
-                    fontSize: 13,
-                    height: 1.5,
-                  ),
+                  style: TextStyle(color: InkColors.mutedTextOf(context, 0.5), fontSize: 13, height: 1.5),
                 ),
                 const SizedBox(height: 24),
                 if (backups.isNotEmpty) ...[
@@ -106,9 +88,7 @@ class DbCorruptionOverlay extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.cardOf(context),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.hairlineOf(context, 0.1),
-                      ),
+                      border: Border.all(color: AppColors.hairlineOf(context, 0.1)),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -127,16 +107,11 @@ class DbCorruptionOverlay extends StatelessWidget {
                           child: ListView.separated(
                             shrinkWrap: true,
                             itemCount: backups.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 4),
+                            separatorBuilder: (_, _) => const SizedBox(height: 4),
                             itemBuilder: (context, index) {
                               final (:file, :stat) = backups[index];
-                              final age = DateTime.now().difference(
-                                stat.modified,
-                              );
-                              final sizeKb = (stat.size / 1024).toStringAsFixed(
-                                0,
-                              );
+                              final age = DateTime.now().difference(stat.modified);
+                              final sizeKb = (stat.size / 1024).toStringAsFixed(0);
                               String ageStr;
                               if (age.inDays > 0) {
                                 ageStr = '${age.inDays}d ago';
@@ -149,42 +124,24 @@ class DbCorruptionOverlay extends StatelessWidget {
                                 onTap: () => onRestore(file),
                                 borderRadius: BorderRadius.circular(8),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
-                                  ),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                   decoration: BoxDecoration(
                                     color: AppColors.hairlineOf(context, 0.03),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Row(
                                     children: [
-                                      Icon(
-                                        Icons.restore,
-                                        size: 18,
-                                        color: AppColors.porchAmberOf(context),
-                                      ),
+                                      Icon(Icons.restore, size: 18, color: AppColors.porchAmberOf(context)),
                                       const SizedBox(width: 10),
                                       Expanded(
                                         child: Text(
                                           ageStr,
-                                          style: TextStyle(
-                                            color: AppColors.textPrimary(
-                                              context,
-                                            ),
-                                            fontSize: 13,
-                                          ),
+                                          style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13),
                                         ),
                                       ),
                                       Text(
                                         '$sizeKb KB',
-                                        style: TextStyle(
-                                          color: InkColors.mutedTextOf(
-                                            context,
-                                            0.4,
-                                          ),
-                                          fontSize: 12,
-                                        ),
+                                        style: TextStyle(color: InkColors.mutedTextOf(context, 0.4), fontSize: 12),
                                       ),
                                     ],
                                   ),
@@ -203,27 +160,16 @@ class DbCorruptionOverlay extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.cardOf(context),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: StatusColors.cautionOf(
-                          context,
-                        ).withValues(alpha: 0.3),
-                      ),
+                      border: Border.all(color: StatusColors.cautionOf(context).withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.info_outline,
-                          size: 18,
-                          color: StatusColors.cautionOf(context),
-                        ),
+                        Icon(Icons.info_outline, size: 18, color: StatusColors.cautionOf(context)),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'No backups available to restore from.',
-                            style: TextStyle(
-                              color: InkColors.mutedTextOf(context, 0.6),
-                              fontSize: 13,
-                            ),
+                            style: TextStyle(color: InkColors.mutedTextOf(context, 0.6), fontSize: 13),
                           ),
                         ),
                       ],
@@ -231,7 +177,6 @@ class DbCorruptionOverlay extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                 ],
-                // Continue anyway
                 SizedBox(
                   width: double.infinity,
                   child: TextButton(

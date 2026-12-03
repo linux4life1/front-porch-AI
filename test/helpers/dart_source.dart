@@ -1,48 +1,26 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A Dart file read the way the compiler sees it, for the hygiene guards that
-// count a banned form (test/hygiene/raw_*_ratchet_test.dart).
-//
-// Comments and string literals are blanked (same offsets, newlines kept), so
-// a pattern never matches a comment or a message, and a `//` inside a URL
-// cannot hide the rest of its line. Patterns put `\s*` between tokens, so the
-// forms dart format splits across lines (`Colors` / `.green`, `Color(` /
-// `0xFF…`) still match.
-
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-/// One counted occurrence of a banned form.
 class RatchetHit {
-  const RatchetHit(
-    this.path,
-    this.line,
-    this.lastLine,
-    this.offset,
-    this.match,
-    this.text,
-  );
+  const RatchetHit(this.path, this.line, this.lastLine, this.offset, this.match, this.text);
 
   final String path;
   final int line;
   final int lastLine;
   final int offset;
 
-  /// What the pattern matched, whitespace collapsed (`Colors.green` for a
-  /// match dart format split across two lines). Failures print it first, so
-  /// two hits on one line stay apart.
   final String match;
 
-  /// The trimmed source line the hit starts on.
   final String text;
 
   @override
   String toString() => '$path:$line  [$match]  $text';
 }
 
-/// A Dart file with comments and strings blanked.
 class DartSource {
   DartSource(this.path, this.source) {
     for (var i = 0; i < source.length; i++) {
@@ -51,39 +29,26 @@ class DartSource {
     code = _blank();
   }
 
-  factory DartSource.read(String path) =>
-      DartSource(path, File(path).readAsStringSync());
+  factory DartSource.read(String path) => DartSource(path, File(path).readAsStringSync());
 
   final String path;
   final String source;
 
-  /// [source] with every comment and string literal turned into spaces.
   late final String code;
 
   final _lineStarts = <int>[0];
   final _comments = <int, List<String>>{};
   final _strings = <DartString>[];
 
-  /// Every string literal, ordered by closing quote (one nested in an
-  /// interpolation comes before the literal around it).
   List<DartString> get strings => List.unmodifiable(_strings);
 
-  /// Every function, method or constructor declaration (`name(` after a
-  /// type or a modifier), in source order. Only a `{` body is tracked: an
-  /// `=>` or abstract one has [DartFunction.body] null.
   late final List<DartFunction> functions = _functions();
 
-  /// The block-bodied [functions] whose body holds [offset], outermost first.
   List<DartFunction> enclosingFunctions(int offset) => [
     for (final f in functions)
-      if (f.body case (
-        :final start,
-        :final end,
-      ) when start < offset && offset < end)
-        f,
+      if (f.body case (:final start, :final end) when start < offset && offset < end) f,
   ];
 
-  /// Every match of [pattern] in the code, minus the ones [allow] excuses.
   List<RatchetHit> hits(RegExp pattern, {bool Function(Match m)? allow}) => [
     for (final m in pattern.allMatches(code))
       if (allow == null || !allow(m))
@@ -97,7 +62,6 @@ class DartSource {
         ),
   ];
 
-  /// 0-based line of [offset].
   int lineOf(int offset) {
     var lo = 0, hi = _lineStarts.length - 1;
     while (lo < hi) {
@@ -111,23 +75,14 @@ class DartSource {
     return lo;
   }
 
-  /// The 1-based lines vouched for by a comment that opens with [marker]
-  /// (`// theme-keep: <reason>`; prose that mentions it vouches for nothing):
-  /// the marker's own line, or, when the marker is alone on its line, the
-  /// single line directly below it. Never a statement, never a body.
   Set<int> markedLines(String marker) {
-    final opens = RegExp(
-      '^\\s*(?:/{2,}|/\\*+|\\*+)\\s*${RegExp.escape(marker)}\\s*\\S',
-    );
+    final opens = RegExp('^\\s*(?:/{2,}|/\\*+|\\*+)\\s*${RegExp.escape(marker)}\\s*\\S');
     return {
       for (final MapEntry(key: line, value: comments) in _comments.entries)
-        if (comments.any(opens.hasMatch))
-          (_hasCode(line) ? line : line + 1) + 1,
+        if (comments.any(opens.hasMatch)) (_hasCode(line) ? line : line + 1) + 1,
     };
   }
 
-  /// The identifier right before the innermost bracket around [offset]
-  /// (`BoxShadow` inside `BoxShadow(color: …)`), or ''.
   String enclosingCall(int offset) {
     final open = _scanBack(offset, toSeparator: false);
     if (open < 0 || code.codeUnitAt(open) != _lparen) return '';
@@ -135,18 +90,11 @@ class DartSource {
     return RegExp(r'(\w+)\s*$').firstMatch(before)?.group(1) ?? '';
   }
 
-  /// The named argument whose value [offset] sits in (`barrierColor` for
-  /// `barrierColor: Colors.black54`), or ''.
   String argumentLabel(int offset) {
-    final head = code.substring(
-      _scanBack(offset, toSeparator: true) + 1,
-      offset,
-    );
+    final head = code.substring(_scanBack(offset, toSeparator: true) + 1, offset);
     return RegExp(r'^\s*(\w+)\s*:').firstMatch(head)?.group(1) ?? '';
   }
 
-  /// Walking back from [offset]: the innermost bracket still open there or,
-  /// with [toSeparator], a nearer `,` or `;` at the same depth; -1 if none.
   int _scanBack(int offset, {required bool toSeparator}) {
     var depth = 0;
     for (var i = offset - 1; i >= 0; i--) {
@@ -155,9 +103,7 @@ class DartSource {
         depth++;
       } else if (c == _lparen || c == _lbracket || c == _lbrace) {
         if (depth-- == 0) return i;
-      } else if (toSeparator &&
-          depth == 0 &&
-          (c == _comma || c == _semicolon)) {
+      } else if (toSeparator && depth == 0 && (c == _comma || c == _semicolon)) {
         return i;
       }
     }
@@ -165,18 +111,13 @@ class DartSource {
   }
 
   String _lineText(int line) {
-    final end = line + 1 < _lineStarts.length
-        ? _lineStarts[line + 1] - 1
-        : source.length;
+    final end = line + 1 < _lineStarts.length ? _lineStarts[line + 1] - 1 : source.length;
     final text = source.substring(_lineStarts[line], end).trim();
     return text.length > 110 ? '${text.substring(0, 107)}...' : text;
   }
 
-  /// Whether 0-based [line] holds any code once comments are blanked.
   bool _hasCode(int line) {
-    final end = line + 1 < _lineStarts.length
-        ? _lineStarts[line + 1] - 1
-        : code.length;
+    final end = line + 1 < _lineStarts.length ? _lineStarts[line + 1] - 1 : code.length;
     for (var i = _lineStarts[line]; i < end; i++) {
       if (!_isSpace(code.codeUnitAt(i))) return true;
     }
@@ -197,16 +138,13 @@ class DartSource {
       var line = lineOf(from), start = from;
       for (var i = from; i <= to; i++) {
         if (i == to || source.codeUnitAt(i) == _nl) {
-          _comments
-              .putIfAbsent(line++, () => <String>[])
-              .add(source.substring(start, i));
+          _comments.putIfAbsent(line++, () => <String>[]).add(source.substring(start, i));
           start = i + 1;
         }
       }
       blank(from, to);
     }
 
-    // Open string literals and `${…}` interpolations, innermost last.
     final frames = <_Frame>[];
     var i = 0;
     while (i < n) {
@@ -220,14 +158,11 @@ class DartSource {
           blank(i, i + 2);
           frames.add(_Interpolation());
           i += 2;
-        } else if (c == top.quote &&
-            (!top.triple || (at(i + 1) == c && at(i + 2) == c))) {
+        } else if (c == top.quote && (!top.triple || (at(i + 1) == c && at(i + 2) == c))) {
           final len = top.triple ? 3 : 1;
           blank(i, i + len);
           frames.removeLast();
-          _strings.add(
-            DartString(top.start, i + len, source.substring(top.content, i)),
-          );
+          _strings.add(DartString(top.start, i + len, source.substring(top.content, i)));
           i += len;
         } else {
           blank(i, i + 1);
@@ -264,15 +199,7 @@ class DartSource {
         final triple = at(i + 1) == c && at(i + 2) == c;
         if (raw) blank(i - 1, i);
         blank(i, i + (triple ? 3 : 1));
-        frames.add(
-          _StringFrame(
-            c,
-            triple: triple,
-            raw: raw,
-            start: raw ? i - 1 : i,
-            content: i + (triple ? 3 : 1),
-          ),
-        );
+        frames.add(_StringFrame(c, triple: triple, raw: raw, start: raw ? i - 1 : i, content: i + (triple ? 3 : 1)));
         i += triple ? 3 : 1;
         continue;
       }
@@ -286,10 +213,6 @@ class DartSource {
     return String.fromCharCodes(out);
   }
 
-  /// Brace-depth walk of [code]: `name(` is a declaration when a type, a
-  /// modifier or `?` / `>` comes before it and it is not inside another
-  /// declaration's parameters; its body is the next `{` once those close,
-  /// unless `=>` or `;` comes first.
   List<DartFunction> _functions() {
     final found = <DartFunction>[];
     final open = <(DartFunction, int)>[];
@@ -309,10 +232,7 @@ class DartSource {
           k++;
         }
         final call = k < n && code.codeUnitAt(k) == _lparen;
-        if (call &&
-            name != 'Function' &&
-            (pending == null || paren <= 0) &&
-            _isDeclaration(name, i)) {
+        if (call && name != 'Function' && (pending == null || paren <= 0) && _isDeclaration(name, i)) {
           found.add(pending = DartFunction._(name, i));
           paren = 0;
         }
@@ -335,10 +255,7 @@ class DartSource {
           open.removeLast().$1._bodyEnd = i + 1;
         }
       }
-      if (pending != null &&
-          paren <= 0 &&
-          (c == _semicolon ||
-              (c == _equals && i + 1 < n && code[i + 1] == '>'))) {
+      if (pending != null && paren <= 0 && (c == _semicolon || (c == _equals && i + 1 < n && code[i + 1] == '>'))) {
         pending = null;
       }
       i++;
@@ -367,8 +284,6 @@ class DartSource {
   }
 }
 
-/// A string literal: [start] at its quote (or its `r`), [end] past the
-/// closing quote, [body] the source between the quotes as written.
 class DartString {
   const DartString(this.start, this.end, this.body);
 
@@ -377,7 +292,6 @@ class DartString {
   final String body;
 }
 
-/// A declaration found by [DartSource.functions].
 class DartFunction {
   DartFunction._(this.name, this.nameOffset);
 
@@ -386,15 +300,12 @@ class DartFunction {
   int _bodyStart = -1;
   int _bodyEnd = -1;
 
-  /// The `{`…`}` body as offsets (end exclusive), or null without one.
-  ({int start, int end})? get body =>
-      _bodyStart < 0 ? null : (start: _bodyStart, end: _bodyEnd);
+  ({int start, int end})? get body => _bodyStart < 0 ? null : (start: _bodyStart, end: _bodyEnd);
 
   @override
   String toString() => name;
 }
 
-/// Keywords that open a statement or expression, never a declaration name.
 const _notDeclaration = {
   'await',
   'return',
@@ -418,13 +329,7 @@ const _notDeclaration = {
 abstract class _Frame {}
 
 class _StringFrame extends _Frame {
-  _StringFrame(
-    this.quote, {
-    required this.triple,
-    required this.raw,
-    required this.start,
-    required this.content,
-  });
+  _StringFrame(this.quote, {required this.triple, required this.raw, required this.start, required this.content});
 
   final int quote;
   final bool triple;
@@ -438,8 +343,7 @@ class _Interpolation extends _Frame {
 }
 
 bool _isSpace(int c) => c == _space || c == _nl || c == 9 || c == 13;
-bool _isIdentStart(int c) =>
-    (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c == _dollar;
+bool _isIdentStart(int c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c == _dollar;
 bool _isIdent(int c) => _isIdentStart(c) || (c >= 48 && c <= 57);
 
 const _nl = 10, _space = 32, _dquote = 34, _dollar = 36, _quote = 39;

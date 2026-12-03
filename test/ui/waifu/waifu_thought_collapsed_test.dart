@@ -7,24 +7,16 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 
 ChatMessage _liveThink() {
-  return ChatMessage(
-    text: '<think>secret plan</think>\nhello there',
-    sender: 'Iris',
-    isUser: false,
-  )..thinkingStartTime = DateTime.now().millisecondsSinceEpoch;
+  return ChatMessage(text: '<think>secret plan</think>\nhello there', sender: 'Iris', isUser: false)
+    ..thinkingStartTime = DateTime.now().millisecondsSinceEpoch;
 }
 
 void main() {
-  testWidgets('Waifu Thought stays folded until the chevron, then closes', (
-    tester,
-  ) async {
+  testWidgets('Waifu Thought stays folded until the chevron, then closes', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ChatMessageList(
-            messages: [_liveThink()],
-            resolveSpeaker: (_) => (null, null),
-          ),
+          body: ChatMessageList(messages: [_liveThink()], resolveSpeaker: (_) => (null, null)),
         ),
       ),
     );
@@ -40,9 +32,7 @@ void main() {
     expect(find.text('secret plan'), findsNothing);
   });
 
-  testWidgets('a tool row above the bubble does not re-open a closed Thought', (
-    tester,
-  ) async {
+  testWidgets('a tool row above the bubble does not re-open a closed Thought', (tester) async {
     var showTool = false;
     late VoidCallback revealTool;
     await tester.pumpWidget(

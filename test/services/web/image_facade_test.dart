@@ -8,8 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:front_porch_ai/services/capability/capability.dart'
-    show StudioIntent;
+import 'package:front_porch_ai/services/capability/capability.dart' show StudioIntent;
 import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/image_gen_service.dart';
 import 'package:front_porch_ai/services/storage/settings/image_gen_settings.dart';
@@ -18,13 +17,14 @@ import 'package:front_porch_ai/services/web/facade/image_facade.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -58,7 +58,6 @@ void main() {
       expect(c['steps'], 30);
       expect(c['localUrl'], 'http://127.0.0.1:7860');
       expect(c['remoteApiUrl'], 'https://api.example/v1');
-      // Key never echoed back, only its presence.
       expect(c.containsKey('apiKey'), isFalse);
       expect(c['hasApiKey'], isFalse);
 
@@ -73,13 +72,11 @@ void main() {
     test('savedImageFile resolves real files and blocks traversal', () async {
       final root = Directory.systemTemp.createTempSync('fpai_img_root_');
       await storage.setRootPath(root.path);
-      final imagesDir = Directory('${root.path}/KoboldManager/images')
-        ..createSync(recursive: true);
+      final imagesDir = Directory('${root.path}/KoboldManager/images')..createSync(recursive: true);
       File('${imagesDir.path}/img_1.png').writeAsBytesSync([1, 2, 3]);
 
       expect(facade.savedImageFile('img_1.png'), isNotNull);
       expect(facade.savedImageFile('missing.png'), isNull);
-      // Path-traversal / absolute / nested names are rejected outright.
       expect(facade.savedImageFile('../secret.png'), isNull);
       expect(facade.savedImageFile('sub/img_1.png'), isNull);
       expect(facade.savedImageFile(''), isNull);
@@ -94,7 +91,6 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       storage = StorageService();
-      // Let the settings load first, so it cannot undo what a test sets.
       await storage.initialized;
       facade = ImageFacade(ImageGenService(storage), storage);
       root = Directory.systemTemp.createTempSync('fpai_recent_root_');
@@ -129,15 +125,8 @@ void main() {
       );
       final chatFile = facade.chatImageFile(first!.name);
       expect(chatFile, isNotNull);
-      expect(
-        p.dirname(chatFile!.path),
-        p.join(root.path, 'KoboldManager', 'images'),
-      );
-      await facade.recent.remember(
-        Uint8List.fromList([137, 80, 78, 71, 2]),
-        prompt: 'second',
-        edit: true,
-      );
+      expect(p.dirname(chatFile!.path), p.join(root.path, 'KoboldManager', 'images'));
+      await facade.recent.remember(Uint8List.fromList([137, 80, 78, 71, 2]), prompt: 'second', edit: true);
       expect(File(first.path).existsSync(), isFalse);
       expect(chatFile.readAsBytesSync(), [137, 80, 78, 71, 1]);
       expect(facade.savedImageFile(first.name)?.path, chatFile.path);
@@ -154,7 +143,6 @@ void main() {
   group('Recent sources from the phone', _sourceGroup);
 }
 
-/// Records the source the facade asked under; makes no picture.
 class _SourceProbe extends ImageGenService {
   _SourceProbe(super.storage);
 
@@ -179,23 +167,12 @@ class _SourceProbe extends ImageGenService {
 }
 
 void _sourceGroup() {
-  // Recent sorted by source: the phone's character creator asks through the
-  // Studio's generate route, so it names itself; the Studio itself does not.
   test('a phone creator portrait is marked as the creator\'s', () async {
     final probe = _SourceProbe(StorageService());
     final facade = ImageFacade(probe, StorageService());
-    await facade.generate({
-      'prompt': 'a portrait',
-      'isPortrait': true,
-      'source': 'creator',
-      'characterId': 'ada-id',
-    });
+    await facade.generate({'prompt': 'a portrait', 'isPortrait': true, 'source': 'creator', 'characterId': 'ada-id'});
     await facade.generate({'prompt': 'a Studio picture'});
     await facade.generate({'prompt': 'spoofed', 'source': 'chat'});
-    expect(probe.seen.map((s) => s?.kind), [
-      ImageSourceKind.creator,
-      null,
-      null,
-    ]);
+    expect(probe.seen.map((s) => s?.kind), [ImageSourceKind.creator, null, null]);
   });
 }

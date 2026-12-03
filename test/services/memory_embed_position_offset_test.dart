@@ -23,13 +23,14 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_embpos_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_embpos_').path;
+    }
+    return null;
+  });
 }
 
 class _FakeEmbed extends EmbeddingService {
@@ -53,10 +54,7 @@ void main() {
   late MemoryService memory;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'rag_enabled': true,
-      'rag_window_size': 5,
-    });
+    SharedPreferences.setMockInitialValues({'rag_enabled': true, 'rag_window_size': 5});
     db = AppDatabase.forTesting(sameIsolate: true);
     final storage = StorageService();
     await storage.initialized;

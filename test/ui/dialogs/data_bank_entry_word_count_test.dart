@@ -21,8 +21,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/ui/dialogs/data_bank/data_bank.dart';
 
-// Every Data Bank tile used to read "1w": the word split used the raw regex
-// r'\\s+', which matches a literal backslash, so content never split.
 void main() {
   Future<void> pumpTile(WidgetTester tester, String content) async {
     await tester.pumpWidget(

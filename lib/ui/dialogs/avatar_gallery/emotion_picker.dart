@@ -23,26 +23,13 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Inline emotion picker for adding an expression image: a preview of the
-/// just-picked image plus a grid of emotion chips. Preserves the old dialog's
-/// flow (pick → choose emotion → save) restyled in the warm-porch palette. Pure
-/// presentation — the parent owns the pending bytes and the save.
 class EmotionPicker extends StatelessWidget {
-  const EmotionPicker({
-    super.key,
-    this.previewBytes,
-    required this.onPick,
-    required this.onCancel,
-  });
+  const EmotionPicker({super.key, this.previewBytes, required this.onPick, required this.onCancel});
 
-  /// The image the user just picked, previewed above the chips. Null when
-  /// re-labelling an existing image (chips only).
   final Uint8List? previewBytes;
 
-  /// The chosen emotion label.
   final ValueChanged<String> onPick;
 
-  /// Back out of the add flow.
   final VoidCallback onCancel;
 
   @override
@@ -55,23 +42,14 @@ class EmotionPicker extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 14),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.memory(
-                previewBytes!,
-                height: 96,
-                width: 96,
-                fit: BoxFit.cover,
-              ),
+              child: Image.memory(previewBytes!, height: 96, width: 96, fit: BoxFit.cover),
             ),
           ),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(
             'Which emotion is this?',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary(context)),
           ),
         ),
         Expanded(
@@ -98,9 +76,7 @@ class EmotionPicker extends StatelessWidget {
           padding: const EdgeInsets.only(top: 10, bottom: 4),
           child: TextButton(
             onPressed: onCancel,
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.textSecondary(context),
-            ),
+            style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary(context)),
             child: const Text('Cancel'),
           ),
         ),
@@ -110,11 +86,7 @@ class EmotionPicker extends StatelessWidget {
 }
 
 class _EmotionChip extends StatelessWidget {
-  const _EmotionChip({
-    required this.emotion,
-    required this.emoji,
-    required this.onTap,
-  });
+  const _EmotionChip({required this.emotion, required this.emoji, required this.onTap});
 
   final String emotion;
   final String emoji;
@@ -131,9 +103,7 @@ class _EmotionChip extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppColors.borderOf(context).withValues(alpha: 0.6),
-            ),
+            border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.6)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -144,11 +114,7 @@ class _EmotionChip extends StatelessWidget {
                 child: Text(
                   emotion,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary(context),
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context), fontWeight: FontWeight.w600),
                 ),
               ),
             ],

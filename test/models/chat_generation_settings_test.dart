@@ -8,8 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/chat_generation_settings.dart';
 
 void main() {
-  // ─── ChatGenerationSettings — defaults ─────────────────────────────
-
   group('defaults', () {
     test('all fields are null by default', () {
       final settings = ChatGenerationSettings();
@@ -42,24 +40,15 @@ void main() {
     });
 
     test('top-p / top-k / DRY overrides survive a JSON round trip', () {
-      final settings = ChatGenerationSettings(
-        topP: 0.92,
-        topK: 60,
-        dryMultiplier: 0.8,
-      );
+      final settings = ChatGenerationSettings(topP: 0.92, topK: 60, dryMultiplier: 0.8);
       expect(settings.hasOverrides, isTrue);
-      final back = ChatGenerationSettings.fromJsonString(
-        settings.toJsonString(),
-      );
+      final back = ChatGenerationSettings.fromJsonString(settings.toJsonString());
       expect(back.topP, 0.92);
       expect(back.topK, 60);
       expect(back.dryMultiplier, 0.8);
-      // Unset fields stay null (inherit global).
       expect(back.temperature, isNull);
     });
   });
-
-  // ─── ChatGenerationSettings — JSON serialization ───────────────────
 
   group('toJson', () {
     test('only includes non-null fields', () {
@@ -82,10 +71,7 @@ void main() {
     });
 
     test('toJson includes list fields', () {
-      final settings = ChatGenerationSettings(
-        stopSequences: ['\n\n', 'User:'],
-        bannedPhrases: ['bad word'],
-      );
+      final settings = ChatGenerationSettings(stopSequences: ['\n\n', 'User:'], bannedPhrases: ['bad word']);
 
       final json = settings.toJson();
       expect(json['stop_sequences'], ['\n\n', 'User:']);
@@ -112,7 +98,6 @@ void main() {
       );
 
       final json = settings.toJson();
-      // All 15 nullable fields are set, so all should be in the map
       expect(json['temperature'], 0.9);
       expect(json['min_p'], 0.1);
       expect(json['repeat_penalty'], 1.2);
@@ -131,10 +116,7 @@ void main() {
     });
 
     test('toJson with empty lists includes them', () {
-      final settings = ChatGenerationSettings(
-        stopSequences: [],
-        bannedPhrases: [],
-      );
+      final settings = ChatGenerationSettings(stopSequences: [], bannedPhrases: []);
 
       final json = settings.toJson();
       expect(json['stop_sequences'], []);
@@ -156,8 +138,6 @@ void main() {
       expect(jsonStr, contains('temperature'));
     });
   });
-
-  // ─── ChatGenerationSettings — JSON parsing ─────────────────────────
 
   group('fromJson', () {
     test('parses all fields from JSON map', () {
@@ -208,12 +188,7 @@ void main() {
     });
 
     test('fromJson handles numeric values as int', () {
-      final json = {
-        'max_length': 200,
-        'rep_pen_tokens': 64,
-        'min_length': 10,
-        'context_size': 1024,
-      };
+      final json = {'max_length': 200, 'rep_pen_tokens': 64, 'min_length': 10, 'context_size': 1024};
 
       final settings = ChatGenerationSettings.fromJson(json);
 
@@ -290,15 +265,9 @@ void main() {
     });
   });
 
-  // ─── ChatGenerationSettings — copy ─────────────────────────────────
-
   group('copy', () {
     test('creates independent deep copy', () {
-      final original = ChatGenerationSettings(
-        temperature: 0.8,
-        maxLength: 500,
-        stopSequences: ['\n\n', 'User:'],
-      );
+      final original = ChatGenerationSettings(temperature: 0.8, maxLength: 500, stopSequences: ['\n\n', 'User:']);
 
       final copy = original.copy();
 
@@ -308,14 +277,10 @@ void main() {
     });
 
     test('copy is independent — modifying copy does not affect original', () {
-      final original = ChatGenerationSettings(
-        temperature: 0.8,
-        stopSequences: ['\n\n'],
-      );
+      final original = ChatGenerationSettings(temperature: 0.8, stopSequences: ['\n\n']);
 
       final copy = original.copy();
       copy.temperature = 0.9;
-      // stopSequences list is replaced, not mutated
       copy.stopSequences = ['new'];
 
       expect(original.temperature, 0.8);
@@ -367,8 +332,6 @@ void main() {
       expect(copy.reasoningEffort, original.reasoningEffort);
     });
   });
-
-  // ─── ChatGenerationSettings — JSON round-trip ──────────────────────
 
   group('JSON round-trip', () {
     test('round-trip preserves all values', () {

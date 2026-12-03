@@ -26,22 +26,17 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 const kReprocessNeedsIntro =
     'Enter your critique to correct the Needs Simulation deltas. The Realism Director will re-evaluate the scene based on this input.';
-const kReprocessNeedsHint =
-    'e.g., They rested on the sofa — energy should have improved.';
-const kReprocessNeedsEmptyHelper =
-    'Nothing selected — every need shown here is re-evaluated.';
-const kReprocessNeedsSomeHelper =
-    'Only the selected needs change. The others keep their current deltas.';
+const kReprocessNeedsHint = 'e.g., They rested on the sofa — energy should have improved.';
+const kReprocessNeedsEmptyHelper = 'Nothing selected — every need shown here is re-evaluated.';
+const kReprocessNeedsSomeHelper = 'Only the selected needs change. The others keep their current deltas.';
 
 String reprocessNeedsOneEnabledLine(String need, String name) {
   final label = needTitle(need);
   return 'Only $label is on for $name, so only $label is re-evaluated.';
 }
 
-const kReprocessNeedsNothing =
-    'There\'s nothing to reprocess for this message.';
+const kReprocessNeedsNothing = 'There\'s nothing to reprocess for this message.';
 
-// The Feelings choice. Keep in lockstep with web_ui ReprocessNeedsModal.
 const kReprocessChoicePrompt = 'What should be redone?';
 const kReprocessChoiceNeeds = 'Needs';
 const kReprocessChoiceFeelings = 'Feelings (bond, trust, mood)';
@@ -60,23 +55,13 @@ String reprocessFeelingsIntro(String name) =>
 
 enum ReprocessChoice { needs, feelings }
 
-/// "Manual Reprocess" — redo a reply's Needs (critique the outcome and have
-/// the Realism Director re-evaluate it) or its Feelings (the Realism judges
-/// asked again about the user's line).
-///
-/// The Needs chips list only the speaker's enabled needs. Nothing selected
-/// means every need shown here; ticking narrows the pass so the rest keep
-/// the deltas they already had. Both targets are read when the dialog
-/// builds, so a stale sheet sees a flip off.
 void showReprocessNeedsDialog(BuildContext context, int index) {
   final chatService = Provider.of<ChatService>(context, listen: false);
   final host = context;
   final messenger = ScaffoldMessenger.of(context);
   void say(String text) {
     if (!host.mounted) return;
-    messenger.showSnackBar(
-      SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 3)));
   }
 
   showDialog(
@@ -86,11 +71,7 @@ void showReprocessNeedsDialog(BuildContext context, int index) {
       onSubmit: (text, scope) async {
         var success = false;
         try {
-          success = await chatService.manualReprocessNeeds(
-            index,
-            text,
-            onlyNeeds: scope,
-          );
+          success = await chatService.manualReprocessNeeds(index, text, onlyNeeds: scope);
         } catch (e) {
           debugPrint('[Realism:Needs] reprocess error: $e');
         }
@@ -119,20 +100,12 @@ void showReprocessNeedsDialog(BuildContext context, int index) {
   );
 }
 
-/// The Manual Reprocess sheet. [showReprocessNeedsDialog] hosts this; tests
-/// pump it with a [ChatService] so the resolvers are a fresh read.
 class ReprocessNeedsDialog extends StatefulWidget {
-  const ReprocessNeedsDialog({
-    super.key,
-    required this.index,
-    required this.onSubmit,
-    this.onSubmitFeelings,
-  });
+  const ReprocessNeedsDialog({super.key, required this.index, required this.onSubmit, this.onSubmitFeelings});
 
   final int index;
   final Future<void> Function(String critique, Set<String> onlyNeeds) onSubmit;
 
-  /// Null hides the Feelings choice.
   final Future<void> Function()? onSubmitFeelings;
 
   @override
@@ -154,11 +127,8 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
     final chat = Provider.of<ChatService>(context, listen: false);
-    final enabled =
-        chat.reprocessNeedsTargetFor(widget.index)?.enabled ?? const <String>[];
-    final scope = enabled.length == 1
-        ? <String>{}
-        : Set.of(_selected.where(enabled.contains));
+    final enabled = chat.reprocessNeedsTargetFor(widget.index)?.enabled ?? const <String>[];
+    final scope = enabled.length == 1 ? <String>{} : Set.of(_selected.where(enabled.contains));
     Navigator.of(context).pop();
     await widget.onSubmit(text, scope);
   }
@@ -175,9 +145,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
     final enabled = target?.enabled ?? const <String>[];
     _selected.removeWhere((need) => !enabled.contains(need));
     final needsOk = target != null && enabled.isNotEmpty;
-    final feelingsName = widget.onSubmitFeelings == null
-        ? null
-        : chat.reprocessFeelingsTargetFor(widget.index);
+    final feelingsName = widget.onSubmitFeelings == null ? null : chat.reprocessFeelingsTargetFor(widget.index);
     final feelingsOk = feelingsName != null;
     final choice = switch (_picked) {
       ReprocessChoice.needs when needsOk => ReprocessChoice.needs,
@@ -189,20 +157,12 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
     final feelings = choice == ReprocessChoice.feelings;
     return AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
-      title: Text(
-        feelings ? kReprocessFeelingsTitle : 'Reprocess Needs Deltas',
-      ),
+      title: Text(feelings ? kReprocessFeelingsTitle : 'Reprocess Needs Deltas'),
       content: SizedBox(
         width: 500,
         child: SingleChildScrollView(
           child: choice == null
-              ? Text(
-                  kReprocessNeedsNothing,
-                  style: TextStyle(
-                    color: AppColors.textSecondary(context),
-                    fontSize: 13,
-                  ),
-                )
+              ? Text(kReprocessNeedsNothing, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13))
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,10 +171,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
                     if (feelings)
                       Text(
                         reprocessFeelingsIntro(feelingsName!),
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
                       )
                     else
                       _enabledBody(context, target!.enabled, target.speaker),
@@ -225,10 +182,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(
-            choice == null ? 'Close' : 'Cancel',
-            style: TextStyle(color: AppColors.textTertiary(context)),
-          ),
+          child: Text(choice == null ? 'Close' : 'Cancel', style: TextStyle(color: AppColors.textTertiary(context))),
         ),
         if (choice != null)
           ElevatedButton(
@@ -249,12 +203,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
       return ChoiceChip(
         label: Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
-            color: on
-                ? AppColors.onAccentOf(context)
-                : AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 12, color: on ? AppColors.onAccentOf(context) : AppColors.textSecondary(context)),
         ),
         selected: on,
         showCheckmark: false,
@@ -272,11 +221,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
         children: [
           Text(
             kReprocessChoicePrompt,
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -292,23 +237,13 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
     );
   }
 
-  Widget _enabledBody(
-    BuildContext context,
-    List<String> enabled,
-    String speaker,
-  ) {
+  Widget _enabledBody(BuildContext context, List<String> enabled, String speaker) {
     final one = enabled.length == 1;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          kReprocessNeedsIntro,
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-          ),
-        ),
+        Text(kReprocessNeedsIntro, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
         const SizedBox(height: 12),
         AppTextField(
           controller: _controller,
@@ -320,40 +255,25 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
             hintStyle: TextStyle(color: AppColors.textTertiary(context)),
             filled: true,
             fillColor: AppColors.surfaceContainerOf(context),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide.none,
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
           ),
         ),
         if (one) ...[
           const SizedBox(height: 16),
           Text(
             reprocessNeedsOneEnabledLine(enabled.first, speaker),
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 13,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
           ),
         ] else ...[
           const SizedBox(height: 16),
           Text(
             'Limit to these needs',
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
           Text(
-            _selected.isEmpty
-                ? kReprocessNeedsEmptyHelper
-                : kReprocessNeedsSomeHelper,
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 11,
-            ),
+            _selected.isEmpty ? kReprocessNeedsEmptyHelper : kReprocessNeedsSomeHelper,
+            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
           ),
           const SizedBox(height: 8),
           Wrap(

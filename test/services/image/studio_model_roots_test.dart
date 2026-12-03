@@ -29,36 +29,27 @@ void main() {
   });
 
   for (final backend in ['a1111', 'drawthings', 'comfyui']) {
-    test(
-      '$backend: the folder the user saved beats a discovered one',
-      () async {
-        await remember({}, backend);
-        final root = await savedStudioModelRoot(
-          backend,
-          discover: (_) async => found.path,
-        );
-        expect(root, saved.path);
-      },
-    );
+    test('$backend: the folder the user saved beats a discovered one', () async {
+      await remember({}, backend);
+      final root = await savedStudioModelRoot(backend, discover: (_) async => found.path);
+      expect(root, saved.path);
+    });
 
-    test(
-      '$backend: a saved folder that is gone is reported, not swapped for a discovered one',
-      () async {
-        await remember({}, backend);
-        saved.deleteSync(recursive: true);
-        var searched = false;
-        final root = await savedStudioModelRoot(
-          backend,
-          discover: (_) async {
-            searched = true;
-            return found.path;
-          },
-        );
-        expect(root, isNull);
-        expect(searched, isFalse);
-        expect(await studioSavedRootMissing(backend), isTrue);
-      },
-    );
+    test('$backend: a saved folder that is gone is reported, not swapped for a discovered one', () async {
+      await remember({}, backend);
+      saved.deleteSync(recursive: true);
+      var searched = false;
+      final root = await savedStudioModelRoot(
+        backend,
+        discover: (_) async {
+          searched = true;
+          return found.path;
+        },
+      );
+      expect(root, isNull);
+      expect(searched, isFalse);
+      expect(await studioSavedRootMissing(backend), isTrue);
+    });
 
     test('$backend: a saved folder that exists is not "missing"', () async {
       await remember({}, backend);
@@ -72,20 +63,14 @@ void main() {
 
     test('$backend: with nothing saved, discovery decides', () async {
       SharedPreferences.setMockInitialValues({});
-      final root = await savedStudioModelRoot(
-        backend,
-        discover: (_) async => found.path,
-      );
+      final root = await savedStudioModelRoot(backend, discover: (_) async => found.path);
       expect(root, found.path);
     });
   }
 
   test('a ComfyUI on another computer never gets a local folder', () async {
     await remember({'comfy_ui_url': 'http://192.0.2.7:8188'}, 'comfyui');
-    final root = await savedStudioModelRoot(
-      'comfyui',
-      discover: (_) async => found.path,
-    );
+    final root = await savedStudioModelRoot('comfyui', discover: (_) async => found.path);
     expect(root, isNull);
   });
 
@@ -94,14 +79,11 @@ void main() {
     expect(await savedStudioModelRoot('remote'), isNull);
   });
 
-  test(
-    'a ComfyUI on another computer is not "missing" a local folder',
-    () async {
-      await remember({'comfy_ui_url': 'http://192.0.2.7:8188'}, 'comfyui');
-      saved.deleteSync(recursive: true);
-      expect(await studioSavedRootMissing('comfyui'), isFalse);
-    },
-  );
+  test('a ComfyUI on another computer is not "missing" a local folder', () async {
+    await remember({'comfy_ui_url': 'http://192.0.2.7:8188'}, 'comfyui');
+    saved.deleteSync(recursive: true);
+    expect(await studioSavedRootMissing('comfyui'), isFalse);
+  });
 
   test('a backend with no models folder is never "missing" one', () async {
     await remember({}, 'a1111');
@@ -109,26 +91,12 @@ void main() {
   });
 
   test('the blocked-download words tell a gone folder from an unset one', () {
-    expect(
-      civitaiBlockedDownload(
-        backend: 'comfyui',
-        savedRoot: null,
-        savedGone: true,
-      ),
-      kStudioSavedFolderGone,
-    );
+    expect(civitaiBlockedDownload(backend: 'comfyui', savedRoot: null, savedGone: true), kStudioSavedFolderGone);
     expect(kStudioSavedFolderGone, isNot(contains('/')));
     expect(
       civitaiBlockedDownload(backend: 'comfyui', savedRoot: null),
       'Pick your models folder on this computer first',
     );
-    expect(
-      civitaiBlockedDownload(
-        backend: 'comfyui',
-        savedRoot: '/models',
-        savedGone: true,
-      ),
-      isNull,
-    );
+    expect(civitaiBlockedDownload(backend: 'comfyui', savedRoot: '/models', savedGone: true), isNull);
   });
 }

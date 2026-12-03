@@ -8,19 +8,11 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// World-lore ingestion: a comma-separated URL field plus attach/remove of
-/// local lore files (.txt/.md/.pdf/.json/.csv). Restored from the god file's
-/// `_buildLoreInputSection`. Writes directly into [CreatorState] so the engine
-/// can pick the URLs and files up at generation time.
 class LoreInputSection extends StatelessWidget {
   final CreatorState state;
   final Color accentColor;
 
-  const LoreInputSection({
-    super.key,
-    required this.state,
-    required this.accentColor,
-  });
+  const LoreInputSection({super.key, required this.state, required this.accentColor});
 
   Future<void> _attach(BuildContext context) async {
     final result = await GuardedPicker.pickFiles(
@@ -52,8 +44,6 @@ class LoreInputSection extends StatelessWidget {
           style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11),
         ),
         const SizedBox(height: 8),
-        // Saved between visits (and in a template), once typing pauses,
-        // like every creator box.
         TextField(
           controller: state.loreUrlsController,
           onChanged: (_) => state.scheduleSave(),
@@ -63,10 +53,7 @@ class LoreInputSection extends StatelessWidget {
           decoration: InputDecoration(
             hintText:
                 'https://wowpedia.fandom.com/wiki/Demon_hunter, https://wowpedia.fandom.com/wiki/Illidan_Stormrage',
-            hintStyle: TextStyle(
-              color: StudioColors.faintOf(context),
-              fontSize: 12,
-            ),
+            hintStyle: TextStyle(color: StudioColors.faintOf(context), fontSize: 12),
             filled: true,
             fillColor: StudioColors.bgOf(context),
             border: OutlineInputBorder(
@@ -81,10 +68,7 @@ class LoreInputSection extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: accentColor, width: 2),
             ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           ),
         ),
         const SizedBox(height: 12),
@@ -95,17 +79,12 @@ class LoreInputSection extends StatelessWidget {
               children: state.loreFiles
                   .map(
                     (f) => Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       margin: const EdgeInsets.only(bottom: 4),
                       decoration: BoxDecoration(
                         color: accentColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: accentColor.withValues(alpha: 0.3),
-                        ),
+                        border: Border.all(color: accentColor.withValues(alpha: 0.3)),
                       ),
                       child: Row(
                         children: [
@@ -114,10 +93,7 @@ class LoreInputSection extends StatelessWidget {
                           Expanded(
                             child: Text(
                               f.name,
-                              style: TextStyle(
-                                color: StudioColors.proseOf(context),
-                                fontSize: 12,
-                              ),
+                              style: TextStyle(color: StudioColors.proseOf(context), fontSize: 12),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -127,11 +103,7 @@ class LoreInputSection extends StatelessWidget {
                               state.saveState();
                               state.notify();
                             },
-                            child: Icon(
-                              Icons.close,
-                              size: 14,
-                              color: StudioColors.mutedOf(context),
-                            ),
+                            child: Icon(Icons.close, size: 14, color: StudioColors.mutedOf(context)),
                           ),
                         ],
                       ),
@@ -140,7 +112,6 @@ class LoreInputSection extends StatelessWidget {
                   .toList(),
             ),
           ),
-        // The spec's small outlined button.
         SizedBox(
           height: 36,
           child: OutlinedButton.icon(
@@ -152,14 +123,9 @@ class LoreInputSection extends StatelessWidget {
             ),
             style: OutlinedButton.styleFrom(
               foregroundColor: StudioColors.amberOf(context),
-              side: BorderSide(
-                color: StudioColors.amberOf(context),
-                width: 1.5,
-              ),
+              side: BorderSide(color: StudioColors.amberOf(context), width: 1.5),
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
           ),
         ),

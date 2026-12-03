@@ -57,36 +57,21 @@ void main() {
       skills: openCodeSkillsConfig(dirs.skillsDir),
     );
     expect((cfg['skills'] as Map)['paths'], [dirs.skillsDir.path]);
-    expect(
-      (cfg['permission'] as Map)['skill'],
-      'ask',
-      reason: 'ask stays honest unless YOLO',
-    );
-    expect(
-      openCodePermissionMap(folderJail: true, yolo: true)['skill'],
-      'allow',
-    );
+    expect((cfg['permission'] as Map)['skill'], 'ask', reason: 'ask stays honest unless YOLO');
+    expect(openCodePermissionMap(folderJail: true, yolo: true)['skill'], 'allow');
   });
 
-  test(
-    'copySkillSourcesIntoLibrary copies the SKILL.md folder, not stray md',
-    () {
-      final src = Directory('${root.path}/src/polyglot-lint');
-      src.createSync(recursive: true);
-      File('${src.path}/SKILL.md').writeAsStringSync(
-        '---\nname: polyglot-lint\ndescription: Lint any language.\n---\n',
-      );
-      File('${src.path}/notes.md').writeAsStringSync('not a skill');
-      final stray = File('${root.path}/readme.md')..writeAsStringSync('nope');
+  test('copySkillSourcesIntoLibrary copies the SKILL.md folder, not stray md', () {
+    final src = Directory('${root.path}/src/polyglot-lint');
+    src.createSync(recursive: true);
+    File('${src.path}/SKILL.md').writeAsStringSync('---\nname: polyglot-lint\ndescription: Lint any language.\n---\n');
+    File('${src.path}/notes.md').writeAsStringSync('not a skill');
+    final stray = File('${root.path}/readme.md')..writeAsStringSync('nope');
 
-      final dest = Directory('${root.path}/skills');
-      final copied = copySkillSourcesIntoLibrary(dest, [
-        File('${src.path}/SKILL.md').path,
-        stray.path,
-      ]);
-      expect(copied, 1);
-      expect(File('${dest.path}/polyglot-lint/SKILL.md').existsSync(), isTrue);
-      expect(File('${dest.path}/readme.md').existsSync(), isFalse);
-    },
-  );
+    final dest = Directory('${root.path}/skills');
+    final copied = copySkillSourcesIntoLibrary(dest, [File('${src.path}/SKILL.md').path, stray.path]);
+    expect(copied, 1);
+    expect(File('${dest.path}/polyglot-lint/SKILL.md').existsSync(), isTrue);
+    expect(File('${dest.path}/readme.md').existsSync(), isFalse);
+  });
 }

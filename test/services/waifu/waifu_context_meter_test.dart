@@ -7,41 +7,16 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 
 void main() {
   test('idle estimate includes OpenCode tools and MCP schemas', () {
-    final cardOnly = waifuOpenCodePromptEstimate(
-      systemPrompt: 'x' * 40,
-      speech: '',
-    );
-    final withMcp = waifuOpenCodePromptEstimate(
-      systemPrompt: 'x' * 40,
-      speech: '',
-      mcpToolCount: 112,
-    );
+    final cardOnly = waifuOpenCodePromptEstimate(systemPrompt: 'x' * 40, speech: '');
+    final withMcp = waifuOpenCodePromptEstimate(systemPrompt: 'x' * 40, speech: '', mcpToolCount: 112);
     expect(cardOnly, greaterThan(kWaifuOpenCodeNativeToolTokens));
     expect(withMcp - cardOnly, 112 * kWaifuMcpToolSchemaTokens);
   });
 
   test('oMLX does not use a 256k kcpps context window', () {
-    expect(
-      waifuResolveContextBudget(
-        porchContextSize: 277518,
-        apiUrl: 'http://localhost:8000/v1',
-      ),
-      40960,
-    );
-    expect(
-      waifuResolveContextBudget(
-        porchContextSize: 16384,
-        apiUrl: 'http://localhost:8000/v1',
-      ),
-      16384,
-    );
-    expect(
-      waifuResolveContextBudget(
-        porchContextSize: 277518,
-        apiUrl: 'https://nano-gpt.com/api/v1',
-      ),
-      277518,
-    );
+    expect(waifuResolveContextBudget(porchContextSize: 277518, apiUrl: 'http://localhost:8000/v1'), 40960);
+    expect(waifuResolveContextBudget(porchContextSize: 16384, apiUrl: 'http://localhost:8000/v1'), 16384);
+    expect(waifuResolveContextBudget(porchContextSize: 277518, apiUrl: 'https://nano-gpt.com/api/v1'), 277518);
   });
 
   test('session.updated tokens become prompt+output', () {

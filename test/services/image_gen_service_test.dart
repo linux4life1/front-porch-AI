@@ -119,14 +119,16 @@ void main() {
       expect(p['seed'], 1234);
     });
 
-    test('img2img adds init_images + denoising_strength at the given denoise', () {
-      final p = build(refB64: 'QUJD', denoise: 0.42);
-      expect(p['init_images'], ['QUJD']);
-      expect(p['denoising_strength'], 0.42);
-      // Shared params still present so img2img matches txt2img settings.
-      expect(p['steps'], 25);
-      expect(p['cfg_scale'], 6.5);
-    });
+    test(
+      'img2img adds init_images + denoising_strength at the given denoise',
+      () {
+        final p = build(refB64: 'QUJD', denoise: 0.42);
+        expect(p['init_images'], ['QUJD']);
+        expect(p['denoising_strength'], 0.42);
+        expect(p['steps'], 25);
+        expect(p['cfg_scale'], 6.5);
+      },
+    );
 
     test('an empty reference string is treated as txt2img', () {
       final p = build(refB64: '');
@@ -232,15 +234,7 @@ void main() {
     });
   });
 
-  // Delegation smoke for Stage 2: the public prompt thins now delegate to
-  // ImagePromptBuilder (ctx construction via _buildPromptContext thin helper + call).
-  // These (and the explicit customPrompt ternary test) exercise the thin paths
-  // including the custom vs lastMessage mapping. Full quality + static/LLM matrix
-  // in image_prompt_builder_test.dart roundtrips (which also call through thins).
   group('ImageGenService prompt delegation (Stage 2 thin)', () {
-    // Use a real ImageGenSettings() (its field defaults are sufficient and give
-    // correct subtype for the typed access in the thins). noSuchMethod covers
-    // the rest of StorageService.
     StorageService _makePromptTestStorage() {
       return _TestStorageForPrompt(ImageGenSettings());
     }
@@ -263,26 +257,20 @@ void main() {
       },
     );
 
-    test(
-      'generateSmartPrompt thin (no llm) distills the current scene for '
-      'blank customPrompt and respects passed style',
-      () async {
-        final storage = _makePromptTestStorage();
-        final service = ImageGenService(storage);
-        // customPrompt with no typed text but recent narrative → scene distillation
-        // (the folded-in former "Visualize Scene" behavior).
-        final p = await service.generateSmartPrompt(
-          mode: ImageGenMode.customPrompt,
-          style: 'watercolor',
-          recentMessages: const ['The hero drew their blade as the storm broke.'],
-          characterDescription: 'armored warrior',
-        );
-        expect(p, isNotEmpty);
-        expect(p.toLowerCase(), contains('watercolor'));
-        // Distillation contract guard (input has no dialogue)
-        expect(p, isNot(contains('"')));
-      },
-    );
+    test('generateSmartPrompt thin (no llm) distills the current scene for '
+        'blank customPrompt and respects passed style', () async {
+      final storage = _makePromptTestStorage();
+      final service = ImageGenService(storage);
+      final p = await service.generateSmartPrompt(
+        mode: ImageGenMode.customPrompt,
+        style: 'watercolor',
+        recentMessages: const ['The hero drew their blade as the storm broke.'],
+        characterDescription: 'armored warrior',
+      );
+      expect(p, isNotEmpty);
+      expect(p.toLowerCase(), contains('watercolor'));
+      expect(p, isNot(contains('"')));
+    });
 
     test(
       'service thin customPrompt mode exercises the exact customPrompt ternary in _buildPromptContext (and reaches builder)',
@@ -301,8 +289,6 @@ void main() {
       },
     );
 
-    // Exercise richer fields (time/lighting/group speaker) through the service thin
-    // ctx mapping and the builder's customPrompt scene distillation.
     test(
       'generateSmartPrompt thin forwards richer fields (timeOfDay/lighting/group speaker) and builder consumes them',
       () async {
@@ -322,7 +308,6 @@ void main() {
         );
         expect(p, isNotEmpty);
         expect(p.toLowerCase(), contains('watercolor'));
-        // Consumption of richer (lighting/speaker injected in builder for the scene).
         expect(
           p.toLowerCase(),
           anyOf(contains('evening'), contains('storm'), contains('hero')),
@@ -330,8 +315,6 @@ void main() {
       },
     );
 
-    // The thin must forward userInstruction (box text) through ctx to the builder,
-    // and the customPrompt scene distillation must strip <think> from recent messages.
     test(
       'generateSmartPrompt thin forwards userInstruction and the builder strips <think> from scene messages',
       () async {
@@ -353,7 +336,6 @@ void main() {
         );
         expect(p, isNotEmpty);
         expect(p.toLowerCase(), contains('photorealistic'));
-        // userInstruction surfaced (via 'User guidance' in assembly).
         expect(
           p.toLowerCase(),
           anyOf(
@@ -362,11 +344,9 @@ void main() {
             contains('user guidance'),
           ),
         );
-        // <think> content stripped, no artifacts in output.
         expect(p, isNot(contains('secret')));
         expect(p, isNot(contains('<think>')));
         expect(p, isNot(contains('</think>')));
-        // Persona + char visual (no personality) present.
         expect(p, contains('User'));
         expect(p.toLowerCase(), contains('silver hair'));
       },
@@ -374,17 +354,9 @@ void main() {
   });
 }
 
-/// Storage double for prompt thin tests. Supplies *exact* concrete ImageGenSettings
-/// (the subtype the thins do ` _storage.imageGenSettings.imageGen* ` on) + guard.
-/// noSuchMethod for the large remainder of StorageService.
 class _TestStorageForPrompt extends ChangeNotifier implements StorageService {
   final ImageGenSettings _imgSettings;
-  _TestStorageForPrompt(this._imgSettings) {
-    // The parameter type (ImageGenSettings) + field is the compile/runtime guard.
-    // Callers passing something else won't compile against the double. This
-    // prevents the subtype error from earlier gates (thins do typed access on
-    // _storage.imageGenSettings.imageGen*).
-  }
+  _TestStorageForPrompt(this._imgSettings);
 
   @override
   ImageGenSettings get imageGenSettings => _imgSettings;

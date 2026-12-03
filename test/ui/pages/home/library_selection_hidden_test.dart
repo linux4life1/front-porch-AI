@@ -17,8 +17,7 @@ import 'package:front_porch_ai/database/database.dart' hide World;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/home/widgets/home_grid_toolbar.dart';
-import 'package:front_porch_ai/ui/widgets/widgets.dart'
-    show CharacterCardGrid, FolderDialogAction, SearchScope;
+import 'package:front_porch_ai/ui/widgets/widgets.dart' show CharacterCardGrid, FolderDialogAction, SearchScope;
 
 import '../../../golden/support/fakes.dart';
 
@@ -27,18 +26,13 @@ void main() {
   late FolderService folders;
   final cards = [
     for (final name in ['Porch Alpha', 'Porch Beta', 'Porch Delta'])
-      CharacterCard(
-        name: name,
-        imagePath: '/library/${name.replaceAll(' ', '_')}.png',
-      ),
+      CharacterCard(name: name, imagePath: '/library/${name.replaceAll(' ', '_')}.png'),
   ];
 
   setUp(() async {
     db = AppDatabase.forTesting(sameIsolate: true);
     for (final c in cards) {
-      await db.insertCharacterReturningId(
-        CharactersCompanion(name: Value(c.name), imagePath: Value(c.imagePath)),
-      );
+      await db.insertCharacterReturningId(CharactersCompanion(name: Value(c.name), imagePath: Value(c.imagePath)));
     }
     folders = FolderService(db);
     final cedar = await folders.createFolder('Cedar');
@@ -51,10 +45,7 @@ void main() {
     await db.close();
   });
 
-  Future<void> pumpGrid(
-    WidgetTester tester, {
-    required Set<String> selected,
-  }) async {
+  Future<void> pumpGrid(WidgetTester tester, {required Set<String> selected}) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -69,7 +60,6 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: CharacterCardGrid(
-              // "Top level only" + a search: Porch Delta sits in Cedar.
               searchQuery: 'porch',
               searchScope: SearchScope.currentFolder,
               activeFolderId: null,
@@ -94,8 +84,7 @@ void main() {
               onContextMenuAction: (_, _) {},
               onImport: (_) {},
               onAcceptFolderDrop: (_, _) {},
-              onFolderDialogAction:
-                  (FolderDialogAction _, {folder, parentId}) {},
+              onFolderDialogAction: (FolderDialogAction _, {folder, parentId}) {},
               onFolderTap: (_) {},
               onFolderNavigateBack: () {},
               onFolderJump: (_) {},
@@ -117,17 +106,11 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('a pick the search hides is counted as hidden, not lost', (
-    tester,
-  ) async {
+  testWidgets('a pick the search hides is counted as hidden, not lost', (tester) async {
     await pumpGrid(tester, selected: {'Porch_Alpha', 'Porch_Delta'});
-    // Header ("2 selected" with a smaller "(1 hidden)") and bottom bar.
     expect(find.text('2 selected (1 hidden)'), findsNWidgets(2));
     expect(
-      find.descendant(
-        of: find.byType(HomeGridToolbar),
-        matching: find.text('2 selected (1 hidden)'),
-      ),
+      find.descendant(of: find.byType(HomeGridToolbar), matching: find.text('2 selected (1 hidden)')),
       findsOneWidget,
     );
   });

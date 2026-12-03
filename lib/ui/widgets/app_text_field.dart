@@ -23,69 +23,20 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
-import 'package:front_porch_ai/services/services.dart'
-    show DesktopSpellCheckService;
+import 'package:front_porch_ai/services/services.dart' show DesktopSpellCheckService;
 
-// Re-export so callers can reference SpellCheckConfiguration without an extra
-// import when they need to explicitly opt out on a technical input field.
 export 'package:flutter/material.dart' show SpellCheckConfiguration;
 
-/// Interface for [TextEditingController] subclasses that provide their own
-/// [SpellCheckResults] cache independently of Flutter's built-in spell check
-/// pipeline (e.g. [StyledTextController] in the chat composer).
-///
-/// When a controller implements this interface,
-/// [AppTextField.spellCheckContextMenuBuilder] reads suggestions from the
-/// controller instead of from [EditableTextState.spellCheckResults], which
-/// is null when [spellCheckConfiguration] is disabled.
 abstract class SpellCheckResultsProvider {
   SpellCheckResults? get spellCheckResults;
 }
 
-/// The text a spell-check span covers in [text], or null when that span no
-/// longer fits the string — an empty/invalid range, or one whose end is past
-/// the end of the text. Every use of a [SuggestionSpan] range has to be
-/// re-checked against the live text before it is read or replaced, because
-/// spell-check results outlive the text they were measured against.
 String? _spanWord(String text, TextRange range) {
   if (!range.isValid || range.isCollapsed) return null;
   if (range.start < 0 || range.end > text.length) return null;
   return text.substring(range.start, range.end);
 }
 
-/// The standard text input widget for all user-facing **prose** fields across
-/// Front Porch AI (chat input, character descriptions, system prompts, lore
-/// entries, story prose, etc.).
-///
-/// ## Why this wrapper exists
-///
-/// Flutter's [TextField] has platform-native spell check support via
-/// [spellCheckConfiguration], but it is **disabled by default** on every
-/// platform. There is no `ThemeData` hook for it, so the only maintainable
-/// approach is a shared wrapper that enables it centrally.
-///
-/// ## Platform behaviour
-///
-/// | Platform | Spell check service            |
-/// |----------|-------------------------------|
-/// | macOS    | `NSSpellChecker`              |
-/// | Windows  | Windows Spell Checking API    |
-/// | Linux    | hunspell, compiled into the app             |
-/// | iOS/Android | OS keyboard handles it (no override needed) |
-///
-/// This widget only injects [SpellCheckConfiguration] on the three desktop
-/// platforms. All others fall through to Flutter's native defaults.
-///
-/// ## Opting out or customizing visuals (technical or stylized inputs)
-///
-/// API keys, URLs, host/port fields, model names, search bars, and other
-/// non-prose inputs should remain as a plain [TextField] **or** pass
-/// `spellCheckConfiguration: SpellCheckConfiguration.disabled()` explicitly.
-///
-/// For inputs that have their own custom `TextSpan` coloring (e.g. chat message
-/// input "dialogue"/ *action* coloring) where the misspelled style would
-/// otherwise interfere. The spell check service and suggestion results
-/// remain active either way, so context menu corrections still work.
 class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
@@ -150,16 +101,6 @@ class AppTextField extends StatelessWidget {
     this.stylusHandwritingEnabled = true,
     this.enableIMEPersonalizedLearning = true,
     this.contextMenuBuilder,
-    // Spell check configuration.
-    //
-    // Behaviours:
-    //  - `null` (default) → platform default (enabled on Windows/macOS via
-    //    [platformSpellCheck], disabled elsewhere).
-    //  - `SpellCheckConfiguration.disabled()` → explicitly disabled.
-    //
-    // ⚠️ Do NOT pass `null` to disable spell check on Windows/macOS — it
-    // will be silently upgraded to the platform default (enabled). Use
-    // `SpellCheckConfiguration.disabled()` for explicit opt-out.
     this.spellCheckConfiguration,
     this.magnifierConfiguration,
     this.onTapUpOutside,
@@ -230,48 +171,7 @@ class AppTextField extends StatelessWidget {
   final TextMagnifierConfiguration? magnifierConfiguration;
   final TapRegionUpCallback? onTapUpOutside;
 
-  /// Returns the correct [SpellCheckConfiguration] for the current platform,
-  /// or `null` on unsupported platforms (web, mobile).
-  ///
-  /// Exposed as a static so other widgets that cannot use [AppTextField]
-  /// (e.g. [TextFormField] with a `validator`) can reuse the same logic.
-  ///
-  /// ## macOS / Windows / Linux
-  ///
-  /// No explicit [SpellCheckService] is provided. On macOS, Flutter's material
-  /// [TextField.build] routes the config through
-  /// [CupertinoTextField.inferIOSSpellCheckConfiguration], which adds the
-  /// misspelled text style and hands off to the native [FlutterTextInputPlugin]
-  /// (NSSpellChecker). [DefaultSpellCheckService] must NOT be used here —
-  /// its own documentation states it is "currently only supported by Android
-  /// and iOS" and it returns empty results on macOS desktop.
-  ///
-  /// A debug-mode warning about `nativeSpellCheckServiceDefined` may appear
-  /// on the first build before the text input plugin activates; this is a
-  /// known Flutter timing quirk and does not prevent native spell check from
-  /// working once a field is focused.
-  ///
-  /// | Platform | Behaviour                                        |
-  /// |----------|--------------------------------------------------|
-  /// | macOS    | Native NSSpellChecker via FlutterTextInputPlugin |
-  /// | Windows  | Native Windows Spell Checking API                |
-  /// | Linux    | Vendored hunspell + a bundled en_US dictionary   |
-  /// | Others   | `null` — spell check disabled                   |
-  ///
-  /// Linux needs nothing installed: the engine is compiled into the binary and
-  /// the dictionary ships in the app bundle. A user's own system dictionaries
-  /// are preferred when present, which is what keeps other languages working;
-  /// for a language with no dictionary anywhere the channel replies null and
-  /// the field simply shows no underlines.
-  ///
-  /// [showMisspellings] controls whether the red wavy underline style is
-  /// applied. Set to false for fields with custom TextSpan styling (e.g. chat
-  /// input "dialogue"/ *action* coloring) where the misspelled style would
-  /// otherwise interfere. The spell check service and suggestion results
-  /// remain active either way, so context menu corrections still work.
-  static SpellCheckConfiguration? platformSpellCheck({
-    bool showMisspellings = true,
-  }) {
+  static SpellCheckConfiguration? platformSpellCheck({bool showMisspellings = true}) {
     if (!DesktopSpellCheckService.isEnabled) return null;
     if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
       return SpellCheckConfiguration(
@@ -288,35 +188,13 @@ class AppTextField extends StatelessWidget {
     return null;
   }
 
-  /// Context menu builder that injects spell-check correction suggestions when
-  /// the cursor is positioned on a misspelled word.
-  ///
-  /// Adds up to 5 replacement suggestions at the **top** of the right-click
-  /// menu — above the standard Cut / Copy / Paste / Select All items.
-  /// If the cursor is not on a misspelled word the standard menu is shown
-  /// unchanged.
-  ///
-  /// Pass this as [contextMenuBuilder] on any [TextField] or [TextFormField]
-  /// that also uses [platformSpellCheck] as its [spellCheckConfiguration].
-  static Widget spellCheckContextMenuBuilder(
-    BuildContext context,
-    EditableTextState editableTextState,
-  ) {
-    // Allow custom controllers (e.g. StyledTextController) to provide their
-    // own spell check cache when Flutter's built-in pipeline is disabled.
+  static Widget spellCheckContextMenuBuilder(BuildContext context, EditableTextState editableTextState) {
     final controller = editableTextState.widget.controller;
     final results = controller is SpellCheckResultsProvider
         ? (controller as SpellCheckResultsProvider).spellCheckResults
         : editableTextState.spellCheckResults;
     final TextEditingValue value = editableTextState.textEditingValue;
 
-    // Find a misspelled span that contains the current cursor position.
-    //
-    // A span is only usable while the word it measured is still there: results
-    // arrive asynchronously and are never invalidated when the text changes,
-    // so a cached span can describe a longer, older string. Applying one
-    // verbatim would rewrite the wrong characters — or throw, once its end is
-    // past the end of the live text.
     SuggestionSpan? hitSpan;
     String? hitWord;
     if (results != null && value.selection.isValid) {
@@ -331,11 +209,9 @@ class AppTextField extends StatelessWidget {
       }
     }
 
-    final List<ContextMenuButtonItem> baseItems =
-        editableTextState.contextMenuButtonItems;
+    final List<ContextMenuButtonItem> baseItems = editableTextState.contextMenuButtonItems;
 
     if (hitSpan == null || hitSpan.suggestions.isEmpty) {
-      // No misspelled word at cursor — return the standard context menu.
       return AdaptiveTextSelectionToolbar.buttonItems(
         anchors: editableTextState.contextMenuAnchors,
         buttonItems: baseItems,
@@ -350,13 +226,7 @@ class AppTextField extends StatelessWidget {
           (String suggestion) => ContextMenuButtonItem(
             label: suggestion,
             onPressed: () {
-              // Read the LIVE value, not the one captured when the menu was
-              // built: the field can be typed into, undone or programmatically
-              // rewritten while the toolbar is open. If the misspelled word is
-              // no longer sitting at that range, the correction no longer
-              // applies — dropping it beats rewriting whatever moved in.
-              final TextEditingValue current =
-                  editableTextState.textEditingValue;
+              final TextEditingValue current = editableTextState.textEditingValue;
               if (_spanWord(current.text, span.range) == word) {
                 editableTextState.userUpdateTextEditingValue(
                   current.replaced(span.range, suggestion),
@@ -375,24 +245,9 @@ class AppTextField extends StatelessWidget {
     );
   }
 
-  /// The resolved spell check configuration for this widget instance.
-  ///
-  /// Priority:
-  ///   1. Explicit caller override (non-null) — allows both opt-in and opt-out
-  ///   2. Platform-resolved default via [platformSpellCheck]
-  ///   3. `null` — no spell check (unsupported platforms)
-  ///
-  /// **Note:** `null` from the caller does NOT disable spell check — it
-  /// delegates to the platform default (enabled on Windows/macOS).
-  /// Use `SpellCheckConfiguration.disabled()` to explicitly opt out.
   SpellCheckConfiguration? get _resolvedSpellCheck {
-    // Explicit caller override always wins — allows both opt-in and opt-out.
     if (spellCheckConfiguration != null) return spellCheckConfiguration;
-    // Never enable on obscured fields (passwords etc.)
     if (obscureText) return null;
-    // Controllers that implement SpellCheckResultsProvider handle their own
-    // custom spell check pipeline (e.g. StyledTextController), so disable
-    // the built-in one to avoid conflicts in buildTextSpan().
     if (controller is SpellCheckResultsProvider) {
       return SpellCheckConfiguration.disabled();
     }
@@ -462,8 +317,7 @@ class AppTextField extends StatelessWidget {
       restorationId: restorationId,
       stylusHandwritingEnabled: stylusHandwritingEnabled,
       enableIMEPersonalizedLearning: enableIMEPersonalizedLearning,
-      contextMenuBuilder:
-          contextMenuBuilder ?? AppTextField.spellCheckContextMenuBuilder,
+      contextMenuBuilder: contextMenuBuilder ?? AppTextField.spellCheckContextMenuBuilder,
       spellCheckConfiguration: _resolvedSpellCheck,
       magnifierConfiguration: magnifierConfiguration,
       onTapUpOutside: onTapUpOutside,

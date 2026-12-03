@@ -16,21 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The eight built-in app themes and the custom-accent fitting. Every theme
-// must read: body text, accents and chat defaults clear WCAG AA (4.5:1) on
-// the grounds they sit on, High Contrast clears AAA (7:1), and a custom
-// accent is always nudged until it reads. Same bars as
-// /mnt/project-files/theming/pr5/check_contrast.py, used while tuning.
-
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Porch is today's look, kept exactly. These pairs predate themes and
-/// sit just under the bar; they are pinned so they can't get worse, and so
-/// a new failing pair in Porch is still caught.
 const _porchLegacy = {
   'dark faint on surfaceContainer',
   'dark userText on userBubble',
@@ -57,10 +48,7 @@ List<String> _failures(AppThemeId theme) {
     if (r < lo) out.add('$mode $fg on $bg');
   }
 
-  for (final (mode, p) in [
-    ('dark', theme.palettes.dark),
-    ('light', theme.palettes.light),
-  ]) {
+  for (final (mode, p) in [('dark', theme.palettes.dark), ('light', theme.palettes.light)]) {
     final grounds = {
       'background': p.background,
       'surface': p.surface,
@@ -156,11 +144,7 @@ void main() {
         final fitted = withCustomAccent(theme.palettes, pick, minRatio: min);
         for (final p in [fitted.dark, fitted.light]) {
           for (final g in [p.background, p.surface, p.card, p.studioCard]) {
-            expect(
-              contrastRatio(p.amber, g),
-              greaterThanOrEqualTo(min),
-              reason: '${theme.label} ${accentHex(pick)}',
-            );
+            expect(contrastRatio(p.amber, g), greaterThanOrEqualTo(min), reason: '${theme.label} ${accentHex(pick)}');
           }
           expect(p.formAccent, p.amber);
           expect(contrastRatio(p.onAccent, p.amber), greaterThanOrEqualTo(4.5));
@@ -190,19 +174,16 @@ void main() {
     }
   });
 
-  test(
-    'palettes have value equality so runtime builds share a cache entry',
-    () {
-      const pick = Color(0xFFA78BFA);
-      final a = withCustomAccent(AppThemePalettes.porch, pick);
-      final b = withCustomAccent(AppThemePalettes.porch, pick);
-      expect(identical(a, b), isFalse);
-      expect(a, b);
-      expect(a.hashCode, b.hashCode);
-      final themeA = AppTheme.build(palettes: a, brightness: Brightness.dark);
-      final themeB = AppTheme.build(palettes: b, brightness: Brightness.dark);
-      expect(identical(themeA, themeB), isTrue);
-      expect(a == withCustomAccent(AppThemePalettes.porch, _sky), isFalse);
-    },
-  );
+  test('palettes have value equality so runtime builds share a cache entry', () {
+    const pick = Color(0xFFA78BFA);
+    final a = withCustomAccent(AppThemePalettes.porch, pick);
+    final b = withCustomAccent(AppThemePalettes.porch, pick);
+    expect(identical(a, b), isFalse);
+    expect(a, b);
+    expect(a.hashCode, b.hashCode);
+    final themeA = AppTheme.build(palettes: a, brightness: Brightness.dark);
+    final themeB = AppTheme.build(palettes: b, brightness: Brightness.dark);
+    expect(identical(themeA, themeB), isTrue);
+    expect(a == withCustomAccent(AppThemePalettes.porch, _sky), isFalse);
+  });
 }

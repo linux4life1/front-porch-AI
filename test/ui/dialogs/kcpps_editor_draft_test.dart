@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The editor's draft controls: the model's own draft heads are offered only
-// for a model whose file has them (real headers), the tokens guessed each
-// step are saved, and the box starts again for another preset.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -62,11 +58,7 @@ void main() {
     });
   }
 
-  Future<String> preset(
-    WidgetTester tester,
-    String name,
-    Map<String, dynamic> map,
-  ) async {
+  Future<String> preset(WidgetTester tester, String name, Map<String, dynamic> map) async {
     final file = File(p.join(bin.path, '$name.kcpps'));
     await tester.runAsync(() async {
       await file.writeAsString(jsonEncode(map));
@@ -97,10 +89,7 @@ void main() {
   testWidgets('a model with draft heads: they are offered, and what is set '
       'is saved', (tester) async {
     await setUpWith(tester, heads);
-    final file = await preset(tester, 'Heads', {
-      'model_param': '/m/Qwen3.6-35B-A3B-MTP.gguf',
-      'contextsize': 16384,
-    });
+    final file = await preset(tester, 'Heads', {'model_param': '/m/Qwen3.6-35B-A3B-MTP.gguf', 'contextsize': 16384});
     await show(tester);
     expect(mtpCheck, findsOneWidget);
     expect(box(), findsNothing);
@@ -113,19 +102,14 @@ void main() {
     expect(c.draft.draftAmount, 6);
 
     await tester.runAsync(() => c.save());
-    final saved =
-        jsonDecode(await tester.runAsync(() => File(file).readAsString()) ?? '')
-            as Map;
+    final saved = jsonDecode(await tester.runAsync(() => File(file).readAsString()) ?? '') as Map;
     expect(saved['usemtp'], isTrue);
     expect(saved['draftamount'], 6);
   });
 
   testWidgets('a model without them: not offered', (tester) async {
     await setUpWith(tester, none);
-    await preset(tester, 'Plain', {
-      'model_param': '/m/Qwen3.6-35B-A3B.gguf',
-      'contextsize': 16384,
-    });
+    await preset(tester, 'Plain', {'model_param': '/m/Qwen3.6-35B-A3B.gguf', 'contextsize': 16384});
     await show(tester);
     expect(mtpCheck, findsNothing);
   });
@@ -140,10 +124,7 @@ void main() {
     await show(tester);
     expect(tester.widget<TextField>(box()).controller!.text, '3');
 
-    await preset(tester, 'Default', {
-      'model_param': '/m/Qwen3.6-35B-A3B.gguf',
-      'draftmodel': '/m/small.gguf',
-    });
+    await preset(tester, 'Default', {'model_param': '/m/Qwen3.6-35B-A3B.gguf', 'draftmodel': '/m/small.gguf'});
     await tester.pump();
     expect(tester.widget<TextField>(box()).controller!.text, '');
     expect(find.text('Empty: KoboldCpp guesses 4.'), findsOneWidget);

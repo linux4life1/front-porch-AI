@@ -24,10 +24,6 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
 enum _TileAction { load, rename, delete }
 
-/// One template on the Mode step's picker (docs/design/creator-ui-spec.md,
-/// "Template picker card"): its name, its summary line, and `Saved {d Mon}`
-/// with a ⋯ menu for yours, or the `Built in` pill for an archetype. A file
-/// that cannot be read says so and offers only Delete.
 class TemplateTile extends StatelessWidget {
   const TemplateTile({
     super.key,
@@ -41,13 +37,11 @@ class TemplateTile extends StatelessWidget {
 
   final CreatorTemplate template;
 
-  /// The form was started from this one: a 1.5px amber border.
   final bool selected;
   final VoidCallback onLoad;
   final VoidCallback? onRename;
   final VoidCallback? onDelete;
 
-  /// "Now" for the saved label's year; a test pins it.
   final DateTime? now;
 
   @override
@@ -64,10 +58,7 @@ class TemplateTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: StudioColors.bgOf(context),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? amber : StudioColors.lineOf(context),
-              width: selected ? 1.5 : 1,
-            ),
+            border: Border.all(color: selected ? amber : StudioColors.lineOf(context), width: selected ? 1.5 : 1),
           ),
           child: Stack(
             children: [
@@ -77,7 +68,6 @@ class TemplateTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 6,
                   children: [
-                    // The ⋯ button sits 4px up and 6px out of this row.
                     ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 24),
                       child: Padding(
@@ -98,27 +88,19 @@ class TemplateTile extends StatelessWidget {
                     ),
                     Text(
                       templateSummaryLine(t),
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: StudioColors.mutedOf(context),
-                      ),
+                      style: TextStyle(fontSize: 12, height: 1.4, color: StudioColors.mutedOf(context)),
                     ),
                     if (t.builtIn)
                       const BuiltInPill()
                     else if (saved != null)
                       Text(
                         templateSavedLabel(saved, now: now ?? DateTime.now()),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: StudioColors.faintOf(context),
-                        ),
+                        style: TextStyle(fontSize: 11, color: StudioColors.faintOf(context)),
                       ),
                   ],
                 ),
               ),
-              if (!t.builtIn)
-                Positioned(top: 8, right: 6, child: _menu(context, t)),
+              if (!t.builtIn) Positioned(top: 8, right: 6, child: _menu(context, t)),
             ],
           ),
         ),
@@ -128,13 +110,12 @@ class TemplateTile extends StatelessWidget {
 
   Widget _menu(BuildContext context, CreatorTemplate t) {
     final ink = StudioColors.inkOf(context);
-    PopupMenuItem<_TileAction> item(_TileAction a, String label, Color fg) =>
-        PopupMenuItem<_TileAction>(
-          value: a,
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Text(label, style: TextStyle(fontSize: 14, color: fg)),
-        );
+    PopupMenuItem<_TileAction> item(_TileAction a, String label, Color fg) => PopupMenuItem<_TileAction>(
+      value: a,
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Text(label, style: TextStyle(fontSize: 14, color: fg)),
+    );
     return SizedBox.square(
       dimension: 28,
       child: PopupMenuButton<_TileAction>(
@@ -143,12 +124,7 @@ class TemplateTile extends StatelessWidget {
         padding: EdgeInsets.zero,
         iconSize: 16,
         icon: Icon(Icons.more_horiz, color: StudioColors.mutedOf(context)),
-        style: IconButton.styleFrom(
-          minimumSize: const Size.square(28),
-          shape: const CircleBorder(),
-        ),
-        // The sketch hangs the 150px menu from the tile's right edge, 4px
-        // past it: 111px left of this button's own left edge.
+        style: IconButton.styleFrom(minimumSize: const Size.square(28), shape: const CircleBorder()),
         position: PopupMenuPosition.under,
         offset: const Offset(-111, -1),
         menuPadding: const EdgeInsets.all(6),
@@ -159,10 +135,7 @@ class TemplateTile extends StatelessWidget {
           _TileAction.delete => onDelete?.call(),
         },
         itemBuilder: (_) => [
-          if (!t.broken) ...[
-            item(_TileAction.load, 'Load', ink),
-            item(_TileAction.rename, 'Rename', ink),
-          ],
+          if (!t.broken) ...[item(_TileAction.load, 'Load', ink), item(_TileAction.rename, 'Rename', ink)],
           item(_TileAction.delete, 'Delete', StudioColors.badOf(context)),
         ],
       ),
@@ -170,16 +143,8 @@ class TemplateTile extends StatelessWidget {
   }
 }
 
-/// Tiles in 12px-gap rows that wrap, each row as tall as its tallest tile,
-/// as the sketch's flex row draws them. A tile is [maxWidth] wide and gives
-/// up to [maxWidth] - [minWidth] to fit one more in the row.
 class TemplateTileGrid extends StatelessWidget {
-  const TemplateTileGrid({
-    super.key,
-    required this.tiles,
-    this.maxWidth = 176,
-    this.minWidth = 168,
-  });
+  const TemplateTileGrid({super.key, required this.tiles, this.maxWidth = 176, this.minWidth = 168});
 
   final List<Widget> tiles;
   final double maxWidth;
@@ -191,14 +156,8 @@ class TemplateTileGrid extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final width = box.maxWidth;
-      final perRow = ((width + _gap) / (minWidth + _gap)).floor().clamp(
-        1,
-        tiles.length,
-      );
-      final tileWidth = ((width - _gap * (perRow - 1)) / perRow).clamp(
-        0.0,
-        maxWidth,
-      );
+      final perRow = ((width + _gap) / (minWidth + _gap)).floor().clamp(1, tiles.length);
+      final tileWidth = ((width - _gap * (perRow - 1)) / perRow).clamp(0.0, maxWidth);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: _gap,
@@ -208,10 +167,7 @@ class TemplateTileGrid extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: _gap,
-                children: [
-                  for (final tile in tiles.skip(i).take(perRow))
-                    SizedBox(width: tileWidth, child: tile),
-                ],
+                children: [for (final tile in tiles.skip(i).take(perRow)) SizedBox(width: tileWidth, child: tile)],
               ),
             ),
         ],
@@ -220,7 +176,6 @@ class TemplateTileGrid extends StatelessWidget {
   );
 }
 
-/// `Built in`: 11 / 600 amber in a 1px amber-at-50% outline, radius 8.
 class BuiltInPill extends StatelessWidget {
   const BuiltInPill({super.key});
 
@@ -235,18 +190,12 @@ class BuiltInPill extends StatelessWidget {
       ),
       child: Text(
         'Built in',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: amber,
-        ),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: amber),
       ),
     );
   }
 }
 
-/// The picker's last tile: `All 15 built in ›` over a muted line, in a
-/// dashed `lineStrong` outline. Opens the built-ins picker.
 class AllBuiltInsTile extends StatelessWidget {
   const AllBuiltInsTile({super.key, required this.onTap});
 
@@ -282,22 +231,14 @@ class AllBuiltInsTile extends StatelessWidget {
                   children: [
                     Text(
                       kAllBuiltInLabel,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: amber,
-                      ),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: amber),
                     ),
                     Icon(Icons.chevron_right, size: 16, color: amber),
                   ],
                 ),
                 Text(
                   'Yandere, Femme Fatale, Dark Lord and the rest',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: StudioColors.mutedOf(context),
-                  ),
+                  style: TextStyle(fontSize: 12, height: 1.4, color: StudioColors.mutedOf(context)),
                 ),
               ],
             ),

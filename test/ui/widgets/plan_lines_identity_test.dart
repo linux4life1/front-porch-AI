@@ -63,8 +63,7 @@ void main() {
     expect(find.text('Wings it'), findsNothing);
   });
 
-  testWidgets('plan-lines editor appears after Ambitions when flag is on',
-      (tester) async {
+  testWidgets('plan-lines editor appears after Ambitions when flag is on', (tester) async {
     await pump(tester, plannerOn: true);
     expect(find.text('Ambitions'), findsOneWidget);
     expect(find.byType(PlanLinesEditor), findsOneWidget);
@@ -80,11 +79,7 @@ void main() {
 
   testWidgets('add and delete a plan line', (tester) async {
     var current = <String>[];
-    await pump(
-      tester,
-      plannerOn: true,
-      onPlanLinesChanged: (v) => current = v,
-    );
+    await pump(tester, plannerOn: true, onPlanLinesChanged: (v) => current = v);
 
     await tester.tap(find.text('+ add').last);
     await tester.pumpAndSettle();

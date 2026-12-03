@@ -16,7 +16,10 @@ import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 
 void main() {
   const move = PendingPlaceMove(id: 'p-tea', name: 'Tea Rooms');
-  final earth = World(name: 'Earth', lorebook: Lorebook(entries: []));
+  final earth = World(
+    name: 'Earth',
+    lorebook: Lorebook(entries: []),
+  );
 
   test('inside a tree: names both places and the lore promise', () {
     final prompt = PlaceMoveDialog(move: move, setting: earth);
@@ -33,7 +36,7 @@ void main() {
   });
 
   testWidgets('the copy body renders (chrome + title come from the '
-    'warm shell at open time, asserted by the shell suite)', (tester) async {
+      'warm shell at open time, asserted by the shell suite)', (tester) async {
     final prompt = PlaceMoveDialog(move: move, setting: earth);
     await tester.pumpWidget(
       MaterialApp(

@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A first launch can start before the graphics card has been detected. It
-// waits for the detection (that is how it learns which backend to use), and
-// what it learned must reach everything that is worked out from the machine:
-// the batch, the smart cache slots and MMQ. They were once worked out from
-// the hardware the caller had at the start, which was none, so that launch
-// ran untuned.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,10 +12,8 @@ import 'package:front_porch_ai/services/kobold_launch_args.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
 import '../../helpers/grow_model_file.dart';
-import '../kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
-/// A real model header grown to its real size (a sparse file).
 Future<String> _model(Directory dir, String fixture) async {
   const fx = 'test/fixtures/gguf_headers';
   final side = jsonDecode(File('$fx/$fixture.json').readAsStringSync()) as Map;
@@ -78,21 +69,13 @@ void main() {
       awaitHardware: awaitHardware,
       free: (graphics: 16000, system: 28000),
     );
-    return (jsonDecode(
-              File(args[args.indexOf('--config') + 1]).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, dynamic>();
+    return (jsonDecode(File(args[args.indexOf('--config') + 1]).readAsStringSync()) as Map).cast<String, dynamic>();
   }
 
   test('a launch that waited for the card is tuned for it, as one that '
       'knew it at once', () async {
     final model = await _model(dir, 'Qwen3-14B');
     final known = await launch(model, hardware: _nvidia);
-    // The tuning is real here: the NVIDIA card's batch, 1,024 (changed
-    // 2026-10-06 from the largest that fits, by the maintainer's ruling; 512
-    // untuned), no smart cache (the app keeps its chats), and MMQ timed
-    // first.
     expect(known['batchsize'], 1024);
     expect(known.containsKey('smartcache'), isFalse);
     expect(known['nommq'], isFalse);

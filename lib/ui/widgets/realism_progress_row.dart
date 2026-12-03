@@ -19,16 +19,6 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Reusable progress row for Realism Engine values (Bond, Trust, Arousal, etc.).
-///
-/// Supports both the rich 1:1 sidebar style and a compact variant for dense
-/// group member lists. Handles negative values with red accent coloring,
-/// normalized progress for -300..300 (or custom maxValue) ranges, and
-/// light/dark mode safe AppColors usage.
-///
-/// This is the single source of truth for the visual treatment so that the
-/// expanded speaker card in group chats can be pixel-identical to the 1:1
-/// sidebar while compact cards remain scannable.
 class RealismProgressRow extends StatelessWidget {
   final String label;
   final int value;
@@ -40,16 +30,8 @@ class RealismProgressRow extends StatelessWidget {
   final String? tooltip;
   final bool compact;
 
-  /// When non-null, overrides the ±maxValue normalization with an explicit
-  /// 0..1 fill — "progress toward the next tier" rather than raw magnitude.
-  /// Both the 1:1 sidebar and (since 8d113811) group member cards pass it, so
-  /// a member's bar fills, drains and refills per tier exactly like the host's;
-  /// the comment here used to say group cards omit it, which stopped being
-  /// true the moment they were wired up.
   final double? progress;
 
-  /// When non-null, the bar fills with this gradient instead of [color]
-  /// (Heat: the theme's amber to deep rose). Every other row stays solid.
   final List<Color>? fillGradient;
 
   const RealismProgressRow({
@@ -70,15 +52,10 @@ class RealismProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isNegative = value < 0;
-    final displayColor = isNegative
-        ? AppColors.negativeAccentOf(context)
-        : color;
+    final displayColor = isNegative ? AppColors.negativeAccentOf(context) : color;
     final absVal = value.abs();
     final target = maxValue;
-    final norm = (progress ?? ((value + maxValue) / (maxValue * 2.0))).clamp(
-      0.0,
-      1.0,
-    );
+    final norm = (progress ?? ((value + maxValue) / (maxValue * 2.0))).clamp(0.0, 1.0);
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,23 +77,13 @@ class RealismProgressRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   '$label: $tierName',
-                  style: TextStyle(
-                    fontSize: compact ? 10 : 12,
-                    fontWeight: FontWeight.w600,
-                    color: displayColor,
-                  ),
+                  style: TextStyle(fontSize: compact ? 10 : 12, fontWeight: FontWeight.w600, color: displayColor),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (!compact) ...[
                 const SizedBox(width: 6),
-                Text(
-                  '$absVal/$target',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: AppColors.textTertiary(context),
-                  ),
-                ),
+                Text('$absVal/$target', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
               ],
             ],
           ),
@@ -128,9 +95,7 @@ class RealismProgressRow extends StatelessWidget {
               ? LinearProgressIndicator(
                   value: norm,
                   minHeight: compact ? 3 : 5,
-                  backgroundColor: AppColors.borderOf(
-                    context,
-                  ).withValues(alpha: 0.35),
+                  backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.35),
                   valueColor: AlwaysStoppedAnimation<Color>(displayColor),
                 )
               : Container(
@@ -141,9 +106,7 @@ class RealismProgressRow extends StatelessWidget {
                     widthFactor: norm,
                     heightFactor: 1,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: fillGradient!),
-                      ),
+                      decoration: BoxDecoration(gradient: LinearGradient(colors: fillGradient!)),
                     ),
                   ),
                 ),

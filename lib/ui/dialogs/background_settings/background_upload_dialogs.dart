@@ -26,9 +26,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Asks before deleting the custom background [id]; on yes removes it (and
-/// its file), falls back to no background if it was selected, and closes
-/// both this prompt and the background dialog under [context].
 void showDeleteBackgroundConfirmation(
   BuildContext context, {
   required String id,
@@ -39,10 +36,7 @@ void showDeleteBackgroundConfirmation(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.surfaceOf(ctx),
-      title: Text(
-        'Delete Background',
-        style: TextStyle(color: AppColors.textPrimary(ctx)),
-      ),
+      title: Text('Delete Background', style: TextStyle(color: AppColors.textPrimary(ctx))),
       content: Text(
         'Are you sure you want to delete "$name"? This action cannot be undone.',
         style: TextStyle(color: AppColors.textSecondary(ctx)),
@@ -50,17 +44,11 @@ void showDeleteBackgroundConfirmation(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(ctx)),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(ctx))),
         ),
         TextButton(
           onPressed: () {
-            final storageService = Provider.of<StorageService>(
-              context,
-              listen: false,
-            );
+            final storageService = Provider.of<StorageService>(context, listen: false);
             storageService.uiSettings.removeCustomBackground(id);
             if (filePath.isNotEmpty) {
               File(filePath).delete();
@@ -71,18 +59,13 @@ void showDeleteBackgroundConfirmation(
             Navigator.pop(ctx);
             Navigator.pop(context);
           },
-          child: Text(
-            'Delete',
-            style: TextStyle(color: StatusColors.dangerOf(ctx)),
-          ),
+          child: Text('Delete', style: TextStyle(color: StatusColors.dangerOf(ctx))),
         ),
       ],
     ),
   );
 }
 
-/// Lets the user name and pick an image, copies it into the custom
-/// background folder, selects it, and closes the background dialog.
 Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
   final nameController = TextEditingController();
   String? selectedImagePath;
@@ -93,10 +76,7 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
     builder: (ctx) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
         backgroundColor: AppColors.surfaceOf(context),
-        title: Text(
-          'Add Custom Background',
-          style: TextStyle(color: AppColors.textPrimary(context)),
-        ),
+        title: Text('Add Custom Background', style: TextStyle(color: AppColors.textPrimary(context))),
         content: SizedBox(
           width: 350,
           child: Column(
@@ -107,17 +87,11 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
                 style: TextStyle(color: AppColors.textPrimary(context)),
                 decoration: InputDecoration(
                   labelText: 'Name',
-                  labelStyle: TextStyle(
-                    color: AppColors.textSecondary(context),
-                  ),
+                  labelStyle: TextStyle(color: AppColors.textSecondary(context)),
                   filled: true,
                   fillColor: AppColors.surfaceContainerOf(context),
                   border: OutlineInputBorder(),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(
-                      color: AppColors.formAccentOf(context),
-                    ),
-                  ),
+                  focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.formAccentOf(context))),
                 ),
               ),
               const SizedBox(height: 16),
@@ -133,9 +107,7 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
                             type: FileType.image,
                           );
                           if (result != null && result.files.isNotEmpty) {
-                            final path = await PickerPrefs.localPathOrTemp(
-                              result.files.single,
-                            );
+                            final path = await PickerPrefs.localPathOrTemp(result.files.single);
                             if (path == null) return;
                             setState(() {
                               selectedImagePath = path;
@@ -144,16 +116,12 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
                           }
                         },
                   icon: const Icon(Icons.folder_open, size: 18),
-                  label: Text(
-                    selectedImagePath != null ? 'Change Image' : 'Browse',
-                  ),
+                  label: Text(selectedImagePath != null ? 'Change Image' : 'Browse'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textPrimary(context),
                     side: BorderSide(color: InkColors.fieldEdgeOf(context)),
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                 ),
               ),
@@ -161,12 +129,7 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
               if (selectedImagePath != null)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.file(
-                    File(selectedImagePath!),
-                    height: 120,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
+                  child: Image.file(File(selectedImagePath!), height: 120, width: double.infinity, fit: BoxFit.cover),
                 ),
             ],
           ),
@@ -174,61 +137,35 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textSecondary(context)),
-            ),
+            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
           ),
           TextButton(
             onPressed: () async {
               final name = nameController.text.trim();
-              final storageService = Provider.of<StorageService>(
-                context,
-                listen: false,
-              );
+              final storageService = Provider.of<StorageService>(context, listen: false);
 
               if (name.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please enter a name')),
-                );
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a name')));
                 return;
               }
 
               if (storageService.uiSettings.hasCustomBackgroundWithName(name)) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('A background with this name already exists'),
-                  ),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('A background with this name already exists')));
                 return;
               }
 
               if (selectedImagePath == null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please select an image')),
-                );
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select an image')));
                 return;
               }
 
-              final extension = path
-                  .extension(selectedImagePath!)
-                  .toLowerCase();
-              final allowedExtensions = [
-                '.jpg',
-                '.jpeg',
-                '.png',
-                '.webp',
-                '.gif',
-                '.bmp',
-                '.tiff',
-              ];
+              final extension = path.extension(selectedImagePath!).toLowerCase();
+              final allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tiff'];
               if (!allowedExtensions.contains(extension)) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Invalid image format. Allowed: JPG, PNG, WEBP, GIF, BMP, TIFF',
-                    ),
-                  ),
+                  const SnackBar(content: Text('Invalid image format. Allowed: JPG, PNG, WEBP, GIF, BMP, TIFF')),
                 );
                 return;
               }
@@ -241,11 +178,7 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
               final destPath = path.join(customDir.path, '$key.png');
               await File(selectedImagePath!).copy(destPath);
 
-              await storageService.uiSettings.addCustomBackground(
-                key,
-                name,
-                destPath,
-              );
+              await storageService.uiSettings.addCustomBackground(key, name, destPath);
               await storageService.uiSettings.setChatBackground(key);
 
               if (Navigator.of(ctx).canPop()) {
@@ -261,15 +194,10 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.textPrimary(context),
-                      ),
+                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.textPrimary(context)),
                     ),
                   )
-                : Text(
-                    'Upload',
-                    style: TextStyle(color: AppColors.textPrimary(context)),
-                  ),
+                : Text('Upload', style: TextStyle(color: AppColors.textPrimary(context))),
           ),
         ],
       ),

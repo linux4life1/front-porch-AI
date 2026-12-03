@@ -15,9 +15,7 @@ import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
 
 void main() {
-  testWidgets('journal collapses Character State and expands Journal header', (
-    tester,
-  ) async {
+  testWidgets('journal collapses Character State and expands Journal header', (tester) async {
     final keys = await _pumpAccordions(tester);
     expect(keys.cs.currentState!.isExpanded, isTrue);
     expect(keys.journal.currentState!.isExpanded, isFalse);
@@ -38,35 +36,30 @@ void main() {
     expect(keys.journal.currentContext, isNotNull);
   });
 
-  testWidgets(
-    'objectives collapses Character State and Journal; stays collapsed',
-    (tester) async {
-      final keys = await _pumpAccordions(tester);
-      var expanded = 0;
+  testWidgets('objectives collapses Character State and Journal; stays collapsed', (tester) async {
+    final keys = await _pumpAccordions(tester);
+    var expanded = 0;
 
-      OpenSectionEnv.apply(
-        section: OpenSectionEnv.objectives,
-        isGroup: false,
-        isLite: false,
-        collapseCharacterState: () => keys.cs.currentState?.collapse(),
-        collapseJournal: () => keys.journal.currentState?.collapse(),
-        expandObjectives: () => expanded++,
-        objectivesKey: keys.objectivesHeader,
-      );
-      await tester.pump();
-      await tester.pump();
+    OpenSectionEnv.apply(
+      section: OpenSectionEnv.objectives,
+      isGroup: false,
+      isLite: false,
+      collapseCharacterState: () => keys.cs.currentState?.collapse(),
+      collapseJournal: () => keys.journal.currentState?.collapse(),
+      expandObjectives: () => expanded++,
+      objectivesKey: keys.objectivesHeader,
+    );
+    await tester.pump();
+    await tester.pump();
 
-      expect(keys.cs.currentState!.isExpanded, isFalse);
-      expect(keys.journal.currentState!.isExpanded, isFalse);
-      expect(keys.objectives.currentState!.isExpanded, isFalse);
-      expect(expanded, 0);
-      expect(keys.objectivesHeader.currentContext, isNotNull);
-    },
-  );
+    expect(keys.cs.currentState!.isExpanded, isFalse);
+    expect(keys.journal.currentState!.isExpanded, isFalse);
+    expect(keys.objectives.currentState!.isExpanded, isFalse);
+    expect(expanded, 0);
+    expect(keys.objectivesHeader.currentContext, isNotNull);
+  });
 
-  testWidgets('objectives still scrolls when the feature flag is off', (
-    tester,
-  ) async {
+  testWidgets('objectives still scrolls when the feature flag is off', (tester) async {
     final keys = await _pumpAccordions(tester);
     var expanded = 0;
 
@@ -88,102 +81,88 @@ void main() {
     expect(keys.objectivesHeader.currentContext, isNotNull);
   });
 
-  testWidgets(
-    'objectives skips group and lite where the accordion cannot exist',
-    (tester) async {
-      final keys = await _pumpAccordions(tester);
-      var expanded = 0;
+  testWidgets('objectives skips group and lite where the accordion cannot exist', (tester) async {
+    final keys = await _pumpAccordions(tester);
+    var expanded = 0;
 
-      OpenSectionEnv.apply(
-        section: OpenSectionEnv.objectives,
-        isGroup: true,
-        isLite: false,
-        collapseCharacterState: () => keys.cs.currentState?.collapse(),
-        expandObjectives: () => expanded++,
-      );
-      OpenSectionEnv.apply(
-        section: OpenSectionEnv.objectives,
-        isGroup: false,
-        isLite: true,
-        collapseCharacterState: () => keys.cs.currentState?.collapse(),
-        expandObjectives: () => expanded++,
-      );
-      await tester.pump();
-      await tester.pump();
-      expect(expanded, 0);
-      expect(keys.cs.currentState!.isExpanded, isTrue);
-      expect(keys.objectives.currentState!.isExpanded, isFalse);
+    OpenSectionEnv.apply(
+      section: OpenSectionEnv.objectives,
+      isGroup: true,
+      isLite: false,
+      collapseCharacterState: () => keys.cs.currentState?.collapse(),
+      expandObjectives: () => expanded++,
+    );
+    OpenSectionEnv.apply(
+      section: OpenSectionEnv.objectives,
+      isGroup: false,
+      isLite: true,
+      collapseCharacterState: () => keys.cs.currentState?.collapse(),
+      expandObjectives: () => expanded++,
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(expanded, 0);
+    expect(keys.cs.currentState!.isExpanded, isTrue);
+    expect(keys.objectives.currentState!.isExpanded, isFalse);
 
-      OpenSectionEnv.apply(
-        section: OpenSectionEnv.objectives,
-        isGroup: false,
-        isLite: false,
-        collapseCharacterState: () => keys.cs.currentState?.collapse(),
-        collapseJournal: () => keys.journal.currentState?.collapse(),
-        expandObjectives: () => expanded++,
-        objectivesKey: keys.objectivesHeader,
-      );
-      await tester.pump();
-      await tester.pump();
-      expect(expanded, 0);
-      expect(keys.cs.currentState!.isExpanded, isFalse);
-      expect(keys.journal.currentState!.isExpanded, isFalse);
-      expect(keys.objectives.currentState!.isExpanded, isFalse);
-    },
-  );
+    OpenSectionEnv.apply(
+      section: OpenSectionEnv.objectives,
+      isGroup: false,
+      isLite: false,
+      collapseCharacterState: () => keys.cs.currentState?.collapse(),
+      collapseJournal: () => keys.journal.currentState?.collapse(),
+      expandObjectives: () => expanded++,
+      objectivesKey: keys.objectivesHeader,
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(expanded, 0);
+    expect(keys.cs.currentState!.isExpanded, isFalse);
+    expect(keys.journal.currentState!.isExpanded, isFalse);
+    expect(keys.objectives.currentState!.isExpanded, isFalse);
+  });
 
-  testWidgets(
-    'objectives collapses Journal so the title is on a short surface',
-    (tester) async {
-      const surface = Size(230, 400);
-      final keys = await _pumpAccordions(
-        tester,
-        startJournalExpanded: true,
-        journalChildHeight: 400,
-        surfaceSize: surface,
-      );
-      expect(keys.journal.currentState!.isExpanded, isTrue);
-      expect(keys.cs.currentState!.isExpanded, isTrue);
-      expect(keys.objectives.currentState!.isExpanded, isFalse);
+  testWidgets('objectives collapses Journal so the title is on a short surface', (tester) async {
+    const surface = Size(230, 400);
+    final keys = await _pumpAccordions(
+      tester,
+      startJournalExpanded: true,
+      journalChildHeight: 400,
+      surfaceSize: surface,
+    );
+    expect(keys.journal.currentState!.isExpanded, isTrue);
+    expect(keys.cs.currentState!.isExpanded, isTrue);
+    expect(keys.objectives.currentState!.isExpanded, isFalse);
 
-      var expanded = 0;
-      OpenSectionEnv.apply(
-        section: OpenSectionEnv.objectives,
-        isGroup: false,
-        isLite: false,
-        collapseCharacterState: () => keys.cs.currentState?.collapse(),
-        collapseJournal: () => keys.journal.currentState?.collapse(),
-        expandObjectives: () => expanded++,
-        objectivesKey: keys.objectivesHeader,
-      );
-      await tester.pump();
-      await tester.pump();
-      // afterExpanded's ensureVisible runs in the second post-frame;
-      // one more zero-duration pump flushes the scroll before AnimatedSize
-      // shrinks Journal and would leave a stale offset.
-      await tester.pump();
+    var expanded = 0;
+    OpenSectionEnv.apply(
+      section: OpenSectionEnv.objectives,
+      isGroup: false,
+      isLite: false,
+      collapseCharacterState: () => keys.cs.currentState?.collapse(),
+      collapseJournal: () => keys.journal.currentState?.collapse(),
+      expandObjectives: () => expanded++,
+      objectivesKey: keys.objectivesHeader,
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
 
-      expect(expanded, 0);
-      expect(keys.journal.currentState!.isExpanded, isFalse);
-      expect(keys.cs.currentState!.isExpanded, isFalse);
-      expect(keys.objectives.currentState!.isExpanded, isFalse);
+    expect(expanded, 0);
+    expect(keys.journal.currentState!.isExpanded, isFalse);
+    expect(keys.cs.currentState!.isExpanded, isFalse);
+    expect(keys.objectives.currentState!.isExpanded, isFalse);
 
-      final rect = tester.getRect(find.text('Objectives'));
-      expect(rect.top, greaterThanOrEqualTo(0));
-      expect(rect.bottom, lessThanOrEqualTo(surface.height));
+    final rect = tester.getRect(find.text('Objectives'));
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(surface.height));
 
-      // Story Tools (Places) sits after Objectives. A tall next sibling
-      // would park at the viewport top if ensureVisible targeted the
-      // accordion+child instead of the header row.
-      final placesRect = tester.getRect(find.text('Places'));
-      expect(placesRect.top, greaterThan(rect.top));
-      expect(placesRect.top, greaterThan(16));
-    },
-  );
+    final placesRect = tester.getRect(find.text('Places'));
+    expect(placesRect.top, greaterThan(rect.top));
+    expect(placesRect.top, greaterThan(16));
+  });
 
-  testWidgets('timestrip expands Character State and finds TimeStrip', (
-    tester,
-  ) async {
+  testWidgets('timestrip expands Character State and finds TimeStrip', (tester) async {
     final keys = await _pumpAccordions(tester, startCsExpanded: false);
     expect(find.byType(TimeStrip), findsNothing);
 
@@ -202,9 +181,7 @@ void main() {
     expect(keys.timeStrip.currentContext, isNotNull);
   });
 
-  testWidgets('timestrip skips lite chats where Character State is absent', (
-    tester,
-  ) async {
+  testWidgets('timestrip skips lite chats where Character State is absent', (tester) async {
     var expanded = 0;
     OpenSectionEnv.apply(
       section: OpenSectionEnv.timestrip,

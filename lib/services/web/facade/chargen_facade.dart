@@ -33,21 +33,8 @@ import 'package:front_porch_ai/services/web/facade/character_facade.dart';
 import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 import 'package:front_porch_ai/services/web/facade/chargen/chargen.dart';
 
-/// Web adapter for the AI character creator. The generator itself
-/// ([CharacterGenService.generateCharacter]) is already fully headless — the
-/// desktop `creator_state_engine` is just a UI wrapper around it — so this is a
-/// thin driver: kick off generation, stream its step-by-step progress over the
-/// WebSocket hub, and persist the result through the shared [CharacterFacade]
-/// save path. No desktop code is reimplemented.
 class ChargenFacade {
-  ChargenFacade(
-    this._llm,
-    this._characters,
-    this._hub, [
-    this._imageGen,
-    this._storage,
-    this._chat,
-  ]);
+  ChargenFacade(this._llm, this._characters, this._hub, [this._imageGen, this._storage, this._chat]);
 
   final LLMProvider _llm;
   final CharacterFacade _characters;
@@ -56,15 +43,10 @@ class ChargenFacade {
   final StorageService? _storage;
   final ChatService? _chat;
 
-  /// Creating and saving a whole character.
-  late final ChargenCreate _create =
-      ChargenCreate(_llm, _characters, _hub, _imageGen)
-        ..onSaved = ((id, recipe) => _greetings.rememberRecipe(id, recipe))
-        ..realismStartsOn = _storage == null
-            ? null
-            : () => _storage.realismSettings.realismDefault;
+  late final ChargenCreate _create = ChargenCreate(_llm, _characters, _hub, _imageGen)
+    ..onSaved = ((id, recipe) => _greetings.rememberRecipe(id, recipe))
+    ..realismStartsOn = _storage == null ? null : () => _storage.realismSettings.realismDefault;
 
-  /// The Realism step's outfit hint: changed, re-read, keep.
   late final ChargenOutfit _outfit = ChargenOutfit(
     _llm,
     _characters,
@@ -73,7 +55,6 @@ class ChargenFacade {
     recipeFor: _greetings.recipeFor,
   );
 
-  /// The Greetings step: rewrite, add, delete or stop one greeting.
   late final ChargenGreetings _greetings = ChargenGreetings(
     _llm,
     _characters,
@@ -81,7 +62,6 @@ class ChargenFacade {
     busyReason: () => _busyReason(greetings: false),
   );
 
-  /// The Profile step: the paused create, its rewrites and Next.
   late final ChargenProfile _profile = ChargenProfile(
     _characters,
     _hub,
@@ -90,7 +70,6 @@ class ChargenFacade {
     busyReason: () => _busyReason(profile: false),
   );
 
-  /// The review rewrites: example dialogue and lorebook.
   late final ChargenRewrites _rewrites = ChargenRewrites(
     _characters,
     _hub,
@@ -99,19 +78,9 @@ class ChargenFacade {
     busyReason: () => _busyReason(rewrites: false),
   );
 
-  /// The creator's templates, in the library folder the desktop uses; null
-  /// while there is none. Read per call, so a moved library follows.
-  ChargenTemplateLibrary? get templates =>
-      ChargenTemplateLibrary.under(_storage?.rootPath);
+  ChargenTemplateLibrary? get templates => ChargenTemplateLibrary.under(_storage?.rootPath);
 
-  /// Why a new model call must wait, or null. One call at a time across
-  /// the creator; each part checks its own job itself, so it is left out.
-  String? _busyReason({
-    bool greetings = true,
-    bool profile = true,
-    bool rewrites = true,
-    bool outfit = true,
-  }) {
+  String? _busyReason({bool greetings = true, bool profile = true, bool rewrites = true, bool outfit = true}) {
     if (outfit && _outfit.busy) {
       return 'The outfit is being read. Wait for it.';
     }
@@ -130,47 +99,24 @@ class ChargenFacade {
     return null;
   }
 
-  /// See [ChargenGreetings.startGreeting].
-  Map<String, dynamic> startGreeting(
-    Map<String, dynamic> body, {
-    bool add = false,
-  }) => _greetings.startGreeting(body, add: add);
+  Map<String, dynamic> startGreeting(Map<String, dynamic> body, {bool add = false}) =>
+      _greetings.startGreeting(body, add: add);
 
-  /// See [ChargenGreetings.writingGreeting].
-  int? writingGreeting(String characterId) =>
-      _greetings.writingGreeting(characterId);
+  int? writingGreeting(String characterId) => _greetings.writingGreeting(characterId);
 
-  /// See [ChargenGreetings.stopGreeting].
   bool stopGreeting(String characterId) => _greetings.stopGreeting(characterId);
 
-  /// See [ChargenGreetings.deleteGreeting].
   Future<Map<String, dynamic>> deleteGreeting(String characterId, int index) =>
       _greetings.deleteGreeting(characterId, index);
 
-  /// See [ChargenOutfit.status].
-  Map<String, dynamic>? outfitStatus(String characterId) =>
-      _outfit.status(characterId);
+  Map<String, dynamic>? outfitStatus(String characterId) => _outfit.status(characterId);
 
-  /// See [ChargenOutfit.startReread].
-  Map<String, dynamic> startOutfitReread(Map<String, dynamic> body) =>
-      _outfit.startReread(body);
+  Map<String, dynamic> startOutfitReread(Map<String, dynamic> body) => _outfit.startReread(body);
 
-  /// See [ChargenOutfit.keep].
-  Future<Map<String, dynamic>> keepOutfit(Map<String, dynamic> body) =>
-      _outfit.keep(body);
+  Future<Map<String, dynamic>> keepOutfit(Map<String, dynamic> body) => _outfit.keep(body);
 
-  /// Whether an LLM backend is ready to generate.
   bool get available => _llm.activeService.isReady;
 
-  /// Begin generating a character and return immediately. Progress and the
-  /// final result arrive over the hub as `chargen_status` / `chargen_done` /
-  /// `chargen_error` events, so the client never holds a multi-minute HTTP
-  /// request open on a flaky mobile link. Returns `{ok:false, error}` only for
-  /// synchronous pre-flight failures (no name / backend not ready).
-  ///
-  /// With `pauseAtProfile: true` the run stops after the profile
-  /// (`chargen_profile`) and waits for [startContinue]; a refusal then may
-  /// carry a `status` (409 while another model call runs).
   Map<String, dynamic> startCreate(Map<String, dynamic> fields) {
     final name = fields['name']?.toString().trim() ?? '';
     if (name.isEmpty) return {'ok': false, 'error': 'name is required'};
@@ -178,67 +124,38 @@ class ChargenFacade {
     if (!svc.isReady) {
       return {'ok': false, 'error': 'the LLM backend is not ready'};
     }
-    // One model call at a time across the creator, on every entry point:
-    // a create while anything is written (a create, the rest of a card, a
-    // rewrite, a greeting) would share the model with it.
     final reason = _busyReason();
     if (reason != null) return {'ok': false, 'status': 409, 'error': reason};
     if (fields['pauseAtProfile'] == true) {
       return _profile.startPaused(name, fields, svc);
     }
-    // A one-shot create replaces a waiting profile too, so a later Next
-    // cannot save that one as a second character.
     unawaited(_profile.dropPending());
     _create.startOneShot(name, fields, svc);
     return {'ok': true};
   }
 
-  /// Whether [characterId] is in the library.
-  bool hasCharacter(String characterId) =>
-      _characters.cardByDbId(characterId) != null;
+  bool hasCharacter(String characterId) => _characters.cardByDbId(characterId) != null;
 
-  /// See [ChargenProfile.profile].
-  Future<Map<String, dynamic>> profile({String characterId = ''}) =>
-      _profile.profile(characterId: characterId);
+  Future<Map<String, dynamic>> profile({String characterId = ''}) => _profile.profile(characterId: characterId);
 
-  /// See [ChargenProfile.startRewrite].
-  Future<Map<String, dynamic>> startProfileRewrite(Map<String, dynamic> b) =>
-      _profile.startRewrite(b);
+  Future<Map<String, dynamic>> startProfileRewrite(Map<String, dynamic> b) => _profile.startRewrite(b);
 
-  /// See [ChargenProfile.stop].
   bool stopProfile(Map<String, dynamic> body) => _profile.stop(body);
 
-  /// See [ChargenProfile.startFacts].
-  Future<Map<String, dynamic>> startFacts(Map<String, dynamic> body) =>
-      _profile.startFacts(body);
+  Future<Map<String, dynamic>> startFacts(Map<String, dynamic> body) => _profile.startFacts(body);
 
-  /// See [ChargenProfile.startContinue].
-  Future<Map<String, dynamic>> startContinue(Map<String, dynamic> body) =>
-      _profile.startContinue(body);
+  Future<Map<String, dynamic>> startContinue(Map<String, dynamic> body) => _profile.startContinue(body);
 
-  /// See [ChargenGreetings.startRewriteAll].
-  Map<String, dynamic> startRewriteAll(Map<String, dynamic> body) =>
-      _greetings.startRewriteAll(body);
+  Map<String, dynamic> startRewriteAll(Map<String, dynamic> body) => _greetings.startRewriteAll(body);
 
-  /// See [ChargenGreetings.profileChanged].
-  bool profileChanged(String characterId) =>
-      _greetings.profileChanged(characterId);
+  bool profileChanged(String characterId) => _greetings.profileChanged(characterId);
 
-  /// See [ChargenGreetings.keepProfile].
-  Future<bool> keepProfile(String characterId) =>
-      _greetings.keepProfile(characterId);
+  Future<bool> keepProfile(String characterId) => _greetings.keepProfile(characterId);
 
-  /// See [ChargenRewrites.start]; [field] is `mesExample` or `lorebook`.
-  Map<String, dynamic> startRewrite(String field, Map<String, dynamic> b) =>
-      _rewrites.start(field, b);
+  Map<String, dynamic> startRewrite(String field, Map<String, dynamic> b) => _rewrites.start(field, b);
 
-  /// See [ChargenRewrites.stop].
   bool stopRewrite(String characterId) => _rewrites.stop(characterId);
 
-  /// What the review cards show for a saved character: its example
-  /// dialogue, its lorebook entries (hand-edited ones marked), the field
-  /// being rewritten, the sex the subtitle's pronoun reads and whether its
-  /// run interviewed (its stamp's list, empty: skipped).
   Map<String, dynamic>? review(String characterId) {
     final card = _characters.cardByDbId(characterId);
     if (card == null) return null;
@@ -252,26 +169,9 @@ class ChargenFacade {
     };
   }
 
-  /// See [ChargenCreate.renderPortrait].
   @visibleForTesting
-  Future<List<int>?> renderPortrait(String name, String? imagePrompt) =>
-      _create.renderPortrait(name, imagePrompt);
+  Future<List<int>?> renderPortrait(String name, String? imagePrompt) => _create.renderPortrait(name, imagePrompt);
 
-  /// Begin an AI Enhance run (grow an existing character from one of its
-  /// chats) and return immediately. Progress rides the shared
-  /// `chargen_status` events; the result arrives as **`chargen_enhance_done`**
-  /// — a distinct event, because `chargen_done` means "a card was saved" and
-  /// the create page navigates on it. Enhance saves NOTHING server-side: the
-  /// payload is a proposal `{characterId, proposal: {field: newValue, ...}}`
-  /// the client reviews and applies through the existing duplicate + update
-  /// endpoints.
-  ///
-  /// Body: `{characterId, sessionId, fields: EnhanceSelection JSON,
-  /// nsfwEnabled, modelId?, narrativePerspective?, narrativeTense?, sex?}` —
-  /// voice fields keep the Create choice; omitted falls back to the card
-  /// stamp, then first-person present. `modelId` (remote backends only) runs the
-  /// enhance on that model via the same ad-hoc resolver the creator wizard
-  /// uses, without switching the app's active model.
   Map<String, dynamic> startEnhance(Map<String, dynamic> body) {
     final id = body['characterId']?.toString().trim() ?? '';
     final sessionId = body['sessionId']?.toString().trim() ?? '';
@@ -287,9 +187,7 @@ class ChargenFacade {
     final db = AppDatabase.current;
     if (db == null) return {'ok': false, 'error': 'database not ready'};
     final rawFields = body['fields'];
-    final selection = EnhanceSelection.fromJson(
-      rawFields is Map ? Map<String, dynamic>.from(rawFields) : const {},
-    );
+    final selection = EnhanceSelection.fromJson(rawFields is Map ? Map<String, dynamic>.from(rawFields) : const {});
     if (!selection.anySelected) {
       return {'ok': false, 'error': 'no fields selected'};
     }
@@ -321,19 +219,13 @@ class ChargenFacade {
     String? sex,
   }) async {
     try {
-      final ctx = await buildEnhanceContext(
-        db: db,
-        card: card,
-        sessionId: sessionId,
-      );
+      final ctx = await buildEnhanceContext(db: db, card: card, sessionId: sessionId);
       final grounding = buildChatExcerptBlock(
         turns: ctx.turns,
         recap: ctx.recap,
         memoryCards: ctx.memoryCards,
         maxChars: enhanceGroundingCharBudget(
-          isLocalKobold:
-              _llm.activeBackend == BackendType.kobold &&
-              _llm.koboldService.isReady,
+          isLocalKobold: _llm.activeBackend == BackendType.kobold && _llm.koboldService.isReady,
           contextSize: switch (_storage?.backendSettings) {
             final b? => b.promptContext(b.contextSize),
             null => 8192,
@@ -349,22 +241,14 @@ class ChargenFacade {
         narrativePerspective: narrativePerspective,
         narrativeTense: narrativeTense,
         sex: sex,
-        // Same rule as the desktop flow and the Scene Guest mint: never kill
-        // evals a live chat may have in flight on the shared backend.
         abortInFlight: false,
-        onStatus: (s) =>
-            _hub?.broadcast({'event': 'chargen_status', 'data': s}),
+        onStatus: (s) => _hub?.broadcast({'event': 'chargen_status', 'data': s}),
       );
       if (result == null) {
-        _hub?.broadcast({
-          'event': 'chargen_error',
-          'error': 'enhance produced no result',
-        });
+        _hub?.broadcast({'event': 'chargen_error', 'error': 'enhance produced no result'});
         return;
       }
-      final porch = selection.porchLife
-          ? porchLifeIdentityOf(result.frontPorchExtensions)
-          : null;
+      final porch = selection.porchLife ? porchLifeIdentityOf(result.frontPorchExtensions) : null;
       _hub?.broadcast({
         'event': 'chargen_enhance_done',
         'characterId': card.dbId,
@@ -374,16 +258,9 @@ class ChargenFacade {
           if (selection.exampleDialogue) 'mesExample': result.mesExample,
           if (selection.scenario) 'scenario': result.scenario,
           if (selection.greetings) 'firstMessage': result.firstMessage,
-          if (selection.greetings)
-            'alternateGreetings': result.alternateGreetings,
-          // How those greetings were written; the phone sends it back with
-          // them, so the copy does not keep the original's recipe.
-          if (selection.greetings)
-            'greetingRecipe':
-                (readGreetingRecipe(result) ?? const GreetingRecipe())
-                    .toStamp(),
-          if (selection.lorebook && result.lorebook != null)
-            'lorebook': result.lorebook!.toJson(),
+          if (selection.greetings) 'alternateGreetings': result.alternateGreetings,
+          if (selection.greetings) 'greetingRecipe': (readGreetingRecipe(result) ?? const GreetingRecipe()).toStamp(),
+          if (selection.lorebook && result.lorebook != null) 'lorebook': result.lorebook!.toJson(),
           if (porch != null)
             'porchLife': {
               'ambitions': porch.ambitions,
@@ -401,16 +278,7 @@ class ChargenFacade {
     }
   }
 
-  /// Copy every chat of the base character onto its freshly saved
-  /// "(Enhanced)" duplicate — the web twin of the desktop wizard's final
-  /// "bring your chats along" step, riding the exact same `.fpchat`
-  /// round-trip ([ChatServiceEnhanceChats.copyChatsForEnhance]).
-  /// [ChatImportBusy] propagates to the route (→ 409) when a reply is
-  /// mid-flight in the open chat.
-  Future<Map<String, dynamic>> copyEnhanceChats(
-    String fromId,
-    String toId,
-  ) async {
+  Future<Map<String, dynamic>> copyEnhanceChats(String fromId, String toId) async {
     final chat = _chat;
     if (chat == null) return {'ok': false, 'error': 'chat is not available'};
     if (fromId == toId) {
@@ -425,31 +293,14 @@ class ChargenFacade {
     return {'ok': true, 'copied': copied};
   }
 
-  /// Scrape + clean one or more wiki/lore URLs into plain text (the web mirror of
-  /// the desktop lore input). Reuses the shared [LoreExtractionService] so the
-  /// scraping/cleaning behaves identically to the desktop creator.
   Future<Map<String, dynamic>> extractLoreFromUrls(List<String> urls) async {
-    final text = await LoreExtractionService.extractAll(
-      urls: urls,
-      files: const [],
-    );
+    final text = await LoreExtractionService.extractAll(urls: urls, files: const []);
     return {'lore': text, 'chars': text.length};
   }
 
-  /// Extract plain text from an uploaded lore file (.pdf via the PDF extractor,
-  /// otherwise UTF-8 text — same handling as the desktop).
-  Future<Map<String, dynamic>> extractLoreFromFile(
-    List<int> bytes,
-    String filename,
-  ) async {
-    final file = MemoryPlatformFile(
-      name: filename,
-      bytes: Uint8List.fromList(bytes),
-    );
-    final text = await LoreExtractionService.extractAll(
-      urls: const [],
-      files: [file],
-    );
+  Future<Map<String, dynamic>> extractLoreFromFile(List<int> bytes, String filename) async {
+    final file = MemoryPlatformFile(name: filename, bytes: Uint8List.fromList(bytes));
+    final text = await LoreExtractionService.extractAll(urls: const [], files: [file]);
     return {'lore': text, 'chars': text.length};
   }
 }

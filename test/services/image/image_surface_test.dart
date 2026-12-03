@@ -38,18 +38,16 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
 class _RealHttpOverrides extends HttpOverrides {}
 
-Future<T> _withRealHttp<T>(Future<T> Function() body) =>
-    HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
+Future<T> _withRealHttp<T>(Future<T> Function() body) => HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_surface_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_surface_').path;
+    }
+    return null;
+  });
 }
 
 void main() {

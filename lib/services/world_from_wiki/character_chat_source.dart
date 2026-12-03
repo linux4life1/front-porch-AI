@@ -29,17 +29,12 @@ import 'world_from_wiki_ops.dart';
 import 'world_progress_copy.dart';
 import 'world_source.dart';
 
-/// The virtual title under which the chat's weather words are read.
 const String kWorldChatWeatherTitle = 'Weather in the chat';
 
-/// Characters of chat lines one card may read.
 const int kWorldChatArticleChars = 6000;
 
-/// One section of a character card as an index title.
 typedef WorldCardSection = ({String title, String text, String tag});
 
-/// The sections of [card] that are titles: each non-empty field, and the
-/// card's own lorebook entries by name (design §3.2).
 List<WorldCardSection> worldCardSections(CharacterCard card) {
   String fill(String s) => s.replaceAll('{{char}}', card.name).trim();
   final out = <WorldCardSection>[];
@@ -60,23 +55,15 @@ List<WorldCardSection> worldCardSections(CharacterCard card) {
   final seen = {for (final s in out) s.title.toLowerCase()};
   for (final e in card.lorebook?.entries ?? const <LorebookEntry>[]) {
     if (!e.enabled) continue;
-    final name = e.name.trim().isEmpty
-        ? (e.keys.isEmpty ? '' : e.keys.first)
-        : e.name.trim();
+    final name = e.name.trim().isEmpty ? (e.keys.isEmpty ? '' : e.keys.first) : e.name.trim();
     if (name.isEmpty || !seen.add(name.toLowerCase())) continue;
     add(name, e.content, 'card-lore');
   }
   return out;
 }
 
-/// A character and, optionally, one of their chats as a [WorldSource]
-/// (docs/design/world-from-character.md §3.2). The card's sections are
-/// titles as they are; the chat is skimmed into an index of named things
-/// on the first [catalog] call, and each name's article is the lines that
-/// name it plus what the Journal, the rings and the Objectives say of it.
 class CharacterChatWorldSource extends WorldSource {
-  CharacterChatWorldSource({required this.card, required this.record})
-    : sections = worldCardSections(card);
+  CharacterChatWorldSource({required this.card, required this.record}) : sections = worldCardSections(card);
 
   final CharacterCard card;
   final WorldChatRecord record;
@@ -95,8 +82,7 @@ class CharacterChatWorldSource extends WorldSource {
   String get kind => 'character';
 
   @override
-  String get label =>
-      record.hasChat ? "${card.name}'s chat" : "${card.name}'s card";
+  String get label => record.hasChat ? "${card.name}'s chat" : "${card.name}'s card";
 
   @override
   bool get offersDeep => false;
@@ -105,8 +91,7 @@ class CharacterChatWorldSource extends WorldSource {
   int cardTarget(WorldWikiDepth depth) => worldCharacterCardTarget(depth);
 
   @override
-  (int, int) scoutRange(WorldWikiDepth depth) =>
-      worldCharacterScoutRange(depth);
+  (int, int) scoutRange(WorldWikiDepth depth) => worldCharacterScoutRange(depth);
 
   @override
   void bind({
@@ -125,7 +110,6 @@ class CharacterChatWorldSource extends WorldSource {
     _isAborted = isAborted;
   }
 
-  /// Runs the Skim once; a second scout or a write reuses it.
   Future<WorldSkimResult?> ensureSkim() async {
     if (skim != null || !record.hasChat) return skim;
     final llm = _llm;
@@ -177,13 +161,7 @@ class CharacterChatWorldSource extends WorldSource {
     for (final n in result?.names ?? const <WorldSkimName>[]) {
       if (!seen.add(n.key)) continue;
       titles.add(n.name);
-      tags[n.name] = [
-        // The scout's tag words: a person reads as a character page, the
-        // rest by their kind; the parent place names the place around it.
-        n.kind == 'person' ? 'character' : n.kind,
-        if (n.parent.isNotEmpty) n.parent,
-        'chat',
-      ];
+      tags[n.name] = [n.kind == 'person' ? 'character' : n.kind, if (n.parent.isNotEmpty) n.parent, 'chat'];
     }
     for (final s in sections) {
       if (!seen.add(s.title.toLowerCase())) continue;

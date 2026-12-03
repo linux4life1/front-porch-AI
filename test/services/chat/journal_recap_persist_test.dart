@@ -61,10 +61,7 @@ void main() {
       getActiveGroup: () => null,
       getGroupCharacters: () => const [],
       getCharacterIdFromCard: (c) => c.name.toLowerCase(),
-      getMessages: () => [
-        _msg('Sam', 'evening', isUser: true),
-        _msg('Mara', 'evening yourself'),
-      ],
+      getMessages: () => [_msg('Sam', 'evening', isUser: true), _msg('Mara', 'evening yourself')],
       getUserName: () => 'Sam',
       getCursor: () => 0,
       setCursor: (_) {},
@@ -108,10 +105,7 @@ void main() {
       getActiveGroup: () => null,
       getGroupCharacters: () => const [],
       getCharacterIdFromCard: (c) => c.name.toLowerCase(),
-      getMessages: () => [
-        _msg('Sam', 'evening', isUser: true),
-        _msg('Mara', 'evening yourself'),
-      ],
+      getMessages: () => [_msg('Sam', 'evening', isUser: true), _msg('Mara', 'evening yourself')],
       getUserName: () => 'Sam',
       getCursor: () => 0,
       setCursor: (_) {},
@@ -145,12 +139,7 @@ void main() {
       onNotify: () {},
       getMaxCards: () => 200,
     );
-    await pass(
-      sessionId: () => 's1',
-      reviewFirst: true,
-      review: review,
-      onRecap: (_) {},
-    ).runMaintenancePass();
+    await pass(sessionId: () => 's1', reviewFirst: true, review: review, onRecap: (_) {}).runMaintenancePass();
 
     final row = await db.getSessionById('s1');
     expect(row!.summary, isNull);

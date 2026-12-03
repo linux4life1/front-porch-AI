@@ -88,7 +88,6 @@ void main() {
       final back = StoryProject.fromJson(p.toJson());
       expect(back.chatHistorySessionIds, ['s-9']);
       expect(back.faithfulMode, isTrue);
-      // And an OLD project json (without the new keys) stays default-safe.
       final legacy = StoryProject.fromJson({'title': 'old'});
       expect(legacy.chatHistorySessionIds, isEmpty);
       expect(legacy.faithfulMode, isFalse);
@@ -131,10 +130,6 @@ void main() {
     expect(faithfulSceneDirective, contains('without inventing'));
   });
 
-  // Stories from group chats (docs/design/stories-from-group-chats.md §1):
-  // the group twin of the builder gives the whole roster, led by the first
-  // member unless told otherwise, with the persona a protagonist as in a
-  // 1:1 story.
   group('buildGroupStoryProject', () {
     const roster = [
       StoryChatMember(id: 'm-mira', name: 'Mira', description: 'A keeper.'),
@@ -160,21 +155,9 @@ void main() {
       expect(p.chatGroupName, 'The Lighthouse Crew');
       expect(p.chatHistorySessionIds, ['s-g']);
       expect(p.chatHistoryCharacterIds, ['m-mira', 'm-dov', 'm-ash']);
-      expect(p.characterCardSnapshots.map((s) => s['name']), [
-        'Mira',
-        'Dov',
-        'Ash',
-      ]);
-      expect(p.characterCardSnapshots.map((s) => s['role']), [
-        'Protagonist',
-        'Supporting',
-        'Supporting',
-      ]);
-      expect(p.characterCardSnapshots.map((s) => s['id']), [
-        'm-mira',
-        'm-dov',
-        'm-ash',
-      ]);
+      expect(p.characterCardSnapshots.map((s) => s['name']), ['Mira', 'Dov', 'Ash']);
+      expect(p.characterCardSnapshots.map((s) => s['role']), ['Protagonist', 'Supporting', 'Supporting']);
+      expect(p.characterCardSnapshots.map((s) => s['id']), ['m-mira', 'm-dov', 'm-ash']);
       expect(p.characterCardSnapshots.first['description'], 'A keeper.');
       expect(p.includeUserPersona, isTrue);
       expect(p.userPersonaRole, 'Protagonist');
@@ -200,24 +183,10 @@ void main() {
         pov: 'First Person',
         leadId: lead,
       );
-      List<String?> roles(StoryProject p) =>
-          p.characterCardSnapshots.map((s) => s['role']).toList();
-      expect(roles(build('m-ash')), [
-        'Supporting',
-        'Supporting',
-        'Protagonist',
-      ]);
-      expect(roles(build(kStoryLeadPersona)), [
-        'Supporting',
-        'Supporting',
-        'Supporting',
-      ]);
-      expect(roles(build('nobody')), [
-        'Protagonist',
-        'Supporting',
-        'Supporting',
-      ]);
-      // No group name: the roster names the story.
+      List<String?> roles(StoryProject p) => p.characterCardSnapshots.map((s) => s['role']).toList();
+      expect(roles(build('m-ash')), ['Supporting', 'Supporting', 'Protagonist']);
+      expect(roles(build(kStoryLeadPersona)), ['Supporting', 'Supporting', 'Supporting']);
+      expect(roles(build('nobody')), ['Protagonist', 'Supporting', 'Supporting']);
       expect(build(null).title, 'Inspired by Mira, Dov & Ash');
       expect(build(null).actCount, 1);
     });

@@ -22,12 +22,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The "image coming to life" bubble shown at the bottom of the chat while an
-/// /image run is live. Watches [ImageGenService] for live progress: A1111 and
-/// ComfyUI stream in-progress preview frames (the picture literally forms in
-/// place), Draw Things reports sampling steps (moving bar), remote APIs show
-/// an indeterminate bar. Before the backend starts (crafting / prompt
-/// review), it reads as "getting ready".
 class GeneratingImageBubble extends StatelessWidget {
   const GeneratingImageBubble({super.key});
 
@@ -54,11 +48,7 @@ class GeneratingImageBubble extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.cardOf(context),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.formAccentOf(
-                    context,
-                  ).withValues(alpha: 0.35),
-                ),
+                border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.35)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -69,14 +59,7 @@ class GeneratingImageBubble extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxHeight: 260),
-                        // gaplessPlayback keeps the previous frame while the
-                        // next decodes, so the image visibly sharpens instead
-                        // of flickering.
-                        child: Image.memory(
-                          preview,
-                          fit: BoxFit.contain,
-                          gaplessPlayback: true,
-                        ),
+                        child: Image.memory(preview, fit: BoxFit.contain, gaplessPlayback: true),
                       ),
                     )
                   else
@@ -88,11 +71,7 @@ class GeneratingImageBubble extends StatelessWidget {
                         color: AppColors.surfaceContainerOf(context),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Icon(
-                        Icons.brush_outlined,
-                        size: 32,
-                        color: AppColors.iconSecondary(context),
-                      ),
+                      child: Icon(Icons.brush_outlined, size: 32, color: AppColors.iconSecondary(context)),
                     ),
                   const SizedBox(height: 8),
                   ClipRRect(

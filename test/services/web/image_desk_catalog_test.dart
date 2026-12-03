@@ -14,18 +14,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'image_desk_harness.dart';
 
-const _createFile =
-    'test/fixtures/comfy_templates/image_qwen_image_2_1_t2i.json';
-const _editFile =
-    'test/fixtures/comfy_templates/image_qwen_image_edit_2509_relight.json';
+const _createFile = 'test/fixtures/comfy_templates/image_qwen_image_2_1_t2i.json';
+const _editFile = 'test/fixtures/comfy_templates/image_qwen_image_edit_2509_relight.json';
 
-List<String> _ids(dynamic rows) => [
-  for (final row in rows as List) (row as Map)['id'] as String,
-];
+List<String> _ids(dynamic rows) => [for (final row in rows as List) (row as Map)['id'] as String];
 
-Map<String, dynamic> _row(dynamic rows, String id) => (rows as List)
-    .cast<Map<String, dynamic>>()
-    .firstWhere((row) => row['id'] == id);
+Map<String, dynamic> _row(dynamic rows, String id) =>
+    (rows as List).cast<Map<String, dynamic>>().firstWhere((row) => row['id'] == id);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,11 +32,7 @@ void main() {
     setUp(() async {
       comfy = await DeskComfy.start(
         unet: const ['z_image_turbo_bf16.safetensors'],
-        clip: const [
-          'qwen_2.5_vl_7b_fp8.safetensors',
-          'Qwen3-VL-8B-Instruct-Q4_K_M.gguf',
-          'clip_l.safetensors',
-        ],
+        clip: const ['qwen_2.5_vl_7b_fp8.safetensors', 'Qwen3-VL-8B-Instruct-Q4_K_M.gguf', 'clip_l.safetensors'],
         vae: const ['ae.safetensors', 'qwen_image_2.1_vae_bf16.safetensors'],
         loras: const ['qwen_image_lora.safetensors', 'flux_style.safetensors'],
         saved: {
@@ -56,16 +47,10 @@ void main() {
       final (status, _) = await h.call('GET', '/api/image/comfy-catalog');
 
       expect(status, 200);
-      final listings = comfy.requests
-          .where((r) => r.startsWith('/userdata?'))
-          .toList();
+      final listings = comfy.requests.where((r) => r.startsWith('/userdata?')).toList();
       expect(listings, hasLength(1));
       for (final name in ['porch_create.json', 'porch_edit.json']) {
-        expect(
-          comfy.requests.where((r) => r == '/userdata/workflows/$name'),
-          hasLength(1),
-          reason: name,
-        );
+        expect(comfy.requests.where((r) => r == '/userdata/workflows/$name'), hasLength(1), reason: name);
       }
     });
 
@@ -78,87 +63,57 @@ void main() {
       expect(create, isNot(contains('comfy:userdata:porch_edit')));
       expect(edit, contains('comfy:userdata:porch_edit'));
       expect(edit, isNot(contains('comfy:userdata:porch_create')));
-      expect(
-        _row(body['graphs'], 'comfy:userdata:porch_create')['group'],
-        'Saved on this Comfy',
-      );
-      // The built-in graphs come first.
+      expect(_row(body['graphs'], 'comfy:userdata:porch_create')['group'], 'Saved on this Comfy');
       expect(create.first, isNot(startsWith('comfy:')));
     });
 
-    test(
-      'leaves off built-in graphs the model on the desk cannot load',
-      () async {
-        await h.settings.setComfyCreateWorkflowId('z_image_turbo');
-        await h.settings.setComfyCreateModelChoice(
-          'z_image_turbo',
-          '%MODEL_DIFFUSION%',
-          'z_image_turbo_bf16.safetensors',
-        );
+    test('leaves off built-in graphs the model on the desk cannot load', () async {
+      await h.settings.setComfyCreateWorkflowId('z_image_turbo');
+      await h.settings.setComfyCreateModelChoice(
+        'z_image_turbo',
+        '%MODEL_DIFFUSION%',
+        'z_image_turbo_bf16.safetensors',
+      );
 
-        final (_, body) = await h.call('GET', '/api/image/comfy-catalog');
+      final (_, body) = await h.call('GET', '/api/image/comfy-catalog');
 
-        expect(_ids(body['graphs']), contains('z_image_turbo'));
-        expect(_ids(body['graphs']), isNot(contains('flux')));
-      },
-    );
+      expect(_ids(body['graphs']), contains('z_image_turbo'));
+      expect(_ids(body['graphs']), isNot(contains('flux')));
+    });
 
-    test(
-      'lists the files a slot can take, the odd ones last and named',
-      () async {
-        await h.settings.setComfyCreateWorkflowId('qwen_image_21');
-        await h.settings.setComfyCreateModelChoice(
-          'qwen_image_21',
-          '%MODEL_DIFFUSION%',
-          'qwen-image-2.1-Q2_K.gguf',
-        );
+    test('lists the files a slot can take, the odd ones last and named', () async {
+      await h.settings.setComfyCreateWorkflowId('qwen_image_21');
+      await h.settings.setComfyCreateModelChoice('qwen_image_21', '%MODEL_DIFFUSION%', 'qwen-image-2.1-Q2_K.gguf');
 
-        final (_, body) = await h.call(
-          'GET',
-          '/api/image/comfy-catalog?token=%25MODEL_CLIP%25',
-        );
+      final (_, body) = await h.call('GET', '/api/image/comfy-catalog?token=%25MODEL_CLIP%25');
 
-        final slot = body['slotFiles'] as Map<String, dynamic>;
-        expect(slot['files'], [
-          'Qwen3-VL-8B-Instruct-Q4_K_M.gguf',
-          'qwen_2.5_vl_7b_fp8.safetensors',
-          'clip_l.safetensors',
-        ]);
-        expect(slot['unfit'], [
-          'qwen_2.5_vl_7b_fp8.safetensors',
-          'clip_l.safetensors',
-        ]);
-      },
-    );
+      final slot = body['slotFiles'] as Map<String, dynamic>;
+      expect(slot['files'], [
+        'Qwen3-VL-8B-Instruct-Q4_K_M.gguf',
+        'qwen_2.5_vl_7b_fp8.safetensors',
+        'clip_l.safetensors',
+      ]);
+      expect(slot['unfit'], ['qwen_2.5_vl_7b_fp8.safetensors', 'clip_l.safetensors']);
+    });
 
-    test(
-      'filters each list by the model of the mode it is asked for',
-      () async {
-        await h.settings.setComfyCreateWorkflowId('z_image_turbo');
-        await h.settings.setComfyCreateModelChoice(
-          'z_image_turbo',
-          '%MODEL_DIFFUSION%',
-          'z_image_turbo_bf16.safetensors',
-        );
-        await h.settings.setComfyEditWorkflowId('flux_kontext');
-        await h.settings.setComfyEditModelChoice(
-          'flux_kontext',
-          '%MODEL_DIFFUSION%',
-          'flux1-kontext-dev.safetensors',
-        );
+    test('filters each list by the model of the mode it is asked for', () async {
+      await h.settings.setComfyCreateWorkflowId('z_image_turbo');
+      await h.settings.setComfyCreateModelChoice(
+        'z_image_turbo',
+        '%MODEL_DIFFUSION%',
+        'z_image_turbo_bf16.safetensors',
+      );
+      await h.settings.setComfyEditWorkflowId('flux_kontext');
+      await h.settings.setComfyEditModelChoice('flux_kontext', '%MODEL_DIFFUSION%', 'flux1-kontext-dev.safetensors');
 
-        final (_, forEdit) = await h.call(
-          'GET',
-          '/api/image/comfy-catalog?mode=edit',
-        );
-        final (_, forCreate) = await h.call('GET', '/api/image/comfy-catalog');
+      final (_, forEdit) = await h.call('GET', '/api/image/comfy-catalog?mode=edit');
+      final (_, forCreate) = await h.call('GET', '/api/image/comfy-catalog');
 
-        expect(_ids(forEdit['editGraphs']), contains('flux_kontext'));
-        expect(_ids(forEdit['graphs']), isNot(contains('z_image_turbo')));
-        expect(_ids(forCreate['editGraphs']), isNot(contains('flux_kontext')));
-        expect(_ids(forCreate['graphs']), contains('z_image_turbo'));
-      },
-    );
+      expect(_ids(forEdit['editGraphs']), contains('flux_kontext'));
+      expect(_ids(forEdit['graphs']), isNot(contains('z_image_turbo')));
+      expect(_ids(forCreate['editGraphs']), isNot(contains('flux_kontext')));
+      expect(_ids(forCreate['graphs']), contains('z_image_turbo'));
+    });
 
     test('lists no slot files unless a slot is asked about', () async {
       final (_, body) = await h.call('GET', '/api/image/comfy-catalog');
@@ -170,10 +125,7 @@ void main() {
       expect(plain.containsKey('loraFacts'), isFalse);
 
       final (_, asked) = await h.call('GET', '/api/image/comfy-catalog?lora=1');
-      final facts = {
-        for (final f in asked['loraFacts'] as List)
-          (f as Map)['file']: f['family'],
-      };
+      final facts = {for (final f in asked['loraFacts'] as List) (f as Map)['file']: f['family']};
       expect(facts['qwen_image_lora.safetensors'], 'qwen');
       expect(facts['flux_style.safetensors'], 'flux');
     });
@@ -186,14 +138,8 @@ void main() {
       expect(body['vaes'], hasLength(2));
       expect(body['loras'], hasLength(2));
       expect(body['deskDiscovery'], contains('z_image_turbo_bf16.safetensors'));
-      expect(
-        (body['templates'] as List).map((t) => (t as Map)['id']),
-        contains('comfy:userdata:porch_create'),
-      );
-      expect(
-        (body['editTemplates'] as List).map((t) => (t as Map)['id']),
-        contains('comfy:userdata:porch_edit'),
-      );
+      expect((body['templates'] as List).map((t) => (t as Map)['id']), contains('comfy:userdata:porch_create'));
+      expect((body['editTemplates'] as List).map((t) => (t as Map)['id']), contains('comfy:userdata:porch_edit'));
     });
   });
 
@@ -209,33 +155,15 @@ void main() {
       h = await DeskHarness.boot(comfy: comfy);
       final s = h.settings;
       await s.setComfyCreateWorkflowId('z_image_turbo');
-      await s.setComfyCreateModelChoice(
-        'z_image_turbo',
-        '%MODEL_DIFFUSION%',
-        'z_image_turbo_bf16.safetensors',
-      );
-      await s.setComfyCreateModelChoice(
-        'z_image_turbo',
-        '%MODEL_CLIP%',
-        'qwen_3_4b.safetensors',
-      );
+      await s.setComfyCreateModelChoice('z_image_turbo', '%MODEL_DIFFUSION%', 'z_image_turbo_bf16.safetensors');
+      await s.setComfyCreateModelChoice('z_image_turbo', '%MODEL_CLIP%', 'qwen_3_4b.safetensors');
       await s.setComfyEditWorkflowId('qwen_image_edit');
-      await s.setComfyEditModelChoice(
-        'qwen_image_edit',
-        '%MODEL_DIFFUSION%',
-        'qwen_image_edit_2509_fp8.safetensors',
-      );
+      await s.setComfyEditModelChoice('qwen_image_edit', '%MODEL_DIFFUSION%', 'qwen_image_edit_2509_fp8.safetensors');
     });
 
     test('Create and Edit are judged separately', () async {
-      final (_, create) = await h.call(
-        'GET',
-        '/api/image/studio/ready?mode=create',
-      );
-      final (_, edit) = await h.call(
-        'GET',
-        '/api/image/studio/ready?mode=edit',
-      );
+      final (_, create) = await h.call('GET', '/api/image/studio/ready?mode=create');
+      final (_, edit) = await h.call('GET', '/api/image/studio/ready?mode=edit');
 
       expect(create['mode'], 'create');
       expect(create['workflowId'], 'z_image_turbo');
@@ -246,15 +174,9 @@ void main() {
     });
 
     test('lists the slots the graph has, with the file in each', () async {
-      final (_, create) = await h.call(
-        'GET',
-        '/api/image/studio/ready?mode=create',
-      );
+      final (_, create) = await h.call('GET', '/api/image/studio/ready?mode=create');
 
-      final slots = {
-        for (final slot in create['slots'] as List)
-          (slot as Map)['token']: slot['file'],
-      };
+      final slots = {for (final slot in create['slots'] as List) (slot as Map)['token']: slot['file']};
       expect(slots['%MODEL_DIFFUSION%'], 'z_image_turbo_bf16.safetensors');
       expect(slots['%MODEL_CLIP%'], 'qwen_3_4b.safetensors');
       expect(slots.containsKey('%MODEL_VAE%'), isTrue);
@@ -271,10 +193,7 @@ void main() {
         title: 'porch.json',
       );
 
-      final (_, create) = await h.call(
-        'GET',
-        '/api/image/studio/ready?mode=create',
-      );
+      final (_, create) = await h.call('GET', '/api/image/studio/ready?mode=create');
 
       expect(create['uploadedTitle'], 'porch.json');
       expect(create['uploadedNodes'], 2);
@@ -309,28 +228,18 @@ void main() {
       expect(on['adultAllowed'], isTrue);
     });
 
-    test(
-      'lists the Draw Things samplers by the desktop\'s wire values',
-      () async {
-        final (_, config) = await h.call('GET', '/api/image/config');
+    test('lists the Draw Things samplers by the desktop\'s wire values', () async {
+      final (_, config) = await h.call('GET', '/api/image/config');
 
-        final samplers = (config['drawThingsSamplers'] as List)
-            .cast<Map<String, dynamic>>();
-        expect(samplers.first, {'label': 'DDIM Trailing', 'value': 16});
-        expect(samplers.map((s) => s['value']).toSet(), hasLength(19));
-      },
-    );
+      final samplers = (config['drawThingsSamplers'] as List).cast<Map<String, dynamic>>();
+      expect(samplers.first, {'label': 'DDIM Trailing', 'value': 16});
+      expect(samplers.map((s) => s['value']).toSet(), hasLength(19));
+    });
 
     test('snaps a size to multiples of 64 within 256 to 2048', () async {
-      final (_, snapped) = await h.call('POST', '/api/image/config', {
-        'size': '300x1000',
-      });
-      final (_, clamped) = await h.call('POST', '/api/image/config', {
-        'size': '9000x100',
-      });
-      final (_, odd) = await h.call('POST', '/api/image/config', {
-        'size': 'wide',
-      });
+      final (_, snapped) = await h.call('POST', '/api/image/config', {'size': '300x1000'});
+      final (_, clamped) = await h.call('POST', '/api/image/config', {'size': '9000x100'});
+      final (_, odd) = await h.call('POST', '/api/image/config', {'size': 'wide'});
 
       expect(snapped['size'], '320x1024');
       expect(clamped['size'], '2048x256');
@@ -349,28 +258,19 @@ void main() {
       expect(h.settings.drawThingsSampler, 10);
     });
 
-    test(
-      'moving the Draw Things port needs the password, like the host',
-      () async {
-        // The port decides where a host is dialled, so it is as sensitive as
-        // the host itself (this used to be writable without the password).
-        final (port, _) = await h.call('POST', '/api/image/config', {
-          'drawThingsPort': 7860,
-        });
-        final (host, _) = await h.call('POST', '/api/image/config', {
-          'drawThingsHost': 'elsewhere.example',
-        });
-        final (steppedUp, _) = await h.call('POST', '/api/image/config', {
-          'drawThingsPort': 7860,
-          'currentPassword': kDeskPassword,
-        });
+    test('moving the Draw Things port needs the password, like the host', () async {
+      final (port, _) = await h.call('POST', '/api/image/config', {'drawThingsPort': 7860});
+      final (host, _) = await h.call('POST', '/api/image/config', {'drawThingsHost': 'elsewhere.example'});
+      final (steppedUp, _) = await h.call('POST', '/api/image/config', {
+        'drawThingsPort': 7860,
+        'currentPassword': kDeskPassword,
+      });
 
-        expect(port, 401);
-        expect(host, 401);
-        expect(steppedUp, 200);
-        expect(h.settings.drawThingsGrpcPort, 7860);
-      },
-    );
+      expect(port, 401);
+      expect(host, 401);
+      expect(steppedUp, 200);
+      expect(h.settings.drawThingsGrpcPort, 7860);
+    });
   });
 
   group('"Use anyway"', () {
@@ -378,9 +278,7 @@ void main() {
     const key = 'image_studio_lora_override_family';
 
     setUp(() async {
-      final comfy = await DeskComfy.start(
-        unet: const ['z_image_turbo_bf16.safetensors'],
-      );
+      final comfy = await DeskComfy.start(unet: const ['z_image_turbo_bf16.safetensors']);
       h = await DeskHarness.boot(comfy: comfy, realPrefs: true);
       await h.settings.setComfyCreateWorkflowId('z_image_turbo');
       await h.settings.setComfyCreateModelChoice(
@@ -393,18 +291,14 @@ void main() {
     String? stored() => h.settings.prefs?.getString(h.settings.k(key));
 
     test('is stored for the family it was pressed for', () async {
-      final (status, _) = await h.call('POST', '/api/image/config', {
-        'loraOverrideFamily': 'zImage',
-      });
+      final (status, _) = await h.call('POST', '/api/image/config', {'loraOverrideFamily': 'zImage'});
 
       expect(status, 200);
       expect(stored(), 'zImage');
     });
 
     test('is kept when the model changes within that family', () async {
-      await h.call('POST', '/api/image/config', {
-        'loraOverrideFamily': 'zImage',
-      });
+      await h.call('POST', '/api/image/config', {'loraOverrideFamily': 'zImage'});
 
       await h.call('POST', '/api/image/studio/pick', {
         'kind': 'model',
@@ -415,29 +309,20 @@ void main() {
       expect(stored(), 'zImage');
     });
 
-    test(
-      'pressed for the other mode\'s family is kept by a pick that changes nothing',
-      () async {
-        // Pressed on the Edit desk, for a Qwen model; Create picks another
-        // Z-Image file and stays a Z-Image model.
-        await h.call('POST', '/api/image/config', {
-          'loraOverrideFamily': 'qwen',
-        });
+    test('pressed for the other mode\'s family is kept by a pick that changes nothing', () async {
+      await h.call('POST', '/api/image/config', {'loraOverrideFamily': 'qwen'});
 
-        await h.call('POST', '/api/image/studio/pick', {
-          'kind': 'model',
-          'mode': 'create',
-          'file': 'z_image_turbo_fp8.safetensors',
-        });
+      await h.call('POST', '/api/image/studio/pick', {
+        'kind': 'model',
+        'mode': 'create',
+        'file': 'z_image_turbo_fp8.safetensors',
+      });
 
-        expect(stored(), 'qwen');
-      },
-    );
+      expect(stored(), 'qwen');
+    });
 
     test('is dropped when the model changes to another family', () async {
-      await h.call('POST', '/api/image/config', {
-        'loraOverrideFamily': 'zImage',
-      });
+      await h.call('POST', '/api/image/config', {'loraOverrideFamily': 'zImage'});
 
       await h.call('POST', '/api/image/studio/pick', {
         'kind': 'model',

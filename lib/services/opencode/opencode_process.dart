@@ -19,8 +19,6 @@
 import 'dart:async';
 import 'dart:io';
 
-/// What [OpenCodeManager] asked the OS to spawn. Tests assert this instead
-/// of talking to Homebrew.
 class OpenCodeSpawnRequest {
   const OpenCodeSpawnRequest({
     required this.executable,
@@ -37,23 +35,15 @@ class OpenCodeSpawnRequest {
   final String? logPath;
 }
 
-typedef OpenCodeSpawn =
-    Future<OpenCodeProcessHandle> Function(OpenCodeSpawnRequest request);
+typedef OpenCodeSpawn = Future<OpenCodeProcessHandle> Function(OpenCodeSpawnRequest request);
 
-/// Own PID only. Never `pkill -f opencode` — that would kill a brew copy.
 class OpenCodeProcessHandle {
-  OpenCodeProcessHandle({
-    required this.pid,
-    required void Function(ProcessSignal signal) kill,
-    Future<int>? exitCode,
-  }) : _kill = kill,
-       tracksExit = exitCode != null,
-       exitCode = exitCode ?? Future<int>.value(0);
+  OpenCodeProcessHandle({required this.pid, required void Function(ProcessSignal signal) kill, Future<int>? exitCode})
+    : _kill = kill,
+      tracksExit = exitCode != null,
+      exitCode = exitCode ?? Future<int>.value(0);
 
-  factory OpenCodeProcessHandle.fake({
-    required int pid,
-    void Function()? onKill,
-  }) {
+  factory OpenCodeProcessHandle.fake({required int pid, void Function()? onKill}) {
     return OpenCodeProcessHandle(pid: pid, kill: (_) => onKill?.call());
   }
 
@@ -61,23 +51,16 @@ class OpenCodeProcessHandle {
   final void Function(ProcessSignal signal) _kill;
   final Future<int> exitCode;
 
-  /// False for fakes: their [exitCode] is a placeholder, not a real exit.
   final bool tracksExit;
 
   void kill([ProcessSignal signal = ProcessSignal.sigterm]) => _kill(signal);
 }
 
 OpenCodeProcessHandle openCodeHandleForProcess(Process process) {
-  return OpenCodeProcessHandle(
-    pid: process.pid,
-    kill: process.kill,
-    exitCode: process.exitCode,
-  );
+  return OpenCodeProcessHandle(pid: process.pid, kill: process.kill, exitCode: process.exitCode);
 }
 
-Future<OpenCodeProcessHandle> openCodeSpawnProcess(
-  OpenCodeSpawnRequest request,
-) async {
+Future<OpenCodeProcessHandle> openCodeSpawnProcess(OpenCodeSpawnRequest request) async {
   final process = await Process.start(
     request.executable,
     request.arguments,

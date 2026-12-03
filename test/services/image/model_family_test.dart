@@ -43,8 +43,14 @@ void main() {
 
     test('reads modelspec.architecture', () {
       expect(ImageModelFamily.detectFromMetadata({'modelspec.architecture': 'flux-1-dev/lora'}), ModelFamily.flux);
-      expect(ImageModelFamily.detectFromMetadata({'modelspec.architecture': 'stable-diffusion-xl-v1-base/lora'}), ModelFamily.sdxl);
-      expect(ImageModelFamily.detectFromMetadata({'modelspec.architecture': 'stable-diffusion-v1/lora'}), ModelFamily.sd15);
+      expect(
+        ImageModelFamily.detectFromMetadata({'modelspec.architecture': 'stable-diffusion-xl-v1-base/lora'}),
+        ModelFamily.sdxl,
+      );
+      expect(
+        ImageModelFamily.detectFromMetadata({'modelspec.architecture': 'stable-diffusion-v1/lora'}),
+        ModelFamily.sd15,
+      );
     });
 
     test('empty/unrecognized metadata is unknown (SD2 not force-classified)', () {
@@ -55,7 +61,10 @@ void main() {
 
   group('classifyLora — metadata wins, name is the floor, Pony override', () {
     test('metadata authoritative and marked fromMetadata', () {
-      final o = ImageModelFamily.classifyLora('mystery.safetensors', metadata: {'ss_base_model_version': 'sdxl_base_v1-0'});
+      final o = ImageModelFamily.classifyLora(
+        'mystery.safetensors',
+        metadata: {'ss_base_model_version': 'sdxl_base_v1-0'},
+      );
       expect(o.family, ModelFamily.sdxl);
       expect(o.familyFromMetadata, isTrue);
     });
@@ -67,7 +76,10 @@ void main() {
     });
 
     test('name "pony" overrides SDXL metadata and is treated as a guess', () {
-      final o = ImageModelFamily.classifyLora('pony_style.safetensors', metadata: {'ss_base_model_version': 'sdxl_base_v1-0'});
+      final o = ImageModelFamily.classifyLora(
+        'pony_style.safetensors',
+        metadata: {'ss_base_model_version': 'sdxl_base_v1-0'},
+      );
       expect(o.family, ModelFamily.pony);
       expect(o.familyFromMetadata, isFalse);
     });
@@ -75,25 +87,46 @@ void main() {
 
   group('compatibility', () {
     test('same family matches', () {
-      expect(ImageModelFamily.compatibility(ModelFamily.sdxl, ModelFamily.sdxl, metadataBacked: true), LoraCompat.match);
+      expect(
+        ImageModelFamily.compatibility(ModelFamily.sdxl, ModelFamily.sdxl, metadataBacked: true),
+        LoraCompat.match,
+      );
     });
 
     test('metadata-backed hard mismatch is certain', () {
-      expect(ImageModelFamily.compatibility(ModelFamily.sd15, ModelFamily.sdxl, metadataBacked: true), LoraCompat.certain);
+      expect(
+        ImageModelFamily.compatibility(ModelFamily.sd15, ModelFamily.sdxl, metadataBacked: true),
+        LoraCompat.certain,
+      );
     });
 
     test('name-only hard mismatch is only likely (never hidden)', () {
-      expect(ImageModelFamily.compatibility(ModelFamily.sd15, ModelFamily.sdxl, metadataBacked: false), LoraCompat.likely);
+      expect(
+        ImageModelFamily.compatibility(ModelFamily.sd15, ModelFamily.sdxl, metadataBacked: false),
+        LoraCompat.likely,
+      );
     });
 
     test('Pony <-> SDXL is always likely, even metadata-backed', () {
-      expect(ImageModelFamily.compatibility(ModelFamily.pony, ModelFamily.sdxl, metadataBacked: true), LoraCompat.likely);
-      expect(ImageModelFamily.compatibility(ModelFamily.sdxl, ModelFamily.pony, metadataBacked: true), LoraCompat.likely);
+      expect(
+        ImageModelFamily.compatibility(ModelFamily.pony, ModelFamily.sdxl, metadataBacked: true),
+        LoraCompat.likely,
+      );
+      expect(
+        ImageModelFamily.compatibility(ModelFamily.sdxl, ModelFamily.pony, metadataBacked: true),
+        LoraCompat.likely,
+      );
     });
 
     test('unknown on either side is unknown (never assumed bad)', () {
-      expect(ImageModelFamily.compatibility(ModelFamily.unknown, ModelFamily.sdxl, metadataBacked: true), LoraCompat.unknown);
-      expect(ImageModelFamily.compatibility(ModelFamily.flux, ModelFamily.unknown, metadataBacked: true), LoraCompat.unknown);
+      expect(
+        ImageModelFamily.compatibility(ModelFamily.unknown, ModelFamily.sdxl, metadataBacked: true),
+        LoraCompat.unknown,
+      );
+      expect(
+        ImageModelFamily.compatibility(ModelFamily.flux, ModelFamily.unknown, metadataBacked: true),
+        LoraCompat.unknown,
+      );
     });
   });
 }

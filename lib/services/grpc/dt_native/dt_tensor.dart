@@ -22,21 +22,12 @@ import 'package:image/image.dart' as img;
 
 import 'dt_fpzip.dart';
 
-/// Draw Things NNC tensor codec — a 1:1 port of `image_to_nnc_tensor` /
-/// `nnc_tensor_to_image` in tools/dt-grpc-python/client.py.
-///
-/// Wire layout: `[uint32 identifier][ccv_nnc_tensor_param_t (64 bytes)][data]`
-/// where params = { int32 type, format, datatype, reserved, dim[12] }.
-/// identifier 0 → raw payload; anything else → fpzip-compressed payload
-/// (what the Draw Things server sends back for generated images).
-
 const _ccvTensorCpuMemory = 0x1;
 const _ccvTensorFormatNHWC = 0x02;
 const _ccv16F = 0x20000; // float16
 const _ccv32F = 0x04000; // float32
 const _headerLen = 68; // 4-byte identifier + 16 int32 params
 
-/// float32 → IEEE 754 half, round-to-nearest-even (matches numpy astype).
 int floatToHalf(double value) {
   final f32 = ByteData(4)..setFloat32(0, value, Endian.little);
   final x = f32.getUint32(0, Endian.little);
@@ -44,11 +35,9 @@ int floatToHalf(double value) {
   var exp = (x >>> 23) & 0xff;
   var mant = x & 0x7fffff;
   if (exp == 0xff) return sign | 0x7c00 | (mant != 0 ? 0x200 : 0); // inf/nan
-  // Normalized rebias.
   var e = exp - 127 + 15;
   if (e >= 0x1f) return sign | 0x7c00; // overflow → inf
   if (e <= 0) {
-    // Subnormal half (or underflow to zero).
     if (e < -10) return sign;
     mant |= 0x800000;
     final shift = 14 - e;
@@ -66,7 +55,6 @@ int floatToHalf(double value) {
   return sign | half;
 }
 
-/// IEEE 754 half → float32.
 double halfToFloat(int h) {
   final sign = (h & 0x8000) << 16;
   var exp = (h >>> 10) & 0x1f;
@@ -76,7 +64,6 @@ double halfToFloat(int h) {
     if (mant == 0) {
       bits = sign;
     } else {
-      // Subnormal: normalize.
       exp = 127 - 15 + 1;
       while ((mant & 0x400) == 0) {
         mant <<= 1;
@@ -94,25 +81,13 @@ double halfToFloat(int h) {
   return b.getFloat32(0, Endian.little);
 }
 
-/// Encode image file bytes (PNG/JPEG/...) as a raw NNC float16 NHWC tensor
-/// normalized to [-1, 1], resized to [targetWidth] x [targetHeight] —
-/// identical to the Python `image_to_nnc_tensor` (identifier 0 = raw).
-Uint8List imageToNncTensor(
-  Uint8List imageBytes, {
-  required int targetWidth,
-  required int targetHeight,
-}) {
+Uint8List imageToNncTensor(Uint8List imageBytes, {required int targetWidth, required int targetHeight}) {
   var decoded = img.decodeImage(imageBytes);
   if (decoded == null) {
     throw const FormatException('Reference image could not be decoded');
   }
   if (decoded.width != targetWidth || decoded.height != targetHeight) {
-    decoded = img.copyResize(
-      decoded,
-      width: targetWidth,
-      height: targetHeight,
-      interpolation: img.Interpolation.cubic,
-    );
+    decoded = img.copyResize(decoded, width: targetWidth, height: targetHeight, interpolation: img.Interpolation.cubic);
   }
   final h = decoded.height, w = decoded.width;
   final out = Uint8List(_headerLen + h * w * 3 * 2);
@@ -139,21 +114,10 @@ Uint8List imageToNncTensor(
   return out;
 }
 
-/// True when [data] is already an encoded image (PNG/JPEG) rather than an
-/// NNC tensor — mirrors the magic-byte check in the Python `save()`.
 bool isEncodedImage(Uint8List data) =>
-    (data.length >= 4 &&
-        data[0] == 0x89 &&
-        data[1] == 0x50 &&
-        data[2] == 0x4e &&
-        data[3] == 0x47) ||
+    (data.length >= 4 && data[0] == 0x89 && data[1] == 0x50 && data[2] == 0x4e && data[3] == 0x47) ||
     (data.length >= 2 && data[0] == 0xff && data[1] == 0xd8);
 
-/// Decode a generated-image payload from the server into PNG bytes.
-/// PNG/JPEG payloads pass through; NNC tensors are decoded — raw float16/32
-/// directly, fpzip-compressed payloads via the fpzip FFI binding (throws
-/// [DtFpzipUnavailableException] when the native library is missing, which
-/// the caller turns into a sidecar fallback).
 Uint8List decodeGeneratedImage(Uint8List data) {
   if (isEncodedImage(data)) return data;
   if (data.length <= _headerLen) {
@@ -186,13 +150,9 @@ Uint8List decodeGeneratedImage(Uint8List data) {
         floats[i] = halfToFloat(pd.getUint16(i * 2, Endian.little));
       }
     } else {
-      throw FormatException(
-        'Unsupported raw NNC datatype 0x${datatype.toRadixString(16)}',
-      );
+      throw FormatException('Unsupported raw NNC datatype 0x${datatype.toRadixString(16)}');
     }
   } else {
-    // Compressed payload — an embedded fpzip stream carrying its own dims
-    // ((nf=1, nz=H, ny=W, nx=C) → C-order (H, W, C) float32).
     final result = DtFpzip.instance.decompress(payload);
     h = result.nz;
     w = result.ny;
@@ -207,7 +167,6 @@ Uint8List decodeGeneratedImage(Uint8List data) {
   var i = 0;
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
-      // (v + 1) * 255 / 2, clamped — matches nnc_tensor_to_image.
       final r = ((floats[i] + 1.0) * 127.5).clamp(0.0, 255.0).round();
       final g = ((floats[i + 1] + 1.0) * 127.5).clamp(0.0, 255.0).round();
       final b = ((floats[i + 2] + 1.0) * 127.5).clamp(0.0, 255.0).round();

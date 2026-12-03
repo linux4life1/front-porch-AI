@@ -16,40 +16,17 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// "She has a candy bar in her pocket and she is starving — does she eat it?"
-//
-// Both facts already reached the model. The needs fragment said her thoughts
-// keep returning to when the next meal might come; four lines later the
-// inventory fragment said she is carrying a candy bar. Nothing joined them, so
-// whether she ate it was entirely down to how good the model was: a frontier
-// model usually noticed, a smaller local one narrated the hunger and walked
-// past the food in her own pocket, or set off to cook something.
-//
-// One sentence in the composer joins them. It is the ONLY place Pockets and
-// Needs meet, and it meets them where they were already sitting side by side —
-// so neither engine reads the other's state, no needs code learns the word
-// "inventory", and no LLM call is added.
-//
-// The gate is the interesting part and is what these tests are mostly about:
-// the line must be absent whenever it would have nothing to point at, because
-// an instruction to "use what you have" is noise when she has nothing, and a
-// lie when nothing is wrong with her.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.dart';
 
-/// The sentence under test, as the composer emits it.
 const _join = 'they would reach for it before looking elsewhere';
 
 void main() {
   final alice = CharacterCard(name: 'Alice');
 
-  /// Builds the real composer with only the two fragments that matter alive.
-  /// Everything else contributes '' — the weather/ambition/preferences
-  /// precedent already used by the composer tests next door.
   RealismStateInjection composer({
     required bool needsOn,
     required bool realismOn,
@@ -76,38 +53,38 @@ void main() {
     return RealismStateInjection(
       relationshipInjection: RelationshipInjection(
         relationshipService: RelationshipService(
-        onNotify: () {},
-        onSaveChat: () async {},
-        getIsGroupActive: () => false,
-        getObserverMode: () => true,
-        getGroupCharacterCount: () => 0,
-        getShouldTrackInterCharacterRelationships: () => false,
-        getCurrentSpeakerIdForRealism: () => '',
-        getCurrentGroupMemberIds: () => const {},
-        getOtherGroupMemberIds: (_) => const [],
-        getOtherGroupMemberIdToLowerName: (_) => const {},
-        getRecentExchangeLowerText: () => '',
-        getMessageCount: () => 0,
-        getIsGroupRealismActive: () => false,
-        getGroupAffectionScore: (id, {defaultValue = 0}) => defaultValue,
-        getGroupRelationshipTier: (id, {defaultValue = 0}) => defaultValue,
-        setGroupRelationshipTier: (id, v) {},
-        getGroupLongTermTier: (id, {defaultValue = 0}) => defaultValue,
-        setGroupLongTermTier: (id, v) {},
-        getGroupSpatialStance: (id, {defaultValue = ''}) => defaultValue,
-        setGroupSpatialStance: (id, v) {},
-        getGroupInterCharacterRelationships: (id) => const {},
-        setGroupInterCharacterRelationships: (id, m) {},
-        setGroupAffectionScore: (id, v) {},
-        getGroupLongTermScore: (id, {defaultValue = 0}) => defaultValue,
-        setGroupLongTermScore: (id, v) {},
-        getGroupTrustLevel: (id, {defaultValue = 0}) => defaultValue,
-        setGroupTrustLevel: (id, v) {},
-        getGroupFixation: (id, {defaultValue = ''}) => defaultValue,
-        setGroupFixation: (id, v) {},
-        getGroupFixationLifespan: (id, {defaultValue = 0}) => defaultValue,
-        setGroupFixationLifespan: (id, v) {},
-      ),
+          onNotify: () {},
+          onSaveChat: () async {},
+          getIsGroupActive: () => false,
+          getObserverMode: () => true,
+          getGroupCharacterCount: () => 0,
+          getShouldTrackInterCharacterRelationships: () => false,
+          getCurrentSpeakerIdForRealism: () => '',
+          getCurrentGroupMemberIds: () => const {},
+          getOtherGroupMemberIds: (_) => const [],
+          getOtherGroupMemberIdToLowerName: (_) => const {},
+          getRecentExchangeLowerText: () => '',
+          getMessageCount: () => 0,
+          getIsGroupRealismActive: () => false,
+          getGroupAffectionScore: (id, {defaultValue = 0}) => defaultValue,
+          getGroupRelationshipTier: (id, {defaultValue = 0}) => defaultValue,
+          setGroupRelationshipTier: (id, v) {},
+          getGroupLongTermTier: (id, {defaultValue = 0}) => defaultValue,
+          setGroupLongTermTier: (id, v) {},
+          getGroupSpatialStance: (id, {defaultValue = ''}) => defaultValue,
+          setGroupSpatialStance: (id, v) {},
+          getGroupInterCharacterRelationships: (id) => const {},
+          setGroupInterCharacterRelationships: (id, m) {},
+          setGroupAffectionScore: (id, v) {},
+          getGroupLongTermScore: (id, {defaultValue = 0}) => defaultValue,
+          setGroupLongTermScore: (id, v) {},
+          getGroupTrustLevel: (id, {defaultValue = 0}) => defaultValue,
+          setGroupTrustLevel: (id, v) {},
+          getGroupFixation: (id, {defaultValue = ''}) => defaultValue,
+          setGroupFixation: (id, v) {},
+          getGroupFixationLifespan: (id, {defaultValue = 0}) => defaultValue,
+          setGroupFixationLifespan: (id, v) {},
+        ),
         getRealismEnabled: () => false,
         getIsGroupNonObserverMode: () => false,
         getCurrentSpeakerIdForRealism: () => '',
@@ -185,38 +162,38 @@ void main() {
       ),
       behavioralInjection: BehavioralInjection(
         relationshipService: RelationshipService(
-        onNotify: () {},
-        onSaveChat: () async {},
-        getIsGroupActive: () => false,
-        getObserverMode: () => true,
-        getGroupCharacterCount: () => 0,
-        getShouldTrackInterCharacterRelationships: () => false,
-        getCurrentSpeakerIdForRealism: () => '',
-        getCurrentGroupMemberIds: () => const {},
-        getOtherGroupMemberIds: (_) => const [],
-        getOtherGroupMemberIdToLowerName: (_) => const {},
-        getRecentExchangeLowerText: () => '',
-        getMessageCount: () => 0,
-        getIsGroupRealismActive: () => false,
-        getGroupAffectionScore: (id, {defaultValue = 0}) => defaultValue,
-        getGroupRelationshipTier: (id, {defaultValue = 0}) => defaultValue,
-        setGroupRelationshipTier: (id, v) {},
-        getGroupLongTermTier: (id, {defaultValue = 0}) => defaultValue,
-        setGroupLongTermTier: (id, v) {},
-        getGroupSpatialStance: (id, {defaultValue = ''}) => defaultValue,
-        setGroupSpatialStance: (id, v) {},
-        getGroupInterCharacterRelationships: (id) => const {},
-        setGroupInterCharacterRelationships: (id, m) {},
-        setGroupAffectionScore: (id, v) {},
-        getGroupLongTermScore: (id, {defaultValue = 0}) => defaultValue,
-        setGroupLongTermScore: (id, v) {},
-        getGroupTrustLevel: (id, {defaultValue = 0}) => defaultValue,
-        setGroupTrustLevel: (id, v) {},
-        getGroupFixation: (id, {defaultValue = ''}) => defaultValue,
-        setGroupFixation: (id, v) {},
-        getGroupFixationLifespan: (id, {defaultValue = 0}) => defaultValue,
-        setGroupFixationLifespan: (id, v) {},
-      ),
+          onNotify: () {},
+          onSaveChat: () async {},
+          getIsGroupActive: () => false,
+          getObserverMode: () => true,
+          getGroupCharacterCount: () => 0,
+          getShouldTrackInterCharacterRelationships: () => false,
+          getCurrentSpeakerIdForRealism: () => '',
+          getCurrentGroupMemberIds: () => const {},
+          getOtherGroupMemberIds: (_) => const [],
+          getOtherGroupMemberIdToLowerName: (_) => const {},
+          getRecentExchangeLowerText: () => '',
+          getMessageCount: () => 0,
+          getIsGroupRealismActive: () => false,
+          getGroupAffectionScore: (id, {defaultValue = 0}) => defaultValue,
+          getGroupRelationshipTier: (id, {defaultValue = 0}) => defaultValue,
+          setGroupRelationshipTier: (id, v) {},
+          getGroupLongTermTier: (id, {defaultValue = 0}) => defaultValue,
+          setGroupLongTermTier: (id, v) {},
+          getGroupSpatialStance: (id, {defaultValue = ''}) => defaultValue,
+          setGroupSpatialStance: (id, v) {},
+          getGroupInterCharacterRelationships: (id) => const {},
+          setGroupInterCharacterRelationships: (id, m) {},
+          setGroupAffectionScore: (id, v) {},
+          getGroupLongTermScore: (id, {defaultValue = 0}) => defaultValue,
+          setGroupLongTermScore: (id, v) {},
+          getGroupTrustLevel: (id, {defaultValue = 0}) => defaultValue,
+          setGroupTrustLevel: (id, v) {},
+          getGroupFixation: (id, {defaultValue = ''}) => defaultValue,
+          setGroupFixation: (id, v) {},
+          getGroupFixationLifespan: (id, {defaultValue = 0}) => defaultValue,
+          setGroupFixationLifespan: (id, v) {},
+        ),
         getRealismEnabled: () => false,
       ),
       nsfwInjection: NsfwInjection(
@@ -253,7 +230,6 @@ void main() {
     );
   }
 
-  /// Starving — well below the step-4 threshold the needs fragment prints at.
   const starving = {'hunger': 5};
   Pockets candyBar() => Pockets(carrying: [const PocketItem('candy bar')]);
 
@@ -272,16 +248,6 @@ void main() {
     });
 
     test('she knows what she has BEFORE she is told she is hungry', () {
-      // The ordering question, and it is not cosmetic. What she is carrying is
-      // standing knowledge; a need is something that arrives. Nobody discovers
-      // the contents of their own pocket at the moment they get hungry.
-      //
-      // Told the other way round — which is how this shipped first — the model
-      // met a vivid, directive hunger line and only learned about the candy bar
-      // three fragments later, past ambitions and preferences, by which point a
-      // small local model had usually already sent her to the kitchen. A
-      // frontier model connects them either way; the weak ones are exactly who
-      // this pairing exists for.
       final block = composer(
         needsOn: true,
         realismOn: true,
@@ -292,7 +258,8 @@ void main() {
       expect(
         block.indexOf('candy bar'),
         lessThan(block.indexOf('Hunger:')),
-        reason: 'possessions are standing fact and must precede the state they '
+        reason:
+            'possessions are standing fact and must precede the state they '
             'might answer',
       );
     });
@@ -313,8 +280,6 @@ void main() {
     });
 
     test('it does not silence the hunger, only the overlooking', () {
-      // The failure mode worth guarding: a join line that reads as "solve it"
-      // could have the model skip straight to eating and never show the state.
       final block = composer(
         needsOn: true,
         realismOn: true,
@@ -322,25 +287,16 @@ void main() {
         pockets: candyBar(),
       ).buildRealismStateInjection();
 
-      // The hunger line must still be there, in full prose, next to the join.
-      final hunger = block
-          .split('\n')
-          .firstWhere((l) => l.startsWith('Hunger:'), orElse: () => '');
+      final hunger = block.split('\n').firstWhere((l) => l.startsWith('Hunger:'), orElse: () => '');
       expect(
         hunger.length,
         greaterThan(40),
-        reason: 'she still SHOWS the hunger — the join adds an option, it does '
+        reason:
+            'she still SHOWS the hunger — the join adds an option, it does '
             'not replace the state with an instruction to fix it',
       );
-      expect(
-        block.indexOf(hunger),
-        lessThan(block.indexOf(_join)),
-      );
-      expect(
-        block,
-        contains('never quote meters'),
-        reason: 'the words-only contract still governs the whole block',
-      );
+      expect(block.indexOf(hunger), lessThan(block.indexOf(_join)));
+      expect(block, contains('never quote meters'), reason: 'the words-only contract still governs the whole block');
     });
   });
 
@@ -354,11 +310,7 @@ void main() {
       ).buildRealismStateInjection();
 
       expect(block, contains('Hunger:'));
-      expect(
-        block,
-        isNot(contains(_join)),
-        reason: '"use what you have" is noise when she has nothing',
-      );
+      expect(block, isNot(contains(_join)), reason: '"use what you have" is noise when she has nothing');
     });
 
     test('an empty record counts as nothing', () {
@@ -373,8 +325,6 @@ void main() {
     });
 
     test('Pockets switched off — no line, even while starving', () {
-      // pocketsFor returns null with the switch down, which is exactly what
-      // this models. The join must follow the feature, not outlive it.
       final block = composer(
         needsOn: true,
         realismOn: true,
@@ -394,11 +344,7 @@ void main() {
       ).buildRealismStateInjection();
 
       expect(block, contains('candy bar'), reason: 'Pockets stands alone');
-      expect(
-        block,
-        isNot(contains(_join)),
-        reason: 'with no needs tracked there is nothing for an item to ease',
-      );
+      expect(block, isNot(contains(_join)), reason: 'with no needs tracked there is nothing for an item to ease');
     });
 
     test('realism off takes needs with it, so no line', () {
@@ -414,8 +360,6 @@ void main() {
     });
 
     test('needs on but nothing biting — no line', () {
-      // Sated needs are silent, so the needs fragment is empty and there is
-      // nothing an item could help with.
       final block = composer(
         needsOn: true,
         realismOn: true,
@@ -437,15 +381,14 @@ void main() {
         pockets: candyBar(),
       ).buildRealismStateInjection();
 
-      final line = block
-          .split('\n')
-          .firstWhere((l) => l.contains(_join));
+      final line = block.split('\n').firstWhere((l) => l.contains(_join));
 
       for (final word in ['food', 'eat', 'hunger', 'candy', 'meal']) {
         expect(
           line.toLowerCase(),
           isNot(contains(word)),
-          reason: 'a pantry vocabulary here would only ever serve hunger; the '
+          reason:
+              'a pantry vocabulary here would only ever serve hunger; the '
               'same instinct covers a coat in the cold and a bottle when '
               'thirsty, so the model judges relevance',
         );

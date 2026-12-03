@@ -22,11 +22,6 @@ import 'package:front_porch_ai/services/capability/image_reference_role.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 import 'package:front_porch_ai/services/storage/settings/settings_base.dart';
 
-/// Image Studio–scoped remote host + last image-model-per-host.
-///
-/// Kept off [BackendSettings.remoteApiUrl] so Studio chips never rewrite
-/// chat's mouth. Last-used image ids are a separate map from the chat
-/// text-model vault (`remote_api_models`).
 mixin ImageGenRemotePrefs on SettingsBase {
   String _imageRemoteApiUrl = '';
   final Map<String, String> _remoteImageModels = {};
@@ -34,21 +29,13 @@ mixin ImageGenRemotePrefs on SettingsBase {
   String _imageXaiAspect = '';
   String _imageXaiResolution = '';
 
-  /// The `size` value last picked from [modelId]'s own list, verbatim.
-  /// Separate from `imageGenSize` so local backends keep their pixel size.
   String remoteSizeFor(String modelId) => _remoteSizes[modelId] ?? '';
 
-  /// xAI's aspect ratio and resolution. Empty until picked.
   String get imageXaiAspect => _imageXaiAspect;
   String get imageXaiResolution => _imageXaiResolution;
 
-  /// Empty until the user picks a Studio host. Fetch/generate then fall
-  /// back to chat's URL without writing it here.
   String get imageRemoteApiUrl => _imageRemoteApiUrl;
 
-  /// Last image id for [url]. [edit] uses a `#edit` suffix so a Comfy
-  /// checkpoint left in the create slot cannot poison Remote/Nano Edit or
-  /// expression-pack resolution (and the reverse).
   String remoteImageModelFor(String url, {bool edit = false}) {
     final slot = _hostModelKey(url, edit: edit);
     if (slot.isEmpty) return '';
@@ -65,9 +52,7 @@ mixin ImageGenRemotePrefs on SettingsBase {
     _imageXaiResolution = prefs?.getString(k('image_xai_resolution')) ?? '';
     _remoteImageModels
       ..clear()
-      ..addAll(
-        _decodeRemoteImageModels(prefs?.getString(k('image_remote_models'))),
-      );
+      ..addAll(_decodeRemoteImageModels(prefs?.getString(k('image_remote_models'))));
   }
 
   Future<void> setImageRemoteApiUrl(String value) async {
@@ -95,11 +80,7 @@ mixin ImageGenRemotePrefs on SettingsBase {
     notify();
   }
 
-  Future<void> setRemoteImageModelFor(
-    String url,
-    String modelId, {
-    bool edit = false,
-  }) async {
+  Future<void> setRemoteImageModelFor(String url, String modelId, {bool edit = false}) async {
     final slot = _hostModelKey(url, edit: edit);
     if (slot.isEmpty) return;
     final id = modelId.trim();
@@ -108,10 +89,7 @@ mixin ImageGenRemotePrefs on SettingsBase {
     } else {
       _remoteImageModels[slot] = id;
     }
-    await prefs?.setString(
-      k('image_remote_models'),
-      jsonEncode(_remoteImageModels),
-    );
+    await prefs?.setString(k('image_remote_models'), jsonEncode(_remoteImageModels));
     notify();
   }
 
@@ -126,9 +104,7 @@ mixin ImageGenRemotePrefs on SettingsBase {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return {};
-      return {
-        for (final e in decoded.entries) e.key.toString(): e.value.toString(),
-      };
+      return {for (final e in decoded.entries) e.key.toString(): e.value.toString()};
     } on FormatException {
       return {};
     }

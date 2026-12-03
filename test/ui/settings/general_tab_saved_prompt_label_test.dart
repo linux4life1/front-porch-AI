@@ -48,33 +48,24 @@ class _FakeStorage extends ChangeNotifier implements StorageService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// The value the one-to-one slot's saved-prompt dropdown shows (the first
-/// of the two slots on the page).
 String? _shown(WidgetTester tester) => tester
-    .state<FormFieldState<String>>(
-      find.byWidgetPredicate((w) => w is DropdownButtonFormField<String>).first,
-    )
+    .state<FormFieldState<String>>(find.byWidgetPredicate((w) => w is DropdownButtonFormField<String>).first)
     .value;
 
 Future<void> _tapVisible(WidgetTester tester, Finder f) async {
   await tester.ensureVisible(f);
-  // NOT pumpAndSettle: the spell-check row's spinner never settles.
   await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(f.last);
   await tester.pump(const Duration(milliseconds: 400));
 }
 
 void main() {
-  testWidgets('a preset button clears the stale saved-prompt name', (
-    tester,
-  ) async {
+  testWidgets('a preset button clears the stale saved-prompt name', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final storage = _FakeStorage();
     addTearDown(storage.dispose);
-    final controller = TextEditingController(
-      text: storage.generationSettings.systemPrompt,
-    );
+    final controller = TextEditingController(text: storage.generationSettings.systemPrompt);
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(
@@ -95,7 +86,6 @@ void main() {
 
     await _tapVisible(tester, find.text('Reset to built-in').first);
     await _tapVisible(tester, find.text('API default'));
-    // A menu item runs its action as the menu closes: one more frame.
     await tester.pump();
     expect(controller.text, defaultApiSystemPrompt);
     expect(_shown(tester), isNull, reason: 'the old pick\'s name stayed');
@@ -108,9 +98,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final storage = _FakeStorage();
     addTearDown(storage.dispose);
-    final controller = TextEditingController(
-      text: storage.generationSettings.systemPrompt,
-    );
+    final controller = TextEditingController(text: storage.generationSettings.systemPrompt);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       ChangeNotifierProvider<StorageService>.value(
@@ -141,9 +129,7 @@ void main() {
     await tester.enterText(find.byType(TextField).last, 'Mine');
     await doubleTapNoFrame(tester, save);
     await tester.pump(const Duration(milliseconds: 400));
-    final mine = storage.presetSettings.savedPrompts.where(
-      (p) => p['name'] == 'Mine',
-    );
+    final mine = storage.presetSettings.savedPrompts.where((p) => p['name'] == 'Mine');
     expect(mine.single['content'], 'MY OWN PROMPT');
   });
 
@@ -152,9 +138,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final storage = _FakeStorage();
     addTearDown(storage.dispose);
-    final controller = TextEditingController(
-      text: storage.generationSettings.systemPrompt,
-    );
+    final controller = TextEditingController(text: storage.generationSettings.systemPrompt);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       ChangeNotifierProvider<StorageService>.value(
@@ -171,26 +155,15 @@ void main() {
   testWidgets('each prompt slot keeps its own pick from one shared pool, '
       'and the untouched built-in seed is not in it', (tester) async {
     final storage = await pumpTab(tester);
-    // The first-run seed, untouched, plus one prompt of the user's own.
-    await storage.presetSettings.savePrompt(
-      kSeededPromptName,
-      GenerationSettings.defaultSystemPrompt,
-    );
+    await storage.presetSettings.savePrompt(kSeededPromptName, GenerationSettings.defaultSystemPrompt);
     await storage.presetSettings.savePrompt('Slow burn', 'Take it slow.');
     await tester.pump();
 
-    // Load the one-to-one slot from the pool.
     await _tapVisible(tester, find.text('Load a saved prompt...').first);
-    expect(
-      find.text(kSeededPromptName),
-      findsNothing,
-      reason: 'the untouched seed is a built-in by another name',
-    );
+    expect(find.text(kSeededPromptName), findsNothing, reason: 'the untouched seed is a built-in by another name');
     await _tapVisible(tester, find.text('Slow burn'));
     expect(storage.presetSettings.oneToOneSlotName, 'Slow burn');
 
-    // The group slot saves its own text as a new prompt, which then sits in
-    // both slots' lists while each keeps its own pick.
     final groupField = find.widgetWithText(TextField, 'Group system prompt');
     await tester.ensureVisible(groupField);
     await tester.enterText(groupField, 'Novel style for groups.');
@@ -200,29 +173,22 @@ void main() {
     await doubleTapNoFrame(tester, find.widgetWithText(ElevatedButton, 'Save'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(
-      storage.presetSettings.savedPrompts
-          .where((p) => p['name'] == 'Group novel')
-          .single['content'],
+      storage.presetSettings.savedPrompts.where((p) => p['name'] == 'Group novel').single['content'],
       'Novel style for groups.',
     );
     expect(storage.presetSettings.groupSlotName, 'Group novel');
     expect(storage.presetSettings.oneToOneSlotName, 'Slow burn');
     expect(storage.generationSettings.systemPrompt, 'Take it slow.');
-    // Each name shows twice: its slot's dropdown and its slot's badge.
     expect(find.text('Group novel'), findsNWidgets(2));
     expect(find.text('Slow burn'), findsNWidgets(2));
 
-    // The hidden seed's name is free to take: no "already have" for a
-    // prompt the user cannot see.
     await _tapVisible(tester, find.text('Save as new...').first);
     await tester.enterText(find.byType(TextField).last, kSeededPromptName);
     await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('already have a prompt called'), findsNothing);
     expect(
-      storage.presetSettings.savedPrompts
-          .where((p) => p['name'] == kSeededPromptName)
-          .single['content'],
+      storage.presetSettings.savedPrompts.where((p) => p['name'] == kSeededPromptName).single['content'],
       'Take it slow.',
     );
   });
@@ -244,9 +210,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('already have a prompt called'), findsOneWidget);
     expect(
-      storage.presetSettings.savedPrompts
-          .where((p) => p['name'] == _saved)
-          .single['content'],
+      storage.presetSettings.savedPrompts.where((p) => p['name'] == _saved).single['content'],
       _savedText,
       reason: 'Save as new must never overwrite',
     );
@@ -255,23 +219,18 @@ void main() {
 
     await _tapVisible(tester, find.text('Save to "$_saved"'));
     expect(
-      storage.presetSettings.savedPrompts
-          .where((p) => p['name'] == _saved)
-          .single['content'],
+      storage.presetSettings.savedPrompts.where((p) => p['name'] == _saved).single['content'],
       '$_savedText Be brief.',
     );
     expect(find.text(_saved), findsWidgets);
 
     await _tapVisible(tester, find.text('Reset to built-in').first);
     await _tapVisible(tester, find.text('KoboldCpp default'));
-    // A menu item runs its action as the menu closes: one more frame.
     await tester.pump();
     expect(storage.generationSettings.systemPrompt, defaultKoboldSystemPrompt);
     expect(storage.presetSettings.oneToOneSlotName, isNull);
     expect(find.text('Built-in: KoboldCpp default'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 400));
-    // The snack bar lays out past this tall test surface, so press its
-    // action directly.
     final undo = find.widgetWithText(SnackBarAction, 'Undo');
     expect(undo, findsOneWidget);
     tester.widget<SnackBarAction>(undo).onPressed();

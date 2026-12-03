@@ -34,11 +34,7 @@ void main() {
     test('a session alone cannot store a key', () async {
       final r = await routes();
       final res = await r.saveCredential(
-        civitaiRequest(
-          'POST',
-          '/api/image/civitai/credential',
-          body: {'token': 'stolen-session-token'},
-        ),
+        civitaiRequest('POST', '/api/image/civitai/credential', body: {'token': 'stolen-session-token'}),
       );
       expect(res.statusCode, 401);
       expect(box, isEmpty);
@@ -76,11 +72,7 @@ void main() {
         civitaiRequest(
           'POST',
           '/api/image/civitai/credential',
-          body: {
-            'password': 'hunter2',
-            'token': 't',
-            'currentPassword': kCivitaiTestPassword,
-          },
+          body: {'password': 'hunter2', 'token': 't', 'currentPassword': kCivitaiTestPassword},
         ),
       );
       expect(res.statusCode, 400);
@@ -94,11 +86,7 @@ void main() {
         civitaiRequest(
           'POST',
           '/api/image/civitai/credential',
-          body: {
-            'token': 't',
-            'red': true,
-            'currentPassword': kCivitaiTestPassword,
-          },
+          body: {'token': 't', 'red': true, 'currentPassword': kCivitaiTestPassword},
         ),
       );
       expect(box.keys, ['civitai_credential_local']);
@@ -109,9 +97,7 @@ void main() {
     test('a session alone cannot delete it', () async {
       box['civitai_credential_local'] = 'keep-me';
       final r = await routes();
-      final res = await r.signOut(
-        civitaiRequest('DELETE', '/api/image/civitai/credential'),
-      );
+      final res = await r.signOut(civitaiRequest('DELETE', '/api/image/civitai/credential'));
       expect(res.statusCode, 401);
       expect(box['civitai_credential_local'], 'keep-me');
     });
@@ -120,141 +106,96 @@ void main() {
       box['civitai_credential_local'] = 'gone';
       final r = await routes();
       final res = await r.signOut(
-        civitaiRequest(
-          'DELETE',
-          '/api/image/civitai/credential',
-          body: {'currentPassword': kCivitaiTestPassword},
-        ),
+        civitaiRequest('DELETE', '/api/image/civitai/credential', body: {'currentPassword': kCivitaiTestPassword}),
       );
       expect(res.statusCode, 200);
       expect(box, isEmpty);
     });
   });
 
-  group(
-    'with two-factor on, the key needs the code as well as the password',
-    () {
-      late CivitaiRoutes twoFactor;
-      late CivitaiAuthHarness auth;
+  group('with two-factor on, the key needs the code as well as the password', () {
+    late CivitaiRoutes twoFactor;
+    late CivitaiAuthHarness auth;
 
-      Future<void> arrange() async {
-        auth = await CivitaiAuthHarness.create();
-        await auth.enableTwoFactor();
-        twoFactor = CivitaiRoutes(
-          Router(),
-          auth: auth.auth,
-          adultAllowed: () => adult,
-          relay: CivitaiRelay(memoryCivitaiStore(box)),
-        );
-      }
-
-      Future<Response> save(Map<String, Object?> extra) =>
-          twoFactor.saveCredential(
-            civitaiRequest(
-              'POST',
-              '/api/image/civitai/credential',
-              body: {'token': 'new-key', ...extra},
-            ),
-          );
-
-      Future<Response> remove(Map<String, Object?> extra) => twoFactor.signOut(
-        civitaiRequest('DELETE', '/api/image/civitai/credential', body: extra),
+    Future<void> arrange() async {
+      auth = await CivitaiAuthHarness.create();
+      await auth.enableTwoFactor();
+      twoFactor = CivitaiRoutes(
+        Router(),
+        auth: auth.auth,
+        adultAllowed: () => adult,
+        relay: CivitaiRelay(memoryCivitaiStore(box)),
       );
+    }
 
-      test(
-        'saving with only the password is refused and asks for the code',
-        () async {
-          await arrange();
-          final res = await save({'currentPassword': kCivitaiTestPassword});
-          expect(res.statusCode, 401);
-          final json = await civitaiJson(res);
-          expect(json['totpRequired'], isTrue);
-          expect(box, isEmpty);
-        },
-      );
+    Future<Response> save(Map<String, Object?> extra) => twoFactor.saveCredential(
+      civitaiRequest('POST', '/api/image/civitai/credential', body: {'token': 'new-key', ...extra}),
+    );
 
-      test('saving with a wrong code is refused', () async {
-        await arrange();
-        final res = await save({
-          'currentPassword': kCivitaiTestPassword,
-          'totpCode': auth.code(monthsAway: 12),
-        });
-        expect(res.statusCode, 401);
-        expect(box, isEmpty);
-      });
+    Future<Response> remove(Map<String, Object?> extra) =>
+        twoFactor.signOut(civitaiRequest('DELETE', '/api/image/civitai/credential', body: extra));
 
-      test(
-        'saving with the password and the right code stores the key',
-        () async {
-          await arrange();
-          final res = await save({
-            'currentPassword': kCivitaiTestPassword,
-            'totpCode': auth.code(),
-          });
-          expect(res.statusCode, 200);
-          expect(box, {'civitai_credential_local': 'new-key'});
-        },
-      );
+    test('saving with only the password is refused and asks for the code', () async {
+      await arrange();
+      final res = await save({'currentPassword': kCivitaiTestPassword});
+      expect(res.statusCode, 401);
+      final json = await civitaiJson(res);
+      expect(json['totpRequired'], isTrue);
+      expect(box, isEmpty);
+    });
 
-      test('the code alone, with a wrong password, is not enough', () async {
-        await arrange();
-        final res = await save({
-          'currentPassword': 'not-the-password',
-          'totpCode': auth.code(),
-        });
-        expect(res.statusCode, 401);
-        expect(box, isEmpty);
-      });
+    test('saving with a wrong code is refused', () async {
+      await arrange();
+      final res = await save({'currentPassword': kCivitaiTestPassword, 'totpCode': auth.code(monthsAway: 12)});
+      expect(res.statusCode, 401);
+      expect(box, isEmpty);
+    });
 
-      test(
-        'deleting with only the password is refused, and the key stays',
-        () async {
-          await arrange();
-          box['civitai_credential_local'] = 'keep-me';
-          final res = await remove({'currentPassword': kCivitaiTestPassword});
-          expect(res.statusCode, 401);
-          expect((await civitaiJson(res))['totpRequired'], isTrue);
-          expect(box['civitai_credential_local'], 'keep-me');
-        },
-      );
+    test('saving with the password and the right code stores the key', () async {
+      await arrange();
+      final res = await save({'currentPassword': kCivitaiTestPassword, 'totpCode': auth.code()});
+      expect(res.statusCode, 200);
+      expect(box, {'civitai_credential_local': 'new-key'});
+    });
 
-      test(
-        'deleting with a wrong code is refused, and the key stays',
-        () async {
-          await arrange();
-          box['civitai_credential_local'] = 'keep-me';
-          final res = await remove({
-            'currentPassword': kCivitaiTestPassword,
-            'totpCode': auth.code(monthsAway: 12),
-          });
-          expect(res.statusCode, 401);
-          expect(box['civitai_credential_local'], 'keep-me');
-        },
-      );
+    test('the code alone, with a wrong password, is not enough', () async {
+      await arrange();
+      final res = await save({'currentPassword': 'not-the-password', 'totpCode': auth.code()});
+      expect(res.statusCode, 401);
+      expect(box, isEmpty);
+    });
 
-      test(
-        'deleting with the password and the right code removes it',
-        () async {
-          await arrange();
-          box['civitai_credential_local'] = 'gone';
-          final res = await remove({
-            'currentPassword': kCivitaiTestPassword,
-            'totpCode': auth.code(),
-          });
-          expect(res.statusCode, 200);
-          expect(box, isEmpty);
-        },
-      );
-    },
-  );
+    test('deleting with only the password is refused, and the key stays', () async {
+      await arrange();
+      box['civitai_credential_local'] = 'keep-me';
+      final res = await remove({'currentPassword': kCivitaiTestPassword});
+      expect(res.statusCode, 401);
+      expect((await civitaiJson(res))['totpRequired'], isTrue);
+      expect(box['civitai_credential_local'], 'keep-me');
+    });
+
+    test('deleting with a wrong code is refused, and the key stays', () async {
+      await arrange();
+      box['civitai_credential_local'] = 'keep-me';
+      final res = await remove({'currentPassword': kCivitaiTestPassword, 'totpCode': auth.code(monthsAway: 12)});
+      expect(res.statusCode, 401);
+      expect(box['civitai_credential_local'], 'keep-me');
+    });
+
+    test('deleting with the password and the right code removes it', () async {
+      await arrange();
+      box['civitai_credential_local'] = 'gone';
+      final res = await remove({'currentPassword': kCivitaiTestPassword, 'totpCode': auth.code()});
+      expect(res.statusCode, 200);
+      expect(box, isEmpty);
+    });
+  });
 
   group('adult results follow the app setting on the server', () {
     test('adult search is refused while adult themes are off', () async {
       box['civitai_credential_local'] = 'key';
       final r = await routes();
-      final res = await r.search(
-        civitaiRequest('GET', '/api/image/civitai/search?q=x&adult=true'),
-      );
+      final res = await r.search(civitaiRequest('GET', '/api/image/civitai/search?q=x&adult=true'));
       expect(res.statusCode, 403);
       final body = await civitaiJson(res);
       expect(body['code'], 'adult_disabled');
@@ -264,9 +205,7 @@ void main() {
     test('adult search with the setting on still needs a key', () async {
       adult = true;
       final r = await routes();
-      final res = await r.search(
-        civitaiRequest('GET', '/api/image/civitai/search?q=x&adult=true'),
-      );
+      final res = await r.search(civitaiRequest('GET', '/api/image/civitai/search?q=x&adult=true'));
       expect(res.statusCode, 200);
       final body = await civitaiJson(res);
       expect(body['needsCredential'], isTrue);
@@ -297,9 +236,7 @@ void main() {
 
     test('a store that cannot be read is an error, not "no key"', () async {
       final r = await routes(store: broken());
-      final res = await r.credentialStatus(
-        civitaiRequest('GET', '/api/image/civitai/credential'),
-      );
+      final res = await r.credentialStatus(civitaiRequest('GET', '/api/image/civitai/credential'));
       expect(res.statusCode, 503);
       expect((await civitaiJson(res))['code'], 'key_store');
     });
@@ -320,9 +257,7 @@ void main() {
     test('credential status reports only whether a key is saved', () async {
       box['civitai_credential_local'] = 'secret';
       final r = await routes();
-      final res = await r.credentialStatus(
-        civitaiRequest('GET', '/api/image/civitai/credential'),
-      );
+      final res = await r.credentialStatus(civitaiRequest('GET', '/api/image/civitai/credential'));
       final body = await civitaiJson(res);
       expect(body, {'saved': true});
     });

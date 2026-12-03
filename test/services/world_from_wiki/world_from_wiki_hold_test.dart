@@ -37,18 +37,12 @@ void main() {
       description: 'A notebook world.',
       entries: const [],
       climateEnabled: true,
-      biome: {
-        'displayName': 'Southern current',
-        'description': 'Warm sea under the hull.',
-      },
+      biome: {'displayName': 'Southern current', 'description': 'Warm sea under the hull.'},
     );
     expect(world.climateEnabled, isTrue);
     expect(world.biomeId, 'custom');
     expect(world.biomeJson, contains('Southern current'));
-    expect(
-      Biome.resolve(biomeId: world.biomeId, biomeJson: world.biomeJson).id,
-      isNot(Biome.temperate.id),
-    );
+    expect(Biome.resolve(biomeId: world.biomeId, biomeJson: world.biomeJson).id, isNot(Biome.temperate.id));
   });
 
   test('name miss does not stick leftover prose to the signed role', () {
@@ -61,11 +55,7 @@ void main() {
     final drafts = matchWorldWriteBatch(
       const [card],
       const [
-        WorldLoreWrite(
-          name: 'Baker Street leftover',
-          keys: ['baker'],
-          content: 'Wrong quay oven prose for a scout.',
-        ),
+        WorldLoreWrite(name: 'Baker Street leftover', keys: ['baker'], content: 'Wrong quay oven prose for a scout.'),
       ],
     );
     expect(drafts, isEmpty);
@@ -81,11 +71,7 @@ void main() {
     final drafts = matchWorldWriteBatch(
       const [card],
       const [
-        WorldLoreWrite(
-          name: 'Mira the Scout',
-          keys: ['Mira'],
-          content: 'She watches the quay from the roof.',
-        ),
+        WorldLoreWrite(name: 'Mira the Scout', keys: ['Mira'], content: 'She watches the quay from the roof.'),
       ],
     );
     expect(drafts, hasLength(1));
@@ -138,29 +124,9 @@ void main() {
       keys: const ["Baker's Street"],
       content: 'They keep the quay oven lit.',
     );
-    expect(
-      worldFromWikiCanSave(aborted: true, lorebooksOn: true, entries: [entry]),
-      isFalse,
-    );
-    expect(
-      worldFromWikiCanSave(
-        aborted: false,
-        lorebooksOn: true,
-        entries: const [],
-      ),
-      isFalse,
-    );
-    expect(
-      worldFromWikiCanSave(aborted: false, lorebooksOn: true, entries: [entry]),
-      isTrue,
-    );
-    expect(
-      worldFromWikiCanSave(
-        aborted: false,
-        lorebooksOn: false,
-        entries: const [],
-      ),
-      isTrue,
-    );
+    expect(worldFromWikiCanSave(aborted: true, lorebooksOn: true, entries: [entry]), isFalse);
+    expect(worldFromWikiCanSave(aborted: false, lorebooksOn: true, entries: const []), isFalse);
+    expect(worldFromWikiCanSave(aborted: false, lorebooksOn: true, entries: [entry]), isTrue);
+    expect(worldFromWikiCanSave(aborted: false, lorebooksOn: false, entries: const []), isTrue);
   });
 }

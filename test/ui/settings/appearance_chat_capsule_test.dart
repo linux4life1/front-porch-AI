@@ -53,11 +53,7 @@ class _Storage extends ChangeNotifier implements StorageService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<_Storage> _pump(
-  WidgetTester tester,
-  Widget child, {
-  double width = 800,
-}) async {
+Future<_Storage> _pump(WidgetTester tester, Widget child, {double width = 800}) async {
   SharedPreferences.setMockInitialValues({});
   final storage = _Storage();
   addTearDown(storage.dispose);
@@ -77,18 +73,13 @@ Future<_Storage> _pump(
 }
 
 void main() {
-  testWidgets('ChatCapsulePreview renders two-turn exchange with real renderer', (
-    tester,
-  ) async {
+  testWidgets('ChatCapsulePreview renders two-turn exchange with real renderer', (tester) async {
     bool aiTapped = false;
     bool userTapped = false;
 
     await _pump(
       tester,
-      ChatCapsulePreview(
-        onTapAiBubble: () => aiTapped = true,
-        onTapUserBubble: () => userTapped = true,
-      ),
+      ChatCapsulePreview(onTapAiBubble: () => aiTapped = true, onTapUserBubble: () => userTapped = true),
     );
 
     expect(find.text('LIVE PREVIEW'), findsOneWidget);
@@ -96,7 +87,6 @@ void main() {
     expect(find.textContaining('I found the notes'), findsOneWidget);
     expect(find.textContaining('she smiles'), findsOneWidget);
 
-    // Verify taps trigger callbacks
     await tester.tap(find.textContaining('she smiles'));
     expect(aiTapped, isTrue);
 
@@ -104,9 +94,7 @@ void main() {
     expect(userTapped, isTrue);
   });
 
-  testWidgets('ChatColorMatrix displays color chips without contrast badges', (
-    tester,
-  ) async {
+  testWidgets('ChatColorMatrix displays color chips without contrast badges', (tester) async {
     await _pump(tester, const ChatColorMatrix());
 
     expect(find.text('USER MESSAGE'), findsOneWidget);
@@ -118,14 +106,11 @@ void main() {
     expect(find.byKey(const ValueKey('chat-color-dialogue')), findsOneWidget);
     expect(find.byKey(const ValueKey('chat-color-action')), findsOneWidget);
 
-    // Confirm contrast badges are completely removed
     expect(find.textContaining(':1 AA'), findsNothing);
     expect(find.textContaining(':1 Low'), findsNothing);
   });
 
-  testWidgets('tapping color chips in ChatColorMatrix opens color picker dialog', (
-    tester,
-  ) async {
+  testWidgets('tapping color chips in ChatColorMatrix opens color picker dialog', (tester) async {
     await _pump(tester, const ChatColorMatrix());
 
     await tester.tap(find.byKey(const ValueKey('chat-color-user-bubble')));
@@ -134,9 +119,7 @@ void main() {
     expect(find.text('Select Color'), findsOneWidget);
   });
 
-  testWidgets('ChatAppearanceSection renders cleanly at 360px without overflow', (
-    tester,
-  ) async {
+  testWidgets('ChatAppearanceSection renders cleanly at 360px without overflow', (tester) async {
     await _pump(tester, const ChatAppearanceSection(), width: 360);
 
     expect(tester.takeException(), isNull);
@@ -147,9 +130,7 @@ void main() {
     expect(find.byType(ChatColorMatrix), findsOneWidget);
   });
 
-  testWidgets('AppearanceTab renders cleanly at 360px without overflow', (
-    tester,
-  ) async {
+  testWidgets('AppearanceTab renders cleanly at 360px without overflow', (tester) async {
     await _pump(tester, const AppearanceTab(), width: 360);
 
     expect(tester.takeException(), isNull);
@@ -158,9 +139,7 @@ void main() {
     expect(find.text('Atmosphere & Immersion'), findsOneWidget);
   });
 
-  testWidgets('ChatAppearanceSection wires preview bubble taps to color picker', (
-    tester,
-  ) async {
+  testWidgets('ChatAppearanceSection wires preview bubble taps to color picker', (tester) async {
     await _pump(tester, const ChatAppearanceSection());
 
     await tester.tap(find.text('Perfect. Let\'s get to work.'));

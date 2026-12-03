@@ -16,28 +16,15 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Two-line summary matching hub `.hub-tile-summary` (`-webkit-line-clamp: 2`).
 const kStoopTileSummaryMaxLines = 2;
 
-/// Grid cell aspect so the reserved two-line summary plus name/handle/stats fit
-/// under the square art. 0.64 was a few pixels short and clipped mid-word.
 const kStoopCardTileAspectRatio = 0.60;
 
-/// The hub card tile (hub.frontporchai.app .hub-tile): art on top (square,
-/// or 16:10 for a world) with badge pills, then a body — name, @creator, two-line summary, and a
-/// stats foot (▲ score, ⬇ downloads, token count). Lifts with an amber
-/// border + warm glow on hover. [compact] is the Mod's-Picks-row variant
-/// (.hub-picktile): art + name only.
 class StoopCardTile extends StatefulWidget {
   final StoopCard card;
   final VoidCallback onTap;
   final bool compact;
-  const StoopCardTile({
-    super.key,
-    required this.card,
-    required this.onTap,
-    this.compact = false,
-  });
+  const StoopCardTile({super.key, required this.card, required this.onTap, this.compact = false});
 
   @override
   State<StoopCardTile> createState() => _StoopCardTileState();
@@ -62,40 +49,24 @@ class _StoopCardTileState extends State<StoopCardTile> {
           decoration: BoxDecoration(
             gradient: stoopCardGradient(context),
             borderRadius: BorderRadius.circular(widget.compact ? 9 : 14),
-            border: Border.all(
-              color: _hover ? AppColors.stoopAmberDeep : stoopBorder(context),
-            ),
+            border: Border.all(color: _hover ? AppColors.stoopAmberDeep : stoopBorder(context)),
             boxShadow: _hover
                 ? [
-                    const BoxShadow(
-                      color: InkColors.shadow,
-                      blurRadius: 34,
-                      offset: Offset(0, 12),
-                    ),
-                    BoxShadow(
-                      color: AppColors.stoopAmber.withValues(alpha: 0.07),
-                      blurRadius: 26,
-                    ),
+                    const BoxShadow(color: InkColors.shadow, blurRadius: 34, offset: Offset(0, 12)),
+                    BoxShadow(color: AppColors.stoopAmber.withValues(alpha: 0.07), blurRadius: 26),
                   ]
                 : null,
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _art(card),
-              if (widget.compact) _compactName(card) else _body(card),
-            ],
+            children: [_art(card), if (widget.compact) _compactName(card) else _body(card)],
           ),
         ),
       ),
     );
   }
 
-  // Art box with the badge pills floated top-left (lantern placeholder shows
-  // through when a card has no avatar asset). Mirrors the hub: square and
-  // top-anchored for characters/groups so a portrait keeps its head;
-  // 16:10 landscape, centred, for worlds (.hub-tile-world).
   Widget _art(StoopCard card) {
     return AspectRatio(
       aspectRatio: card.isWorld ? 16 / 10 : 1,
@@ -119,10 +90,7 @@ class _StoopCardTileState extends State<StoopCardTile> {
               children: [
                 if (card.modPick) const StoopBadge(StoopBadgeKind.pick),
                 if (card.isGroup) const StoopBadge(StoopBadgeKind.group),
-                if (card.isWorld)
-                  ...stoopWorldKindBadges(
-                    climateEnabled: stoopCardClimateEnabled(card),
-                  ),
+                if (card.isWorld) ...stoopWorldKindBadges(climateEnabled: stoopCardClimateEnabled(card)),
                 if (card.nsfw) const StoopBadge(StoopBadgeKind.nsfw),
               ],
             ),
@@ -139,11 +107,7 @@ class _StoopCardTileState extends State<StoopCardTile> {
         card.name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: stoopCream(context),
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
-        ),
+        style: TextStyle(color: stoopCream(context), fontWeight: FontWeight.w600, fontSize: 13),
       ),
     );
   }
@@ -156,12 +120,7 @@ class _StoopCardTileState extends State<StoopCardTile> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              card.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: stoopDisplay(context, size: 15.5),
-            ),
+            Text(card.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: stoopDisplay(context, size: 15.5)),
             if (card.creator != null || card.originalCreator != null) ...[
               const SizedBox(height: 2),
               Row(
@@ -175,10 +134,7 @@ class _StoopCardTileState extends State<StoopCardTile> {
                         style: faint,
                       ),
                     ),
-                    StoopVerifiedBadge(
-                      verification: card.creator!.verification,
-                      size: 12,
-                    ),
+                    StoopVerifiedBadge(verification: card.creator!.verification, size: 12),
                   ],
                   if (card.originalCreator != null)
                     Flexible(
@@ -194,21 +150,13 @@ class _StoopCardTileState extends State<StoopCardTile> {
             ],
             if (card.summary.isNotEmpty) ...[
               const SizedBox(height: 4),
-              // Hub .hub-tile-summary is -webkit-line-clamp: 2. A hard 2-line
-              // box overflowed short test cells; Expanded without a height
-              // clipped mid-word with no ellipsis. Loose Flexible lets the
-              // text take up to two lines and ellipsize when the cell is tight.
               Flexible(
                 fit: FlexFit.loose,
                 child: Text(
                   stoopResolveMacros(card.summary, card.name),
                   maxLines: kStoopTileSummaryMaxLines,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: stoopMute(context),
-                    fontSize: 12.5,
-                    height: 1.45,
-                  ),
+                  style: TextStyle(color: stoopMute(context), fontSize: 12.5, height: 1.45),
                 ),
               ),
             ],
@@ -221,13 +169,8 @@ class _StoopCardTileState extends State<StoopCardTile> {
     );
   }
 
-  // "▲ 12  ⬇ 340" with amber numbers; token count sits faint on the right.
   Widget _statsFoot(StoopCard card) {
-    final numberStyle = TextStyle(
-      color: stoopAmberText(context),
-      fontSize: 12.5,
-      fontWeight: FontWeight.w700,
-    );
+    final numberStyle = TextStyle(color: stoopAmberText(context), fontSize: 12.5, fontWeight: FontWeight.w700);
     final labelStyle = TextStyle(color: stoopCream2(context), fontSize: 12.5);
     return Row(
       children: [
@@ -238,10 +181,7 @@ class _StoopCardTileState extends State<StoopCardTile> {
         Text('${card.downloadCount}', style: numberStyle),
         const Spacer(),
         if (stoopTokenLabel(card.tokenCount) case final tl?)
-          Text(
-            '$tl tok',
-            style: TextStyle(color: stoopFaint(context), fontSize: 11),
-          ),
+          Text('$tl tok', style: TextStyle(color: stoopFaint(context), fontSize: 11)),
       ],
     );
   }

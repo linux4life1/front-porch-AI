@@ -19,27 +19,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// The library grid's keys (#347): Ctrl+A (Cmd+A on a Mac) selects all,
-/// Esc clears the selection. They work only while the grid has the
-/// keyboard, so Ctrl+A in the search box still selects its text. A click
-/// anywhere in the grid gives it the keyboard, and so does starting a
-/// selection.
 class LibraryGridKeys extends StatefulWidget {
-  const LibraryGridKeys({
-    super.key,
-    required this.child,
-    this.selecting = false,
-    this.onSelectAll,
-    this.onEscape,
-  });
+  const LibraryGridKeys({super.key, required this.child, this.selecting = false, this.onSelectAll, this.onEscape});
 
   final Widget child;
 
-  /// True while picking cards; turning it on takes the keyboard.
   final bool selecting;
   final VoidCallback? onSelectAll;
 
-  /// Null leaves Esc to whatever else listens for it.
   final VoidCallback? onEscape;
 
   @override
@@ -67,8 +54,7 @@ class _LibraryGridKeysState extends State<LibraryGridKeys> {
     return CallbackShortcuts(
       bindings: {
         if (selectAll != null) ...{
-          const SingleActivator(LogicalKeyboardKey.keyA, control: true):
-              selectAll,
+          const SingleActivator(LogicalKeyboardKey.keyA, control: true): selectAll,
           const SingleActivator(LogicalKeyboardKey.keyA, meta: true): selectAll,
         },
         const SingleActivator(LogicalKeyboardKey.escape): ?widget.onEscape,

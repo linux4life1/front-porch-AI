@@ -24,24 +24,17 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_clk_kill_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_clk_kill_').path;
+    }
+    return null;
+  });
 }
 
-const _needs = {
-  'hunger': 80,
-  'bladder': 80,
-  'energy': 80,
-  'social': 80,
-  'fun': 80,
-  'hygiene': 80,
-  'comfort': 80,
-};
+const _needs = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
 
 const _startIso = '2026-06-28';
 const _livedIso = '2026-06-29T16:37:00.000Z';
@@ -112,12 +105,7 @@ void main() {
       onSetPendingRealismMetadata: (_, _) {},
       onPatchLastMessageRealismState: (_, _, _) {},
       getPorchLifePassageOfTime: () => true,
-    )..seedFromV2OrExt(
-      dayCount: 1,
-      timeOfDay: 'morning',
-      storyStartDate: '2026-09-25',
-      storyStartTime: '10:30',
-    );
+    )..seedFromV2OrExt(dayCount: 1, timeOfDay: 'morning', storyStartDate: '2026-09-25', storyStartTime: '10:30');
   }
 
   test('K1: before without a chip falls through to the snap, not before+0', () {
@@ -128,19 +116,12 @@ void main() {
       isUser: false,
       metadata: {
         'story_clock_before': _tenIso,
-        'realism_state': {
-          'storyClock': _tenThirtyIso,
-          'storyStartDate': '2026-09-25',
-        },
+        'realism_state': {'storyClock': _tenThirtyIso, 'storyStartDate': '2026-09-25'},
       },
     );
     backfillSlotClocks([msg], liveClock: t.clock, startDate: t.startDate);
     t.applySlotClock(resolved: slotClockAfter(msg.metadata));
-    expect(
-      t.clock,
-      DateTime.utc(2026, 9, 25, 10, 30),
-      reason: 'v1.4 slots have before and snap, never after/chip',
-    );
+    expect(t.clock, DateTime.utc(2026, 9, 25, 10, 30), reason: 'v1.4 slots have before and snap, never after/chip');
   });
 
   test('K5: captured restore puts start date back with the clock', () {
@@ -152,10 +133,7 @@ void main() {
       metadata: {
         'story_clock_before': '2026-09-25T00:10:00.000Z',
         'story_clock_after': '2026-09-25T00:10:00.000Z',
-        'realism_state': {
-          'storyClock': '2026-09-25T00:10:00.000Z',
-          'storyStartDate': '2026-09-25',
-        },
+        'realism_state': {'storyClock': '2026-09-25T00:10:00.000Z', 'storyStartDate': '2026-09-25'},
       },
     );
     backfillSlotClocks([tip], liveClock: t.clock, startDate: t.startDate);
@@ -206,11 +184,7 @@ void main() {
     late _ScriptedLlm llm;
 
     Future<void> drain() async {
-      for (
-        var i = 0;
-        i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-        i++
-      ) {
+      for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
         await Future<void>.delayed(Duration.zero);
       }
       for (var i = 0; i < 20; i++) {
@@ -230,16 +204,10 @@ void main() {
       storage = StorageService();
       repo = CharacterRepository(db!, storage!);
       llm = _ScriptedLlm();
-      chat =
-          ChatService(
-              KoboldService(storage!),
-              UserPersonaService(db!),
-              storage!,
-              WorldRepository(storage!, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo!)
-            ..testLlmServiceOverride = llm;
+      chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+        ..setDatabase(db!)
+        ..setCharacterRepository(repo!)
+        ..testLlmServiceOverride = llm;
       llm.cancel = () => chat!.cancelRealismEval();
       await storage!.initialized;
       final nia = CharacterCard(
@@ -278,9 +246,7 @@ void main() {
       for (var i = 0; i < rows.length; i++) {
         final r = rows[i];
         final meta = r['meta'] as Map<String, dynamic>?;
-        final swipes =
-            (r['swipes'] as List<dynamic>?)?.cast<String>() ??
-            [r['text'] as String];
+        final swipes = (r['swipes'] as List<dynamic>?)?.cast<String>() ?? [r['text'] as String];
         final swipeMeta = r['swipeMeta'] as List<dynamic>?;
         await db!.insertMessage(
           MessagesCompanion.insert(
@@ -293,9 +259,7 @@ void main() {
             swipes: Value(jsonEncode(swipes)),
             swipeIndex: Value(r['idx'] as int? ?? 0),
             metadata: Value(meta == null ? null : jsonEncode(meta)),
-            swipeMetadata: Value(
-              swipeMeta == null ? null : jsonEncode(swipeMeta),
-            ),
+            swipeMetadata: Value(swipeMeta == null ? null : jsonEncode(swipeMeta)),
           ),
         );
       }
@@ -326,15 +290,9 @@ void main() {
       await db!.ensureSchemaIsRepaired();
       storage = StorageService();
       repo = CharacterRepository(db!, storage!);
-      chat =
-          ChatService(
-              KoboldService(storage!),
-              UserPersonaService(db!),
-              storage!,
-              WorldRepository(storage!, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo!);
+      chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+        ..setDatabase(db!)
+        ..setCharacterRepository(repo!);
       await storage!.initialized;
       await repo!.loadCharacters();
       final card = repo!.characters.firstWhere((c) => c.name == 'HostOn');
@@ -361,15 +319,9 @@ void main() {
       await db!.ensureSchemaIsRepaired();
       storage = StorageService();
       repo = CharacterRepository(db!, storage!);
-      chat =
-          ChatService(
-              KoboldService(storage!),
-              UserPersonaService(db!),
-              storage!,
-              WorldRepository(storage!, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo!);
+      chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+        ..setDatabase(db!)
+        ..setCharacterRepository(repo!);
       await storage!.initialized;
       await repo!.loadCharacters();
       final card = repo!.characters.firstWhere((c) => c.name == 'Clocked');
@@ -401,76 +353,61 @@ void main() {
       );
     });
 
-    test(
-      'K2: abort during regen post-gen restores the captured clock',
-      () async {
-        await boot();
-        llm.nextMinutes = 30;
-        await chat!.sendMessage('Hey.');
-        await drain();
-        final last = chat!.messages.lastWhere((m) => !m.isUser);
-        final beforeIso = last.activeMetadata?['story_clock_before'] as String;
-        llm.cancelOnMinutes = true;
-        await chat!.regenerateLastMessage();
-        await drain();
-        expect(
-          chat!.timeService.clock,
-          DateTime.parse(beforeIso),
-          reason: 'abort sets the clock to B\'s before, not A\'s after',
-        );
-        expect(last.activeMetadata?['story_clock_after'], beforeIso);
-        expect(last.activeMetadata?['time_passed'], isNull);
-        expect(
-          chat!.guestActivityStatus,
-          contains('Reply kept. Scene time and needs weren\'t updated.'),
-        );
-      },
-    );
+    test('K2: abort during regen post-gen restores the captured clock', () async {
+      await boot();
+      llm.nextMinutes = 30;
+      await chat!.sendMessage('Hey.');
+      await drain();
+      final last = chat!.messages.lastWhere((m) => !m.isUser);
+      final beforeIso = last.activeMetadata?['story_clock_before'] as String;
+      llm.cancelOnMinutes = true;
+      await chat!.regenerateLastMessage();
+      await drain();
+      expect(
+        chat!.timeService.clock,
+        DateTime.parse(beforeIso),
+        reason: 'abort sets the clock to B\'s before, not A\'s after',
+      );
+      expect(last.activeMetadata?['story_clock_after'], beforeIso);
+      expect(last.activeMetadata?['time_passed'], isNull);
+      expect(chat!.guestActivityStatus, contains('Reply kept. Scene time and needs weren\'t updated.'));
+    });
 
-    test(
-      'K3: nudge writes after; swipe away and back keeps the nudge',
-      () async {
-        await boot();
-        llm.nextMinutes = 30;
-        await chat!.sendMessage('Hey.');
-        await drain();
-        llm.nextMinutes = 5;
-        await chat!.regenerateLastMessage();
-        await drain();
-        final idx = chat!.messages.lastIndexWhere((m) => !m.isUser);
-        await chat!.nudgeTimePeriod(1);
-        final nudged = chat!.timeService.clock;
-        expect(
-          chat!.messages[idx].activeMetadata?['story_clock_after'],
-          chat!.timeService.storyClockIso,
-        );
-        await chat!.selectSwipe(idx, 0);
-        await chat!.selectSwipe(idx, 1);
-        expect(chat!.timeService.clock, nudged);
-      },
-    );
+    test('K3: nudge writes after; swipe away and back keeps the nudge', () async {
+      await boot();
+      llm.nextMinutes = 30;
+      await chat!.sendMessage('Hey.');
+      await drain();
+      llm.nextMinutes = 5;
+      await chat!.regenerateLastMessage();
+      await drain();
+      final idx = chat!.messages.lastIndexWhere((m) => !m.isUser);
+      await chat!.nudgeTimePeriod(1);
+      final nudged = chat!.timeService.clock;
+      expect(chat!.messages[idx].activeMetadata?['story_clock_after'], chat!.timeService.storyClockIso);
+      await chat!.selectSwipe(idx, 0);
+      await chat!.selectSwipe(idx, 1);
+      expect(chat!.timeService.clock, nudged);
+    });
 
-    test(
-      'K3: nudge then regen twice keeps the nudge as the new before',
-      () async {
-        await boot();
-        llm.nextMinutes = 30;
-        await chat!.sendMessage('Hey.');
-        await drain();
-        await chat!.nudgeTimePeriod(1);
-        final nudged = chat!.timeService.clock;
-        llm.nextMinutes = 30;
-        await chat!.regenerateLastMessage();
-        await drain();
-        await chat!.regenerateLastMessage();
-        await drain();
-        expect(
-          chat!.timeService.clock,
-          nudged.add(const Duration(minutes: 30)),
-          reason: 'second regen must not rewind to the pre-nudge before',
-        );
-      },
-    );
+    test('K3: nudge then regen twice keeps the nudge as the new before', () async {
+      await boot();
+      llm.nextMinutes = 30;
+      await chat!.sendMessage('Hey.');
+      await drain();
+      await chat!.nudgeTimePeriod(1);
+      final nudged = chat!.timeService.clock;
+      llm.nextMinutes = 30;
+      await chat!.regenerateLastMessage();
+      await drain();
+      await chat!.regenerateLastMessage();
+      await drain();
+      expect(
+        chat!.timeService.clock,
+        nudged.add(const Duration(minutes: 30)),
+        reason: 'second regen must not rewind to the pre-nudge before',
+      );
+    });
 
     test('K3: calendar-set tip then fork keeps the set clock', () async {
       await boot();
@@ -484,31 +421,24 @@ void main() {
       expect(chat!.timeService.clock, setTo);
     });
 
-    test(
-      'K3: setStartDate shifts stamps so swipe stays in the new frame',
-      () async {
-        await boot();
-        llm.nextMinutes = 30;
-        await chat!.sendMessage('Hey.');
-        await drain();
-        llm.nextMinutes = 5;
-        await chat!.regenerateLastMessage();
-        await drain();
-        final idx = chat!.messages.lastIndexWhere((m) => !m.isUser);
-        final beforeShift = DateTime.parse(
-          chat!.messages[idx].activeMetadata!['story_clock_after'] as String,
-        );
-        final oldStart = chat!.timeService.startDate;
-        await chat!.setStoryStartDate(oldStart.add(const Duration(days: 10)));
-        final afterShift = DateTime.parse(
-          chat!.messages[idx].activeMetadata!['story_clock_after'] as String,
-        );
-        expect(afterShift.difference(beforeShift).inDays, 10);
-        await chat!.selectSwipe(idx, 0);
-        await chat!.selectSwipe(idx, 1);
-        expect(chat!.timeService.clock, afterShift);
-      },
-    );
+    test('K3: setStartDate shifts stamps so swipe stays in the new frame', () async {
+      await boot();
+      llm.nextMinutes = 30;
+      await chat!.sendMessage('Hey.');
+      await drain();
+      llm.nextMinutes = 5;
+      await chat!.regenerateLastMessage();
+      await drain();
+      final idx = chat!.messages.lastIndexWhere((m) => !m.isUser);
+      final beforeShift = DateTime.parse(chat!.messages[idx].activeMetadata!['story_clock_after'] as String);
+      final oldStart = chat!.timeService.startDate;
+      await chat!.setStoryStartDate(oldStart.add(const Duration(days: 10)));
+      final afterShift = DateTime.parse(chat!.messages[idx].activeMetadata!['story_clock_after'] as String);
+      expect(afterShift.difference(beforeShift).inDays, 10);
+      await chat!.selectSwipe(idx, 0);
+      await chat!.selectSwipe(idx, 1);
+      expect(chat!.timeService.clock, afterShift);
+    });
 
     test('K4: host swipe round-trip keeps a guest tick below', () async {
       await boot();
@@ -553,12 +483,7 @@ void main() {
 
     test('K7: Carmen-class tip fork keeps the lived-in clock', () async {
       await boot();
-      const snap = {
-        'timeOfDay': 'morning',
-        'dayCount': 1,
-        'storyClock': _day1NineIso,
-        'storyStartDate': _startIso,
-      };
+      const snap = {'timeOfDay': 'morning', 'dayCount': 1, 'storyClock': _day1NineIso, 'storyStartDate': _startIso};
       await plant(
         rows: [
           {
@@ -591,12 +516,7 @@ void main() {
 
     test('K7: Carmen-class mid-history fork never snaps Day 1 09:00', () async {
       await boot();
-      const snap = {
-        'timeOfDay': 'morning',
-        'dayCount': 1,
-        'storyClock': _day1NineIso,
-        'storyStartDate': _startIso,
-      };
+      const snap = {'timeOfDay': 'morning', 'dayCount': 1, 'storyClock': _day1NineIso, 'storyStartDate': _startIso};
       await plant(
         rows: [
           {

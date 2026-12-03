@@ -13,10 +13,6 @@ void main() {
     const base = 976;
     expect(persistMessagePosition(base: base, index: 0), 976);
     expect(persistMessagePosition(base: base, index: 23), 999);
-    expect(
-      persistMessagePosition(base: 0, index: 5),
-      5,
-      reason: 'a fully hydrated list is still 0-based',
-    );
+    expect(persistMessagePosition(base: 0, index: 5), 5, reason: 'a fully hydrated list is still 0-based');
   });
 }

@@ -23,8 +23,6 @@ import 'package:front_porch_ai/ui/pages/worlds/worlds.dart';
 
 import '../../golden/support/fakes.dart';
 
-/// Records each star write and applies it the way the repository does, so
-/// the page repaints from the cache like it would in the app.
 class _StarWorlds extends FakeWorldRepository {
   _StarWorlds(super.worlds);
 
@@ -46,15 +44,14 @@ class _StarWorlds extends FakeWorldRepository {
   }
 }
 
-model.World _world(String id, {String? parent, bool climate = false}) =>
-    model.World(
-      id: id,
-      name: id,
-      description: '$id prose.',
-      lorebook: Lorebook(entries: []),
-      climateEnabled: climate,
-      parentWorldId: parent,
-    );
+model.World _world(String id, {String? parent, bool climate = false}) => model.World(
+  id: id,
+  name: id,
+  description: '$id prose.',
+  lorebook: Lorebook(entries: []),
+  climateEnabled: climate,
+  parentWorldId: parent,
+);
 
 Future<void> _pumpLibrary(WidgetTester tester, _StarWorlds worlds) async {
   tester.view.physicalSize = const Size(1280, 2000);
@@ -99,7 +96,6 @@ void main() {
       _world('Town Hall', parent: 'Bletchfield'),
     ]);
     await _pumpLibrary(tester, worlds);
-    // Places live in their world's panel, closed until the card opens it.
     await _openPlaces(tester, 'Bletchfield');
 
     expect(
@@ -118,10 +114,7 @@ void main() {
     expect(worlds.writes, ['Tea Rooms']);
     expect(find.text('Chats start at Tea Rooms'), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byKey(const Key('place-star-Tea Rooms')),
-        matching: find.byIcon(Icons.star_rounded),
-      ),
+      find.descendant(of: find.byKey(const Key('place-star-Tea Rooms')), matching: find.byIcon(Icons.star_rounded)),
       findsOneWidget,
       reason: 'the starred place shows a filled star',
     );
@@ -132,10 +125,7 @@ void main() {
     expect(find.text('Chats start at Tea Rooms'), findsNothing);
 
     await _tapStar(tester, 'Town Hall');
-    expect(worlds.writes, [
-      'Tea Rooms',
-      'Town Hall',
-    ], reason: 'a world always keeps a starting place: no clear');
+    expect(worlds.writes, ['Tea Rooms', 'Town Hall'], reason: 'a world always keeps a starting place: no clear');
     expect(find.text('Chats start at Town Hall'), findsOneWidget);
   });
 
@@ -150,35 +140,24 @@ void main() {
     await _pumpLibrary(tester, worlds);
 
     expect(
-      find.descendant(
-        of: find.byKey(const Key('worlds-count-chip')),
-        matching: find.text('2 worlds'),
-      ),
+      find.descendant(of: find.byKey(const Key('worlds-count-chip')), matching: find.text('2 worlds')),
       findsOneWidget,
       reason: 'the header counts worlds, not the places inside them',
     );
     expect(find.text('Worlds (2)'), findsOneWidget);
     expect(find.byType(WorldPlaceCard), findsNWidgets(2));
-    expect(
-      find.byType(WorldPlaceRow),
-      findsNothing,
-      reason: 'a world keeps its places folded away until opened',
-    );
+    expect(find.byType(WorldPlaceRow), findsNothing, reason: 'a world keeps its places folded away until opened');
     expect(find.text('2 places'), findsOneWidget);
 
     await _openPlaces(tester, 'Bletchfield');
     expect(find.byType(WorldPlaceCard), findsNWidgets(2));
     expect(find.byKey(const Key('place-row-Town Hall')), findsOneWidget);
     expect(find.byKey(const Key('place-row-Back Room')), findsOneWidget);
-    // Town › building › room: the room is at the cap.
     expect(find.byKey(const Key('place-add-inside-Town Hall')), findsOneWidget);
     expect(find.byKey(const Key('place-add-inside-Back Room')), findsNothing);
 
     await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('place-row-Town Hall')),
-        matching: find.byIcon(Icons.more_vert),
-      ),
+      find.descendant(of: find.byKey(const Key('place-row-Town Hall')), matching: find.byIcon(Icons.more_vert)),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -186,9 +165,7 @@ void main() {
     expect(find.textContaining('Export'), findsNothing);
   });
 
-  testWidgets('deleting a world warns that every place inside it goes too', (
-    tester,
-  ) async {
+  testWidgets('deleting a world warns that every place inside it goes too', (tester) async {
     final worlds = _StarWorlds([
       _world('Bletchfield', climate: true),
       _world('Town Hall', parent: 'Bletchfield'),
@@ -198,10 +175,7 @@ void main() {
     await _pumpLibrary(tester, worlds);
 
     await tester.tap(
-      find.descendant(
-        of: find.widgetWithText(WorldPlaceCard, 'Bletchfield'),
-        matching: find.byIcon(Icons.more_vert),
-      ),
+      find.descendant(of: find.widgetWithText(WorldPlaceCard, 'Bletchfield'), matching: find.byIcon(Icons.more_vert)),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

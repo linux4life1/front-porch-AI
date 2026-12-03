@@ -22,8 +22,6 @@ const _unreadable =
     "The model's answer couldn't be read, so this reply keeps the feelings "
     'it had. You can try again.';
 
-/// The shared scripted model, answering the bond/trust judge with prose
-/// while [prose] is on.
 class _ProseJudgeLlm extends RecordingLlm {
   bool prose = false;
 

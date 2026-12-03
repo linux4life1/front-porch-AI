@@ -16,15 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Deleting a message must give back whatever needs it spent. Reported bug: a
-// reply that cost 20 hunger left the character 20 hunger poorer forever once
-// the message was deleted — the chips (needs_deltas) stayed on the timeline as
-// a record of a change that could no longer be undone.
-//
-// The rule (maintainer): the deltas are kept on the message, so ANY deletion,
-// however far back, subtracts that message's deltas from the CURRENT scores.
-// Deleting a mid-history message is exactly as valid as deleting the last one.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,13 +35,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -61,19 +53,12 @@ void main() {
   late ChatService chat;
   var position = 0;
 
-  /// Seeds one stored message. [deltas] non-null records it the way the
-  /// Realism engine does — chips under `needs_deltas` as {delta, reason}.
-  Future<void> seedMessage(
-    String text, {
-    bool isUser = false,
-    Map<String, int>? deltas,
-  }) async {
+  Future<void> seedMessage(String text, {bool isUser = false, Map<String, int>? deltas}) async {
     final meta = deltas == null
         ? null
         : jsonEncode({
             'needs_deltas': {
-              for (final e in deltas.entries)
-                e.key: {'delta': e.value, 'reason': 'test'},
+              for (final e in deltas.entries) e.key: {'delta': e.value, 'reason': 'test'},
             },
           });
     await db.insertMessage(
@@ -85,15 +70,11 @@ void main() {
         isUser: isUser,
         swipes: Value(jsonEncode([text])),
         metadata: Value(meta),
-        swipeMetadata: Value(
-          meta == null ? null : jsonEncode([jsonDecode(meta)]),
-        ),
+        swipeMetadata: Value(meta == null ? null : jsonEncode([jsonDecode(meta)])),
       ),
     );
   }
 
-  /// Loads the seeded session and puts the live vector where the engine would
-  /// have left it after those messages applied their deltas.
   Future<void> enterChatWithNeeds(Map<String, int> live) async {
     await chat.loadSession('sess-a');
     await chat.setNeedsSimEnabled(true);
@@ -107,18 +88,11 @@ void main() {
     final storage = StorageService();
     final personas = UserPersonaService(db);
     final worlds = WorldRepository(storage, db);
-    chat = ChatService(KoboldService(storage), personas, storage, worlds)
-      ..setDatabase(db);
+    chat = ChatService(KoboldService(storage), personas, storage, worlds)..setDatabase(db);
     await db.insertSession(
-      SessionsCompanion.insert(
-        id: 'sess-a',
-        characterId: const Value('char-a'),
-        needsSimEnabled: const Value(true),
-      ),
+      SessionsCompanion.insert(id: 'sess-a', characterId: const Value('char-a'), needsSimEnabled: const Value(true)),
     );
-    await chat.setActiveCharacter(
-      CharacterCard(name: 'Misty')..dbId = 'char-a',
-    );
+    await chat.setActiveCharacter(CharacterCard(name: 'Misty')..dbId = 'char-a');
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
@@ -126,7 +100,6 @@ void main() {
   test('deleting the last message refunds its needs deltas', () async {
     await seedMessage('Feed me.', isUser: true);
     await seedMessage('She wolfed it down.', deltas: {'hunger': -20});
-    // 60 hunger, minus the 20 that message spent.
     await enterChatWithNeeds({'hunger': 40, 'energy': 70});
 
     chat.deleteMessage(chat.messages.length - 1);
@@ -138,7 +111,6 @@ void main() {
 
   test('deleting a message from deep in the past refunds it too', () async {
     await seedMessage('Long ago she ate.', deltas: {'hunger': -20});
-    // Several turns happen afterwards, burying it.
     for (var i = 0; i < 3; i++) {
       await seedMessage('later $i', isUser: i.isEven);
     }
@@ -147,11 +119,7 @@ void main() {
     chat.deleteMessage(0); // the old, buried message
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
-    expect(
-      chat.needsSimulation.vector['hunger'],
-      60,
-      reason: 'a buried deletion refunds exactly as a recent one does',
-    );
+    expect(chat.needsSimulation.vector['hunger'], 60, reason: 'a buried deletion refunds exactly as a recent one does');
   });
 
   test('a positive delta is taken back, not given again', () async {
@@ -174,11 +142,4 @@ void main() {
     expect(chat.needsSimulation.vector['hunger'], 60);
     expect(chat.needsSimulation.vector['energy'], 70);
   });
-
-  // Group parity note: the refund shares this exact code path — the only
-  // difference is that the deleted SPEAKER'S own _groupRealism entry is the
-  // baseline read and the target written (and a group speaker whose name is
-  // ambiguous is skipped rather than refunding the wrong member). A real
-  // group harness (repository + members + session) is not established in this
-  // suite, so that branch is covered by review, not by a test here.
 }

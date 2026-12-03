@@ -32,8 +32,6 @@ Future<void> _pump(WidgetTester tester, {required bool onRight}) async {
   SharedPreferences.setMockInitialValues({});
   final storage = StorageService();
   addTearDown(storage.dispose);
-  // Set before the first build: settings do not finish loading inside a
-  // widget test, so there is nothing to notify and nothing to overwrite it.
   if (onRight) unawaited(storage.realismSettings.setUserMessagesOnRight(true));
   final tts = FakeTtsService();
   addTearDown(tts.dispose);
@@ -49,9 +47,7 @@ Future<void> _pump(WidgetTester tester, {required bool onRight}) async {
             ChangeNotifierProvider<StorageService>.value(value: storage),
             ChangeNotifierProvider<TtsService>.value(value: tts),
             ChangeNotifierProvider<ChatService>.value(value: chat),
-            ChangeNotifierProvider<UserPersonaService>.value(
-              value: FakeUserPersonaService(),
-            ),
+            ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
           ],
           child: ChatMessageList(
             sessionId: 's1',
@@ -66,22 +62,16 @@ Future<void> _pump(WidgetTester tester, {required bool onRight}) async {
   await tester.pumpAndSettle();
 }
 
-Finder _inBubble(int index, Finder matching) => find.descendant(
-  of: find.byWidgetPredicate((w) => w is MessageBubble && w.index == index),
-  matching: matching,
-);
+Finder _inBubble(int index, Finder matching) =>
+    find.descendant(of: find.byWidgetPredicate((w) => w is MessageBubble && w.index == index), matching: matching);
 
 void main() {
   setupPathProviderMock();
 
-  Rect avatar(WidgetTester t, int i) =>
-      t.getRect(_inBubble(i, find.byType(CircleAvatar)));
-  Rect body(WidgetTester t) => t.getRect(
-    _inBubble(1, find.textContaining('Pull up a chair.', findRichText: true)),
-  );
+  Rect avatar(WidgetTester t, int i) => t.getRect(_inBubble(i, find.byType(CircleAvatar)));
+  Rect body(WidgetTester t) => t.getRect(_inBubble(1, find.textContaining('Pull up a chair.', findRichText: true)));
   Rect name(WidgetTester t) => t.getRect(_inBubble(1, find.text('Sam')));
-  Rect edit(WidgetTester t) =>
-      t.getRect(_inBubble(1, find.byIcon(Icons.edit_outlined)));
+  Rect edit(WidgetTester t) => t.getRect(_inBubble(1, find.byIcon(Icons.edit_outlined)));
 
   testWidgets('off (the default): the user row is laid out like the '
       'character\'s', (tester) async {
@@ -91,21 +81,13 @@ void main() {
     expect(name(tester).right, lessThan(edit(tester).left));
   });
 
-  testWidgets('on: the user row is mirrored and the character row is not', (
-    tester,
-  ) async {
+  testWidgets('on: the user row is mirrored and the character row is not', (tester) async {
     await _pump(tester, onRight: true);
-    // Avatar at the right edge with the bubble against it.
     expect(avatar(tester, 1).left, greaterThan(body(tester).right));
     expect(avatar(tester, 1).right, greaterThan(800));
-    // Name on the right of the header, buttons on the left of it.
     expect(edit(tester).right, lessThan(name(tester).left));
-    // The number is still under the avatar.
-    final number = tester.getRect(
-      _inBubble(1, find.byKey(const Key('message-number'))),
-    );
+    final number = tester.getRect(_inBubble(1, find.byKey(const Key('message-number'))));
     expect(number.center.dx, closeTo(avatar(tester, 1).center.dx, 2));
-    // The character keeps the left.
     expect(avatar(tester, 0).left, lessThan(100));
   });
 }

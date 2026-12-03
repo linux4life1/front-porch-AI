@@ -20,96 +20,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 
 void main() {
-  test(
-    'honesty copy names the tools Waifu Coder is not, and the critical-repo law',
-    () {
-      for (final mode in WaifuPathMode.values) {
-        final body = waifuHonestyBody(mode);
-        expect(body, contains('OpenCode'));
-        expect(body, contains('private'));
-        expect(body, contains('Homebrew'));
-        expect(body, contains('~/.config/opencode'));
-        expect(body, contains('critical codebase'));
-        expect(body, contains('OpenCode does the coding'));
-        expect(body.toLowerCase(), isNot(contains('gym')));
-        expect(body.toLowerCase(), isNot(contains('belt')));
-        expect(body, contains('gap'));
-        expect(body, isNot(contains('will not be as reliable')));
-        expect(body, isNot(contains('fun tool')));
-        expect(body, isNot(contains('half-edit')));
-        expect(
-          RegExp(
-            r'\b(she|her)\b',
-            caseSensitive: false,
-          ).hasMatch('$body ${waifuPathModeBlurb(mode)}'),
-          isFalse,
-        );
-        expect(
-          waifuHonestyCheckbox(mode),
-          contains('code I cannot afford to lose'),
-        );
-      }
-      expect(kWaifuOpenCodePreamble.toLowerCase(), isNot(contains('gym')));
-      expect(kWaifuOpenCodePreamble.toLowerCase(), isNot(contains('belt')));
-    },
-  );
+  test('honesty copy names the tools Waifu Coder is not, and the critical-repo law', () {
+    for (final mode in WaifuPathMode.values) {
+      final body = waifuHonestyBody(mode);
+      expect(body, contains('OpenCode'));
+      expect(body, contains('private'));
+      expect(body, contains('Homebrew'));
+      expect(body, contains('~/.config/opencode'));
+      expect(body, contains('critical codebase'));
+      expect(body, contains('OpenCode does the coding'));
+      expect(body.toLowerCase(), isNot(contains('gym')));
+      expect(body.toLowerCase(), isNot(contains('belt')));
+      expect(body, contains('gap'));
+      expect(body, isNot(contains('will not be as reliable')));
+      expect(body, isNot(contains('fun tool')));
+      expect(body, isNot(contains('half-edit')));
+      expect(RegExp(r'\b(she|her)\b', caseSensitive: false).hasMatch('$body ${waifuPathModeBlurb(mode)}'), isFalse);
+      expect(waifuHonestyCheckbox(mode), contains('code I cannot afford to lose'));
+    }
+    expect(kWaifuOpenCodePreamble.toLowerCase(), isNot(contains('gym')));
+    expect(kWaifuOpenCodePreamble.toLowerCase(), isNot(contains('belt')));
+  });
 
-  test(
-    'Sit down is dead until honesty, tools, folder, and coworker are all set',
-    () {
-      expect(
-        waifuCanSitDown(
-          honestyAccepted: true,
-          toolsSupported: true,
-          hasFolder: true,
-          hasCoworker: true,
-        ),
-        isTrue,
-      );
-      expect(
-        waifuCanSitDown(
-          honestyAccepted: false,
-          toolsSupported: true,
-          hasFolder: true,
-          hasCoworker: true,
-        ),
-        isFalse,
-      );
-      expect(
-        waifuCanSitDown(
-          honestyAccepted: true,
-          toolsSupported: false,
-          hasFolder: true,
-          hasCoworker: true,
-        ),
-        isFalse,
-      );
-      expect(
-        waifuCanSitDown(
-          honestyAccepted: true,
-          toolsSupported: true,
-          hasFolder: false,
-          hasCoworker: true,
-        ),
-        isFalse,
-      );
-      expect(
-        waifuCanSitDown(
-          honestyAccepted: true,
-          toolsSupported: true,
-          hasFolder: true,
-          hasCoworker: false,
-        ),
-        isFalse,
-      );
-    },
-  );
+  test('Sit down is dead until honesty, tools, folder, and coworker are all set', () {
+    expect(waifuCanSitDown(honestyAccepted: true, toolsSupported: true, hasFolder: true, hasCoworker: true), isTrue);
+    expect(waifuCanSitDown(honestyAccepted: false, toolsSupported: true, hasFolder: true, hasCoworker: true), isFalse);
+    expect(waifuCanSitDown(honestyAccepted: true, toolsSupported: false, hasFolder: true, hasCoworker: true), isFalse);
+    expect(waifuCanSitDown(honestyAccepted: true, toolsSupported: true, hasFolder: false, hasCoworker: true), isFalse);
+    expect(waifuCanSitDown(honestyAccepted: true, toolsSupported: true, hasFolder: true, hasCoworker: false), isFalse);
+  });
 
   test('WaifuMode default for a new session is build', () {
     expect(WaifuMode.build.name, 'build');
-    expect(
-      WaifuMode.values,
-      containsAll([WaifuMode.plan, WaifuMode.build, WaifuMode.yolo]),
-    );
+    expect(WaifuMode.values, containsAll([WaifuMode.plan, WaifuMode.build, WaifuMode.yolo]));
   });
 }

@@ -20,10 +20,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        return Directory.systemTemp.createTempSync('fpai_write_').path;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    return Directory.systemTemp.createTempSync('fpai_write_').path;
+  });
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -37,28 +38,17 @@ void main() {
     storage.imageGenSettings.initializeBase(prefs, storage.notifyListeners);
     storage.imageGenSettings.load();
     await storage.imageGenSettings.setImageGenBackend('a1111');
-    final llm = LLMProvider(
-      KoboldService(storage),
-      OpenRouterService(),
-      storage,
-      BackendManager(storage),
-    );
+    final llm = LLMProvider(KoboldService(storage), OpenRouterService(), storage, BackendManager(storage));
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
-          ChangeNotifierProvider<ImageGenService>(
-            create: (_) => ImageGenService(storage),
-          ),
+          ChangeNotifierProvider<ImageGenService>(create: (_) => ImageGenService(storage)),
           ChangeNotifierProvider<LLMProvider>.value(value: llm),
         ],
         child: const MaterialApp(
           home: Scaffold(
-            body: ImageStudio(
-              mode: ImageGenMode.characterPortrait,
-              characterName: 'Ada',
-              characterDbId: 'ada-id',
-            ),
+            body: ImageStudio(mode: ImageGenMode.characterPortrait, characterName: 'Ada', characterDbId: 'ada-id'),
           ),
         ),
       ),
@@ -67,9 +57,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('Write it for me answers, and the box is left as it was', (
-    tester,
-  ) async {
+  testWidgets('Write it for me answers, and the box is left as it was', (tester) async {
     await pumpStudio(tester);
 
     final button = find.widgetWithText(TextButton, 'Write it for me');
@@ -80,22 +68,16 @@ void main() {
     await tester.tap(button);
     await tester.pump();
 
-    expect(
-      find.text('LLM not ready for smart crafting (using static quality)'),
-      findsOneWidget,
-    );
+    expect(find.text('LLM not ready for smart crafting (using static quality)'), findsOneWidget);
     expect(find.text('a quiet porch'), findsOneWidget);
   });
 
-  testWidgets('the Edit tab has no prompt writer and no dead button', (
-    tester,
-  ) async {
+  testWidgets('the Edit tab has no prompt writer and no dead button', (tester) async {
     await pumpStudio(tester);
     await tester.tap(find.text('change this portrait'));
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.textContaining('Portrait in this chat'), findsOneWidget);
-    // The Create desk is behind the Edit tab, and the Edit desk has neither.
     expect(find.text('Write it for me'), findsNothing);
     expect(find.text('Expression pack'), findsNothing);
   });

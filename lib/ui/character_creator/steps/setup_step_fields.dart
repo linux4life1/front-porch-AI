@@ -9,7 +9,6 @@ import 'package:front_porch_ai/ui/character_creator/widgets/creator_input_label.
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// A field caption for [SetupStep], with a red `*` when [required].
 class SetupInputLabel extends StatelessWidget {
   final String text;
   final bool required;
@@ -18,8 +17,6 @@ class SetupInputLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Inside the creator, the spec's label; hosted elsewhere (AI Enhance),
-    // the app's caption.
     if (CreatorPalette.maybeOf(context) != null) {
       return CreatorInputLabel(text, required: required);
     }
@@ -27,21 +24,14 @@ class SetupInputLabel extends StatelessWidget {
       children: [
         Text(
           text,
-          style: TextStyle(
-            fontSize: 12,
-            color: CreatorPalette.of(context).prose,
-            fontWeight: FontWeight.w500,
-          ),
+          style: TextStyle(fontSize: 12, color: CreatorPalette.of(context).prose, fontWeight: FontWeight.w500),
         ),
-        if (required)
-          Text(' *', style: TextStyle(color: CreatorPalette.of(context).bad)),
+        if (required) Text(' *', style: TextStyle(color: CreatorPalette.of(context).bad)),
       ],
     );
   }
 }
 
-/// The KoboldCpp "Extra Settings" panel body: preset, hardware, GPU layers,
-/// context size, and KV quantization. Writes go to [state] and storage.
 class SetupExtraSettingsBody extends StatelessWidget {
   final CreatorState state;
 
@@ -50,21 +40,12 @@ class SetupExtraSettingsBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final storage = Provider.of<StorageService>(context, listen: false);
-    final hardwareService = Provider.of<HardwareService>(
-      context,
-      listen: false,
-    );
+    final hardwareService = Provider.of<HardwareService>(context, listen: false);
 
-    // Kept the way Settings keeps it, for the model a launch will load, and
-    // shown from what is kept. A preset that names a model on this computer
-    // owns the choice of model.
     Future<void> choosePreset(String? path) async {
       await chooseKoboldPreset(storage, path);
-      // The preset's context, or the user's own back: the box shows it.
-      state.contextSizeController.text = storage.backendSettings.contextSize
-          .toString();
-      if (storage.backendSettings.kcppsHasModel &&
-          storage.backendSettings.kcppsModelFileExists) {
+      state.contextSizeController.text = storage.backendSettings.contextSize.toString();
+      if (storage.backendSettings.kcppsHasModel && storage.backendSettings.kcppsModelFileExists) {
         state.selectedLocalModelPath = '';
       }
       state.notify();
@@ -87,31 +68,15 @@ class SetupExtraSettingsBody extends StatelessWidget {
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: CreatorPalette.of(context).raise,
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: CreatorPalette.of(context).raise, borderRadius: BorderRadius.circular(8)),
             child: hardwareService.isDetecting
-                ? const Center(
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
+                ? const Center(child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)))
                 : hardwareService.hardwareInfo == null
-                ? Text(
-                    'Hardware not detected.',
-                    style: TextStyle(color: CreatorPalette.of(context).bad),
-                  )
+                ? Text('Hardware not detected.', style: TextStyle(color: CreatorPalette.of(context).bad))
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildInfoRow(
-                        context,
-                        'GPU',
-                        hardwareService.hardwareInfo!.gpuName,
-                      ),
+                      _buildInfoRow(context, 'GPU', hardwareService.hardwareInfo!.gpuName),
                       const SizedBox(height: 4),
                       _buildInfoRow(
                         context,
@@ -172,13 +137,7 @@ class SetupExtraSettingsBody extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              Text(
-                'KV Quantization:',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: CreatorPalette.of(context).prose,
-                ),
-              ),
+              Text('KV Quantization:', style: TextStyle(fontSize: 13, color: CreatorPalette.of(context).prose)),
               const SizedBox(width: 12),
               Expanded(
                 child: KvQuantPicker(
@@ -202,21 +161,12 @@ Widget _buildInfoRow(BuildContext context, String label, String value) {
     padding: const EdgeInsets.only(bottom: 4.0),
     child: Row(
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: CreatorPalette.of(context).muted,
-            fontSize: 12,
-          ),
-        ),
+        Text(label, style: TextStyle(color: CreatorPalette.of(context).muted, fontSize: 12)),
         const SizedBox(width: 8),
         Flexible(
           child: Text(
             value,
-            style: TextStyle(
-              color: CreatorPalette.of(context).ink,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(color: CreatorPalette.of(context).ink, fontWeight: FontWeight.bold),
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.right,
           ),
@@ -243,10 +193,7 @@ Widget _buildSettingsTextField(
       labelStyle: TextStyle(color: CreatorPalette.of(context).prose),
       filled: true,
       fillColor: CreatorPalette.of(context).fieldFill,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide.none,
-      ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
     ),
   );
 }

@@ -26,10 +26,6 @@ import 'package:front_porch_ai/services/group_member_values.dart';
 import 'package:front_porch_ai/services/world_store/world_store.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// What the Edit group page holds while it is open: one controller or value
-/// for every field Save writes, so the page can tell whether anything moved
-/// and build the group to store. The fields are the 1:1 editor's, plus the
-/// group-only turn rules and cast settings.
 class EditGroupDraft {
   EditGroupDraft(GroupChat g)
     : name = TextEditingController(text: g.name),
@@ -59,8 +55,6 @@ class EditGroupDraft {
     final scene = groupSceneOf(g);
     timeOfDay = scene.timeOfDay;
     dayCount = scene.dayCount;
-    // The member ids' prompts and notes: controllers are made per member
-    // once the roster is known ([member]).
     for (final e in g.characterSystemPrompts.entries) {
       prompts[e.key] = TextEditingController(text: e.value);
     }
@@ -95,8 +89,6 @@ class EditGroupDraft {
   String? storyStartDate;
   String? storyStartTime;
 
-  /// The definition and baseline blobs: kept as stored, with the scene time
-  /// and starting feelings the page edits written onto the definition.
   String defaultMemberJson;
   String baselineJson;
   GroupWorldChoice worldChoice = const GroupWorldChoice();
@@ -105,52 +97,33 @@ class EditGroupDraft {
   final String originalRawLorebook;
   bool bookUnreadable = false;
 
-  /// Per member id: the group's system prompt, Author's Note, its Strength
-  /// and its switch (off keeps the text out of new chats).
   final Map<String, TextEditingController> prompts = {};
   final Map<String, TextEditingController> notes = {};
   final Map<String, int> strengths = {};
   final Map<String, bool> notesOn = {};
 
-  TextEditingController promptOf(String mid) =>
-      prompts.putIfAbsent(mid, TextEditingController.new);
-  TextEditingController noteOf(String mid) =>
-      notes.putIfAbsent(mid, TextEditingController.new);
+  TextEditingController promptOf(String mid) => prompts.putIfAbsent(mid, TextEditingController.new);
+  TextEditingController noteOf(String mid) => notes.putIfAbsent(mid, TextEditingController.new);
   int strengthOf(String mid) => strengths[mid] ?? 4;
   bool noteOnOf(String mid) => notesOn[mid] ?? true;
 
-  /// Starting feelings, `{from: {to: score}}`, as the definition holds them.
-  Map<String, Map<String, int>> get feelings =>
-      startingFeelingsIn(defaultMemberJson);
+  Map<String, Map<String, int>> get feelings => startingFeelingsIn(defaultMemberJson);
 
   void setFeeling(String from, String to, int score) {
-    defaultMemberJson = withStartingFeeling(
-      defaultMemberJson,
-      from: from,
-      to: to,
-      score: score,
-    );
+    defaultMemberJson = withStartingFeeling(defaultMemberJson, from: from, to: to, score: score);
   }
 
   void setScene({String? time, int? day}) {
     if (time != null) timeOfDay = time;
     if (day != null) dayCount = day;
-    defaultMemberJson = withGroupSceneTime(
-      defaultMemberJson,
-      timeOfDay: timeOfDay,
-      dayCount: dayCount,
-    );
+    defaultMemberJson = withGroupSceneTime(defaultMemberJson, timeOfDay: timeOfDay, dayCount: dayCount);
   }
 
-  /// The group's values for [mid] as the page holds them now, for the
-  /// member's editor.
   GroupMemberValues valuesOf(String mid, GroupChat stored) {
     final probe = toGroup(stored, worldFields: null, loreJson: null);
     return groupMemberValuesOf(probe, mid);
   }
 
-  /// Takes [values] a member's editor saved: they become the page's, saved
-  /// with its Save.
   void takeValues(String mid, GroupMemberValues values) {
     promptOf(mid).text = values.systemPrompt;
     noteOf(mid).text = values.note;
@@ -161,8 +134,6 @@ class EditGroupDraft {
     }
   }
 
-  /// Everything Save writes, so leaving can tell whether anything changed.
-  /// Empty per-character prompts and notes are dropped, as Save drops them.
   String fingerprint() => jsonEncode([
     name.text.trim(),
     personality.text.trim(),
@@ -192,16 +163,13 @@ class EditGroupDraft {
     },
     {
       for (final e in notes.entries)
-        if (e.value.text.trim().isNotEmpty)
-          e.key: [e.value.text.trim(), strengthOf(e.key), noteOnOf(e.key)],
+        if (e.value.text.trim().isNotEmpty) e.key: [e.value.text.trim(), strengthOf(e.key), noteOnOf(e.key)],
     },
     [for (final e in loreEntries) e.toJson()],
     defaultMemberJson,
     baselineJson,
   ]);
 
-  /// The group to store: [stored] with this page's fields on it. [worldFields]
-  /// and [loreJson] are null while only a copy for reading is wanted.
   GroupChat toGroup(
     GroupChat stored, {
     required ({List<String> worldIds, List<String>? loreWorldIds})? worldFields,
@@ -210,15 +178,10 @@ class EditGroupDraft {
     final notesOut = <String, MemberAuthorNote>{
       for (final e in notes.entries)
         if (e.value.text.trim().isNotEmpty)
-          e.key: MemberAuthorNote(
-            e.value.text.trim(),
-            strengthOf(e.key),
-            enabled: noteOnOf(e.key),
-          ),
+          e.key: MemberAuthorNote(e.value.text.trim(), strengthOf(e.key), enabled: noteOnOf(e.key)),
     };
     return GroupChat(
       id: stored.id,
-      // Preserve the portable stable id (in-place Stoop updates).
       stableId: stored.stableId,
       name: name.text.trim().isEmpty ? stored.name : name.text.trim(),
       turnOrder: turnOrder,
@@ -241,9 +204,7 @@ class EditGroupDraft {
       },
       characterAuthorNotes: notesOut,
       worldIds: worldFields?.worldIds ?? stored.worldIds,
-      loreWorldIds: worldFields == null
-          ? stored.loreWorldIds
-          : worldFields.loreWorldIds,
+      loreWorldIds: worldFields == null ? stored.loreWorldIds : worldFields.loreWorldIds,
       groupLorebook: loreJson ?? stored.groupLorebook,
       inheritCharacterLorebooks: inheritCharacterLorebooks,
       chaosModeEnabled: chaos,

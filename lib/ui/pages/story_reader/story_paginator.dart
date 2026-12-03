@@ -20,10 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/pages/story_reader/book_page.dart';
 
-/// Text pagination for the book reader: measures available width/height for
-/// the current layout and greedily binary-searches how much prose fits per
-/// page (word-boundary snapped). [viewPadding] is the reader's MediaQuery
-/// padding.
 List<BookPage> paginateStory({
   required StoryProject? project,
   required BoxConstraints constraints,
@@ -31,20 +27,12 @@ List<BookPage> paginateStory({
   required EdgeInsets viewPadding,
 }) {
   if (project == null) {
-    return [
-      BookPage(type: BookPageType.title, title: 'Story Not Found', body: ''),
-    ];
+    return [BookPage(type: BookPageType.title, title: 'Story Not Found', body: '')];
   }
 
-  // Determine available height and width for text
-
-  double availableWidth =
-      (isTwoPageSpread ? constraints.maxWidth / 2 : constraints.maxWidth) - 72;
+  double availableWidth = (isTwoPageSpread ? constraints.maxWidth / 2 : constraints.maxWidth) - 72;
   if (availableWidth > (600 - 72)) availableWidth = 600 - 72;
 
-  // Subtract external elements from available height:
-  // kToolbarHeight (56), SafeArea top/bottom padding, page margins (64), and page padding (96).
-  // Adding a 20px extra buffer for text rendering strictness.
   double availableHeight =
       constraints.maxHeight -
       kToolbarHeight -
@@ -58,30 +46,16 @@ List<BookPage> paginateStory({
 
   final List<BookPage> newPages = [];
 
-  // Title page
-  newPages.add(
-    BookPage(
-      type: BookPageType.title,
-      title: project.title,
-      body: project.concept,
-    ),
-  );
+  newPages.add(BookPage(type: BookPageType.title, title: project.title, body: project.concept));
 
   final textStyle = kStoryProseStyle;
 
-  // Assemble prose pages
   for (int actIdx = 0; actIdx < project.acts.length; actIdx++) {
     final act = project.acts[actIdx];
     final scenes = project.scenes[actIdx] ?? [];
 
-    // Act title page
     newPages.add(
-      BookPage(
-        type: BookPageType.actTitle,
-        title: 'Act ${act.number}',
-        subtitle: act.title,
-        body: act.description,
-      ),
+      BookPage(type: BookPageType.actTitle, title: 'Act ${act.number}', subtitle: act.title, body: act.description),
     );
 
     for (int sceneIdx = 0; sceneIdx < scenes.length; sceneIdx++) {
@@ -89,12 +63,10 @@ List<BookPage> paginateStory({
       final sId = '$actIdx-$sceneIdx';
       final beats = project.beats[sId] ?? [];
 
-      // Collect all prose for this scene
       final proseBuffer = StringBuffer();
       for (int beatIdx = 0; beatIdx < beats.length; beatIdx++) {
         final bId = '$sId-$beatIdx';
-        final prose =
-            project.prose[bId]?.final_ ?? project.prose[bId]?.draft ?? '';
+        final prose = project.prose[bId]?.final_ ?? project.prose[bId]?.draft ?? '';
         if (prose.isNotEmpty) {
           if (proseBuffer.isNotEmpty) proseBuffer.write('\n\n');
           proseBuffer.write(prose);
@@ -104,19 +76,14 @@ List<BookPage> paginateStory({
       final fullProse = proseBuffer.toString();
       if (fullProse.isEmpty) continue;
 
-      // Header takes up some height (~80px to safely clear the title and margins)
       final headerHeight = 80.0;
       var isFirstPage = true;
 
-      // Split text dynamically
       String remainingText = fullProse;
 
       while (remainingText.isNotEmpty) {
-        final currentAvailableHeight = isFirstPage
-            ? availableHeight - headerHeight
-            : availableHeight;
+        final currentAvailableHeight = isFirstPage ? availableHeight - headerHeight : availableHeight;
 
-        // Find how much text fits
         int startLimit = 0;
         int endLimit = remainingText.length;
         int bestFitLength = endLimit;
@@ -125,10 +92,7 @@ List<BookPage> paginateStory({
           final mid = (startLimit + endLimit) ~/ 2;
           String testChunk = remainingText.substring(0, mid);
 
-          // Avoid breaking words if possible
-          if (mid < remainingText.length &&
-              remainingText[mid] != ' ' &&
-              remainingText[mid] != '\n') {
+          if (mid < remainingText.length && remainingText[mid] != ' ' && remainingText[mid] != '\n') {
             final lastSpace = testChunk.lastIndexOf(RegExp(r'\s'));
             if (lastSpace != -1) {
               testChunk = testChunk.substring(0, lastSpace);
@@ -153,12 +117,10 @@ List<BookPage> paginateStory({
           bestFitLength = 1; // Prevent infinite loop on tiny screens
         }
 
-        // Snap strictly to word boundary for aesthetic
         if (bestFitLength < remainingText.length) {
           final testSubstring = remainingText.substring(0, bestFitLength);
           final lastSpace = testSubstring.lastIndexOf(RegExp(r'\s'));
           if (lastSpace > 0 && lastSpace > bestFitLength * 0.5) {
-            // Only snap if space isn't too far back
             bestFitLength = lastSpace;
           }
         }
@@ -181,21 +143,11 @@ List<BookPage> paginateStory({
     }
   }
 
-  // End page
-  newPages.add(
-    BookPage(
-      type: BookPageType.end,
-      title: 'The End',
-      body: '— ${project.title} —',
-    ),
-  );
+  newPages.add(BookPage(type: BookPageType.end, title: 'The End', body: '— ${project.title} —'));
 
   return newPages;
 }
 
-/// Calculates the number of flip views.
-/// On wide screens (2 pages per flip), the count is Math.ceil(pages.length / 2).
-/// On narrow screens (1 page per flip), it equals pages.length.
 int flipPageCountFor(List<BookPage> pages, double screenWidth) {
   if (screenWidth > 800) {
     return (pages.length / 2).ceil();
@@ -203,7 +155,6 @@ int flipPageCountFor(List<BookPage> pages, double screenWidth) {
   return pages.length;
 }
 
-/// The text content for a given flip-page index.
 String flipPageText(List<BookPage> pages, int flipPage, bool isTwoPageSpread) {
   if (isTwoPageSpread) {
     final leftIdx = flipPage * 2;

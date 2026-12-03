@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A preset written by "Generate preset", launched by the app against a REAL
-// KoboldCpp. The dialog's VRAM estimate counts on the graphics memory the
-// fit leaves spare (1024 MB, or 32 MB with "Greedy memory allocation");
-// KoboldCpp keeps a preset's padding only when the fit is forced, so the
-// engine itself is asked what it was started with. Skipped unless
-// KOBOLD_LIVE_BIN and KOBOLD_LIVE_MODEL are set; see
-// kobold_engine_live_test.dart.
-
 @Tags(['kobold_live'])
 library;
 
@@ -39,12 +31,9 @@ void main() {
     root = Directory(temp.resolveSymbolicLinksSync());
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     await storage.initialized;
@@ -61,12 +50,9 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  /// What KoboldCpp says it was started with: it lists every setting.
-  String? received(String name) => RegExp(
-    '\\b${RegExp.escape(name)}=([^,)]+)',
-  ).firstMatch(kobold.logs.join('\n'))?.group(1);
+  String? received(String name) =>
+      RegExp('\\b${RegExp.escape(name)}=([^,)]+)').firstMatch(kobold.logs.join('\n'))?.group(1);
 
-  /// Writes the preset as the dialog does and launches with it.
   Future<void> launchGenerated({required bool greedy}) async {
     final preset = File(p.join(storage.binDir.path, 'generated.kcpps'))
       ..writeAsStringSync(
@@ -100,12 +86,7 @@ void main() {
   }
 
   Map<String, dynamic> staged() =>
-      (jsonDecode(
-                File(
-                  p.join(koboldAdminDirFor(storage), kStagedChatConfig),
-                ).readAsStringSync(),
-              )
-              as Map)
+      (jsonDecode(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as Map)
           .cast<String, dynamic>();
 
   test(
@@ -120,10 +101,7 @@ void main() {
       expect(staged()['autofitpadding'], 32);
       expect(await liveContextSize(port), 4096);
 
-      final reply = await livePost(port, '/api/v1/generate', {
-        'prompt': 'Count: one, two, three,',
-        'max_length': 8,
-      });
+      final reply = await livePost(port, '/api/v1/generate', {'prompt': 'Count: one, two, three,', 'max_length': 8});
       expect(
         ((reply as Map)['results'] as List).single['text'],
         isNotEmpty,

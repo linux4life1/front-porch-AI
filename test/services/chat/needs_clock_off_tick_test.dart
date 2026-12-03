@@ -22,37 +22,20 @@ import '../../helpers/reprocess_needs_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_needs_tick_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_needs_tick_').path;
+    }
+    return null;
+  });
 }
 
-const _full = {
-  'hunger': 80,
-  'bladder': 80,
-  'energy': 80,
-  'social': 80,
-  'fun': 80,
-  'hygiene': 80,
-  'comfort': 80,
-};
+const _full = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
 
-/// One reply's tick on a full body: hunger 2, bladder 3, energy 3.
-const _ticked = {
-  'hunger': 78,
-  'bladder': 77,
-  'energy': 77,
-  'social': 80,
-  'fun': 80,
-  'hygiene': 80,
-  'comfort': 80,
-};
+const _ticked = {'hunger': 78, 'bladder': 77, 'energy': 77, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
 
-/// Zeros from every judge, so only the tick can move a bar.
 class _QuietJudgeLlm extends LLMService {
   @override
   Stream<String> generateStream(GenerationParams params) async* {
@@ -104,11 +87,7 @@ void main() {
     ChatService? chat;
 
     Future<void> drainTurn() async {
-      for (
-        var i = 0;
-        i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-        i++
-      ) {
+      for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
         await Future<void>.delayed(Duration.zero);
       }
       for (var i = 0; i < 20; i++) {
@@ -127,16 +106,10 @@ void main() {
       db = AppDatabase.forTesting();
       storage = StorageService();
       final repo = CharacterRepository(db!, storage!);
-      chat =
-          ChatService(
-              KoboldService(storage!),
-              UserPersonaService(db!),
-              storage!,
-              WorldRepository(storage!, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo)
-            ..testLlmServiceOverride = _QuietJudgeLlm();
+      chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+        ..setDatabase(db!)
+        ..setCharacterRepository(repo)
+        ..testLlmServiceOverride = _QuietJudgeLlm();
       await storage!.initialized;
       final carmen = CharacterCard(
         name: 'Carmen',
@@ -164,8 +137,7 @@ void main() {
 
     tearDown(() => disposeChatThenCloseDb(chat, db));
 
-    Map<String, int> bars() =>
-        Map<String, int>.from(chat!.needsSimulation.vector);
+    Map<String, int> bars() => Map<String, int>.from(chat!.needsSimulation.vector);
 
     ChatMessage lastBot() => chat!.messages.lastWhere((m) => !m.isUser);
 
@@ -208,11 +180,7 @@ void main() {
       await chat!.sendMessage('Evening, Carmen.');
       await drainTurn();
       expect(lastBot().activeMetadata?['time_passed'], '30 min');
-      expect(
-        bars()['bladder'],
-        73,
-        reason: '15 an hour for 30 min, and no tick',
-      );
+      expect(bars()['bladder'], 73, reason: '15 an hour for 30 min, and no tick');
       expect(bars()['hunger'], 77, reason: '6 an hour for 30 min');
       expect(bars()['energy'], 78, reason: '5 an hour for 30 min, rounded');
     });
@@ -228,12 +196,7 @@ void main() {
     tearDown(() => h.dispose());
 
     test('clock off: each reply ticks its own speaker, not the room', () async {
-      // The harness boots with the clock off and a judge that moves every
-      // need by 5 on each reply; the tick shows as the extra 2 / 3 / 3 on
-      // the speaker alone. Ayla has social off; Bram has every need on.
-      final seed = Map<String, int>.from(
-        defaultGroupMemberRealismSeed()['needs'] as Map,
-      );
+      final seed = Map<String, int>.from(defaultGroupMemberRealismSeed()['needs'] as Map);
       final (a, b) = await h.groupWithTwoReplies();
       final cardA = h.chat.groupCharacters.firstWhere((c) => c.name == 'Ayla');
       final cardB = h.chat.groupCharacters.firstWhere((c) => c.name == 'Bram');
@@ -248,19 +211,8 @@ void main() {
       }
       expect(needsA['social'], seed['social'], reason: "Ayla's social is off");
       expect(needsB['social'], seed['social']! - 5);
-      // Each stamp names its own speaker only: the room did not tick.
-      expect(
-        (h.chat.messages[a].activeMetadata?['needs_worn_by_member'] as Map?)
-            ?.keys
-            .toList(),
-        ['rn-mem-a'],
-      );
-      expect(
-        (h.chat.messages[b].activeMetadata?['needs_worn_by_member'] as Map?)
-            ?.keys
-            .toList(),
-        ['rn-mem-b'],
-      );
+      expect((h.chat.messages[a].activeMetadata?['needs_worn_by_member'] as Map?)?.keys.toList(), ['rn-mem-a']);
+      expect((h.chat.messages[b].activeMetadata?['needs_worn_by_member'] as Map?)?.keys.toList(), ['rn-mem-b']);
     });
   });
 }

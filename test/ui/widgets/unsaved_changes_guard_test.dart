@@ -17,7 +17,6 @@ import '../../golden/support/fakes.dart';
 
 const _question = 'Discard unsaved changes?';
 
-/// A pushed editor page whose only dirt is its text field.
 class _EditorPage extends StatefulWidget {
   const _EditorPage();
 
@@ -42,11 +41,7 @@ class _EditorPageState extends State<_EditorPage> {
       body: Column(
         children: [
           TextField(controller: _text),
-          TextButton(
-            // Save writes, then leaves past the guard.
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Save'),
-          ),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Save')),
         ],
       ),
     ),
@@ -59,9 +54,7 @@ Future<void> _openEditor(WidgetTester tester) async {
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const _EditorPage()),
-            ),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const _EditorPage())),
             child: const Text('Open'),
           ),
         ),
@@ -113,9 +106,7 @@ void main() {
     expect(find.text('Editor'), findsNothing);
   });
 
-  testWidgets('a barrier tap on a dirty dialog asks instead of closing', (
-    tester,
-  ) async {
+  testWidgets('a barrier tap on a dirty dialog asks instead of closing', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -151,18 +142,14 @@ void main() {
     expect(find.text('Lore entry'), findsNothing);
   });
 
-  testWidgets('the sidebar keeps a dirty tab page unless the user discards', (
-    tester,
-  ) async {
+  testWidgets('the sidebar keeps a dirty tab page unless the user discards', (tester) async {
     final appState = AppState()..setIndex(1);
     var dirty = true;
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider<AppState>.value(value: appState),
-          ChangeNotifierProvider<UpdateService>.value(
-            value: FakeUpdateService(),
-          ),
+          ChangeNotifierProvider<UpdateService>.value(value: FakeUpdateService()),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -170,10 +157,7 @@ void main() {
               children: [
                 const Sidebar(),
                 Expanded(
-                  child: UnsavedChangesGuard(
-                    isDirty: () => dirty,
-                    child: const Text('Create Character form'),
-                  ),
+                  child: UnsavedChangesGuard(isDirty: () => dirty, child: const Text('Create Character form')),
                 ),
               ],
             ),
@@ -205,17 +189,12 @@ void main() {
     expect(appState.selectedIndex, 0);
   });
 
-  testWidgets('the window close asks only when something is unsaved', (
-    tester,
-  ) async {
+  testWidgets('the window close asks only when something is unsaved', (tester) async {
     var dirty = false;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: UnsavedChangesGuard(
-            isDirty: () => dirty,
-            child: const Text('form'),
-          ),
+          body: UnsavedChangesGuard(isDirty: () => dirty, child: const Text('form')),
         ),
       ),
     );
@@ -225,7 +204,6 @@ void main() {
     final answer = UnsavedChanges.instance.confirmLeave();
     await tester.pumpAndSettle();
     expect(find.text(_question), findsOneWidget);
-    // A second close click while asking does not stack another dialog.
     expect(await UnsavedChanges.instance.confirmLeave(), isFalse);
     await tester.tap(find.text('Keep editing'));
     await tester.pumpAndSettle();

@@ -29,13 +29,14 @@ import 'package:front_porch_ai/services/world_repository.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_hostturn_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_hostturn_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -47,18 +48,11 @@ void main() {
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
     final storage = StorageService();
-    final chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db);
     addTearDown(chat.dispose);
     final router = Router();
-    WebChatRoutes(
-      ChatFacade(chat, CharacterRepository(db, storage), null, null, null),
-      router,
-    );
+    WebChatRoutes(ChatFacade(chat, CharacterRepository(db, storage), null, null, null), router);
     return router;
   }
 
@@ -71,16 +65,11 @@ void main() {
     ),
   );
 
-  test(
-    'POST /api/chat/host-turn with no group open is 409, not a speak',
-    () async {
-      final router = await bootChat();
-      final res = await postTurn(router);
-      expect(res.statusCode, 409);
-      final body = jsonDecode(await res.readAsString());
-      // Refused with a reason; the chat was never sent a /speak that could
-      // target the assistant and fail it.
-      expect(body['error'], contains('group'));
-    },
-  );
+  test('POST /api/chat/host-turn with no group open is 409, not a speak', () async {
+    final router = await bootChat();
+    final res = await postTurn(router);
+    expect(res.statusCode, 409);
+    final body = jsonDecode(await res.readAsString());
+    expect(body['error'], contains('group'));
+  });
 }

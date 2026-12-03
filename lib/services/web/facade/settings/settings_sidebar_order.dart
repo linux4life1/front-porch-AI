@@ -16,17 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The web Settings POST's sidebar-order branches, split out of
-// [SettingsWriter] because that file sits near the size limit. Mirrors the
-// desktop's Reset pill and grip drags: each list is the visible ids in the
-// new sequence, and the setter merges hidden ids back into their stored slots.
-
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/storage/settings/ui_settings.dart';
 
-/// The four sidebar-order keys plus the layout lock as wire fields, so the
-/// live relays spread them into a settings_changed payload in one line and
-/// the PWA repaints an open page instead of keeping its first read.
 extension SidebarWireFields on UiSettings {
   Map<String, Object> get sidebarWireFields => {
     'sidebarOrder': sidebarOrder,
@@ -37,14 +29,7 @@ extension SidebarWireFields on UiSettings {
   };
 }
 
-/// Applies the sidebar-order keys of a web Settings POST body: the desktop
-/// top-level order, the two accordion leaf orders, the web insight order, the
-/// web Chat Tools order, and the Reset-to-default flag. Additive — an older
-/// PWA ignores every key.
-Future<void> applySidebarOrderWrite(
-  StorageService storage,
-  Map<String, dynamic> body,
-) async {
+Future<void> applySidebarOrderWrite(StorageService storage, Map<String, dynamic> body) async {
   final ui = storage.uiSettings;
 
   final order = body['sidebarOrder'];
@@ -84,12 +69,10 @@ Future<void> applySidebarOrderWrite(
     ]);
   }
 
-  // Reset-to-default: clear every stored key and restore the shipped order.
   if (body['resetSidebarLayout'] == true) {
     await ui.resetSidebarLayout();
   }
 
-  // The layout lock: a drag cannot start on either surface while it is on.
   final locked = body['sidebarLayoutLocked'];
   if (locked is bool) {
     await ui.setSidebarLayoutLocked(locked);

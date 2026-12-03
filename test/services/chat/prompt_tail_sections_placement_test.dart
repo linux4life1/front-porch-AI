@@ -27,7 +27,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import '../../helpers/chat_db_teardown.dart';
 
-/// Records the reply calls' system and user text; the reply is filler.
 class _RecordingLlm extends LLMService {
   final calls = <GenerationParams>[];
 
@@ -58,22 +57,18 @@ const _markers = {
   'growth': 'GROWTH_MARK',
 };
 
-LorebookEntry _lore(String mark, int position) => LorebookEntry(
-  name: mark,
-  keys: const ['summer'],
-  content: '$mark the lake froze early that year.',
-  constant: true,
-)..position = position;
+LorebookEntry _lore(String mark, int position) =>
+    LorebookEntry(name: mark, keys: const ['summer'], content: '$mark the lake froze early that year.', constant: true)
+      ..position = position;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(
-        const MethodChannel('plugins.flutter.io/path_provider'),
-        (call) async => call.method == 'getApplicationDocumentsDirectory'
-            ? Directory.systemTemp.createTempSync('fpai_prompt_tail_').path
-            : null,
-      );
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('plugins.flutter.io/path_provider'),
+    (call) async => call.method == 'getApplicationDocumentsDirectory'
+        ? Directory.systemTemp.createTempSync('fpai_prompt_tail_').path
+        : null,
+  );
 
   late AppDatabase db;
   late ChatService chat;
@@ -89,16 +84,10 @@ void main() {
     db = AppDatabase.forTesting();
     final storage = StorageService();
     llm = _RecordingLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
 
     final card = CharacterCard(
@@ -121,17 +110,11 @@ void main() {
       ),
     )..dbId = 'char-prompt-tail';
     await chat.setActiveCharacter(card);
-    await chat.plantGrowthRingFor(
-      card.stableGroupId,
-      '${_markers['growth']} has started leaving the porch light on.',
-    );
+    await chat.plantGrowthRingFor(card.stableGroupId, '${_markers['growth']} has started leaving the porch light on.');
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  // [anchor] is a transcript line. A reply renders the newest line (the
-  // one just sent) after these sections, so its transcript ends at the
-  // greeting; impersonate keeps the sent line inside the transcript.
   void expectAfterHistory(GenerationParams p, {String anchor = _history}) {
     final system = p.systemPrompt!;
     final user = p.prompt;
@@ -139,11 +122,7 @@ void main() {
     expect(historyAt, greaterThanOrEqualTo(0), reason: 'history is sent');
     for (final MapEntry(key: id, value: mark) in _markers.entries) {
       expect(system, isNot(contains(mark)), reason: '$id rode the system');
-      expect(
-        user.indexOf(mark),
-        greaterThan(historyAt),
-        reason: '$id must sit after the history',
-      );
+      expect(user.indexOf(mark), greaterThan(historyAt), reason: '$id must sit after the history');
     }
   }
 
@@ -180,8 +159,7 @@ void main() {
       GroupChat(id: 'grp-tail', name: 'Dock'),
       groupRepo: GroupChatRepository(StorageService(), db),
     );
-    CharacterCard member(String n) =>
-        chat.groupCharacters.firstWhere((c) => c.name == n);
+    CharacterCard member(String n) => chat.groupCharacters.firstWhere((c) => c.name == n);
     expect(chat.groupCharacters.first.name, 'Ayla');
     chat.setNextCharacter(member('Bram'));
     await chat.sendMessage('Bram, is the boat in?');

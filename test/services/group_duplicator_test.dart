@@ -57,25 +57,17 @@ void main() {
         realismVerificationStrictness: const Value(5),
         realismVerificationMaxReprocesses: const Value(3),
         needsDirectorAuthority: const Value(true),
-        defaultMemberRealismState: const Value(
-          '{"m-ada":{"relationships":{"m-bea":120}}}',
-        ),
+        defaultMemberRealismState: const Value('{"m-ada":{"relationships":{"m-bea":120}}}'),
         baselineRealismState: const Value('{"m-bea":{"trust":80}}'),
         characterSystemPrompts: const Value('{"m-ada":"Be brief."}'),
-        characterAuthorNotes: const Value(
-          '{"m-bea":{"note":"Hums.","strength":4}}',
-        ),
+        characterAuthorNotes: const Value('{"m-bea":{"note":"Hums.","strength":4}}'),
         stableId: const Value('stable-orig'),
         folderId: const Value('folder-1'),
       ),
     );
-    final avatars = Directory(
-      p.join(storage.groupsDir.path, 'group_orig', 'avatars'),
-    )..createSync(recursive: true);
+    final avatars = Directory(p.join(storage.groupsDir.path, 'group_orig', 'avatars'))..createSync(recursive: true);
     for (final (id, name) in [('m-ada', 'ada'), ('m-bea', 'bea')]) {
-      File(
-        p.join(avatars.path, '$name.png'),
-      ).writeAsBytesSync([1, 2, 3, name.length]);
+      File(p.join(avatars.path, '$name.png')).writeAsBytesSync([1, 2, 3, name.length]);
       await db.insertGroupMember(
         GroupMembersCompanion.insert(
           id: id,
@@ -92,13 +84,10 @@ void main() {
 
   setUp(() async {
     root = Directory.systemTemp.createTempSync('fpai_dup_group_');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? root.path : null,
+    );
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting();
     storage = StorageService();
@@ -113,17 +102,12 @@ void main() {
   });
 
   test('the copy has every field, fresh ids, and shares no file', () async {
-    final newId = await GroupDuplicator(
-      db: db,
-      groupsDir: storage.groupsDir,
-    ).duplicate('group_orig');
+    final newId = await GroupDuplicator(db: db, groupsDir: storage.groupsDir).duplicate('group_orig');
     expect(newId, isNotNull);
     expect(newId, isNot('group_orig'));
 
     final a = (await db.getGroupById('group_orig'))!.toJson();
     final b = (await db.getGroupById(newId!))!.toJson();
-    // Every column but the identity ones is equal, and that covers columns
-    // added later: a new column that is not copied fails here.
     const own = {'id', 'name', 'stableId', 'updatedAt'};
     for (final k in a.keys.where((k) => !own.contains(k))) {
       if (k == 'defaultMemberRealismState' ||
@@ -135,11 +119,7 @@ void main() {
       expect(b[k], a[k], reason: 'column $k was not copied');
     }
     expect(b['name'], 'Porch Night (copy)');
-    expect(
-      b['stableId'],
-      isNull,
-      reason: 'the copy is its own shareable group',
-    );
+    expect(b['stableId'], isNull, reason: 'the copy is its own shareable group');
 
     final origMembers = await db.getGroupMembers('group_orig');
     final copyMembers = await db.getGroupMembers(newId);
@@ -148,25 +128,13 @@ void main() {
     expect(copyMembers.map((m) => m.id).toSet().intersection(oldIds), isEmpty);
     final newIdOf = {for (final m in copyMembers) m.name: m.id};
     expect(b['characterSystemPrompts'], '{"${newIdOf['ada']}":"Be brief."}');
-    expect(
-      b['characterAuthorNotes'],
-      '{"${newIdOf['bea']}":{"note":"Hums.","strength":4}}',
-    );
-    expect(
-      b['defaultMemberRealismState'],
-      '{"${newIdOf['ada']}":{"relationships":{"${newIdOf['bea']}":120}}}',
-    );
+    expect(b['characterAuthorNotes'], '{"${newIdOf['bea']}":{"note":"Hums.","strength":4}}');
+    expect(b['defaultMemberRealismState'], '{"${newIdOf['ada']}":{"relationships":{"${newIdOf['bea']}":120}}}');
     for (final m in copyMembers) {
       final o = origMembers.firstWhere((x) => x.name == m.name).toJson();
       final c = m.toJson();
       for (final k in o.keys.where(
-        (k) => !{
-          'id',
-          'groupId',
-          'updatedAt',
-          'createdAt',
-          'frontPorchExtensions',
-        }.contains(k),
+        (k) => !{'id', 'groupId', 'updatedAt', 'createdAt', 'frontPorchExtensions'}.contains(k),
       )) {
         expect(c[k], o[k], reason: 'member column $k was not copied');
       }
@@ -174,33 +142,18 @@ void main() {
       expect(m.frontPorchExtensions, isNot(contains(o['id'] as String)));
     }
 
-    // Files: copied under the new group, never shared.
     for (final m in copyMembers) {
-      final from = File(
-        p.join(
-          storage.groupsDir.path,
-          'group_orig',
-          'avatars',
-          m.avatarFilename!,
-        ),
-      );
-      final to = File(
-        p.join(storage.groupsDir.path, newId, 'avatars', m.avatarFilename!),
-      );
+      final from = File(p.join(storage.groupsDir.path, 'group_orig', 'avatars', m.avatarFilename!));
+      final to = File(p.join(storage.groupsDir.path, newId, 'avatars', m.avatarFilename!));
       expect(to.existsSync(), isTrue);
       expect(to.path, isNot(from.path));
       expect(to.readAsBytesSync(), from.readAsBytesSync());
       to.writeAsBytesSync([9]);
       expect(from.readAsBytesSync(), isNot([9]));
     }
-    expect(
-      Directory(
-        p.join(storage.groupsDir.path, newId),
-      ).listSync().map((e) => p.basename(e.path)),
-      ['avatars'],
-      reason: 'only the avatars come over: no removed members, no chats',
-    );
-    // The original is untouched.
+    expect(Directory(p.join(storage.groupsDir.path, newId)).listSync().map((e) => p.basename(e.path)), [
+      'avatars',
+    ], reason: 'only the avatars come over: no removed members, no chats');
     expect((await db.getGroupById('group_orig'))!.toJson(), a);
   });
 
@@ -209,9 +162,7 @@ void main() {
     expect(await dup.duplicate('nope'), isNull);
   });
 
-  testWidgets('tapping Duplicate Group twice fast makes exactly one copy', (
-    tester,
-  ) async {
+  testWidgets('tapping Duplicate Group twice fast makes exactly one copy', (tester) async {
     Provider.debugCheckInvalidValueType = null;
     addTearDown(() => Provider.debugCheckInvalidValueType = null);
     late GroupChatRepository groups;
@@ -239,11 +190,7 @@ void main() {
                   context,
                   'duplicate',
                   group,
-                  chats: HomeChatOpener(
-                    context: context,
-                    isMounted: () => true,
-                    onChatClosed: () {},
-                  ),
+                  chats: HomeChatOpener(context: context, isMounted: () => true, onChatClosed: () {}),
                   activeFolderId: null,
                 ),
                 child: const Text('Duplicate Group'),
@@ -254,12 +201,8 @@ void main() {
       ),
     );
     await doubleTapNoFrame(tester, find.text('Duplicate Group'));
-    // The copy runs on real I/O: give it real time, then let the fake
-    // clock's microtasks catch up, until the snackbar says it finished.
     for (var i = 0; i < 40 && find.byType(SnackBar).evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
     }
     final all = await tester.runAsync(db.getAllGroups);

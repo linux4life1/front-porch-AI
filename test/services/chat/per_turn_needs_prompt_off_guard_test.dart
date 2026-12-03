@@ -22,40 +22,21 @@ void main() {
   });
   tearDown(() => h.dispose());
 
-  test(
-    'A2 guard: 1:1 with Hygiene+Fun off: the live eval asks only the 5 enabled '
-    'needs',
-    () async {
-      await h.oneToOneWithStampedReply(
-        needsCard('Mara', needsOff: ['hygiene', 'fun']),
-      );
-      final live = h.llm.liveNeedsPrompts.where(
-        (p) => askedDeltaKeys(p).isNotEmpty,
-      );
-      expect(live, isNotEmpty);
-      for (final p in live) {
-        expect(askedDeltaKeys(p), {
-          'hunger',
-          'bladder',
-          'energy',
-          'social',
-          'comfort',
-        });
-      }
-    },
-  );
+  test('A2 guard: 1:1 with Hygiene+Fun off: the live eval asks only the 5 enabled '
+      'needs', () async {
+    await h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun']));
+    final live = h.llm.liveNeedsPrompts.where((p) => askedDeltaKeys(p).isNotEmpty);
+    expect(live, isNotEmpty);
+    for (final p in live) {
+      expect(askedDeltaKeys(p), {'hunger', 'bladder', 'energy', 'social', 'comfort'});
+    }
+  });
 
-  test(
-    'A2 guard: group: Ayla (Social off) live prompt has no social, Bram\'s does',
-    () async {
-      await h.groupWithTwoReplies();
-      final asked = h.llm.liveNeedsPrompts
-          .map(askedDeltaKeys)
-          .where((k) => k.isNotEmpty)
-          .toList();
-      expect(asked, hasLength(2));
-      expect(asked[0], kAllNeeds.toSet().difference({'social'}));
-      expect(asked[1], kAllNeeds.toSet());
-    },
-  );
+  test('A2 guard: group: Ayla (Social off) live prompt has no social, Bram\'s does', () async {
+    await h.groupWithTwoReplies();
+    final asked = h.llm.liveNeedsPrompts.map(askedDeltaKeys).where((k) => k.isNotEmpty).toList();
+    expect(asked, hasLength(2));
+    expect(asked[0], kAllNeeds.toSet().difference({'social'}));
+    expect(asked[1], kAllNeeds.toSet());
+  });
 }

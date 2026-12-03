@@ -10,13 +10,6 @@
 
 import '../settings_base.dart';
 
-/// Porch Life "Time-skip bridge": when a message skips a day or more, a
-/// narrator card fills in the gap before the character replies.
-///
-/// Defaults ON. It costs one short model call, and only on a turn that
-/// skips at least a day, which a story does a handful of times. It needs
-/// Passage of Time, because a frozen clock never skips. Read live from the
-/// preferences, so there is no load step to keep in step.
 mixin TimeSkipBridgeSetting on SettingsBase {
   static const _key = 'time_skip_bridge_enabled';
 

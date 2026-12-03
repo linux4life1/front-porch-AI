@@ -31,7 +31,6 @@ import 'package:front_porch_ai/ui/pages/home/enhance/enhance_review_body.dart';
 const _lore = 'The tide-bell of Saltmere rings once at every dawn.';
 const _chatLine = 'User: meet me at the old pier at midnight';
 
-/// Answers each Enhance stage by what its prompt asks for.
 class _EnhanceLlm extends LLMService {
   @override
   Stream<String> generateStream(GenerationParams params) async* {
@@ -54,13 +53,14 @@ class _EnhanceLlm extends LLMService {
 
 void main() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_enh_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_enh_docs_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late StorageService storage;
@@ -73,12 +73,9 @@ void main() {
     await tester.runAsync(() async {
       db = AppDatabase.forTesting();
       storage = StorageService();
-      await storage.setRootPath(
-        Directory.systemTemp.createTempSync('fpai_enh_recipe_').path,
-      );
+      await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_enh_recipe_').path);
       repo = CharacterRepository(db, storage);
       folders = FolderService(db);
-      // A creator-made card: its recipe stamped as creation stamps it.
       original = CharacterCard(
         name: 'Aria Vale',
         description: '{{char}} keeps the lighthouse.',
@@ -89,19 +86,9 @@ void main() {
       );
       stampGreetingRecipe(
         original,
-        const GreetingRecipe(
-          greetingLength: 'Long (4-6 paragraphs)',
-          tones: ['Neutral', 'Romantic'],
-          worldLore: _lore,
-        ),
+        const GreetingRecipe(greetingLength: 'Long (4-6 paragraphs)', tones: ['Neutral', 'Romantic'], worldLore: _lore),
       );
-      await CharacterFacade(
-        db,
-        storage,
-        null,
-        null,
-        repo,
-      ).persistNewCard(original);
+      await CharacterFacade(db, storage, null, null, repo).persistNewCard(original);
     });
     addTearDown(() async {
       await tester.runAsync(() async {
@@ -112,10 +99,7 @@ void main() {
     });
   }
 
-  Future<CharacterCard> saveCopy(
-    WidgetTester tester,
-    EnhanceSelection selection,
-  ) async {
+  Future<CharacterCard> saveCopy(WidgetTester tester, EnhanceSelection selection) async {
     final enhanced = (await tester.runAsync(
       () => CharacterGenService(_EnhanceLlm()).enhanceCharacter(
         source: original,
@@ -133,12 +117,7 @@ void main() {
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: EnhanceReviewBody(
-              key: key,
-              original: original,
-              enhanced: enhanced,
-              selection: selection,
-            ),
+            body: EnhanceReviewBody(key: key, original: original, enhanced: enhanced, selection: selection),
           ),
         ),
       ),
@@ -149,18 +128,11 @@ void main() {
     return copy!;
   }
 
-  testWidgets('taken greetings bring the recipe Enhance wrote them with', (
-    tester,
-  ) async {
+  testWidgets('taken greetings bring the recipe Enhance wrote them with', (tester) async {
     await setUpLibrary(tester);
     final copy = await saveCopy(
       tester,
-      const EnhanceSelection(
-        description: false,
-        personality: false,
-        exampleDialogue: false,
-        greetings: true,
-      ),
+      const EnhanceSelection(description: false, personality: false, exampleDialogue: false, greetings: true),
     );
     expect(copy.firstMessage, contains('waits by the pier'), reason: 'sanity');
     final recipe = readGreetingRecipe(copy)!;
@@ -173,15 +145,10 @@ void main() {
       isNot(contains('old pier')),
       reason: 'the chat Enhance read never travels on the card',
     );
-    expect(readGreetingRecipe(original)!.tones, [
-      'Neutral',
-      'Romantic',
-    ], reason: 'the original keeps its own');
+    expect(readGreetingRecipe(original)!.tones, ['Neutral', 'Romantic'], reason: 'the original keeps its own');
   });
 
-  testWidgets('untaken greetings keep the original recipe with them', (
-    tester,
-  ) async {
+  testWidgets('untaken greetings keep the original recipe with them', (tester) async {
     await setUpLibrary(tester);
     final copy = await saveCopy(tester, const EnhanceSelection());
     expect(copy.firstMessage, original.firstMessage, reason: 'sanity');

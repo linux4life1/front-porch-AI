@@ -8,12 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// The story clock writer is public (it is a leaf class ChatService owns), so
-// the barrel exports it. Only ChatService may drive it: a page or the web
-// facade calling writeSlotClock would move the clock without ChatService's
-// save and notify. clock_write_sites_ratchet_test pins where the writer
-// writes; this pins who may reach it.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/source_ratchet.dart';
@@ -26,9 +20,7 @@ final _writerApi = RegExp(
 );
 
 List<RatchetHit> _reachesOutside(String path, String source) =>
-    path.startsWith(_owner)
-    ? const []
-    : DartSource(path, source).hits(_writerApi);
+    path.startsWith(_owner) ? const [] : DartSource(path, source).hits(_writerApi);
 
 void main() {
   test('scanner self-test: a page calling the writer is caught, a comment '
@@ -42,10 +34,7 @@ void tap(StoryClockWriter w) => w.writeSlotClock(null);
   });
 
   test('only lib/services/chat/ reaches the story clock writer', () {
-    final hits = [
-      for (final path in dartFiles('lib'))
-        ..._reachesOutside(path, DartSource.read(path).source),
-    ];
+    final hits = [for (final path in dartFiles('lib')) ..._reachesOutside(path, DartSource.read(path).source)];
     expect(
       hits.map((h) => '${h.path}:${h.line} ${h.match}').toList(),
       isEmpty,

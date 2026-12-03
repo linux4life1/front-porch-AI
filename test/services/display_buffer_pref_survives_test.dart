@@ -19,16 +19,15 @@ import 'package:front_porch_ai/services/services.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  // StorageService.init resolves (and probes) the documents dir; without the
-  // platform-channel mock the init completer never resolves in a test.
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 
   test('a legacy pre-reset "true" is cleared exactly once', () async {
     SharedPreferences.setMockInitialValues({
@@ -36,22 +35,27 @@ void main() {
     });
     final storage = StorageService();
     await storage.initialized;
-    expect(storage.uiSettings.displayBufferEnabled, isFalse,
-        reason: 'the one-time reset must still fire for legacy users');
+    expect(
+      storage.uiSettings.displayBufferEnabled,
+      isFalse,
+      reason: 'the one-time reset must still fire for legacy users',
+    );
   });
 
-  test('a value the user sets AFTER the reset survives the next load',
-      () async {
+  test('a value the user sets AFTER the reset survives the next load', () async {
     SharedPreferences.setMockInitialValues({});
     final first = StorageService();
     await first.initialized;
     await first.uiSettings.setDisplayBufferEnabled(true);
 
-    // "Restart": a fresh service over the same prefs store.
     final second = StorageService();
     await second.initialized;
-    expect(second.uiSettings.displayBufferEnabled, isTrue,
-        reason: 'load() used to delete the pref on every launch, so the '
-            'Settings switch could never survive a restart');
+    expect(
+      second.uiSettings.displayBufferEnabled,
+      isTrue,
+      reason:
+          'load() used to delete the pref on every launch, so the '
+          'Settings switch could never survive a restart',
+    );
   });
 }

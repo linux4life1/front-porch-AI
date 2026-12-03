@@ -20,7 +20,6 @@ const _kWebuiNames = [
   'forge',
 ];
 
-/// Layout of the computer this process is running on.
 ComfyMachineLayout currentComfyMachineLayout() {
   final os = Platform.isWindows
       ? ComfyHostOs.windows
@@ -38,23 +37,14 @@ ComfyMachineLayout currentComfyMachineLayout() {
   );
 }
 
-/// True when [url] names this computer. A remote Comfy cannot receive a
-/// download written on the machine running Front Porch.
 Future<bool> comfyHostIsLocal(String url) async {
   final uri = Uri.tryParse(url.trim());
   final host = uri?.host.toLowerCase() ?? '';
-  if (host.isEmpty ||
-      host == 'localhost' ||
-      host == '127.0.0.1' ||
-      host == '::1' ||
-      host == '0.0.0.0') {
+  if (host.isEmpty || host == 'localhost' || host == '127.0.0.1' || host == '::1' || host == '0.0.0.0') {
     return true;
   }
   try {
-    final faces = await NetworkInterface.list(
-      includeLinkLocal: true,
-      type: InternetAddressType.any,
-    );
+    final faces = await NetworkInterface.list(includeLinkLocal: true, type: InternetAddressType.any);
     for (final face in faces) {
       for (final addr in face.addresses) {
         if (addr.address.toLowerCase() == host) return true;
@@ -66,8 +56,6 @@ Future<bool> comfyHostIsLocal(String url) async {
   return false;
 }
 
-/// Comfy's models folder, from the running server, Comfy Desktop, or an
-/// install. The same folder is the parent of `loras` and `diffusion_models`.
 Future<String?> discoverComfyModelsRoot({
   int? preferPort,
   ComfyMachineLayout? layout,
@@ -75,22 +63,13 @@ Future<String?> discoverComfyModelsRoot({
   bool scanMachine = true,
 }) async {
   final machine = layout ?? currentComfyMachineLayout();
-  final procs =
-      processes ??
-      (scanMachine
-          ? await scanComfyProcesses()
-          : const <ComfyProcessSnapshot>[]);
+  final procs = processes ?? (scanMachine ? await scanComfyProcesses() : const <ComfyProcessSnapshot>[]);
   final candidates = <String>[];
   for (final proc in _preferringPort(procs, preferPort)) {
-    final hints = comfyLaunchHints(
-      proc.command,
-      cwd: proc.cwd,
-      executable: proc.executable,
-    );
+    final hints = comfyLaunchHints(proc.command, cwd: proc.cwd, executable: proc.executable);
     final yamls = [
       ...hints.extraYamls,
-      if (hints.mainPyDir != null)
-        p.join(hints.mainPyDir!, 'extra_model_paths.yaml'),
+      if (hints.mainPyDir != null) p.join(hints.mainPyDir!, 'extra_model_paths.yaml'),
       if (proc.cwd != null) p.join(proc.cwd!, 'extra_model_paths.yaml'),
     ];
     candidates.addAll(await _rootsFromYamlFiles(yamls, machine.home));
@@ -102,19 +81,13 @@ Future<String?> discoverComfyModelsRoot({
   return _pickModelsRoot(candidates);
 }
 
-/// Automatic1111's install root. Slot folders are `models/Lora` and
-/// `models/Stable-diffusion` under the returned directory.
 Future<String?> discoverAutomatic1111Root({
   String? home,
   List<String>? packageRoots,
   List<ComfyProcessSnapshot>? processes,
   bool scanMachine = true,
 }) async {
-  final procs =
-      processes ??
-      (scanMachine
-          ? await scanComfyProcesses()
-          : const <ComfyProcessSnapshot>[]);
+  final procs = processes ?? (scanMachine ? await scanComfyProcesses() : const <ComfyProcessSnapshot>[]);
   for (final proc in procs) {
     if (!_isWebuiCommand(proc.command)) continue;
     final cwd = proc.cwd;
@@ -128,11 +101,7 @@ Future<String?> discoverAutomatic1111Root({
       roots.add(p.join(base, 'Documents', name));
     }
   }
-  final packages =
-      packageRoots ??
-      (home == null
-          ? currentComfyMachineLayout().webuiPackageRoots
-          : const <String>[]);
+  final packages = packageRoots ?? (home == null ? currentComfyMachineLayout().webuiPackageRoots : const <String>[]);
   for (final package in packages) {
     roots.addAll(await _webuiPackages(package));
   }
@@ -142,25 +111,13 @@ Future<String?> discoverAutomatic1111Root({
   return null;
 }
 
-/// [procs] with the ones serving [port] first. The others still count: the
-/// saved address can be stale (ComfyUI Desktop moved, or a test port), and
-/// skipping every server on another port would miss the one that is running.
-List<ComfyProcessSnapshot> _preferringPort(
-  List<ComfyProcessSnapshot> procs,
-  int? port,
-) {
+List<ComfyProcessSnapshot> _preferringPort(List<ComfyProcessSnapshot> procs, int? port) {
   if (port == null) return procs;
   bool on(ComfyProcessSnapshot proc) =>
-      comfyLaunchHints(
-        proc.command,
-        cwd: proc.cwd,
-        executable: proc.executable,
-      ).port ==
-      port;
+      comfyLaunchHints(proc.command, cwd: proc.cwd, executable: proc.executable).port == port;
   return [...procs.where(on), ...procs.where((proc) => !on(proc))];
 }
 
-/// Local `python main.py` / webui processes. Empty when the OS refuses.
 Future<List<ComfyProcessSnapshot>> scanComfyProcesses() async {
   try {
     if (Platform.isWindows) return await _scanWindows();
@@ -172,10 +129,7 @@ Future<List<ComfyProcessSnapshot>> scanComfyProcesses() async {
   }
 }
 
-List<String> _processCandidates(
-  ComfyProcessSnapshot proc,
-  ComfyLaunchHints hints,
-) {
+List<String> _processCandidates(ComfyProcessSnapshot proc, ComfyLaunchHints hints) {
   return [
     if (hints.modelsDirectory != null) hints.modelsDirectory!,
     if (hints.baseDirectory != null) p.join(hints.baseDirectory!, 'models'),
@@ -184,10 +138,7 @@ List<String> _processCandidates(
   ];
 }
 
-Future<List<String>> _rootsFromYamlFiles(
-  List<String> paths,
-  String home,
-) async {
+Future<List<String>> _rootsFromYamlFiles(List<String> paths, String home) async {
   final preferred = <String>[];
   final other = <String>[];
   for (final path in paths) {
@@ -233,10 +184,6 @@ Future<List<String>> _yamlCandidates(ComfyMachineLayout machine) async {
   return _rootsFromYamlFiles(await _machineYamlFiles(machine), machine.home);
 }
 
-/// The per-kind folders the YAML gives [modelsRoot]'s ComfyUI, keyed by slot
-/// folder (`checkpoints`, `loras`...). Only blocks whose models folder is
-/// [modelsRoot] count, and the first block to name a kind wins. Empty when
-/// every kind lives under [modelsRoot] itself.
 Future<Map<String, String>> discoverComfyTypeFolders(
   String modelsRoot, {
   int? preferPort,
@@ -245,18 +192,10 @@ Future<Map<String, String>> discoverComfyTypeFolders(
   bool scanMachine = true,
 }) async {
   final machine = layout ?? currentComfyMachineLayout();
-  final procs =
-      processes ??
-      (scanMachine
-          ? await scanComfyProcesses()
-          : const <ComfyProcessSnapshot>[]);
+  final procs = processes ?? (scanMachine ? await scanComfyProcesses() : const <ComfyProcessSnapshot>[]);
   final yamls = <String>[];
   for (final proc in _preferringPort(procs, preferPort)) {
-    final hints = comfyLaunchHints(
-      proc.command,
-      cwd: proc.cwd,
-      executable: proc.executable,
-    );
+    final hints = comfyLaunchHints(proc.command, cwd: proc.cwd, executable: proc.executable);
     yamls.addAll(hints.extraYamls);
     if (hints.mainPyDir != null) {
       yamls.add(p.join(hints.mainPyDir!, 'extra_model_paths.yaml'));
@@ -281,17 +220,9 @@ Future<Map<String, String>> discoverComfyTypeFolders(
     }
     final yamlDir = p.dirname(file.path);
     for (final block in blocks) {
-      final root = comfyModelsRoot(
-        config: block,
-        yamlDir: yamlDir,
-        home: machine.home,
-      );
+      final root = comfyModelsRoot(config: block, yamlDir: yamlDir, home: machine.home);
       if (root == null || p.normalize(root) != want) continue;
-      final folders = comfyTypeFolders(
-        config: block,
-        yamlDir: yamlDir,
-        home: machine.home,
-      );
+      final folders = comfyTypeFolders(config: block, yamlDir: yamlDir, home: machine.home);
       for (final entry in folders.entries) {
         out.putIfAbsent(entry.key, () => entry.value);
       }
@@ -417,18 +348,9 @@ Future<List<ComfyProcessSnapshot>> _scanPosix() async {
     if (fields.length < 3) continue;
     final pid = int.tryParse(fields[0]);
     final uid = int.tryParse(fields[1]);
-    final command = line
-        .substring(line.indexOf(fields[1], fields[0].length) + fields[1].length)
-        .trim();
+    final command = line.substring(line.indexOf(fields[1], fields[0].length) + fields[1].length).trim();
     if (pid == null || !_interestingCommand(command)) continue;
-    snaps.add(
-      ComfyProcessSnapshot(
-        command: command,
-        cwd: await _posixCwd(pid),
-        pid: pid,
-        uid: uid,
-      ),
-    );
+    snaps.add(ComfyProcessSnapshot(command: command, cwd: await _posixCwd(pid), pid: pid, uid: uid));
   }
   return snaps;
 }
@@ -441,14 +363,7 @@ Future<String?> _posixCwd(int pid) async {
       return null;
     }
   }
-  final listing = await runBounded('lsof', [
-    '-a',
-    '-p',
-    '$pid',
-    '-d',
-    'cwd',
-    '-Fn',
-  ]);
+  final listing = await runBounded('lsof', ['-a', '-p', '$pid', '-d', 'cwd', '-Fn']);
   if (listing == null) return null;
   for (final raw in listing.split('\n')) {
     if (raw.startsWith('n') && raw.length > 1) return raw.substring(1);
@@ -487,7 +402,5 @@ bool _interestingCommand(String command) {
   final lower = command.toLowerCase();
   if (lower.contains('webui.py') || lower.contains('launch.py')) return true;
   if (!lower.contains('main.py')) return false;
-  return lower.contains('--port') ||
-      lower.contains('--listen') ||
-      lower.contains('comfy');
+  return lower.contains('--port') || lower.contains('--listen') || lower.contains('comfy');
 }

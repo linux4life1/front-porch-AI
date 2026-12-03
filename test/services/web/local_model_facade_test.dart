@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// What the phone's "Local model" card and chat-preset picker get from the
-// server, and what they may set. The model is a real header grown to its
-// real size (a sparse file); the presets are real files in the engine
-// folder.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -31,8 +26,7 @@ class _Storage extends FakeStorageService {
 
 class _Models extends FakeModelManager {
   @override
-  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) =>
-      GGUFParser.getModelArchitectureInfo(filePath);
+  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) => GGUFParser.getModelArchitectureInfo(filePath);
 }
 
 class _Hardware extends FakeHardwareService {
@@ -95,13 +89,7 @@ void main() {
     await growModelFile(model, side['fixture_file_bytes'] as int);
     preset = p.join(dir.path, 'Long chats.kcpps');
     File(preset).writeAsStringSync(
-      jsonEncode({
-        'model_param': model,
-        'contextsize': 32768,
-        'gpulayers': -1,
-        'autofit': true,
-        'noswa': true,
-      }),
+      jsonEncode({'model_param': model, 'contextsize': 32768, 'gpulayers': -1, 'autofit': true, 'noswa': true}),
     );
     storage = _Storage(dir);
     await storage.backendSettings.setLastUsedModelPath(model);
@@ -112,39 +100,32 @@ void main() {
 
   tearDown(() => dir.delete(recursive: true));
 
-  test(
-    'auto mode: the plain lines and a verdict for every context size',
-    () async {
-      final card = await facade.localModel();
-      expect(card['modelName'], 'Qwen3.6 35B A3B');
-      expect(card['preset'], isNull);
-      final auto = card['auto'] as Map;
-      expect(
-        auto['lines'],
-        contains(
-          'Set up for this computer automatically. The model is bigger than '
-          'your graphics card, so replies come at about reading pace.',
-        ),
-      );
-      expect(auto['context'], 16384);
-      expect(auto['largestGood'], 65536);
-      final verdicts = auto['verdicts'] as Map;
-      // Nothing below 16,384 is offered to the phone (maintainer ruling).
-      expect(auto['choices'], [16384, 32768, 65536, 131072, 262144]);
-      expect(verdicts.containsKey('8192'), isFalse);
-      expect(verdicts['16384']['title'], 'Works like now.');
-      expect(verdicts['131072']['outcome'], 'tooBig');
-      expect(
-        verdicts['131072']['text'],
-        contains('The most that works well here is 65,536.'),
-      );
-      expect((card['presets'] as List).single, {
-        'path': preset,
-        'name': 'Long chats',
-        'line': '32k chat · fitted to the card · smart cache off',
-      });
-    },
-  );
+  test('auto mode: the plain lines and a verdict for every context size', () async {
+    final card = await facade.localModel();
+    expect(card['modelName'], 'Qwen3.6 35B A3B');
+    expect(card['preset'], isNull);
+    final auto = card['auto'] as Map;
+    expect(
+      auto['lines'],
+      contains(
+        'Set up for this computer automatically. The model is bigger than '
+        'your graphics card, so replies come at about reading pace.',
+      ),
+    );
+    expect(auto['context'], 16384);
+    expect(auto['largestGood'], 65536);
+    final verdicts = auto['verdicts'] as Map;
+    expect(auto['choices'], [16384, 32768, 65536, 131072, 262144]);
+    expect(verdicts.containsKey('8192'), isFalse);
+    expect(verdicts['16384']['title'], 'Works like now.');
+    expect(verdicts['131072']['outcome'], 'tooBig');
+    expect(verdicts['131072']['text'], contains('The most that works well here is 65,536.'));
+    expect((card['presets'] as List).single, {
+      'path': preset,
+      'name': 'Long chats',
+      'line': '32k chat · fitted to the card · smart cache off',
+    });
+  });
 
   test('a preset in the engine folder can be chosen, and cleared', () async {
     expect(await facade.setChatPreset(preset), isTrue);
@@ -152,10 +133,7 @@ void main() {
     final card = await facade.localModel();
     expect(card['auto'], isNull);
     expect((card['preset'] as Map)['name'], 'Long chats');
-    expect(
-      (card['preset'] as Map)['words'],
-      contains('lets KoboldCpp fit it to your card'),
-    );
+    expect((card['preset'] as Map)['words'], contains('lets KoboldCpp fit it to your card'));
 
     expect(await facade.setChatPreset(null), isTrue);
     expect(storage.backendSettings.activeKcppsPath, isNull);
@@ -166,9 +144,7 @@ void main() {
     final other = p.join(dir.path, 'Other-7B-Q4_K_M.gguf');
     File(other).writeAsBytesSync([0x47, 0x47, 0x55, 0x46]);
     final owns = p.join(dir.path, 'Owns a model.kcpps');
-    File(owns).writeAsStringSync(
-      jsonEncode({'model_param': other, 'contextsize': 8192, 'noswa': true}),
-    );
+    File(owns).writeAsStringSync(jsonEncode({'model_param': other, 'contextsize': 8192, 'noswa': true}));
     expect(await facade.setChatPreset(owns), isTrue);
     expect(storage.backendSettings.lastUsedModelPath, other);
     expect(storage.presetSettings.modelPresetMap[other], owns);
@@ -178,8 +154,7 @@ void main() {
 
   test('no other path is taken: the server may be reachable from the '
       'internet', () async {
-    final outside = File(p.join(Directory.systemTemp.path, 'x.kcpps'))
-      ..writeAsStringSync('{}');
+    final outside = File(p.join(Directory.systemTemp.path, 'x.kcpps'))..writeAsStringSync('{}');
     addTearDown(outside.deleteSync);
     expect(await facade.setChatPreset(outside.path), isFalse);
     expect(await facade.setChatPreset('/etc/passwd'), isFalse);
@@ -205,8 +180,6 @@ void main() {
 
   test("while a preset is in use the context is the preset's, as on the "
       'desktop', () async {
-    // In use: KoboldCpp is the backend (the fake storage starts on a remote
-    // one, where a chosen preset is not read and the context is the user's).
     await storage.backendSettings.setBackendType('kobold');
     expect(await facade.setChatPreset(preset), isTrue);
     final before = storage.backendSettings.contextSize;

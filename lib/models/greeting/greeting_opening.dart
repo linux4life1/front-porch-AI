@@ -18,8 +18,6 @@
 
 import 'package:front_porch_ai/models/greeting_realism_seed.dart';
 
-/// Filled opening state after merging a [GreetingRealismSeed] onto a base
-/// (card-level `realism_engine`, or a group's per-member seed).
 class GreetingOpeningSnapshot {
   final int shortTermBond;
   final int longTermBond;
@@ -72,7 +70,6 @@ class GreetingOpeningSnapshot {
   };
 }
 
-/// Card / group defaults the overlay is merged onto.
 class GreetingOpeningBase {
   final int shortTermBond;
   final int longTermBond;
@@ -115,28 +112,16 @@ class GreetingOpeningBase {
   });
 }
 
-/// Metadata key stamped on the opening bubble so greeting index survives
-/// reload without a session-column bump.
 const kGreetingIndexMetadataKey = 'greeting_index';
 
-/// Parse `realism_engine.greeting_seeds` (or the web `greetingSeeds` list).
-/// Null entries stay null. Junk is skipped.
 List<GreetingRealismSeed?> parseGreetingSeeds(Object? raw) {
   if (raw is! List) return const [];
   return [
     for (final e in raw)
-      if (e == null)
-        null
-      else if (e is Map)
-        GreetingRealismSeed.fromJson(Map<String, dynamic>.from(e))
-      else
-        null,
+      if (e == null) null else if (e is Map) GreetingRealismSeed.fromJson(Map<String, dynamic>.from(e)) else null,
   ];
 }
 
-/// Keep JSON-null / non-string greet slots as empty placeholders so zip
-/// stays index-aligned; [compactGreetingPairs] then drops empty+seed together.
-/// Numbers coerce to string (V2 hostile cards); null stays `''`.
 List<String> greetingSlotsFromRaw(Object? raw) {
   if (raw is! List) return const [];
   return [
@@ -149,27 +134,16 @@ List<String> greetingSlotsFromRaw(Object? raw) {
   ];
 }
 
-/// Pad / trim so [seeds] is the same length as the alternate-greetings list.
-/// Always growable — editors append on Add (`const []` crashes first alt).
-List<GreetingRealismSeed?> alignGreetingSeeds(
-  List<GreetingRealismSeed?> seeds,
-  int altCount,
-) {
+List<GreetingRealismSeed?> alignGreetingSeeds(List<GreetingRealismSeed?> seeds, int altCount) {
   if (altCount <= 0) return <GreetingRealismSeed?>[];
   if (seeds.length == altCount) return List<GreetingRealismSeed?>.from(seeds);
   if (seeds.length > altCount) {
     return seeds.sublist(0, altCount);
   }
-  return [
-    ...seeds,
-    ...List<GreetingRealismSeed?>.filled(altCount - seeds.length, null),
-  ];
+  return [...seeds, ...List<GreetingRealismSeed?>.filled(altCount - seeds.length, null)];
 }
 
-/// Drop trailing nulls so the card JSON stays sparse.
-List<GreetingRealismSeed?> compactGreetingSeeds(
-  List<GreetingRealismSeed?> seeds,
-) {
+List<GreetingRealismSeed?> compactGreetingSeeds(List<GreetingRealismSeed?> seeds) {
   var end = seeds.length;
   while (end > 0 && seeds[end - 1] == null) {
     end--;
@@ -178,10 +152,10 @@ List<GreetingRealismSeed?> compactGreetingSeeds(
   return seeds.sublist(0, end);
 }
 
-/// Drop empty greet rows *and* the seed slot at the same index so compact
-/// never prefix-aligns a furious seed onto the wrong alt (Add / blank / Add).
-({List<String> greetings, List<GreetingRealismSeed?> seeds})
-compactGreetingPairs(List<String> greetings, List<GreetingRealismSeed?> seeds) {
+({List<String> greetings, List<GreetingRealismSeed?> seeds}) compactGreetingPairs(
+  List<String> greetings,
+  List<GreetingRealismSeed?> seeds,
+) {
   final aligned = alignGreetingSeeds(seeds, greetings.length);
   final outG = <String>[];
   final outS = <GreetingRealismSeed?>[];
@@ -193,29 +167,13 @@ compactGreetingPairs(List<String> greetings, List<GreetingRealismSeed?> seeds) {
   return (greetings: outG, seeds: compactGreetingSeeds(outS));
 }
 
-/// Compact rewritten alternate greetings.
-///
-/// When [authoredSeeds] is omitted/null, pair against empty so leftover
-/// source seeds (enhance `copyWith` of the original, chargen base leftovers)
-/// cannot land furious on Get out. When enhance/chargen actually authored
-/// seeds alongside the new alts (including `[]`), pass those so they are
-/// not wiped.
-({List<String> greetings, List<GreetingRealismSeed?> seeds})
-compactRewrittenGreetingAlts(
+({List<String> greetings, List<GreetingRealismSeed?> seeds}) compactRewrittenGreetingAlts(
   List<String> alts, [
   List<GreetingRealismSeed?>? authoredSeeds,
-]) =>
-    compactGreetingPairs(greetingSlotsFromRaw(alts), authoredSeeds ?? const []);
+]) => compactGreetingPairs(greetingSlotsFromRaw(alts), authoredSeeds ?? const []);
 
-/// True when first_mes is missing or whitespace-only. Same pairing as empty.
 bool greetingFirstMesEmpty(String firstMes) => firstMes.trim().isEmpty;
 
-/// Overlay for `allGreetings[index]`.
-///
-/// When [firstMesEmpty] is false (non-empty first_mes), index 0 is always
-/// null — that opening uses the card-level fields — and alts are
-/// `seeds[index - 1]`. When first_mes is empty, `allGreetings` drops it so
-/// displayed 0 is alt[0] and must read `seeds[0]`.
 GreetingRealismSeed? greetingOverlayAt(
   List<GreetingRealismSeed?> seeds,
   int greetingIndex, {
@@ -231,11 +189,6 @@ GreetingRealismSeed? greetingOverlayAt(
   return seeds[i];
 }
 
-/// Authored seed? Card-level extensions seed a new chat once at
-/// creation — they are not a re-seed overlay on greeting 0. When
-/// first_mes is empty, displayed 0 is an alt and uses the seed
-/// slot. Alts: a non-null slot (including `{}`) counts; missing
-/// means read-the-room.
 bool greetingHasAuthoredSeed({
   required bool hasCardExtensions,
   required List<GreetingRealismSeed?> seeds,
@@ -251,10 +204,7 @@ bool greetingHasAuthoredSeed({
   return greetingOverlayAt(seeds, greetingIndex) != null;
 }
 
-GreetingOpeningSnapshot resolveGreetingOpening(
-  GreetingOpeningBase base,
-  GreetingRealismSeed? overlay,
-) {
+GreetingOpeningSnapshot resolveGreetingOpening(GreetingOpeningBase base, GreetingRealismSeed? overlay) {
   final o = overlay;
   return GreetingOpeningSnapshot(
     shortTermBond: o?.shortTermBond ?? base.shortTermBond,
@@ -278,16 +228,8 @@ GreetingOpeningSnapshot resolveGreetingOpening(
   );
 }
 
-/// Recover the greeting cursor from stamped metadata, else by matching the
-/// opening bubble text against already-macro-resolved greetings.
-int recoverGreetingIndex({
-  required List<String> resolvedGreetings,
-  required String currentText,
-  Object? storedIndex,
-}) {
-  if (storedIndex is int &&
-      storedIndex >= 0 &&
-      storedIndex < resolvedGreetings.length) {
+int recoverGreetingIndex({required List<String> resolvedGreetings, required String currentText, Object? storedIndex}) {
+  if (storedIndex is int && storedIndex >= 0 && storedIndex < resolvedGreetings.length) {
     return storedIndex;
   }
   if (storedIndex is num) {

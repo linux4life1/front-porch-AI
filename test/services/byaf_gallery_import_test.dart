@@ -42,11 +42,7 @@ Future<String> _writeByaf(
     ..addFile(
       ArchiveFile.string(
         'characters/char1/character.json',
-        jsonEncode({
-          'displayName': 'Aria',
-          'persona': '{character} is a lighthouse keeper.',
-          'images': images,
-        }),
+        jsonEncode({'displayName': 'Aria', 'persona': '{character} is a lighthouse keeper.', 'images': images}),
       ),
     )
     ..addFile(
@@ -99,10 +95,7 @@ void main() {
 
     expect(preview.galleryImagePaths, hasLength(3));
     expect(preview.extractedImagePath, preview.galleryImagePaths.first);
-    expect(
-      preview.galleryImagePaths.every((p) => File(p).existsSync()),
-      isTrue,
-    );
+    expect(preview.galleryImagePaths.every((p) => File(p).existsSync()), isTrue);
     for (var i = 0; i < 3; i++) {
       expect(
         await File(preview.galleryImagePaths[i]).readAsBytes(),

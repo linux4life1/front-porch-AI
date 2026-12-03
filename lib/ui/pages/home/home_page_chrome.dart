@@ -24,8 +24,6 @@ import 'package:front_porch_ai/ui/pages/character_creator_page.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Home's three views (chats, stories, Waifu Coder) all sit inside the
-/// model-load status bar.
 class HomeStatusFrame extends StatelessWidget {
   const HomeStatusFrame({super.key, required this.content});
 
@@ -35,8 +33,6 @@ class HomeStatusFrame extends StatelessWidget {
   Widget build(BuildContext context) => KoboldHomeStatus(child: content);
 }
 
-/// Toggle row that shrinks instead of overflowing when the window is
-/// squeezed. Used on the empty-library and Stories chrome.
 class HomeModeToggleBar extends StatelessWidget {
   const HomeModeToggleBar({super.key, required this.toggle});
 
@@ -57,9 +53,6 @@ class HomeModeToggleBar extends StatelessWidget {
   }
 }
 
-/// The "create your first character" panel of an empty library. The import
-/// callbacks run on the library view's context, which outlives this panel
-/// once the first import lands.
 class HomeEmptyLibrary extends StatelessWidget {
   const HomeEmptyLibrary({
     super.key,
@@ -84,9 +77,7 @@ class HomeEmptyLibrary extends StatelessWidget {
               'Get started by creating a new character!',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.color?.withValues(alpha: 0.7),
+                color: Theme.of(context).textTheme.titleLarge?.color?.withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: 24),
@@ -96,8 +87,7 @@ class HomeEmptyLibrary extends StatelessWidget {
               runSpacing: 12,
               children: [
                 ElevatedButton.icon(
-                  onPressed: () =>
-                      Provider.of<AppState>(context, listen: false).setIndex(1),
+                  onPressed: () => Provider.of<AppState>(context, listen: false).setIndex(1),
                   icon: const Icon(Icons.add_circle_outline),
                   label: const Text('Create New'),
                   style: _buttonStyle(context),
@@ -109,11 +99,8 @@ class HomeEmptyLibrary extends StatelessWidget {
                   style: _buttonStyle(context),
                 ),
                 ElevatedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const CharacterCreatorPage(),
-                    ),
-                  ),
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CharacterCreatorPage())),
                   icon: const Icon(Icons.auto_awesome),
                   label: const Text('AI Create'),
                   style: ElevatedButton.styleFrom(

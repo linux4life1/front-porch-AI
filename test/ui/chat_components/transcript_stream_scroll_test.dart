@@ -132,9 +132,7 @@ void main() {
     );
   });
 
-  testWidgets('idle user scroll is not rewritten by leftover hold plumbing', (
-    tester,
-  ) async {
+  testWidgets('idle user scroll is not rewritten by leftover hold plumbing', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -146,26 +144,17 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
-    expect(
-      controller.offset,
-      80,
-      reason:
-          'applyContentDimensions hold would buck idle scrolling on every layout',
-    );
+    expect(controller.offset, 80, reason: 'applyContentDimensions hold would buck idle scrolling on every layout');
   });
 
-  testWidgets('stream growth does not chase a forward list sitting at latest', (
-    tester,
-  ) async {
+  testWidgets('stream growth does not chase a forward list sitting at latest', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final controller = ScrollController();
     addTearDown(controller.dispose);
     final listKey = GlobalKey<_GrowingTranscriptState>();
-    await tester.pumpWidget(
-      _GrowingTranscript(key: listKey, controller: controller),
-    );
+    await tester.pumpWidget(_GrowingTranscript(key: listKey, controller: controller));
     await tester.pump();
     expect(pinTranscriptToLatest(controller), isTrue);
     await tester.pump();
@@ -185,37 +174,24 @@ void main() {
 
     listKey.currentState!.growTo(280);
     await tester.pump();
-    expect(
-      controller.offset,
-      pinned,
-      reason: 'a second token batch must not accumulate a follow',
-    );
+    expect(controller.offset, pinned, reason: 'a second token batch must not accumulate a follow');
   });
 
-  testWidgets('scrolled-away offset is not rewritten on newest-end growth', (
-    tester,
-  ) async {
+  testWidgets('scrolled-away offset is not rewritten on newest-end growth', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final controller = ScrollController();
     addTearDown(controller.dispose);
     final listKey = GlobalKey<_GrowingTranscriptState>();
-    await tester.pumpWidget(
-      _GrowingTranscript(key: listKey, controller: controller),
-    );
+    await tester.pumpWidget(_GrowingTranscript(key: listKey, controller: controller));
     await tester.pump();
     controller.jumpTo(80);
     await tester.pump();
 
     listKey.currentState!.growTo(160);
     await tester.pump();
-    expect(
-      controller.offset,
-      80,
-      reason:
-          'stock forward list keeps pixels-from-top while the last row grows',
-    );
+    expect(controller.offset, 80, reason: 'stock forward list keeps pixels-from-top while the last row grows');
   });
 
   test('chat page and bubble body honor the no-force-scroll contract', () {
@@ -228,60 +204,34 @@ void main() {
     expect(page.contains('pinTranscriptToLatest'), isFalse);
     expect(page.contains('keepScrollOffset: false'), isTrue);
     expect(page.contains('_scrollToBottom'), isFalse);
-    final overlays = File(
-      'lib/ui/pages/chat_page_overlays.dart',
-    ).readAsStringSync();
-    expect(
-      overlays.contains('sessionId: chatService.currentSessionId'),
-      isTrue,
-    );
+    final overlays = File('lib/ui/pages/chat_page_overlays.dart').readAsStringSync();
+    expect(overlays.contains('sessionId: chatService.currentSessionId'), isTrue);
     expect(overlays.contains('_scheduleOpenPin'), isFalse);
     expect(overlays.contains('key: _transcriptListKey'), isTrue);
-    final open = File(
-      'lib/services/chat/doors/session/session_hydrator.dart',
-    ).readAsStringSync();
+    final open = File('lib/services/chat/doors/session/session_hydrator.dart').readAsStringSync();
     expect(open.contains('getMessagesTailForSession'), isTrue);
     expect(open.contains('_prependOlderPage'), isTrue);
-    expect(
-      File(
-        'lib/ui/chat_components/stage/transcript_scroll_controller.dart',
-      ).existsSync(),
-      isFalse,
-    );
+    expect(File('lib/ui/chat_components/stage/transcript_scroll_controller.dart').existsSync(), isFalse);
     expect(
       File(
         'lib/ui/chat_components/stage/transcript_auto_scroll.dart',
       ).readAsStringSync().contains('heldTranscriptOffset'),
       isFalse,
     );
-    final list = File(
-      'lib/ui/chat_components/stage/chat_message_list.dart',
-    ).readAsStringSync();
-    expect(
-      list.contains('class ChatMessageList extends StatefulWidget'),
-      isTrue,
-    );
+    final list = File('lib/ui/chat_components/stage/chat_message_list.dart').readAsStringSync();
+    expect(list.contains('class ChatMessageList extends StatefulWidget'), isTrue);
     expect(list.contains('reverse: false'), isTrue);
     expect(list.contains('applyTranscriptGrowth'), isTrue);
     expect(list.contains('TranscriptScrollController'), isFalse);
-    final bubble = File(
-      'lib/ui/chat_components/bubbles/message_bubble.content.dart',
-    ).readAsStringSync();
-    expect(
-      bubble.contains('followLatest: widget.followStreamingReplies'),
-      isTrue,
-    );
+    final bubble = File('lib/ui/chat_components/bubbles/message_bubble.content.dart').readAsStringSync();
+    expect(bubble.contains('followLatest: widget.followStreamingReplies'), isTrue);
     expect(bubble.contains('followLatest: _followLiveThought'), isFalse);
-    final selectable = File(
-      'lib/ui/chat_components/bubbles/selectable_bubble_body.dart',
-    ).readAsStringSync();
+    final selectable = File('lib/ui/chat_components/bubbles/selectable_bubble_body.dart').readAsStringSync();
     expect(selectable.contains('NeverScrollableScrollPhysics'), isFalse);
     expect(selectable.contains('bubble-body-scroll-absorb'), isFalse);
     expect(selectable.contains('ListView'), isFalse);
     expect(selectable.contains('SelectionArea(child: child)'), isTrue);
-    final jump = File(
-      'lib/ui/chat_components/widgets/message_jump.dart',
-    ).readAsStringSync();
+    final jump = File('lib/ui/chat_components/widgets/message_jump.dart').readAsStringSync();
     expect(jump.contains('axisDirection == AxisDirection.up'), isTrue);
   });
 }

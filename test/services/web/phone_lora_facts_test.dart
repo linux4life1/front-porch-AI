@@ -9,24 +9,12 @@ import 'package:front_porch_ai/services/web/facade/image_facade.dart';
 void main() {
   test('phone LoRA facts keep a metadata mismatch', () {
     final rows = phoneLoraFacts(
-      options: const [
-        LoraOption(
-          'qwen_image_lora.safetensors',
-          ModelFamily.qwen,
-          familyFromMetadata: true,
-        ),
-      ],
-      checks: const [
-        DeskLoraCheck('z-image-turbo-realism.safetensors', ModelFamily.zImage),
-      ],
+      options: const [LoraOption('qwen_image_lora.safetensors', ModelFamily.qwen, familyFromMetadata: true)],
+      checks: const [DeskLoraCheck('z-image-turbo-realism.safetensors', ModelFamily.zImage)],
     );
     expect(rows, [
       {'file': 'qwen_image_lora.safetensors', 'family': 'qwen', 'meta': true},
-      {
-        'file': 'z-image-turbo-realism.safetensors',
-        'family': 'zImage',
-        'meta': false,
-      },
+      {'file': 'z-image-turbo-realism.safetensors', 'family': 'zImage', 'meta': false},
     ]);
   });
 }

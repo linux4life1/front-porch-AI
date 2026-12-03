@@ -4,12 +4,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-// Changed with the swap rewrite: a swap used to name the GGUF itself, with
-// the preset as an "override config", and both had to be linked into the
-// admin folder first (which stock Windows refuses). It now names one config
-// the app stages there. The three cases that pinned how the GGUF name, the
-// override and the link were chosen are gone with that code.
-
 void main() {
   test('HTTP 200 + success true / "true" / empty is accepted', () {
     expect(koboldAdminReloadSucceeded(200, '{"success":true}'), isTrue);
@@ -38,31 +32,17 @@ void main() {
   });
 
   test('connection refused is a retryable admin blip', () {
+    expect(koboldAdminErrorIsTransient(Exception('Connection refused')), isTrue);
     expect(
-      koboldAdminErrorIsTransient(Exception('Connection refused')),
-      isTrue,
-    );
-    expect(
-      koboldAdminErrorIsTransient(
-        StateError('Kobold admin unload_model HTTP 200 body={"success":false}'),
-      ),
+      koboldAdminErrorIsTransient(StateError('Kobold admin unload_model HTTP 200 body={"success":false}')),
       isFalse,
     );
   });
 
   test('retry wait doubles then caps; zero base stays instant', () {
-    expect(
-      koboldAdminRetryWait(1, const Duration(milliseconds: 250)),
-      const Duration(milliseconds: 250),
-    );
-    expect(
-      koboldAdminRetryWait(2, const Duration(milliseconds: 250)),
-      const Duration(milliseconds: 500),
-    );
-    expect(
-      koboldAdminRetryWait(4, const Duration(milliseconds: 250)),
-      const Duration(milliseconds: 2000),
-    );
+    expect(koboldAdminRetryWait(1, const Duration(milliseconds: 250)), const Duration(milliseconds: 250));
+    expect(koboldAdminRetryWait(2, const Duration(milliseconds: 250)), const Duration(milliseconds: 500));
+    expect(koboldAdminRetryWait(4, const Duration(milliseconds: 250)), const Duration(milliseconds: 2000));
     expect(koboldAdminRetryWait(1, Duration.zero), Duration.zero);
   });
 
@@ -79,11 +59,7 @@ void main() {
   });
 
   test('the reload body is the staged file\'s name and nothing else', () {
-    expect(koboldAdminReloadBody(filename: 'unload_model'), {
-      'filename': 'unload_model',
-    });
-    expect(koboldAdminReloadBody(filename: 'fpai-worker.kcpps'), {
-      'filename': 'fpai-worker.kcpps',
-    });
+    expect(koboldAdminReloadBody(filename: 'unload_model'), {'filename': 'unload_model'});
+    expect(koboldAdminReloadBody(filename: 'fpai-worker.kcpps'), {'filename': 'fpai-worker.kcpps'});
   });
 }

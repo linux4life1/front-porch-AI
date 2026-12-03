@@ -16,15 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// One reader for the receipt column, because three readers disagreed.
-//
-// Journal cards and Growth rings store receipts the same way, and three
-// surfaces rendered them: the desktop diary, the desktop rings panel and the
-// web relay. The desktop diary used `whereType<int>()`, so a position that had
-// been through a JSON round-trip as 12.0 or "12" showed as a tappable pill in
-// the browser and simply vanished in the app. Same card, same column, two
-// answers.
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -37,9 +28,7 @@ void main() {
   });
 
   test('a position that round-tripped as a double still counts', () {
-    expect(decodeReceiptIds('[12.0]'), [
-      12,
-    ], reason: 'the desktop diary used to drop these while the web kept them');
+    expect(decodeReceiptIds('[12.0]'), [12], reason: 'the desktop diary used to drop these while the web kept them');
   });
 
   test('a position stored as a string still counts', () {
@@ -70,11 +59,7 @@ void main() {
         isTrue,
         reason: '$path must decode receipts through decodeReceiptIds',
       );
-      expect(
-        source.contains('whereType<int>()'),
-        isFalse,
-        reason: '$path grew its own receipt parser again',
-      );
+      expect(source.contains('whereType<int>()'), isFalse, reason: '$path grew its own receipt parser again');
     }
   });
 }

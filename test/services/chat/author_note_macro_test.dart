@@ -39,11 +39,10 @@ void main() {
       'journal_enabled': false,
       'passage_of_time_default': false,
     });
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => sandbox.path,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => sandbox.path,
+    );
   });
   tearDown(() async {
     await AppDatabase.closeAndReset();
@@ -53,9 +52,7 @@ void main() {
   test('the note names the character and the user on send, Continue and '
       'impersonate', () async {
     HttpOverrides.global = null;
-    final backend = await FakeBackendServer.start(
-      replyPieces: ['The porch is quiet.'],
-    );
+    final backend = await FakeBackendServer.start(replyPieces: ['The porch is quiet.']);
     final db = AppDatabase.forTesting();
     final storage = StorageService();
     await storage.initialized;
@@ -68,10 +65,7 @@ void main() {
             WorldRepository(storage, db),
           )
           ..setDatabase(db)
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+          ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     addTearDown(() async {
       await disposeChatThenCloseDb(chat, db);
       await backend.close();
@@ -90,10 +84,7 @@ void main() {
 
     String userText() {
       final body = jsonDecode(backend.lastChatBody) as Map;
-      return (body['messages'] as List)
-          .where((m) => m['role'] == 'user')
-          .map((m) => m['content'])
-          .join('\n');
+      return (body['messages'] as List).where((m) => m['role'] == 'user').map((m) => m['content']).join('\n');
     }
 
     void assertResolved(String path) {
@@ -120,9 +111,7 @@ void main() {
   test('a switched-off note keeps its text, reaches no send, Continue or '
       'impersonate, survives a reload, and is sent again once on', () async {
     HttpOverrides.global = null;
-    final backend = await FakeBackendServer.start(
-      replyPieces: ['The porch is quiet.'],
-    );
+    final backend = await FakeBackendServer.start(replyPieces: ['The porch is quiet.']);
     final db = AppDatabase.forTesting();
     final storage = StorageService();
     await storage.initialized;
@@ -134,10 +123,7 @@ void main() {
             WorldRepository(storage, db),
           )
           ..setDatabase(db)
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+          ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     addTearDown(() async {
       await disposeChatThenCloseDb(chat, db);
       await backend.close();

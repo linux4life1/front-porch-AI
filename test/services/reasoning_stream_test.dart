@@ -44,14 +44,6 @@ void main() {
       expect(w.finish(), '');
     });
 
-    // UPDATED 2026-08-15 (same-day as the salvage feature itself): salvage
-    // now emits TAGGED think blocks, not raw deltas. Raw pass-through — the
-    // first cut — left stripThinkBlocks unable to separate 15k chars of
-    // Kimi 2.6 deliberation from the final JSON, so firstMatch extractors
-    // fished DRAFT deltas out of mid-think text ("sometimes deltas are not
-    // emitted"). Tagged salvage parses cleanly when content follows, and
-    // every eval call site already falls back to raw when the answer only
-    // exists inside the think channel.
     test('wrap:false salvage:true tags reasoning so evals can strip it', () {
       final w = ReasoningTagWrapper(wrap: false, salvage: true);
       expect(w.onReasoning('{"bond_delta":2}'), '<think>{"bond_delta":2}');
@@ -66,12 +58,10 @@ void main() {
       expect(w.finish(), ''); // never opened, nothing to close
     });
 
-    test('late/interleaved reasoning re-opens a block, never leaks as content',
-        () {
+    test('late/interleaved reasoning re-opens a block, never leaks as content', () {
       final w = ReasoningTagWrapper(wrap: true);
       expect(w.onReasoning('r1'), '<think>r1');
       expect(w.onContent('answer'), '</think>\nanswer');
-      // reasoning AFTER content must not spill into the visible reply
       expect(w.onReasoning('r2'), '<think>r2');
       expect(w.finish(), '</think>\n');
     });
@@ -97,8 +87,6 @@ void main() {
       await server.close(force: true);
     });
 
-    // reasoning_content deltas, then the clean answer, then [DONE] — exactly the
-    // shape jinja-mode KoboldCpp returns for a channel-format reasoning model.
     const reasoningThenAnswer =
         'data: {"choices":[{"delta":{"reasoning_content":"step one "}}]}\n'
         'data: {"choices":[{"delta":{"reasoning_content":"step two"}}]}\n'
@@ -106,39 +94,31 @@ void main() {
         'data: [DONE]\n';
 
     Future<String> run(GenerationParams params) async {
-      final parts = await streamOpenAiChat(
-        'http://127.0.0.1:${server.port}',
-        params,
-      ).toList();
+      final parts = await streamOpenAiChat('http://127.0.0.1:${server.port}', params).toList();
       return parts.join();
     }
 
     test('reasoning ON → reasoning_content becomes a <think> block', () async {
       sseBody = reasoningThenAnswer;
-      final out = await run(GenerationParams(
-        prompt: 'q',
-        reasoningEnabled: true,
-        reasoningEffort: 'high',
-      ));
+      final out = await run(GenerationParams(prompt: 'q', reasoningEnabled: true, reasoningEffort: 'high'));
       expect(out, '<think>step one step two</think>\nThe answer is 5.');
     });
 
     test('reasoning OFF → reasoning_content is discarded, not leaked', () async {
       sseBody = reasoningThenAnswer;
-      final out = await run(GenerationParams(
-        prompt: 'q',
-        reasoningEnabled: false,
-      ));
+      final out = await run(GenerationParams(prompt: 'q', reasoningEnabled: false));
       expect(out, 'The answer is 5.'); // no <think>, no reasoning text
     });
 
     test('suppress signal (reasoningMaxTokens:0) discards reasoning', () async {
       sseBody = reasoningThenAnswer;
-      final out = await run(GenerationParams(
-        prompt: 'q',
-        reasoningEnabled: true,
-        reasoningMaxTokens: 0, // Continue/eval hard-suppress
-      ));
+      final out = await run(
+        GenerationParams(
+          prompt: 'q',
+          reasoningEnabled: true,
+          reasoningMaxTokens: 0, // Continue/eval hard-suppress
+        ),
+      );
       expect(out, 'The answer is 5.');
     });
 
@@ -146,10 +126,7 @@ void main() {
       sseBody =
           'data: {"choices":[{"delta":{"reasoning_content":"lonely thought"}}]}\n'
           'data: [DONE]\n';
-      final out = await run(GenerationParams(
-        prompt: 'q',
-        reasoningEnabled: true,
-      ));
+      final out = await run(GenerationParams(prompt: 'q', reasoningEnabled: true));
       expect(out, '<think>lonely thought</think>\n');
     });
   });

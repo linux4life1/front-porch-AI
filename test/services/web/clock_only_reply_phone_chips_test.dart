@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Phone twin of test/ui/chat_components/clock_only_reply_no_realism_chips_test
-// .dart. Passage of Time runs with the Realism engine off, so a reply in such
-// a chat carries a time chip and nothing else. The phone's chip feed counted
-// that time chip as a scored reply and sent "Bond unchanged · Trust
-// unchanged" under every reply. A real zero from the judge still says
-// "unchanged", and an unreadable judge sends the desktop's own chip text.
-
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -31,8 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kFeelingsUnscoredLabel, kFeelingsUnscoredTip;
+import 'package:front_porch_ai/services/chat/chat.dart' show kFeelingsUnscoredLabel, kFeelingsUnscoredTip;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
 
@@ -41,13 +33,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_clock_chip_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_clock_chip_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -61,11 +54,7 @@ void main() {
   FakeBackendServer? backend;
 
   Future<void> drain() async {
-    for (
-      var i = 0;
-      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -82,24 +71,13 @@ void main() {
       'passage_of_time_default': true,
     });
     db = AppDatabase.forTesting();
-    backend = await FakeBackendServer.start(
-      replyPieces: ['She leans on the porch rail ', 'and smiles.'],
-    );
+    backend = await FakeBackendServer.start(replyPieces: ['She leans on the porch rail ', 'and smiles.']);
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!)
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend!.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo!)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend!.baseUrl}/v1', modelName: 'smoke-model');
     await storage!.initialized;
     await storage!.realismSettings.setOneShotMode(OneShotMode.off);
     final card = CharacterCard(
@@ -121,8 +99,7 @@ void main() {
 
   Map<String, dynamic> phoneChips() {
     final facade = ChatFacade(chat!, repo!, null, null, null);
-    final msgs = (facade.state()['messages'] as List)
-        .cast<Map<String, dynamic>>();
+    final msgs = (facade.state()['messages'] as List).cast<Map<String, dynamic>>();
     return Map<String, dynamic>.from((msgs.last['chips'] as Map?) ?? const {});
   }
 
@@ -148,11 +125,7 @@ void main() {
 
     final chips = phoneChips();
     expect(chips['timePassed'], meta['time_passed']);
-    expect(
-      chips.containsKey('bondDelta'),
-      isFalse,
-      reason: 'a time chip alone is not a scored reply',
-    );
+    expect(chips.containsKey('bondDelta'), isFalse, reason: 'a time chip alone is not a scored reply');
     expect(chips.containsKey('trustDelta'), isFalse);
   }, timeout: const Timeout(Duration(minutes: 2)));
 

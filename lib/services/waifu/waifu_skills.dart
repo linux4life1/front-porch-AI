@@ -21,7 +21,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
-/// Create `<library>/skills/` if it is missing. Same on-demand rule as tools/.
 Directory ensureSkillsDir(Directory skillsDir) {
   try {
     skillsDir.createSync(recursive: true);
@@ -31,7 +30,6 @@ Directory ensureSkillsDir(Directory skillsDir) {
   return skillsDir;
 }
 
-/// OpenCode isolated-config seat. Source (sst/opencode) reads `skills.paths`.
 Map<String, dynamic> openCodeSkillsConfig(Directory skillsDir) {
   ensureSkillsDir(skillsDir);
   return {
@@ -39,11 +37,7 @@ Map<String, dynamic> openCodeSkillsConfig(Directory skillsDir) {
   };
 }
 
-/// Copy skill folders. A `SKILL.md` path copies its parent. Other files skip.
-int copySkillSourcesIntoLibrary(
-  Directory skillsDir,
-  Iterable<String> sourcePaths,
-) {
+int copySkillSourcesIntoLibrary(Directory skillsDir, Iterable<String> sourcePaths) {
   ensureSkillsDir(skillsDir);
   var copied = 0;
   for (final rawPath in sourcePaths) {

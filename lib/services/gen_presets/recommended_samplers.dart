@@ -24,31 +24,13 @@ import 'package:front_porch_ai/services/gen_presets/gguf_sampling.dart';
 import 'package:front_porch_ai/services/gen_presets/sampler_family_table.dart';
 import 'package:front_porch_ai/services/gen_presets/sampler_values.dart';
 
-/// Where a model's recommended samplers came from.
-enum RecommendedSource {
-  /// `general.sampling.*` in the GGUF.
-  modelFile,
+enum RecommendedSource { modelFile, provider, family, none }
 
-  /// The provider's model list (`default_parameters`).
-  provider,
-
-  /// The built-in [kSamplerFamilies] table.
-  family,
-
-  /// Nothing knows this model.
-  none,
-}
-
-/// A model's recommended samplers and their source. [values] holds only what
-/// the source publishes; [resetValue] fills the rest from the app defaults.
 @immutable
 class RecommendedSamplers {
   const RecommendedSamplers(this.values, this.source, {this.familyLabel});
 
-  static const unknown = RecommendedSamplers(
-    SamplerValues(),
-    RecommendedSource.none,
-  );
+  static const unknown = RecommendedSamplers(SamplerValues(), RecommendedSource.none);
 
   final SamplerValues values;
   final RecommendedSource source;
@@ -56,19 +38,15 @@ class RecommendedSamplers {
 
   bool get isEmpty => source == RecommendedSource.none || values.isEmpty;
 
-  /// What a per-value reset goes back to: the model's value, else the app's.
   SamplerValues get resetValues => values.over(SamplerValues.appDefaults);
 
-  /// Shown beside a reset: where the value comes from.
   String get sourceWords => switch (source) {
     RecommendedSource.modelFile => 'recommended by the model file',
     RecommendedSource.provider => 'recommended by the provider',
-    RecommendedSource.family =>
-      'recommended for ${familyLabel ?? 'this model'}',
+    RecommendedSource.family => 'recommended for ${familyLabel ?? 'this model'}',
     RecommendedSource.none => 'app default',
   };
 
-  /// Wire key for the web relay.
   String get sourceKey => source.name;
 
   Map<String, Object?> toJson() => {
@@ -80,8 +58,6 @@ class RecommendedSamplers {
   };
 }
 
-/// Looks up [model]'s recommended samplers: the model itself first (its GGUF
-/// or its provider), then the family table. [readFile] is a test seam.
 Future<RecommendedSamplers> recommendedSamplersFor(
   ChatModelId model, {
   Future<SamplerValues> Function(String path) readFile = readGgufSampling,
@@ -100,11 +76,7 @@ Future<RecommendedSamplers> recommendedSamplersFor(
   }
   final family = samplerFamilyFor(model.label);
   if (family != null) {
-    return RecommendedSamplers(
-      family.values,
-      RecommendedSource.family,
-      familyLabel: family.label,
-    );
+    return RecommendedSamplers(family.values, RecommendedSource.family, familyLabel: family.label);
   }
   return RecommendedSamplers.unknown;
 }

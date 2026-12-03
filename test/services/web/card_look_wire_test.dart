@@ -38,11 +38,7 @@ void main() {
       ..userTextColor = const Color(0xFFFFEEDD);
     final i = await h.oneToOneWithStampedReply(card);
     final reply = rows()[i];
-    expect(reply['look'], {
-      'font': 'Lora',
-      'userText': '#FFEEDD',
-      'aiBubble': '#224466',
-    });
+    expect(reply['look'], {'font': 'Lora', 'userText': '#FFEEDD', 'aiBubble': '#224466'});
     final user = rows().lastWhere((r) => r['isUser'] == true);
     expect(user['look'], reply['look']);
   });
@@ -52,9 +48,7 @@ void main() {
     card.frontPorchExtensions!.chatFontFamily = 'Lora';
     final i = await h.oneToOneWithStampedReply(card);
     expect(rows()[i]['look'], isNotNull);
-    h.chat.sessionThemeOverrides = ChatThemeOverrides(
-      themeId: ChatThemePreset.presets.first.id,
-    );
+    h.chat.sessionThemeOverrides = ChatThemeOverrides(themeId: ChatThemePreset.presets.first.id);
     expect(rows()[i].containsKey('look'), isFalse);
   });
 

@@ -29,17 +29,17 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_join_new_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_join_new_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
-  /// Streams a reply that never ends on its own, a slow local model.
   bool drip = false;
 
   @override
@@ -92,26 +92,13 @@ void main() {
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
     final c = chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db!),
-            storage,
-            WorldRepository(storage, db!),
-          )
+        ChatService(KoboldService(storage), UserPersonaService(db!), storage, WorldRepository(storage, db!))
           ..setDatabase(db!)
           ..setCharacterRepository(repo)
           ..testLlmServiceOverride = llm;
     await storage.initialized;
-    final host = CharacterCard(
-      name: 'Flora',
-      firstMessage: 'Evening.',
-      imagePath: '/tmp/flora-host-jn.png',
-    );
-    final guest = CharacterCard(
-      name: 'Riley',
-      firstMessage: 'Hi.',
-      imagePath: '/tmp/riley-guest-jn.png',
-    );
+    final host = CharacterCard(name: 'Flora', firstMessage: 'Evening.', imagePath: '/tmp/flora-host-jn.png');
+    final guest = CharacterCard(name: 'Riley', firstMessage: 'Hi.', imagePath: '/tmp/riley-guest-jn.png');
     await repo.addCharacter(host);
     await repo.addCharacter(guest);
     await c.setActiveCharacter(host);
@@ -125,16 +112,9 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
 
-  /// Sends `/join Riley` once [switching] has moved past its first await,
-  /// i.e. while the switch is still running.
-  Future<String?> joinMidSwitch(
-    ChatService c,
-    Future<void> Function() switching,
-  ) async {
+  Future<String?> joinMidSwitch(ChatService c, Future<void> Function() switching) async {
     final before = c.currentSessionId;
     final done = switching();
-    // Bounded by time, not spins: under a loaded runner the switch's own
-    // database awaits can outlast any fixed number of event-loop turns.
     final deadline = DateTime.now().add(const Duration(seconds: 10));
     while (c.currentSessionId == before && DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(Duration.zero);
@@ -148,9 +128,7 @@ void main() {
   }
 
   void expectNoHalfJoin(ChatService c) {
-    expect(c.messages.map((m) => m.sender), [
-      'Flora',
-    ], reason: 'no entrance written into the chat the switch opened');
+    expect(c.messages.map((m) => m.sender), ['Flora'], reason: 'no entrance written into the chat the switch opened');
     expect(c.sceneGuestCards, isEmpty);
     expect(c.isGuestBusy, isFalse);
     expect(c.isLoadingSession, isFalse);
@@ -168,53 +146,43 @@ void main() {
     expect(c.messages.last.sender, 'Riley');
   }
 
-  test(
-    'a /join sent while New chat is still opening is refused, then works',
-    () async {
-      final c = await boot();
-      final busy = await joinMidSwitch(c, c.startNewChat);
-      expect(busy, 'The chat is still opening.');
-      expectNoHalfJoin(c);
-      await expectJoinWorks(c);
-    },
-  );
+  test('a /join sent while New chat is still opening is refused, then works', () async {
+    final c = await boot();
+    final busy = await joinMidSwitch(c, c.startNewChat);
+    expect(busy, 'The chat is still opening.');
+    expectNoHalfJoin(c);
+    await expectJoinWorks(c);
+  });
 
-  test(
-    'a /join sent while another chat is loading is refused, then works',
-    () async {
-      final c = await boot();
-      final first = c.currentSessionId!;
-      await c.startNewChat();
-      final busy = await joinMidSwitch(c, () => c.loadSession(first));
-      expect(busy, 'The chat is still opening.');
-      expect(c.currentSessionId, first);
-      expectNoHalfJoin(c);
-      await expectJoinWorks(c);
-    },
-  );
+  test('a /join sent while another chat is loading is refused, then works', () async {
+    final c = await boot();
+    final first = c.currentSessionId!;
+    await c.startNewChat();
+    final busy = await joinMidSwitch(c, () => c.loadSession(first));
+    expect(busy, 'The chat is still opening.');
+    expect(c.currentSessionId, first);
+    expectNoHalfJoin(c);
+    await expectJoinWorks(c);
+  });
 
-  test(
-    'New chat during a streaming reply cuts it and switches at once',
-    () async {
-      final c = await boot();
-      final first = c.currentSessionId!;
-      llm.drip = true;
-      unawaited(c.sendMessage('hello'));
-      for (var i = 0; i < 500 && !c.isGenerating; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
-      expect(c.isGenerating, isTrue, reason: 'the reply is streaming');
-      final sw = Stopwatch()..start();
-      await c.startNewChat();
-      expect(sw.elapsed, lessThan(const Duration(seconds: 3)));
-      expect(c.currentSessionId, isNot(first));
-      expect(c.isGenerating, isFalse);
-      expect(c.messages.map((m) => m.sender), ['Flora']);
-      llm.drip = false;
-      await c.loadSession(first);
-      // The old chat keeps the line and, as Stop does, whatever was on screen.
-      expect(c.messages.take(2).map((m) => m.sender), ['Flora', 'User']);
-      expect(c.messages[1].text, 'hello');
-    },
-  );
+  test('New chat during a streaming reply cuts it and switches at once', () async {
+    final c = await boot();
+    final first = c.currentSessionId!;
+    llm.drip = true;
+    unawaited(c.sendMessage('hello'));
+    for (var i = 0; i < 500 && !c.isGenerating; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(c.isGenerating, isTrue, reason: 'the reply is streaming');
+    final sw = Stopwatch()..start();
+    await c.startNewChat();
+    expect(sw.elapsed, lessThan(const Duration(seconds: 3)));
+    expect(c.currentSessionId, isNot(first));
+    expect(c.isGenerating, isFalse);
+    expect(c.messages.map((m) => m.sender), ['Flora']);
+    llm.drip = false;
+    await c.loadSession(first);
+    expect(c.messages.take(2).map((m) => m.sender), ['Flora', 'User']);
+    expect(c.messages[1].text, 'hello');
+  });
 }

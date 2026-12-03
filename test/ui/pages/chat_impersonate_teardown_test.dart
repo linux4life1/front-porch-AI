@@ -22,13 +22,8 @@ import '../../../integration_test/support/fake_backend.dart';
 import 'home/home_page_harness.dart';
 
 void main() {
-  testWidgets('leaving the chat mid-Impersonate does not write its input box', (
-    tester,
-  ) async {
-    final rig = await HomeRig.build(
-      tester,
-      seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'),
-    );
+  testWidgets('leaving the chat mid-Impersonate does not write its input box', (tester) async {
+    final rig = await HomeRig.build(tester, seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'));
     late FakeBackendServer backend;
     await tester.runAsync(() async {
       backend = await FakeBackendServer.start(
@@ -37,15 +32,10 @@ void main() {
       );
     });
     addTearDown(() => tester.runAsync(backend.close));
-    rig.chat.testLlmServiceOverride = OpenRouterService(
-      apiUrl: '${backend.baseUrl}/v1',
-      modelName: 'smoke-model',
-    );
+    rig.chat.testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
 
     Future<void> realWait(int ms) async {
-      await tester.runAsync(
-        () => Future<void>.delayed(Duration(milliseconds: ms)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
       await tester.pump();
     }
 
@@ -69,10 +59,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.auto_fix_high));
       await tester.pump();
 
-      final typed = find.byWidgetPredicate(
-        (w) =>
-            w is TextField && (w.controller?.text.contains('I lean') ?? false),
-      );
+      final typed = find.byWidgetPredicate((w) => w is TextField && (w.controller?.text.contains('I lean') ?? false));
       for (var i = 0; i < 200 && typed.evaluate().isEmpty; i++) {
         await realWait(10);
       }
@@ -92,8 +79,6 @@ void main() {
 
     expect(rig.chat.isGenerating, isFalse, reason: 'the stream ran out');
     expect(backend.unexpectedPaths, isEmpty);
-    // Flutter's own disposed-controller assertion, so the check survives a
-    // reworded app log line.
     expect(
       logs.where((l) => l.contains('used after being disposed')),
       isEmpty,

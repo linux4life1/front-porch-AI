@@ -46,12 +46,8 @@ void main() {
     health.reportNative(EngineHealth.kokoro);
     health.reportFailure(EngineHealth.whisper, 'transcription failed: boom');
 
-    final kokoro = health.entries.firstWhere(
-      (e) => e.name == EngineHealth.kokoro,
-    );
-    final whisper = health.entries.firstWhere(
-      (e) => e.name == EngineHealth.whisper,
-    );
+    final kokoro = health.entries.firstWhere((e) => e.name == EngineHealth.kokoro);
+    final whisper = health.entries.firstWhere((e) => e.name == EngineHealth.whisper);
     expect(kokoro.nativeCount, 2);
     expect(kokoro.failureCount, 0);
     expect(whisper.failureCount, 1);
@@ -72,33 +68,19 @@ void main() {
     health.reportFailure(EngineHealth.piper, 'second');
     health.reportFailure(EngineHealth.expressions, 'model missing');
 
-    expect(fired, [
-      '${EngineHealth.piper}|first',
-      '${EngineHealth.expressions}|model missing',
-    ]);
+    expect(fired, ['${EngineHealth.piper}|first', '${EngineHealth.expressions}|model missing']);
   });
 
   test('expected failures are tallied but never fire the notice', () {
     final fired = <String>[];
     health.onFirstFailure = (engine, reason) => fired.add(engine);
 
-    health.reportFailure(
-      EngineHealth.whisper,
-      'model missing after download attempt',
-      expected: true,
-    );
-    health.reportFailure(
-      EngineHealth.piper,
-      'no sherpa export (custom voice)',
-      expected: true,
-    );
+    health.reportFailure(EngineHealth.whisper, 'model missing after download attempt', expected: true);
+    health.reportFailure(EngineHealth.piper, 'no sherpa export (custom voice)', expected: true);
     expect(fired, isEmpty);
-    final whisper = health.entries.firstWhere(
-      (e) => e.name == EngineHealth.whisper,
-    );
+    final whisper = health.entries.firstWhere((e) => e.name == EngineHealth.whisper);
     expect(whisper.failureCount, 1);
 
-    // A real failure on the same engine still notices afterwards.
     health.reportFailure(EngineHealth.whisper, 'engine crashed');
     expect(fired, [EngineHealth.whisper]);
     expect(whisper.failureCount, 2);

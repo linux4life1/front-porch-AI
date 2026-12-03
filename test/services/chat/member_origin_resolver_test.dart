@@ -10,8 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/services/chat/member_origin_resolver.dart';
 
-/// Build a library card whose stableGroupId is the image basename ([id]), or the
-/// sanitized name when [id] is omitted.
 CharacterCard _card(String name, {String? id}) =>
     CharacterCard(name: name, imagePath: id != null ? '/lib/$id.png' : null);
 
@@ -76,17 +74,14 @@ void main() {
       expect(r, same(aria));
     });
 
-    test(
-      'stamped origin missing from library → best-effort unique name match',
-      () {
-        final r = MemberOriginResolver.resolve(
-          stampedOriginStableId: 'deleted_card_id',
-          memberName: 'Bob',
-          libraryCharacters: library,
-        );
-        expect(r, same(bob)); // stamp not found → name fallback
-      },
-    );
+    test('stamped origin missing from library → best-effort unique name match', () {
+      final r = MemberOriginResolver.resolve(
+        stampedOriginStableId: 'deleted_card_id',
+        memberName: 'Bob',
+        libraryCharacters: library,
+      );
+      expect(r, same(bob)); // stamp not found → name fallback
+    });
 
     test('stamped origin missing + ambiguous name → null', () {
       final aria2 = _card('Aria', id: 'aria_2');
@@ -100,40 +95,21 @@ void main() {
 
     test('empty/blank member name + no stamp → null', () {
       expect(
-        MemberOriginResolver.resolve(
-          stampedOriginStableId: null,
-          memberName: '   ',
-          libraryCharacters: library,
-        ),
+        MemberOriginResolver.resolve(stampedOriginStableId: null, memberName: '   ', libraryCharacters: library),
         isNull,
       );
     });
 
     test('resolveForCard: dbId wins when two cards share a name', () {
-      final rachelA = CharacterCard(
-        name: 'Rachel',
-        imagePath: '/lib/Rachel_111.png',
-        dbId: 'db-a',
-      );
-      final rachelB = CharacterCard(
-        name: 'Rachel',
-        imagePath: '/lib/Rachel_222.png',
-        dbId: 'db-b',
-      );
-      expect(
-        MemberOriginResolver.resolveForCard(rachelB, [rachelA, rachelB]),
-        same(rachelB),
-      );
+      final rachelA = CharacterCard(name: 'Rachel', imagePath: '/lib/Rachel_111.png', dbId: 'db-a');
+      final rachelB = CharacterCard(name: 'Rachel', imagePath: '/lib/Rachel_222.png', dbId: 'db-b');
+      expect(MemberOriginResolver.resolveForCard(rachelB, [rachelA, rachelB]), same(rachelB));
     });
 
     test('resolveForCard: first-name-wins is refused when ids differ', () {
       final rachelA = _card('Rachel', id: 'Rachel_111');
       final rachelB = _card('Rachel', id: 'Rachel_222');
-      // No dbId — stamp is the image basename. Must not return A for B.
-      expect(
-        MemberOriginResolver.resolveForCard(rachelB, [rachelA, rachelB]),
-        same(rachelB),
-      );
+      expect(MemberOriginResolver.resolveForCard(rachelB, [rachelA, rachelB]), same(rachelB));
     });
 
     test('name match trims whitespace and ignores case', () {

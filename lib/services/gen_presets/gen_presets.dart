@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Generation presets: saved sampler sets, model links, and each model's
-/// recommended values (issue 686).
 library;
 
 export 'catalog_sampler_defaults.dart';

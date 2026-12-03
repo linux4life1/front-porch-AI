@@ -23,35 +23,24 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/world_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// The web calls worlds "places"; same rule as the desktop dialog.
 const kPlaceNameRequired = 'Give your place a name.';
 
-/// World (shared lorebook) CRUD endpoints for the web authoring UI.
 class WebWorldRoutes {
   WebWorldRoutes(this._facade, Router router) {
     router.get('/api/worlds', _list);
     router.get('/api/worlds/climates', _climates);
     router.post('/api/worlds', _save);
-    // Static suffix; register before the '<name>' captures so 'import' is never
-    // swallowed as a world name.
     router.post('/api/worlds/import', _import);
     router.post('/api/worlds/climate/check', _climateCheck);
-    // Bundled starter worlds; static prefix, registered before the
-    // '<name>' captures like /import.
     router.get('/api/worlds/starter', _starterIndex);
     router.post('/api/worlds/starter/<id>/import', _importStarter);
-    // Static suffix; register before the '<name>' captures, same
-    // discipline as /import above (slice 4 web twin: "Part of" picker).
     router.get('/api/worlds/parent-candidates', _parentCandidates);
-    // The chat backdrop's picture (scene_backdrop.dart); static suffix,
-    // registered before the '<name>' captures like the rest.
     router.get('/api/worlds/cover', _cover);
     router.post('/api/worlds/default-place', _setDefaultPlace);
     router.post('/api/lorebook/import', _importLorebook);
     router.get('/api/chat/places', _chatPlaces);
     router.post('/api/chat/places', _setChatPlaces);
     router.post('/api/chat/climate', _setChatClimate);
-    // Encode the name in the path; names can contain spaces (URL-encoded).
     router.get('/api/worlds/<name>/detail', _detail);
     router.get('/api/worlds/<name>/export', _export);
     router.post('/api/worlds/<name>/delete', _delete);
@@ -59,11 +48,9 @@ class WebWorldRoutes {
 
   final WorldFacade _facade;
 
-  shelf.Response _list(shelf.Request request) =>
-      JsonResponse.ok({'worlds': _facade.list()});
+  shelf.Response _list(shelf.Request request) => JsonResponse.ok({'worlds': _facade.list()});
 
-  shelf.Response _climates(shelf.Request request) =>
-      JsonResponse.ok({'climates': _facade.climates()});
+  shelf.Response _climates(shelf.Request request) => JsonResponse.ok({'climates': _facade.climates()});
 
   Future<shelf.Response> _climateCheck(shelf.Request request) async {
     Map<String, dynamic> body;
@@ -74,13 +61,10 @@ class WebWorldRoutes {
     }
     final raw = body['biome'];
     if (raw is! Map) return JsonResponse.badRequest('biome is required');
-    return JsonResponse.ok({
-      'errors': _facade.climateErrors(Map<String, dynamic>.from(raw)),
-    });
+    return JsonResponse.ok({'errors': _facade.climateErrors(Map<String, dynamic>.from(raw))});
   }
 
-  shelf.Response _chatPlaces(shelf.Request request) =>
-      JsonResponse.ok(_facade.chatPlaces());
+  shelf.Response _chatPlaces(shelf.Request request) => JsonResponse.ok(_facade.chatPlaces());
 
   Future<shelf.Response> _setChatPlaces(shelf.Request request) async {
     Map<String, dynamic> body;
@@ -93,18 +77,10 @@ class WebWorldRoutes {
     final ids = raw is List ? [for (final e in raw) e.toString()] : <String>[];
     final primaryRaw = body['primaryId']?.toString();
     final loreRaw = body['loreIds'];
-    final loreIds = loreRaw is List
-        ? [for (final e in loreRaw) e.toString()]
-        : null;
-    final result = await _facade.setChatPlaces(
-      ids,
-      primaryId: primaryRaw,
-      loreIds: loreIds,
-    );
+    final loreIds = loreRaw is List ? [for (final e in loreRaw) e.toString()] : null;
+    final result = await _facade.setChatPlaces(ids, primaryId: primaryRaw, loreIds: loreIds);
     if (result['ok'] != true) {
-      return JsonResponse.badRequest(
-        result['error']?.toString() ?? 'Could not update places',
-      );
+      return JsonResponse.badRequest(result['error']?.toString() ?? 'Could not update places');
     }
     return JsonResponse.ok(result);
   }
@@ -122,16 +98,11 @@ class WebWorldRoutes {
     }
     final result = await _facade.setChatClimate(id);
     if (result['ok'] != true) {
-      return JsonResponse.badRequest(
-        result['error']?.toString() ?? 'Could not set climate',
-      );
+      return JsonResponse.badRequest(result['error']?.toString() ?? 'Could not set climate');
     }
     return JsonResponse.ok(result);
   }
 
-  /// The cover bytes behind the chat page. The URL carries the picture's
-  /// version (`sceneBackdropWire`), so the browser may keep it for good
-  /// and a re-saved cover is a new URL.
   shelf.Response _cover(shelf.Request request) {
     final id = request.url.queryParameters['id']?.trim() ?? '';
     if (id.isEmpty) return JsonResponse.badRequest('id is required');
@@ -139,10 +110,7 @@ class WebWorldRoutes {
     if (cover == null) return JsonResponse.error(404, 'No picture');
     return shelf.Response.ok(
       cover.bytes,
-      headers: {
-        'Content-Type': cover.contentType,
-        'Cache-Control': 'private, max-age=31536000, immutable',
-      },
+      headers: {'Content-Type': cover.contentType, 'Cache-Control': 'private, max-age=31536000, immutable'},
     );
   }
 
@@ -166,9 +134,6 @@ class WebWorldRoutes {
       final ok = await _facade.save(body);
       if (!ok) return JsonResponse.badRequest('name is required');
     } on StateError catch (e) {
-      // The unknown-parent / cycle law's own sentence, not shelf's bare
-      // 500 (slice 4): the PWA's Part-of save must hear exactly what the
-      // desktop dialog would have shown.
       return JsonResponse.badRequest(e.message);
     }
     return JsonResponse.ok({'worlds': _facade.list()});
@@ -176,27 +141,16 @@ class WebWorldRoutes {
 
   Future<shelf.Response> _delete(shelf.Request request, String name) async {
     var placesDeleted = 0;
-    final ok = await _facade.delete(
-      Uri.decodeComponent(name),
-      onPlacesDeleted: (n) => placesDeleted = n,
-    );
+    final ok = await _facade.delete(Uri.decodeComponent(name), onPlacesDeleted: (n) => placesDeleted = n);
     if (!ok) return JsonResponse.error(404, 'World not found');
-    return JsonResponse.ok({
-      'worlds': _facade.list(),
-      'placesDeleted': placesDeleted,
-    });
+    return JsonResponse.ok({'worlds': _facade.list(), 'placesDeleted': placesDeleted});
   }
 
-  /// GET `/api/worlds/parent-candidates?for=<nameOrId>` — the candidate
-  /// list for the PWA's "Part of" picker; empty `for` = a create.
   shelf.Response _parentCandidates(shelf.Request request) {
     final forId = request.url.queryParameters['for'] ?? '';
     return JsonResponse.ok({'candidates': _facade.parentCandidates(forId)});
   }
 
-  /// POST `/api/worlds/default-place` `{worldId, placeId}` — star the place
-  /// chats attached to the world start in; a null or empty `placeId`
-  /// clears it. Answers the refreshed list, like save and delete.
   Future<shelf.Response> _setDefaultPlace(shelf.Request request) async {
     Map<String, dynamic> body;
     try {
@@ -207,10 +161,7 @@ class WebWorldRoutes {
     final worldId = body['worldId']?.toString() ?? '';
     if (worldId.isEmpty) return JsonResponse.badRequest('worldId is required');
     try {
-      final ok = await _facade.locations.setDefaultPlace(
-        worldId,
-        body['placeId']?.toString(),
-      );
+      final ok = await _facade.locations.setDefaultPlace(worldId, body['placeId']?.toString());
       if (!ok) return JsonResponse.error(404, 'World not found');
     } on StateError catch (e) {
       return JsonResponse.badRequest(e.message);
@@ -218,10 +169,6 @@ class WebWorldRoutes {
     return JsonResponse.ok({'worlds': _facade.list()});
   }
 
-  /// Import a world from a JSON body (SillyTavern / Chub.ai / Front Porch). The
-  /// body is parsed + size-capped by [RequestBody.readJsonMap]; structural
-  /// validation lives in the facade. Returns the refreshed world list so the
-  /// page updates in one round-trip (same shape as save/delete).
   Future<shelf.Response> _import(shelf.Request request) async {
     Map<String, dynamic> body;
     try {
@@ -239,18 +186,10 @@ class WebWorldRoutes {
     return JsonResponse.ok({'worlds': _facade.list()});
   }
 
-  /// GET `/api/worlds/starter`: the bundled starter worlds the picker
-  /// lists (desktop reads the same index through StarterWorlds).
   Future<shelf.Response> _starterIndex(shelf.Request request) async =>
       JsonResponse.ok({'starters': await _facade.importer.starterIndex()});
 
-  /// POST `/api/worlds/starter/<id>/import`: add one starter world with its
-  /// places through the file importer's path. Answers with the new root
-  /// and the refreshed list, the list in the same shape /import returns.
-  Future<shelf.Response> _importStarter(
-    shelf.Request request,
-    String id,
-  ) async {
+  Future<shelf.Response> _importStarter(shelf.Request request, String id) async {
     try {
       final root = await _facade.importer.importStarter(id);
       if (root == null) return JsonResponse.error(404, 'No such starter world');
@@ -264,27 +203,19 @@ class WebWorldRoutes {
     }
   }
 
-  /// Export the named world as a downloadable Front Porch world JSON. The
-  /// filename is sanitized to a safe charset so the (server-controlled but
-  /// name-derived) Content-Disposition header can't be used for injection.
   shelf.Response _export(shelf.Request request, String name) {
     final decoded = Uri.decodeComponent(name);
     final world = _facade.exportWorld(decoded);
     if (world == null) return JsonResponse.error(404, 'World not found');
-    // A place id exports its whole world (the envelope is the root's), so
-    // the file is named for the world it holds, not the place asked for.
     final worldName = world['name']?.toString() ?? decoded;
     final safe = worldName.replaceAll(RegExp(r'[^A-Za-z0-9 _\-]'), '_').trim();
     final filename = safe.isEmpty ? 'world' : safe;
     return JsonResponse.ok(
       world,
-      extraHeaders: {
-        'Content-Disposition': 'attachment; filename="$filename.fpworld.json"',
-      },
+      extraHeaders: {'Content-Disposition': 'attachment; filename="$filename.fpworld.json"'},
     );
   }
 
-  /// Import-with-destination (the web Import Lorebook wizard backend).
   Future<shelf.Response> _importLorebook(shelf.Request request) async {
     final Map<String, dynamic> body;
     try {

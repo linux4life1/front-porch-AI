@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// One owner's growth-pass LLM exchange and the op resolver, pulled out of
-// [GrowthService] with explicit inputs.
-
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -36,8 +33,6 @@ import '../journal_ops.dart';
 import '../pass_support.dart';
 import '../tool_eval_spec.dart';
 
-/// Tools-first / XML-fallback exchange for the growth pass. Wired by
-/// [GrowthService] from its own callbacks; holds no state of its own.
 class GrowthExchange {
   final ToolTransportProbe probe;
   final Future<String?> Function(String prompt) fireLLMEval;
@@ -49,8 +44,6 @@ class GrowthExchange {
   final String Function() getUserName;
   final String Function() getRecap;
 
-  /// Whether the pass may ask for bogeys and boon semantics
-  /// (docs/design/boons-and-bogies.md). Off keeps the old five categories.
   final bool Function() getBoonsBogiesEnabled;
 
   GrowthExchange({
@@ -66,10 +59,6 @@ class GrowthExchange {
     this.getBoonsBogiesEnabled = boonsBogiesOff,
   });
 
-  /// One owner's LLM exchange — tools first when the backend allows, XML
-  /// otherwise (shared probe memory with the Journal pass). Null means the
-  /// backend produced nothing usable. [bbOn] is the owner's own Boons &
-  /// Bogies switch (ruling 18); off reads the pass as if the feature were.
   Future<GrowthPassReply?> run({
     required CharacterCard owner,
     required List<GrowthRingData> activeRings,
@@ -113,24 +102,13 @@ class GrowthExchange {
           ),
         );
       } catch (e) {
-        // Transport failure (unreachable backend, the call torn down by an
-        // app-side abortGeneration, a whole-call timeout, or a busy/5xx
-        // server): a network event, never a capability verdict. Fall back to
-        // XML for THIS round only; the next pass probes tools again.
-        // Mirrors the Journal's handling exactly.
         debugPrint('[Growth] Tools attempt failed in transport: $e');
         transportFailure = isToolTransportFailure(e);
       }
       if (resp != null) {
         if (resp.calls.isNotEmpty) probe.markSupported(backend);
-        var reply = (
-          ops: parseGrowthToolCalls(resp.calls),
-          copes: parseGrowthToolCopes(resp.calls),
-        );
-        if (reply.ops.isEmpty &&
-            reply.copes.isEmpty &&
-            resp.text.trim().isNotEmpty) {
-          // The model ignored the tools but wrote text — salvage any tags.
+        var reply = (ops: parseGrowthToolCalls(resp.calls), copes: parseGrowthToolCopes(resp.calls));
+        if (reply.ops.isEmpty && reply.copes.isEmpty && resp.text.trim().isNotEmpty) {
           reply = _parseTags(resp.text);
         }
         if (reply.ops.isNotEmpty || reply.copes.isNotEmpty) return reply;
@@ -142,8 +120,6 @@ class GrowthExchange {
           return null;
         }
         if (resp.text.trim().isNotEmpty) {
-          // Prose with no tool call and no parseable tags: the model
-          // ANSWERED and chose words over tools — real capability evidence.
           probe.markXmlOnly(backend);
           debugPrint('[Growth] Tools unavailable on $backend — using XML');
         } else {
@@ -152,9 +128,7 @@ class GrowthExchange {
       } else {
         probe.noteInconclusive(backend);
         if (!transportFailure) {
-          debugPrint(
-            '[Growth] Tools inconclusive on $backend — XML this round',
-          );
+          debugPrint('[Growth] Tools inconclusive on $backend — XML this round');
         }
       }
     }
@@ -165,19 +139,12 @@ class GrowthExchange {
     return _parseTags(raw);
   }
 
-  /// The XML floor: ring ops and coping verdicts from one tagged reply.
   GrowthPassReply _parseTags(String raw) {
     final text = stripThinkBlocks(raw);
     return (ops: parseGrowthOps(text), copes: parseGrowthCopes(text));
   }
 }
 
-/// Resolve parsed ops into id-addressed proposals while the pass snapshot
-/// is live: 1-based handles become ring ids (+ current text for the review
-/// UI), and {{char}}/{{user}} macros the model wrote become real names —
-/// the review dialog displays proposal text verbatim, so placeholders must
-/// be gone before parking (the store resolves again at write time, which
-/// is then a no-op). Distill-mode adds seed at the higher starter strength.
 List<GrowthProposedOp> resolveGrowthOps(
   List<GrowthOp> ops,
   List<GrowthRingData> activeRings, {
@@ -191,31 +158,20 @@ List<GrowthProposedOp> resolveGrowthOps(
   bool rewound = false,
   Set<String>? intervalHeld,
 }) {
-  String named(String text) =>
-      resolveGrowthMacros(text, charName: ownerName, userName: getUserName());
+  String named(String text) => resolveGrowthMacros(text, charName: ownerName, userName: getUserName());
   final resolved = <GrowthProposedOp>[];
   for (final op in ops) {
     switch (op.action) {
       case GrowthOpAction.add:
-        final cites = passAuthoredReceipts(
-          op.sourcePositions,
-          windowStart: windowStart,
-          windowLength: windowLength,
-        );
+        final cites = passAuthoredReceipts(op.sourcePositions, windowStart: windowStart, windowLength: windowLength);
         resolved.add(
           GrowthProposedOp(
             action: op.action,
             text: named(op.text),
             category: op.category,
             sourcePositions: cites,
-            seedStrength: distillMode
-                ? GrowthPhysics.kDistillSeedStrength
-                : GrowthPhysics.kNewRingStrength,
-            linkedBoonId: BoonLink.boonIdForHandle(
-              op.linkHandle,
-              category: op.category,
-              shown: activeRings,
-            ),
+            seedStrength: distillMode ? GrowthPhysics.kDistillSeedStrength : GrowthPhysics.kNewRingStrength,
+            linkedBoonId: BoonLink.boonIdForHandle(op.linkHandle, category: op.category, shown: activeRings),
           ),
         );
         break;
@@ -227,18 +183,11 @@ List<GrowthProposedOp> resolveGrowthOps(
           continue;
         }
         final ring = activeRings[handle - 1];
-        // User-pinned rings are permanent: the pass may reinforce or
-        // reword them, but only the diary UI may retire them.
         if (op.action == GrowthOpAction.retire && ring.pinned) continue;
         if (op.action == GrowthOpAction.reinforce) {
-          // Reinforcement needs a NEW message. A rewound re-check has
-          // none, and a reinforce that only re-cites the ring's own
-          // receipts is the same event counted twice.
           if (rewound) continue;
           final had = GrowthStore.receiptsOf(ring).toSet();
-          final freshCite = op.sourcePositions.any(
-            (position) => !had.contains(position),
-          );
+          final freshCite = op.sourcePositions.any((position) => !had.contains(position));
           if (!freshCite) continue;
           if (had.isNotEmpty) {
             var newest = 0;
@@ -249,10 +198,6 @@ List<GrowthProposedOp> resolveGrowthOps(
             for (final position in op.sourcePositions) {
               if (position > cited) cited = position;
             }
-            // The interval counts user messages, not transcript slots.
-            // A ring cited late in one pass can still step on the next
-            // scheduled pass once a full interval of user turns has
-            // landed. Held rings stay fade-exempt.
             final messages = getMessages();
             var userTurns = 0;
             final end = cited >= messages.length ? messages.length - 1 : cited;

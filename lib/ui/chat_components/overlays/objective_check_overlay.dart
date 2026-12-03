@@ -28,18 +28,13 @@ class ObjectiveCheckOverlay extends StatefulWidget {
   final ChatService chatService;
   final VoidCallback? onMinimize;
 
-  const ObjectiveCheckOverlay({
-    super.key,
-    required this.chatService,
-    this.onMinimize,
-  });
+  const ObjectiveCheckOverlay({super.key, required this.chatService, this.onMinimize});
 
   @override
   State<ObjectiveCheckOverlay> createState() => ObjectiveCheckOverlayState();
 }
 
-class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay>
-    with TickerProviderStateMixin {
+class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay> with TickerProviderStateMixin {
   late final AnimationController _pulseController;
   late final AnimationController _rotateController;
   late final AnimationController _fadeController;
@@ -50,18 +45,10 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay>
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2200),
-    )..repeat(reverse: true);
-    _rotateController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 8),
-    )..repeat();
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    )..forward();
+    _pulseController = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))
+      ..repeat(reverse: true);
+    _rotateController = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
+    _fadeController = AnimationController(vsync: this, duration: const Duration(milliseconds: 400))..forward();
     _pulse = CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut);
     _rotate = CurvedAnimation(parent: _rotateController, curve: Curves.linear);
     _fade = CurvedAnimation(parent: _fadeController, curve: Curves.easeOut);
@@ -77,17 +64,12 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay>
 
   @override
   Widget build(BuildContext context) {
-    // Warm porch in both modes, matching the Realism overlay it follows.
     final accentColor = AppColors.porchAmberOf(context);
 
     final pills = <EvalPill>[
       EvalPill(label: 'Objective', icon: Icons.flag, color: accentColor),
       EvalPill(label: 'Progress', icon: Icons.trending_up, color: accentColor),
-      EvalPill(
-        label: 'Completion',
-        icon: Icons.check_circle_outline,
-        color: accentColor,
-      ),
+      EvalPill(label: 'Completion', icon: Icons.check_circle_outline, color: accentColor),
     ];
 
     return Positioned.fill(
@@ -98,31 +80,20 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay>
           child: FrozenBackdropBlur(
             sigma: 20,
             child: Container(
-              // A dark dim in both themes so the panel keeps the focus.
               color: InkColors.dim(0.55),
-              // Same top anchor as the Realism panel, so Minimize stays put
-              // when the turn moves from the goal check to Realism.
               child: Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: 680,
-                    maxHeight: 580,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: 680, maxHeight: 580),
                   child: Container(
                     margin: const EdgeInsets.fromLTRB(24, 72, 24, 24),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceOf(context),
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: accentColor.withValues(alpha: 0.35),
-                        width: 1.5,
-                      ),
+                      border: Border.all(color: accentColor.withValues(alpha: 0.35), width: 1.5),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: AppColors.isLight(context) ? 0.18 : 0.6,
-                          ),
+                          color: Colors.black.withValues(alpha: AppColors.isLight(context) ? 0.18 : 0.6),
                           blurRadius: 60,
                           offset: const Offset(0, 24),
                         ),
@@ -140,19 +111,13 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay>
                               label: const Text('Minimize evaluation'),
                             ),
                           ),
-                        // ── Header ───────────────────────────────────────────
                         Container(
                           padding: const EdgeInsets.fromLTRB(28, 26, 28, 20),
                           decoration: BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(
-                                color: accentColor.withValues(alpha: 0.2),
-                              ),
-                            ),
+                            border: Border(bottom: BorderSide(color: accentColor.withValues(alpha: 0.2))),
                           ),
                           child: Row(
                             children: [
-                              // Animated orb with spinning ring
                               AnimatedBuilder(
                                 animation: _pulse,
                                 builder: (_, _) => Container(
@@ -162,17 +127,13 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay>
                                     shape: BoxShape.circle,
                                     gradient: RadialGradient(
                                       colors: [
-                                        accentColor.withValues(
-                                          alpha: 0.3 + 0.15 * _pulse.value,
-                                        ),
+                                        accentColor.withValues(alpha: 0.3 + 0.15 * _pulse.value),
                                         accentColor.withValues(alpha: 0.04),
                                       ],
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: accentColor.withValues(
-                                          alpha: 0.12 + 0.1 * _pulse.value,
-                                        ),
+                                        color: accentColor.withValues(alpha: 0.12 + 0.1 * _pulse.value),
                                         blurRadius: 20 + 12 * _pulse.value,
                                         spreadRadius: 2,
                                       ),
@@ -188,20 +149,11 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay>
                                           height: 42,
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: accentColor.withValues(
-                                                alpha: 0.3,
-                                              ),
-                                              width: 1.5,
-                                            ),
+                                            border: Border.all(color: accentColor.withValues(alpha: 0.3), width: 1.5),
                                           ),
                                         ),
                                       ),
-                                      Icon(
-                                        Icons.flag,
-                                        color: accentColor,
-                                        size: 22,
-                                      ),
+                                      Icon(Icons.flag, color: accentColor, size: 22),
                                     ],
                                   ),
                                 ),
@@ -244,24 +196,15 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay>
                           ),
                         ),
 
-                        // ── Eval Pills ────────────────────────────────────────
                         Padding(
                           padding: const EdgeInsets.fromLTRB(28, 18, 28, 4),
                           child: Wrap(
                             spacing: 8,
                             runSpacing: 8,
-                            children: pills
-                                .map(
-                                  (p) => AnimatedEvalPill(
-                                    pill: p,
-                                    pulseAnimation: _pulse,
-                                  ),
-                                )
-                                .toList(),
+                            children: pills.map((p) => AnimatedEvalPill(pill: p, pulseAnimation: _pulse)).toList(),
                           ),
                         ),
 
-                        // ── Body ──────────────────────────────────────────────
                         Padding(
                           padding: const EdgeInsets.fromLTRB(28, 20, 28, 16),
                           child: AnimatedBuilder(
@@ -271,15 +214,12 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay>
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.textPrimary(
-                                  context,
-                                ).withValues(alpha: 0.35 + 0.15 * _pulse.value),
+                                color: AppColors.textPrimary(context).withValues(alpha: 0.35 + 0.15 * _pulse.value),
                                 height: 1.65,
                               ),
                             ),
                           ),
                         ),
-                        // Stops only this check; the reply still comes.
                         Padding(
                           padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
                           child: OutlinedButton.icon(
@@ -288,9 +228,7 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay>
                             label: const Text('Skip goal check'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: accentColor,
-                              side: BorderSide(
-                                color: accentColor.withValues(alpha: 0.6),
-                              ),
+                              side: BorderSide(color: accentColor.withValues(alpha: 0.6)),
                             ),
                           ),
                         ),

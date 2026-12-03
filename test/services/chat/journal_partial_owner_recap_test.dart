@@ -32,13 +32,7 @@ ChatMessage _msg(
   bool isUser = false,
   String? characterId,
   Map<String, dynamic>? metadata,
-}) => ChatMessage(
-  text: text,
-  sender: sender,
-  isUser: isUser,
-  characterId: characterId,
-  metadata: metadata,
-);
+}) => ChatMessage(text: text, sender: sender, isUser: isUser, characterId: characterId, metadata: metadata);
 
 void main() {
   late AppDatabase db;
@@ -53,18 +47,8 @@ void main() {
     await db.close();
   });
 
-  final mara = CharacterCard(
-    name: 'Mara',
-    description: 'd',
-    personality: 'p',
-    scenario: 's',
-  );
-  final liv = CharacterCard(
-    name: 'Liv',
-    description: 'd',
-    personality: 'p',
-    scenario: 's',
-  );
+  final mara = CharacterCard(name: 'Mara', description: 'd', personality: 'p', scenario: 's');
+  final liv = CharacterCard(name: 'Liv', description: 'd', personality: 'p', scenario: 's');
 
   JournalMaintenance build({
     required List<String?> responses,
@@ -144,11 +128,7 @@ void main() {
 
     await m.runMaintenancePass();
 
-    // The window the cursor is about to skip past MUST have produced its
-    // recap — the second owner is asked for it once the first came back empty.
     expect(recaps, ['A quiet evening that went sideways.']);
-    // …and the cursor still advances (one owner succeeded), so the window is
-    // not re-read on the next pass.
     expect(cursors, [messages.length]);
     expect(await store.cardsFor('s1', 'mara'), isEmpty);
     expect(await store.cardsFor('s1', 'liv'), hasLength(1));
@@ -174,8 +154,7 @@ void main() {
     expect(recaps, ['A warm evening together.']);
   });
 
-  test('1:1 twin: a lone owner failing leaves the cursor for a retry',
-      () async {
+  test('1:1 twin: a lone owner failing leaves the cursor for a retry', () async {
     final recaps = <String>[];
     final cursors = <int>[];
     final m = build(

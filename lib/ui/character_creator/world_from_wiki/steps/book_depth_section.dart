@@ -9,10 +9,6 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/steps/world_
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_state.dart';
 
-/// The Book step's "How deep" card: Quick, Full or Deep as tiles with the
-/// trade-off and a time estimate written on each, and the wizard's own
-/// context as a row of pills. Both read the stored value so a change made
-/// elsewhere (the phone) shows here on rebuild.
 class BookDepthSection extends StatelessWidget {
   const BookDepthSection({
     super.key,
@@ -26,13 +22,10 @@ class BookDepthSection extends StatelessWidget {
   final bool wide;
   final bool enabled;
 
-  /// A chat source: Deep is not offered (a stored Deep shows as Full) and
-  /// the tiles carry the chat's smaller counts and times.
   final bool forCharacter;
 
-  List<WorldWikiDepth> get _depths => forCharacter
-      ? const [WorldWikiDepth.quick, WorldWikiDepth.full]
-      : WorldWikiDepth.values;
+  List<WorldWikiDepth> get _depths =>
+      forCharacter ? const [WorldWikiDepth.quick, WorldWikiDepth.full] : WorldWikiDepth.values;
 
   @override
   Widget build(BuildContext context) {
@@ -50,25 +43,17 @@ class BookDepthSection extends StatelessWidget {
           LayoutBuilder(
             builder: (context, box) {
               final cols = wide ? _depths.length : 1;
-              final w = cols == 1
-                  ? box.maxWidth
-                  : (box.maxWidth - 10 * (cols - 1)) / cols;
+              final w = cols == 1 ? box.maxWidth : (box.maxWidth - 10 * (cols - 1)) / cols;
               return Wrap(
                 spacing: 10,
                 runSpacing: 10,
-                children: [
-                  for (final d in _depths)
-                    SizedBox(width: w, child: _depthTile(context, d, depth)),
-                ],
+                children: [for (final d in _depths) SizedBox(width: w, child: _depthTile(context, d, depth))],
               );
             },
           ),
           if (forCharacter) ...[
             const SizedBox(height: 8),
-            Text(
-              kWorldCharacterNoDeepCopy,
-              style: TextStyle(fontSize: 12, color: muted, height: 1.4),
-            ),
+            Text(kWorldCharacterNoDeepCopy, style: TextStyle(fontSize: 12, color: muted, height: 1.4)),
           ],
           const SizedBox(height: 14),
           _contextRow(context),
@@ -93,9 +78,7 @@ class BookDepthSection extends StatelessWidget {
     return WorldPickTile(
       key: Key('world-from-wiki-depth-${d.name}'),
       selected: selected,
-      onTap: enabled
-          ? () => storage.webSearchSettings.setWorldWikiDepth(d.index)
-          : null,
+      onTap: enabled ? () => storage.webSearchSettings.setWorldWikiDepth(d.index) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -103,17 +86,11 @@ class BookDepthSection extends StatelessWidget {
             children: [
               Text(
                 d.label,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  color: ink,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: ink),
               ),
               const Spacer(),
               Text(
-                forCharacter
-                    ? '~${worldCharacterCardTarget(d)} cards'
-                    : d.cardsLabel,
+                forCharacter ? '~${worldCharacterCardTarget(d)} cards' : d.cardsLabel,
                 style: TextStyle(fontSize: 12, color: selected ? amber : muted),
               ),
             ],
@@ -121,17 +98,10 @@ class BookDepthSection extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             forCharacter ? worldCharacterDepthBlurb(d) : d.blurb,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.4,
-              color: selected ? prose : muted,
-            ),
+            style: TextStyle(fontSize: 12, height: 1.4, color: selected ? prose : muted),
           ),
           const SizedBox(height: 6),
-          Text(
-            forCharacter ? worldCharacterDepthTime(d) : d.timeHint,
-            style: TextStyle(fontSize: 12, color: prose),
-          ),
+          Text(forCharacter ? worldCharacterDepthTime(d) : d.timeHint, style: TextStyle(fontSize: 12, color: prose)),
         ],
       ),
     );
@@ -150,30 +120,20 @@ class BookDepthSection extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(right: 4),
-          child: Text(
-            'Context for this wizard',
-            style: TextStyle(
-              fontSize: 13,
-              color: StudioColors.mutedOf(context),
-            ),
-          ),
+          child: Text('Context for this wizard', style: TextStyle(fontSize: 13, color: StudioColors.mutedOf(context))),
         ),
         WorldPill(
           key: const Key('world-from-wiki-context-0'),
           text: 'Same as chat (${worldWikiContextLabel(chat)})',
           selected: value == 0,
-          onTap: enabled
-              ? () => storage.webSearchSettings.setWorldWikiContextSize(0)
-              : null,
+          onTap: enabled ? () => storage.webSearchSettings.setWorldWikiContextSize(0) : null,
         ),
         for (final c in choices)
           WorldPill(
             key: Key('world-from-wiki-context-$c'),
             text: worldWikiContextLabel(c),
             selected: value == c,
-            onTap: enabled
-                ? () => storage.webSearchSettings.setWorldWikiContextSize(c)
-                : null,
+            onTap: enabled ? () => storage.webSearchSettings.setWorldWikiContextSize(c) : null,
           ),
       ],
     );

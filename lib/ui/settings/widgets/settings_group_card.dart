@@ -21,10 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/app_corners.dart';
 
-/// A card container that groups related settings rows together.
-///
-/// Features a unified rounded border, theme-aware card background,
-/// and optional subtle hairline dividers between consecutive child items.
 class SettingsGroupCard extends StatelessWidget {
   const SettingsGroupCard({
     super.key,
@@ -51,13 +47,7 @@ class SettingsGroupCard extends StatelessWidget {
       for (var i = 0; i < children.length; i++) {
         content.add(children[i]);
         if (i < children.length - 1) {
-          content.add(
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: dividerColor,
-            ),
-          );
+          content.add(Divider(height: 1, thickness: 1, color: dividerColor));
         }
       }
     } else {

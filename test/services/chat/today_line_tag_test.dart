@@ -17,8 +17,7 @@ void main() {
   });
 
   test('tag is stripped and the sentence is held', () {
-    const raw =
-        'She stacks the books.\n[today: Finish the lighthouse log before the tide.]';
+    const raw = 'She stacks the books.\n[today: Finish the lighthouse log before the tide.]';
     final parsed = TodayLineTag.parse(raw);
     expect(parsed.visible, 'She stacks the books.');
     expect(parsed.line, 'Finish the lighthouse log before the tide.');
@@ -31,9 +30,7 @@ void main() {
   });
 
   test('last tag wins and whitespace collapses', () {
-    final parsed = TodayLineTag.parse(
-      'Hi [today: first   draft]\n[today:  Get Saturday done.  ]',
-    );
+    final parsed = TodayLineTag.parse('Hi [today: first   draft]\n[today:  Get Saturday done.  ]');
     expect(parsed.visible.contains('[today'), isFalse);
     expect(parsed.line, 'Get Saturday done.');
   });
@@ -44,19 +41,14 @@ void main() {
   });
 
   test('parseEvalSentence none and empty abandon', () {
-    expect(
-      TodayLineTag.parseEvalSentence('{"today_sentence": "none"}'),
-      isEmpty,
-    );
+    expect(TodayLineTag.parseEvalSentence('{"today_sentence": "none"}'), isEmpty);
     expect(TodayLineTag.parseEvalSentence('{"today_sentence": ""}'), isEmpty);
     expect(TodayLineTag.parseEvalSentence('none'), isEmpty);
   });
 
   test('parseEvalSentence keeps the trimmed sentence', () {
     expect(
-      TodayLineTag.parseEvalSentence(
-        '{"today_sentence": "  Finish the lighthouse log.  "}',
-      ),
+      TodayLineTag.parseEvalSentence('{"today_sentence": "  Finish the lighthouse log.  "}'),
       'Finish the lighthouse log.',
     );
   });
@@ -65,28 +57,19 @@ void main() {
     final json = realismToolCallToJson(kSceneTimeTool, [
       const LlmToolCall(
         name: kSceneTimeTool,
-        arguments: {
-          'minutes_elapsed': 4,
-          'today_sentence': '  Finish the lighthouse log.  ',
-        },
+        arguments: {'minutes_elapsed': 4, 'today_sentence': '  Finish the lighthouse log.  '},
       ),
     ]);
     expect(TodayLineTag.parseEvalSentence(json!), 'Finish the lighthouse log.');
 
     final empty = realismToolCallToJson(kSceneTimeTool, [
-      const LlmToolCall(
-        name: kSceneTimeTool,
-        arguments: {'minutes_elapsed': 4, 'today_sentence': ''},
-      ),
+      const LlmToolCall(name: kSceneTimeTool, arguments: {'minutes_elapsed': 4, 'today_sentence': ''}),
     ]);
     expect(empty, contains('"today_sentence":""'));
     expect(TodayLineTag.parseEvalSentence(empty!), isEmpty);
 
     final none = realismToolCallToJson(kSceneTimeTool, [
-      const LlmToolCall(
-        name: kSceneTimeTool,
-        arguments: {'minutes_elapsed': 4, 'today_sentence': 'none'},
-      ),
+      const LlmToolCall(name: kSceneTimeTool, arguments: {'minutes_elapsed': 4, 'today_sentence': 'none'}),
     ]);
     expect(TodayLineTag.parseEvalSentence(none!), isEmpty);
   });

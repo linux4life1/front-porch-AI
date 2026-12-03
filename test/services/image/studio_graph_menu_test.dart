@@ -15,27 +15,18 @@ void main() {
   test('a Comfy template is listed by its title, not its stored id', () {
     final rows = deskGraphMenu(
       edit: false,
-      templates: const [
-        DeskGraphRow('comfy:default:image_z_image_turbo', 'Z-Image Turbo'),
-      ],
-      saved: const [
-        DeskGraphRow('comfy:userdata:evening_shift', 'evening_shift'),
-      ],
+      templates: const [DeskGraphRow('comfy:default:image_z_image_turbo', 'Z-Image Turbo')],
+      saved: const [DeskGraphRow('comfy:userdata:evening_shift', 'evening_shift')],
     );
     final titles = [for (final row in rows) row.title];
     expect(titles, contains('Z-Image Turbo'));
     expect(titles, contains('SD / SDXL / Pony / Illustrious'));
     expect(titles, isNot(contains('comfy:default:image_z_image_turbo')));
     expect(titles, isNot(contains('z_image_turbo')));
-    final saved = rows.firstWhere(
-      (row) => row.id == 'comfy:userdata:evening_shift',
-    );
+    final saved = rows.firstWhere((row) => row.id == 'comfy:userdata:evening_shift');
     expect(saved.title, 'evening shift');
     expect(saved.detail, 'Text to image · comfy:userdata:evening_shift');
-    expect(
-      rows.firstWhere((row) => row.id == 'z_image_turbo').title,
-      'Z-Image Turbo',
-    );
+    expect(rows.firstWhere((row) => row.id == 'z_image_turbo').title, 'Z-Image Turbo');
   });
 
   test('a workflow file is json, and a note is not', () {
@@ -71,11 +62,7 @@ void main() {
   });
 
   test('use anyway lets a certain LoRA mismatch generate', () {
-    const lora = DeskLoraCheck(
-      'qwen_lora.safetensors',
-      ModelFamily.qwen,
-      metadataBacked: true,
-    );
+    const lora = DeskLoraCheck('qwen_lora.safetensors', ModelFamily.qwen, metadataBacked: true);
     final blocked = deskReadiness(
       backend: 'a1111',
       primaryFile: 'z_image_turbo_bf16.safetensors',
@@ -83,10 +70,7 @@ void main() {
       loras: const [lora],
     );
     expect(blocked.kind, StudioReady.loraMismatch);
-    expect(
-      deskLoraBlocker('z_image_turbo_bf16.safetensors', const [lora]),
-      'qwen_lora.safetensors',
-    );
+    expect(deskLoraBlocker('z_image_turbo_bf16.safetensors', const [lora]), 'qwen_lora.safetensors');
     final allowed = deskReadiness(
       backend: 'a1111',
       primaryFile: 'z_image_turbo_bf16.safetensors',
@@ -97,9 +81,7 @@ void main() {
     expect(allowed.kind, StudioReady.ready);
   });
 
-  testWidgets('the graph sheet shows the title and hides the stored id', (
-    tester,
-  ) async {
+  testWidgets('the graph sheet shows the title and hides the stored id', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: StudioGraphSheet(
@@ -120,9 +102,6 @@ void main() {
     expect(find.text('Z-Image Turbo'), findsOneWidget);
     expect(find.text('Comfy template'), findsOneWidget);
     expect(find.text('comfy:default:image_z_image_turbo'), findsNothing);
-    expect(
-      find.text('The first group is built into Front Porch.'),
-      findsOneWidget,
-    );
+    expect(find.text('The first group is built into Front Porch.'), findsOneWidget);
   });
 }

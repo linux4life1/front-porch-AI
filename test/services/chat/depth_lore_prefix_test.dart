@@ -16,46 +16,26 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Release-audit L1: deep @depth lore must not land at the HEAD of the
-// included history window. High-depth keyword entries used to splice at
-// lines.length (the start), so flipping one on/off rewrote the history
-// string's first bytes and forced local prefix caches to re-prefill the
-// whole transcript — undoing sticky trim + the monotonic anchor.
-//
-// Guard proven to fail before passing: drop the kDepthLoreMaxFromEnd
-// clamp and the "depth 99" case inserts at index 0 of the output.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/chat/chat.dart';
 
 void main() {
   test('depth 0 sits after the last message', () {
-    final out = spliceDepthLore(
-      ['A', 'B', 'C'],
-      [const LoreDepthEntry(depth: 0, content: 'LORE')],
-    );
+    final out = spliceDepthLore(['A', 'B', 'C'], [const LoreDepthEntry(depth: 0, content: 'LORE')]);
     expect(out, ['A', 'B', 'C', 'LORE']);
   });
 
   test('depth 1 sits one message up from the end', () {
-    final out = spliceDepthLore(
-      ['A', 'B', 'C'],
-      [const LoreDepthEntry(depth: 1, content: 'LORE')],
-    );
+    final out = spliceDepthLore(['A', 'B', 'C'], [const LoreDepthEntry(depth: 1, content: 'LORE')]);
     expect(out, ['A', 'B', 'LORE', 'C']);
   });
 
   test('depth beyond the max-from-end clamp stays in the recent tail', () {
     final lines = List.generate(20, (i) => 'm$i');
-    final out = spliceDepthLore(
-      lines,
-      [const LoreDepthEntry(depth: 99, content: 'DEEP')],
-    );
-    // Must NOT be first — that was the cache-thrash bug.
+    final out = spliceDepthLore(lines, [const LoreDepthEntry(depth: 99, content: 'DEEP')]);
     expect(out.first, isNot('DEEP'), reason: 'deep lore must not lead history');
     expect(out.first, 'm0');
-    // Clamped to kDepthLoreMaxFromEnd from the end of the message list.
     final expectedIndex = lines.length - kDepthLoreMaxFromEnd;
     expect(out[expectedIndex], 'DEEP');
     expect(out[expectedIndex + 1], 'm$expectedIndex');
@@ -64,17 +44,10 @@ void main() {
   test('toggling deep lore never rewrites the sticky head of a long window', () {
     final lines = List.generate(24, (i) => 'turn-$i');
     final without = spliceDepthLore(lines, const []).join('\n');
-    final withDeep = spliceDepthLore(
-      lines,
-      [const LoreDepthEntry(depth: 50, content: 'KEYWORD LORE')],
-    ).join('\n');
-    // Shared prefix must cover the entire sticky head (everything before
-    // the clamp zone). Pre-fix, depth 50 put lore first and shared
-    // prefix collapsed to zero.
+    final withDeep = spliceDepthLore(lines, [const LoreDepthEntry(depth: 50, content: 'KEYWORD LORE')]).join('\n');
     final n = without.length < withDeep.length ? without.length : withDeep.length;
     var shared = 0;
-    while (shared < n &&
-        without.codeUnitAt(shared) == withDeep.codeUnitAt(shared)) {
+    while (shared < n && without.codeUnitAt(shared) == withDeep.codeUnitAt(shared)) {
       shared++;
     }
     expect(
@@ -96,15 +69,10 @@ void main() {
     final lines = ['A', 'B', 'C', 'D'];
     final whole = spliceDepthLore(lines, lore);
     final cut = spliceDepthLoreSplit(lines, lore, tailCount: 1);
-    // Rejoined, the cut is the plain splice: nothing moved or doubled.
     expect([...cut.body, ...cut.tail], whole);
-    // Depth 0 rides with the newest line; depth 1 (exactly the cut) stays
-    // at the end of the body, right where the moved line used to start.
     expect(cut.tail, ['D', 'AFTER-LAST']);
     expect(cut.body, ['A', 'DEEPER', 'B', 'C', 'BEFORE-LAST']);
-    // No cut is the old splice.
     expect(spliceDepthLoreSplit(lines, lore, tailCount: 0).tail, isEmpty);
-    // A cut wider than the window takes the whole window.
     expect(spliceDepthLoreSplit(lines, const [], tailCount: 9).body, isEmpty);
   });
 }

@@ -28,8 +28,6 @@ import 'package:front_porch_ai/services/web/auth/auth_service.dart';
 import 'package:front_porch_ai/services/web/routes/auth_routes.dart';
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
-/// The loopback peer shelf_io puts in `request.context` for a browser running
-/// on the host machine — the state this endpoint deliberately trusts.
 class _LoopbackConnectionInfo implements HttpConnectionInfo {
   @override
   int get localPort => 8085;
@@ -41,13 +39,14 @@ class _LoopbackConnectionInfo implements HttpConnectionInfo {
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_test_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_test_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -63,10 +62,7 @@ void main() {
     db = AppDatabase.forTesting();
     auth = AuthService(db);
     router = Router();
-    WebAuthRoutes(
-      WebServerDeps(storage: StorageService(), db: db, auth: auth),
-      router,
-    );
+    WebAuthRoutes(WebServerDeps(storage: StorageService(), db: db, auth: auth), router);
   });
 
   tearDown(() => db.close());
@@ -83,22 +79,13 @@ void main() {
     );
   }
 
-  test('a cross-site POST from the host browser cannot claim the account',
-      () async {
+  test('a cross-site POST from the host browser cannot claim the account', () async {
     final res = await setup(
-      headers: {
-        'origin': 'https://evil.example',
-        'sec-fetch-site': 'cross-site',
-        'content-type': 'text/plain',
-      },
+      headers: {'origin': 'https://evil.example', 'sec-fetch-site': 'cross-site', 'content-type': 'text/plain'},
     );
 
     expect(res.statusCode, 403);
-    expect(
-      await auth.isSetupRequired(),
-      isTrue,
-      reason: 'the refused request must not have created the account',
-    );
+    expect(await auth.isSetupRequired(), isTrue, reason: 'the refused request must not have created the account');
   });
 
   test('an old browser with no Sec-Fetch-Site is judged by Origin', () async {
@@ -110,11 +97,7 @@ void main() {
 
   test('the real first-run page (same-origin) still completes setup', () async {
     final res = await setup(
-      headers: {
-        'origin': 'http://localhost:8085',
-        'sec-fetch-site': 'same-origin',
-        'content-type': 'application/json',
-      },
+      headers: {'origin': 'http://localhost:8085', 'sec-fetch-site': 'same-origin', 'content-type': 'application/json'},
     );
 
     expect(res.statusCode, 200);
@@ -122,23 +105,14 @@ void main() {
     expect(await auth.isSetupRequired(), isFalse);
   });
 
-  test('the Vite dev proxy (browser same-origin, rewritten Host) still works',
-      () async {
-    // changeOrigin rewrites Host to localhost:8085 but forwards the browser's
-    // original Origin — which on a phone over Tailscale is a .ts.net host.
-    final res = await setup(
-      headers: {
-        'origin': 'http://my-mac.ts.net:5173',
-        'sec-fetch-site': 'same-origin',
-      },
-    );
+  test('the Vite dev proxy (browser same-origin, rewritten Host) still works', () async {
+    final res = await setup(headers: {'origin': 'http://my-mac.ts.net:5173', 'sec-fetch-site': 'same-origin'});
 
     expect(res.statusCode, 200);
     expect(await auth.isSetupRequired(), isFalse);
   });
 
-  test('a header-less client (curl, the desktop app, tests) is unaffected',
-      () async {
+  test('a header-less client (curl, the desktop app, tests) is unaffected', () async {
     final res = await setup();
 
     expect(res.statusCode, 200);

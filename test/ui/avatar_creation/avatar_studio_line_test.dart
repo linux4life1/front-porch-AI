@@ -13,8 +13,6 @@ import 'package:front_porch_ai/ui/avatar_creation/avatar_studio_line.dart';
 import 'package:front_porch_ai/ui/avatar_creation/expressions_section.dart';
 import 'package:provider/provider.dart';
 
-/// ImageGenService is concrete. The line and the expressions row only read
-/// [ImageGenService.isConfigured] while they paint.
 class _QuietImageGen implements ImageGenService {
   @override
   bool get isConfigured => true;
@@ -36,43 +34,29 @@ Future<StorageService> _remoteStorage() async {
   await settings.setImageGenBackend('remote');
   await settings.setImageRemoteApiUrl('https://nano-gpt.com/v1');
   await settings.setImageGenModel('portrait.safetensors');
-  await settings.setRemoteImageModelFor(
-    'https://nano-gpt.com/v1',
-    'vendor/portrait-api',
-  );
+  await settings.setRemoteImageModelFor('https://nano-gpt.com/v1', 'vendor/portrait-api');
   await settings.setImageGenEditModel('leftover.ckpt');
-  await settings.setRemoteImageModelFor(
-    'https://nano-gpt.com/v1',
-    'qwen-image-max-edit',
-    edit: true,
-  );
+  await settings.setRemoteImageModelFor('https://nano-gpt.com/v1', 'qwen-image-max-edit', edit: true);
   return storage;
 }
 
 void main() {
-  testWidgets(
-    'the avatar line names the remote host model, not a leftover file',
-    (tester) async {
-      final storage = await _remoteStorage();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ChangeNotifierProvider<StorageService>.value(
-            value: storage,
-            child: const Scaffold(
-              body: Column(
-                children: [AvatarStudioLine(), AvatarStudioLine(edit: true)],
-              ),
-            ),
-          ),
+  testWidgets('the avatar line names the remote host model, not a leftover file', (tester) async {
+    final storage = await _remoteStorage();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChangeNotifierProvider<StorageService>.value(
+          value: storage,
+          child: const Scaffold(body: Column(children: [AvatarStudioLine(), AvatarStudioLine(edit: true)])),
         ),
-      );
+      ),
+    );
 
-      expect(find.text('Create model: vendor/portrait-api'), findsOneWidget);
-      expect(find.text('Edit model: qwen-image-max-edit'), findsOneWidget);
-      expect(find.textContaining('portrait.safetensors'), findsNothing);
-      expect(find.textContaining('leftover.ckpt'), findsNothing);
-    },
-  );
+    expect(find.text('Create model: vendor/portrait-api'), findsOneWidget);
+    expect(find.text('Edit model: qwen-image-max-edit'), findsOneWidget);
+    expect(find.textContaining('portrait.safetensors'), findsNothing);
+    expect(find.textContaining('leftover.ckpt'), findsNothing);
+  });
 
   testWidgets('an empty remote desk still asks for a model', (tester) async {
     final dir = Directory.systemTemp.createTempSync('avatar-studio-empty');
@@ -90,47 +74,36 @@ void main() {
       ),
     );
 
-    expect(
-      find.text('Create model: Choose a model on the desk'),
-      findsOneWidget,
-    );
+    expect(find.text('Create model: Choose a model on the desk'), findsOneWidget);
     expect(find.textContaining('portrait.safetensors'), findsNothing);
   });
 
-  testWidgets(
-    'a remote edit row points at Image Studio when the slot is not an edit id',
-    (tester) async {
-      final storage = await _remoteStorage();
-      final controller = AvatarCreationController(
-        ensureCardSaved: () async => null,
-        repository: _QuietRepo(),
-        storage: storage,
-        imageGen: _QuietImageGen(),
-        resolveVisionFire: () async => null,
-        peekVisionSupport: () async => null,
-        initialPrompt: 'a porch at dusk',
-      );
-      addTearDown(controller.dispose);
+  testWidgets('a remote edit row points at Image Studio when the slot is not an edit id', (tester) async {
+    final storage = await _remoteStorage();
+    final controller = AvatarCreationController(
+      ensureCardSaved: () async => null,
+      repository: _QuietRepo(),
+      storage: storage,
+      imageGen: _QuietImageGen(),
+      resolveVisionFire: () async => null,
+      peekVisionSupport: () async => null,
+      initialPrompt: 'a porch at dusk',
+    );
+    addTearDown(controller.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ChangeNotifierProvider<StorageService>.value(
-            value: storage,
-            child: Scaffold(
-              body: SingleChildScrollView(
-                child: ExpressionsSection(controller: controller),
-              ),
-            ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChangeNotifierProvider<StorageService>.value(
+          value: storage,
+          child: Scaffold(
+            body: SingleChildScrollView(child: ExpressionsSection(controller: controller)),
           ),
         ),
-      );
+      ),
+    );
 
-      expect(
-        find.text('Pick an edit model in Image Studio (⚙)'),
-        findsOneWidget,
-      );
-      expect(find.text('Pick an edit model'), findsNothing);
-      expect(find.text('Edit model: qwen-image-max-edit'), findsOneWidget);
-    },
-  );
+    expect(find.text('Pick an edit model in Image Studio (⚙)'), findsOneWidget);
+    expect(find.text('Pick an edit model'), findsNothing);
+    expect(find.text('Edit model: qwen-image-max-edit'), findsOneWidget);
+  });
 }

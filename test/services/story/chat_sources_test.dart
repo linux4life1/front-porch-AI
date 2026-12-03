@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The "Start from a chat" list against a real in-memory DB: which chats are
-// offered, in what order, and how search narrows them.
-
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -58,20 +55,18 @@ class _NoLlm extends LLMService {
   String get backendName => 'none';
 
   @override
-  Stream<String> generateStream(GenerationParams params) =>
-      const Stream.empty();
+  Stream<String> generateStream(GenerationParams params) => const Stream.empty();
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_sources_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_sources_').path;
+    }
+    return null;
+  });
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('lists chats the user wrote in, newest first, with counts', () async {
@@ -84,32 +79,14 @@ void main() {
       MemoryService(EmbeddingService(storage), storage, db),
       db,
     );
-    await db.insertCharacter(
-      CharactersCompanion.insert(id: 'c1', name: 'Mira'),
-    );
+    await db.insertCharacter(CharactersCompanion.insert(id: 'c1', name: 'Mira'));
     await db.insertCharacter(CharactersCompanion.insert(id: 'c2', name: 'Dov'));
 
     await _chat(db, 'old', 'c1', messages: 40, at: DateTime(2026, 1, 1));
     await _chat(db, 'new', 'c2', messages: 6, at: DateTime(2026, 9, 1));
-    // A greeting nobody answered, an empty chat, a group chat, and a chat
-    // whose character is gone are not story material.
-    await _chat(
-      db,
-      'greeting',
-      'c1',
-      messages: 1,
-      at: DateTime(2026, 9, 2),
-      userSpeaks: false,
-    );
+    await _chat(db, 'greeting', 'c1', messages: 1, at: DateTime(2026, 9, 2), userSpeaks: false);
     await _chat(db, 'empty', 'c1', messages: 0, at: DateTime(2026, 9, 3));
-    await _chat(
-      db,
-      'group',
-      'c1',
-      messages: 9,
-      at: DateTime(2026, 9, 4),
-      groupId: 'g1',
-    );
+    await _chat(db, 'group', 'c1', messages: 9, at: DateTime(2026, 9, 4), groupId: 'g1');
     await _chat(db, 'orphan', 'gone', messages: 9, at: DateTime(2026, 9, 5));
 
     final rows = await pipeline.chatSources();
@@ -129,13 +106,11 @@ void main() {
 
     expect(chatLengthWarning(13, 'Standard'), contains('13 messages'));
     expect(chatLengthWarning(13, 'Standard'), contains('mostly invented'));
-    // Even the shortest length is a novella: a tiny chat is told so.
     expect(chatLengthWarning(13, 'Short'), contains('30,000-word'));
     expect(chatLengthWarning(1, 'Short'), contains('1 message.'));
     expect(chatLengthWarning(60, 'Short'), isNull);
     expect(chatLengthWarning(200, 'Standard'), isNull);
     expect(chatLengthWarning(200, 'Epic'), isNotNull);
-    // Size unknown (a story reopened from the shelf): say nothing.
     expect(chatLengthWarning(0, 'Epic'), isNull);
   });
 
@@ -149,23 +124,13 @@ void main() {
       createdAt: DateTime(2026),
       messageCount: 40,
     );
-    final rows = [
-      row('Mira Vale', 'The lighthouse'),
-      row('Dov Marsh', 'Letters'),
-      row('Mira Vale', 'Second winter'),
-    ];
+    final rows = [row('Mira Vale', 'The lighthouse'), row('Dov Marsh', 'Letters'), row('Mira Vale', 'Second winter')];
     expect(filterChatSources(rows, '  '), hasLength(3));
     expect(filterChatSources(rows, 'mira'), hasLength(2));
-    expect(
-      filterChatSources(rows, 'vale WINTER').single.sessionName,
-      'Second winter',
-    );
+    expect(filterChatSources(rows, 'vale WINTER').single.sessionName, 'Second winter');
     expect(filterChatSources(rows, 'dov winter'), isEmpty);
   });
 
-  // Stories from group chats (docs/design/stories-from-group-chats.md §5):
-  // a group chat the user wrote in is listed with its roster, and search
-  // finds it by a member's name.
   test('a group chat is listed with its group name and roster', () async {
     final db = AppDatabase.forTesting(sameIsolate: true);
     addTearDown(db.close);
@@ -176,40 +141,14 @@ void main() {
       MemoryService(EmbeddingService(storage), storage, db),
       db,
     );
-    await db.insertCharacter(
-      CharactersCompanion.insert(id: 'c1', name: 'Mira'),
-    );
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'g-crew', name: 'The Crew'),
-    );
-    for (final (id, name) in [
-      ('m-mira', 'Mira'),
-      ('m-dov', 'Dov'),
-      ('m-ash', 'Ash'),
-    ]) {
-      await db.insertGroupMember(
-        GroupMembersCompanion.insert(id: id, groupId: 'g-crew', name: name),
-      );
+    await db.insertCharacter(CharactersCompanion.insert(id: 'c1', name: 'Mira'));
+    await db.insertGroup(GroupsCompanion.insert(id: 'g-crew', name: 'The Crew'));
+    for (final (id, name) in [('m-mira', 'Mira'), ('m-dov', 'Dov'), ('m-ash', 'Ash')]) {
+      await db.insertGroupMember(GroupMembersCompanion.insert(id: id, groupId: 'g-crew', name: name));
     }
     await _chat(db, 'solo', 'c1', messages: 30, at: DateTime(2026, 1, 1));
-    await _chat(
-      db,
-      'crew',
-      'c1',
-      messages: 40,
-      at: DateTime(2026, 9, 1),
-      groupId: 'g-crew',
-    );
-    // A group chat the user only watched is no story either.
-    await _chat(
-      db,
-      'watched',
-      'c1',
-      messages: 9,
-      at: DateTime(2026, 9, 2),
-      groupId: 'g-crew',
-      userSpeaks: false,
-    );
+    await _chat(db, 'crew', 'c1', messages: 40, at: DateTime(2026, 9, 1), groupId: 'g-crew');
+    await _chat(db, 'watched', 'c1', messages: 9, at: DateTime(2026, 9, 2), groupId: 'g-crew', userSpeaks: false);
 
     final rows = await pipeline.chatSources();
     expect(rows.map((r) => r.sessionId), ['crew', 'solo']);
@@ -226,11 +165,7 @@ void main() {
     final json = crew.toJson();
     expect(json['group_id'], 'g-crew');
     expect(json['group_name'], 'The Crew');
-    expect((json['members'] as List).map((m) => m['id']), [
-      'm-mira',
-      'm-dov',
-      'm-ash',
-    ]);
+    expect((json['members'] as List).map((m) => m['id']), ['m-mira', 'm-dov', 'm-ash']);
     expect(rows.last.toJson().containsKey('group_id'), isFalse);
 
     expect(filterChatSources(rows, 'dov').single.sessionId, 'crew');

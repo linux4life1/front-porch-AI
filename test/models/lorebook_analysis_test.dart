@@ -9,9 +9,8 @@ import 'package:front_porch_ai/models/lorebook.dart';
 import 'package:front_porch_ai/models/lorebook_analysis.dart';
 import 'package:front_porch_ai/models/lorebook_codec.dart';
 
-Map<String, dynamic> _fixture(String name) => jsonDecode(
-      File('test/fixtures/lorebooks/$name').readAsStringSync(),
-    ) as Map<String, dynamic>;
+Map<String, dynamic> _fixture(String name) =>
+    jsonDecode(File('test/fixtures/lorebooks/$name').readAsStringSync()) as Map<String, dynamic>;
 
 LorebookImportSummary _analyze(String name) {
   final raw = _fixture(name);
@@ -32,10 +31,7 @@ void main() {
       expect(s.features['variety groups'], 1);
       expect(s.features['custom placement'], 1); // position 4
       expect(s.approxTokens, greaterThan(0));
-      expect(
-        s.warnings.any((w) => w.contains('disabled')),
-        isTrue,
-      );
+      expect(s.warnings.any((w) => w.contains('disabled')), isTrue);
     });
 
     test('NovelAI fixture detected with the right label', () {
@@ -54,17 +50,11 @@ void main() {
 
     test('V2 book-level overrides produce a warning', () {
       final s = _analyze('v2_character_book.json');
-      expect(
-        s.warnings.any((w) => w.contains('scan/budget settings')),
-        isTrue,
-      );
+      expect(s.warnings.any((w) => w.contains('scan/budget settings')), isTrue);
     });
 
     test('empty book warns instead of crashing', () {
-      final s = LorebookImportSummary.analyze(
-        const {'entries': []},
-        Lorebook(entries: []),
-      );
+      final s = LorebookImportSummary.analyze(const {'entries': []}, Lorebook(entries: []));
       expect(s.entryCount, 0);
       expect(s.warnings.first, contains('No entries'));
     });

@@ -26,17 +26,12 @@ import 'package:flutter/services.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Where the library grid puts card [index], worked out from the grid's own
-/// delegate and padding — so a box can reach cards that are scrolled out of
-/// view and were never built.
 class LibraryGridGeometry {
   const LibraryGridGeometry({required this.delegate, required this.padding});
 
   final SliverGridDelegate delegate;
   final EdgeInsets padding;
 
-  /// Every card's rect in content coordinates (scroll offset 0), for a grid
-  /// [width] wide.
   List<Rect> rects(int count, double width) {
     final layout = delegate.getLayout(
       SliverConstraints(
@@ -69,18 +64,8 @@ class LibraryGridGeometry {
   }
 }
 
-/// How far the mouse must move before a press becomes a box: a smaller
-/// slip stays a click (on a card it toggles or opens it) and changes nothing.
 const double kLibraryBoxSlop = 8;
 
-/// A quick mouse drag on the library grid draws a box and picks every
-/// character and group card it touches (library phase 2). It starts on empty
-/// space or on a card — holding still first starts a card drag instead —
-/// and Ctrl/Cmd held at the start adds to the picks rather than replacing
-/// them. It changes the picks only once it is at least [kLibraryBoxSlop]
-/// wide and tall or touches a card. Near the top or bottom edge the grid
-/// scrolls. Mouse only: touch and trackpad gestures keep scrolling, and the
-/// scrollbar keeps its thumb.
 class LibraryBoxSelect extends StatefulWidget {
   const LibraryBoxSelect({
     super.key,
@@ -98,24 +83,13 @@ class LibraryBoxSelect extends StatefulWidget {
   final ScrollController scrollController;
   final LibraryGridGeometry geometry;
 
-  /// The selection key of each grid cell, in grid order; null for folder
-  /// tiles, which a box never picks.
   final List<String?> keys;
 
-  /// Which of [keys] are group chats.
   final Set<String> groupKeys;
   final Set<String> pickedCharacters;
   final Set<String> pickedGroups;
 
-  /// The picks while the box moves: what it touches, plus what was picked
-  /// before when Ctrl/Cmd was held; [anchor] is the last card it touches in
-  /// grid order (the next Shift-click ranges from it), or null.
-  final void Function(
-    Set<String> characters,
-    Set<String> groups,
-    String? anchor,
-  )
-  onBox;
+  final void Function(Set<String> characters, Set<String> groups, String? anchor) onBox;
 
   @override
   State<LibraryBoxSelect> createState() => _LibraryBoxSelectState();
@@ -133,8 +107,7 @@ class _LibraryBoxSelectState extends State<LibraryBoxSelect> {
   bool _changesPicks = false;
   Timer? _autoScroll;
 
-  double get _offset =>
-      widget.scrollController.hasClients ? widget.scrollController.offset : 0;
+  double get _offset => widget.scrollController.hasClients ? widget.scrollController.offset : 0;
 
   bool get _active => _start != null;
 
@@ -156,10 +129,7 @@ class _LibraryBoxSelectState extends State<LibraryBoxSelect> {
     if (!_active) return;
     setState(() => _pointer = details.localPosition);
     _report();
-    _autoScroll ??= Timer.periodic(
-      const Duration(milliseconds: 16),
-      (_) => _scrollTick(),
-    );
+    _autoScroll ??= Timer.periodic(const Duration(milliseconds: 16), (_) => _scrollTick());
   }
 
   void _end(DragEndDetails _) => _finish();
@@ -181,10 +151,7 @@ class _LibraryBoxSelectState extends State<LibraryBoxSelect> {
         : 0.0;
     if (depth == 0) return;
     final p = c.position;
-    final next = (p.pixels + depth.clamp(-_edge, _edge) / 2).clamp(
-      p.minScrollExtent,
-      p.maxScrollExtent,
-    );
+    final next = (p.pixels + depth.clamp(-_edge, _edge) / 2).clamp(p.minScrollExtent, p.maxScrollExtent);
     if (next == p.pixels) return;
     c.jumpTo(next);
     setState(() {});
@@ -203,11 +170,8 @@ class _LibraryBoxSelectState extends State<LibraryBoxSelect> {
       touched.add(key);
       anchor = key;
     }
-    // A box with no real size that touches nothing changes nothing yet;
-    // once it has either, it owns the picks until it is let go.
     if (!_changesPicks) {
-      final sized =
-          box.width >= kLibraryBoxSlop && box.height >= kLibraryBoxSlop;
+      final sized = box.width >= kLibraryBoxSlop && box.height >= kLibraryBoxSlop;
       if (!sized && touched.isEmpty) return;
       _changesPicks = true;
     } else if (setEquals(touched, _lastTouched)) {
@@ -232,19 +196,15 @@ class _LibraryBoxSelectState extends State<LibraryBoxSelect> {
     final accent = AppColors.porchTerracottaOf(context);
     return RawGestureDetector(
       gestures: {
-        _BoxDragRecognizer:
-            GestureRecognizerFactoryWithHandlers<_BoxDragRecognizer>(
-              () => _BoxDragRecognizer(
-                gutter: _scrollbarGutter,
-                width: () => context.size?.width ?? 0,
-              ),
-              (r) => r
-                ..dragStartBehavior = DragStartBehavior.down
-                ..onStart = _begin
-                ..onUpdate = _move
-                ..onEnd = _end
-                ..onCancel = _finish,
-            ),
+        _BoxDragRecognizer: GestureRecognizerFactoryWithHandlers<_BoxDragRecognizer>(
+          () => _BoxDragRecognizer(gutter: _scrollbarGutter, width: () => context.size?.width ?? 0),
+          (r) => r
+            ..dragStartBehavior = DragStartBehavior.down
+            ..onStart = _begin
+            ..onUpdate = _move
+            ..onEnd = _end
+            ..onCancel = _finish,
+        ),
       },
       child: MouseRegion(
         cursor: _active ? SystemMouseCursors.precise : MouseCursor.defer,
@@ -276,10 +236,6 @@ class _LibraryBoxSelectState extends State<LibraryBoxSelect> {
   }
 }
 
-/// Primary-button mouse drags only, not on the scrollbar's strip at the
-/// right edge, and only once the pointer is [kLibraryBoxSlop] from where it
-/// went down (the stock mouse slop is 2 px, so a slipping click became a
-/// box and lost the click).
 class _BoxDragRecognizer extends PanGestureRecognizer {
   _BoxDragRecognizer({required this.gutter, required this.width})
     : super(
@@ -294,8 +250,7 @@ class _BoxDragRecognizer extends PanGestureRecognizer {
 
   @override
   bool isPointerAllowed(PointerEvent event) =>
-      event.localPosition.dx < width() - gutter &&
-      super.isPointerAllowed(event);
+      event.localPosition.dx < width() - gutter && super.isPointerAllowed(event);
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
@@ -310,10 +265,8 @@ class _BoxDragRecognizer extends PanGestureRecognizer {
   }
 
   @override
-  bool hasSufficientGlobalDistanceToAccept(
-    PointerDeviceKind pointerDeviceKind,
-    double? deviceTouchSlop,
-  ) => (_now - _down).distance >= kLibraryBoxSlop;
+  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) =>
+      (_now - _down).distance >= kLibraryBoxSlop;
 }
 
 class _BoxPlacement extends SingleChildLayoutDelegate {
@@ -322,8 +275,7 @@ class _BoxPlacement extends SingleChildLayoutDelegate {
   final Rect rect;
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      BoxConstraints.tight(rect.size);
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => BoxConstraints.tight(rect.size);
 
   @override
   Offset getPositionForChild(Size size, Size childSize) => rect.topLeft;

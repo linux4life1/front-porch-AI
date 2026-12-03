@@ -14,11 +14,6 @@ class ExpressionIntensityState {
     required ExpressionPromptRules rules,
     required ExpressionIntensity level,
   }) => rules.apply(
-    originalExpressionPrompt(
-      emotion: emotion,
-      basePrompt: basePrompt,
-      editMode: editMode,
-      intensity: level,
-    ),
+    originalExpressionPrompt(emotion: emotion, basePrompt: basePrompt, editMode: editMode, intensity: level),
   );
 }

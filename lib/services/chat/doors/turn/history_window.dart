@@ -24,22 +24,8 @@ import 'package:front_porch_ai/services/chat/doors/turn/prompt_deps.dart';
 import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
 
-/// Once the context is full, evict oldest messages in CHUNKS of this many
-/// instead of one per turn (docs/design/prompt-state-injection.md Phase 3).
-/// Dropping exactly one oldest message every turn shifts the history's token
-/// prefix EVERY turn, so a local backend's prefix cache (KoboldCpp
-/// fast-forward) never matches and the whole transcript re-prefills each
-/// message. Rounding the drop point up to a chunk boundary wastes at most a
-/// chunk's worth of budget but keeps the prefix byte-stable for up to this
-/// many turns between evictions. Layer 1 of sticky trimming — layer 2 is the
-/// per-session monotonic [_HistoryAnchor] below, which stops budget wobble
-/// from oscillating the drop across a chunk boundary between turns.
 const int kHistoryTrimChunk = 8;
 
-/// Per-chat-service history-window anchor (see the monotonic-anchor comment
-/// in [PromptHistory.buildChatHistoryWithBudget]). Still an [Expando], now
-/// keyed by the [PromptHistory] (one per service), so the budget walk below
-/// keeps the exact body the prefix-cache tests pinned.
 class _HistoryAnchor {
   String? session;
   int dropped = 0;
@@ -48,72 +34,40 @@ class _HistoryAnchor {
 
 final Expando<_HistoryAnchor> _historyAnchorOf = Expando();
 
-/// Regex matching any `{{macro}}` or `{{macro::args}}` pattern.
-/// Used to detect stray unresolved macros in chat history.
 final _macroPattern = RegExp(r'\{\{(\w+)(?:::(.+?))?\}\}');
 
-/// The prompt's chat history: one history line per message, the whole
-/// transcript, the transcript that fits a token budget (with the chunked,
-/// monotonic eviction anchor that keeps a local backend's prefix cache
-/// warm), the tiny-context floor, and token counting. Pure formatting over
-/// the open chat's messages plus token accounting; the same in 1:1 and
-/// group, and shared by the reply, Continue, impersonate and the Context
-/// Viewer estimate.
 class PromptHistory {
   PromptHistory(this._d);
 
   final PromptDeps _d;
 
-  /// Unchanged history lines are not re-counted (token_count_memo_test).
   final TokenCountMemo _tokenCountMemo = TokenCountMemo();
 
   ChatSessionState get _session => _d.session;
   LLMProvider? get _llmProvider => _d.services.llmProvider();
   KoboldService get _koboldService => _d.services.kobold;
 
-  /// Count tokens for [text] (see [_countTokens]).
   Future<int> countTokens(String text) => _countTokens(text);
 
-  /// One history line per message (shared by both history builders so they
-  /// can never drift). Delegates to [ChatMessage.toPromptHistoryLine] so the
-  /// generation prompt and the eval windows ([recentExchange]) agree: think
-  /// blocks stay UI-only, photos carry their caption marker, director notes
-  /// and generated-image shares keep their brackets.
   String formatHistoryLine(ChatMessage m) => m.toPromptHistoryLine();
 
-  /// One line per message, a time-skip bridge read after its skip line.
-  List<String> _promptOrderedLines() => bridgesAfterSkipLines(
-    _session.messages,
-    _session.messages.map(formatHistoryLine).toList(),
-  );
+  List<String> _promptOrderedLines() =>
+      bridgesAfterSkipLines(_session.messages, _session.messages.map(formatHistoryLine).toList());
 
-  Iterable<String> _promptHistoryLines(Iterable<String> lines) =>
-      lines.where((l) => l.isNotEmpty);
+  Iterable<String> _promptHistoryLines(Iterable<String> lines) => lines.where((l) => l.isNotEmpty);
 
-  /// Tiny-context floor: keep the latest user line and everything after it.
-  /// A guest chime-in used to keep only `_session.messages.last` (the host reaction)
-  /// and the question the guest was meant to answer vanished.
   ({String history, int droppedCount}) overflowContinuityHistory() {
     if (_session.messages.isEmpty) return (history: '', droppedCount: 0);
     final start = overflowHistoryStart(_session.messages);
     return (
-      history: _promptHistoryLines(
-        _session.messages.sublist(start).map(formatHistoryLine),
-      ).join('\n'),
+      history: _promptHistoryLines(_session.messages.sublist(start).map(formatHistoryLine)).join('\n'),
       droppedCount: start,
     );
   }
 
-  /// How many of the window's newest lines are the latest beat
-  /// ([latestTurnStart]) — the lines a reply prompt moves after the state
-  /// zone. Blank lines never reach the window, so they are not counted.
   int _latestTurnLineCount(List<String> formatted) {
     var n = 0;
-    for (
-      var i = latestTurnStart(_session.messages);
-      i < formatted.length;
-      i++
-    ) {
+    for (var i = latestTurnStart(_session.messages); i < formatted.length; i++) {
       if (formatted[i].isNotEmpty) n++;
     }
     return n;
@@ -124,23 +78,10 @@ class PromptHistory {
     if (lines.any((l) => _macroPattern.hasMatch(l))) {
       debugPrint('[MacroResolver] ⚠ Unresolved macro detected in chat history');
     }
-    return spliceDepthLore(
-      _promptHistoryLines(lines).toList(),
-      depthLore,
-    ).join('\n');
+    return spliceDepthLore(_promptHistoryLines(lines).toList(), depthLore).join('\n');
   }
 
-  /// Build chat history that fits within a token budget.
-  /// Walks messages newest-to-oldest, dropping the oldest that don't fit.
-  /// [depthLore] entries are spliced in AFTER the budget walk (their tokens
-  /// were already counted in the fixed content), relative to the included
-  /// lines, so lore never evicts the history it positions against.
-  /// [splitLatestTurn] (reply prompts) hands the latest beat back apart as
-  /// [latestTurn], still paid for out of [tokenBudget]; otherwise it is ''.
-  Future<
-    ({String history, String latestTurn, int droppedCount, int tokenCount})
-  >
-  buildChatHistoryWithBudget(
+  Future<({String history, String latestTurn, int droppedCount, int tokenCount})> buildChatHistoryWithBudget(
     int tokenBudget, {
     List<LoreDepthEntry> depthLore = const [],
     bool splitLatestTurn = false,
@@ -149,23 +90,15 @@ class PromptHistory {
       return (history: '', latestTurn: '', droppedCount: 0, tokenCount: 0);
     }
 
-    // Format all messages, skipping hidden group realism checkpoints
     final formatted = _promptOrderedLines();
     if (formatted.any((l) => _macroPattern.hasMatch(l))) {
       debugPrint('[MacroResolver] ⚠ Unresolved macro detected in chat history');
     }
 
-    // If budget is very large or negative (unlimited), return everything
     if (tokenBudget <= 0) {
-      return (
-        history: formatted.join('\n'),
-        latestTurn: '',
-        droppedCount: 0,
-        tokenCount: 0,
-      );
+      return (history: formatted.join('\n'), latestTurn: '', droppedCount: 0, tokenCount: 0);
     }
 
-    // Walk from newest to oldest, accumulating messages that fit
     final included = <String>[];
     final counted = List<int>.filled(formatted.length, 0);
     int usedTokens = 0;
@@ -179,7 +112,6 @@ class PromptHistory {
         continue;
       }
       if (usedTokens + msgTokens > tokenBudget && included.isNotEmpty) {
-        // This message would exceed budget — drop it and all older messages
         droppedCount = i + 1;
         break;
       }
@@ -187,56 +119,21 @@ class PromptHistory {
       included.insert(0, msgText);
     }
 
-    // Sticky trimming, TWO layers — both exist for the prefix cache:
-    //
-    //  1. kHistoryTrimChunk quantizes the drop point UP to a chunk boundary
-    //     so ordinary growth moves the window start only once per chunk of
-    //     turns.
-    //  2. The MONOTONIC ANCHOR (2026-08-11, maintainer report: oMLX at 2.8%
-    //     cache efficiency, ~52k re-prefilled EVERY turn). Quantization
-    //     alone re-fits from scratch each turn, so when the post-history
-    //     blocks wobble the budget (the journal re-sorts with mood and
-    //     re-warms cards per turn, expand-memory flaps ±1k chars, the
-    //     set-aside line comes and goes), a raw drop point sitting near a
-    //     chunk boundary OSCILLATES across it — and every flip re-prefills
-    //     the entire transcript on every prefix-caching backend (oMLX,
-    //     KoboldCpp, LM Studio). The anchor makes the window start
-    //     monotonic per session: once a message is dropped it STAYS
-    //     dropped, so the surviving prefix is byte-stable until the chat
-    //     genuinely outgrows the next chunk. The cost is up to one chunk of
-    //     messages hidden a few turns earlier than strictly necessary —
-    //     covered by the recap, which keys on droppedCount and stays live.
-    //     Deliberate resets only: a session switch, a budget that GREW by
-    //     >25% (the user raised context — permanently hiding messages the
-    //     context now affords would be theft), or an anchor beyond the
-    //     message list (a cleared/rewritten chat).
     final anchor = _historyAnchorOf[this] ??= _HistoryAnchor();
-    if (anchor.session != _session.currentSessionId ||
-        anchor.dropped >= formatted.length) {
+    if (anchor.session != _session.currentSessionId || anchor.dropped >= formatted.length) {
       anchor.session = _session.currentSessionId;
       anchor.dropped = 0;
       anchor.budget = tokenBudget;
     } else if (tokenBudget > anchor.budget + (anchor.budget >> 2)) {
-      // Genuinely more room than this session has EVER had (the user raised
-      // the context) — permanently hiding messages it can now afford would
-      // be theft. anchor.budget is a HIGH-WATER mark on purpose: comparing
-      // against the last-seen budget instead made an ordinary block
-      // wobble's downswing+restore read as growth and re-opened the window
-      // — the exact oscillation this anchor exists to kill (caught red by
-      // history_prefix_stability_test before this ever shipped).
       anchor.dropped = 0;
       anchor.budget = tokenBudget;
     } else if (tokenBudget > anchor.budget) {
       anchor.budget = tokenBudget;
     }
 
-    final effectiveDrop = droppedCount > anchor.dropped
-        ? droppedCount
-        : anchor.dropped;
+    final effectiveDrop = droppedCount > anchor.dropped ? droppedCount : anchor.dropped;
     if (effectiveDrop > 0) {
-      final quantized =
-          ((effectiveDrop + kHistoryTrimChunk - 1) ~/ kHistoryTrimChunk) *
-          kHistoryTrimChunk;
+      final quantized = ((effectiveDrop + kHistoryTrimChunk - 1) ~/ kHistoryTrimChunk) * kHistoryTrimChunk;
       final capped = quantized.clamp(0, formatted.length - 1);
       if (capped > droppedCount) {
         for (int i = droppedCount; i < capped; i++) {
@@ -260,33 +157,21 @@ class PromptHistory {
       tailCount: splitLatestTurn ? _latestTurnLineCount(formatted) : 0,
     );
 
-    // If messages were dropped, prepend a separator
     String history = spliced.body.join('\n');
     if (droppedCount > 0) {
       history = '$kHistoryTruncatedMarker\n$history';
     }
 
-    return (
-      history: history,
-      latestTurn: spliced.tail.join('\n'),
-      droppedCount: droppedCount,
-      tokenCount: usedTokens,
-    );
+    return (history: history, latestTurn: spliced.tail.join('\n'), droppedCount: droppedCount, tokenCount: usedTokens);
   }
 
-  /// Count tokens for a text string. Uses KoboldCpp's tokenizer when available,
-  /// falls back to chars/4 estimate for remote APIs.
   Future<int> _countTokens(String text) async {
     if (text.isEmpty) return 0;
-    // Kobold counts with the model tokenizer. Everyone else is chars/4.
-    // The tag keeps those two answers from being reused for each other.
     final kobold = _llmProvider == null || _llmProvider!.isLocal;
     final tag = kobold ? 'kobold' : 'estimate';
     final hit = _tokenCountMemo.lookup(text, tag);
     if (hit != null) return hit;
-    final count = kobold
-        ? await _koboldService.countTokens(text)
-        : (text.length / 4).ceil();
+    final count = kobold ? await _koboldService.countTokens(text) : (text.length / 4).ceil();
     _tokenCountMemo.remember(text, tag, count);
     return count;
   }

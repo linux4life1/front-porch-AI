@@ -35,30 +35,16 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 
-/// Everything the turn engine reads from outside itself.
 class TurnDeps {
-  TurnDeps({
-    required this.session,
-    required this.services,
-    required this.doors,
-    required this.notify,
-  });
+  TurnDeps({required this.session, required this.services, required this.doors, required this.notify});
 
-  /// The open chat: messages, session id, active character, group, and
-  /// the stable ids a card's rows and memory are keyed by
-  /// ([ChatSessionState.characterIdFor], [ChatSessionState.ragCharacterId]).
   final ChatSessionState session;
   final TurnServices services;
   final TurnDoors doors;
 
-  /// The service's own notify, synchronous: the status bar, the composer,
-  /// the overlay and the web push read each transition of a turn at the
-  /// moment the parts this replaces notified.
   final void Function() notify;
 }
 
-/// The services a turn uses. Each late one is read through a thunk: they
-/// are wired after the service is built.
 class TurnServices {
   const TurnServices({
     required this.storage,
@@ -73,20 +59,15 @@ class TurnServices {
   final StorageService storage;
   final UserPersonaService personas;
 
-  /// KoboldCpp's tokenizer and perf poll for the prefill phase.
   final KoboldService kobold;
   final LLMProvider? Function() llmProvider;
   final TtsService? Function() tts;
 
-  /// RAG embedding after a reply; null until main.dart wires it.
   final MemoryService? Function() memory;
 
-  /// The mouth the reply streams from and the worker lane post-gen runs on.
   final LlmLanes lanes;
 }
 
-/// The doors a turn reads, each through a thunk: they are built on first
-/// use by their owner, and several take the engine in turn.
 class TurnDoors {
   const TurnDoors({
     required this.graph,
@@ -101,32 +82,22 @@ class TurnDoors {
     required this.send,
   });
 
-  /// The Realism Engine: judges, passes, the clock, Needs, Pockets.
   final RealismGraph Function() graph;
 
-  /// Builds and dispatches the reply's prompt.
   final PromptAssembler Function() prompts;
 
-  /// The chat's switches: Realism, Needs, the clock, the call, One-Shot.
   final ControlsDoor Function() controls;
 
-  /// The open chat's row: save, the history window, generation settings.
   final SessionStore Function() sessions;
 
-  /// Scene Guests, the Away pulse, the director's scene, soft members.
   final CastDoor Function() cast;
 
-  /// Director Mode, auto-chat and the group repository.
   final EntryDoor Function() entry;
   final ObjectivesDoor Function() objectives;
 
-  /// Forced lookups and the image command.
   final MediaDoor Function() media;
 
-  /// An import in flight holds the turn busy.
   final ChatImporter Function() importer;
 
-  /// The send spine: a send parked on "Did time pass?" owns the turn, and
-  /// the group speaker pick, its skip check and the skip banner.
   final SendSpine Function() send;
 }

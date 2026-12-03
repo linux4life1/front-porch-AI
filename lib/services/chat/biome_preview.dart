@@ -13,18 +13,13 @@ import 'package:front_porch_ai/services/chat/weather_biomes.dart';
 import 'package:front_porch_ai/services/chat/weather_engine.dart';
 import 'package:front_porch_ai/services/chat/weather_segments.dart';
 
-/// One season's simulated outcome distribution.
 class SeasonDistribution {
   final String season;
 
-  /// condition name → share of days (0..1), post demotion/promotion.
   final Map<String, double> conditionShare;
 
-  /// band name → share of days (0..1).
   final Map<String, double> bandShare;
 
-  /// Representative display °C for the season — the authored anchor when
-  /// present, else the dominant band's range midpoint. UI number only.
   final int typicalTempC;
 
   const SeasonDistribution({
@@ -35,31 +30,18 @@ class SeasonDistribution {
   });
 }
 
-/// The full preview result the editor renders.
 class BiomePreview {
   final List<SeasonDistribution> seasons;
 
-  /// Hard errors from [Biome.validate] — saving must be blocked on these.
   final List<String> errors;
 
-  /// Soft warnings from simulation ("snow always demotes", "rain never
-  /// fires", "liquid conditions at cryogenic became snow").
   final List<String> warnings;
 
-  /// A deterministic 7-day sample strip (winter, midday) for the editor's
-  /// week row — segment weather so each day carries its display °C.
   final List<SegmentWeather> sampleWeek;
 
-  const BiomePreview({
-    required this.seasons,
-    required this.errors,
-    required this.warnings,
-    required this.sampleWeek,
-  });
+  const BiomePreview({required this.seasons, required this.errors, required this.warnings, required this.sampleWeek});
 }
 
-/// Season → a fixture date inside it. Custom starts use the midpoint of
-/// that slice so a moved summer is not still sampled on July 15.
 const Map<String, (int, int)> _seasonDates = {
   'winter': (1, 15),
   'spring': (4, 15),
@@ -67,21 +49,13 @@ const Map<String, (int, int)> _seasonDates = {
   'autumn': (10, 15),
 };
 
-/// Simulate [biome] across [seeds] independent chats × [daysPerSeason] days
-/// in each season. Deterministic (fixed seed strings) so the same candidate
-/// always previews identically.
-BiomePreview previewBiome(
-  Biome biome, {
-  int seeds = 40,
-  int daysPerSeason = 50,
-}) {
+BiomePreview previewBiome(Biome biome, {int seeds = 40, int daysPerSeason = 50}) {
   final errors = biome.validate();
   final warnings = <String>[];
   final seasons = <SeasonDistribution>[];
 
   for (final season in biome.seasonIds) {
-    final date =
-        biome.seasonStarts.isNotEmpty || !_seasonDates.containsKey(season)
+    final date = biome.seasonStarts.isNotEmpty || !_seasonDates.containsKey(season)
         ? previewDateForSeason(season, biome.seasonStarts)
         : DateTime(2026, _seasonDates[season]!.$1, _seasonDates[season]!.$2);
     final condCounts = <String, int>{};
@@ -91,12 +65,7 @@ BiomePreview previewBiome(
 
     for (var s = 0; s < seeds; s++) {
       for (var d = 1; d <= daysPerSeason; d++) {
-        final w = WeatherEngine.weatherFor(
-          sessionSeed: 'preview-$s',
-          dayCount: d,
-          date: date,
-          biome: biome,
-        );
+        final w = WeatherEngine.weatherFor(sessionSeed: 'preview-$s', dayCount: d, date: date, biome: biome);
         condCounts.update(w.condition.name, (v) => v + 1, ifAbsent: () => 1);
         bandCounts.update(w.temp.name, (v) => v + 1, ifAbsent: () => 1);
         total++;
@@ -104,8 +73,6 @@ BiomePreview previewBiome(
       }
     }
 
-    // Representative display temp: authored anchor first, else the
-    // midpoint of the season's DOMINANT sampled band.
     String dominantBand = TempBand.mild.name;
     var best = -1;
     for (final e in bandCounts.entries) {
@@ -114,27 +81,18 @@ BiomePreview previewBiome(
         dominantBand = e.key;
       }
     }
-    final domBand = TempBand.values.firstWhere(
-      (b) => b.name == dominantBand,
-      orElse: () => TempBand.mild,
-    );
-    final typicalTempC =
-        biome.displayAnchorsC[season] ?? WeatherSegments.typicalBaseC(domBand);
+    final domBand = TempBand.values.firstWhere((b) => b.name == dominantBand, orElse: () => TempBand.mild);
+    final typicalTempC = biome.displayAnchorsC[season] ?? WeatherSegments.typicalBaseC(domBand);
 
     seasons.add(
       SeasonDistribution(
         season: season,
-        conditionShare: {
-          for (final e in condCounts.entries) e.key: e.value / total,
-        },
+        conditionShare: {for (final e in condCounts.entries) e.key: e.value / total},
         bandShare: {for (final e in bandCounts.entries) e.key: e.value / total},
         typicalTempC: typicalTempC,
       ),
     );
 
-    // Demotion visibility, SHARE-based so intentional rain+snow mixes don't
-    // false-alarm: compare each outcome's observed share against what its
-    // raw weights alone would predict.
     final weights = biome.weights[season];
     if (weights != null && weights.length == kWeatherConditions.length) {
       final wTotal = weights.fold<int>(0, (a, b) => a + b);
@@ -163,12 +121,8 @@ BiomePreview previewBiome(
     }
   }
 
-  // Dead columns: a condition weighted zero in EVERY season could simply be
-  // removed from the author's mental model.
   for (final cond in WeatherCondition.values) {
-    final everUsed = biome.seasonIds.any(
-      (s) => (biome.weights[s]?[cond.index] ?? 0) > 0,
-    );
+    final everUsed = biome.seasonIds.any((s) => (biome.weights[s]?[cond.index] ?? 0) > 0);
     if (!everUsed && cond == WeatherCondition.rain) {
       warnings.add(
         'Rain is zero in every season — fine for a dry world; the rain '
@@ -191,10 +145,5 @@ BiomePreview previewBiome(
       ),
   ];
 
-  return BiomePreview(
-    seasons: seasons,
-    errors: errors,
-    warnings: warnings,
-    sampleWeek: sampleWeek,
-  );
+  return BiomePreview(seasons: seasons, errors: errors, warnings: warnings, sampleWeek: sampleWeek);
 }

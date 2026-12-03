@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Chat Settings' "Preset for this chat" (issue 686): picking a preset copies
-// it into the chat's own values and saves them; "Follow the model" clears
-// them; a field's ↺ drops just that field back to the global value; and the
-// chat's values can be saved as a new preset. The dialog is the same for a
-// 1:1 and a group chat (both edit ChatService.sessionGenSettings).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -20,11 +14,8 @@ import '../../golden/support/fakes.dart';
 import '../../helpers/double_tap.dart';
 import '../gen_preset_storage.dart';
 
-/// Keeps what the dialog saves, as the real ChatService does.
 class _SavingChat extends FakeChatService {
-  ChatGenerationSettings gen = ChatGenerationSettings(
-    bannedPhrases: const <String>[],
-  );
+  ChatGenerationSettings gen = ChatGenerationSettings(bannedPhrases: const <String>[]);
   int writes = 0;
 
   @override
@@ -41,10 +32,7 @@ Future<(GenPresetStorage, _SavingChat)> _mount(WidgetTester tester) async {
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final storage = await GenPresetStorage.create();
   await storage.generationSettings.setTemperature(0.7);
-  await storage.genPresets.savePreset(
-    'Crisp',
-    const SamplerValues(temperature: 0.3, minP: 0.2, maxLength: 700),
-  );
+  await storage.genPresets.savePreset('Crisp', const SamplerValues(temperature: 0.3, minP: 0.2, maxLength: 700));
   final chat = _SavingChat();
   await tester.pumpWidget(
     MultiProvider(
@@ -60,8 +48,6 @@ Future<(GenPresetStorage, _SavingChat)> _mount(WidgetTester tester) async {
   return (storage, chat);
 }
 
-/// Opens the row's picker, now showing [from] ('' = Follow the model), and
-/// picks [to].
 Future<void> _choose(WidgetTester tester, String from, String to) async {
   await tester.tap(find.byKey(ValueKey('chat-gen-preset-$from')));
   await tester.pumpAndSettle();
@@ -88,14 +74,11 @@ void main() {
     expect(chat.gen.hasOverrides, isTrue, reason: 'banned phrases kept');
   });
 
-  testWidgets('a field\'s ↺ drops only that field back to the global value', (
-    tester,
-  ) async {
+  testWidgets('a field\'s ↺ drops only that field back to the global value', (tester) async {
     final (_, chat) = await _mount(tester);
     expect(find.byTooltip('Use the global value'), findsNothing);
 
     await _choose(tester, '', 'Crisp');
-    // Temperature, Min-P and Max Output Tokens are the chat's own now.
     expect(find.byTooltip('Use the global value'), findsNWidgets(3));
 
     await tester.tap(find.byTooltip('Use the global value').first);
@@ -111,18 +94,10 @@ void main() {
     await _choose(tester, '', 'Crisp');
     final before = storage.genPresets.saves;
 
-    await tester.ensureVisible(
-      find.text('Save this chat’s values as a preset…'),
-    );
-    await doubleTapNoFrame(
-      tester,
-      find.text('Save this chat’s values as a preset…'),
-    );
+    await tester.ensureVisible(find.text('Save this chat’s values as a preset…'));
+    await doubleTapNoFrame(tester, find.text('Save this chat’s values as a preset…'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('gen-preset-name')),
-      'Crisp chat',
-    );
+    await tester.enterText(find.byKey(const ValueKey('gen-preset-name')), 'Crisp chat');
     await doubleTapNoFrame(tester, find.widgetWithText(ElevatedButton, 'Save'));
     await tester.pumpAndSettle();
 

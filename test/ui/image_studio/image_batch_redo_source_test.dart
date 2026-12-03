@@ -37,68 +37,47 @@ class CaptureImages extends fixture.WorkspaceImages {
 }
 
 void main() {
-  testWidgets(
-    'redo of a saved expression retains img2img source, counters and explicit strength',
-    (tester) async {
-      final rig = await fixture.workspaceRig(tester);
-      final image = CaptureImages(rig.image.picture, rig.storage);
-      late ImageBatchService queue;
-      addTearDown(() {
-        queue.dispose();
-        image.dispose();
-      });
-      await tester.runAsync(() async {
-        queue = ImageBatchService(rig.storage, image);
-        await queue.ready;
-        await queue.prepare(
-          repository: rig.repository,
-          characterIds: [rig.first.dbId!],
-          kind: 'expressions',
-          prompt: 'portrait',
-          denoise: 0.42,
-        );
-        await queue.run();
-        final first = queue.jobs.first;
-        expect(first.edit, isFalse);
-        expect(image.requests.first['source'], isNotNull);
-        await queue.decide(first.id, 'keep');
-        await queue.saveKept(rig.repository);
-        await File(
-          rig.first.imagePath!,
-        ).writeAsBytes(fixture.workspacePicture(170));
-        await rig.storage.imageGenSettings.setImageGenNegativePrompt(
-          'latest global',
-        );
-        await rig.storage.imageGenSettings.setImageGenSize('512x512');
-        await rig.storage.imageGenSettings.setImageGenDenoise(0.23);
-        await queue.decide(
-          first.id,
-          'redo',
-          newSeed: false,
-          repository: rig.repository,
-        );
-        final redo = queue.jobs.last;
-        expect(redo.data['source'], isNotNull);
-        expect(
-          redo.data['negativePrompt'],
-          contains(kExpressionNegatives[first.label]!),
-        );
-        image.requests.clear();
-        await queue.run();
-        final request = image.requests.single;
-        expect(request['source'], isA<Uint8List>());
-        expect(
-          img.decodePng(request['source']! as Uint8List)!.getPixel(0, 0).r,
-          170,
-        );
-        expect(
-          request['negative'],
-          'latest global, ${kExpressionNegatives[first.label]}',
-        );
-        expect(request['denoise'], 0.42);
-        expect(request['size'], '512x512');
-        expect(request['seed'], first.data['seed']);
-      });
-    },
-  );
+  testWidgets('redo of a saved expression retains img2img source, counters and explicit strength', (tester) async {
+    final rig = await fixture.workspaceRig(tester);
+    final image = CaptureImages(rig.image.picture, rig.storage);
+    late ImageBatchService queue;
+    addTearDown(() {
+      queue.dispose();
+      image.dispose();
+    });
+    await tester.runAsync(() async {
+      queue = ImageBatchService(rig.storage, image);
+      await queue.ready;
+      await queue.prepare(
+        repository: rig.repository,
+        characterIds: [rig.first.dbId!],
+        kind: 'expressions',
+        prompt: 'portrait',
+        denoise: 0.42,
+      );
+      await queue.run();
+      final first = queue.jobs.first;
+      expect(first.edit, isFalse);
+      expect(image.requests.first['source'], isNotNull);
+      await queue.decide(first.id, 'keep');
+      await queue.saveKept(rig.repository);
+      await File(rig.first.imagePath!).writeAsBytes(fixture.workspacePicture(170));
+      await rig.storage.imageGenSettings.setImageGenNegativePrompt('latest global');
+      await rig.storage.imageGenSettings.setImageGenSize('512x512');
+      await rig.storage.imageGenSettings.setImageGenDenoise(0.23);
+      await queue.decide(first.id, 'redo', newSeed: false, repository: rig.repository);
+      final redo = queue.jobs.last;
+      expect(redo.data['source'], isNotNull);
+      expect(redo.data['negativePrompt'], contains(kExpressionNegatives[first.label]!));
+      image.requests.clear();
+      await queue.run();
+      final request = image.requests.single;
+      expect(request['source'], isA<Uint8List>());
+      expect(img.decodePng(request['source']! as Uint8List)!.getPixel(0, 0).r, 170);
+      expect(request['negative'], 'latest global, ${kExpressionNegatives[first.label]}');
+      expect(request['denoise'], 0.42);
+      expect(request['size'], '512x512');
+      expect(request['seed'], first.data['seed']);
+    });
+  });
 }

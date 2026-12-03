@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Soft-on-roster Scene Guests in a group: reload keeps tier, feelings
-// exclude soft, promote one leaves the others lite, and 1:1→group carries
-// present guests as soft members. Proven red: restore the toCharacterCard
-// strip, or convert 1:1 guests as full, and these fail.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -24,13 +19,14 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_group_lite_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_group_lite_').path;
+    }
+    return null;
+  });
 }
 
 const _off = '{"realism_engine":{"realism_enabled":false}}';
@@ -41,11 +37,7 @@ CharacterCard _lib(String name) => CharacterCard(
   description: 'Library card for the group-lite test.',
   firstMessage: 'Hello from $name.',
   personality: '$name personality',
-  frontPorchExtensions: FrontPorchExtensions(
-    realismEnabled: false,
-    needsSimEnabled: false,
-    chaosModeEnabled: false,
-  ),
+  frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
 );
 
 void main() {
@@ -60,30 +52,16 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
-    backend = await FakeBackendServer.start(
-      replyPieces: const ['They step onto the porch.'],
-    );
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
+    backend = await FakeBackendServer.start(replyPieces: const ['They step onto the porch.']);
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..setGroupChatRepository(GroupChatRepository(storage, db))
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..setGroupChatRepository(GroupChatRepository(storage, db))
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     await storage.initialized;
   });
 
@@ -93,11 +71,7 @@ void main() {
     await db.close();
   });
 
-  Future<void> insertMember({
-    required String id,
-    required String name,
-    String ext = _off,
-  }) async {
+  Future<void> insertMember({required String id, required String name, String ext = _off}) async {
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: id,
@@ -110,9 +84,7 @@ void main() {
   }
 
   Future<void> bootGroup({int full = 2, int soft = 1}) async {
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'grp-lite', name: 'The Porch'),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-lite', name: 'The Porch'));
     for (var i = 0; i < full; i++) {
       await insertMember(id: 'mem-full-$i', name: 'Full$i');
     }
@@ -125,8 +97,7 @@ void main() {
     );
   }
 
-  CharacterCard named(String name) =>
-      chat.groupCharacters.firstWhere((c) => c.name == name);
+  CharacterCard named(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
 
   test('create-lite-on-roster reload keeps soft + turn/Away roster', () async {
     await bootGroup();
@@ -156,14 +127,9 @@ void main() {
     chat.relationshipService.ensureInterCharacterRelationshipsSeeded(fullId);
     chat.relationshipService.ensureInterCharacterRelationshipsSeeded(softId);
 
-    final rels = chat.relationshipService.getInterCharacterRelationships(
-      fullId,
-    );
+    final rels = chat.relationshipService.getInterCharacterRelationships(fullId);
     expect(rels.containsKey(softId), isFalse);
-    expect(
-      chat.relationshipService.getInterCharacterRelationships(softId),
-      isEmpty,
-    );
+    expect(chat.relationshipService.getInterCharacterRelationships(softId), isEmpty);
     for (final other in ['Full1', 'Full2', 'Full3']) {
       expect(rels.containsKey(named(other).stableGroupId), isTrue);
     }
@@ -178,12 +144,8 @@ void main() {
     expect(named('Soft1').isLite, isTrue);
 
     final promotedId = named('Soft0').stableGroupId;
-    chat.relationshipService.ensureInterCharacterRelationshipsSeeded(
-      promotedId,
-    );
-    final rels = chat.relationshipService.getInterCharacterRelationships(
-      promotedId,
-    );
+    chat.relationshipService.ensureInterCharacterRelationshipsSeeded(promotedId);
+    final rels = chat.relationshipService.getInterCharacterRelationships(promotedId);
     expect(rels.containsKey(named('Full0').stableGroupId), isTrue);
     expect(rels.containsKey(named('Soft1').stableGroupId), isFalse);
   }, timeout: const Timeout(Duration(minutes: 2)));
@@ -216,69 +178,42 @@ void main() {
     await chat.joinFull(arrival);
 
     expect(chat.activeGroup, isNotNull);
-    expect(
-      chat.groupCharacters.map((c) => c.name),
-      containsAll(['Zinna', 'Mara', 'Senjumaru']),
-    );
-    expect(
-      named('Mara').isLite,
-      isTrue,
-      reason: 'present 1:1 guest stays soft',
-    );
+    expect(chat.groupCharacters.map((c) => c.name), containsAll(['Zinna', 'Mara', 'Senjumaru']));
+    expect(named('Mara').isLite, isTrue, reason: 'present 1:1 guest stays soft');
     expect(named('Senjumaru').isLite, isFalse);
     expect(named('Zinna').isLite, isFalse);
-    expect(
-      chat.guestActivityStatus,
-      contains('Guests stay Guest until you Promote them'),
-    );
+    expect(chat.guestActivityStatus, contains('Guests stay Guest until you Promote them'));
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test(
-    'soft turn does not inject another member Needs/bond/objectives',
-    () async {
-      await bootGroup(full: 1, soft: 1);
-      await chat.setRealismEnabled(true);
-      await chat.setNeedsSimEnabled(true);
+  test('soft turn does not inject another member Needs/bond/objectives', () async {
+    await bootGroup(full: 1, soft: 1);
+    await chat.setRealismEnabled(true);
+    await chat.setNeedsSimEnabled(true);
 
-      const quest = 'FIND_THE_AMBER_LANTERN_QUEST';
-      const starve =
-          'Doubled over by a violent stomach cramp — genuinely starving';
-      const soulmate = 'soulmate or life partner';
+    const quest = 'FIND_THE_AMBER_LANTERN_QUEST';
+    const starve = 'Doubled over by a violent stomach cramp — genuinely starving';
+    const soulmate = 'soulmate or life partner';
 
-      final full0 = named('Full0');
-      chat.debugSeedGroupSpeakerState(
-        full0.stableGroupId,
-        needs: {
-          'hunger': 0,
-          'bladder': 80,
-          'energy': 80,
-          'social': 80,
-          'fun': 80,
-          'hygiene': 80,
-          'comfort': 80,
-        },
-        longTermTier: 7,
-      );
-      await chat.setObjective(quest, targetCharacter: full0);
+    final full0 = named('Full0');
+    chat.debugSeedGroupSpeakerState(
+      full0.stableGroupId,
+      needs: {'hunger': 0, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80},
+      longTermTier: 7,
+    );
+    await chat.setObjective(quest, targetCharacter: full0);
 
-      // Forced Soft0 pick leaves next = Full0. A null pin used to steal
-      // Full0's Needs/bond; `_activeObjectives` may still hold Full0's
-      // quest from group-entry load / setObjective.
-      chat.setNextCharacter(named('Soft0'));
-      await chat.sendMessage('What do you see?');
+    chat.setNextCharacter(named('Soft0'));
+    await chat.sendMessage('What do you see?');
 
-      final messages =
-          (jsonDecode(backend.lastChatBody) as Map)['messages'] as List;
-      final wire = messages.map((m) => m['content'] as String).join('\n');
-      expect(wire, contains('SCENE GUEST TURN'));
-      expect(wire, contains('Soft0'));
-      expect(wire, isNot(contains(quest)));
-      expect(wire, isNot(contains(starve)));
-      expect(wire, isNot(contains(soulmate)));
-      expect(wire, isNot(contains('How Full0 is right now')));
-      expect(wire, isNot(contains('How Soft0 is right now')));
-      expect(wire, isNot(contains('is right now:')));
-    },
-    timeout: const Timeout(Duration(minutes: 3)),
-  );
+    final messages = (jsonDecode(backend.lastChatBody) as Map)['messages'] as List;
+    final wire = messages.map((m) => m['content'] as String).join('\n');
+    expect(wire, contains('SCENE GUEST TURN'));
+    expect(wire, contains('Soft0'));
+    expect(wire, isNot(contains(quest)));
+    expect(wire, isNot(contains(starve)));
+    expect(wire, isNot(contains(soulmate)));
+    expect(wire, isNot(contains('How Full0 is right now')));
+    expect(wire, isNot(contains('How Soft0 is right now')));
+    expect(wire, isNot(contains('is right now:')));
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }

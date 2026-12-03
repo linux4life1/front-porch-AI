@@ -16,28 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// TYPING IN THE AI CREATOR TOOK UP TO A SECOND PER KEY ON WINDOWS (#371).
-//
-// Every keystroke in the creator's text boxes ran CreatorState.saveState(),
-// which wrote all 71 wizard preferences one after another. On Windows and
-// Linux each preference write re-encodes the whole preferences map and
-// rewrites the whole file synchronously, so one key cost 71 file rewrites on
-// the UI thread before the character could be drawn. macOS keeps preferences
-// in NSUserDefaults, which is why it never showed there.
-//
-// This test types into EVERY text box of each creation mode and counts the
-// writes that reach the real legacy preferences store (its platform channel
-// is answered here, so each write is counted where it would cost a rewrite).
-// Nothing may be written while the user types; one write, of the field that
-// changed, lands once they pause; and leaving the wizard mid-pause still
-// keeps the last letters.
-//
-// Proven to fail first: before the fix every box cost 71 writes per key.
-// Each part of the fix was removed in turn and reds a check here: the
-// changed-only save (71 writes after the pause), each mode's typing handler
-// (writes while typing), the flush on leaving (text lost), and Guided's
-// immediate redraw (the Generate button stays off).
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -56,16 +34,12 @@ import '../../golden/support/fakes_storage.dart';
 
 const _channel = MethodChannel('plugins.flutter.io/shared_preferences');
 
-/// The platform side of the legacy preferences store, recording each write.
 class _PrefsStore {
   final Map<String, Object> data = {};
   final List<MapEntry<String, Object>> writes = [];
 
-  /// Writes of the wizard's own keys since [from] (an index into [writes]).
-  List<MapEntry<String, Object>> wizardWritesSince(int from) => writes
-      .sublist(from)
-      .where((w) => w.key.startsWith('flutter.chargen_'))
-      .toList();
+  List<MapEntry<String, Object>> wizardWritesSince(int from) =>
+      writes.sublist(from).where((w) => w.key.startsWith('flutter.chargen_')).toList();
 
   Future<Object?> handle(MethodCall call) async {
     final args = call.arguments is Map ? call.arguments as Map : const {};
@@ -95,7 +69,6 @@ class _PrefsStore {
   }
 }
 
-/// The real HardwareService shells out on detection; Setup needs no answer.
 class _NoHardware extends ChangeNotifier implements HardwareService {
   @override
   HardwareInfo? get hardwareInfo => null;
@@ -111,7 +84,6 @@ class _SetupCapableStorage extends FakeStorageService {
   }
 }
 
-/// Which preference each text box is saved under; `null` = never saved.
 Map<TextEditingController, String?> _prefKeyOf(CreatorState s) => {
   s.nameController: 'chargen_name',
   s.conceptController: 'chargen_concept',
@@ -142,7 +114,6 @@ Map<TextEditingController, String?> _prefKeyOf(CreatorState s) => {
   s.guidedNsfwKinksController: 'chargen_guided_nsfw_kinks',
   s.guidedNsfwClothingController: 'chargen_guided_nsfw_clothing',
   s.guidedNsfwPersonalityController: 'chargen_guided_nsfw_personality',
-  // Saved since templates: a template holds the URLs, so the preferences do.
   s.loreUrlsController: 'chargen_lore_urls',
 };
 
@@ -151,11 +122,9 @@ CreatorState _stateOf(WidgetTester tester) {
   return pageState.creatorState as CreatorState;
 }
 
-Finder _boxFor(TextEditingController c) => find
-    .byWidgetPredicate((w) => w is TextField && identical(w.controller, c))
-    .first;
+Finder _boxFor(TextEditingController c) =>
+    find.byWidgetPredicate((w) => w is TextField && identical(w.controller, c)).first;
 
-/// Pumps the real wizard with the providers its Setup step reads.
 Future<void> _pumpApp(WidgetTester tester, Widget home) async {
   await tester.binding.setSurfaceSize(const Size(1280, 2400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -163,10 +132,7 @@ Future<void> _pumpApp(WidgetTester tester, Widget home) async {
   final storage = _SetupCapableStorage();
   final personas = FakeUserPersonaService();
   final kobold = KoboldService(storage);
-  final models = ModelManager(
-    storage,
-    DownloadManager(targetDir: Directory.systemTemp.path),
-  );
+  final models = ModelManager(storage, DownloadManager(targetDir: Directory.systemTemp.path));
   final hardware = _NoHardware();
   for (final s in [llm, storage, personas, kobold, models, hardware]) {
     addTearDown(s.dispose);
@@ -187,14 +153,7 @@ Future<void> _pumpApp(WidgetTester tester, Widget home) async {
   await tester.pump();
 }
 
-/// Moves the wizard to the Configure step of [mode], then saves once so the
-/// store holds every key: the first save ever writes them all, by design, and
-/// this test is about what each keystroke costs after that.
-Future<void> _openConfigure(
-  WidgetTester tester,
-  CreatorState state,
-  CreatorMode mode,
-) async {
+Future<void> _openConfigure(WidgetTester tester, CreatorState state, CreatorMode mode) async {
   state.creatorMode = mode;
   state.currentStep = 2;
   await tester.pump();
@@ -204,14 +163,11 @@ Future<void> _openConfigure(
   await tester.pump();
 }
 
-/// Opens every collapsed section so each text box of the step is on screen.
 Future<void> _openEverySection(WidgetTester tester) async {
   final tiles = tester.widgetList<ExpansionTile>(find.byType(ExpansionTile));
   for (final tile in tiles.toList()) {
     if (tile.initiallyExpanded) continue;
-    final header = find
-        .descendant(of: find.byWidget(tile), matching: find.byType(ListTile))
-        .first;
+    final header = find.descendant(of: find.byWidget(tile), matching: find.byType(ListTile)).first;
     await tester.ensureVisible(header);
     await tester.pump();
     await tester.tap(header);
@@ -220,18 +176,11 @@ Future<void> _openEverySection(WidgetTester tester) async {
   }
 }
 
-/// Types into every enabled text box on the step, one at a time, and checks
-/// what reached the store while typing and after the user paused.
-Future<void> _typeIntoEveryBox(
-  WidgetTester tester,
-  _PrefsStore store,
-  CreatorState state,
-) async {
+Future<void> _typeIntoEveryBox(WidgetTester tester, _PrefsStore store, CreatorState state) async {
   final keys = _prefKeyOf(state);
   final boxes = <TextEditingController>{
     for (final f in tester.widgetList<TextField>(find.byType(TextField)))
-      if ((f.enabled ?? true) && !f.readOnly && f.controller != null)
-        f.controller!,
+      if ((f.enabled ?? true) && !f.readOnly && f.controller != null) f.controller!,
   };
   expect(boxes, isNotEmpty);
   for (final c in boxes) {
@@ -259,11 +208,7 @@ Future<void> _typeIntoEveryBox(
     await tester.pump(const Duration(milliseconds: 600));
     final afterPause = store.wizardWritesSince(mark);
 
-    expect(
-      whileTyping,
-      isEmpty,
-      reason: '$label: nothing may be saved while the user is still typing',
-    );
+    expect(whileTyping, isEmpty, reason: '$label: nothing may be saved while the user is still typing');
     if (key != null) {
       expect(afterPause.map((w) => '${w.key}=${w.value}'), [
         'flutter.$key=${c.text}',
@@ -271,17 +216,11 @@ Future<void> _typeIntoEveryBox(
     } else if (keys.containsKey(c)) {
       expect(afterPause, isEmpty, reason: '$label are never saved');
     } else {
-      expect(
-        afterPause.length,
-        lessThanOrEqualTo(1),
-        reason: '$label: the pause must not rewrite the whole wizard',
-      );
+      expect(afterPause.length, lessThanOrEqualTo(1), reason: '$label: the pause must not rewrite the whole wizard');
     }
   }
 }
 
-/// Opens the wizard from a launcher screen, types into the box [boxOf]
-/// picks, and leaves with the AppBar's back arrow before the pause is over.
 Future<void> _typeThenLeave(
   WidgetTester tester,
   _PrefsStore store,
@@ -295,8 +234,6 @@ Future<void> _typeThenLeave(
       builder: (context) => Scaffold(
         body: Center(
           child: ElevatedButton(
-            // No transition, so the wizard is gone the frame after Back
-            // instead of after an animation that could outlast the pause.
             onPressed: () => Navigator.of(context).push(
               PageRouteBuilder<void>(
                 transitionDuration: Duration.zero,
@@ -323,30 +260,16 @@ Future<void> _typeThenLeave(
   await tester.pump();
   final mark = store.writes.length;
   tester.testTextInput.updateEditingValue(
-    const TextEditingValue(
-      text: 'Wren',
-      selection: TextSelection.collapsed(offset: 4),
-    ),
+    const TextEditingValue(text: 'Wren', selection: TextSelection.collapsed(offset: 4)),
   );
   await tester.pump();
   expect(store.wizardWritesSince(mark), isEmpty);
 
-  // Back well inside the half-second pause, so only the flush on leaving
-  // can have saved what follows.
-  await tester.tap(
-    find.descendant(
-      of: find.byType(AppBar),
-      matching: find.byIcon(Icons.arrow_back),
-    ),
-  );
+  await tester.tap(find.descendant(of: find.byType(AppBar), matching: find.byIcon(Icons.arrow_back)));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
   expect(find.byType(CharacterCreatorPage), findsNothing);
-  expect(
-    store.data['flutter.$key'],
-    'Wren',
-    reason: 'letters typed just before leaving must not be lost',
-  );
+  expect(store.data['flutter.$key'], 'Wren', reason: 'letters typed just before leaving must not be lost');
 }
 
 void main() {
@@ -357,31 +280,24 @@ void main() {
   setUp(() {
     store = _PrefsStore();
     SharedPreferences.resetStatic();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_channel, store.handle);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_channel, store.handle);
   });
 
   tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_channel, null);
     SharedPreferences.resetStatic();
   });
 
-  testWidgets('Quick: typing in any box does not rewrite the whole wizard', (
-    tester,
-  ) async {
+  testWidgets('Quick: typing in any box does not rewrite the whole wizard', (tester) async {
     await _pumpApp(tester, const CharacterCreatorPage());
     final state = _stateOf(tester);
-    // Third person shows the Sex box inside the greeting-voice picker.
     state.narrativePerspective = 'third';
     await _openConfigure(tester, state, CreatorMode.quick);
     await _openEverySection(tester);
     await _typeIntoEveryBox(tester, store, state);
   });
 
-  testWidgets('Guided: typing in any box does not rewrite the whole wizard', (
-    tester,
-  ) async {
+  testWidgets('Guided: typing in any box does not rewrite the whole wizard', (tester) async {
     await _pumpApp(tester, const CharacterCreatorPage());
     final state = _stateOf(tester);
     state.nsfwEnabled = true; // shows the Intimate Details boxes too
@@ -390,18 +306,15 @@ void main() {
     await _typeIntoEveryBox(tester, store, state);
   });
 
-  testWidgets(
-    'Automated: typing in any box does not rewrite the whole wizard',
-    (tester) async {
-      await _pumpApp(tester, const CharacterCreatorPage());
-      final state = _stateOf(tester);
-      state.nsfwEnabled = true; // shows the Custom Kinks box
-      state.conceptGenerated = true; // unlocks the Description box
-      await _openConfigure(tester, state, CreatorMode.automated);
-      await _openEverySection(tester);
-      await _typeIntoEveryBox(tester, store, state);
-    },
-  );
+  testWidgets('Automated: typing in any box does not rewrite the whole wizard', (tester) async {
+    await _pumpApp(tester, const CharacterCreatorPage());
+    final state = _stateOf(tester);
+    state.nsfwEnabled = true; // shows the Custom Kinks box
+    state.conceptGenerated = true; // unlocks the Description box
+    await _openConfigure(tester, state, CreatorMode.automated);
+    await _openEverySection(tester);
+    await _typeIntoEveryBox(tester, store, state);
+  });
 
   testWidgets('Guided: the name wakes the Generate button at once, '
       'before anything is saved', (tester) async {
@@ -431,39 +344,15 @@ void main() {
     expect(store.wizardWritesSince(mark), isEmpty);
   });
 
-  testWidgets('Quick: leaving mid-pause keeps the last letters', (
-    tester,
-  ) async {
-    await _typeThenLeave(
-      tester,
-      store,
-      CreatorMode.quick,
-      (s) => s.nameController,
-      'chargen_name',
-    );
+  testWidgets('Quick: leaving mid-pause keeps the last letters', (tester) async {
+    await _typeThenLeave(tester, store, CreatorMode.quick, (s) => s.nameController, 'chargen_name');
   });
 
-  testWidgets('Guided: leaving mid-pause keeps the last letters', (
-    tester,
-  ) async {
-    await _typeThenLeave(
-      tester,
-      store,
-      CreatorMode.guided,
-      (s) => s.guidedVisionController,
-      'chargen_guided_vision',
-    );
+  testWidgets('Guided: leaving mid-pause keeps the last letters', (tester) async {
+    await _typeThenLeave(tester, store, CreatorMode.guided, (s) => s.guidedVisionController, 'chargen_guided_vision');
   });
 
-  testWidgets('Automated: leaving mid-pause keeps the last letters', (
-    tester,
-  ) async {
-    await _typeThenLeave(
-      tester,
-      store,
-      CreatorMode.automated,
-      (s) => s.nameController,
-      'chargen_name',
-    );
+  testWidgets('Automated: leaving mid-pause keeps the last letters', (tester) async {
+    await _typeThenLeave(tester, store, CreatorMode.automated, (s) => s.nameController, 'chargen_name');
   });
 }

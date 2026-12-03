@@ -30,54 +30,36 @@ const _acidWorld = Biome(
       stance: WeatherStance.deadly,
       flavour: 'It hisses where it lands.',
     ),
-    'storm': ConditionSkin(
-      label: 'Caustic Squall',
-      stance: WeatherStance.dangerous,
-    ),
-    'cloudy': ConditionSkin(
-      label: 'Amber Haze',
-      stance: WeatherStance.ordinary,
-    ),
+    'storm': ConditionSkin(label: 'Caustic Squall', stance: WeatherStance.dangerous),
+    'cloudy': ConditionSkin(label: 'Amber Haze', stance: WeatherStance.ordinary),
   },
 );
 
-SegmentWeather _seg(WeatherCondition c, {TempBand band = TempBand.mild}) =>
-    SegmentWeather(
-      day: DailyWeather(condition: c, temp: band, season: 'spring'),
-      segment: DaySegment.afternoon,
-      condition: c,
-      tempC: 15,
-    );
+SegmentWeather _seg(WeatherCondition c, {TempBand band = TempBand.mild}) => SegmentWeather(
+  day: DailyWeather(condition: c, temp: band, season: 'spring'),
+  segment: DaySegment.afternoon,
+  condition: c,
+  tempC: 15,
+);
 
 void main() {
   group('labels + emoji', () {
     test('skinned condition renames on chip label and emoji', () {
-      expect(
-        skinnedChipLabel(_seg(WeatherCondition.rain), _acidWorld,
-            fahrenheit: false),
-        'Acid Rain · 15°C',
-      );
+      expect(skinnedChipLabel(_seg(WeatherCondition.rain), _acidWorld, fahrenheit: false), 'Acid Rain · 15°C');
       expect(skinnedEmoji(_acidWorld, WeatherCondition.rain), '🧪');
-      // No emoji on the skin → stock emoji, renamed label.
       expect(skinnedEmoji(_acidWorld, WeatherCondition.storm), '⛈️');
-      expect(
-        skinnedConditionLabel(_acidWorld, WeatherCondition.storm),
-        'Caustic Squall',
-      );
+      expect(skinnedConditionLabel(_acidWorld, WeatherCondition.storm), 'Caustic Squall');
     });
 
     test('unskinned conditions are byte-identical to stock', () {
       expect(
-        skinnedChipLabel(_seg(WeatherCondition.clear), _acidWorld,
-            fahrenheit: false),
-        WeatherSegments.label(_seg(WeatherCondition.clear),
-            fahrenheit: false),
+        skinnedChipLabel(_seg(WeatherCondition.clear), _acidWorld, fahrenheit: false),
+        WeatherSegments.label(_seg(WeatherCondition.clear), fahrenheit: false),
       );
       expect(
         skinnedProse(_seg(WeatherCondition.clear), _acidWorld),
         WeatherSegments.prose(_seg(WeatherCondition.clear)),
       );
-      // Built-ins carry no renames: everything passes through stock.
       expect(
         skinnedProse(_seg(WeatherCondition.rain), Biome.temperate),
         WeatherSegments.prose(_seg(WeatherCondition.rain)),
@@ -91,10 +73,8 @@ void main() {
       expect(prose, contains('Acid Rain'));
       expect(prose, contains('Exposure to this kills'));
       expect(prose, contains('hisses'));
-      expect(prose, isNot(contains('light-layers')),
-          reason: 'dangerous+ replaces the temperature phrasing');
-      expect(prose, isNot(matches(RegExp(r'\d'))),
-          reason: 'words-only contract holds for skins');
+      expect(prose, isNot(contains('light-layers')), reason: 'dangerous+ replaces the temperature phrasing');
+      expect(prose, isNot(matches(RegExp(r'\d'))), reason: 'words-only contract holds for skins');
     });
 
     test('ordinary rename keeps the dress cue and adds no behavior', () {
@@ -111,13 +91,7 @@ void main() {
         description: '',
         weights: _acidWorld.weights,
         baseTemp: _acidWorld.baseTemp,
-        conditionSkin: {
-          'rain': ConditionSkin(
-            label: 'Gunk',
-            stance: WeatherStance.harsh,
-            flavour: 'y' * 400,
-          ),
-        },
+        conditionSkin: {'rain': ConditionSkin(label: 'Gunk', stance: WeatherStance.harsh, flavour: 'y' * 400)},
       );
       final prose = skinnedProse(_seg(WeatherCondition.rain), biome);
       expect(prose.length, lessThan(400));
@@ -126,46 +100,23 @@ void main() {
 
   group('transitions + foreshadow', () {
     test('renamed shift never leaks the stock word', () {
-      final t = skinnedTransition(
-        _seg(WeatherCondition.rain),
-        _seg(WeatherCondition.clear),
-        _acidWorld,
-      );
+      final t = skinnedTransition(_seg(WeatherCondition.rain), _seg(WeatherCondition.clear), _acidWorld);
       expect(t, contains('Acid Rain'));
       expect(t.toLowerCase(), isNot(contains('the rain ')));
     });
 
     test('unskinned shift falls through to the stock sentence', () {
-      final t = skinnedTransition(
-        _seg(WeatherCondition.fog),
-        _seg(WeatherCondition.clear),
-        _acidWorld,
-      );
-      expect(t, WeatherSegments.transition(
-        _seg(WeatherCondition.fog),
-        _seg(WeatherCondition.clear),
-      ));
+      final t = skinnedTransition(_seg(WeatherCondition.fog), _seg(WeatherCondition.clear), _acidWorld);
+      expect(t, WeatherSegments.transition(_seg(WeatherCondition.fog), _seg(WeatherCondition.clear)));
     });
 
     test('dangerous tomorrow becomes a deadline, not scenery', () {
-      const today = DailyWeather(
-        condition: WeatherCondition.clear,
-        temp: TempBand.mild,
-        season: 'spring',
-      );
-      const tomorrow = DailyWeather(
-        condition: WeatherCondition.rain,
-        temp: TempBand.mild,
-        season: 'spring',
-      );
+      const today = DailyWeather(condition: WeatherCondition.clear, temp: TempBand.mild, season: 'spring');
+      const tomorrow = DailyWeather(condition: WeatherCondition.rain, temp: TempBand.mild, season: 'spring');
       final sign = skinnedForeshadow(today, tomorrow, _acidWorld);
       expect(sign, contains('Acid Rain'));
       expect(sign, contains('cover'));
-      // Unskinned biome keeps the stock foreshadow.
-      expect(
-        skinnedForeshadow(today, tomorrow, Biome.temperate),
-        WeatherEngine.foreshadow(today, tomorrow),
-      );
+      expect(skinnedForeshadow(today, tomorrow, Biome.temperate), WeatherEngine.foreshadow(today, tomorrow));
     });
   });
 }

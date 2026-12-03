@@ -22,8 +22,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/image/image.dart';
 
-/// Real weight names from the local Comfy folders. Override with
-/// GGUF_DIFFUSION, GGUF_CLIP, and GGUF_LORA when the files differ.
 const _kDiffusion = 'z-image-turbo-Q5_K_M.gguf';
 const _kClip = 'Qwen3-4B-Q2_K.gguf';
 const _kLora = 'z-image-turbo-realism.safetensors';
@@ -61,25 +59,10 @@ void main() {
     );
     lines.add(_loaderLine(advanced, 'UnetLoaderGGUFAdvanced'));
     expect(_input(advanced, 'UnetLoaderGGUFAdvanced', 'unet_name'), diffusion);
-    expect(
-      _input(advanced, 'UnetLoaderGGUFAdvanced', 'dequant_dtype'),
-      'default',
-    );
+    expect(_input(advanced, 'UnetLoaderGGUFAdvanced', 'dequant_dtype'), 'default');
 
-    _expectMultiClip(
-      lines,
-      classType: 'DualCLIPLoaderGGUF',
-      widgets: [clip, clip, 'flux'],
-      clip: clip,
-      count: 2,
-    );
-    _expectMultiClip(
-      lines,
-      classType: 'TripleCLIPLoaderGGUF',
-      widgets: [clip, clip, clip],
-      clip: clip,
-      count: 3,
-    );
+    _expectMultiClip(lines, classType: 'DualCLIPLoaderGGUF', widgets: [clip, clip, 'flux'], clip: clip, count: 2);
+    _expectMultiClip(lines, classType: 'TripleCLIPLoaderGGUF', widgets: [clip, clip, clip], clip: clip, count: 3);
     _expectMultiClip(
       lines,
       classType: 'QuadrupleCLIPLoaderGGUF',
@@ -88,12 +71,7 @@ void main() {
       count: 4,
     );
 
-    final adapted = _adaptCreate(
-      unetType: 'UnetLoaderGGUF',
-      unetWidgets: [diffusion],
-      clip: clip,
-      vae: vae,
-    );
+    final adapted = _adaptCreate(unetType: 'UnetLoaderGGUF', unetWidgets: [diffusion], clip: clip, vae: vae);
     final spliced = spliceComfyLoraChain(
       adapted.template,
       loras: [(name: loraName, weight: 0.8)],
@@ -141,33 +119,19 @@ void _expectMultiClip(
 }) {
   final api = convertComfyUiToApi({
     'nodes': [
-      {
-        'id': 1,
-        'type': classType,
-        'inputs': <Object>[],
-        'outputs': <Object>[],
-        'widgets_values': widgets,
-      },
+      {'id': 1, 'type': classType, 'inputs': <Object>[], 'outputs': <Object>[], 'widgets_values': widgets},
     ],
     'links': <Object>[],
   });
   final adapted = adaptComfyApiWorkflow(api);
-  final values = <String, Object?>{
-    for (var i = 1; i <= count; i++) '%MODEL_CLIP$i%': clip,
-  };
+  final values = <String, Object?>{for (var i = 1; i <= count; i++) '%MODEL_CLIP$i%': clip};
   final filled = substituteComfyWorkflow(adapted.template, values);
   final inputs = (filled['1'] as Map)['inputs'] as Map;
-  expect(
-    adapted.slots.where((slot) => slot.loaderClass == classType),
-    hasLength(count),
-  );
+  expect(adapted.slots.where((slot) => slot.loaderClass == classType), hasLength(count));
   final names = <String>[];
   for (var i = 1; i <= count; i++) {
     expect(inputs['clip_name$i'], clip);
-    expect(
-      adapted.slots.where((slot) => slot.inputName == 'clip_name$i'),
-      hasLength(1),
-    );
+    expect(adapted.slots.where((slot) => slot.inputName == 'clip_name$i'), hasLength(1));
     names.add('clip_name$i=$clip');
   }
   lines.add('LOADER $classType slots=$count ${names.join(' ')}');
@@ -181,16 +145,8 @@ Map<String, dynamic> _filledCreate({
   required String vae,
   required int seed,
 }) {
-  final adapted = _adaptCreate(
-    unetType: unetType,
-    unetWidgets: unetWidgets,
-    clip: clip,
-    vae: vae,
-  );
-  return substituteComfyWorkflow(
-    adapted.template,
-    _fillValues(diffusion: diffusion, clip: clip, vae: vae, seed: seed),
-  );
+  final adapted = _adaptCreate(unetType: unetType, unetWidgets: unetWidgets, clip: clip, vae: vae);
+  return substituteComfyWorkflow(adapted.template, _fillValues(diffusion: diffusion, clip: clip, vae: vae, seed: seed));
 }
 
 AdaptedComfyGraph _adaptCreate({
@@ -199,14 +155,7 @@ AdaptedComfyGraph _adaptCreate({
   required String clip,
   required String vae,
 }) {
-  final api = convertComfyUiToApi(
-    _createUi(
-      unetType: unetType,
-      unetWidgets: unetWidgets,
-      clip: clip,
-      vae: vae,
-    ),
-  );
+  final api = convertComfyUiToApi(_createUi(unetType: unetType, unetWidgets: unetWidgets, clip: clip, vae: vae));
   return adaptComfyApiWorkflow(api);
 }
 
@@ -245,13 +194,7 @@ Map<String, dynamic> _createUi({
     List<Object?> widgets, {
     List<Map<String, Object?>> inputs = const [],
   }) {
-    return {
-      'id': id,
-      'type': type,
-      'widgets_values': widgets,
-      'inputs': inputs,
-      'outputs': <Object>[],
-    };
+    return {'id': id, 'type': type, 'widgets_values': widgets, 'inputs': inputs, 'outputs': <Object>[]};
   }
 
   return {
@@ -350,5 +293,4 @@ Map<dynamic, dynamic> _node(Map<String, dynamic> graph, String classType) {
   fail('missing $classType');
 }
 
-String _encode(Map<String, dynamic> graph) =>
-    const JsonEncoder.withIndent('  ').convert(graph);
+String _encode(Map<String, dynamic> graph) => const JsonEncoder.withIndent('  ').convert(graph);

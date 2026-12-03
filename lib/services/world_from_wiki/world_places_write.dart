@@ -26,9 +26,6 @@ import 'world_places.dart';
 import 'world_progress_copy.dart';
 
 extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
-  /// Signed cards + scout places → one book per place, profiles per
-  /// place, build-ordered. With no places this is the flat write
-  /// wearing its tree clothes (one root, empty children).
   Future<WorldWriteTree> writeTree(
     List<WorldProposedCard> signed, {
     required List<WorldProposedPlace> places,
@@ -49,45 +46,25 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
         climateEnabled: climateEnabled,
       );
       return WorldWriteTree(
-        root: WorldPlaceWrite(
-          name: worldName.trim(),
-          parentName: '',
-          description: '',
-          entries: flat,
-          biome: biome,
-        ),
+        root: WorldPlaceWrite(name: worldName.trim(), parentName: '', description: '', entries: flat, biome: biome),
         places: const [],
       );
     }
 
     final kept = _dedupeByName(signed);
     final groups = groupCardsByPlace(liftPlaceHubCards(kept, places), places);
-    // A place's own card now sits in the book around it, so "this place
-    // has no cards" no longer means the author pruned it: a signed card
-    // bearing the place's name keeps the place, even with nothing inside.
     final named = {for (final c in kept) c.name.trim().toLowerCase()};
     final written = <WorldPlaceWrite>[];
     final all = <LorebookEntry>[];
 
-    // Every place's book at once on a remote provider (three at a time),
-    // one after another on a local engine; the results keep the places'
-    // order, parents before children, which the save ladder needs.
-    final buckets = <(String, WorldProposedPlace?)>[
-      ('', null),
-      for (final p in places) (p.key, p),
-    ];
-    final results = await forEachLimited(buckets, writeConcurrency, (
-      i,
-      entry,
-    ) async {
+    final buckets = <(String, WorldProposedPlace?)>[('', null), for (final p in places) (p.key, p)];
+    final results = await forEachLimited(buckets, writeConcurrency, (i, entry) async {
       if (aborted) return null;
       final bucketKey = entry.$1;
       final place = entry.$2;
       final cards = groups[bucketKey] ?? const <WorldProposedCard>[];
       final label = place?.name ?? worldName.trim();
       if (place != null && cards.isEmpty && !named.contains(bucketKey)) {
-        // An unsigned place with no signed cards is dropped (design
-        // §9.3) — the author pruned its cast, the shelf stays clean.
         return null;
       }
       final drafts = await _writeCardsForPlace(
@@ -99,9 +76,7 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
       );
       if (aborted) return null;
       final ownClimate =
-          climateEnabled &&
-          place != null &&
-          (place.climateHint.isNotEmpty || climatePlaces.contains(bucketKey));
+          climateEnabled && place != null && (place.climateHint.isNotEmpty || climatePlaces.contains(bucketKey));
       final profile = await _profileFor(
         place: place,
         cards: cards,
@@ -109,9 +84,7 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
         premise: premise,
         wantBiome: ownClimate || place == null && climateEnabled,
       );
-      final entries = applyWorldCraftMechanics(
-        polishWorldDrafts(drafts, allNames: kept.map((c) => c.name)),
-      );
+      final entries = applyWorldCraftMechanics(polishWorldDrafts(drafts, allNames: kept.map((c) => c.name)));
       final book = WorldPlaceWrite(
         name: label,
         parentName: place?.parentName ?? '',
@@ -132,40 +105,26 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
     if (aborted) {
       entries.clear();
       return WorldWriteTree(
-        root: WorldPlaceWrite(
-          name: worldName.trim(),
-          parentName: '',
-          description: '',
-          entries: const [],
-        ),
+        root: WorldPlaceWrite(name: worldName.trim(), parentName: '', description: '', entries: const []),
         places: const [],
       );
     }
-    // Keep the engine's legacy surface honest: `entries` is the whole
-    // product and `biome` the root's, so every existing gate (canSave,
-    // preview, abort-clears-everything) reads the tree correctly.
     entries
       ..clear()
       ..addAll(all);
     final rootWrite = written.first;
     biome = rootWrite.biome;
-    return WorldWriteTree(
-      root: rootWrite,
-      places: [for (final w in written.skip(1)) w],
-    );
+    return WorldWriteTree(root: rootWrite, places: [for (final w in written.skip(1)) w]);
   }
 
   List<WorldProposedCard> _dedupeByName(List<WorldProposedCard> cards) {
     final seen = <String>{};
     return [
       for (final c in cards)
-        if (c.name.trim().isNotEmpty && seen.add(c.name.trim().toLowerCase()))
-          c,
+        if (c.name.trim().isNotEmpty && seen.add(c.name.trim().toLowerCase())) c,
     ];
   }
 
-  /// The batch loop from `write`, scoped to one place's cards. Same
-  /// batcher, same join, same matcher — one prompt family.
   Future<List<WorldCraftDraft>> _writeCardsForPlace(
     List<WorldProposedCard> cards, {
     required String worldName,
@@ -179,32 +138,16 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
     final batches = planWorldWriteBatches(
       cards,
       budget: budget,
-      headerTokens: worldWikiEstimateTokens(
-        writeHeader(
-          worldName: worldName,
-          premise: premise,
-          extraLore: extraLore,
-        ),
-      ),
+      headerTokens: worldWikiEstimateTokens(writeHeader(worldName: worldName, premise: premise, extraLore: extraLore)),
       articleFor: articleForCard,
       onMiss: noteMiss,
       stop: () => aborted,
     );
     final planned = await batches.toList();
-    final written = await forEachLimited(planned, writeConcurrency, (
-      i,
-      batch,
-    ) async {
+    final written = await forEachLimited(planned, writeConcurrency, (i, batch) async {
       if (aborted) return const <WorldCraftDraft>[];
       done += batch.cards.length;
-      onProgress?.call(
-        worldProgressWriting(
-          done - batch.cards.length + 1,
-          done,
-          k,
-          book: label,
-        ),
-      );
+      onProgress?.call(worldProgressWriting(done - batch.cards.length + 1, done, k, book: label));
       final generated = await writeBatch(
         cards: batch.cards,
         articles: batch.articles,
@@ -227,9 +170,6 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
     return drafts;
   }
 
-  /// One profile call: the place's short description and (when asked
-  /// and shown) its own biome. A miss is an empty description, never a
-  /// throw — the place still saves with whatever the author typed.
   Future<({String description, Map<String, dynamic>? biome})?> _profileFor({
     required WorldProposedPlace? place,
     required List<WorldProposedCard> cards,
@@ -240,10 +180,7 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
     if (aborted) return null;
     final name = place?.name ?? worldName.trim();
     onProgress?.call(worldProgressProfile(name));
-    final titles = <String>[
-      ...?place?.sourceTitles,
-      for (final c in cards.take(4)) ...c.sourceTitles,
-    ].take(3).toList();
+    final titles = <String>[...?place?.sourceTitles, for (final c in cards.take(4)) ...c.sourceTitles].take(3).toList();
     var sources = await joinSources(titles);
     const cap = kWorldPlaceProfileSourceChars * 3;
     if (sources.length > cap) sources = sources.substring(0, cap);
@@ -278,16 +215,9 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
         timeout: callTimeout,
       );
       if (resp == null) return null;
-      final parsed = parseWorldPlaceProfileCall(
-        resp.calls,
-        expectTool: kWorldPlaceProfileToolName,
-      );
+      final parsed = parseWorldPlaceProfileCall(resp.calls, expectTool: kWorldPlaceProfileToolName);
       if (parsed == null) return null;
-      // Respect the gate even if a chatty model sent a biome anyway.
-      return (
-        description: parsed.description,
-        biome: wantBiome ? parsed.biome : null,
-      );
+      return (description: parsed.description, biome: wantBiome ? parsed.biome : null);
     } catch (e) {
       debugPrint('[World] place profile miss ($e)');
       return null;

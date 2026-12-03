@@ -22,7 +22,6 @@ import '../app_palette.dart';
 import '../book_page_colors.dart';
 import '../chat_default_colors.dart';
 
-/// High Contrast reading page: light ink on black paper, 7:1 or better.
 const BookPageColors highContrastPage = BookPageColors(
   paperEdge: Color(0xFF0A0A0A),
   paper: Color(0xFF000000),
@@ -36,7 +35,6 @@ const BookPageColors highContrastPage = BookPageColors(
   inkFaint: Color(0xFFB3B3B3),
 );
 
-/// High Contrast: pure black or white with solid borders, WCAG AAA (7:1+).
 const AppThemePalettes highContrastTheme = AppThemePalettes(
   dark: AppPalette(
     background: Color(0xFF000000),

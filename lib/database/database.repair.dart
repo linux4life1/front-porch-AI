@@ -5,10 +5,7 @@
 
 part of 'database.dart';
 
-/// Always-on schema repair + integrity machinery (see _repairMissingSchemaColumns docs).
 extension AppDatabaseMaintenance on AppDatabase {
-  /// Run a fast integrity check on the database.
-  /// Returns `true` if the database is healthy, `false` if corruption is detected.
   Future<bool> integrityCheck() async {
     try {
       final result = await customSelect('PRAGMA quick_check').get();
@@ -16,9 +13,7 @@ extension AppDatabaseMaintenance on AppDatabase {
         debugPrint('[DB] Integrity check passed');
         return true;
       }
-      debugPrint(
-        '[DB] Integrity check FAILED: ${result.map((r) => r.data).toList()}',
-      );
+      debugPrint('[DB] Integrity check FAILED: ${result.map((r) => r.data).toList()}');
       return false;
     } catch (e) {
       debugPrint('[DB] Integrity check error: $e');
@@ -26,18 +21,6 @@ extension AppDatabaseMaintenance on AppDatabase {
     }
   }
 
-  /// True when this database holds no library content at all — no characters,
-  /// no chats, no groups.
-  ///
-  /// This is the "is this a brand-new install?" question the beta stable-DB
-  /// import needs. It used to ask whether the beta `.db` FILE existed, which
-  /// can never be false by the time any UI runs: startup opens (and therefore
-  /// creates) the database before the first frame. Emptiness is the honest
-  /// signal, and it also refuses to offer an import that would overwrite a
-  /// beta library the user has already put work into.
-  ///
-  /// Personas are deliberately not counted — startup seeds a default one, so
-  /// a fresh database always has exactly one.
   Future<bool> hasNoUserContent() async {
     try {
       final row = await customSelect(
@@ -47,37 +30,14 @@ extension AppDatabaseMaintenance on AppDatabase {
       ).getSingle();
       return (row.data['n'] as int? ?? 0) == 0;
     } catch (e) {
-      // Unreadable counts must not be read as "empty" — that would offer to
-      // overwrite a library we simply failed to measure.
       debugPrint('[DB] Could not count library content: $e');
       return false;
     }
   }
 
-  /// Ensures all columns that the current Dart schema and application code expect
-  /// are physically present in the database. This is the robust, always-on safety
-  /// net for users whose databases predate recent features (group cards, per-character
-  /// objectives, expanded Realism/Needs/Chaos columns). It replaces the fragile
-  /// pattern of silent `try { ALTER ... } catch (_) {}` inside versioned migration blocks.
-  ///
-  /// Strategy:
-  /// - Uses PRAGMA table_info (fast, reliable even on ancient SQLite files).
-  /// - Only ever does ADD COLUMN with exact NOT NULL DEFAULTs that match the Table
-  ///   class definitions and the historical ALTER statements.
-  /// - On first actual mutation for a given launch, creates a timestamped backup of
-  ///   the .db file next to the original so users with years of chats have an
-  ///   immediate rollback artifact.
-  /// - Failures to add a single column are logged but do not prevent app launch.
-  /// - Idempotent and safe to call on every open (including after cloud sync restore).
-  ///
-  /// This must be kept in sync with any future columns added to Sessions, Groups,
-  /// Objectives, Characters, etc. Add the new "COL TYPE [NOT NULL DEFAULT x]" entry
-  /// to kSchemaRepairColumns in the same change that adds it to the Table class.
   Future<void> _repairMissingSchemaColumns() async {
     final stopwatch = Stopwatch()..start();
     bool anyRepairDone = false;
-
-    // The columns live in schema_repair_columns.dart (kSchemaRepairColumns).
 
     for (final entry in kSchemaRepairColumns.entries) {
       final table = entry.key;
@@ -85,8 +45,6 @@ extension AppDatabaseMaintenance on AppDatabase {
 
       final existing = await _getExistingColumnNames(table);
       if (existing.isEmpty) {
-        // Table does not exist in this DB yet. A future onCreate or onUpgrade CREATE
-        // TABLE will bring it in with the full modern definition. Nothing to repair.
         continue;
       }
 
@@ -109,9 +67,7 @@ extension AppDatabaseMaintenance on AppDatabase {
           try {
             final sql = 'ALTER TABLE $table ADD COLUMN $def';
             await customStatement(sql);
-            debugPrint(
-              '[DB] Schema repair: added $table.$colName (recovered from incomplete past migration)',
-            );
+            debugPrint('[DB] Schema repair: added $table.$colName (recovered from incomplete past migration)');
             if (table == 'chat_worlds' && colName == 'is_primary') {
               await _backfillChatWorldsIsPrimary();
             }
@@ -119,7 +75,6 @@ extension AppDatabaseMaintenance on AppDatabase {
             debugPrint(
               '[DB] Schema repair: FAILED to add $table.$colName — $e (app will continue; some features may be limited until manual intervention)',
             );
-            // Intentionally not re-thrown. The user's irreplaceable chats must remain accessible.
           }
         }
       }
@@ -132,12 +87,6 @@ extension AppDatabaseMaintenance on AppDatabase {
       );
     }
 
-    // ── New table for decoupled group members (clean break, no legacy, no blobs) ──
-    // This table + private per-group avatar files (groups/<groupId>/avatars/*.png)
-    // replace all previous characterIds + library materialization for groups.
-    // Created with IF NOT EXISTS + the backup-on-mutation guard for users on old DBs.
-    // Matches the GroupMembers Dart definition (snake_case) + created_at (repair path).
-    // Multi-avatar never supported here; only primary avatarFilename per member.
     try {
       final hasMembersTable = await customSelect(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='group_members'",
@@ -147,8 +96,6 @@ extension AppDatabaseMaintenance on AppDatabase {
           await _createPreRepairBackup();
           anyRepairDone = true;
         }
-        // v33+ contract per the GroupMembers Dart class docs above. Do not
-        // assume legacy characterIds behavior here.
         await customStatement('''
           CREATE TABLE IF NOT EXISTS group_members (
             -- v33+ table (GroupMembers Dart docs): strict UUID PKs + private-avatar semantics only. No legacy characterIds.
@@ -175,17 +122,12 @@ extension AppDatabaseMaintenance on AppDatabase {
             updated_at INTEGER NOT NULL DEFAULT 0
           )
         ''');
-        debugPrint(
-          '[DB] Schema repair: created group_members table (decoupled group characters; v33+ contract)',
-        );
+        debugPrint('[DB] Schema repair: created group_members table (decoupled group characters; v33+ contract)');
       }
     } catch (e) {
-      debugPrint(
-        '[DB] Schema repair: FAILED to ensure group_members table — $e (continuing; groups may be limited)',
-      );
+      debugPrint('[DB] Schema repair: FAILED to ensure group_members table — $e (continuing; groups may be limited)');
     }
 
-    // Post-creation lightweight orphan diagnostic (one query, non-fatal, launch-time only).
     try {
       final res = await customSelect(
         'SELECT COUNT(*) as cnt FROM group_members gm LEFT JOIN groups g ON gm.group_id = g.id WHERE g.id IS NULL',
@@ -196,24 +138,15 @@ extension AppDatabaseMaintenance on AppDatabase {
           '[DB] WARNING: $cnt orphaned group_members row(s) with no matching group (pre-v33 DB integrity issue)',
         );
       }
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
 
     if (anyRepairDone) {
-      // Re-log if we did table creation after the column phase
-      debugPrint(
-        '[DB] Schema repair (including new tables) completed in ${stopwatch.elapsedMilliseconds}ms total',
-      );
+      debugPrint('[DB] Schema repair (including new tables) completed in ${stopwatch.elapsedMilliseconds}ms total');
     }
-    // v75: ring tombstones, re-checked on every open so a library last written
-    // by an older build — or one where a silent catch left growth_rings in its
-    // pre-v68 shape — still gets the trigger before the next delete.
     await ensureGrowthTombstoneSchema();
     await _ensureMessageSessionIndex();
   }
 
-  /// Tail and older-page reads are `session_id = ? ORDER BY position`.
-  /// Without this index each page scans every message blob in the
-  /// library. A long chat then holds the loading cover for minutes.
   Future<void> _ensureMessageSessionIndex() async {
     try {
       final sw = Stopwatch()..start();
@@ -232,8 +165,6 @@ extension AppDatabaseMaintenance on AppDatabase {
     }
   }
 
-  /// Introspects the live physical columns using the SQLite PRAGMA that works
-  /// even when Drift's internal schema snapshot is ahead of the on-disk reality.
   Future<Set<String>> _getExistingColumnNames(String tableName) async {
     try {
       final result = await customSelect('PRAGMA table_info($tableName)').get();
@@ -243,17 +174,11 @@ extension AppDatabaseMaintenance on AppDatabase {
           .cast<String>()
           .toSet();
     } catch (e) {
-      debugPrint(
-        '[DB] Could not PRAGMA table_info for $tableName (table may be very old or locked): $e',
-      );
+      debugPrint('[DB] Could not PRAGMA table_info for $tableName (table may be very old or locked): $e');
       return <String>{};
     }
   }
 
-  /// Creates a byte-for-byte copy of the current .db file with a timestamped suffix
-  /// the first time this launch is about to perform any ALTER. This is the belt-and-
-  /// suspenders protection for users who have explicitly stated that DB deletion or
-  /// any risk of losing character chat history is unacceptable.
   Future<void> _createPreRepairBackup() async {
     try {
       final path = AppDatabase.dbFilePath;
@@ -261,27 +186,17 @@ extension AppDatabaseMaintenance on AppDatabase {
       final dbFile = File(path);
       if (!await dbFile.exists()) return;
 
-      final ts = DateTime.now()
-          .toIso8601String()
-          .replaceAll(':', '-')
-          .replaceAll('.', '-');
+      final ts = DateTime.now().toIso8601String().replaceAll(':', '-').replaceAll('.', '-');
       final backupPath = '$path.pre-schema-repair-$ts';
       await dbFile.copy(backupPath);
-      debugPrint(
-        '[DB] SAFETY BACKUP created before schema repair: $backupPath',
-      );
+      debugPrint('[DB] SAFETY BACKUP created before schema repair: $backupPath');
       debugPrint(
         '[DB] If anything ever goes wrong, you can rename this file back to front_porch.db to restore your exact previous state (all chats, objectives, groups, etc.).',
       );
     } catch (e) {
-      debugPrint(
-        '[DB] Could not create pre-repair backup (non-fatal — repair will still attempt): $e',
-      );
+      debugPrint('[DB] Could not create pre-repair backup (non-fatal — repair will still attempt): $e');
     }
   }
 
-  /// Public helper so that direct-open paths (certain test or recovery
-  /// scenarios) can explicitly ensure the schema matches before using group or objective
-  /// features. The primary AppDatabase.instance() path calls the repair automatically.
   Future<void> ensureSchemaIsRepaired() => _repairMissingSchemaColumns();
 }

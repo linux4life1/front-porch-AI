@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The preset the "Generate preset" dialog writes. Its VRAM estimate counts
-// on the graphics memory the fit leaves spare (1024 MB, or 32 MB with
-// "Greedy memory allocation"), so the preset must carry that padding and
-// force the fit: KoboldCpp keeps a preset's padding only when the fit is
-// forced. Switching the fit on by itself, it puts the padding back to 1024.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 
@@ -37,9 +31,7 @@ void main() {
   });
 
   test('changing a setting on the preset keeps the forced fit', () {
-    final edited = _preset(
-      greedy: true,
-    ).copyWith(contextSize: 32768, kvQuant: KvQuant.q8_0);
+    final edited = _preset(greedy: true).copyWith(contextSize: 32768, kvQuant: KvQuant.q8_0);
     final map = kcppsMap(edited);
     expect(map['contextsize'], 32768);
     expect(map['autofit'], isTrue);

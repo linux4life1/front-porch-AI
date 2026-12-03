@@ -6,10 +6,8 @@ import 'comfy_gguf_city96_gate.dart';
 import 'model_family.dart';
 import 'studio_readiness.dart';
 
-const String kStudioGraphUnreadable =
-    'this graph could not be read. Choose it again, or choose another graph.';
+const String kStudioGraphUnreadable = 'this graph could not be read. Choose it again, or choose another graph.';
 
-/// The name the desk shows for an image backend.
 String studioBackendName(String backend) {
   switch (backend) {
     case 'comfyui':
@@ -23,7 +21,6 @@ String studioBackendName(String backend) {
   }
 }
 
-/// Why a non-Comfy desk has no model to run.
 String studioNoModelWords(String backend) {
   switch (backend) {
     case 'remote':
@@ -37,8 +34,6 @@ String studioNoModelWords(String backend) {
   }
 }
 
-/// What a Comfy graph still lacks, from the placeholders a run would leave
-/// unfilled. Model slots are named by their label on the desk.
 String studioUnfilledWords({
   required Set<String>? unfilled,
   required List<ComfyModelSlot> slots,
@@ -67,23 +62,18 @@ String studioUnfilledWords({
   final parts = <String>[
     if (files.isNotEmpty) 'choose a file for ${_listed(files)}',
     if (prompt) 'this graph has no prompt box the studio can fill',
-    if (other.isNotEmpty)
-      'this graph has inputs the studio can’t fill (${other.join(', ')})',
+    if (other.isNotEmpty) 'this graph has inputs the studio can’t fill (${other.join(', ')})',
   ];
   if (parts.isEmpty) return 'choose the model files this graph loads.';
   return '${parts.join('; ')}.';
 }
 
-/// An empty Change model sheet: the connected app listed no model files.
 String studioNothingListedWords(String backend) {
   final name = studioBackendName(backend);
   return '$name lists no model files. Put one in its models folder, restart '
       '$name, then press Refresh models.';
 }
 
-/// The line beside Generate: Ready, or what is missing and how to fix it.
-/// [loaderNoteShown] is true where the GGUF loader's own note already sits
-/// on screen, so the line does not repeat it.
 String studioNotReadyLine({
   required StudioReadiness readiness,
   required String backendName,
@@ -118,9 +108,7 @@ String studioNotReadyLine({
       }
       return 'Not ready — ${message.isEmpty ? kCity96NeedsUpdate : message}';
     case StudioReady.missingFile:
-      final why = message.isEmpty
-          ? 'choose the model files this graph loads.'
-          : message;
+      final why = message.isEmpty ? 'choose the model files this graph loads.' : message;
       return 'Not ready — $why';
   }
 }

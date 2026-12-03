@@ -1,18 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The preset editor follows auto mode's rule for flash attention and a
-// compressed chat memory (maintainer, 2026-10-05): a compressed cache turns
-// flash attention on wherever it can run. The editor used to do the
-// opposite: "New from my settings" with flash attention off started with
-// the compressed sizes greyed out and saved a full-size cache, so the preset
-// used more memory than the automatic launch it copied, with no reason
-// given.
-//
-// Used as a person would: the whole dialog, taps, Save, and the file read
-// back. Real model headers: Llama 3.2 (no special case) and Gemma 4, which
-// runs without flash attention on Vulkan.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,13 +32,7 @@ final _nvidia = HardwareInfo(
   hasCuda: true,
 );
 
-final _amd = HardwareInfo(
-  gpuName: 'AMD Radeon RX 6900 XT',
-  vramMb: 16368,
-  ramMb: 65536,
-  vendor: 'AMD',
-  hasCuda: false,
-);
+final _amd = HardwareInfo(gpuName: 'AMD Radeon RX 6900 XT', vramMb: 16368, ramMb: 65536, vendor: 'AMD', hasCuda: false);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,12 +51,8 @@ void main() {
     llama = p.join(bin.path, 'Llama-3.2-3B-Instruct-Q4_K_M.gguf');
     gemma4 = p.join(bin.path, 'gemma-4-12b-it-Q4_K_M.gguf');
     infos = {
-      llama: await GGUFParser.getModelArchitectureInfo(
-        '$headers/Llama-3.2-3B.gguf',
-      ),
-      gemma4: await GGUFParser.getModelArchitectureInfo(
-        '$headers/gemma-4-12b-it.gguf',
-      ),
+      llama: await GGUFParser.getModelArchitectureInfo('$headers/Llama-3.2-3B.gguf'),
+      gemma4: await GGUFParser.getModelArchitectureInfo('$headers/gemma-4-12b-it.gguf'),
     };
   });
 
@@ -84,9 +62,6 @@ void main() {
     await bin.delete(recursive: true);
   });
 
-  /// The editor on [model] with the app's own settings at [flash] and
-  /// [cache], opened on [preset] when given, else on a new preset made from
-  /// those settings (no preset exists yet).
   Future<KcppsEditorController> open(
     WidgetTester tester, {
     required String model,
@@ -113,9 +88,9 @@ void main() {
       await b.setFlashAttentionEnabled(flash);
       await b.setKvQuant(cache);
       if (preset != null) {
-        await File(p.join(bin.path, 'Mine.kcpps')).writeAsString(
-          jsonEncode({'model_param': model, 'contextsize': 16384, ...preset}),
-        );
+        await File(
+          p.join(bin.path, 'Mine.kcpps'),
+        ).writeAsString(jsonEncode({'model_param': model, 'contextsize': 16384, ...preset}));
       }
       await editor.init();
     });
@@ -131,43 +106,26 @@ void main() {
     return editor;
   }
 
-  /// Taps Save, waits for the file, and reads it back.
-  Future<Map<String, dynamic>> save(
-    WidgetTester tester,
-    KcppsEditorController editor,
-  ) async {
+  Future<Map<String, dynamic>> save(WidgetTester tester, KcppsEditorController editor) async {
     await tester.tap(find.widgetWithText(KeButton, 'Save'));
     for (var i = 0; i < 100 && (editor.dirty || editor.path == null); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     }
     await tester.pump();
     final file = File(editor.path!);
-    return (jsonDecode(await tester.runAsync(file.readAsString) as String)
-            as Map)
-        .cast<String, dynamic>();
+    return (jsonDecode(await tester.runAsync(file.readAsString) as String) as Map).cast<String, dynamic>();
   }
 
-  KeCheck flashBox(WidgetTester tester) => tester.widget<KeCheck>(
-    find.byKey(const ValueKey('kcpps-flash-attention')),
-  );
+  KeCheck flashBox(WidgetTester tester) => tester.widget<KeCheck>(find.byKey(const ValueKey('kcpps-flash-attention')));
 
-  Finder size(String label) => find.descendant(
-    of: find.byKey(const ValueKey('kcpps-cache')),
-    matching: find.text(label),
-  );
+  Finder size(String label) =>
+      find.descendant(of: find.byKey(const ValueKey('kcpps-cache')), matching: find.text(label));
 
   Finder note() => find.text(kKoboldCompressedTurnsFlashOn);
 
   testWidgets('"New from my settings" with flash attention off and an 8-bit '
       'cache starts as auto mode runs it, and saves it so', (tester) async {
-    final editor = await open(
-      tester,
-      model: llama,
-      flash: false,
-      cache: KvQuant.q8_0,
-    );
+    final editor = await open(tester, model: llama, flash: false, cache: KvQuant.q8_0);
 
     expect(editor.draft.kvQuant, KvQuant.q8_0);
     expect(flashBox(tester).value, isTrue);
@@ -178,8 +136,6 @@ void main() {
     expect(saved['quantkv'], 'q8_0');
     expect(saved['noflashattention'], isFalse);
 
-    // It started from what auto mode runs, flash attention on, so a
-    // full-size cache keeps it.
     await tester.tap(size('Full'));
     await tester.pump();
     expect(flashBox(tester).value, isTrue);
@@ -188,12 +144,7 @@ void main() {
 
   testWidgets('with flash attention off, a compressed size can still be '
       'picked, turns it on, and Full gives the switch back', (tester) async {
-    final editor = await open(
-      tester,
-      model: llama,
-      flash: false,
-      cache: KvQuant.f16,
-    );
+    final editor = await open(tester, model: llama, flash: false, cache: KvQuant.f16);
     expect(flashBox(tester).value, isFalse);
     expect(flashBox(tester).onChanged, isNotNull);
     expect(note(), findsNothing);
@@ -214,13 +165,7 @@ void main() {
 
   testWidgets('Gemma 4 on Vulkan still runs without flash attention, with a '
       'full-size cache', (tester) async {
-    final editor = await open(
-      tester,
-      model: gemma4,
-      flash: true,
-      cache: KvQuant.q8_0,
-      hardware: _amd,
-    );
+    final editor = await open(tester, model: gemma4, flash: true, cache: KvQuant.q8_0, hardware: _amd);
 
     expect(editor.draft.backend, KoboldGpuBackend.vulkan);
     expect(editor.draft.kvQuant, KvQuant.f16, reason: 'it starts at Full');
@@ -256,25 +201,14 @@ void main() {
   });
 
   testWidgets('Gemma 4 on Vulkan: flash attention starts off but can be '
-      'ticked, under the crash warning, and then the cache compressed', (
-    tester,
-  ) async {
-    final editor = await open(
-      tester,
-      model: gemma4,
-      flash: true,
-      cache: KvQuant.q8_0,
-      hardware: _amd,
-    );
-    final warning = find.byKey(
-      const ValueKey('kcpps-flash-attention-crash-warning'),
-    );
+      'ticked, under the crash warning, and then the cache compressed', (tester) async {
+    final editor = await open(tester, model: gemma4, flash: true, cache: KvQuant.q8_0, hardware: _amd);
+    final warning = find.byKey(const ValueKey('kcpps-flash-attention-crash-warning'));
     expect(warning, findsOneWidget);
     expect(find.text(kKoboldFlashAttentionCrashWarning), findsOneWidget);
     expect(flashBox(tester).value, isFalse);
     expect(flashBox(tester).onChanged, isNotNull);
 
-    // Unticked, compression stays out of reach.
     await tester.ensureVisible(size('4-bit'));
     await tester.pump();
     await tester.tap(size('4-bit'));
@@ -302,16 +236,8 @@ void main() {
 
   testWidgets('Gemma 4 on Vulkan with its Settings switch on: a new preset '
       'starts as auto mode runs it, flash attention on', (tester) async {
-    await tester.runAsync(
-      () => storage.backendSettings.setGemma4VulkanFlashAttention(true),
-    );
-    final editor = await open(
-      tester,
-      model: gemma4,
-      flash: true,
-      cache: KvQuant.q8_0,
-      hardware: _amd,
-    );
+    await tester.runAsync(() => storage.backendSettings.setGemma4VulkanFlashAttention(true));
+    final editor = await open(tester, model: gemma4, flash: true, cache: KvQuant.q8_0, hardware: _amd);
     expect(editor.draft.kvQuant, KvQuant.q8_0);
     expect(flashBox(tester).value, isTrue);
     expect(find.text(kKoboldFlashAttentionCrashWarning), findsOneWidget);

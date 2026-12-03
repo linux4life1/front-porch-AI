@@ -18,10 +18,7 @@ import '../../helpers/reprocess_needs_harness.dart';
 
 const _pill = 'Manual Reprocess';
 
-Future<void> _withHarness(
-  WidgetTester tester,
-  Future<void> Function(ReprocessHarness h) body,
-) async {
+Future<void> _withHarness(WidgetTester tester, Future<void> Function(ReprocessHarness h) body) async {
   final h = ReprocessHarness();
   await tester.runAsync(() => h.boot());
   try {
@@ -44,9 +41,7 @@ Future<void> _pumpLastBubble(WidgetTester tester, ReprocessHarness h) async {
             ChangeNotifierProvider<StorageService>.value(value: h.storage),
             ChangeNotifierProvider<TtsService>.value(value: tts),
             ChangeNotifierProvider<ChatService>.value(value: h.chat),
-            ChangeNotifierProvider<UserPersonaService>.value(
-              value: FakeUserPersonaService(),
-            ),
+            ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
           ],
           child: SizedBox(
             width: 680,
@@ -70,52 +65,29 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupReprocessPathProviderMock();
 
-  testWidgets(
-    'D1 control (guard, green on Rawhide by design): 5 of 7 enabled -> pill shown',
-    (tester) async {
-      await _withHarness(tester, (h) async {
-        await tester.runAsync(
-          () => h.oneToOneWithStampedReply(
-            needsCard('Mara', needsOff: ['hygiene', 'fun']),
-          ),
-        );
-        await _pumpLastBubble(tester, h);
-        expect(find.text(_pill), findsOneWidget);
-      });
-    },
-  );
+  testWidgets('D1 control (guard, green on Rawhide by design): 5 of 7 enabled -> pill shown', (tester) async {
+    await _withHarness(tester, (h) async {
+      await tester.runAsync(() => h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun'])));
+      await _pumpLastBubble(tester, h);
+      expect(find.text(_pill), findsOneWidget);
+    });
+  });
 
-  testWidgets(
-    'D2 control (guard, green on Rawhide by design): exactly 1 enabled -> pill shown',
-    (tester) async {
-      await _withHarness(tester, (h) async {
-        await tester.runAsync(
-          () => h.oneToOneWithStampedReply(
-            needsCard(
-              'Mara',
-              needsOff: kAllNeeds.where((n) => n != 'hunger').toList(),
-            ),
-          ),
-        );
-        await _pumpLastBubble(tester, h);
-        expect(find.text(_pill), findsOneWidget);
-      });
-    },
-  );
+  testWidgets('D2 control (guard, green on Rawhide by design): exactly 1 enabled -> pill shown', (tester) async {
+    await _withHarness(tester, (h) async {
+      await tester.runAsync(
+        () => h.oneToOneWithStampedReply(needsCard('Mara', needsOff: kAllNeeds.where((n) => n != 'hunger').toList())),
+      );
+      await _pumpLastBubble(tester, h);
+      expect(find.text(_pill), findsOneWidget);
+    });
+  });
 
-  // D3/D4 used to expect the pill hidden. Manual Reprocess now also offers
-  // Feelings, which Realism (still on in both) keeps on offer, so the pill
-  // stays and what these pin is that Needs is no longer offered. D5 pins the
-  // hidden pill: Realism off, neither choice.
   testWidgets('D3 zero needs enabled on the card -> Needs not offered, pill '
       'stays for Feelings', (tester) async {
     await _withHarness(tester, (h) async {
-      final i = await tester.runAsync(
-        () => h.oneToOneWithStampedReply(needsCard('Mara')),
-      );
-      h.chat.activeCharacter!.frontPorchExtensions!.needsOff = List<String>.of(
-        kAllNeeds,
-      );
+      final i = await tester.runAsync(() => h.oneToOneWithStampedReply(needsCard('Mara')));
+      h.chat.activeCharacter!.frontPorchExtensions!.needsOff = List<String>.of(kAllNeeds);
       await _pumpLastBubble(tester, h);
       expect(h.chat.reprocessNeedsTargetFor(i!), isNull);
       expect(h.chat.reprocessFeelingsTargetFor(i), 'Mara');
@@ -126,9 +98,7 @@ void main() {
   testWidgets('D4 Needs switched off after the reply was stamped -> Needs '
       'not offered, pill stays for Feelings', (tester) async {
     await _withHarness(tester, (h) async {
-      final i = await tester.runAsync(
-        () => h.oneToOneWithStampedReply(needsCard('Mara')),
-      );
+      final i = await tester.runAsync(() => h.oneToOneWithStampedReply(needsCard('Mara')));
       await tester.runAsync(() => h.chat.setNeedsSimEnabled(false));
       await _pumpLastBubble(tester, h);
       expect(h.chat.reprocessNeedsTargetFor(i!), isNull);
@@ -139,9 +109,7 @@ void main() {
 
   testWidgets('D5 Realism switched off -> pill hidden', (tester) async {
     await _withHarness(tester, (h) async {
-      await tester.runAsync(
-        () => h.oneToOneWithStampedReply(needsCard('Mara')),
-      );
+      await tester.runAsync(() => h.oneToOneWithStampedReply(needsCard('Mara')));
       await tester.runAsync(() => h.chat.setRealismEnabled(false));
       await _pumpLastBubble(tester, h);
       expect(find.text(_pill), findsNothing);

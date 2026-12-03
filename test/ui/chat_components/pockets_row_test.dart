@@ -16,33 +16,23 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Empty Wearing must stay visible when the user can add — a naked / model-
-// stripped character used to look like "pockets only" because PocketsRow
-// hid the group when worn was empty. Interaction-tested, not golden-tested.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show PocketItem, PocketSection, Pockets;
+import 'package:front_porch_ai/services/chat/chat.dart' show PocketItem, PocketSection, Pockets;
 import 'package:front_porch_ai/ui/chat_components/sidebar/character_state/character_state.dart';
 
 void main() {
-  Future<void> pump(
-    WidgetTester tester, {
-    Pockets? pockets,
-    void Function({PocketSection? section})? onAdd,
-  }) => tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: PocketsRow(pockets: pockets ?? Pockets(), day: 1, onAdd: onAdd),
-      ),
-    ),
-  );
+  Future<void> pump(WidgetTester tester, {Pockets? pockets, void Function({PocketSection? section})? onAdd}) =>
+      tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PocketsRow(pockets: pockets ?? Pockets(), day: 1, onAdd: onAdd),
+          ),
+        ),
+      );
 
-  testWidgets('empty worn still shows Wearing when onAdd is set', (
-    tester,
-  ) async {
+  testWidgets('empty worn still shows Wearing when onAdd is set', (tester) async {
     PocketSection? requested;
     await pump(
       tester,
@@ -50,20 +40,12 @@ void main() {
       onAdd: ({section}) => requested = section,
     );
 
-    expect(
-      find.text('WEARING'),
-      findsOneWidget,
-      reason: 'naked-with-keys must not look like pockets-only',
-    );
+    expect(find.text('WEARING'), findsOneWidget, reason: 'naked-with-keys must not look like pockets-only');
     expect(find.text('Put clothes on'), findsOneWidget);
 
     await tester.tap(find.text('Put clothes on'));
     await tester.pump();
-    expect(
-      requested,
-      PocketSection.worn,
-      reason: 'the empty wearing control opens the dress path, not carrying',
-    );
+    expect(requested, PocketSection.worn, reason: 'the empty wearing control opens the dress path, not carrying');
   });
 
   testWidgets('empty record with no onAdd hides the panel', (tester) async {

@@ -1,19 +1,10 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Small uploaded ComfyUI graphs the phone-desk and pack tests share.
+Map<String, dynamic> deskNode(String type, Map<String, dynamic> inputs) => {'class_type': type, 'inputs': inputs};
 
-/// A ComfyUI graph node.
-Map<String, dynamic> deskNode(String type, Map<String, dynamic> inputs) => {
-  'class_type': type,
-  'inputs': inputs,
-};
-
-/// An uploaded Edit graph: a photo, an instruction, and a model file.
 final Map<String, dynamic> deskEditGraph = {
-  'ckpt': deskNode('CheckpointLoaderSimple', {
-    'ckpt_name': 'edit-model.safetensors',
-  }),
+  'ckpt': deskNode('CheckpointLoaderSimple', {'ckpt_name': 'edit-model.safetensors'}),
   'photo': deskNode('LoadImage', {'image': '%IMAGE%'}),
   'pos': deskNode('CLIPTextEncode', {
     'text': '%PROMPT%',
@@ -49,11 +40,8 @@ final Map<String, dynamic> deskEditGraph = {
   }),
 };
 
-/// An uploaded Create graph: no photo.
 final Map<String, dynamic> deskCreateGraph = {
-  'ckpt': deskNode('CheckpointLoaderSimple', {
-    'ckpt_name': 'create-model.safetensors',
-  }),
+  'ckpt': deskNode('CheckpointLoaderSimple', {'ckpt_name': 'create-model.safetensors'}),
   'pos': deskNode('CLIPTextEncode', {
     'text': '%PROMPT%',
     'clip': ['ckpt', 1],
@@ -62,11 +50,7 @@ final Map<String, dynamic> deskCreateGraph = {
     'text': '%NEGATIVE%',
     'clip': ['ckpt', 1],
   }),
-  'latent': deskNode('EmptyLatentImage', {
-    'width': '%WIDTH%',
-    'height': '%HEIGHT%',
-    'batch_size': 1,
-  }),
+  'latent': deskNode('EmptyLatentImage', {'width': '%WIDTH%', 'height': '%HEIGHT%', 'batch_size': 1}),
   'ks': deskNode('KSampler', {
     'model': ['ckpt', 0],
     'positive': ['pos', 0],

@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// "Save and use now" puts the saved preset into the running KoboldCpp. When
-// the engine could not take it (it went back to the model it had, and a fresh
-// start would be refused), the preset is still saved, but the editor says so
-// where it shows problems, and the dialog stays open for it to be read. (The
-// reload itself puts chat's choice back on what runs; the editor's double
-// here does not.) The same goes for the reload that puts chat back after an
-// MMQ timing.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -59,11 +51,7 @@ void main() {
 
   tearDown(() => bin.delete(recursive: true));
 
-  /// The editor with a running KoboldCpp whose reload says [answer], and the
-  /// number of reloads it was asked for.
-  Future<(KcppsEditorController, List<int>)> editor(
-    KoboldLaunchResult? answer,
-  ) async {
+  Future<(KcppsEditorController, List<int>)> editor(KoboldLaunchResult? answer) async {
     final asked = <int>[];
     Future<KoboldLaunchResult?> reload() async {
       asked.add(1);
@@ -118,9 +106,7 @@ void main() {
 
   test('a restart that started has nothing to say either, whatever note '
       'came with it', () async {
-    final (c, _) = await editor(
-      const KoboldLaunchResult.started('The preset was loaded.'),
-    );
+    final (c, _) = await editor(const KoboldLaunchResult.started('The preset was loaded.'));
 
     expect(await c.saveAndUse(), KcppsSaveResult.saved);
     expect(c.problem, isNull);
@@ -137,10 +123,7 @@ void main() {
   });
 
   group('the dialog', () {
-    Future<List<bool?>> open(
-      WidgetTester tester,
-      KcppsEditorController c,
-    ) async {
+    Future<List<bool?>> open(WidgetTester tester, KcppsEditorController c) async {
       await tester.binding.setSurfaceSize(const Size(1280, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final result = <bool?>[];
@@ -169,9 +152,7 @@ void main() {
 
     Future<void> until(WidgetTester tester, bool Function() done) async {
       for (var i = 0; i < 200 && !done(); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
         await tester.pump(const Duration(milliseconds: 10));
       }
       expect(done(), isTrue);
@@ -180,9 +161,7 @@ void main() {
     testWidgets('Save and use now, refused: the dialog stays open with the '
         'reason beside the buttons, and closing still says a preset was '
         'saved', (tester) async {
-      final (c, _) = await tester
-          .runAsync(() => editor(const KoboldLaunchResult.refused(_refusal)))
-          .then((r) => r!);
+      final (c, _) = await tester.runAsync(() => editor(const KoboldLaunchResult.refused(_refusal))).then((r) => r!);
       final result = await open(tester, c);
 
       await tester.tap(find.text('Save and use now'));

@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// PR 2 of docs/design/one-chat-ux.md: the group sidebar is the 1:1 sidebar
-// for the tapped cast member. A real group chat (the switches and per-member
-// entries are the real ones), the real ChatRightSidebar, and a tap on a cast
-// chip.
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -64,20 +60,17 @@ class _Stt extends FakeSttService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_grp_side_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_grp_side_').path;
+    }
+    return null;
+  });
 
   late AppDatabase db;
   late StorageService storage;
   late ChatService chat;
 
-  /// Ana and Bea differ on every value the leaves show, so a leaf that read
-  /// the wrong member (or the chat's live scalars) shows the wrong number.
   Future<void> boot({int members = 2}) async {
     SharedPreferences.setMockInitialValues({
       'update_auto_check': false,
@@ -86,15 +79,9 @@ void main() {
     });
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
 
     final names = ['Ana', 'Bea', 'Cy', 'Dot', 'Eve'].take(members).toList();
@@ -106,7 +93,6 @@ void main() {
       s['fixation'] = i == 0 ? '' : 'her missing sister';
       s['fixationLifespan'] = 3;
       (s['needs'] as Map<String, int>)['hunger'] = i == 0 ? 75 : 12;
-      // Ana's feelings toward the others are warm; Bea's are cold.
       s['relationships'] = <String, int>{
         for (var j = 0; j < ids.length; j++)
           if (j != i) ids[j]: i == 0 ? 150 : -90,
@@ -138,8 +124,6 @@ void main() {
         ),
       );
     }
-    // A group's new chats start members from their own copies; the stored
-    // start above is moved onto them, as the v67 upgrade does.
     await moveGroupSeedsOntoMembers(db, 'grp-side', blobs.defaultMemberJson);
     await chat.setActiveGroup(
       GroupChat(
@@ -155,9 +139,7 @@ void main() {
   }
 
   Future<void> settle(WidgetTester tester) async {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
   }
 
@@ -171,9 +153,7 @@ void main() {
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
           ChangeNotifierProvider<ChatService>.value(value: chat),
-          ChangeNotifierProvider<WorldRepository>.value(
-            value: WorldRepository(storage, db),
-          ),
+          ChangeNotifierProvider<WorldRepository>.value(value: WorldRepository(storage, db)),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -186,8 +166,7 @@ void main() {
                 resolveCharImage: File.new,
                 draft: TextEditingController(),
                 onJumpToMessage: (_) {},
-                onEditCharacter:
-                    (card, {ensureRelationshipVisible = false}) async {},
+                onEditCharacter: (card, {ensureRelationshipVisible = false}) async {},
                 onAvatarsChanged: () {},
               ),
             ),
@@ -199,11 +178,7 @@ void main() {
   }
 
   RealismProgressRow bar(WidgetTester tester, String label) =>
-      tester.widget<RealismProgressRow>(
-        find.byWidgetPredicate(
-          (w) => w is RealismProgressRow && w.label == label,
-        ),
-      );
+      tester.widget<RealismProgressRow>(find.byWidgetPredicate((w) => w is RealismProgressRow && w.label == label));
 
   Future<void> tapChip(WidgetTester tester, String name) async {
     await tester.tap(find.widgetWithText(CastRosterChip, name));
@@ -211,56 +186,37 @@ void main() {
   }
 
   Finder dynamicsRow(String name) => find.byWidgetPredicate(
-    (w) =>
-        w is RealismProgressRow &&
-        w.key.toString().contains('group-dynamics') &&
-        w.label == name,
+    (w) => w is RealismProgressRow && w.key.toString().contains('group-dynamics') && w.label == name,
   );
 
-  testWidgets('tapping a cast chip swaps Character State to that member', (
-    tester,
-  ) async {
+  testWidgets('tapping a cast chip swaps Character State to that member', (tester) async {
     await tester.runAsync(boot);
     addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(chat, db)));
     await pumpSidebar(tester);
 
-    // The same leaves a 1:1 shows, for the first member.
     expect(bar(tester, 'Short-Term Bond').value, 35);
     expect(bar(tester, 'Trust').value, 40);
     expect(find.byType(FixationChip), findsNothing);
-    expect(
-      tester.widget<NeedsGrid>(find.byType(NeedsGrid)).needs['hunger'],
-      75,
-    );
-    // Member cards are gone from Character State.
+    expect(tester.widget<NeedsGrid>(find.byType(NeedsGrid)).needs['hunger'], 75);
     expect(find.byType(GroupMemberCard), findsNothing);
 
     await tapChip(tester, 'Bea');
     expect(bar(tester, 'Short-Term Bond').value, 120);
     expect(bar(tester, 'Trust').value, -60);
     expect(find.byType(FixationChip), findsOneWidget);
-    expect(
-      tester.widget<FixationChip>(find.byType(FixationChip)).topic,
-      'her missing sister',
-    );
-    expect(
-      tester.widget<NeedsGrid>(find.byType(NeedsGrid)).needs['hunger'],
-      12,
-    );
+    expect(tester.widget<FixationChip>(find.byType(FixationChip)).topic, 'her missing sister');
+    expect(tester.widget<NeedsGrid>(find.byType(NeedsGrid)).needs['hunger'], 12);
 
     await tapChip(tester, 'Ana');
     expect(bar(tester, 'Short-Term Bond').value, 35);
   });
 
-  testWidgets('Group Dynamics lists the other members, read-only', (
-    tester,
-  ) async {
+  testWidgets('Group Dynamics lists the other members, read-only', (tester) async {
     await tester.runAsync(() => boot(members: 3));
     addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(chat, db)));
     await pumpSidebar(tester);
 
     expect(find.text('Group Dynamics'), findsOneWidget);
-    // Ana toward Bea and Cy (150 each), not toward herself.
     expect(dynamicsRow('Bea'), findsOneWidget);
     expect(dynamicsRow('Cy'), findsOneWidget);
     expect(dynamicsRow('Ana'), findsNothing);
@@ -270,19 +226,10 @@ void main() {
     expect(dynamicsRow('Ana'), findsOneWidget);
     expect(dynamicsRow('Bea'), findsNothing);
     expect(tester.widget<RealismProgressRow>(dynamicsRow('Ana')).value, -90);
-    // Nothing in it is a control.
-    expect(
-      find.descendant(
-        of: find.byType(GroupDynamicsSection),
-        matching: find.byType(Switch),
-      ),
-      findsNothing,
-    );
+    expect(find.descendant(of: find.byType(GroupDynamicsSection), matching: find.byType(Switch)), findsNothing);
   });
 
-  testWidgets('five members: Group Dynamics says it is not tracked', (
-    tester,
-  ) async {
+  testWidgets('five members: Group Dynamics says it is not tracked', (tester) async {
     await tester.runAsync(() => boot(members: 5));
     addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(chat, db)));
     await pumpSidebar(tester);
@@ -291,9 +238,7 @@ void main() {
     expect(dynamicsRow('Bea'), findsNothing);
   });
 
-  testWidgets('Objectives and the AFK leaf show in a group, for the member', (
-    tester,
-  ) async {
+  testWidgets('Objectives and the AFK leaf show in a group, for the member', (tester) async {
     await tester.runAsync(boot);
     addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(chat, db)));
     await pumpSidebar(tester);
@@ -303,7 +248,6 @@ void main() {
     await tester.tap(find.text('Objectives'));
     await settle(tester);
     expect(find.byType(GroupObjectivesPanel), findsOneWidget);
-    // The panel reads the member's goals from the database before it paints.
     Future<void> loaded(String text) async {
       for (var i = 0; i < 40; i++) {
         if (find.textContaining(text).evaluate().isNotEmpty) return;
@@ -323,9 +267,7 @@ void main() {
     expect(find.byType(AfkPanel), findsOneWidget);
   });
 
-  testWidgets('Edit group… is in Main Settings; the pinned button is gone', (
-    tester,
-  ) async {
+  testWidgets('Edit group… is in Main Settings; the pinned button is gone', (tester) async {
     await tester.runAsync(boot);
     addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(chat, db)));
     await pumpSidebar(tester);
@@ -365,10 +307,7 @@ void main() {
     );
     expect(chat.isGroupMode, isTrue);
     expect(find.byTooltip('1:1 only'), findsOneWidget);
-    expect(
-      tester.widget<IconButton>(find.byType(IconButton)).onPressed,
-      isNull,
-    );
+    expect(tester.widget<IconButton>(find.byType(IconButton)).onPressed, isNull);
   });
 
   testWidgets('Group Dynamics rows read like the bond bars: the next-tier '
@@ -377,8 +316,6 @@ void main() {
     addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(chat, db)));
     await pumpSidebar(tester);
 
-    // Ana toward Bea is 150; the bar fills within its tier, so the number
-    // beside it is that tier's target, never the +/-300 ceiling.
     final row = tester.widget<RealismProgressRow>(dynamicsRow('Bea'));
     expect(row.value, 150);
     expect(row.maxValue, RelationshipTiers.bondScaleTarget(150));
@@ -424,15 +361,9 @@ void main() {
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
           ChangeNotifierProvider<ChatService>.value(value: chat),
-          ChangeNotifierProvider<WorldRepository>.value(
-            value: WorldRepository(storage, db),
-          ),
-          ChangeNotifierProvider<EmbeddingService>.value(
-            value: _QuietEmbeddings(storage),
-          ),
-          ChangeNotifierProvider<CharacterRepository>.value(
-            value: CharacterRepository(db, storage),
-          ),
+          ChangeNotifierProvider<WorldRepository>.value(value: WorldRepository(storage, db)),
+          ChangeNotifierProvider<EmbeddingService>.value(value: _QuietEmbeddings(storage)),
+          ChangeNotifierProvider<CharacterRepository>.value(value: CharacterRepository(db, storage)),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -445,8 +376,7 @@ void main() {
                 resolveCharImage: File.new,
                 draft: TextEditingController(),
                 onJumpToMessage: (_) {},
-                onEditCharacter:
-                    (card, {ensureRelationshipVisible = false}) async {},
+                onEditCharacter: (card, {ensureRelationshipVisible = false}) async {},
                 onAvatarsChanged: () {},
               ),
             ),
@@ -460,22 +390,11 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(MemoryPanel), findsOneWidget);
-    expect(
-      tester.widget<MemoryPanel>(find.byType(MemoryPanel)).member?.name,
-      'Ana',
-    );
+    expect(tester.widget<MemoryPanel>(find.byType(MemoryPanel)).member?.name, 'Ana');
     await tapChip(tester, 'Bea');
-    expect(
-      tester.widget<MemoryPanel>(find.byType(MemoryPanel)).member?.name,
-      'Bea',
-    );
+    expect(tester.widget<MemoryPanel>(find.byType(MemoryPanel)).member?.name, 'Bea');
 
-    // The group's gate is on by default: the leaf shows the group's, and
-    // flipping it leaves the global setting alone.
-    Finder memorySwitch() => find.descendant(
-      of: find.byType(MemoryPanel),
-      matching: find.byType(Switch),
-    );
+    Finder memorySwitch() => find.descendant(of: find.byType(MemoryPanel), matching: find.byType(Switch));
     expect(tester.widget<Switch>(memorySwitch()).value, isTrue);
     await tester.ensureVisible(memorySwitch());
     await tester.pump();
@@ -485,8 +404,6 @@ void main() {
     expect(storage.memorySettings.ragEnabled, isTrue);
     expect(tester.widget<Switch>(memorySwitch()).value, isFalse);
 
-    // With the global setting off, the group's switch is unavailable (its
-    // choice kept) and says why.
     await tester.runAsync(() => storage.memorySettings.setRagEnabled(false));
     await settle(tester);
     expect(tester.widget<Switch>(memorySwitch()).onChanged, isNull);
@@ -494,10 +411,7 @@ void main() {
     expect(
       tester
           .widget<SidebarSubHeader>(
-            find.descendant(
-              of: find.byType(MemoryPanel),
-              matching: find.byType(SidebarSubHeader),
-            ),
+            find.descendant(of: find.byType(MemoryPanel), matching: find.byType(SidebarSubHeader)),
           )
           .dimmed,
       isTrue,
@@ -505,24 +419,12 @@ void main() {
     );
   });
 
-  testWidgets('locked Memory header renders icon and label in textTertiary', (
-    tester,
-  ) async {
+  testWidgets('locked Memory header renders icon and label in textTertiary', (tester) async {
     Color iconColor(WidgetTester t) => t
-        .widget<Icon>(
-          find.descendant(
-            of: find.byType(SidebarSubHeader),
-            matching: find.byIcon(Icons.psychology),
-          ),
-        )
+        .widget<Icon>(find.descendant(of: find.byType(SidebarSubHeader), matching: find.byIcon(Icons.psychology)))
         .color!;
     Color labelColor(WidgetTester t) => t
-        .widget<Text>(
-          find.descendant(
-            of: find.byType(SidebarSubHeader),
-            matching: find.text('Memory (RAG)'),
-          ),
-        )
+        .widget<Text>(find.descendant(of: find.byType(SidebarSubHeader), matching: find.text('Memory (RAG)')))
         .style!
         .color!;
     Future<void> pump(bool dimmed) => tester.pumpWidget(
@@ -546,16 +448,13 @@ void main() {
     expect(labelColor(tester), AppColors.textPrimary(context));
   });
 
-  testWidgets('the Sources picker lists the other members of a group', (
-    tester,
-  ) async {
+  testWidgets('the Sources picker lists the other members of a group', (tester) async {
     await tester.runAsync(boot);
     addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(chat, db)));
     await tester.runAsync(() => storage.memorySettings.setRagEnabled(true));
     tester.view.physicalSize = const Size(900, 4200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    // The library holds the cast: a member's memory id is its library id.
     final library = _Library(db, storage, [
       CharacterCard(name: 'Ana', imagePath: '/lib/mem-ana.png'),
       CharacterCard(name: 'Bea', imagePath: '/lib/mem-bea.png'),
@@ -566,12 +465,8 @@ void main() {
         providers: [
           ChangeNotifierProvider<StorageService>.value(value: storage),
           ChangeNotifierProvider<ChatService>.value(value: chat),
-          ChangeNotifierProvider<WorldRepository>.value(
-            value: WorldRepository(storage, db),
-          ),
-          ChangeNotifierProvider<EmbeddingService>.value(
-            value: _QuietEmbeddings(storage),
-          ),
+          ChangeNotifierProvider<WorldRepository>.value(value: WorldRepository(storage, db)),
+          ChangeNotifierProvider<EmbeddingService>.value(value: _QuietEmbeddings(storage)),
           ChangeNotifierProvider<CharacterRepository>.value(value: library),
         ],
         child: MaterialApp(
@@ -584,8 +479,7 @@ void main() {
               resolveCharImage: File.new,
               draft: TextEditingController(),
               onJumpToMessage: (_) {},
-              onEditCharacter:
-                  (card, {ensureRelationshipVisible = false}) async {},
+              onEditCharacter: (card, {ensureRelationshipVisible = false}) async {},
               onAvatarsChanged: () {},
             ),
           ),
@@ -600,14 +494,8 @@ void main() {
     await tester.tap(find.text('Sources'));
     await settle(tester);
     final list = find.byType(MemorySourcesList);
-    expect(
-      find.descendant(of: list, matching: find.text('Bea')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: list, matching: find.text('Zoe')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: list, matching: find.text('Bea')), findsOneWidget);
+    expect(find.descendant(of: list, matching: find.text('Zoe')), findsOneWidget);
     expect(find.descendant(of: list, matching: find.text('Ana')), findsNothing);
   });
 }

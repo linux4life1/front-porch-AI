@@ -27,14 +27,10 @@ import '../../helpers/kobold_chat_harness.dart';
 void main() {
   late KoboldChatHarness h;
 
-  /// Completed when the next save reaches the engine.
   Completer<void>? saving;
 
   setUp(() async {
     h = await KoboldChatHarness.start();
-    // What KoboldCpp prints after a request: 1,000 tokens read a second.
-    // The removed rule weighed saves against this speed; nothing reads it
-    // for the keeper now, and the chat must be kept all the same.
     h.kobold.debugEngineSaid(
       'Processed:2000 in 2.00s (1000.00T/s), '
       'Generated:16/16 in 0.50s (32.00T/s)\n',
@@ -51,10 +47,7 @@ void main() {
       description: 'Keeps the porch.',
       firstMessage: 'Evening.',
       imagePath: p.join(Directory.systemTemp.path, 'bea-always-saves.png'),
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        needsSimEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false),
     );
     await CharacterRepository(h.db, h.base.storage).addCharacter(bea);
     await h.chat.setActiveCharacter(bea);
@@ -76,13 +69,8 @@ void main() {
     final second = h.chat.sendMessage('Did the rain stop?');
     await started.timeout(const Duration(seconds: 20));
     await until(() => !h.chat.isGenerating);
-    expect(
-      h.engine.of('save').last.endedAt,
-      isNull,
-      reason: 'the save ended too soon to test',
-    );
+    expect(h.engine.of('save').last.endedAt, isNull, reason: 'the save ended too soon to test');
 
-    // The next message while that save still runs: its turn waits for it.
     final third = h.chat.sendMessage('Shall we sit a while?');
     await second;
     await third;

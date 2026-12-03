@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Putting a preset in the editor, whichever way: from the list, from a file
-// anywhere, or a new one from the app's own settings. One load reads
-// everything first and puts it in the form in one step, so two loads in a
-// row never leave a mixture (the path of one with the form of the other,
-// which a save then wrote into the wrong file), and a new preset is sized on
-// its own form. Llama 3.2 3B (its real header, grown to its real size as a
-// sparse file) on a 6 GB GTX 1060 with 11 GB of system memory free.
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -62,19 +54,14 @@ void main() {
     await raf.writeFrom(await File('$fx.gguf').readAsBytes());
     await raf.close();
     await growModelFile(model, side['fixture_file_bytes'] as int);
-    read = (
-      info: await GGUFParser.getModelArchitectureInfo(model),
-      bytes: await File(model).length(),
-    );
+    read = (info: await GGUFParser.getModelArchitectureInfo(model), bytes: await File(model).length());
     await storage.backendSettings.setLastUsedModelPath(model);
     await storage.backendSettings.setContextSize(16384);
   });
 
   tearDown(() => bin.delete(recursive: true));
 
-  KcppsEditorController controller({
-    Future<_Read> Function(String path)? readModel,
-  }) => KcppsEditorController(
+  KcppsEditorController controller({Future<_Read> Function(String path)? readModel}) => KcppsEditorController(
     storage: storage,
     hardware: FakeHardwareService(hardwareInfo: _gtx1060),
     kobold: FakeKoboldService(),
@@ -98,7 +85,6 @@ void main() {
       expect(c.draft.backend, KoboldGpuBackend.cuda);
       expect(c.draft.slots, 3, reason: 'the card is there, there is room');
 
-      // A preset made for a chat length this machine has no room for.
       final big = await preset('Big', {'contextsize': 65536});
       await c.select(big);
       expect(c.suggestedSlots!.slots, 0);
@@ -127,10 +113,7 @@ void main() {
     test('a second one opened while the first is still reading leaves the '
         'second whole, not a mixture', () async {
       final slowModel = p.join(bin.path, 'A-slow.gguf');
-      final a = await preset('A', {
-        'model_param': slowModel,
-        'contextsize': 16384,
-      });
+      final a = await preset('A', {'model_param': slowModel, 'contextsize': 16384});
       final b = await preset('B', {'contextsize': 32768});
       final reading = Completer<void>();
       Completer<void>? hold;
@@ -147,7 +130,6 @@ void main() {
       addTearDown(c.dispose);
       await c.init();
 
-      // A's model is slow to read; B's is not.
       final slow = hold = Completer<void>();
       final opening = c.select(a);
       await reading.future;
@@ -176,21 +158,17 @@ void main() {
       expect(c.draft.contextSize, 32768);
     });
 
-    test(
-      'a preset that cannot be read changes nothing but the problem',
-      () async {
-        final c = controller();
-        addTearDown(c.dispose);
-        final good = await preset('Good', {'contextsize': 32768});
-        await c.select(good);
-        final broken = File(p.join(bin.path, 'Broken.kcpps'))
-          ..writeAsStringSync('not json at all');
-        await c.select(broken.path);
-        expect(c.problem, isNotNull);
-        expect(c.path, good);
-        expect(c.draft.contextSize, 32768);
-      },
-    );
+    test('a preset that cannot be read changes nothing but the problem', () async {
+      final c = controller();
+      addTearDown(c.dispose);
+      final good = await preset('Good', {'contextsize': 32768});
+      await c.select(good);
+      final broken = File(p.join(bin.path, 'Broken.kcpps'))..writeAsStringSync('not json at all');
+      await c.select(broken.path);
+      expect(c.problem, isNotNull);
+      expect(c.path, good);
+      expect(c.draft.contextSize, 32768);
+    });
   });
 
   group('the model file', () {
@@ -220,27 +198,21 @@ void main() {
       expect(c.modelUnreadable, isFalse);
     });
 
-    test(
-      'a read that another load overtook does not change the form',
-      () async {
-        final slow = Completer<_Read>();
-        final c = controller(
-          readModel: (path) =>
-              path.endsWith('slow.gguf') ? slow.future : Future.value(read),
-        );
-        addTearDown(c.dispose);
-        final file = await preset('Mine', {});
-        await c.select(file);
+    test('a read that another load overtook does not change the form', () async {
+      final slow = Completer<_Read>();
+      final c = controller(readModel: (path) => path.endsWith('slow.gguf') ? slow.future : Future.value(read));
+      addTearDown(c.dispose);
+      final file = await preset('Mine', {});
+      await c.select(file);
 
-        final choosing = c.setModel(p.join(bin.path, 'slow.gguf'));
-        await c.select(file);
-        slow.complete((info: null, bytes: 1));
-        await choosing;
-        expect(c.draft.modelPath, model);
-        expect(c.info, isNotNull);
-        expect(c.modelUnreadable, isFalse);
-      },
-    );
+      final choosing = c.setModel(p.join(bin.path, 'slow.gguf'));
+      await c.select(file);
+      slow.complete((info: null, bytes: 1));
+      await choosing;
+      expect(c.draft.modelPath, model);
+      expect(c.info, isNotNull);
+      expect(c.modelUnreadable, isFalse);
+    });
   });
 
   group('in the dialog', () {
@@ -275,16 +247,9 @@ void main() {
       await tester.pump();
       expect(find.text('A batch is 16 to 8,192 tokens.'), findsOneWidget);
 
-      await tester.tap(
-        find.descendant(
-          of: find.byType(KcppsPresetList),
-          matching: find.text('Beta'),
-        ),
-      );
+      await tester.tap(find.descendant(of: find.byType(KcppsPresetList), matching: find.text('Beta')));
       for (var i = 0; i < 20 && c.draft.name != 'Beta'; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
         await tester.pump(const Duration(milliseconds: 10));
       }
       expect(c.draft.name, 'Beta');
@@ -293,9 +258,7 @@ void main() {
     });
 
     testWidgets('the panel says whether the model file is being read, '
-        'cannot be, or is fine, and nothing is said about a model not read', (
-      tester,
-    ) async {
+        'cannot be, or is fine, and nothing is said about a model not read', (tester) async {
       final gate = Completer<_Read>();
       final c = controller(
         readModel: (path) {
@@ -341,10 +304,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();
       expect(find.text('Reading the model file…'), findsNothing);
-      expect(
-        find.textContaining('The model file could not be read'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('The model file could not be read'), findsOneWidget);
       expect(noWindow, findsNothing, reason: 'a file not read says nothing');
     });
   });

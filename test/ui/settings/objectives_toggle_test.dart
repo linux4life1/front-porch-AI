@@ -16,24 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The Objectives switch and the Ambitions dependency it now carries
-// (docs/design/feature-independence.md; maintainer ruling 2026-08-07:
-// "Ambitions should only require objectives. And objectives depends on
-// nothing other than its eval cost.").
-//
-// Two things worth pinning here. First, Objectives had NO switch at all
-// before this — it fired a completion check on a recurring cadence forever
-// with no way to stop it — so the row existing and being live is the feature.
-// Second, Ambitions must now be chipped as needing Objectives rather than
-// standing alone, because finishing a quest is the only thing that moves
-// ambition progress; a chip that says "works alone" there would be a lie.
-//
-// Note (as in the sibling nets): rows whose onChanged calls a ChatService
-// extension method cannot be tapped against a fake — those are statically
-// resolved against the real class's privates. Objectives is such a row, so
-// this file asserts its presence, chip and live switch, and drives the
-// dependency through storage instead of through a tap on that row.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -45,8 +27,6 @@ import 'package:front_porch_ai/ui/settings/tabs/porch_life_tab.dart';
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// Real [RealismSettings] behind a [StorageService] fake, so every flag keeps
-/// its production default and `notify()` bridges into `context.watch`.
 class _ObjStorage extends FakeStorageService {
   _ObjStorage() {
     _realism.initializeBase(null, notifyListeners);
@@ -86,17 +66,12 @@ void main() {
     return storage;
   }
 
-  Finder rowFor(String label) =>
-      find.ancestor(of: find.text(label), matching: find.byType(Row)).first;
+  Finder rowFor(String label) => find.ancestor(of: find.text(label), matching: find.byType(Row)).first;
 
-  testWidgets('Objectives has a switch at last, and it is live', (
-    tester,
-  ) async {
+  testWidgets('Objectives has a switch at last, and it is live', (tester) async {
     final storage = await pumpTab(tester);
     final scrollable = find.byType(Scrollable).first;
 
-    // Before this change there was NO objectives switch anywhere in the app,
-    // while the completion check fired on a recurring cadence forever.
     final label = find.text('Objectives');
     await tester.scrollUntilVisible(label, 300, scrollable: scrollable);
     expect(label, findsOneWidget);
@@ -110,30 +85,19 @@ void main() {
           'for everyone',
     );
 
-    // Objectives lives as an independent top-level node without redundant badges,
-    // while admitting its recurring eval cost in body copy.
     expect(
-      find.descendant(
-        of: rowFor('Objectives'),
-        matching: find.text('works alone'),
-      ),
+      find.descendant(of: rowFor('Objectives'), matching: find.text('works alone')),
       findsNothing,
       reason: 'non-dependency badges were removed in favor of subgroup layout',
     );
 
-    // The copy has to admit the recurring cost — that is the reason to have
-    // the switch at all.
     expect(
       find.textContaining('check in with the AI'),
       findsOneWidget,
       reason: 'the row must state plainly that it spends model calls',
     );
 
-    final sw = tester.widget<Switch>(
-      find
-          .descendant(of: rowFor('Objectives'), matching: find.byType(Switch))
-          .first,
-    );
+    final sw = tester.widget<Switch>(find.descendant(of: rowFor('Objectives'), matching: find.byType(Switch)).first);
     expect(
       sw.onChanged,
       isNotNull,
@@ -141,65 +105,34 @@ void main() {
           'nothing gates Objectives, so its switch is always live — '
           'including with the Realism Engine off, which is the default',
     );
-    expect(
-      storage.realismSettings.realismDefault,
-      isFalse,
-    ); // engine off, and it did not matter
+    expect(storage.realismSettings.realismDefault, isFalse); // engine off, and it did not matter
   });
 
-  testWidgets('Ambitions now hangs off Objectives, not the engine', (
-    tester,
-  ) async {
+  testWidgets('Ambitions now hangs off Objectives, not the engine', (tester) async {
     final storage = await pumpTab(tester);
     final scrollable = find.byType(Scrollable).first;
 
     final amb = find.text('Ambitions');
     await tester.scrollUntilVisible(amb, 300, scrollable: scrollable);
 
-    // Ambitions hangs inside Objectives' tree branch rather than carrying a
-    // redundant same-subgroup badge; its body copy explains the link.
     expect(
-      find.descendant(
-        of: rowFor('Ambitions'),
-        matching: find.text('needs Objectives'),
-      ),
+      find.descendant(of: rowFor('Ambitions'), matching: find.text('needs Objectives')),
       findsNothing,
       reason: 'same-subgroup dependency is shown by tree indentation',
     );
 
-    // Satisfied while Objectives is on: the switch is live.
     expect(
-      tester
-          .widget<Switch>(
-            find
-                .descendant(
-                  of: rowFor('Ambitions'),
-                  matching: find.byType(Switch),
-                )
-                .first,
-          )
-          .onChanged,
+      tester.widget<Switch>(find.descendant(of: rowFor('Ambitions'), matching: find.byType(Switch)).first).onChanged,
       isNotNull,
     );
 
-    // Turn Objectives off and the dependant gates, exactly as the tab's
-    // design language promises for an unmet requirement.
     await storage.realismSettings.setObjectivesEnabled(false);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
     await tester.scrollUntilVisible(amb, 300, scrollable: scrollable);
     expect(
-      tester
-          .widget<Switch>(
-            find
-                .descendant(
-                  of: rowFor('Ambitions'),
-                  matching: find.byType(Switch),
-                )
-                .first,
-          )
-          .onChanged,
+      tester.widget<Switch>(find.descendant(of: rowFor('Ambitions'), matching: find.byType(Switch)).first).onChanged,
       isNull,
       reason:
           'with Objectives off nothing can move ambition progress, so the '

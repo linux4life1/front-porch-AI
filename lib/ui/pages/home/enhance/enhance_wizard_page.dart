@@ -29,17 +29,6 @@ import 'package:front_porch_ai/ui/pages/home/enhance/wizard/wizard.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The AI Enhance wizard — the same top-bar step-dot chrome and linear
-/// progression as the AI character creator (the mandated "Create X" pattern),
-/// reworked from the old dialog chain so the feature EXPLAINS itself:
-///
-///   About → Model → Chat → Interview → Review → Chats
-///
-/// Step 0 teaches what Enhance is and how it works (nobody should have to
-/// "just know"); the last step offers to bring the base character's chats
-/// along onto the freshly saved "(Enhanced)" copy via the `.fpchat`
-/// round-trip ([ChatServiceEnhanceChats.copyChatsForEnhance]). Nothing is
-/// written anywhere until the Review step's Save.
 class EnhanceWizardPage extends StatefulWidget {
   const EnhanceWizardPage({super.key, required this.character});
 
@@ -56,18 +45,14 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
 
   int _currentStep = 0;
 
-  // About + Chat steps — the character's existing 1:1 chats.
   List<Map<String, dynamic>>? _sessions; // null = still loading
   String? _sessionId;
 
-  // Model step — hosts the creator wizard's REAL SetupStep.
   late final CreatorState creatorState = CreatorState();
   String _modelId = '';
 
-  // Interview step — field checklist + the grounded pipeline run.
   EnhanceSelection _selection = const EnhanceSelection(porchLife: true);
-  late bool _nsfw =
-      widget.character.frontPorchExtensions?.nsfwCooldownEnabled ?? false;
+  late bool _nsfw = widget.character.frontPorchExtensions?.nsfwCooldownEnabled ?? false;
   EnhanceContext? _chatContext;
   bool _running = false;
   bool _cancelRequested = false;
@@ -78,12 +63,10 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
   CharacterCard? _enhanced;
   EnhanceSelection? _ranSelection;
 
-  // Review step.
   final _reviewKey = GlobalKey<EnhanceReviewBodyState>();
   bool _saving = false;
   CharacterCard? _savedCopy;
 
-  // Chats step — bring the base character's chats along.
   bool _copying = false;
   int _copyDone = 0;
   int _copyTotal = 0;
@@ -99,10 +82,6 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
   @override
   void initState() {
     super.initState();
-    // Same init recipe as CharacterCreatorPage/the old EnhanceSetupPage:
-    // restore saved backend/model choices (shared prefs with the creator —
-    // one consistent answer to "which model does AI generation use"), then
-    // scan pickers.
     creatorState.loadSavedState();
     creatorState.addListener(_onCreatorStateChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -116,19 +95,14 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
         if (creatorState.selectedLocalModelPath.isEmpty &&
             storage.backendSettings.lastUsedModelPath != null &&
             storage.backendSettings.lastUsedModelPath!.isNotEmpty) {
-          creatorState.selectedLocalModelPath =
-              storage.backendSettings.lastUsedModelPath!;
+          creatorState.selectedLocalModelPath = storage.backendSettings.lastUsedModelPath!;
           creatorState.notify();
         }
         final llm = Provider.of<LLMProvider>(context, listen: false);
         if (!llm.hasManagedProcess) {
           creatorState.loadAvailableModels(llm);
         }
-      } catch (_) {
-        // Providers may not be ready in some edge cases; non-fatal.
-      }
-      // getSessionsForId resolves by imagePath basename — passing the dbId
-      // UUID silently returns [] (the documented identity gotcha). 1:1 only.
+      } catch (_) { /* no-op */ }
       final chat = Provider.of<ChatService>(context, listen: false);
       chat.getSessionsForId(widget.character.stableGroupId).then((s) {
         if (!mounted) return;
@@ -142,23 +116,15 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
 
   @override
   void dispose() {
-    // Leaving mid-interview must not leave a generation running on the
-    // shared backend.
     _gen?.abort();
     creatorState.removeListener(_onCreatorStateChanged);
     creatorState.disposeControllers();
     super.dispose();
   }
 
-  /// Load the chat's grounding material (transcript, recap, memory cards)
-  /// so the Interview step can warn about a too-short chat, then advance.
   Future<void> _loadChatContextAndAdvance() async {
     final db = liveDatabase(context);
-    final ctx = await buildEnhanceContext(
-      db: db,
-      card: widget.character,
-      sessionId: _sessionId!,
-    );
+    final ctx = await buildEnhanceContext(db: db, card: widget.character, sessionId: _sessionId!);
     if (!mounted) return;
     setState(() {
       _chatContext = ctx;
@@ -169,8 +135,6 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
   Future<void> _runInterview() async {
     final llmProvider = Provider.of<LLMProvider>(context, listen: false);
     final storage = Provider.of<StorageService>(context, listen: false);
-    // Same resolver the creator wizard uses; the backend can have gone away
-    // between the Model step and here (e.g. Kobold crashed).
     final llm = llmProvider.serviceForModel(_modelId);
     if (llm == null) {
       setState(() {
@@ -186,12 +150,8 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
       recap: ctx.recap,
       memoryCards: ctx.memoryCards,
       maxChars: enhanceGroundingCharBudget(
-        isLocalKobold:
-            llmProvider.activeBackend == BackendType.kobold &&
-            llmProvider.koboldService.isReady,
-        contextSize: storage.backendSettings.promptContext(
-          storage.backendSettings.contextSize,
-        ),
+        isLocalKobold: llmProvider.activeBackend == BackendType.kobold && llmProvider.koboldService.isReady,
+        contextSize: storage.backendSettings.promptContext(storage.backendSettings.contextSize),
       ),
     );
     final gen = CharacterGenService(llm);
@@ -214,8 +174,6 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
       narrativePerspective: voice.perspective,
       narrativeTense: voice.tense,
       sex: voice.sex,
-      // A home-screen action must not kill evals a background chat may have
-      // in flight on the shared backend (Scene Guest precedent).
       abortInFlight: false,
       onStatus: (s) {
         if (mounted) setState(() => _statusText = s);
@@ -306,14 +264,10 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
   }
 
   void _finish() {
-    // Capture before pop — after the route leaves, this context is
-    // deactivating (same order the creator's _saveAndFinish uses).
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     if (_savedCopy != null) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('"${_savedCopy!.name}" added to your library.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('"${_savedCopy!.name}" added to your library.')));
     }
   }
 
@@ -335,23 +289,14 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
     );
   }
 
-  // Bottom nav — per-step labels/gating. While the interview runs, the only
-  // control is Cancel; after the Review save there is no way back (the copy
-  // exists).
   Widget _buildNavButtons(bool backendReady) {
     if (_running) return EnhanceWizardCancelBar(onCancel: _cancelInterview);
 
-    final (
-      String nextLabel,
-      IconData nextIcon,
-      VoidCallback? onNext,
-    ) = switch (_currentStep) {
+    final (String nextLabel, IconData nextIcon, VoidCallback? onNext) = switch (_currentStep) {
       0 => (
         'Next: Model',
         Icons.arrow_forward,
-        (_sessions?.isNotEmpty ?? false)
-            ? () => setState(() => _currentStep = 1)
-            : null,
+        (_sessions?.isNotEmpty ?? false) ? () => setState(() => _currentStep = 1) : null,
       ),
       1 => (
         backendReady ? 'Next: Chat' : 'Waiting for a ready backend...',
@@ -363,21 +308,9 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
               })
             : null,
       ),
-      2 => (
-        'Next: Interview',
-        Icons.arrow_forward,
-        _sessionId != null ? _loadChatContextAndAdvance : null,
-      ),
-      3 => (
-        'Start the Interview',
-        Icons.auto_awesome,
-        _selection.anySelected ? _runInterview : null,
-      ),
-      4 => (
-        'Save as New Character',
-        Icons.save_alt,
-        _saving ? null : _saveReview,
-      ),
+      2 => ('Next: Interview', Icons.arrow_forward, _sessionId != null ? _loadChatContextAndAdvance : null),
+      3 => ('Start the Interview', Icons.auto_awesome, _selection.anySelected ? _runInterview : null),
+      4 => ('Save as New Character', Icons.save_alt, _saving ? null : _saveReview),
       _ => ('Finish', Icons.check, _copying ? null : _finish),
     };
     final showBack = _currentStep > 0 && _currentStep < 5 && !_saving;
@@ -394,29 +327,19 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Watch the pieces whose changes flip Model-step readiness (Kobold
-    // finishing its model load, a backend switch) so Next updates live.
     final llmProvider = context.watch<LLMProvider>();
     context.watch<KoboldService>();
-    final backendReady =
-        llmProvider.serviceForModel(creatorState.selectedModelId) != null;
+    final backendReady = llmProvider.serviceForModel(creatorState.selectedModelId) != null;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.surfaceOf(context),
         foregroundColor: AppColors.textPrimary(context),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: _navLocked ? null : _finish,
-        ),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _navLocked ? null : _finish),
         title: Row(
           children: [
-            Icon(
-              Icons.auto_awesome,
-              color: AppColors.porchAmberOf(context),
-              size: 22,
-            ),
+            Icon(Icons.auto_awesome, color: AppColors.porchAmberOf(context), size: 22),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -426,10 +349,7 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
               ),
             ),
             const Spacer(),
-            EnhanceStepIndicator(
-              labels: _stepLabels,
-              currentStep: _currentStep,
-            ),
+            EnhanceStepIndicator(labels: _stepLabels, currentStep: _currentStep),
           ],
         ),
       ),
@@ -438,17 +358,10 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
-              // Keyed per step: an unkeyed switcher would update a step that
-              // shares a runtimeType with the last one in place — no
-              // transition, and one step's scroll offset bleeding into the
-              // next.
               child: KeyedSubtree(
                 key: ValueKey<int>(_currentStep),
                 child: switch (_currentStep) {
-                  0 => EnhanceAboutStep(
-                    characterName: widget.character.name,
-                    sessions: _sessions,
-                  ),
+                  0 => EnhanceAboutStep(characterName: widget.character.name, sessions: _sessions),
                   1 => EnhanceModelStep(creatorState: creatorState),
                   2 => EnhanceChatPickStep(
                     characterName: widget.character.name,

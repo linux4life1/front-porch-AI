@@ -1,18 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The app asks the Mac's processor (`uname -m`) a moment after it starts.
-// Until it answered, every Mac counted as an Intel Mac, which cannot run
-// KoboldCpp: an Apple Silicon Mac's phone could be told `localUnsupported`
-// and hide its KoboldCpp cards, the desktop could hide its KoboldCpp section,
-// and the first-run setup could skip itself. Now a processor that has not
-// answered is not an Intel one; the app says "Intel Mac" only once it knows,
-// tells its listeners then, and what depends on it (the first-run setup,
-// which engine to download) waits for the answer.
-//
-// The real engine manager, setup, routes and facade; only the machine is
-// chosen (a Mac or not, and when and what its processor answers).
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -44,23 +32,16 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     root = Directory.systemTemp.createTempSync('fpai unknown processor');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     storage = StorageService();
     await storage.initialized;
     await storage.backendSettings.setBackendType('kobold');
     db = AppDatabase.forTesting();
     processor = Completer<String?>();
-    engine = BackendManager(
-      storage,
-      onMac: true,
-      readArch: () => processor.future,
-    );
+    engine = BackendManager(storage, onMac: true, readArch: () => processor.future);
   });
 
   tearDown(() async {
@@ -70,15 +51,9 @@ void main() {
     root.deleteSync(recursive: true);
   });
 
-  /// What GET /api/backend/status sends the phone now.
   Future<Map<String, dynamic>> status() async {
     final kobold = KoboldService(storage);
-    final provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      engine,
-    );
+    final provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, engine);
     addTearDown(() {
       provider.dispose();
       kobold.dispose();
@@ -89,9 +64,7 @@ void main() {
       router,
       backend: BackendFacade(provider, storage, FakeModelManager()),
     );
-    final res = await router.call(
-      shelf.Request('GET', Uri.parse('http://localhost/api/backend/status')),
-    );
+    final res = await router.call(shelf.Request('GET', Uri.parse('http://localhost/api/backend/status')));
     expect(res.statusCode, 200);
     return jsonDecode(await res.readAsString()) as Map<String, dynamic>;
   }
@@ -132,11 +105,7 @@ void main() {
 
     final running = setup.runAutoSetup();
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(
-      setup.currentStep,
-      SetupStep.idle,
-      reason: 'nothing is decided before the processor answers',
-    );
+    expect(setup.currentStep, SetupStep.idle, reason: 'nothing is decided before the processor answers');
 
     processor.complete('x86_64');
     await running;

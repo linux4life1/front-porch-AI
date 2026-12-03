@@ -23,8 +23,6 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 
-/// Abort, catalog, and local-model reload for the creator setup step. Reads
-/// and writes [state]'s model fields and notifies through it.
 class CreatorBackendModels {
   final CreatorState state;
 
@@ -36,15 +34,12 @@ class CreatorBackendModels {
     state.generationStatus = 'Generation aborted.';
     state.generationPreview = '';
     state.progress = 0.0;
-    // Phase A goes back to Configure; Phase B back to the Profile step,
-    // whose pause it never touched.
     state.profile.continuing = false;
     state.setStep(state.profile.paused != null ? 4 : 2);
     state.activeGenService = null;
     state.notify();
   }
 
-  // Model loading / scanning (signatures adapted to accept services; callers pass from UI context)
   Future<void> loadAvailableModels(LLMProvider llmProvider) async {
     if (llmProvider.hasManagedProcess) {
       state.availableModels = [];
@@ -65,8 +60,6 @@ class CreatorBackendModels {
     } catch (e) {
       debugPrint('CreatorState: Failed to load models: $e');
       state.isLoadingModels = false;
-      // A catalog that would not load is no reason to drop the user's pick;
-      // only an empty step falls back to chat's model.
       if (state.selectedModelId.isEmpty) {
         state.selectedModelId = llmProvider.openRouterService.modelName;
       }
@@ -89,16 +82,10 @@ class CreatorBackendModels {
               .whereType<File>()
               .where((f) => f.path.toLowerCase().endsWith('.gguf'))
               .toList()
-            ..sort(
-              (a, b) => p
-                  .basename(a.path)
-                  .toLowerCase()
-                  .compareTo(p.basename(b.path).toLowerCase()),
-            );
+            ..sort((a, b) => p.basename(a.path).toLowerCase().compareTo(p.basename(b.path).toLowerCase()));
       state.localModels = files;
       if (state.selectedLocalModelPath.isEmpty) {
-        state.selectedLocalModelPath =
-            storage.backendSettings.lastUsedModelPath ?? '';
+        state.selectedLocalModelPath = storage.backendSettings.lastUsedModelPath ?? '';
       }
       state.notify();
     } catch (e) {
@@ -114,15 +101,10 @@ class CreatorBackendModels {
   }
 
   void initLocalSettingsControllers(StorageService storage) {
-    state.gpuLayersController.text = storage.backendSettings.gpuLayers
-        .toString();
-    state.contextSizeController.text = storage.backendSettings.contextSize
-        .toString();
+    state.gpuLayersController.text = storage.backendSettings.gpuLayers.toString();
+    state.contextSizeController.text = storage.backendSettings.contextSize.toString();
   }
 
-  // Note: reloadKoboldWithModel lifted with service params (callers in steps
-  // pass providers/storage from their context). It already launches a .kcpps
-  // preset when one is active, so preset launching needs no separate path.
   Future<void> reloadKoboldWithModel(
     String modelPath,
     LLMProvider llmProvider,
@@ -136,10 +118,6 @@ class CreatorBackendModels {
     state.notify();
 
     try {
-      // Checked before anything is stopped, as the desktop's buttons do: a
-      // missing engine, or a model or preset that cannot be used, leaves the
-      // running one alone. The engine is looked for again: the build on
-      // disk must be the one the acceleration choice needs.
       final execPath = await backendManager.engineForStart();
       final problem = execPath == null
           ? 'Error: Backend executable not found'
@@ -161,24 +139,16 @@ class CreatorBackendModels {
       state.koboldStatus = 'Starting KoboldCpp with new model...';
       state.notify();
 
-      // Same rule as every other start: the active preset's own model when
-      // it has one on this disk, otherwise the model picked here. The
-      // launch records whichever loads as the last-used model, and refuses
-      // (saying why) a model or preset that cannot be read.
       final result = await kobold.launch(execPath, pickedModel: modelPath);
       if (!result.started) {
         state.isReloadingKobold = false;
-        state.koboldStatus =
-            result.message ?? 'KoboldCpp could not be started.';
+        state.koboldStatus = result.message ?? 'KoboldCpp could not be started.';
         state.notify();
         return;
       }
-      // The model that loaded, which the launch records: the active
-      // preset's own model when it has one here, not always the one picked.
       final loaded = storage.backendSettings.lastUsedModelPath ?? modelPath;
       state.selectedLocalModelPath = loaded;
 
-      // Poll for model readiness
       state.koboldStatus = 'Loading model...';
       state.notify();
       for (int i = 0; i < 120; i++) {

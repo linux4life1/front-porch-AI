@@ -15,11 +15,7 @@ import 'package:front_porch_ai/services/llm_service.dart';
 void main() {
   const id = 'Kobold|m';
 
-  Future<int> fire({
-    required ToolTransportProbe probe,
-    required int Function() onTool,
-    LlmToolResponse? resp,
-  }) async {
+  Future<int> fire({required ToolTransportProbe probe, required int Function() onTool, LlmToolResponse? resp}) async {
     await fireStructuredEval(
       probe: probe,
       backendIdentity: id,
@@ -49,18 +45,10 @@ void main() {
     await fire(probe: p, onTool: () => tools++, resp: null);
     await fire(probe: p, onTool: () => tools++, resp: null);
     await fire(probe: p, onTool: () => tools++, resp: null);
-    expect(
-      tools,
-      1,
-      reason: 'three empty judges in one send: one tools attempt',
-    );
+    expect(tools, 1, reason: 'three empty judges in one send: one tools attempt');
     expect(p.isPausedUntilPing(id), isFalse);
     p.endUserSend(id);
-    expect(
-      p.isPausedUntilPing(id),
-      isFalse,
-      reason: 'one skipped send is not 2',
-    );
+    expect(p.isPausedUntilPing(id), isFalse, reason: 'one skipped send is not 2');
   });
 
   test('after endUserSend, regen retries tools (skip cleared)', () async {
@@ -70,29 +58,25 @@ void main() {
     await fire(probe: p, onTool: () => tools++, resp: null);
     expect(tools, 1);
     p.endUserSend(id);
-    // Regen is not a new send — no beginUserSend. Skip must not apply.
     await fire(probe: p, onTool: () => tools++, resp: null);
     expect(tools, 2);
   });
 
-  test(
-    'two consecutive skipped sends pause; reset unpauses and untests',
-    () async {
-      final p = ToolTransportProbe()..markSupported(id);
-      p.beginUserSend();
-      p.noteInconclusive(id);
-      p.endUserSend(id);
-      p.beginUserSend();
-      p.noteInconclusive(id);
-      p.endUserSend(id);
-      expect(p.isPausedUntilPing(id), isTrue);
-      expect(p.shouldPostAfterIdle(id), isFalse);
-      p.reset(id);
-      expect(p.isPausedUntilPing(id), isFalse);
-      expect(p.supportFor(id), ToolCallSupport.untested);
-      expect(p.shouldPostAfterIdle(id), isTrue);
-    },
-  );
+  test('two consecutive skipped sends pause; reset unpauses and untests', () async {
+    final p = ToolTransportProbe()..markSupported(id);
+    p.beginUserSend();
+    p.noteInconclusive(id);
+    p.endUserSend(id);
+    p.beginUserSend();
+    p.noteInconclusive(id);
+    p.endUserSend(id);
+    expect(p.isPausedUntilPing(id), isTrue);
+    expect(p.shouldPostAfterIdle(id), isFalse);
+    p.reset(id);
+    expect(p.isPausedUntilPing(id), isFalse);
+    expect(p.supportFor(id), ToolCallSupport.untested);
+    expect(p.shouldPostAfterIdle(id), isTrue);
+  });
 
   test('shouldPostAfterIdle never reads preferText (ping door)', () {
     final p = ToolTransportProbe()..markSupported(id);
@@ -100,8 +84,7 @@ void main() {
     expect(
       p.shouldPostAfterIdle(id),
       isTrue,
-      reason:
-          'ping shares _fireToolEval; live prefer-text here would starve it',
+      reason: 'ping shares _fireToolEval; live prefer-text here would starve it',
     );
   });
 
@@ -109,7 +92,6 @@ void main() {
     final p = ToolTransportProbe();
     p.beginUserSend();
     p.markSupported(id);
-    // Journal/Growth return [] here and must NOT noteInconclusive.
     expect(p.isSkippedThisSend(id), isFalse);
     expect(p.shouldPostAfterIdle(id), isTrue);
     p.endUserSend(id);

@@ -7,8 +7,6 @@ import 'package:front_porch_ai/ui/character_creator/widgets/mode_card.dart';
 import 'package:front_porch_ai/ui/character_creator/widgets/template_picker_card.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Step 1: Mode selection (Automated / Guided / Quick), under the
-/// `Start from a template` picker.
 class ModeSelectStep extends StatefulWidget {
   final CreatorState state;
 
@@ -24,8 +22,6 @@ class _ModeSelectStepState extends State<ModeSelectStep> {
   @override
   void initState() {
     super.initState();
-    // Templates saved since the step last showed (on the phone too). With
-    // no library yet this reads nothing and the built-ins show as they are.
     state.templates.refresh();
   }
 
@@ -37,7 +33,6 @@ class _ModeSelectStepState extends State<ModeSelectStep> {
 
   @override
   Widget build(BuildContext context) {
-    // One accent across the creator (docs/design/creator-ui-spec.md).
     final amber = StudioColors.amberOf(context);
 
     return Align(
@@ -52,27 +47,18 @@ class _ModeSelectStepState extends State<ModeSelectStep> {
             children: [
               Text(
                 'How do you want to create?',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: StudioColors.inkOf(context),
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
               ),
               const SizedBox(height: 6),
               Text(
                 'Choose the creation mode that fits your workflow.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: StudioColors.mutedOf(context),
-                  height: 1.5,
-                ),
+                style: TextStyle(fontSize: 14, color: StudioColors.mutedOf(context), height: 1.5),
               ),
               const SizedBox(height: 16),
 
               TemplatePickerCard(state: state),
               const SizedBox(height: 16),
 
-              // Three columns, as tall as each other (the sketch's grid).
               IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,8 +67,7 @@ class _ModeSelectStepState extends State<ModeSelectStep> {
                     Expanded(
                       child: ModeCard(
                         title: 'Automated Creator',
-                        subtitle:
-                            'Pick traits from bubbles, let AI fill the gaps',
+                        subtitle: 'Pick traits from bubbles, let AI fill the gaps',
                         description:
                             'Best when you want to explore and discover. '
                             'Select from archetypes, appearance options, backstory presets, '
@@ -101,8 +86,7 @@ class _ModeSelectStepState extends State<ModeSelectStep> {
                     Expanded(
                       child: ModeCard(
                         title: 'Guided Creator',
-                        subtitle:
-                            'Write your vision, AI helps you flesh it out',
+                        subtitle: 'Write your vision, AI helps you flesh it out',
                         description:
                             'Best when you already have a character in mind but need help '
                             'getting it on paper. Describe your idea in your own words — '
@@ -121,17 +105,12 @@ class _ModeSelectStepState extends State<ModeSelectStep> {
                     Expanded(
                       child: ModeCard(
                         title: 'Quick Create',
-                        subtitle:
-                            'Name it, describe it, done — AI does the rest',
+                        subtitle: 'Name it, describe it, done — AI does the rest',
                         description:
                             'Fastest path to a finished character. '
                             'Just give a name and a one-liner. The full AI pipeline '
                             '(interview, lorebook, greetings) runs automatically.',
-                        features: const [
-                          'Name + concept only',
-                          'NSFW toggle',
-                          'Full pipeline in ~2 min',
-                        ],
+                        features: const ['Name + concept only', 'NSFW toggle', 'Full pipeline in ~2 min'],
                         icon: Icons.bolt,
                         accentColor: amber,
                         isSelected: state.creatorMode == CreatorMode.quick,

@@ -31,58 +31,33 @@ class _RecordingRelay extends CivitaiRelay {
     seenQuery = query;
     seenBase = baseModel;
     seenLora = lora;
-    return const CivitaiSearchPlan(
-      uri: null,
-      authorization: null,
-      log: 'test',
-      needsCredential: false,
-    );
+    return const CivitaiSearchPlan(uri: null, authorization: null, log: 'test', needsCredential: false);
   }
 }
 
 void main() {
   test('search notes name a missing key, a refused key, and an empty list', () {
     expect(
-      civitaiSearchNote(
-        kind: CivitaiHttpKind.needsCredential,
-        hadKey: false,
-        rows: 0,
-      ),
+      civitaiSearchNote(kind: CivitaiHttpKind.needsCredential, hadKey: false, rows: 0),
       'Paste an API key to search adult models.',
     );
     expect(
-      civitaiSearchNote(
-        kind: CivitaiHttpKind.needsCredential,
-        hadKey: true,
-        rows: 0,
-      ),
+      civitaiSearchNote(kind: CivitaiHttpKind.needsCredential, hadKey: true, rows: 0),
       'That API key was refused. Paste a valid key and search again.',
     );
     expect(
       civitaiSearchNote(kind: CivitaiHttpKind.ok, hadKey: true, rows: 0),
       'CivitAI returned no models for that search.',
     );
-    expect(
-      civitaiSearchNote(kind: CivitaiHttpKind.ok, hadKey: true, rows: 2),
-      isEmpty,
-    );
+    expect(civitaiSearchNote(kind: CivitaiHttpKind.ok, hadKey: true, rows: 2), isEmpty);
   });
 
   test('the search route forwards base and the text query', () async {
     final relay = _RecordingRelay(
-      CivitaiCredentialStore(
-        readKey: (_) async => null,
-        writeKey: (_, _) async {},
-        deleteKey: (_) async {},
-      ),
+      CivitaiCredentialStore(readKey: (_) async => null, writeKey: (_, _) async {}, deleteKey: (_) async {}),
     );
     final harness = await CivitaiAuthHarness.create();
-    final routes = CivitaiRoutes(
-      Router(),
-      auth: harness.auth,
-      adultAllowed: () => false,
-      relay: relay,
-    );
+    final routes = CivitaiRoutes(Router(), auth: harness.auth, adultAllowed: () => false, relay: relay);
     final response = await routes.search(
       Request(
         'GET',
@@ -99,34 +74,31 @@ void main() {
     expect(relay.seenLora, isTrue);
   });
 
-  test(
-    'credential status says a key is saved and does not return it',
-    () async {
-      final box = <String, String>{'civitai_credential_local': 'green-key'};
-      final harness = await CivitaiAuthHarness.create();
-      final routes = CivitaiRoutes(
-        Router(),
-        auth: harness.auth,
-        adultAllowed: () => false,
-        relay: CivitaiRelay(
-          CivitaiCredentialStore(
-            readKey: (key) async => box[key],
-            writeKey: (key, value) async => box[key] = value,
-            deleteKey: (key) async => box.remove(key),
-          ),
+  test('credential status says a key is saved and does not return it', () async {
+    final box = <String, String>{'civitai_credential_local': 'green-key'};
+    final harness = await CivitaiAuthHarness.create();
+    final routes = CivitaiRoutes(
+      Router(),
+      auth: harness.auth,
+      adultAllowed: () => false,
+      relay: CivitaiRelay(
+        CivitaiCredentialStore(
+          readKey: (key) async => box[key],
+          writeKey: (key, value) async => box[key] = value,
+          deleteKey: (key) async => box.remove(key),
         ),
-      );
-      final response = await routes.credentialStatus(
-        Request(
-          'GET',
-          Uri.parse('http://localhost/api/image/civitai/credential'),
-          context: {kAuthUserIdContextKey: 'local'},
-        ),
-      );
-      expect(response.statusCode, 200);
-      final body = jsonDecode(await response.readAsString()) as Map;
-      expect(body, {'saved': true});
-      expect(body.toString().contains('green-key'), isFalse);
-    },
-  );
+      ),
+    );
+    final response = await routes.credentialStatus(
+      Request(
+        'GET',
+        Uri.parse('http://localhost/api/image/civitai/credential'),
+        context: {kAuthUserIdContextKey: 'local'},
+      ),
+    );
+    expect(response.statusCode, 200);
+    final body = jsonDecode(await response.readAsString()) as Map;
+    expect(body, {'saved': true});
+    expect(body.toString().contains('green-key'), isFalse);
+  });
 }

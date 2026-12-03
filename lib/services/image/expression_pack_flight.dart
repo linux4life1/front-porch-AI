@@ -10,16 +10,8 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 
-/// A pack start. [session] is null when the pack did not start: [busy] when
-/// another generation holds the lock, otherwise [error] says why. [done]
-/// finishes with the names of the pictures made.
 class ExpressionPackFlight {
-  const ExpressionPackFlight({
-    required this.session,
-    required this.done,
-    required this.busy,
-    this.error,
-  });
+  const ExpressionPackFlight({required this.session, required this.done, required this.busy, this.error});
 
   final ExpressionPackSession? session;
   final Future<List<String>> done;
@@ -27,13 +19,6 @@ class ExpressionPackFlight {
   final String? error;
 }
 
-/// Starts a pack under one hold of the generation lock and shows it on
-/// [board]. Every picture goes through the same frame call; nothing here
-/// decides between Edit and Create: [plan] already did, and a plan that
-/// cannot start is a mistake of the caller.
-///
-/// Cancelling the session (from any screen) also stops the picture being made.
-/// [onCancelled] tells the screen that started the pack.
 Future<ExpressionPackFlight> beginExpressionPack({
   required ImageGenService imageGen,
   required PackPlan plan,
@@ -59,9 +44,7 @@ Future<ExpressionPackFlight> beginExpressionPack({
   final rules = (promptRules ?? ExpressionPromptRules()).copy();
   final ready = Completer<ExpressionPackSession?>();
   String? error;
-  final started = ImageGenService.startExpressionPackOn(imageGen, emotions, (
-    names,
-  ) async {
+  final started = ImageGenService.startExpressionPackOn(imageGen, emotions, (names) async {
     try {
       final session = ExpressionPackSession(
         emotions: names,
@@ -124,7 +107,6 @@ Future<ExpressionPackFlight> beginExpressionPack({
       return const <String>[];
     }
   });
-  // A refused start never calls the driver.
   final finished = started.then((names) {
     if (!ready.isCompleted) ready.complete(null);
     return names ?? const <String>[];

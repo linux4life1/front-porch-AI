@@ -21,7 +21,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-// Leaves, not kobold.dart: the barrel loops back through storage_service.dart.
 import 'package:front_porch_ai/services/kobold/kobold_idle_unload.dart';
 import 'package:front_porch_ai/services/kobold/kobold_keeper_budget.dart';
 import 'package:front_porch_ai/services/kobold/kobold_launch_config.dart';
@@ -29,8 +28,6 @@ import 'package:front_porch_ai/services/kobold/kobold_mmq_timing.dart';
 
 import 'settings_base.dart';
 
-/// Launch settings added by the "let KoboldCpp fit the model" rewrite. A
-/// mixin beside [BackendSettings] because that file is at the size limit.
 mixin KoboldLaunchFields on SettingsBase {
   bool _gpuLayersManual = false;
   bool _gpuLayersNoteSeen = false;
@@ -43,15 +40,8 @@ mixin KoboldLaunchFields on SettingsBase {
   int _keepRecentChats = 0;
   int? _engineContextSize;
 
-  /// The local backend type; prompts for other backends are not held to
-  /// the app's own KoboldCpp.
   String get backendType;
 
-  /// The context chat's KoboldCpp runs with: what chat's config names when
-  /// it is staged, and what the engine says once a launch or a reload is
-  /// confirmed (the only way to know when the config names none, as its
-  /// default differs by version). Staging a config that names none leaves
-  /// what was learned.
   int? get engineContextSize => _engineContextSize;
 
   void setEngineContextSize(int? value) {
@@ -60,9 +50,6 @@ mixin KoboldLaunchFields on SettingsBase {
     notify();
   }
 
-  /// [wanted] tokens of prompt, never more than the app's KoboldCpp holds:
-  /// a chat set to a longer context than the engine runs would otherwise
-  /// be cut from the start, card and all, by KoboldCpp.
   int promptContext(int wanted) {
     final engine = _engineContextSize;
     if (backendType != 'kobold' || engine == null || engine >= wanted) {
@@ -75,12 +62,8 @@ mixin KoboldLaunchFields on SettingsBase {
   Map<String, bool> _mmqTimed = const {};
   Map<String, Map<String, List<KoboldSpeed>>> _mmqSamples = {};
 
-  /// The card and MMQ setting the engine runs with while auto mode learns
-  /// which is faster there; null when nothing is being learned.
   ({String key, bool on})? _mmqTrial;
 
-  /// Auto mode picks the batch for this machine (the default). False once
-  /// a batch is chosen by hand in Settings.
   bool get batchAutomatic => _batchAutomatic;
 
   Future<void> setBatchAutomatic(bool value) async {
@@ -89,11 +72,8 @@ mixin KoboldLaunchFields on SettingsBase {
     notify();
   }
 
-  /// Minutes the app's own KoboldCpp may sit idle before its model is
-  /// unloaded to free the graphics memory; 0 (the default) never does.
   int get idleUnloadMinutes => _idleUnloadMinutes;
 
-  /// Takes one of [kKoboldIdleUnloadChoices]; anything else is refused.
   Future<void> setIdleUnloadMinutes(int value) async {
     if (!kKoboldIdleUnloadChoices.contains(value)) {
       debugPrint('Idle unload of $value minutes is not a choice; ignored.');
@@ -104,12 +84,8 @@ mixin KoboldLaunchFields on SettingsBase {
     notify();
   }
 
-  /// How many chats besides the open one the app keeps ready in KoboldCpp's
-  /// memory; 0 (the default) keeps only the open chat, let go when it is
-  /// left. The keeper reads it as it works.
   int get keepRecentChats => _keepRecentChats;
 
-  /// Takes one of [kKoboldKeepRecentChoices]; anything else is refused.
   Future<void> setKeepRecentChats(int value) async {
     if (!kKoboldKeepRecentChoices.contains(value)) {
       debugPrint('Keeping $value recent chats is not a choice; ignored.');
@@ -120,29 +96,18 @@ mixin KoboldLaunchFields on SettingsBase {
     notify();
   }
 
-  /// Whether keeping chats ready in KoboldCpp's memory failed for [model]
-  /// with this [engineVersion] before. Auto mode then uses KoboldCpp's own
-  /// smart cache for it, as it did before the keeper; a new engine version
-  /// is tried afresh.
-  bool keeperFailedFor(String? engineVersion, String model) =>
-      _keeperFailed.contains(_keeperKey(engineVersion, model));
+  bool keeperFailedFor(String? engineVersion, String model) => _keeperFailed.contains(_keeperKey(engineVersion, model));
 
   Future<void> noteKeeperFailed(String? engineVersion, String model) async {
     final key = _keeperKey(engineVersion, model);
     if (_keeperFailed.contains(key)) return;
     _keeperFailed = {..._keeperFailed, key};
-    await prefs?.setStringList(
-      k('kobold_keeper_failed'),
-      _keeperFailed.toList(),
-    );
+    await prefs?.setStringList(k('kobold_keeper_failed'), _keeperFailed.toList());
     notify();
   }
 
-  static String _keeperKey(String? version, String model) =>
-      '${version ?? ''}|${model.trim()}';
+  static String _keeperKey(String? version, String model) => '${version ?? ''}|${model.trim()}';
 
-  /// "I know KoboldCpp: don't ask again" on the pop-up before the preset
-  /// editor.
   bool get presetGateSkipped => _presetGateSkipped;
 
   Future<void> setPresetGateSkipped(bool value) async {
@@ -151,10 +116,7 @@ mixin KoboldLaunchFields on SettingsBase {
     notify();
   }
 
-  /// MMQ on (true) or off as timed faster on [card] with KoboldCpp
-  /// [engineVersion]; null when not timed there.
-  bool? mmqFor(String card, String? engineVersion) =>
-      _mmqTimed[_mmqKey(card, engineVersion)];
+  bool? mmqFor(String card, String? engineVersion) => _mmqTimed[_mmqKey(card, engineVersion)];
 
   Future<void> setMmqFor(String card, String? engineVersion, bool on) async {
     _mmqTimed = {..._mmqTimed, _mmqKey(card, engineVersion): on};
@@ -162,13 +124,8 @@ mixin KoboldLaunchFields on SettingsBase {
     notify();
   }
 
-  static String _mmqKey(String card, String? version) =>
-      '${card.trim()}|${version ?? ''}';
+  static String _mmqKey(String card, String? version) => '${card.trim()}|${version ?? ''}';
 
-  /// MMQ for an auto-mode launch on [card]: as learned, or the setting
-  /// still to be timed there (on, KoboldCpp's default, then off). Replies
-  /// read their speeds into it until each has three that can be timed (see
-  /// [noteKoboldOutput] and [koboldTurnSeconds]).
   bool mmqForLaunch(String card, String? engineVersion) {
     final key = _mmqKey(card, engineVersion);
     final learned = mmqFor(card, engineVersion);
@@ -176,33 +133,22 @@ mixin KoboldLaunchFields on SettingsBase {
       _mmqTrial = null;
       return learned;
     }
-    // "On" is done when enough of its replies could be timed: counting the
-    // replies seen would end it after three short ones, and "off" would then
-    // be tried for good with nothing known about "on".
     final on = koboldTurnSeconds(_mmqSamples[key]?['on'] ?? const []) == null;
     _mmqTrial = (key: key, on: on);
     return on;
   }
 
-  /// Stops learning MMQ until the next launch (the editor times it itself).
   void pauseMmqLearning() => _mmqTrial = null;
 
-  /// KoboldCpp's output while MMQ is being learned: each reply's speeds go
-  /// to the setting it ran with; once both have enough, the faster is kept.
   void noteKoboldOutput(String text) {
     final trial = _mmqTrial;
     if (trial == null) return;
-    final speeds = [
-      for (final line in text.split('\n')) ?parseKoboldSpeed(line),
-    ];
+    final speeds = [for (final line in text.split('\n')) ?parseKoboldSpeed(line)];
     if (speeds.isEmpty) return;
     final both = _mmqSamples[trial.key] ??= {};
     final phase = trial.on ? 'on' : 'off';
     both[phase] = koboldKeepTimed([...?both[phase], ...speeds]);
-    final faster = koboldMmqFaster(
-      on: both['on'] ?? const [],
-      off: both['off'] ?? const [],
-    );
+    final faster = koboldMmqFaster(on: both['on'] ?? const [], off: both['off'] ?? const []);
     if (faster != null) {
       _mmqSamples.remove(trial.key);
       _mmqTrial = null;
@@ -217,8 +163,7 @@ mixin KoboldLaunchFields on SettingsBase {
             e.key: {
               for (final s in e.value.entries)
                 s.key: [
-                  for (final r in s.value)
-                    [r.read, r.readSeconds, r.written, r.writeSeconds],
+                  for (final r in s.value) [r.read, r.readSeconds, r.written, r.writeSeconds],
                 ],
             },
         }),
@@ -226,9 +171,7 @@ mixin KoboldLaunchFields on SettingsBase {
     );
   }
 
-  static Map<String, Map<String, List<KoboldSpeed>>> _readMmqSamples(
-    String? text,
-  ) {
+  static Map<String, Map<String, List<KoboldSpeed>>> _readMmqSamples(String? text) {
     if (text == null) return {};
     try {
       final map = jsonDecode(text) as Map<String, dynamic>;
@@ -253,8 +196,6 @@ mixin KoboldLaunchFields on SettingsBase {
     }
   }
 
-  /// KoboldCpp on ROCm died on this machine with flash attention on, so
-  /// the app's own launches leave it off here.
   bool get rocmFlashAttentionFailed => _rocmFlashAttentionFailed;
 
   Future<void> setRocmFlashAttentionFailed(bool value) async {
@@ -263,14 +204,10 @@ mixin KoboldLaunchFields on SettingsBase {
     notify();
   }
 
-  /// Clears the mark, so the next ROCm launch has flash attention again.
   Future<void> retryRocmFlashAttention() async {
     if (_rocmFlashAttentionFailed) await setRocmFlashAttentionFailed(false);
   }
 
-  /// Flash attention for Gemma 4 on Vulkan, which crashed KoboldCpp in
-  /// testing: off (the default) runs those models without it, whatever the
-  /// Flash Attention switch says.
   bool get gemma4VulkanFlashAttention => _gemma4VulkanFlashAttention;
 
   Future<void> setGemma4VulkanFlashAttention(bool value) async {
@@ -279,35 +216,18 @@ mixin KoboldLaunchFields on SettingsBase {
     notify();
   }
 
-  /// False (the default, for everyone): KoboldCpp fits the model to the
-  /// card itself. True: the stored `gpu_layers` number is sent as typed.
   bool get gpuLayersManual => _gpuLayersManual;
 
-  /// True once a GPU layer count has ever been stored. A VALUE of 0 is not
-  /// that signal: 0 is a deliberate "keep the model off the card".
   bool get gpuLayersConfigured => prefs?.containsKey(k('gpu_layers')) ?? false;
 
-  /// The layer count stored before everyone moved to Automatic, until the
-  /// user has acknowledged the move; null on a fresh install, once
-  /// acknowledged, and while layers are set by hand. Drives the one-time
-  /// note beside the control.
-  int? get retiredGpuLayers => _gpuLayersManual || _gpuLayersNoteSeen
-      ? null
-      : prefs?.getInt(k('gpu_layers'));
+  int? get retiredGpuLayers => _gpuLayersManual || _gpuLayersNoteSeen ? null : prefs?.getInt(k('gpu_layers'));
 
-  /// Attention cache type. Five levels. Until one is picked by name, the
-  /// older 0 / 1 / 2 level (f16, q8_0, q4_0) is what counts.
-  KvQuant get kvQuant =>
-      _kvQuantNamed ??
-      KvQuant.parse(prefs?.getInt(k('kv_quantization_level')) ?? 0);
+  KvQuant get kvQuant => _kvQuantNamed ?? KvQuant.parse(prefs?.getInt(k('kv_quantization_level')) ?? 0);
 
   void loadKoboldLaunch() {
     _gpuLayersManual = prefs?.getBool(k('gpu_layers_manual')) ?? false;
     final seen = prefs?.getBool(k('gpu_layers_note_seen'));
     if (seen == null) {
-      // First start of a build with Automatic layers. Only someone who
-      // already had a layer count has anything to be told; decided once,
-      // here, because a later launch stores a count for everybody.
       _gpuLayersNoteSeen = !gpuLayersConfigured;
       unawaited(prefs?.setBool(k('gpu_layers_note_seen'), _gpuLayersNoteSeen));
     } else {
@@ -315,17 +235,11 @@ mixin KoboldLaunchFields on SettingsBase {
     }
     final named = prefs?.getString(k('kv_quant'));
     _kvQuantNamed = named == null ? null : KvQuant.parse(named);
-    _rocmFlashAttentionFailed =
-        prefs?.getBool(k('rocm_flash_attention_failed')) ?? false;
-    _gemma4VulkanFlashAttention =
-        prefs?.getBool(k('gemma4_vulkan_flash_attention')) ?? false;
-    // Auto for everyone who never chose a batch; a batch chosen before Auto
-    // existed is kept.
+    _rocmFlashAttentionFailed = prefs?.getBool(k('rocm_flash_attention_failed')) ?? false;
+    _gemma4VulkanFlashAttention = prefs?.getBool(k('gemma4_vulkan_flash_attention')) ?? false;
     _batchAutomatic =
-        prefs?.getBool(k('kobold_batch_automatic')) ??
-        !(prefs?.containsKey(k('blas_batch_size')) ?? false);
-    _presetGateSkipped =
-        prefs?.getBool(k('kobold_preset_gate_skipped')) ?? false;
+        prefs?.getBool(k('kobold_batch_automatic')) ?? !(prefs?.containsKey(k('blas_batch_size')) ?? false);
+    _presetGateSkipped = prefs?.getBool(k('kobold_preset_gate_skipped')) ?? false;
     final idle = prefs?.getInt(k('kobold_idle_unload_minutes')) ?? 0;
     _idleUnloadMinutes = kKoboldIdleUnloadChoices.contains(idle) ? idle : 0;
     final recent = prefs?.getInt(k('kobold_keep_recent_chats')) ?? 0;
@@ -353,7 +267,6 @@ mixin KoboldLaunchFields on SettingsBase {
   Future<void> setGpuLayersManual(bool value) async {
     _gpuLayersManual = value;
     await prefs?.setBool(k('gpu_layers_manual'), value);
-    // Taking the number back into use is an acknowledgement too.
     if (value && !_gpuLayersNoteSeen) return dismissGpuLayersNote();
     notify();
   }

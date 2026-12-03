@@ -60,12 +60,7 @@ void main() {
       card: CharacterCard(name: 'Mara', imagePath: '/tmp/mara.png'),
       isHost: true,
     );
-    surface = JournalWebSurface(
-      chat: chat,
-      storage: storage,
-      notify: () {},
-      resolveOwner: (_) => owner,
-    );
+    surface = JournalWebSurface(chat: chat, storage: storage, notify: () {}, resolveOwner: (_) => owner);
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
@@ -88,10 +83,7 @@ void main() {
   group('JournalWebSurface owner-scope', () {
     test('edit/pin/retire of the focused owner card works', () async {
       final card = await seed(content: 'hers');
-      await surface.action(owner.id, 'edit', {
-        'cardId': card.id,
-        'text': 'hers, revised',
-      });
+      await surface.action(owner.id, 'edit', {'cardId': card.id, 'text': 'hers, revised'});
       expect((await store.findCardById(card.id))!.content, 'hers, revised');
 
       await surface.action(owner.id, 'pin', {'cardId': card.id});
@@ -103,16 +95,9 @@ void main() {
 
     test('edit/pin/retire of another owner or session is a no-op', () async {
       final otherOwner = await seed(content: 'liv', characterId: 'liv');
-      final otherSession = await seed(
-        content: 'other chat',
-        sessionId: 's2',
-        characterId: 'mara',
-      );
+      final otherSession = await seed(content: 'other chat', sessionId: 's2', characterId: 'mara');
 
-      await surface.action(owner.id, 'edit', {
-        'cardId': otherOwner.id,
-        'text': 'stolen',
-      });
+      await surface.action(owner.id, 'edit', {'cardId': otherOwner.id, 'text': 'stolen'});
       await surface.action(owner.id, 'pin', {'cardId': otherOwner.id});
       await surface.action(owner.id, 'retire', {'cardId': otherOwner.id});
       final stillLiv = await store.findCardById(otherOwner.id);
@@ -120,10 +105,7 @@ void main() {
       expect(stillLiv!.content, 'liv');
       expect(stillLiv.pinned, isFalse);
 
-      await surface.action(owner.id, 'edit', {
-        'cardId': otherSession.id,
-        'text': 'stolen',
-      });
+      await surface.action(owner.id, 'edit', {'cardId': otherSession.id, 'text': 'stolen'});
       await surface.action(owner.id, 'pin', {'cardId': otherSession.id});
       await surface.action(owner.id, 'retire', {'cardId': otherSession.id});
       final stillOther = await store.findCardById(otherSession.id);
@@ -134,18 +116,15 @@ void main() {
   });
 
   group('JournalWebSurface reading order (issue #690)', () {
-    test(
-      'lists pinned first, then newest first, like the desktop diary',
-      () async {
-        final oldest = await seed(content: 'oldest');
-        await seed(content: 'middle');
-        await seed(content: 'newest');
-        await store.setPinned(oldest.id, true);
+    test('lists pinned first, then newest first, like the desktop diary', () async {
+      final oldest = await seed(content: 'oldest');
+      await seed(content: 'middle');
+      await seed(content: 'newest');
+      await store.setPinned(oldest.id, true);
 
-        final listed = await surface.list(owner.id);
-        final cards = (listed['cards'] as List).cast<Map<String, dynamic>>();
-        expect(cards.map((c) => c['content']), ['oldest', 'newest', 'middle']);
-      },
-    );
+      final listed = await surface.list(owner.id);
+      final cards = (listed['cards'] as List).cast<Map<String, dynamic>>();
+      expect(cards.map((c) => c['content']), ['oldest', 'newest', 'middle']);
+    });
   });
 }

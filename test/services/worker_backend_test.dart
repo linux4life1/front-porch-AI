@@ -53,111 +53,35 @@ void main() {
 
   test('API+local and local+API are allowed', () {
     expect(
-      workerPairAllowed(
-        mouthType: 'openRouter',
-        mouthUrl: kNanoGptApiV1,
-        workerType: 'omlx',
-        workerUrl: kOmlxApiV1,
-      ),
+      workerPairAllowed(mouthType: 'openRouter', mouthUrl: kNanoGptApiV1, workerType: 'omlx', workerUrl: kOmlxApiV1),
       isTrue,
     );
     expect(
-      workerPairAllowed(
-        mouthType: 'kobold',
-        mouthUrl: '',
-        workerType: 'openRouter',
-        workerUrl: kOpenRouterApiV1,
-      ),
+      workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'openRouter', workerUrl: kOpenRouterApiV1),
       isTrue,
     );
   });
 
   test('Kobold starts for mouth or an allowed Kobold worker', () {
-    expect(
-      shouldEnsureKoboldProcess(
-        mouthType: 'openRouter',
-        workerType: 'kobold',
-        pairAllowed: true,
-      ),
-      isTrue,
-    );
-    expect(
-      shouldEnsureKoboldProcess(
-        mouthType: 'kobold',
-        workerType: '',
-        pairAllowed: true,
-      ),
-      isTrue,
-    );
-    expect(
-      shouldEnsureKoboldProcess(
-        mouthType: 'openRouter',
-        workerType: 'openRouter',
-        pairAllowed: true,
-      ),
-      isFalse,
-    );
-    expect(
-      shouldEnsureKoboldProcess(
-        mouthType: 'omlx',
-        workerType: 'kobold',
-        pairAllowed: false,
-      ),
-      isFalse,
-    );
+    expect(shouldEnsureKoboldProcess(mouthType: 'openRouter', workerType: 'kobold', pairAllowed: true), isTrue);
+    expect(shouldEnsureKoboldProcess(mouthType: 'kobold', workerType: '', pairAllowed: true), isTrue);
+    expect(shouldEnsureKoboldProcess(mouthType: 'openRouter', workerType: 'openRouter', pairAllowed: true), isFalse);
+    expect(shouldEnsureKoboldProcess(mouthType: 'omlx', workerType: 'kobold', pairAllowed: false), isFalse);
   });
 
   test('oMLX poller runs for mouth or an allowed oMLX worker', () {
-    expect(
-      shouldRunOmlxPoller(
-        mouthType: 'openRouter',
-        workerType: 'omlx',
-        pairAllowed: true,
-      ),
-      isTrue,
-    );
-    expect(
-      shouldRunOmlxPoller(mouthType: 'omlx', workerType: '', pairAllowed: true),
-      isTrue,
-    );
-    expect(
-      shouldRunOmlxPoller(
-        mouthType: 'openRouter',
-        workerType: '',
-        pairAllowed: true,
-      ),
-      isFalse,
-    );
+    expect(shouldRunOmlxPoller(mouthType: 'openRouter', workerType: 'omlx', pairAllowed: true), isTrue);
+    expect(shouldRunOmlxPoller(mouthType: 'omlx', workerType: '', pairAllowed: true), isTrue);
+    expect(shouldRunOmlxPoller(mouthType: 'openRouter', workerType: '', pairAllowed: true), isFalse);
   });
 
   test('local+local is refused; empty worker is allowed', () {
+    expect(workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'omlx', workerUrl: kOmlxApiV1), isFalse);
     expect(
-      workerPairAllowed(
-        mouthType: 'kobold',
-        mouthUrl: '',
-        workerType: 'omlx',
-        workerUrl: kOmlxApiV1,
-      ),
+      workerPairAllowed(mouthType: 'omlx', mouthUrl: kOmlxApiV1, workerType: 'openRouter', workerUrl: kLmStudioApiV1),
       isFalse,
     );
-    expect(
-      workerPairAllowed(
-        mouthType: 'omlx',
-        mouthUrl: kOmlxApiV1,
-        workerType: 'openRouter',
-        workerUrl: kLmStudioApiV1,
-      ),
-      isFalse,
-    );
-    expect(
-      workerPairAllowed(
-        mouthType: 'kobold',
-        mouthUrl: '',
-        workerType: '',
-        workerUrl: '',
-      ),
-      isTrue,
-    );
+    expect(workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: '', workerUrl: ''), isTrue);
   });
 
   test('worker identity is prefixed and distinct from mouth', () {

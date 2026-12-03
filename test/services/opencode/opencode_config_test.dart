@@ -75,11 +75,7 @@ void main() {
     expect(kWaifuVoicePluginSource, contains('lastAssistantAgent'));
     expect(
       kWaifuVoicePluginSource,
-      isNot(
-        contains(
-          'if (wrapping.has(sessionID)) {\n          wrapping.delete(sessionID)',
-        ),
-      ),
+      isNot(contains('if (wrapping.has(sessionID)) {\n          wrapping.delete(sessionID)')),
     );
   });
 
@@ -97,35 +93,28 @@ void main() {
     expect(openCodeAgentForMode(WaifuMode.yolo), 'waifu');
   });
 
-  test(
-    'mcp servers are written into isolated config, not an in-process Dart loop',
-    () {
-      final map = buildOpenCodeConfigMap(
-        agentPrompt: 'Name: Mira',
-        baseUrl: 'http://127.0.0.1:5001/v1',
-        apiKey: 'x',
-        modelId: 'local',
-        permission: openCodePermissionMap(folderJail: true, yolo: false),
-        mcp: {
-          'docs': {
-            'type': 'local',
-            'command': ['npx', '-y', 'docs'],
-            'enabled': true,
-          },
+  test('mcp servers are written into isolated config, not an in-process Dart loop', () {
+    final map = buildOpenCodeConfigMap(
+      agentPrompt: 'Name: Mira',
+      baseUrl: 'http://127.0.0.1:5001/v1',
+      apiKey: 'x',
+      modelId: 'local',
+      permission: openCodePermissionMap(folderJail: true, yolo: false),
+      mcp: {
+        'docs': {
+          'type': 'local',
+          'command': ['npx', '-y', 'docs'],
+          'enabled': true,
         },
-      );
-      expect((map['mcp'] as Map)['docs']['type'], 'local');
-      expect(map.containsKey('mcp'), isTrue);
-    },
-  );
+      },
+    );
+    expect((map['mcp'] as Map)['docs']['type'], 'local');
+    expect(map.containsKey('mcp'), isTrue);
+  });
 
   test('Nano-GPT URL and model name land on openai-compatible porch', () {
     const fakeKey = 'sk-fake-nano';
-    final svc = OpenRouterService(
-      apiUrl: kNanoGptApiV1,
-      apiKey: fakeKey,
-      modelName: 'gpt-4o-mini',
-    );
+    final svc = OpenRouterService(apiUrl: kNanoGptApiV1, apiKey: fakeKey, modelName: 'gpt-4o-mini');
     final backend = openCodeBackendFromProvider(svc);
     expect(backend.baseUrl, kNanoGptApiV1);
     expect(backend.modelId, 'gpt-4o-mini');
@@ -150,11 +139,7 @@ void main() {
 
   test('OpenRouter slash model id stays in models.current.id', () {
     const fakeKey = 'sk-fake-or';
-    final svc = OpenRouterService(
-      apiUrl: kOpenRouterApiV1,
-      apiKey: fakeKey,
-      modelName: 'anthropic/claude-sonnet-4',
-    );
+    final svc = OpenRouterService(apiUrl: kOpenRouterApiV1, apiKey: fakeKey, modelName: 'anthropic/claude-sonnet-4');
     final backend = openCodeBackendFromProvider(svc);
     expect(backend.baseUrl, kOpenRouterApiV1);
     expect(backend.modelId, 'anthropic/claude-sonnet-4');
@@ -169,10 +154,7 @@ void main() {
     final porch = (map['provider'] as Map)['porch'] as Map;
     expect(porch['npm'], kOpenCodeCompatibleNpm);
     expect((porch['options'] as Map)['baseURL'], kOpenRouterApiV1);
-    expect(
-      (porch['models'] as Map)['anthropic/claude-sonnet-4']['id'],
-      'anthropic/claude-sonnet-4',
-    );
+    expect((porch['models'] as Map)['anthropic/claude-sonnet-4']['id'], 'anthropic/claude-sonnet-4');
     expect(porch.containsKey('api'), isFalse);
   });
 }

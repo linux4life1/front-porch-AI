@@ -20,7 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Full-width kill switch while the coworker is looping tools.
 class WaifuStopBar extends StatelessWidget {
   const WaifuStopBar({super.key, required this.onStop});
 
@@ -43,10 +42,7 @@ class WaifuStopBar extends StatelessWidget {
             backgroundColor: danger,
             // theme-keep: ink on the danger fill, not the theme accent.
             foregroundColor: AppColors.onChaosAccent,
-            textStyle: const TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 16,
-            ),
+            textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
           ),
         ),
       ),

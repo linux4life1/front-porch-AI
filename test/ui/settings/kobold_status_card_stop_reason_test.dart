@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The desktop "Local model" card, with KoboldCpp stopped on its own. The
-// card said "Stopped · not running" and nothing else, so after trying a
-// model that was too big the user did not know why unless they opened the
-// engine log. Now the reason, which the exit puts on the status line, is a
-// line under the header while the engine is stopped. While it runs or
-// loads, the status line is the loading words, which the card does not
-// repeat.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -24,11 +16,7 @@ const _why =
     'smaller context size or a stronger cache compression.';
 
 class _Kobold extends FakeKoboldService {
-  _Kobold({
-    required this.isRunning,
-    this.isReady = false,
-    required this.modelLoadingStatus,
-  });
+  _Kobold({required this.isRunning, this.isReady = false, required this.modelLoadingStatus});
 
   @override
   final bool isRunning;
@@ -53,17 +41,13 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider<StorageService>.value(
-            value: FakeStorageService(),
-          ),
+          ChangeNotifierProvider<StorageService>.value(value: FakeStorageService()),
           ChangeNotifierProvider<KoboldService>.value(value: kobold),
           ChangeNotifierProvider<HardwareService>.value(value: _Hardware()),
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: KoboldStatusCard(unified: false, reloadChat: () async {}),
-            ),
+            body: SingleChildScrollView(child: KoboldStatusCard(unified: false, reloadChat: () async {})),
           ),
         ),
       ),
@@ -73,9 +57,7 @@ void main() {
 
   Finder reason() => find.byKey(const ValueKey('local-model-stopped-why'));
 
-  testWidgets('stopped on its own: the card says why, under the header', (
-    tester,
-  ) async {
+  testWidgets('stopped on its own: the card says why, under the header', (tester) async {
     await mount(tester, _Kobold(isRunning: false, modelLoadingStatus: _why));
 
     expect(find.text('Stopped'), findsOneWidget);
@@ -90,23 +72,14 @@ void main() {
     expect(reason(), findsNothing);
   });
 
-  testWidgets('loading or ready: the status line is not shown as a reason', (
-    tester,
-  ) async {
-    await mount(
-      tester,
-      _Kobold(isRunning: true, modelLoadingStatus: 'Loading model file...'),
-    );
+  testWidgets('loading or ready: the status line is not shown as a reason', (tester) async {
+    await mount(tester, _Kobold(isRunning: true, modelLoadingStatus: 'Loading model file...'));
     expect(find.text('Loading…'), findsOneWidget);
     expect(reason(), findsNothing);
 
     await mount(
       tester,
-      _Kobold(
-        isRunning: true,
-        isReady: true,
-        modelLoadingStatus: 'The model was not changed: it could not be read.',
-      ),
+      _Kobold(isRunning: true, isReady: true, modelLoadingStatus: 'The model was not changed: it could not be read.'),
     );
     expect(find.text('Ready'), findsOneWidget);
     expect(reason(), findsNothing);

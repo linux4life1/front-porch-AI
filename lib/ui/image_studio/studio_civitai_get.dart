@@ -23,11 +23,8 @@ import 'studio_civitai_get/studio_civitai_get.dart';
 import 'studio_civitai_install.dart';
 import 'studio_civitai_key.dart';
 
-export 'package:front_porch_ai/services/image/civitai_search_pages.dart'
-    show CivitaiSearchCall;
+export 'package:front_porch_ai/services/image/civitai_search_pages.dart' show CivitaiSearchCall;
 
-/// CivitAI search. A hit is downloaded into the saved models folder.
-/// The search title is not stored as the installed file name.
 class StudioCivitaiGet extends StatefulWidget {
   const StudioCivitaiGet({
     super.key,
@@ -46,8 +43,6 @@ class StudioCivitaiGet extends StatefulWidget {
   final bool lora;
   final bool adult;
 
-  /// The app's adult setting. While it is off the adult box is not shown and
-  /// nothing is searched or downloaded from civitai.red.
   final bool adultAllowed;
   final String backend;
   final ValueChanged<String> onInstalled;
@@ -63,9 +58,7 @@ class StudioCivitaiGet extends StatefulWidget {
 
 class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
   final TextEditingController _query = TextEditingController();
-  late final CivitaiKeyController _keys = CivitaiKeyController(
-    onSaveKey: widget.onSaveKey,
-  );
+  late final CivitaiKeyController _keys = CivitaiKeyController(onSaveKey: widget.onSaveKey);
   late final CivitaiBaseField _base;
   List<String> _localNames = const [];
   final CivitaiSearchResults _results = CivitaiSearchResults();
@@ -90,16 +83,13 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
     unawaited(_noteFolder());
   }
 
-  /// A key that cannot be read is shown in the key box, where it stays; it
-  /// does not stop an ordinary search.
   Future<void> _loadKeys() => _keys.load();
 
   Future<void> _noteFolder() async {
     if (widget.backend == 'comfyui' && await comfyStudioIsRemote()) {
       if (!mounted) return;
       setState(() {
-        _error =
-            'This ComfyUI is on another computer. Save the download on that computer.';
+        _error = 'This ComfyUI is on another computer. Save the download on that computer.';
         _needFolder = false;
         _base.scanning = false;
       });
@@ -108,31 +98,15 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
     final root = await savedStudioModelRoot(widget.backend);
     if (!mounted) return;
     final gone = root == null && await studioSavedRootMissing(widget.backend);
-    final blocked = civitaiBlockedDownload(
-      backend: widget.backend,
-      savedRoot: root,
-      savedGone: gone,
-    );
+    final blocked = civitaiBlockedDownload(backend: widget.backend, savedRoot: root, savedGone: gone);
     final haveRoot = root != null && root.trim().isNotEmpty;
-    final kinds = haveRoot
-        ? await studioModelTypeFolders(widget.backend, root)
-        : const <String, String>{};
+    final kinds = haveRoot ? await studioModelTypeFolders(widget.backend, root) : const <String, String>{};
     if (haveRoot) await _sweepParts(root, kinds);
     final models = haveRoot
-        ? await civitaiSlotNames(
-            root: root,
-            backend: widget.backend,
-            lora: false,
-            typeFolders: kinds,
-          )
+        ? await civitaiSlotNames(root: root, backend: widget.backend, lora: false, typeFolders: kinds)
         : const <String>[];
     final local = haveRoot
-        ? await civitaiSlotNames(
-            root: root,
-            backend: widget.backend,
-            lora: widget.lora,
-            typeFolders: kinds,
-          )
+        ? await civitaiSlotNames(root: root, backend: widget.backend, lora: widget.lora, typeFolders: kinds)
         : const <String>[];
     if (!mounted) return;
     setState(() {
@@ -147,7 +121,6 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
     });
   }
 
-  /// Partial downloads from an earlier run that the app quit in the middle of.
   Future<void> _sweepParts(String root, Map<String, String> kinds) async {
     try {
       await sweepCivitaiParts(root, typeFolders: kinds);
@@ -166,7 +139,6 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
     super.dispose();
   }
 
-  /// Stops a running download, then leaves the sheet.
   void _close() {
     _cancel?.cancel();
     Navigator.of(context).pop();
@@ -174,7 +146,6 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
 
   bool _current(int seq) => mounted && _results.isCurrent(seq);
 
-  /// Call inside a state change.
   void _clearResults() {
     if (_results.clear()) _error = null;
   }
@@ -190,9 +161,7 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
   Future<void> _runSearch({required bool more}) async {
     if (_downloading) return;
     final from = more ? _results.cursor : null;
-    final asked = more
-        ? _results.asked
-        : (query: _query.text.trim(), base: _base.base, adult: _adultNow);
+    final asked = more ? _results.asked : (query: _query.text.trim(), base: _base.base, adult: _adultNow);
     if (more && (from == null || asked == null)) return;
     final seq = _results.begin();
     setState(() {
@@ -255,8 +224,6 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
     }
   }
 
-  /// "Use this folder": the person says the folder ComfyUI's config named is
-  /// theirs, so downloads may go there.
   Future<void> _useOfferedFolder() async {
     final folder = _offerFolder;
     if (folder == null) return;
@@ -317,11 +284,7 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
         widget.onInstalled(name);
         Navigator.of(context).pop();
         return;
-      case CivitaiInstallFailed(
-        :final message,
-        :final needFolder,
-        :final offerFolder,
-      ):
+      case CivitaiInstallFailed(:final message, :final needFolder, :final offerFolder):
         setState(() {
           _error = message;
           _needFolder = needFolder;
@@ -350,19 +313,13 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.lora
-        ? 'Get a LoRA from CivitAI'
-        : 'Get a model from CivitAI';
+    final title = widget.lora ? 'Get a LoRA from CivitAI' : 'Get a model from CivitAI';
     return Scaffold(
       backgroundColor: AppColors.surfaceOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.surfaceOf(context),
         foregroundColor: AppColors.textPrimary(context),
-        leading: IconButton(
-          tooltip: 'Close',
-          onPressed: _close,
-          icon: const Icon(Icons.close),
-        ),
+        leading: IconButton(tooltip: 'Close', onPressed: _close, icon: const Icon(Icons.close)),
         title: Text(title),
         bottom: studioCivitaiStatus(
           progressName: _progressName,
@@ -373,10 +330,7 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
         ),
         actions: [
           TextButton(onPressed: _close, child: const Text('Close')),
-          TextButton(
-            onPressed: _downloading ? null : _search,
-            child: const Text('Search'),
-          ),
+          TextButton(onPressed: _downloading ? null : _search, child: const Text('Search')),
         ],
       ),
       body: ListView(
@@ -424,22 +378,14 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
             onSubmitted: (_) => _search(),
           ),
           if (_offerFolder != null) ...[
-            Text(
-              _offerFolder!,
-              style: TextStyle(color: AppColors.textSecondary(context)),
-            ),
-            TextButton(
-              onPressed: _downloading ? null : _useOfferedFolder,
-              child: const Text('Use this folder'),
-            ),
+            Text(_offerFolder!, style: TextStyle(color: AppColors.textSecondary(context))),
+            TextButton(onPressed: _downloading ? null : _useOfferedFolder, child: const Text('Use this folder')),
           ],
           if (_needFolder)
             TextButton(
               onPressed: _downloading ? null : _pickFolder,
               child: Text(
-                widget.backend == 'a1111'
-                    ? 'Pick the Automatic1111 folder'
-                    : 'Pick the ComfyUI models folder',
+                widget.backend == 'a1111' ? 'Pick the Automatic1111 folder' : 'Pick the ComfyUI models folder',
               ),
             ),
           for (final row in _results.rows)
@@ -454,9 +400,7 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
-                onPressed: _results.searching || _downloading
-                    ? null
-                    : _loadMore,
+                onPressed: _results.searching || _downloading ? null : _loadMore,
                 child: const Text('Load more'),
               ),
             ),

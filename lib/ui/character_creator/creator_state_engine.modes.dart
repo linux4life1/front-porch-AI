@@ -22,24 +22,13 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state_engine.core.dart';
 
-/// Mode assemblers: each of the three creator modes (Quick/Guided/Automated)
-/// builds its own concept/context/backstory strings from [state]'s form
-/// fields, then funnels through [CreatorGenerationCore.run].
 class CreatorModeAssemblers {
   final CreatorState state;
   final CreatorGenerationCore _core;
 
   CreatorModeAssemblers(this.state) : _core = CreatorGenerationCore(state);
 
-  // ── Mode assemblers ──────────────────────────────────────────────────
-
-  Future<void> quick(
-    LLMProvider llmProvider,
-    StorageService storage,
-    UserPersonaService personaService,
-  ) {
-    // Quick mode owns a separate NSFW toggle; sync it into the main flag so the
-    // review step and prompts reflect it.
+  Future<void> quick(LLMProvider llmProvider, StorageService storage, UserPersonaService personaService) {
     state.nsfwEnabled = state.quickNsfwEnabled;
     final concept = state.conceptController.text.trim().isNotEmpty
         ? state.conceptController.text.trim()
@@ -84,11 +73,7 @@ class CreatorModeAssemblers {
     );
   }
 
-  Future<void> guided(
-    LLMProvider llmProvider,
-    StorageService storage,
-    UserPersonaService personaService,
-  ) {
+  Future<void> guided(LLMProvider llmProvider, StorageService storage, UserPersonaService personaService) {
     final vision = state.guidedVisionController.text.trim();
     final parts = <String>[vision];
     void add(String label, TextEditingController c) {
@@ -166,17 +151,13 @@ class CreatorModeAssemblers {
         narrativePerspective: state.narrativePerspective,
         narrativeTense: state.narrativeTense,
         interviewQuestions: state.interview.forRun,
-        descriptionDetail:
-            CreatorState.generationDetailOptions[state.generationDetail] ??
-            '2-3 paragraphs',
+        descriptionDetail: CreatorState.generationDetailOptions[state.generationDetail] ?? '2-3 paragraphs',
         age: state.ageController.text.trim(),
         sex: state.sexController.text.trim(),
         relationship: state.guidedRelDynamicController.text.trim(),
         backstory: [
-          if (state.guidedOriginController.text.trim().isNotEmpty)
-            state.guidedOriginController.text.trim(),
-          if (state.guidedToneController.text.trim().isNotEmpty)
-            '${state.guidedToneController.text.trim()} tone',
+          if (state.guidedOriginController.text.trim().isNotEmpty) state.guidedOriginController.text.trim(),
+          if (state.guidedToneController.text.trim().isNotEmpty) '${state.guidedToneController.text.trim()} tone',
           if (state.guidedSettingController.text.trim().isNotEmpty)
             '${state.guidedSettingController.text.trim()} setting',
         ].join(', '),
@@ -191,11 +172,7 @@ class CreatorModeAssemblers {
     );
   }
 
-  Future<void> automated(
-    LLMProvider llmProvider,
-    StorageService storage,
-    UserPersonaService personaService,
-  ) {
+  Future<void> automated(LLMProvider llmProvider, StorageService storage, UserPersonaService personaService) {
     final concept = state.conceptController.text.trim();
     final keywords = state.keywordsController.text.trim();
     final effectiveRace = state.customRaceController.text.trim().isNotEmpty
@@ -246,10 +223,6 @@ class CreatorModeAssemblers {
       }
     }
 
-    // Fragments are joined with '. ' only when there is something in front of
-    // them: nothing in the wizard requires the concept box to be filled, and
-    // appending unconditionally left a description that literally opened with
-    // a stray period whenever it was empty.
     String enriched = concept;
     void appendSentence(String fragment) {
       enriched = enriched.isEmpty ? fragment : '$enriched. $fragment';
@@ -262,8 +235,7 @@ class CreatorModeAssemblers {
 
     final relationship = [
       ...state.selectedRelationships,
-      if (state.relationshipController.text.trim().isNotEmpty)
-        state.relationshipController.text.trim(),
+      if (state.relationshipController.text.trim().isNotEmpty) state.relationshipController.text.trim(),
     ].join(', ');
 
     return _core.run(
@@ -285,9 +257,7 @@ class CreatorModeAssemblers {
         narrativePerspective: state.narrativePerspective,
         narrativeTense: state.narrativeTense,
         interviewQuestions: state.interview.forRun,
-        descriptionDetail:
-            CreatorState.generationDetailOptions[state.generationDetail] ??
-            '2-3 paragraphs',
+        descriptionDetail: CreatorState.generationDetailOptions[state.generationDetail] ?? '2-3 paragraphs',
         age: state.ageController.text.trim(),
         sex: state.sexController.text.trim(),
         worldLore: worldLore,
@@ -296,24 +266,17 @@ class CreatorModeAssemblers {
           if (state.backstoryOrigin.isNotEmpty) state.backstoryOrigin,
           if (state.backstoryTone.isNotEmpty) '${state.backstoryTone} tone',
           if (state.backstoryEra.isNotEmpty) '${state.backstoryEra} era',
-          if (state.backstoryNotesController.text.trim().isNotEmpty)
-            state.backstoryNotesController.text.trim(),
+          if (state.backstoryNotesController.text.trim().isNotEmpty) state.backstoryNotesController.text.trim(),
         ].join(', '),
         characterContext: [
           if (effectiveRace.isNotEmpty) 'Race/Species: $effectiveRace',
-          if (state.ageController.text.trim().isNotEmpty)
-            'Age: ${state.ageController.text.trim()}',
-          if (state.sexController.text.trim().isNotEmpty)
-            'Sex: ${state.sexController.text.trim()}',
+          if (state.ageController.text.trim().isNotEmpty) 'Age: ${state.ageController.text.trim()}',
+          if (state.sexController.text.trim().isNotEmpty) 'Sex: ${state.sexController.text.trim()}',
           if (appearance.isNotEmpty) 'Appearance: ${appearance.join(", ")}',
-          if (relationship.isNotEmpty)
-            'Relationship to {{user}}: $relationship',
-          if (state.backstoryOrigin.isNotEmpty)
-            'Backstory origin: ${state.backstoryOrigin}',
-          if (state.backstoryTone.isNotEmpty)
-            'Story tone: ${state.backstoryTone}',
-          if (state.backstoryEra.isNotEmpty)
-            'Era/setting: ${state.backstoryEra}',
+          if (relationship.isNotEmpty) 'Relationship to {{user}}: $relationship',
+          if (state.backstoryOrigin.isNotEmpty) 'Backstory origin: ${state.backstoryOrigin}',
+          if (state.backstoryTone.isNotEmpty) 'Story tone: ${state.backstoryTone}',
+          if (state.backstoryEra.isNotEmpty) 'Era/setting: ${state.backstoryEra}',
           if (state.backstoryNotesController.text.trim().isNotEmpty)
             'Backstory: ${state.backstoryNotesController.text.trim()}',
           if (state.nsfwEnabled && nsfwParts.isNotEmpty) nsfwParts.join(', '),
@@ -322,8 +285,6 @@ class CreatorModeAssemblers {
         nsfwEnabled: state.nsfwEnabled,
         reasoningEnabled: state.reasoningEnabled,
         imageGenPromptParadigm: storage.imageGenSettings.imageGenPromptParadigm,
-        // The automated flow injects the (possibly magic-wand authored)
-        // description verbatim rather than trusting the model's rewrite.
         descriptionOverride: enriched,
       ),
     );

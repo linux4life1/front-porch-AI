@@ -48,7 +48,6 @@ const _lore = 'The tide-bell of Saltmere rings once at every dawn.';
 const _long = 'Write at least 600 words across 5-6 full paragraphs';
 const _medium = 'Write at least 350 words across 3-4 paragraphs';
 
-/// Answers each chargen stage by what its prompt asks for.
 class _CreationLlm extends LLMService {
   final List<String> greetingPrompts = [];
 
@@ -79,7 +78,6 @@ class _CreationLlm extends LLMService {
   String get backendName => 'scripted-test';
 }
 
-/// A remote backend, so Enhance's grounding budget asks no KoboldCpp.
 class _Provider extends FakeLLMProvider {
   _Provider(this.svc) : super(activeBackend: BackendType.openRouter);
   final LLMService svc;
@@ -91,9 +89,6 @@ class _Provider extends FakeLLMProvider {
   LLMService? serviceForModel(String selectedModelId) => svc;
 }
 
-/// The app's relay as the phone reaches it: chargen routes over [db], the
-/// hub on a real WebSocket. [relay] builds a fresh relay process over a
-/// repository, as a restart does.
 class _App {
   _App(this.db, this.storage, this.llm, this.hub, this.provider);
 
@@ -106,59 +101,33 @@ class _App {
 
   static Future<_App> start(AppDatabase db) async {
     final storage = StorageService();
-    await storage.setRootPath(
-      Directory.systemTemp.createTempSync('fpai_recipe_root_').path,
-    );
+    await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_recipe_root_').path);
     final tokens = StreamController<String>.broadcast();
     final llm = _CreationLlm();
-    final app = _App(
-      db,
-      storage,
-      llm,
-      StreamHub(tokens.stream, () => false),
-      _Provider(llm),
-    );
+    final app = _App(db, storage, llm, StreamHub(tokens.stream, () => false), _Provider(llm));
     addTearDown(() async {
       await app.hub.dispose();
       await tokens.close();
       app.provider.dispose();
     });
-    final router = Router()
-      ..get(
-        '/api/ws',
-        webSocketHandler(
-          (WebSocketChannel c, String? _) => app.hub.register(c),
-        ),
-      );
+    final router = Router()..get('/api/ws', webSocketHandler((WebSocketChannel c, String? _) => app.hub.register(c)));
     final server = await shelf_io.serve(router.call, 'localhost', 0);
     addTearDown(() => server.close(force: true));
-    final ws = WebSocketChannel.connect(
-      Uri.parse('ws://localhost:${server.port}/api/ws'),
-    );
+    final ws = WebSocketChannel.connect(Uri.parse('ws://localhost:${server.port}/api/ws'));
     await ws.ready;
     addTearDown(ws.sink.close);
-    ws.stream.listen(
-      (m) => app.events.add(jsonDecode(m as String) as Map<String, dynamic>),
-    );
+    ws.stream.listen((m) => app.events.add(jsonDecode(m as String) as Map<String, dynamic>));
     return app;
   }
 
   Router relay(CharacterRepository repo) {
     final router = Router();
-    WebChargenRoutes(
-      ChargenFacade(
-        provider,
-        CharacterFacade(db, storage, null, null, repo),
-        hub,
-      ),
-      router,
-    );
+    WebChargenRoutes(ChargenFacade(provider, CharacterFacade(db, storage, null, null, repo), hub), router);
     return router;
   }
 
-  Future<Map<String, dynamic>> next(String event) => events.stream
-      .firstWhere((e) => e['event'] == event)
-      .timeout(const Duration(seconds: 20));
+  Future<Map<String, dynamic>> next(String event) =>
+      events.stream.firstWhere((e) => e['event'] == event).timeout(const Duration(seconds: 20));
 
   Future<int> post(Router r, String path, Object body) async {
     final res = await r.call(
@@ -172,7 +141,6 @@ class _App {
     return res.statusCode;
   }
 
-  /// Created on the phone: two tones, Long greetings, world lore.
   Future<String> create(Router r) async {
     final created = next('chargen_done');
     expect(
@@ -191,18 +159,13 @@ class _App {
     return (await created)['id'].toString();
   }
 
-  /// Rewrite alternate 1 of [id] through [r]; the prompt the model saw.
   Future<String> rewriteAlternate1(Router r, String id) async {
     final done = next('chargen_greeting_done');
-    expect(
-      await post(r, '/api/chargen/greeting', {'characterId': id, 'index': 1}),
-      200,
-    );
+    expect(await post(r, '/api/chargen/greeting', {'characterId': id, 'index': 1}), 200);
     await done;
     return llm.greetingPrompts.last;
   }
 
-  /// The library read back from disk, as after a restart.
   Future<CharacterRepository> restart() async {
     final repo = CharacterRepository(db, storage);
     await repo.loadCharacters();
@@ -213,13 +176,14 @@ class _App {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_recipe_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_recipe_').path;
+    }
+    return null;
+  });
 
   test('a rewrite after a restart keeps the tone, length and lore', () async {
     SharedPreferences.setMockInitialValues({});
@@ -233,87 +197,57 @@ void main() {
     expect(atCreation, contains('Tone: Romantic'), reason: 'sanity');
     expect(atCreation, contains(_lore), reason: 'sanity');
 
-    // The app restarts: the library is read back from disk, and the relay
-    // remembers nothing of the create.
     final restarted = app.relay(await app.restart());
     final rewrite = await app.rewriteAlternate1(restarted, id);
-    expect(
-      rewrite,
-      contains('Tone: Romantic'),
-      reason: 'alternate 1 keeps the second tone it was created with',
-    );
-    expect(
-      rewrite,
-      contains(_long),
-      reason: 'the Long length it was created with',
-    );
+    expect(rewrite, contains('Tone: Romantic'), reason: 'alternate 1 keeps the second tone it was created with');
+    expect(rewrite, contains(_long), reason: 'the Long length it was created with');
     expect(rewrite, contains(_lore), reason: 'the world lore it was made in');
   });
 
-  test(
-    'an Enhanced copy rewrites the way Enhance wrote its greetings',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      // Enhance reads the chat it grows from through the open database.
-      final db = await AppDatabase.instance();
-      addTearDown(AppDatabase.closeAndReset);
-      final app = await _App.start(db);
-      final repo = CharacterRepository(db, app.storage);
-      final relay = app.relay(repo);
-      final id = await app.create(relay);
+  test('an Enhanced copy rewrites the way Enhance wrote its greetings', () async {
+    SharedPreferences.setMockInitialValues({});
+    final db = await AppDatabase.instance();
+    addTearDown(AppDatabase.closeAndReset);
+    final app = await _App.start(db);
+    final repo = CharacterRepository(db, app.storage);
+    final relay = app.relay(repo);
+    final id = await app.create(relay);
 
-      // The real web Enhance, greetings only (a chat with nothing in it).
-      final enhanced = app.next('chargen_enhance_done');
-      expect(
-        await app.post(relay, '/api/chargen/enhance', {
-          'characterId': id,
-          'sessionId': 'a-chat-with-no-lines',
-          'fields': {
-            'description': false,
-            'personality': false,
-            'exampleDialogue': false,
-            'greetings': true,
-          },
-        }),
-        200,
-      );
-      final proposal = (await enhanced)['proposal'] as Map<String, dynamic>;
+    final enhanced = app.next('chargen_enhance_done');
+    expect(
+      await app.post(relay, '/api/chargen/enhance', {
+        'characterId': id,
+        'sessionId': 'a-chat-with-no-lines',
+        'fields': {'description': false, 'personality': false, 'exampleDialogue': false, 'greetings': true},
+      }),
+      200,
+    );
+    final proposal = (await enhanced)['proposal'] as Map<String, dynamic>;
 
-      // Applied as the phone applies it: a duplicate, then the character
-      // update with the accepted greetings (buildApplyBody's greetings part).
-      final original = repo.characters.firstWhere((c) => c.dbId == id);
-      final copy = (await repo.duplicateCharacter(
-        original,
-        newNameOverride: 'Aria Vale (Enhanced)',
-      ))!;
-      final characters = CharacterFacade(db, app.storage, null, null, repo);
-      expect(
-        await characters.update(copy.dbId!, {
-          'firstMessage': proposal['firstMessage'],
-          'alternateGreetings': proposal['alternateGreetings'],
-          if (proposal.containsKey('greetingRecipe'))
-            'greetingRecipe': proposal['greetingRecipe'],
-        }),
-        isTrue,
-      );
+    final original = repo.characters.firstWhere((c) => c.dbId == id);
+    final copy = (await repo.duplicateCharacter(original, newNameOverride: 'Aria Vale (Enhanced)'))!;
+    final characters = CharacterFacade(db, app.storage, null, null, repo);
+    expect(
+      await characters.update(copy.dbId!, {
+        'firstMessage': proposal['firstMessage'],
+        'alternateGreetings': proposal['alternateGreetings'],
+        if (proposal.containsKey('greetingRecipe')) 'greetingRecipe': proposal['greetingRecipe'],
+      }),
+      isTrue,
+    );
 
-      final restarted = app.relay(await app.restart());
-      final onCopy = await app.rewriteAlternate1(restarted, copy.dbId!);
-      expect(
-        onCopy,
-        isNot(contains('Tone: Romantic')),
-        reason: "the copy's greetings were written in Enhance's neutral tone",
-      );
-      expect(onCopy, contains(_medium), reason: "Enhance's length, not Long");
-      expect(onCopy, isNot(contains(_lore)), reason: 'Enhance used no lore');
+    final restarted = app.relay(await app.restart());
+    final onCopy = await app.rewriteAlternate1(restarted, copy.dbId!);
+    expect(
+      onCopy,
+      isNot(contains('Tone: Romantic')),
+      reason: "the copy's greetings were written in Enhance's neutral tone",
+    );
+    expect(onCopy, contains(_medium), reason: "Enhance's length, not Long");
+    expect(onCopy, isNot(contains(_lore)), reason: 'Enhance used no lore');
 
-      final onOriginal = await app.rewriteAlternate1(restarted, id);
-      expect(
-        onOriginal,
-        contains('Tone: Romantic'),
-        reason: 'the original keeps its own',
-      );
-      expect(onOriginal, contains(_lore));
-    },
-  );
+    final onOriginal = await app.rewriteAlternate1(restarted, id);
+    expect(onOriginal, contains('Tone: Romantic'), reason: 'the original keeps its own');
+    expect(onOriginal, contains(_lore));
+  });
 }

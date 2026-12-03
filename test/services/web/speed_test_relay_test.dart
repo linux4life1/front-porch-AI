@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The phone's speed test, through the app's own web server: the question it
-// asks first, start, Cancel, the progress over the stream hub, the card's
-// state and its one line, and a chat message refused while it runs. The
-// server is the real one (sign-in, routes, facades, hub) over the app's real
-// provider and KoboldCpp service, on the loopback KoboldCpp of
-// speed_test_rig.dart.
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -25,8 +18,7 @@ import '../kobold/speed_test_rig.dart';
 
 class _Models extends FakeModelManager {
   @override
-  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) =>
-      GGUFParser.getModelArchitectureInfo(filePath);
+  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) => GGUFParser.getModelArchitectureInfo(filePath);
 }
 
 class _Hardware extends FakeHardwareService {
@@ -55,11 +47,7 @@ class _Client {
   final _http = HttpClient();
   String? cookie;
 
-  Future<(int, Object?)> send(
-    String method,
-    String path, [
-    Object? body,
-  ]) async {
+  Future<(int, Object?)> send(String method, String path, [Object? body]) async {
     final req = await _http.open(method, '127.0.0.1', port, path);
     if (cookie case final c?) req.headers.set(HttpHeaders.cookieHeader, c);
     if (body != null) {
@@ -90,16 +78,10 @@ void main() {
     root = await Directory.systemTemp.createTemp('fpai speed test relay');
     rig = await SpeedTestRig.start(root, _speeds);
     final db = AppDatabase.forTesting();
-    final chat =
-        ChatService(
-            rig.kobold,
-            UserPersonaService(db),
-            rig.storage,
-            WorldRepository(rig.storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, rig.storage))
-          ..setLLMProvider(rig.llm);
+    final chat = ChatService(rig.kobold, UserPersonaService(db), rig.storage, WorldRepository(rig.storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, rig.storage))
+      ..setLLMProvider(rig.llm);
     host = WebServerHost(rig.storage)
       ..setDatabase(db)
       ..setChatService(chat)
@@ -143,17 +125,11 @@ void main() {
   test('the phone asks, starts, follows and ends the test the desktop runs, '
       'and the card says how it ended', () async {
     expect((await card())['speedTest']['unavailable'], isNull);
-    final (_, asked) = await client.send(
-      'GET',
-      '/api/backend/local-model/speed-test',
-    );
+    final (_, asked) = await client.send('GET', '/api/backend/local-model/speed-test');
     expect((asked! as Map)['refused'], isNull);
     expect((asked as Map)['ask'], startsWith('This takes '));
 
-    final (status, started) = await client.send(
-      'POST',
-      '/api/backend/local-model/speed-test',
-    );
+    final (status, started) = await client.send('POST', '/api/backend/local-model/speed-test');
     expect(status, 200);
     expect((started! as Map)['started'], isTrue);
     await rig.finished();
@@ -169,20 +145,14 @@ void main() {
     );
     final test = (await card())['speedTest'] as Map;
     expect(test['state'], 'done');
-    expect(
-      test['line'],
-      matches(RegExp(r'^Replies now come about \d+% sooner\.$')),
-    );
+    expect(test['line'], matches(RegExp(r'^Replies now come about \d+% sooner\.$')));
     expect(jsonEncode(test), isNot(contains('MMQ')));
   });
 
   test('Cancel from the phone stops it, and nothing is saved', () async {
     rig.engine.beforeTiming = (n) async {
       if (n == 1) {
-        final (status, _) = await client.send(
-          'POST',
-          '/api/backend/local-model/speed-test/cancel',
-        );
+        final (status, _) = await client.send('POST', '/api/backend/local-model/speed-test/cancel');
         expect(status, 200);
       }
     };
@@ -205,15 +175,10 @@ void main() {
     };
     await client.send('POST', '/api/backend/local-model/speed-test');
     await holding.future;
-    final (status, body) = await client.send('POST', '/api/chat/send', {
-      'text': 'Are you still there?',
-    });
+    final (status, body) = await client.send('POST', '/api/chat/send', {'text': 'Are you still there?'});
     expect(status, 400);
     expect(jsonEncode(body), contains('Testing speed settings, '));
-    final (_, refused) = await client.send(
-      'POST',
-      '/api/backend/local-model/speed-test',
-    );
+    final (_, refused) = await client.send('POST', '/api/backend/local-model/speed-test');
     expect((refused! as Map)['started'], isFalse);
     release.complete();
     await rig.finished();

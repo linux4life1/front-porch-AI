@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// "Time batch sizes" in the preset editor (the maintainer's ruling,
-// 2026-10-06): the batch sizes that fit are each loaded as a trial and timed
-// once with the speed test's own loop, the fastest goes into the preset being
-// edited with a stamp that it was measured on this card, and chat's model is
-// put back. On KoboldCpp 1.122 each trial is the physical batch beside a
-// logical 2,048, as auto mode runs it. The editor is the real dialog on a
-// real model header; the engine's timings come from the trial it was given.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -32,7 +24,6 @@ class _Storage extends FakeStorageService {
   Directory get binDir => _bin;
 }
 
-/// The running engine: a timing's speeds follow the trial it last loaded.
 class _Kobold extends FakeKoboldService {
   Map<String, dynamic> loaded = {};
 
@@ -46,12 +37,7 @@ class _Kobold extends FakeKoboldService {
       1024 => 1000.0,
       _ => 1300.0,
     };
-    return (
-      read: 2000,
-      readSeconds: 2000 / read,
-      written: 200,
-      writeSeconds: 1.0,
-    );
+    return (read: 2000, readSeconds: 2000 / read, written: 200, writeSeconds: 1.0);
   }
 }
 
@@ -74,12 +60,7 @@ void main() {
 
   tearDown(() => bin.delete(recursive: true));
 
-  /// The editor on "Mine", a preset for Qwen3 14B with a batch of 1,024;
-  /// [stamp] is the `measured` it was saved with, if any.
-  Future<KcppsEditorController> open(
-    WidgetTester tester, {
-    Map<String, dynamic>? stamp,
-  }) async {
+  Future<KcppsEditorController> open(WidgetTester tester, {Map<String, dynamic>? stamp}) async {
     await tester.binding.setSurfaceSize(const Size(1280, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     const header = 'test/fixtures/gguf_headers/Qwen3-14B';
@@ -89,10 +70,7 @@ void main() {
     late final int bytes;
     await tester.runAsync(() async {
       info = await GGUFParser.getModelArchitectureInfo('$header.gguf');
-      bytes =
-          (jsonDecode(await File('$header.json').readAsString())
-                  as Map)['fixture_file_bytes']
-              as int;
+      bytes = (jsonDecode(await File('$header.json').readAsString()) as Map)['fixture_file_bytes'] as int;
       await File(exe).writeAsBytes(List.filled(64, 1));
       await KoboldBinaryVersion.write(bin.path, version: '1.122.1', size: 64);
       await File(p.join(bin.path, 'Mine.kcpps')).writeAsString(
@@ -154,35 +132,23 @@ void main() {
   Future<Map> save(WidgetTester tester, KcppsEditorController editor) async {
     await tester.tap(find.widgetWithText(KeButton, 'Save'));
     for (var i = 0; i < 100 && editor.dirty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     }
-    return jsonDecode(
-          await tester.runAsync(File(editor.path!).readAsString) as String,
-        )
-        as Map;
+    return jsonDecode(await tester.runAsync(File(editor.path!).readAsString) as String) as Map;
   }
 
   testWidgets('a measured setting changed by hand is not measured any more: '
       'the line says so, and Save drops the stamp', (tester) async {
     final editor = await open(
       tester,
-      stamp: {
-        'card': 'NVIDIA GeForce RTX 4090',
-        'backend': 'cuda',
-        'engine': '1.122.1',
-        'on': '2026-10-06',
-      },
+      stamp: {'card': 'NVIDIA GeForce RTX 4090', 'backend': 'cuda', 'engine': '1.122.1', 'on': '2026-10-06'},
     );
     expect(text(tester, measured()), 'Batch 1,024, measured on this card.');
 
-    // A setting the test did not measure keeps the stamp.
     await tester.enterText(find.byKey(const ValueKey('kcpps-slots')), '4');
     await tester.pump();
     expect(text(tester, measured()), 'Batch 1,024, measured on this card.');
 
-    // The batch, typed by hand, is not what was measured.
     await tester.enterText(find.byKey(const ValueKey('kcpps-batch')), '2000');
     await tester.pump();
     expect(text(tester, measured()), 'Not measured on this card yet.');
@@ -194,19 +160,13 @@ void main() {
 
   testWidgets('MMQ or flash attention changed by hand is not measured any '
       'more either', (tester) async {
-    final editor = await open(
-      tester,
-      stamp: {'card': 'NVIDIA GeForce RTX 4090', 'backend': 'cuda'},
-    );
+    final editor = await open(tester, stamp: {'card': 'NVIDIA GeForce RTX 4090', 'backend': 'cuda'});
     expect(text(tester, measured()), 'Batch 1,024, measured on this card.');
     editor.edit((d) => d.copyWith(mmq: !(d.mmq ?? true)));
     await tester.pump();
     expect(text(tester, measured()), 'Not measured on this card yet.');
 
-    final again = await open(
-      tester,
-      stamp: {'card': 'NVIDIA GeForce RTX 4090', 'backend': 'cuda'},
-    );
+    final again = await open(tester, stamp: {'card': 'NVIDIA GeForce RTX 4090', 'backend': 'cuda'});
     again.edit((d) => d.copyWith(flashAttention: !d.flashAttention));
     await tester.pump();
     expect(text(tester, measured()), 'Not measured on this card yet.');
@@ -221,18 +181,11 @@ void main() {
     await tester.ensureVisible(button);
     await tester.tap(button);
     for (var i = 0; i < 50 && editor.batchTiming; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump();
     }
 
-    // What the preset runs first, then the other sizes that fit, each as
-    // the physical batch beside a logical 2,048 (KoboldCpp 1.122).
-    expect(
-      [for (final t in trials) kcppsBatchOf(t).physical],
-      [1024, 512, 2048],
-    );
+    expect([for (final t in trials) kcppsBatchOf(t).physical], [1024, 512, 2048]);
     expect({for (final t in trials) t['batchsize']}, {kKoboldLogicalBatch});
     expect(putBack, 1, reason: "chat's model is put back after");
     expect(editor.batchStatus, contains('2,048 is fastest here'));
@@ -240,22 +193,12 @@ void main() {
 
     await tester.tap(find.widgetWithText(KeButton, 'Save'));
     for (var i = 0; i < 100 && editor.dirty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     }
-    final saved =
-        jsonDecode(
-              await tester.runAsync(File(editor.path!).readAsString) as String,
-            )
-            as Map;
+    final saved = jsonDecode(await tester.runAsync(File(editor.path!).readAsString) as String) as Map;
     expect(saved['batchsize'], kKoboldLogicalBatch);
     expect(saved['ubatchsize'], 2048);
     expect(saved['measured']['card'], 'NVIDIA GeForce RTX 4090');
-    expect(
-      saved['measured']['auto'],
-      isNull,
-      reason: "it is the user's preset",
-    );
+    expect(saved['measured']['auto'], isNull, reason: "it is the user's preset");
   });
 }

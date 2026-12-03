@@ -33,15 +33,10 @@ void main() {
 
   tearDown(() => lib.dispose());
 
-  /// A quick mouse drag from the centre of [from] to the centre of [to].
   Future<void> boxDrag(WidgetTester tester, String from, String to) async {
     final start = centerOf(tester, from);
     final end = centerOf(tester, to);
-    final mouse = await tester.startGesture(
-      start,
-      kind: PointerDeviceKind.mouse,
-      buttons: kPrimaryButton,
-    );
+    final mouse = await tester.startGesture(start, kind: PointerDeviceKind.mouse, buttons: kPrimaryButton);
     for (var i = 1; i <= 4; i++) {
       await mouse.moveTo(Offset.lerp(start, end, i / 4)!);
       await tester.pump();
@@ -58,7 +53,6 @@ void main() {
     final sel = lib.selection;
     expect(sel.picking, isFalse);
 
-    // Grid order: Attic (folder), Crew (group), Ann, Bo, Cy, Dee, Eve.
     await boxDrag(tester, 'Attic', 'Bo');
     expect(sel.isSelecting, isTrue, reason: 'a box starts the selection');
     expect(sel.characterIds, {'Ann', 'Bo'});
@@ -75,9 +69,7 @@ void main() {
     expect(sel.characterIds, {'Ann', 'Bo', 'Dee', 'Eve'});
   });
 
-  testWidgets('Shift-click adds the range from the last clicked card', (
-    tester,
-  ) async {
+  testWidgets('Shift-click adds the range from the last clicked card', (tester) async {
     await lib.pump(tester);
     final sel = lib.selection;
 
@@ -93,7 +85,6 @@ void main() {
     await tester.pump();
     expect(sel.characterIds, {'Ann', 'Bo', 'Cy', 'Dee'});
 
-    // Backwards across a group chat, from a new anchor.
     await tester.tap(find.text('Eve'), kind: PointerDeviceKind.mouse);
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -105,9 +96,7 @@ void main() {
     expect(lib.opened, isEmpty);
   });
 
-  testWidgets('Ctrl/Cmd-click toggles one card without opening it', (
-    tester,
-  ) async {
+  testWidgets('Ctrl/Cmd-click toggles one card without opening it', (tester) async {
     await lib.pump(tester);
     final sel = lib.selection;
 
@@ -127,7 +116,6 @@ void main() {
     expect(sel.groupIds, {'group_crew'});
     expect(lib.opened, isEmpty, reason: 'a modified click never opens a chat');
 
-    // A plain click outside a selection still opens the card.
     sel.cancel();
     await tester.pump();
     await tester.tap(find.text('Bo'), kind: PointerDeviceKind.mouse);
@@ -150,7 +138,6 @@ void main() {
     await tester.tap(find.text('Crew'), kind: PointerDeviceKind.mouse);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pump();
-    // From Bo back to Crew — not from Eve, which the box replaced.
     expect(sel.groupIds, {'group_crew'});
     expect(sel.characterIds, {'Ann', 'Bo'});
   });
@@ -174,13 +161,8 @@ void main() {
     expect(sel.characterIds, {'Cy'});
   });
 
-  /// A press at [at], moved by [by], let go: a slip, not a box.
   Future<void> slip(WidgetTester tester, Offset at, Offset by) async {
-    final mouse = await tester.startGesture(
-      at,
-      kind: PointerDeviceKind.mouse,
-      buttons: kPrimaryButton,
-    );
+    final mouse = await tester.startGesture(at, kind: PointerDeviceKind.mouse, buttons: kPrimaryButton);
     await mouse.moveTo(at + by / 2);
     await tester.pump();
     await mouse.moveTo(at + by);
@@ -190,9 +172,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('a slip under 8 px changes nothing; on a card it is a click', (
-    tester,
-  ) async {
+  testWidgets('a slip under 8 px changes nothing; on a card it is a click', (tester) async {
     await lib.pump(tester);
     final sel = lib.selection;
     sel.replace({'Ann', 'Bo'}, const {});
@@ -203,11 +183,7 @@ void main() {
     expect(sel.characterIds, {'Ann', 'Bo'}, reason: 'a slip on empty space');
 
     await slip(tester, centerOf(tester, 'Cy'), const Offset(5, 4));
-    expect(sel.characterIds, {
-      'Ann',
-      'Bo',
-      'Cy',
-    }, reason: 'a slip on a card is a click: it toggles that card');
+    expect(sel.characterIds, {'Ann', 'Bo', 'Cy'}, reason: 'a slip on a card is a click: it toggles that card');
   });
 
   testWidgets('a real box over empty space replaces the picks; with Ctrl it '
@@ -219,11 +195,7 @@ void main() {
     final below = tester.getBottomLeft(find.text('Ann')) + const Offset(0, 120);
 
     Future<void> emptyBox() async {
-      final mouse = await tester.startGesture(
-        below,
-        kind: PointerDeviceKind.mouse,
-        buttons: kPrimaryButton,
-      );
+      final mouse = await tester.startGesture(below, kind: PointerDeviceKind.mouse, buttons: kPrimaryButton);
       for (var i = 1; i <= 4; i++) {
         await mouse.moveTo(below + Offset(15.0 * i, 15.0 * i));
         await tester.pump();

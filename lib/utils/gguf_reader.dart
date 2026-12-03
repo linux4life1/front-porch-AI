@@ -4,9 +4,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// One entry of a GGUF file's tensor table: what the tensor is called, its
-/// shape, and where its data starts (counted from the start of the file's
-/// data section).
 class GGUFTensorInfo {
   const GGUFTensorInfo(this.name, this.dims, this.offset);
   final String name;
@@ -14,63 +11,32 @@ class GGUFTensorInfo {
   final int offset;
 }
 
-/// A GGUF file's header: its metadata and its tensor table.
 class GGUFHeader {
-  const GGUFHeader({
-    required this.meta,
-    required this.tensors,
-    required this.dataStart,
-  });
+  const GGUFHeader({required this.meta, required this.tensors, required this.dataStart});
 
   final Map<String, dynamic> meta;
 
-  /// Empty when the table did not fit in the bytes that were read.
   final List<GGUFTensorInfo> tensors;
 
-  /// Where the tensor data begins in the file. 0 when [tensors] is empty.
   final int dataStart;
 
-  /// The size in bytes of every tensor, exact, without reading any weights:
-  /// the data of each tensor runs up to where the next one starts, and
-  /// [fileSize] closes the last one.
   Map<String, int> tensorSizes(int fileSize) {
     final order = [...tensors]..sort((a, b) => a.offset.compareTo(b.offset));
     final sizes = <String, int>{};
     for (var i = 0; i < order.length; i++) {
-      final end = i + 1 < order.length
-          ? order[i + 1].offset
-          : fileSize - dataStart;
+      final end = i + 1 < order.length ? order[i + 1].offset : fileSize - dataStart;
       sizes[order[i].name] = (end - order[i].offset).clamp(0, fileSize);
     }
     return sizes;
   }
 }
 
-/// Shared low-level GGUF binary reader.
-///
-/// Validates the header, iterates KV pairs, and decodes values. Keeps short
-/// arrays of numbers and booleans (per-layer `head_count_kv`, the sliding
-/// window pattern), the vocabulary's size, and the tensor table; skips the
-/// tokenizer's long lists.
-/// Used by [GGUFParser] methods to avoid duplicating the byte-level loop.
 class GGUFFileReader {
-  /// Parse metadata from an in-memory byte buffer: for a caller that has
-  /// the start of the file open already.
-  static Map<String, dynamic>? parseMetadataBytes(Uint8List bytes) =>
-      parseHeaderBytes(bytes)?.meta;
+  static Map<String, dynamic>? parseMetadataBytes(Uint8List bytes) => parseHeaderBytes(bytes)?.meta;
 
-  /// Arrays of numbers or booleans up to this long are kept as lists.
   static const int _keptArrayLength = 4096;
 
-  /// Parse the metadata and the tensor table from the start of a file.
-  /// Null when [bytes] is not the start of a GGUF file.
-  ///
-  /// [onToken] is handed each `tokenizer.ggml.tokens` entry as it is read;
-  /// without it the strings are skipped unread.
-  static GGUFHeader? parseHeaderBytes(
-    Uint8List bytes, {
-    void Function(String token)? onToken,
-  }) {
+  static GGUFHeader? parseHeaderBytes(Uint8List bytes, {void Function(String token)? onToken}) {
     final data = ByteData.sublistView(bytes);
     int offset = 0;
 
@@ -101,10 +67,7 @@ class GGUFFileReader {
       offset += 8;
 
       if (offset + keyLen > bytes.length) break;
-      final key = utf8.decode(
-        bytes.sublist(offset, offset + keyLen.toInt()),
-        allowMalformed: true,
-      );
+      final key = utf8.decode(bytes.sublist(offset, offset + keyLen.toInt()), allowMalformed: true);
       offset += keyLen.toInt();
 
       if (offset + 4 > bytes.length) break;
@@ -120,8 +83,6 @@ class GGUFFileReader {
         offset += 8;
 
         if (arrType == 8) {
-          // A list of strings. Only its length is ever wanted (the
-          // vocabulary's size); the strings themselves are skipped.
           final isVocab = key == 'tokenizer.ggml.tokens';
           if (isVocab) meta[key] = arrLen;
           final tokenSink = isVocab ? onToken : null;
@@ -131,39 +92,27 @@ class GGUFFileReader {
               complete = false;
               break;
             }
-            // A length past the end, or one over 2^63 that reads back as
-            // negative and would never move the offset on.
             final len = data.getUint64(offset, Endian.little);
             if (len < 0 || len > bytes.length - offset - 8) {
               complete = false;
               break;
             }
-            tokenSink?.call(
-              utf8.decode(
-                bytes.sublist(offset + 8, offset + 8 + len),
-                allowMalformed: true,
-              ),
-            );
+            tokenSink?.call(utf8.decode(bytes.sublist(offset + 8, offset + 8 + len), allowMalformed: true));
             offset += 8 + len;
           }
           if (!complete || offset > bytes.length) break;
         } else {
           final elemSize = _scalarSize(arrType);
           if (elemSize == 0) break;
-          // By division: a huge count times its width wraps around, and can
-          // read back as a small step backwards that never ends the loop.
           if (arrLen < 0 || arrLen > (bytes.length - offset) ~/ elemSize) {
             break;
           }
           if (arrLen <= _keptArrayLength) {
             final values = <dynamic>[];
             for (var j = 0; j < arrLen; j++) {
-              values.add(
-                _readScalar(data, offset, bytes.length, arrType)!.value,
-              );
+              values.add(_readScalar(data, offset, bytes.length, arrType)!.value);
               offset += elemSize;
             }
-            // Whole numbers come back as a list of int, as before.
             meta[key] = values.every((v) => v is int)
                 ? List<int>.from(values)
                 : values.every((v) => v is double)
@@ -182,8 +131,6 @@ class GGUFFileReader {
       keysRead++;
     }
 
-    // The tensor table follows the metadata. It is only read when every key
-    // before it was, since nothing says where it starts otherwise.
     final tensors = <GGUFTensorInfo>[];
     var tableComplete = keysRead == kvCount;
     if (tableComplete) {
@@ -198,10 +145,7 @@ class GGUFFileReader {
           tableComplete = false;
           break;
         }
-        final name = utf8.decode(
-          bytes.sublist(offset, offset + nameLen),
-          allowMalformed: true,
-        );
+        final name = utf8.decode(bytes.sublist(offset, offset + nameLen), allowMalformed: true);
         offset += nameLen;
         final nDims = data.getUint32(offset, Endian.little);
         offset += 4;
@@ -209,17 +153,10 @@ class GGUFFileReader {
           tableComplete = false;
           break;
         }
-        final dims = [
-          for (var d = 0; d < nDims; d++)
-            data.getUint64(offset + 8 * d, Endian.little),
-        ];
+        final dims = [for (var d = 0; d < nDims; d++) data.getUint64(offset + 8 * d, Endian.little)];
         offset += 8 * nDims;
-        // The tensor's type is not needed: its size is the gap to the next
-        // tensor's offset.
         offset += 4;
-        tensors.add(
-          GGUFTensorInfo(name, dims, data.getUint64(offset, Endian.little)),
-        );
+        tensors.add(GGUFTensorInfo(name, dims, data.getUint64(offset, Endian.little)));
         offset += 8;
       }
     }
@@ -234,8 +171,6 @@ class GGUFFileReader {
     );
   }
 
-  /// Bytes one value of a GGUF scalar type takes; 0 for a type that is not
-  /// a scalar.
   static int _scalarSize(int type) => switch (type) {
     0 || 1 || 7 => 1,
     2 || 3 => 2,
@@ -244,12 +179,7 @@ class GGUFFileReader {
     _ => 0,
   };
 
-  static _ScalarResult? _readScalar(
-    ByteData data,
-    int offset,
-    int byteLength,
-    int valType,
-  ) {
+  static _ScalarResult? _readScalar(ByteData data, int offset, int byteLength, int valType) {
     switch (valType) {
       case 0:
         if (offset + 1 > byteLength) return null;
@@ -271,10 +201,7 @@ class GGUFFileReader {
         return _ScalarResult(data.getInt32(offset, Endian.little), offset + 4);
       case 6:
         if (offset + 4 > byteLength) return null;
-        return _ScalarResult(
-          data.getFloat32(offset, Endian.little),
-          offset + 4,
-        );
+        return _ScalarResult(data.getFloat32(offset, Endian.little), offset + 4);
       case 7:
         if (offset + 1 > byteLength) return null;
         return _ScalarResult(data.getUint8(offset) != 0, offset + 1);
@@ -285,12 +212,7 @@ class GGUFFileReader {
           offset += 8;
           if (offset + strLen > byteLength) return null;
           return _ScalarResult(
-            utf8.decode(
-              // offset is relative to the ByteData view, so add its base offset
-              // to address the underlying buffer correctly even for sub-views.
-              data.buffer.asUint8List(data.offsetInBytes + offset, strLen),
-              allowMalformed: true,
-            ),
+            utf8.decode(data.buffer.asUint8List(data.offsetInBytes + offset, strLen), allowMalformed: true),
             offset + strLen,
           );
         }
@@ -302,25 +224,18 @@ class GGUFFileReader {
         return _ScalarResult(data.getInt64(offset, Endian.little), offset + 8);
       case 12:
         if (offset + 8 > byteLength) return null;
-        return _ScalarResult(
-          data.getFloat64(offset, Endian.little),
-          offset + 8,
-        );
+        return _ScalarResult(data.getFloat64(offset, Endian.little), offset + 8);
     }
     return null;
   }
 
-  /// Convert a dynamic GGUF value to [int].
   static int toInt(dynamic v) => v is int ? v : int.tryParse(v.toString()) ?? 0;
 
-  /// Convert a dynamic GGUF value to [List<int>].
   static List<int> toIntList(dynamic v) {
     if (v is List<int>) return v;
     if (v is List) {
       if (v.every((e) => e is int)) return List<int>.from(v);
-      return v
-          .map((e) => e is int ? e : int.tryParse(e.toString()) ?? 0)
-          .toList();
+      return v.map((e) => e is int ? e : int.tryParse(e.toString()) ?? 0).toList();
     }
     return [];
   }

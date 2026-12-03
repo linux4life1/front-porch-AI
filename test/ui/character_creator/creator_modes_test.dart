@@ -16,32 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// PROVABILITY NET for the future split of
-// lib/ui/character_creator/creator_state_engine.dart (see
-// docs/design maps/creator_state_engine.map.md). This file exists to be
-// GREEN before the split and to STAY GREEN after it, proving the split moved
-// code verbatim.
-//
-// test/golden/creator/creator_engine_golden_test.dart already pins
-// saveCharacter and quick-mode generateFromMode (the future "shell" /
-// Cluster A + a slice of Cluster D). It deliberately does NOT touch:
-//   - the guided and automated mode assemblers (future
-//     creator_state_engine.modes.dart / Cluster C) — the field-labeling,
-//     '. '-joining, and NSFW-gating logic that builds the `concept` string
-//     handed to the LLM, and (automated only) the post-hoc override that
-//     replaces the model's description with the user-assembled text;
-//   - randomizeName (future creator_state_engine.tools.dart / Cluster B) and
-//     the forgiving 3-stage JSON extractor it depends on (future
-//     chargen_json.dart / Cluster E, H4: the ONLY non-verbatim rename in the
-//     whole split).
-//
-// A verbatim split cannot change what these produce. If it silently does —
-// a clause dropped while re-pasting a 100+ line method into a new part file,
-// a static reference (H5) that stops resolving, the H4 rename missing one of
-// its 3 call sites — these tests catch it because they assert on the actual
-// downstream artifact (the prompt text handed to the LLM, or the final
-// card), not on internal wiring.
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -53,8 +27,7 @@ import 'package:front_porch_ai/services/character_gen_service.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/services/web/facade/chargen/chargen_jobs.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show parseWorkHoursRange;
+import 'package:front_porch_ai/services/chat/chat.dart' show parseWorkHoursRange;
 import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
@@ -68,11 +41,6 @@ import '../../golden/support/creator_test_support.dart';
 import '../../services/chargen/support/failing_chargen_llm.dart';
 import '../../services/chargen/support/marker_chargen_llm.dart';
 
-/// A scripted LLM that (a) records every prompt it was asked to generate from
-/// and (b) always answers with the same canned response, counting calls. The
-/// same harness shape as `creator_engine_golden_test.dart`'s `_ScriptedLlm`
-/// (reused pattern, not the same private class — that one can't be imported
-/// across library files).
 class _ScriptedLlm extends LLMService {
   _ScriptedLlm(this.response);
   final String response;
@@ -93,16 +61,9 @@ class _ScriptedLlm extends LLMService {
   String get backendName => 'scripted-test';
 }
 
-/// Minimal LLMProvider whose active service is the scripted fake — identical
-/// shape to the golden suite's harness.
 class _FakeLLMProvider extends LLMProvider {
-  _FakeLLMProvider(
-    this._svc,
-    KoboldService k,
-    OpenRouterService o,
-    StorageService s,
-    BackendManager b,
-  ) : super(k, o, s, b);
+  _FakeLLMProvider(this._svc, KoboldService k, OpenRouterService o, StorageService s, BackendManager b)
+    : super(k, o, s, b);
   final LLMService _svc;
 
   @override
@@ -114,20 +75,9 @@ class _FakeLLMProvider extends LLMProvider {
 }
 
 _FakeLLMProvider _makeProvider(LLMService svc, StorageService storage) {
-  return _FakeLLMProvider(
-    svc,
-    KoboldService(storage),
-    OpenRouterService(),
-    storage,
-    BackendManager(storage),
-  );
+  return _FakeLLMProvider(svc, KoboldService(storage), OpenRouterService(), storage, BackendManager(storage));
 }
 
-/// One canned chargen JSON reused for every LLM call in a run (base card,
-/// interview turns, enrichment, example dialogue, lorebook, greetings, image
-/// prompt) — every call in the pipeline tolerates the same blob, exactly as
-/// the existing quick-mode golden proves. `entries: []` deliberately forces
-/// the separate post-interview lorebook call, matching the existing golden.
 String _cannedCardJson({String sentinel = 'ZZSENTINELZZ'}) => jsonEncode({
   'description':
       '$sentinel {{char}} is a wandering cartographer who maps the drowned '
@@ -135,10 +85,8 @@ String _cannedCardJson({String sentinel = 'ZZSENTINELZZ'}) => jsonEncode({
   'personality':
       '$sentinel Curious, meticulous, quietly brave; speaks in measured, '
       'vivid observations and never leaves a map unfinished.',
-  'scenario':
-      '{{user}} finds {{char}} pinning a half-drawn chart to a tavern wall.',
-  'first_message':
-      '"You have the look of someone who is also lost," {{char}} says.',
+  'scenario': '{{user}} finds {{char}} pinning a half-drawn chart to a tavern wall.',
+  'first_message': '"You have the look of someone who is also lost," {{char}} says.',
   'example_dialogue': '{{user}}: Hello\n{{char}}: The roads moved again.',
   'system_prompt': '',
   'tags': ['explorer'],
@@ -146,9 +94,6 @@ String _cannedCardJson({String sentinel = 'ZZSENTINELZZ'}) => jsonEncode({
   'lorebook': {'entries': []},
 });
 
-/// Builds the persona service + persona DB the same way the wizard would
-/// hand it to the engine (empty roster — exercises the empty-persona path,
-/// same as the existing golden's quick-mode test).
 Future<UserPersonaService> _makePersonaService() async {
   final db = AppDatabase.forTesting();
   addTearDown(() async => db.close());
@@ -180,24 +125,12 @@ void main() {
       state.nsfwEnabled = false;
       state.guidedNsfwKinksController.text = 'should never appear';
 
-      await state.generateFromMode(
-        llmProvider: provider,
-        storage: storage,
-        personaService: persona,
-      );
+      await state.generateFromMode(llmProvider: provider, storage: storage, personaService: persona);
 
-      expect(
-        llm.callCount,
-        greaterThan(0),
-        reason: 'guided generation must actually drive the model',
-      );
+      expect(llm.callCount, greaterThan(0), reason: 'guided generation must actually drive the model');
       expect(llm.capturedPrompts, isNotEmpty);
       final basePrompt = llm.capturedPrompts.first;
 
-      // The field-labeling + '. '-join in _generateGuided's `parts` list
-      // (Cluster C) flows straight into `Concept: $concept` in the base
-      // prompt (character_gen_prompts.dart) — a copy/paste slip while
-      // moving this into the modes part would change or drop the label.
       expect(
         basePrompt,
         contains("Physical build: toned swimmer's build"),
@@ -205,14 +138,8 @@ void main() {
             'the guided appearance field must reach the concept '
             'under its labeled form',
       );
-      expect(
-        basePrompt,
-        contains('Race/Species: half-elf'),
-        reason: 'the guided race field must reach the concept',
-      );
+      expect(basePrompt, contains('Race/Species: half-elf'), reason: 'the guided race field must reach the concept');
 
-      // NSFW-gated fields must be absent when nsfwEnabled is false — the
-      // `if (nsfwEnabled) { add(...) }` block in _generateGuided.
       expect(
         basePrompt,
         isNot(contains('should never appear')),
@@ -221,10 +148,6 @@ void main() {
             'when NSFW is off',
       );
 
-      // generationDetail: 'Detailed' resolves through the STATIC
-      // `CreatorState.generationDetailOptions` map (H5) into
-      // descriptionDetail, which only shows up in the base prompt when
-      // generateDescription is true (guided always passes true).
       expect(
         basePrompt,
         contains('3-4 paragraphs (300-500 words max)'),
@@ -251,11 +174,7 @@ void main() {
       state.nsfwEnabled = true;
       state.guidedNsfwKinksController.text = 'praise, aftercare';
 
-      await state.generateFromMode(
-        llmProvider: provider,
-        storage: storage,
-        personaService: persona,
-      );
+      await state.generateFromMode(llmProvider: provider, storage: storage, personaService: persona);
 
       expect(llm.capturedPrompts, isNotEmpty);
       expect(
@@ -267,119 +186,94 @@ void main() {
   });
 
   group('CreatorEngine.generateFromMode — automated assembler', () {
-    test(
-      'automated mode OVERWRITES the model description with the assembled '
-      'appearance + NSFW text (post-hoc override survives the model call)',
-      () async {
-        final storage = await makeGoldenStorage();
-        const sentinel = 'ZZSENTINELZZ';
-        final llm = _ScriptedLlm(_cannedCardJson(sentinel: sentinel));
-        final provider = _makeProvider(llm, storage);
-        addTearDown(provider.dispose);
-        final persona = await _makePersonaService();
+    test('automated mode OVERWRITES the model description with the assembled '
+        'appearance + NSFW text (post-hoc override survives the model call)', () async {
+      final storage = await makeGoldenStorage();
+      const sentinel = 'ZZSENTINELZZ';
+      final llm = _ScriptedLlm(_cannedCardJson(sentinel: sentinel));
+      final provider = _makeProvider(llm, storage);
+      addTearDown(provider.dispose);
+      final persona = await _makePersonaService();
 
-        final state = CreatorState();
-        addTearDown(state.dispose);
-        state.creatorMode = CreatorMode.automated;
-        state.nameController.text = 'Sable Marrow';
-        state.conceptController.text =
-            'A wandering elf ranger seeking her lost brother.';
-        state.race = 'Elf';
-        state.bodyType = 'Athletic';
-        state.nsfwEnabled = true;
-        state.chestSize = 'Modest';
-        state.experience = 'Adventurous';
-        state.dominance = 'Switch';
-        state.selectedKinks = {'Praise'};
-        state.outfitVibe = 'Leather armor';
+      final state = CreatorState();
+      addTearDown(state.dispose);
+      state.creatorMode = CreatorMode.automated;
+      state.nameController.text = 'Sable Marrow';
+      state.conceptController.text = 'A wandering elf ranger seeking her lost brother.';
+      state.race = 'Elf';
+      state.bodyType = 'Athletic';
+      state.nsfwEnabled = true;
+      state.chestSize = 'Modest';
+      state.experience = 'Adventurous';
+      state.dominance = 'Switch';
+      state.selectedKinks = {'Praise'};
+      state.outfitVibe = 'Leather armor';
 
-        await state.generateFromMode(
-          llmProvider: provider,
-          storage: storage,
-          personaService: persona,
-        );
+      await state.generateFromMode(llmProvider: provider, storage: storage, personaService: persona);
 
-        expect(
-          llm.callCount,
-          greaterThan(0),
-          reason: 'automated generation must actually drive the model',
-        );
+      expect(llm.callCount, greaterThan(0), reason: 'automated generation must actually drive the model');
 
-        final card = state.generatedCard;
-        expect(card, isNotNull);
+      final card = state.generatedCard;
+      expect(card, isNotNull);
 
-        // The exact literal `_generateAutomated` builds by hand from the
-        // fixture above, mirroring the concatenation order in the method
-        // (concept, then '. Physical appearance: ...', then the joined NSFW
-        // sentence fragments) — computed independently of the engine so this
-        // is a real behavioral pin, not a tautology.
-        const expectedEnriched =
-            'A wandering elf ranger seeking her lost brother.. Physical '
-            'appearance: Elf race/species, Athletic build, Modest chest. '
-            'Sexual experience: Adventurous. Dominance: Switch. Kinks: '
-            'Praise. Typical outfit vibe: Leather armor';
-        expect(
-          card!.description,
-          expectedEnriched,
-          reason:
-              'automated mode must overwrite the model-authored '
-              'description with the user-assembled appearance/NSFW text — '
-              'the model never gets the final say on description in this '
-              'mode',
-        );
-        expect(
-          card.description,
-          isNot(contains(sentinel)),
-          reason:
-              'the post-hoc override must fully replace the model '
-              'output, not merely append to it',
-        );
+      const expectedEnriched =
+          'A wandering elf ranger seeking her lost brother.. Physical '
+          'appearance: Elf race/species, Athletic build, Modest chest. '
+          'Sexual experience: Adventurous. Dominance: Switch. Kinks: '
+          'Praise. Typical outfit vibe: Leather armor';
+      expect(
+        card!.description,
+        expectedEnriched,
+        reason:
+            'automated mode must overwrite the model-authored '
+            'description with the user-assembled appearance/NSFW text — '
+            'the model never gets the final say on description in this '
+            'mode',
+      );
+      expect(
+        card.description,
+        isNot(contains(sentinel)),
+        reason:
+            'the post-hoc override must fully replace the model '
+            'output, not merely append to it',
+      );
 
-        expect(state.isGenerating, isFalse);
-        expect(state.currentStep, 4);
-      },
-    );
+      expect(state.isGenerating, isFalse);
+      expect(state.currentStep, 4);
+    });
 
-    test(
-      'automated mode omits NSFW appearance/trait text when NSFW is off',
-      () async {
-        final storage = await makeGoldenStorage();
-        final llm = _ScriptedLlm(_cannedCardJson());
-        final provider = _makeProvider(llm, storage);
-        addTearDown(provider.dispose);
-        final persona = await _makePersonaService();
+    test('automated mode omits NSFW appearance/trait text when NSFW is off', () async {
+      final storage = await makeGoldenStorage();
+      final llm = _ScriptedLlm(_cannedCardJson());
+      final provider = _makeProvider(llm, storage);
+      addTearDown(provider.dispose);
+      final persona = await _makePersonaService();
 
-        final state = CreatorState();
-        addTearDown(state.dispose);
-        state.creatorMode = CreatorMode.automated;
-        state.nameController.text = 'Sable Marrow';
-        state.conceptController.text = 'A wandering elf ranger.';
-        state.race = 'Elf';
-        state.bodyType = 'Athletic';
-        state.nsfwEnabled = false;
-        // Set but must be ignored while nsfwEnabled is false.
-        state.chestSize = 'Modest';
-        state.experience = 'Adventurous';
-        state.outfitVibe = 'Leather armor';
+      final state = CreatorState();
+      addTearDown(state.dispose);
+      state.creatorMode = CreatorMode.automated;
+      state.nameController.text = 'Sable Marrow';
+      state.conceptController.text = 'A wandering elf ranger.';
+      state.race = 'Elf';
+      state.bodyType = 'Athletic';
+      state.nsfwEnabled = false;
+      state.chestSize = 'Modest';
+      state.experience = 'Adventurous';
+      state.outfitVibe = 'Leather armor';
 
-        await state.generateFromMode(
-          llmProvider: provider,
-          storage: storage,
-          personaService: persona,
-        );
+      await state.generateFromMode(llmProvider: provider, storage: storage, personaService: persona);
 
-        final card = state.generatedCard;
-        expect(card, isNotNull);
-        expect(
-          card!.description,
-          'A wandering elf ranger.. Physical appearance: Elf race/species, '
-          'Athletic build',
-          reason:
-              'NSFW appearance/trait fragments must be excluded from '
-              'the assembled description while NSFW is off',
-        );
-      },
-    );
+      final card = state.generatedCard;
+      expect(card, isNotNull);
+      expect(
+        card!.description,
+        'A wandering elf ranger.. Physical appearance: Elf race/species, '
+        'Athletic build',
+        reason:
+            'NSFW appearance/trait fragments must be excluded from '
+            'the assembled description while NSFW is off',
+      );
+    });
   });
 
   group('CreatorEngine.randomizeName — JSON repair leaf', () {
@@ -387,17 +281,6 @@ void main() {
         '(stage 1 direct-parse AND stage 2 newline/comma repair both fail — '
         'only the stage 3 local regex fallback can)', () async {
       final storage = await makeGoldenStorage();
-      // The "description" value above contains an unescaped internal
-      // quote ("cursed"), so:
-      //  - stage 1 (json.decode) throws: after the stray quote the parser
-      //    hits the bare word `cursed` where a comma/brace was expected.
-      //  - stage 2 (escape raw newlines + strip trailing commas, then
-      //    retry json.decode) changes nothing here — there are no raw
-      //    newlines or trailing commas to fix — so it hits the SAME
-      //    FormatException.
-      //  - stage 3 (regex `"name"\s*:\s*"` + local char scan for the
-      //    closing quote) never looks at the broken "description" field at
-      //    all; it only has to be right about "name", which is clean.
       const malformed = '''
 Sure! Here's a name for your character:
 ```json
@@ -430,28 +313,17 @@ Sure! Here's a name for your character:
   group('Interview transcript reaches every reader whole', () {
     test('greeting, lorebook and Porch Life prompts carry the last answer '
         'of a long interview', () async {
-      final llm = MarkerChargenLlm(
-        longAnswers: true,
-        lastAnswerMarker: 'MARKER-LAST',
-      );
+      final llm = MarkerChargenLlm(longAnswers: true, lastAnswerMarker: 'MARKER-LAST');
       final card = await CharacterGenService(llm).generateCharacter(
         name: 'Mira Holt',
         concept: 'A cartographer of drowned coasts.',
         altGreetingCount: 0,
         generateDescription: true,
       );
-      // The fourth reader: the recipe stamp a later greeting rewrite reads.
-      expect(
-        readGreetingRecipe(card)?.interviewTranscript,
-        contains('MARKER-LAST'),
-      );
+      expect(readGreetingRecipe(card)?.interviewTranscript, contains('MARKER-LAST'));
 
-      final interview = llm.prompts
-          .where((p) => p.contains('Question: '))
-          .toList();
+      final interview = llm.prompts.where((p) => p.contains('Question: ')).toList();
       expect(interview.length, greaterThan(4));
-      // The transcript the readers get is longer than the old head-slices
-      // (1,000 / 1,200 / 1,400 characters), and the marker is in its tail.
       final rewrite = llm.promptWith('You have just completed an in-character');
       final transcript = rewrite.substring(
         rewrite.indexOf('INTERVIEW TRANSCRIPT:'),
@@ -467,11 +339,7 @@ Sure! Here's a name for your character:
       ]) {
         final prompt = llm.promptWith(marker);
         expect(prompt, isNotEmpty, reason: '$marker must be sent');
-        expect(
-          prompt,
-          contains('MARKER-LAST'),
-          reason: '$marker must read the whole interview, not its head',
-        );
+        expect(prompt, contains('MARKER-LAST'), reason: '$marker must read the whole interview, not its head');
       }
     });
   });
@@ -493,9 +361,7 @@ Sure! Here's a name for your character:
     test('generateProfile writes the profile and nothing downstream; '
         'completeCharacter then writes the rest', () async {
       final llm = MarkerChargenLlm();
-      final paused = await CharacterGenService(
-        llm,
-      ).generateProfile(inputs: inputs);
+      final paused = await CharacterGenService(llm).generateProfile(inputs: inputs);
 
       expect(paused, isNotNull);
       for (final marker in downstream) {
@@ -506,10 +372,7 @@ Sure! Here's a name for your character:
       expect(paused.card.scenario, isNotEmpty);
       expect(paused.interviewTranscript, contains('Q: '));
 
-      // Next runs on a fresh service, from the plain-data pause.
-      final card = await CharacterGenService(
-        llm,
-      ).completeCharacter(paused: paused);
+      final card = await CharacterGenService(llm).completeCharacter(paused: paused);
       expect(card, isNotNull);
       for (final marker in downstream) {
         expect(llm.sent(marker), isTrue, reason: '$marker after Next');
@@ -521,9 +384,7 @@ Sure! Here's a name for your character:
 
     test('a Stop during Phase B leaves the paused card as it was', () async {
       final llm = MarkerChargenLlm();
-      final paused = await CharacterGenService(
-        llm,
-      ).generateProfile(inputs: inputs);
+      final paused = await CharacterGenService(llm).generateProfile(inputs: inputs);
       final before = paused!.card.toJson().toString();
 
       final gen = CharacterGenService(llm);
@@ -580,17 +441,13 @@ Sure! Here's a name for your character:
       expect(paused.card.creatorNotes, startsWith('{{char}} maps'));
       expect(paused.facts?.likes, ['salt wind']);
 
-      final back = GenPausedRun.fromJson(
-        jsonDecode(jsonEncode(paused.toJson())) as Map<String, dynamic>,
-      )!;
+      final back = GenPausedRun.fromJson(jsonDecode(jsonEncode(paused.toJson())) as Map<String, dynamic>)!;
       expect(back.card.toJson().toString(), paused.card.toJson().toString());
       expect(back.inputs.toJson(), paused.inputs.toJson());
       expect(back.interviewTranscript, paused.interviewTranscript);
       expect(back.facts?.toJson(), paused.facts?.toJson());
 
-      final card = await CharacterGenService(
-        llm,
-      ).completeCharacter(paused: back);
+      final card = await CharacterGenService(llm).completeCharacter(paused: back);
       expect(llm.sent('Seed Porch Life identity'), isTrue);
       expect(card!.frontPorchExtensions!.ambitions, ['map the drowned city']);
       expect(card.frontPorchExtensions!.likes, ['salt wind']);
@@ -607,10 +464,7 @@ Sure! Here's a name for your character:
               'Elf race/species',
         ),
       );
-      expect(
-        paused!.card.description,
-        'A wandering elf ranger.. Physical appearance: Elf race/species',
-      );
+      expect(paused!.card.description, 'A wandering elf ranger.. Physical appearance: Elf race/species');
     });
 
     test('without identity facts (a Scene Guest) no facts call is made and '
@@ -625,22 +479,15 @@ Sure! Here's a name for your character:
       );
       expect(card, isNotNull);
       expect(llm.toolChoices, isNot(contains(kIdentityFactsToolName)));
-      expect(
-        llm.sent('Read the facts this character profile implies'),
-        isFalse,
-      );
+      expect(llm.sent('Read the facts this character profile implies'), isFalse);
       final porch = llm.promptWith('Seed Porch Life identity');
       expect(porch, contains('"ambitions"'));
       expect(porch, contains('"likes"'));
     });
 
     test('an empty facts pass leaves the lists to Porch Life', () async {
-      final llm = MarkerChargenLlm(
-        textAnswers: {'Read the facts this character profile implies': '{}'},
-      );
-      final paused = await CharacterGenService(
-        llm,
-      ).generateProfile(inputs: inputs);
+      final llm = MarkerChargenLlm(textAnswers: {'Read the facts this character profile implies': '{}'});
+      final paused = await CharacterGenService(llm).generateProfile(inputs: inputs);
       expect(llm.sent('Read the facts this character profile implies'), isTrue);
       expect(paused!.facts, isNull);
 
@@ -654,16 +501,11 @@ Sure! Here's a name for your character:
       const said =
           'This API key is set to subscription-only billing and cannot '
           'spend from your balance (requested model: test-model)';
-      final llm = FailingChargenLlm(
-        failOn: 'Create a roleplay character card',
-        error: 'API error: $said',
-      )..failing = true;
+      final llm = FailingChargenLlm(failOn: 'Create a roleplay character card', error: 'API error: $said')
+        ..failing = true;
       final errors = <String>[];
       final gen = CharacterGenService(llm);
-      final paused = await gen.generateProfile(
-        inputs: inputs,
-        onError: errors.add,
-      );
+      final paused = await gen.generateProfile(inputs: inputs, onError: errors.add);
 
       expect(paused, isNull);
       expect(llm.failures, 1, reason: 'a refusal is never asked again');
@@ -676,16 +518,10 @@ Sure! Here's a name for your character:
       final llm = MarkerChargenLlm(cardJson: 'not a card at all, sorry. ' * 8);
       final errors = <String>[];
       final gen = CharacterGenService(llm, retryDelay: (_) => Duration.zero);
-      final paused = await gen.generateProfile(
-        inputs: inputs,
-        onError: errors.add,
-      );
+      final paused = await gen.generateProfile(inputs: inputs, onError: errors.add);
 
       expect(paused, isNull);
-      expect(
-        llm.prompts.where((p) => p.contains('Create a roleplay character')),
-        hasLength(3),
-      );
+      expect(llm.prompts.where((p) => p.contains('Create a roleplay character')), hasLength(3));
       expect(errors, [
         'Failed to parse base card JSON after multiple attempts. Try a '
             'different model or prompt.',
@@ -696,10 +532,8 @@ Sure! Here's a name for your character:
     test('the desktop failed state shows the refusal', () async {
       const said = 'Insufficient balance on this API key.';
       final storage = await makeGoldenStorage();
-      final llm = FailingChargenLlm(
-        failOn: 'Create a roleplay character card',
-        error: 'API error: $said',
-      )..failing = true;
+      final llm = FailingChargenLlm(failOn: 'Create a roleplay character card', error: 'API error: $said')
+        ..failing = true;
       final provider = _makeProvider(llm, storage);
       addTearDown(provider.dispose);
       final persona = await _makePersonaService();
@@ -709,17 +543,10 @@ Sure! Here's a name for your character:
       state.nameController.text = 'Mira Holt';
       state.conceptController.text = 'A cartographer of drowned coasts.';
 
-      await state.generateFromMode(
-        llmProvider: provider,
-        storage: storage,
-        personaService: persona,
-      );
+      await state.generateFromMode(llmProvider: provider, storage: storage, personaService: persona);
 
       expect(llm.failures, 1);
-      expect(
-        state.generationStatus,
-        'Error: The model refused the request: $said',
-      );
+      expect(state.generationStatus, 'Error: The model refused the request: $said');
       expect(state.isGenerating, isFalse);
     });
   });
@@ -743,23 +570,21 @@ Sure! Here's a name for your character:
       'current_task': 'Finish the chart.',
       'creator_notes': 'A mapmaker on a moving coast.',
     };
-    const typedScenario =
-        'Rain on the harbour. {{user}} brings {{char}} a stolen chart.';
+    const typedScenario = 'Rain on the harbour. {{user}} brings {{char}} a stolen chart.';
 
     MarkerChargenLlm llmFor() => MarkerChargenLlm(
       toolAnswers: {kIdentityFactsToolName: facts},
       textAnswers: {'Generate WORLD-BUILDING lorebook entries': lore},
     );
 
-    Future<GenPausedRun> pause(MarkerChargenLlm llm) async =>
-        (await CharacterGenService(llm).generateProfile(
-          inputs: const GenRunInputs(
-            name: 'Mira Holt',
-            concept: 'A cartographer of drowned coasts.',
-            scenario: typedScenario,
-            altGreetingCount: 0,
-          ),
-        ))!;
+    Future<GenPausedRun> pause(MarkerChargenLlm llm) async => (await CharacterGenService(llm).generateProfile(
+      inputs: const GenRunInputs(
+        name: 'Mira Holt',
+        concept: 'A cartographer of drowned coasts.',
+        scenario: typedScenario,
+        altGreetingCount: 0,
+      ),
+    ))!;
 
     test('the steer reruns only the rewrite, keeps a typed scenario, and '
         're-reads the facts', () async {
@@ -767,9 +592,7 @@ Sure! Here's a name for your character:
       final paused = await pause(llm);
       final questions = llm.prompts.where((p) => p.contains('Question: '));
       final asked = questions.length;
-      final factsReads = llm.toolChoices
-          .where((c) => c == kIdentityFactsToolName)
-          .length;
+      final factsReads = llm.toolChoices.where((c) => c == kIdentityFactsToolName).length;
 
       final rewrite = await CharacterGenService(llm).rewriteProfile(
         paused: paused,
@@ -785,14 +608,9 @@ Sure! Here's a name for your character:
         hasLength(asked),
         reason: 'the interview is not asked again',
       );
-      final prompt = llm.prompts.lastWhere(
-        (p) => p.contains('You have just completed an in-character'),
-      );
+      final prompt = llm.prompts.lastWhere((p) => p.contains('You have just completed an in-character'));
       expect(prompt, contains(paused.interviewTranscript));
-      expect(
-        prompt,
-        contains('CURRENT PERSONALITY (inner traits):\nCheerful.'),
-      );
+      expect(prompt, contains('CURRENT PERSONALITY (inner traits):\nCheerful.'));
       expect(
         prompt,
         contains(
@@ -810,65 +628,43 @@ Sure! Here's a name for your character:
       expect(rewrite.facts?.ambitions, ['map the drowned city']);
     });
 
-    test(
-      'an empty steer leaves each rewrite prompt as creation sent it',
-      () async {
-        final llm = llmFor();
-        final paused = await pause(llm);
-        String lastWith(String marker) =>
-            llm.prompts.lastWhere((p) => p.contains(marker));
+    test('an empty steer leaves each rewrite prompt as creation sent it', () async {
+      final llm = llmFor();
+      final paused = await pause(llm);
+      String lastWith(String marker) => llm.prompts.lastWhere((p) => p.contains(marker));
 
-        Future<void> rewriteWith(String direction) =>
-            CharacterGenService(llm).rewriteProfile(
-              paused: paused,
-              description: 'Short and plain.',
-              personality: 'Cheerful.',
-              scenario: typedScenario,
-              direction: direction,
-            );
-        const marker = 'You have just completed an in-character';
-        await rewriteWith('');
-        final plain = lastWith(marker);
-        await rewriteWith('Colder.');
-        final steered = lastWith(marker);
-        expect(plain, isNot(contains('DIRECTION FROM THE AUTHOR')));
-        expect(plain, endsWith('throughout.\n\nRespond with ONLY the JSON:'));
-        expect(
-          steered.replaceFirst(
-            authorDirection('Colder.', 'Rewrite the profile'),
-            '',
-          ),
-          plain,
-        );
+      Future<void> rewriteWith(String direction) => CharacterGenService(llm).rewriteProfile(
+        paused: paused,
+        description: 'Short and plain.',
+        personality: 'Cheerful.',
+        scenario: typedScenario,
+        direction: direction,
+      );
+      const marker = 'You have just completed an in-character';
+      await rewriteWith('');
+      final plain = lastWith(marker);
+      await rewriteWith('Colder.');
+      final steered = lastWith(marker);
+      expect(plain, isNot(contains('DIRECTION FROM THE AUTHOR')));
+      expect(plain, endsWith('throughout.\n\nRespond with ONLY the JSON:'));
+      expect(steered.replaceFirst(authorDirection('Colder.', 'Rewrite the profile'), ''), plain);
 
-        final card = (await CharacterGenService(
-          llm,
-        ).completeCharacter(paused: paused))!;
-        final gen = CharacterGenService(llm);
-        const dialogue = 'Write example dialogue exchanges';
-        final creationDialogue = lastWith(dialogue);
-        expect(creationDialogue, isNot(contains('DIRECTION FROM THE AUTHOR')));
-        await gen.regenerateExampleDialogue(
-          card: card,
-          recipe: readGreetingRecipe(card)!,
-          direction: 'More teasing.',
-        );
-        expect(
-          lastWith(dialogue).replaceFirst(
-            authorDirection('More teasing.', 'Write these exchanges'),
-            '',
-          ),
-          creationDialogue,
-        );
-      },
-    );
+      final card = (await CharacterGenService(llm).completeCharacter(paused: paused))!;
+      final gen = CharacterGenService(llm);
+      const dialogue = 'Write example dialogue exchanges';
+      final creationDialogue = lastWith(dialogue);
+      expect(creationDialogue, isNot(contains('DIRECTION FROM THE AUTHOR')));
+      await gen.regenerateExampleDialogue(card: card, recipe: readGreetingRecipe(card)!, direction: 'More teasing.');
+      expect(
+        lastWith(dialogue).replaceFirst(authorDirection('More teasing.', 'Write these exchanges'), ''),
+        creationDialogue,
+      );
+    });
 
     test('Rewrite the lorebook keeps an entry edited by hand', () async {
       final llm = llmFor();
       final paused = await pause(llm);
-      final card = (await CharacterGenService(
-        llm,
-      ).completeCharacter(paused: paused))!;
+      final card = (await CharacterGenService(llm).completeCharacter(paused: paused))!;
       final entries = card.lorebook!.entries;
       expect(entries, hasLength(3));
       expect(entries.any(isHandEdited), isFalse);
@@ -885,40 +681,20 @@ Sure! Here's a name for your character:
       expect(merged!.entries, hasLength(3));
       expect(merged.entries[1].content, 'Where I drink, and nobody else.');
       expect(merged.entries.where(isHandEdited), hasLength(1));
-      expect(
-        llm.prompts.last,
-        contains(
-          'Write the lorebook the way the author asked: More smugglers.',
-        ),
-      );
+      expect(llm.prompts.last, contains('Write the lorebook the way the author asked: More smugglers.'));
     });
 
     test('the greetings carry the profile they were written from', () async {
       final llm = llmFor();
       final paused = await pause(llm);
-      final card = (await CharacterGenService(
-        llm,
-      ).completeCharacter(paused: paused))!;
+      final card = (await CharacterGenService(llm).completeCharacter(paused: paused))!;
       final stamped = readGreetingRecipe(card)!.profileFingerprint;
       expect(
         stamped,
-        profileFingerprintOf(
-          paused.card.description,
-          paused.card.personality,
-          name: 'Mira Holt',
-        ),
+        profileFingerprintOf(paused.card.description, paused.card.personality, name: 'Mira Holt'),
         reason: 'the same profile, name written out or as {{char}}',
       );
-      expect(
-        stamped,
-        isNot(
-          profileFingerprintOf(
-            'Rewritten.',
-            card.personality,
-            name: 'Mira Holt',
-          ),
-        ),
-      );
+      expect(stamped, isNot(profileFingerprintOf('Rewritten.', card.personality, name: 'Mira Holt')));
     });
 
     test('a dead backend fails the rewrite with its reason', () async {
@@ -966,7 +742,6 @@ Sure! Here's a name for your character:
       llm.onPrompt = (p) {
         if (p.contains(marker)) gen.abort();
       };
-      // Stop is pressed as the failing call goes out: no retry, no reason.
       final rewrite = await gen.rewriteProfile(
         paused: paused,
         description: 'Short and plain.',
@@ -992,9 +767,7 @@ Sure! Here's a name for your character:
     test('the facts prompt asks for boons and bogies and a tier', () async {
       final llm = MarkerChargenLlm();
       await CharacterGenService(llm).generateProfile(inputs: inputs);
-      final prompt = llm.promptWith(
-        'Read the facts this character profile implies',
-      );
+      final prompt = llm.promptWith('Read the facts this character profile implies');
       expect(prompt, contains('"boons"'));
       expect(prompt, contains('"bogies"'));
       expect(prompt, contains('Novice'));
@@ -1015,25 +788,17 @@ Sure! Here's a name for your character:
           },
         },
       );
-      final paused = await CharacterGenService(
-        llm,
-      ).generateProfile(inputs: inputs);
+      final paused = await CharacterGenService(llm).generateProfile(inputs: inputs);
       final kit = paused!.card.frontPorchExtensions!.traitKit;
       expect(kit.map((e) => (e.kind, e.text, e.tier)), [
         ('boon', 'reads a room', 'developing'),
         ('bogey', 'a short fuse', 'emerging'),
       ]);
       final snap = identityFactsOfCard(paused.card);
-      expect(snap.traitKit.map((e) => e.text), [
-        'reads a room',
-        'a short fuse',
-      ]);
+      expect(snap.traitKit.map((e) => e.text), ['reads a room', 'a short fuse']);
       final library = CharacterCard(name: 'Mira Holt');
       writeEditedFacts(library, IdentityFacts.fromJson(snap.toJson()));
-      expect(library.frontPorchExtensions!.traitKit.map((e) => e.text), [
-        'reads a room',
-        'a short fuse',
-      ]);
+      expect(library.frontPorchExtensions!.traitKit.map((e) => e.text), ['reads a room', 'a short fuse']);
     });
 
     test('a text-floor answer lands on the paused card', () async {
@@ -1045,26 +810,15 @@ Sure! Here's a name for your character:
               '"bogies":["Novice: a short fuse"]}',
         },
       );
-      final paused = await CharacterGenService(
-        llm,
-      ).generateProfile(inputs: inputs);
-      expect(paused!.card.frontPorchExtensions!.traitKit.map((e) => e.tier), [
-        'developing',
-        'emerging',
-      ]);
+      final paused = await CharacterGenService(llm).generateProfile(inputs: inputs);
+      expect(paused!.card.frontPorchExtensions!.traitKit.map((e) => e.tier), ['developing', 'emerging']);
     });
 
     test('an omitted kit does not clear one the card already has', () {
       final card = CharacterCard(
         name: 'Mira Holt',
         frontPorchExtensions: FrontPorchExtensions(
-          traitKit: [
-            TraitKitEntry(
-              kind: 'boon',
-              text: 'already there',
-              tier: 'developing',
-            ),
-          ],
+          traitKit: [TraitKitEntry(kind: 'boon', text: 'already there', tier: 'developing')],
         ),
       );
       writeEditedFacts(

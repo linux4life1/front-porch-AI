@@ -20,8 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kSessionOlderPage, kSessionOpenWindow;
+import 'package:front_porch_ai/services/chat/chat.dart' show kSessionOlderPage, kSessionOpenWindow;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
@@ -29,13 +28,14 @@ const _rows = 500;
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_open_order_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_open_order_').path;
+    }
+    return null;
+  });
 }
 
 class _SilentLlm extends LLMService {
@@ -49,12 +49,9 @@ class _SilentLlm extends LLMService {
   String get backendName => 'OpenOrder';
 }
 
-List<String> _texts(ChatService chat) =>
-    chat.messages.map((m) => m.text).toList();
+List<String> _texts(ChatService chat) => chat.messages.map((m) => m.text).toList();
 
-List<String> _suffix(int length) => [
-  for (var i = _rows - length; i < _rows; i++) 'm$i',
-];
+List<String> _suffix(int length) => [for (var i = _rows - length; i < _rows; i++) 'm$i'];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -65,33 +62,18 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  /// A 1:1 chat whose session holds [_rows] rows `m0`…`m{_rows-1}`, held
-  /// behind a picker-owned overlay right after `loadSession` returns.
   Future<String> openHeld() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db!),
-            storage,
-            WorldRepository(storage, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = _SilentLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db!), storage, WorldRepository(storage, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = _SilentLlm();
     await storage.initialized;
-    final card = CharacterCard(
-      name: 'Wren',
-      firstMessage: 'm0',
-      imagePath: '/tmp/wren-open-order.png',
-    );
+    final card = CharacterCard(name: 'Wren', firstMessage: 'm0', imagePath: '/tmp/wren-open-order.png');
     await repo.addCharacter(card);
     await chat!.setActiveCharacter(card);
     await chat!.flushPendingSaves();
@@ -119,11 +101,7 @@ void main() {
     for (var i = 0; i < 2000 && chat!.isBackfillingHistory; i++) {
       await Future<void>.delayed(Duration.zero);
       final n = chat!.messages.length;
-      expect(
-        _texts(chat!),
-        _suffix(n),
-        reason: 'every backfill step is a contiguous suffix of the chat',
-      );
+      expect(_texts(chat!), _suffix(n), reason: 'every backfill step is a contiguous suffix of the chat');
       if (n != seen.last) seen.add(n);
     }
     expect(chat!.isBackfillingHistory, isFalse);

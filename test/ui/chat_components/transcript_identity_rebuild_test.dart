@@ -73,17 +73,13 @@ class _StackHostState extends State<_StackHost> {
 }
 
 void main() {
-  testWidgets('a leftover open pin is the gen chase (jumpTo newest)', (
-    tester,
-  ) async {
+  testWidgets('a leftover open pin is the gen chase (jumpTo newest)', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final controller = ScrollController(keepScrollOffset: false);
     addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      _StackHost(controller: controller, listKey: GlobalKey()),
-    );
+    await tester.pumpWidget(_StackHost(controller: controller, listKey: GlobalKey()));
     await tester.pump();
     controller.jumpTo(80);
     await tester.pump();
@@ -98,9 +94,7 @@ void main() {
     );
   });
 
-  testWidgets('keyed list keeps offset and position across sibling insert', (
-    tester,
-  ) async {
+  testWidgets('keyed list keeps offset and position across sibling insert', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -108,9 +102,7 @@ void main() {
     addTearDown(controller.dispose);
     final listKey = GlobalKey();
     final host = GlobalKey<_StackHostState>();
-    await tester.pumpWidget(
-      _StackHost(key: host, controller: controller, listKey: listKey),
-    );
+    await tester.pumpWidget(_StackHost(key: host, controller: controller, listKey: listKey));
     await tester.pump();
     controller.jumpTo(80);
     await tester.pump();
@@ -122,9 +114,7 @@ void main() {
     expect(controller.offset, 80);
   });
 
-  testWidgets('token-growth rebuilds do not re-anchor a scrolled-away list', (
-    tester,
-  ) async {
+  testWidgets('token-growth rebuilds do not re-anchor a scrolled-away list', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -132,9 +122,7 @@ void main() {
     addTearDown(controller.dispose);
     final listKey = GlobalKey();
     final host = GlobalKey<_StackHostState>();
-    await tester.pumpWidget(
-      _StackHost(key: host, controller: controller, listKey: listKey),
-    );
+    await tester.pumpWidget(_StackHost(key: host, controller: controller, listKey: listKey));
     await tester.pump();
     controller.jumpTo(80);
     await tester.pump();
@@ -145,29 +133,18 @@ void main() {
       await tester.pump();
     }
     expect(identical(controller.position, position), isTrue);
-    expect(
-      controller.offset,
-      80,
-      reason: 'stream notify must not dispose the position or jumpTo(max)',
-    );
+    expect(controller.offset, 80, reason: 'stream notify must not dispose the position or jumpTo(max)');
   });
 
   test('chat wires a stable list key and lets the list own open/prepend', () {
     final page = File('lib/ui/pages/chat_page.dart').readAsStringSync();
     expect(page.contains('_transcriptListKey'), isTrue);
     expect(page.contains('_scheduleOpenPin'), isFalse);
-    final overlays = File(
-      'lib/ui/pages/chat_page_overlays.dart',
-    ).readAsStringSync();
+    final overlays = File('lib/ui/pages/chat_page_overlays.dart').readAsStringSync();
     expect(overlays.contains('key: _transcriptListKey'), isTrue);
-    expect(
-      overlays.contains('sessionId: chatService.currentSessionId'),
-      isTrue,
-    );
+    expect(overlays.contains('sessionId: chatService.currentSessionId'), isTrue);
     expect(overlays.contains('_scheduleOpenPin'), isFalse);
-    final list = File(
-      'lib/ui/chat_components/stage/chat_message_list.dart',
-    ).readAsStringSync();
+    final list = File('lib/ui/chat_components/stage/chat_message_list.dart').readAsStringSync();
     expect(list.contains('ScrollCacheExtent.pixels(4000)'), isTrue);
     expect(list.contains('primary: false'), isTrue);
     expect(list.contains('identityKey'), isTrue);

@@ -19,16 +19,9 @@ void main() {
   setUp(() => db = AppDatabase.forTesting(sameIsolate: true));
   tearDown(() async => db.close());
 
-  Future<void> seed({
-    required String groupId,
-    required String sessionId,
-  }) async {
-    await db.insertGroup(
-      GroupsCompanion.insert(id: groupId, name: 'Porch Duo'),
-    );
-    await db.insertSession(
-      SessionsCompanion.insert(id: sessionId, groupId: Value(groupId)),
-    );
+  Future<void> seed({required String groupId, required String sessionId}) async {
+    await db.insertGroup(GroupsCompanion.insert(id: groupId, name: 'Porch Duo'));
+    await db.insertSession(SessionsCompanion.insert(id: sessionId, groupId: Value(groupId)));
     await db
         .into(db.messages)
         .insert(
@@ -60,9 +53,7 @@ void main() {
             content: 'She trusts him now.',
           ),
         );
-    await db
-        .into(db.growthState)
-        .insert(GrowthStateCompanion.insert(sessionId: sessionId));
+    await db.into(db.growthState).insert(GrowthStateCompanion.insert(sessionId: sessionId));
     await db
         .into(db.messageEmbeddings)
         .insert(
@@ -89,76 +80,34 @@ void main() {
         );
     await db
         .into(db.chatWorlds)
-        .insert(
-          ChatWorldsCompanion.insert(
-            id: 'cw-$sessionId',
-            chatId: sessionId,
-            worldId: 'world-1',
-          ),
-        );
+        .insert(ChatWorldsCompanion.insert(id: 'cw-$sessionId', chatId: sessionId, worldId: 'world-1'));
   }
 
-  Future<int> count(String sql) async =>
-      (await db.customSelect(sql).getSingle()).read<int>('c');
+  Future<int> count(String sql) async => (await db.customSelect(sql).getSingle()).read<int>('c');
 
   test('hard-deleting a group cascades every per-chat table', () async {
     await seed(groupId: 'grp-a', sessionId: 'gsess-a');
     await db.deleteGroupById('grp-a');
 
+    expect(await count("SELECT COUNT(*) AS c FROM sessions WHERE id = 'gsess-a'"), 0);
+    expect(await count("SELECT COUNT(*) AS c FROM journal_memories WHERE session_id = 'gsess-a'"), 0);
+    expect(await count("SELECT COUNT(*) AS c FROM growth_rings WHERE session_id = 'gsess-a'"), 0);
     expect(
-      await count("SELECT COUNT(*) AS c FROM sessions WHERE id = 'gsess-a'"),
-      0,
-    );
-    expect(
-      await count(
-        "SELECT COUNT(*) AS c FROM journal_memories WHERE session_id = 'gsess-a'",
-      ),
-      0,
-    );
-    expect(
-      await count(
-        "SELECT COUNT(*) AS c FROM growth_rings WHERE session_id = 'gsess-a'",
-      ),
-      0,
-    );
-    expect(
-      await count(
-        "SELECT COUNT(*) AS c FROM message_embeddings WHERE session_id = 'gsess-a'",
-      ),
+      await count("SELECT COUNT(*) AS c FROM message_embeddings WHERE session_id = 'gsess-a'"),
       0,
       reason: 'leftover embeddings still hold the deleted transcript',
     );
-    expect(
-      await count(
-        "SELECT COUNT(*) AS c FROM objectives WHERE chat_id = 'gsess-a'",
-      ),
-      0,
-    );
-    expect(
-      await count(
-        "SELECT COUNT(*) AS c FROM chat_worlds WHERE chat_id = 'gsess-a'",
-      ),
-      0,
-    );
-    expect(
-      await count("SELECT COUNT(*) AS c FROM groups WHERE id = 'grp-a'"),
-      0,
-    );
+    expect(await count("SELECT COUNT(*) AS c FROM objectives WHERE chat_id = 'gsess-a'"), 0);
+    expect(await count("SELECT COUNT(*) AS c FROM chat_worlds WHERE chat_id = 'gsess-a'"), 0);
+    expect(await count("SELECT COUNT(*) AS c FROM groups WHERE id = 'grp-a'"), 0);
   });
 
   test('soft-deleting a group cascades the same per-chat tables', () async {
     await seed(groupId: 'grp-b', sessionId: 'gsess-b');
     await db.softDeleteGroupById('grp-b');
 
-    expect(
-      await count(
-        "SELECT COUNT(*) AS c FROM message_embeddings WHERE session_id = 'gsess-b'",
-      ),
-      0,
-    );
-    final flagged = await db
-        .customSelect("SELECT deleted_at FROM groups WHERE id = 'grp-b'")
-        .getSingle();
+    expect(await count("SELECT COUNT(*) AS c FROM message_embeddings WHERE session_id = 'gsess-b'"), 0);
+    final flagged = await db.customSelect("SELECT deleted_at FROM groups WHERE id = 'grp-b'").getSingle();
     expect(flagged.data['deleted_at'], isNotNull);
   });
 }

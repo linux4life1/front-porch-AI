@@ -43,12 +43,9 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('fpai keep recent');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     db = AppDatabase.forTesting();
@@ -56,12 +53,7 @@ void main() {
     await storage.initialized;
     router = Router();
     WebSettingsRoutes(
-      WebServerDeps(
-        storage: storage,
-        db: db,
-        auth: AuthService(db),
-        settingsFacade: SettingsFacade(storage, _Llm()),
-      ),
+      WebServerDeps(storage: storage, db: db, auth: AuthService(db), settingsFacade: SettingsFacade(storage, _Llm())),
       router,
     );
   });

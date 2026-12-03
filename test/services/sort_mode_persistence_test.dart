@@ -13,13 +13,14 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_test_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall methodCall,
+  ) async {
+    if (methodCall.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_test_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -27,7 +28,6 @@ void main() {
   _setupPathProviderMock();
 
   test('sortMode persists across a simulated restart', () async {
-    // First launch: default, then the user picks "messages".
     SharedPreferences.setMockInitialValues({});
     final first = StorageService();
     await first.initialized;
@@ -36,8 +36,6 @@ void main() {
     await first.uiSettings.setSortMode('messages');
     expect(first.uiSettings.sortMode, 'messages');
 
-    // Relaunch: a brand-new StorageService reads the SAME persisted store
-    // (no setMockInitialValues reset), so it must recover the saved value.
     final second = StorageService();
     await second.initialized;
     expect(second.uiSettings.sortMode, 'messages');

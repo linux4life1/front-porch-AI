@@ -14,10 +14,7 @@ import 'package:front_porch_ai/services/image/comfy_edit_presets.dart';
 import 'package:front_porch_ai/services/image_gen_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-Map<String, dynamic> _graph(
-  String shiftClass,
-  Map<String, Object> shiftInputs,
-) {
+Map<String, dynamic> _graph(String shiftClass, Map<String, Object> shiftInputs) {
   return {
     'ckpt': {
       'class_type': 'CheckpointLoaderSimple',
@@ -83,11 +80,7 @@ Map<String, dynamic> _graph(
 void main() {
   setUp(() => HttpOverrides.global = null);
 
-  /// The whole graph a generate of [graph] posts.
-  Future<Map<String, dynamic>> postedGraph(
-    Map<String, dynamic> graph, {
-    double? moved,
-  }) async {
+  Future<Map<String, dynamic>> postedGraph(Map<String, dynamic> graph, {double? moved}) async {
     Map<String, dynamic>? posted;
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
@@ -96,10 +89,7 @@ void main() {
       request.response.headers.contentType = ContentType.json;
       if (path == '/object_info') {
         request.response.write(
-          jsonEncode({
-            for (final node in graph.values)
-              (node as Map)['class_type'].toString(): <String, dynamic>{},
-          }),
+          jsonEncode({for (final node in graph.values) (node as Map)['class_type'].toString(): <String, dynamic>{}}),
         );
       } else if (request.method == 'POST' && path == '/prompt') {
         final body = jsonDecode(await utf8.decodeStream(request)) as Map;
@@ -122,11 +112,7 @@ void main() {
     await settings.setComfyCreateUploadedWorkflow(jsonEncode(graph));
     await settings.setImageGenModel('model.safetensors');
     if (moved != null) {
-      await settings.setComfyShift(
-        kComfyUploadedWorkflowId,
-        moved,
-        edit: false,
-      );
+      await settings.setComfyShift(kComfyUploadedWorkflowId, moved, edit: false);
     }
     final image = ImageGenService(storage);
     await image.generateImage(prompt: 'a porch at dusk');
@@ -134,22 +120,13 @@ void main() {
     return posted!;
   }
 
-  /// The inputs of node [id] in the graph a generate posts.
-  Future<Map<String, dynamic>> postedNode(
-    Map<String, dynamic> graph,
-    String id, {
-    double? moved,
-  }) async {
+  Future<Map<String, dynamic>> postedNode(Map<String, dynamic> graph, String id, {double? moved}) async {
     final posted = await postedGraph(graph, moved: moved);
     return (posted[id] as Map)['inputs'] as Map<String, dynamic>;
   }
 
-  /// Generates [graph] as an uploaded workflow, with Shift moved to
-  /// [moved] when it is given, and returns the posted shift node's inputs.
-  Future<Map<String, dynamic>> postedShiftNode(
-    Map<String, dynamic> graph, {
-    double? moved,
-  }) => postedNode(graph, 'shift', moved: moved);
+  Future<Map<String, dynamic>> postedShiftNode(Map<String, dynamic> graph, {double? moved}) =>
+      postedNode(graph, 'shift', moved: moved);
 
   for (final type in ['ModelSamplingSD3', 'ModelSamplingAuraFlow']) {
     test('$type posts its own shift until Shift is moved', () async {
@@ -163,36 +140,27 @@ void main() {
     });
   }
 
-  test(
-    'a shift on a node that is not ModelSampling is left alone, moved or not',
-    () async {
-      final graph = _graph('ModelSamplingSD3', {'shift': 4.5});
-      graph['video'] = {
-        'class_type': 'SomeVideoNode',
-        'inputs': {
-          'model': ['ckpt', 0],
-          'shift': 9.5,
-          'max_shift': 4.25,
-        },
-      };
-      for (final moved in [null, 6.5]) {
-        final other = await postedNode(graph, 'video', moved: moved);
-        expect(other['shift'], 9.5, reason: 'moved: $moved');
-        expect(other['max_shift'], 4.25);
-        // The real shift node beside it does follow Shift.
-        final real = await postedNode(graph, 'shift', moved: moved);
-        expect(real['shift'], moved ?? 4.5);
-      }
-    },
-  );
+  test('a shift on a node that is not ModelSampling is left alone, moved or not', () async {
+    final graph = _graph('ModelSamplingSD3', {'shift': 4.5});
+    graph['video'] = {
+      'class_type': 'SomeVideoNode',
+      'inputs': {
+        'model': ['ckpt', 0],
+        'shift': 9.5,
+        'max_shift': 4.25,
+      },
+    };
+    for (final moved in [null, 6.5]) {
+      final other = await postedNode(graph, 'video', moved: moved);
+      expect(other['shift'], 9.5, reason: 'moved: $moved');
+      expect(other['max_shift'], 4.25);
+      final real = await postedNode(graph, 'shift', moved: moved);
+      expect(real['shift'], moved ?? 4.5);
+    }
+  });
 
   test('ModelSamplingFlux keeps its max shift, moved or not', () async {
-    final graph = _graph('ModelSamplingFlux', {
-      'max_shift': 1.15,
-      'base_shift': 0.5,
-      'width': 1024,
-      'height': 1024,
-    });
+    final graph = _graph('ModelSamplingFlux', {'max_shift': 1.15, 'base_shift': 0.5, 'width': 1024, 'height': 1024});
     for (final moved in [null, 6.5]) {
       final node = await postedShiftNode(graph, moved: moved);
       expect(node['max_shift'], 1.15, reason: 'moved: $moved');

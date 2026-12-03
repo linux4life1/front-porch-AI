@@ -17,35 +17,21 @@ import 'home_page_harness.dart';
 void main() {
   testWidgets('Manage Chats → Start New Chat asks for a persona, then opens '
       'the new chat', (tester) async {
-    final rig = await HomeRig.build(
-      tester,
-      seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'),
-    );
+    final rig = await HomeRig.build(tester, seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'));
     await rig.pump(tester);
 
     await tester.tap(find.text('Ada').first, buttons: kSecondaryButton);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Manage Chats'));
-    for (
-      var i = 0;
-      i < 20 && find.byType(AlertDialog).evaluate().isEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+    for (var i = 0; i < 20 && find.byType(AlertDialog).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump();
     }
     await tester.pumpAndSettle();
     final manage = find.byType(AlertDialog);
-    expect(
-      find.descendant(of: manage, matching: find.text('Manage Chats')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: manage, matching: find.text('Manage Chats')), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(of: manage, matching: find.text('Start New Chat')),
-    );
+    await tester.tap(find.descendant(of: manage, matching: find.text('Start New Chat')));
     await tester.pumpAndSettle();
     expect(find.text('Start a new chat with Ada as…'), findsOneWidget);
 
@@ -53,9 +39,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     for (var i = 0; i < 300 && rig.chat.isLoadingSession; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump();
     }
     await tester.pump(const Duration(milliseconds: 400));

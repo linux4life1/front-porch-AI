@@ -22,15 +22,7 @@ import 'dart:isolate';
 import 'package:archive/archive.dart';
 import 'package:path/path.dart' as p;
 
-/// Shared direct-HTTPS model downloader for the in-process engines that
-/// replaced the Python sidecars (emotion classifier, Whisper STT — see
-/// docs/design/sidecar-retirement.md). One implementation so every engine
-/// gets the same behavior: `.part` temp file + atomic rename (a partial
-/// download never masquerades as a complete model), skip-if-present, and
-/// throttled ~1% progress callbacks.
 class ModelFetch {
-  /// Content length of [url] via a HEAD request, or -1 if unknown.
-  /// Used to compute aggregate progress across multi-file model sets.
   static Future<int> contentLength(String url) async {
     final client = _client();
     try {
@@ -45,15 +37,7 @@ class ModelFetch {
     }
   }
 
-  /// Reject a body that cannot be a real model file: a truncated stream
-  /// (received != Content-Length) or a body smaller than [minBytes] (a CDN
-  /// error page, not weights). Returns the rejection reason, or null when
-  /// valid. [expectedBytes] ≤ 0 means the server omitted Content-Length.
-  static String? validateDownload({
-    required int receivedBytes,
-    required int expectedBytes,
-    int minBytes = 1,
-  }) {
+  static String? validateDownload({required int receivedBytes, required int expectedBytes, int minBytes = 1}) {
     if (expectedBytes > 0 && receivedBytes != expectedBytes) {
       return 'download truncated ($receivedBytes of $expectedBytes bytes)';
     }
@@ -63,16 +47,6 @@ class ModelFetch {
     return null;
   }
 
-  /// Streams [url] to [dest]. Skips files that are already fully
-  /// downloaded (size ≥ [minBytes]). [onProgress] receives (bytesDone,
-  /// bytesTotal) for THIS file; total is -1 when the server doesn't say.
-  ///
-  /// A truncated or undersized body is deleted, never renamed onto [dest],
-  /// so the next attempt is not skip-poisoned by an HTML error page.
-  ///
-  /// Retries transient failures: HuggingFace's CDN intermittently serves
-  /// 504s (verified in the field — one hiccup used to kill a whole model
-  /// download). The last attempt's error propagates to the caller.
   static Future<void> fetch(
     String url,
     File dest, {
@@ -82,12 +56,7 @@ class ModelFetch {
     const attempts = 3;
     for (var attempt = 1; ; attempt++) {
       try {
-        return await _fetchOnce(
-          url,
-          dest,
-          onProgress: onProgress,
-          minBytes: minBytes,
-        );
+        return await _fetchOnce(url, dest, onProgress: onProgress, minBytes: minBytes);
       } catch (_) {
         if (attempt >= attempts) rethrow;
         await Future.delayed(Duration(seconds: attempt));
@@ -122,7 +91,6 @@ class ModelFetch {
         await for (final chunk in res) {
           sink.add(chunk);
           done += chunk.length;
-          // Throttle UI updates to ~1% steps on big files.
           if (total > 0 && (done - lastReport) * 100 >= total) {
             lastReport = done;
             onProgress?.call(done, total);
@@ -132,11 +100,7 @@ class ModelFetch {
       } finally {
         await sink.close();
       }
-      final invalid = validateDownload(
-        receivedBytes: done,
-        expectedBytes: total,
-        minBytes: minBytes,
-      );
+      final invalid = validateDownload(receivedBytes: done, expectedBytes: total, minBytes: minBytes);
       if (invalid != null) {
         _deleteQuiet(part);
         _deleteQuiet(dest);
@@ -155,14 +119,9 @@ class ModelFetch {
   static void _deleteQuiet(File f) {
     try {
       if (f.existsSync()) f.deleteSync();
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
   }
 
-  /// Downloads a `.tar.bz2` model bundle (progress 0–0.85) and extracts it
-  /// into [destDir] stripping the archive's single top-level directory
-  /// (0.85–1.0, in an isolate — bzip2 on hundreds of MB is CPU-bound).
-  /// Used by the sherpa Kokoro/Piper TTS engines
-  /// (docs/design/sidecar-retirement.md phase 4).
   static Future<void> fetchAndExtractTarBz2(
     String url,
     String destDir, {
@@ -181,16 +140,10 @@ class ModelFetch {
     await _extractTarBz2(tmp.path, destDir);
     try {
       await tmp.delete();
-    } catch (_) {}
+    } catch (_) { /* no-op */ }
     onProgress?.call(1.0);
   }
 
-  /// The [Isolate.run] call must live in its own method: closures share
-  /// their enclosing scope's context when serialized to an isolate, and
-  /// [fetchAndExtractTarBz2]'s scope also holds the caller's [onProgress]
-  /// closure — which can capture unsendable objects (TtsService →
-  /// StorageService held a live Completer) and abort the whole download.
-  /// Here the closure's scope holds only the two path strings.
   static Future<void> _extractTarBz2(String tarBz2Path, String destDir) {
     return Isolate.run(() {
       final bytes = File(tarBz2Path).readAsBytesSync();
@@ -208,6 +161,5 @@ class ModelFetch {
     });
   }
 
-  static HttpClient _client() =>
-      HttpClient()..findProxy = HttpClient.findProxyFromEnvironment;
+  static HttpClient _client() => HttpClient()..findProxy = HttpClient.findProxyFromEnvironment;
 }

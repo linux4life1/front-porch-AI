@@ -6,18 +6,11 @@ import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 import 'package:front_porch_ai/ui/character_creator/widgets/dynamic_macros_toggle.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Blue-bordered "Auto-generate World Lore" card: a master switch, lore depth
-/// selector (Light/Standard/Deep), and optional focus-area filter chips.
-/// Restored from the pre-refactor automated config step.
 class LorebookGenerationCard extends StatelessWidget {
   final CreatorState state;
   final Color accent;
 
-  const LorebookGenerationCard({
-    super.key,
-    required this.state,
-    required this.accent,
-  });
+  const LorebookGenerationCard({super.key, required this.state, required this.accent});
 
   void _save() {
     state.saveState();
@@ -49,11 +42,7 @@ class LorebookGenerationCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Auto-generate World Lore',
-                  style: TextStyle(
-                    color: StudioColors.inkOf(context),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: StudioColors.inkOf(context), fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),
               Switch(
@@ -70,24 +59,14 @@ class LorebookGenerationCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                Text(
-                  'Depth:',
-                  style: TextStyle(
-                    color: StudioColors.proseOf(context),
-                    fontSize: 12,
-                  ),
-                ),
+                Text('Depth:', style: TextStyle(color: StudioColors.proseOf(context), fontSize: 12)),
                 const SizedBox(width: 4),
                 Tooltip(
                   message:
                       'Controls how many consecutive generation steps the Lore '
                       'Engine processes. Deep = more expansive lore structure '
                       'but longer wait time.',
-                  child: Icon(
-                    Icons.info_outline,
-                    size: 14,
-                    color: StudioColors.mutedOf(context),
-                  ),
+                  child: Icon(Icons.info_outline, size: 14, color: StudioColors.mutedOf(context)),
                 ),
                 const SizedBox(width: 8),
                 ...CreatorState.loreDepths.map((depth) {
@@ -95,10 +74,7 @@ class LorebookGenerationCard extends StatelessWidget {
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: Text(
-                        '$depth (${_depthCount(depth)})',
-                        style: const TextStyle(fontSize: 11),
-                      ),
+                      label: Text('$depth (${_depthCount(depth)})', style: const TextStyle(fontSize: 11)),
                       selected: isSelected,
                       onSelected: (_) {
                         state.loreDepth = depth;
@@ -107,15 +83,9 @@ class LorebookGenerationCard extends StatelessWidget {
                       selectedColor: accent,
                       backgroundColor: StudioColors.raiseOf(context),
                       labelStyle: TextStyle(
-                        color: isSelected
-                            ? StudioColors.amberInkOf(context)
-                            : StudioColors.proseOf(context),
+                        color: isSelected ? StudioColors.amberInkOf(context) : StudioColors.proseOf(context),
                       ),
-                      side: BorderSide(
-                        color: isSelected
-                            ? accent
-                            : StudioColors.lineOf(context),
-                      ),
+                      side: BorderSide(color: isSelected ? accent : StudioColors.lineOf(context)),
                       visualDensity: VisualDensity.compact,
                     ),
                   );
@@ -123,13 +93,7 @@ class LorebookGenerationCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Text(
-              'Focus areas (optional):',
-              style: TextStyle(
-                color: StudioColors.proseOf(context),
-                fontSize: 12,
-              ),
-            ),
+            Text('Focus areas (optional):', style: TextStyle(color: StudioColors.proseOf(context), fontSize: 12)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -151,13 +115,9 @@ class LorebookGenerationCard extends StatelessWidget {
                   backgroundColor: StudioColors.raiseOf(context),
                   checkmarkColor: StudioColors.amberInkOf(context),
                   labelStyle: TextStyle(
-                    color: isSelected
-                        ? StudioColors.amberInkOf(context)
-                        : StudioColors.inkOf(context),
+                    color: isSelected ? StudioColors.amberInkOf(context) : StudioColors.inkOf(context),
                   ),
-                  side: BorderSide(
-                    color: isSelected ? accent : StudioColors.lineOf(context),
-                  ),
+                  side: BorderSide(color: isSelected ? accent : StudioColors.lineOf(context)),
                   visualDensity: VisualDensity.compact,
                 );
               }).toList(),

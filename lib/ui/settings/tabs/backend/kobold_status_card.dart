@@ -17,25 +17,13 @@ import 'kobold_card_note.dart';
 import 'kobold_context_control.dart';
 import 'kobold_speed_test_button.dart';
 
-/// "Local model": how the model runs here, in plain words, and the one
-/// thing a user sets in auto mode, the context, with the speed test below
-/// it. With a preset in use it says what the preset does instead.
 class KoboldStatusCard extends StatefulWidget {
-  const KoboldStatusCard({
-    super.key,
-    this.reloadChat,
-    this.unified,
-    this.speedTest,
-  });
+  const KoboldStatusCard({super.key, this.reloadChat, this.unified, this.speedTest});
 
-  /// Puts a changed context into the running KoboldCpp. The app's own
-  /// when null.
   final Future<void> Function()? reloadChat;
 
-  /// For tests: Apple Silicon's one memory pool or not.
   final bool? unified;
 
-  /// For tests: the speed test. The app's own when null.
   final KoboldSpeedTest? speedTest;
 
   @override
@@ -47,7 +35,6 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
   GGUFModelInfo? _info;
   int? _bytes;
 
-  /// The model file has been looked at: read, or not readable.
   bool _modelRead = false;
   String? _presetPath;
   KcppsRead? _preset;
@@ -55,21 +42,15 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
   String _factsKey = '';
   bool _readingFree = false;
 
-  /// A context too big for this computer, waiting for "keep anyway".
   int? _pending;
 
-  /// The reload a context change waits to run, and the timer that runs it.
   Future<void> Function()? _reloadNow;
   Timer? _reload;
 
-  /// The speed test this card follows, and what it measured for the model
-  /// here, which a launch runs (read again when the test ends).
   KoboldSpeedTest? _test;
   KoboldKnobs? _measured;
   String _measuredKey = '';
 
-  /// Leaving the page does not cancel a reload: the new context is saved,
-  /// and KoboldCpp would keep running with the old one.
   @override
   void dispose() {
     _runReload();
@@ -88,30 +69,17 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _readMeasured(
-    String key,
-    StorageService storage,
-    String model,
-    HardwareInfo? hardware,
-  ) async {
-    final knobs = await koboldMeasuredForCard(
-      storage,
-      model: model,
-      hardware: hardware,
-      unified: widget.unified,
-    );
+  Future<void> _readMeasured(String key, StorageService storage, String model, HardwareInfo? hardware) async {
+    final knobs = await koboldMeasuredForCard(storage, model: model, hardware: hardware, unified: widget.unified);
     if (mounted && key == _measuredKey) setState(() => _measured = knobs);
   }
 
-  /// Runs the waiting reload now, if one waits.
   void _runReload() {
     _reload?.cancel();
     _reload = null;
     final run = _reloadNow;
     _reloadNow = null;
-    run?.call().catchError(
-      (Object e) => debugPrint('[Local model] reload failed: $e'),
-    );
+    run?.call().catchError((Object e) => debugPrint('[Local model] reload failed: $e'));
   }
 
   Future<void> _readModel(String model) async {
@@ -140,23 +108,17 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
 
   Future<void> _readFree(HardwareService hardware) async {
     _readingFree = true;
-    final free = await hardware.readFreeMemory(
-      gpuId: context.read<StorageService>().backendSettings.gpuId,
-    );
+    final free = await hardware.readFreeMemory(gpuId: context.read<StorageService>().backendSettings.gpuId);
     hardware.freeBeforeEngine = free;
     if (mounted) setState(() {});
   }
 
   Future<void> _apply(int tokens, KoboldService kobold) async {
-    // Everything the page provides is taken before the first wait: it may
-    // be gone by the end of it.
     final settings = context.read<StorageService>().backendSettings;
-    final reload =
-        widget.reloadChat ?? context.read<LLMProvider>().reloadChatKobold;
+    final reload = widget.reloadChat ?? context.read<LLMProvider>().reloadChatKobold;
     setState(() => _pending = null);
     await settings.setContextSize(tokens);
     if (!kobold.isRunning) return;
-    // A few taps in a row reload once.
     _reload?.cancel();
     _reloadNow = reload;
     _reload = Timer(kKoboldContextReloadDelay, _runReload);
@@ -187,8 +149,7 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
       _readFree(hardware);
     }
     final hw = hardware.hardwareInfo;
-    final test =
-        widget.speedTest ?? context.read<LLMProvider?>()?.koboldSpeedTest;
+    final test = widget.speedTest ?? context.read<LLMProvider?>()?.koboldSpeedTest;
     _follow(test);
     final measuredKey = [
       model,
@@ -206,8 +167,6 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
       _measuredKey = measuredKey;
       _readMeasured(measuredKey, storage, model, hw);
     }
-    // Everything KoboldStatusFacts.of reads: a change to any of it works the
-    // facts out again, and a rebuild alone does not.
     final key = [
       model,
       b.contextSize,
@@ -261,10 +220,7 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _header(context, kobold, preset == null ? model : null),
-          // Why it stopped on its own, from the status line, until the next
-          // Start or Stop.
-          if (kobold.phase == KoboldPhase.stopped &&
-              kobold.modelLoadingStatus.isNotEmpty) ...[
+          if (kobold.phase == KoboldPhase.stopped && kobold.modelLoadingStatus.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
               kobold.modelLoadingStatus,
@@ -279,9 +235,7 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
             ),
           ],
           const SizedBox(height: 16),
-          ...preset != null
-              ? _presetBody(context)
-              : _autoBody(context, b, kobold, test),
+          ...preset != null ? _presetBody(context) : _autoBody(context, b, kobold, test),
         ],
       ),
     );
@@ -291,14 +245,11 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
     final (label, color) = switch (kobold.phase) {
       KoboldPhase.unloaded => ('Unloaded', AppColors.slateFaintOf(context)),
       KoboldPhase.ready => ('Ready', AppColors.journalAccentOf(context)),
-      KoboldPhase.starting ||
-      KoboldPhase.loading => ('Loading…', AppColors.porchHoneyOf(context)),
+      KoboldPhase.starting || KoboldPhase.loading => ('Loading…', AppColors.porchHoneyOf(context)),
       KoboldPhase.stopped => ('Stopped', AppColors.slateFaintOf(context)),
     };
     final name = model == null
-        ? (_preset is KcppsOk
-              ? koboldModelName((_preset as KcppsOk).config.modelPath)
-              : null)
+        ? (_preset is KcppsOk ? koboldModelName((_preset as KcppsOk).config.modelPath) : null)
         : model.isEmpty
         ? null
         : koboldModelName(model);
@@ -310,38 +261,23 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
             children: [
               Semantics(
                 header: true,
-                child: Text(
-                  'Local model',
-                  style: keText(context, size: 18, weight: FontWeight.w600),
-                ),
+                child: Text('Local model', style: keText(context, size: 18, weight: FontWeight.w600)),
               ),
               const SizedBox(height: 4),
               Text(
                 '${name ?? 'No model chosen'} · '
                 '${kobold.isRunning ? 'running' : 'not running'}',
-                style: keText(
-                  context,
-                  size: 14,
-                  color: AppColors.slateMutedOf(context),
-                ),
+                style: keText(context, size: 14, color: AppColors.slateMutedOf(context)),
               ),
             ],
           ),
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(999),
-          ),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
           child: Text(
             label,
-            style: keText(
-              context,
-              size: 12,
-              weight: FontWeight.w700,
-              color: AppColors.onJournalAccent,
-            ),
+            style: keText(context, size: 12, weight: FontWeight.w700, color: AppColors.onJournalAccent),
           ),
         ),
       ],
@@ -353,32 +289,21 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
     final name = kcppsPresetName(_presetPath!);
     final text = switch (read) {
       null => 'Reading the preset…',
-      KcppsBroken(:final reason) =>
-        'The preset "$name" cannot be read: $reason',
+      KcppsBroken(:final reason) => 'The preset "$name" cannot be read: $reason',
       KcppsOk(:final config, :final raw) => kcppsPlainWords(
         config,
         machineCards: context.read<HardwareService>().hardwareInfo?.cardCount,
-        swaLeftToKobold:
-            kcppsSwaLeftToKobold(raw) && (_info?.hasSlidingWindow ?? false),
+        swaLeftToKobold: kcppsSwaLeftToKobold(raw) && (_info?.hasSlidingWindow ?? false),
       ),
     };
     return [
       _line(context, 'Uses your preset "$name".'),
       const SizedBox(height: 10),
-      Text(
-        text,
-        key: const ValueKey('local-model-preset-words'),
-        style: keText(context, size: 14, height: 1.45),
-      ),
+      Text(text, key: const ValueKey('local-model-preset-words'), style: keText(context, size: 14, height: 1.45)),
     ];
   }
 
-  List<Widget> _autoBody(
-    BuildContext context,
-    BackendSettings b,
-    KoboldService kobold,
-    KoboldSpeedTest? test,
-  ) {
+  List<Widget> _autoBody(BuildContext context, BackendSettings b, KoboldService kobold, KoboldSpeedTest? test) {
     final facts = _facts;
     if (facts == null) {
       return [
@@ -396,11 +321,7 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
       ];
     }
     return [
-      for (final line in facts.lines) ...[
-        _line(context, line),
-        const SizedBox(height: 10),
-      ],
-      // The model was made for less chat than the app needs.
+      for (final line in facts.lines) ...[_line(context, line), const SizedBox(height: 10)],
       if (facts.warning case final warning?) ...[
         KoboldCardNote(
           key: const ValueKey('local-model-short-model'),
@@ -426,11 +347,7 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
       ),
       if (test != null) ...[
         const SizedBox(height: 16),
-        KoboldSpeedTestButton(
-          test: test,
-          model: _model ?? '',
-          phase: kobold.phase,
-        ),
+        KoboldSpeedTestButton(test: test, model: _model ?? '', phase: kobold.phase),
       ],
     ];
   }
@@ -443,9 +360,7 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
         child: KeMark(AppColors.porchAmberOf(context), round: true, size: 8),
       ),
       const SizedBox(width: 10),
-      Expanded(
-        child: Text(text, style: keText(context, size: 14, height: 1.45)),
-      ),
+      Expanded(child: Text(text, style: keText(context, size: 14, height: 1.45))),
     ],
   );
 }

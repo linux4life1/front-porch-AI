@@ -21,35 +21,21 @@ import 'dart:math' as math;
 import 'scene_effects.dart';
 import 'scene_rng.dart';
 
-/// A raindrop or a snowflake. [len] is a streak's length or a flake's radius.
 class SceneDrop {
   SceneDrop(this.x, this.y, this.v, this.len, this.drift, this.a);
   double x;
   double y;
 
-  /// Fall speed, logical pixels per second.
   final double v;
   final double len;
 
-  /// A flake's sway phase, radians.
   double drift;
 
-  /// Opacity under the paint's own ceiling, 0.35 to 0.85.
   final double a;
 }
 
-/// A cloud: a row of [puffs] ellipses drifting right along the top.
 class SceneCloud {
-  SceneCloud(
-    this.x,
-    this.y,
-    this.w,
-    this.h,
-    this.v,
-    this.a,
-    this.puffs,
-    this.seed,
-  );
+  SceneCloud(this.x, this.y, this.w, this.h, this.v, this.a, this.puffs, this.seed);
   double x;
   final double y;
   final double w;
@@ -58,27 +44,16 @@ class SceneCloud {
   final double a;
   final int puffs;
 
-  /// Shapes the puffs; fixed per cloud.
   final double seed;
 
-  /// The cloud's puffs, left to right, worked out once: only [x] moves, so
-  /// a puff is its offset from it, and a frame allocates nothing.
-  late final List<ScenePuff> shapes = List.unmodifiable([
-    for (var p = 0; p < puffs; p++) _puff(p),
-  ]);
+  late final List<ScenePuff> shapes = List.unmodifiable([for (var p = 0; p < puffs; p++) _puff(p)]);
 
   ScenePuff _puff(int p) {
     final r = h * (0.7 + ((p * 37 + seed * 100) % 10) / 20);
-    return (
-      dx: (p / puffs) * w,
-      y: y + math.sin(seed * 10 + p) * h * 0.3,
-      rx: r * 1.6,
-      ry: r,
-    );
+    return (dx: (p / puffs) * w, y: y + math.sin(seed * 10 + p) * h * 0.3, rx: r * 1.6, ry: r);
   }
 }
 
-/// A fog blob: a radial fade of radius [r] drifting right.
 class SceneFogBlob {
   SceneFogBlob(this.x, this.y, this.r, this.v, this.a);
   double x;
@@ -88,44 +63,22 @@ class SceneFogBlob {
   final double a;
 }
 
-/// One storm flash, for the scene sound to time its thunder by: [at] is the
-/// sim's clock in seconds, [rumbleDelay] the randomised gap before the
-/// rumble.
 class SceneFlash {
   const SceneFlash({required this.at, required this.rumbleDelay});
   final double at;
   final double rumbleDelay;
 }
 
-/// A cloud puff: its centre's offset from the cloud's moving left edge,
-/// its centre's height and its radii.
 typedef ScenePuff = ({double dx, double y, double rx, double ry});
 
-/// Snowflakes draw in three bands by size, nearest biggest and brightest,
-/// so a frame is three batched draws instead of one per flake.
 const List<double> kSceneSnowBandRadius = [1.57, 2.3, 3.03];
 const List<double> kSceneSnowBandAlpha = [0.5, 0.7, 0.9];
 
-/// The flash fades from 1 to 0 at this rate per second.
 const double kSceneFlashDecay = 4.0;
 
-/// The moving weather as plain numbers: drops, clouds and fog blobs
-/// scattered from [seed] over a [width] by [height] stage, stepped by
-/// [advance]. No engine in it, so motion is tested without Flame, and the
-/// web twin (`web_ui/src/theme/sceneEffects.ts`) runs the same steps in the
-/// same order from the same seed, drawing the same random numbers. Every
-/// draw from the generator, respawns and the flash schedule included,
-/// happens here. The same seed, surface and integer stage size give the
-/// same scene; the two surfaces match only at identical integer sizes (see
-/// [Mulberry32]).
 class SceneEffectsSim {
-  SceneEffectsSim({
-    required this.spec,
-    required this.seed,
-    required this.width,
-    required this.height,
-    this.onFlash,
-  }) : _rnd = Mulberry32(seed) {
+  SceneEffectsSim({required this.spec, required this.seed, required this.width, required this.height, this.onFlash})
+    : _rnd = Mulberry32(seed) {
     _scatter();
   }
 
@@ -134,7 +87,6 @@ class SceneEffectsSim {
   final double width;
   final double height;
 
-  /// Called on each storm flash; the stage forwards it as a stream.
   void Function(SceneFlash flash)? onFlash;
 
   final Mulberry32 _rnd;
@@ -142,13 +94,10 @@ class SceneEffectsSim {
   final List<SceneCloud> clouds = [];
   final List<SceneFogBlob> fogBlobs = [];
 
-  /// Seconds stepped so far.
   double time = 0;
 
-  /// The flash's strength now, 0 to 1.
   double flash = 0;
 
-  /// When the next flash fires, on [time]'s clock.
   late double nextFlashAt;
 
   bool get _snow => spec.kind == SceneEffectKind.snow;
@@ -187,21 +136,13 @@ class SceneEffectsSim {
     if (spec.fog) {
       for (var i = 0; i < kSceneFogBlobs; i++) {
         fogBlobs.add(
-          SceneFogBlob(
-            r() * w,
-            h * (0.35 + r() * 0.6),
-            w * (0.25 + r() * 0.25),
-            4 + r() * 6,
-            0.25 + r() * 0.25,
-          ),
+          SceneFogBlob(r() * w, h * (0.35 + r() * 0.6), w * (0.25 + r() * 0.25), 4 + r() * 6, 0.25 + r() * 0.25),
         );
       }
     }
     nextFlashAt = 2.5 + r() * 6;
   }
 
-  /// Steps the weather [dt] seconds, clamped to 0..0.1 so a stalled frame
-  /// never teleports the rain.
   void advance(double dt) {
     final step = dt < 0 ? 0.0 : (dt > 0.1 ? 0.1 : dt);
     time += step;
@@ -258,6 +199,5 @@ class SceneEffectsSim {
     }
   }
 
-  /// Which of the three snow bands a flake draws in.
   static int snowBand(SceneDrop d) => d.len < 1.93 ? 0 : (d.len < 2.67 ? 1 : 2);
 }

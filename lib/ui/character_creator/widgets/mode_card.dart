@@ -4,10 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Mode selection card for the character creator (Automated / Guided / Quick),
-/// one column of the Mode step's three (docs/design/creator-ui-spec.md, "Mode
-/// card"): the icon tile, title, subtitle, description and feature list,
-/// stacked. The chosen card takes a 2px [accentColor] border over an 8% wash.
 class ModeCard extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -42,16 +38,13 @@ class ModeCard extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: isSelected
-                ? accentColor.withValues(alpha: 0.08)
-                : StudioColors.cardOf(context),
+            color: isSelected ? accentColor.withValues(alpha: 0.08) : StudioColors.cardOf(context),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isSelected ? accentColor : StudioColors.lineOf(context),
               width: isSelected ? 2 : 1,
             ),
           ),
-          // The sketch's text: no tracking and the browser's line height.
           child: DefaultTextStyle.merge(
             style: const TextStyle(letterSpacing: 0, height: 1.2),
             child: Column(
@@ -69,39 +62,21 @@ class ModeCard extends StatelessWidget {
                 ),
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: StudioColors.inkOf(context),
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
                 ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: StudioColors.proseOf(context),
-                  ),
-                ),
-                Text(
-                  description,
-                  style: TextStyle(fontSize: 12, height: 1.5, color: muted),
-                ),
+                Text(subtitle, style: TextStyle(fontSize: 13, color: StudioColors.proseOf(context))),
+                Text(description, style: TextStyle(fontSize: 12, height: 1.5, color: muted)),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 4,
                   children: [
-                    // The sketch's "✓", as an icon: not every font has
-                    // the glyph.
                     for (final f in features)
                       Row(
                         spacing: 4,
                         children: [
                           Icon(Icons.check, size: 11, color: muted),
                           Flexible(
-                            child: Text(
-                              f,
-                              style: TextStyle(fontSize: 11, color: muted),
-                            ),
+                            child: Text(f, style: TextStyle(fontSize: 11, color: muted)),
                           ),
                         ],
                       ),

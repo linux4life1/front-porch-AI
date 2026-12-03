@@ -22,8 +22,6 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/persona_conversion_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Character ↔ persona conversion. Its own `/api/persona-convert/` prefix,
-/// so `/api/characters/<id>` and `/api/personas/<id>` never catch these.
 class WebPersonaConvertRoutes {
   WebPersonaConvertRoutes(this._facade, Router router) {
     router.get('/api/persona-convert/character/<id>', _characterPreview);
@@ -34,54 +32,36 @@ class WebPersonaConvertRoutes {
 
   final PersonaConversionFacade _facade;
 
-  Future<shelf.Response> _characterPreview(
-    shelf.Request request,
-    String id,
-  ) async {
+  Future<shelf.Response> _characterPreview(shelf.Request request, String id) async {
     final preview = await _facade.characterPreview(id);
     if (preview == null) return JsonResponse.error(404, 'Character not found');
     return JsonResponse.ok(preview);
   }
 
-  /// Body `{ "swapMacros": bool }` (default true) → the new persona.
-  Future<shelf.Response> _characterToPersona(
-    shelf.Request request,
-    String id,
-  ) async {
+  Future<shelf.Response> _characterToPersona(shelf.Request request, String id) async {
     Map<String, dynamic> body;
     try {
       body = await RequestBody.readJsonMap(request);
     } catch (_) {
       body = const {};
     }
-    final persona = await _facade.characterToPersona(
-      id,
-      swapMacros: body['swapMacros'] != false,
-    );
+    final persona = await _facade.characterToPersona(id, swapMacros: body['swapMacros'] != false);
     if (persona == null) return JsonResponse.error(404, 'Character not found');
     return JsonResponse.ok({'persona': persona});
   }
 
-  /// `?swap=0` keeps `{{char}}` / `{{user}}` as written.
   shelf.Response _characterSeed(shelf.Request request, String id) {
-    final seed = _facade.characterSeed(
-      id,
-      swapMacros: request.url.queryParameters['swap'] != '0',
-    );
+    final seed = _facade.characterSeed(id, swapMacros: request.url.queryParameters['swap'] != '0');
     if (seed == null) return JsonResponse.error(404, 'Persona not found');
     return JsonResponse.ok(seed);
   }
 
-  /// The persona's picture, shown by the phone's wizards before saving.
   Future<shelf.Response> _portrait(shelf.Request request, String id) async {
     final picture = await _facade.portrait(id);
     if (picture == null) return shelf.Response.notFound('No portrait');
     return shelf.Response.ok(
       picture.bytes,
-      headers: {
-        'Content-Type': picture.contentType,
-        'Cache-Control': 'private, max-age=60',
-      },
+      headers: {'Content-Type': picture.contentType, 'Cache-Control': 'private, max-age=60'},
     );
   }
 }

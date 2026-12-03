@@ -22,15 +22,7 @@ import 'package:front_porch_ai/services/group_member_start.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/realism_form_section/realism_form_section.dart';
 
-/// "Close / Trusting · Afterglow on", after a member's name: their start in
-/// new chats of the group ([start], null when they start without Realism)
-/// and their own Afterglow ([afterglow], null when Porch Life does not allow
-/// it).
-String groupMemberSummaryDetail({
-  GroupMemberStart? start,
-  bool? afterglow,
-  bool lite = false,
-}) => [
+String groupMemberSummaryDetail({GroupMemberStart? start, bool? afterglow, bool lite = false}) => [
   if (lite)
     'Realism starts when promoted'
   else if (start != null)
@@ -39,8 +31,6 @@ String groupMemberSummaryDetail({
   if (!lite && afterglow != null) 'Afterglow ${afterglow ? 'on' : 'off'}',
 ].join(' · ');
 
-/// One member's line where a group lists its members' Realism, with an Edit
-/// that opens the member's editor (where every setting of theirs is).
 class GroupMemberSummaryRow extends StatelessWidget {
   const GroupMemberSummaryRow({
     super.key,
@@ -53,14 +43,11 @@ class GroupMemberSummaryRow extends StatelessWidget {
 
   final String name;
 
-  /// [groupMemberSummaryDetail]; empty shows the name alone.
   final String detail;
   final Widget? leading;
 
-  /// Opens the member editor; no button without it.
   final VoidCallback? onEdit;
 
-  /// Live controls that stay on the row (the open chat's own switches).
   final Widget? below;
 
   @override
@@ -91,13 +78,7 @@ class GroupMemberSummaryRow extends StatelessWidget {
                       ),
                     ),
                     if (detail.isNotEmpty)
-                      Text(
-                        ' · $detail',
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontSize: 13,
-                        ),
-                      ),
+                      Text(' · $detail', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
                   ],
                 ),
               ),

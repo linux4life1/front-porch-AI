@@ -16,9 +16,6 @@ import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// The login / create-account gate shown when no repository account is signed
-/// in. On success, [AuthState] flips to logged-in and the parent page swaps
-/// this out for the repository itself.
 class RepositoryAuthView extends StatefulWidget {
   const RepositoryAuthView({super.key});
 
@@ -50,8 +47,7 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
   int _ageInYears(DateTime dob) {
     final now = DateTime.now();
     var age = now.year - dob.year;
-    if (now.month < dob.month ||
-        (now.month == dob.month && now.day < dob.day)) {
+    if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) {
       age--;
     }
     return age;
@@ -111,27 +107,15 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
     final auth = Provider.of<AuthState>(context, listen: false);
     try {
       if (_isSignup) {
-        await auth.signup(
-          email: email,
-          password: pass,
-          displayName: _displayName.text,
-          dateOfBirth: _dob!,
-        );
+        await auth.signup(email: email, password: pass, displayName: _displayName.text, dateOfBirth: _dob!);
       } else {
-        await auth.login(
-          email: email,
-          password: pass,
-          totp: _twoFactorRequired ? _totp.text.trim() : null,
-        );
+        await auth.login(email: email, password: pass, totp: _twoFactorRequired ? _totp.text.trim() : null);
       }
-      // Success: AuthState notifies and the parent swaps this view out.
     } on BackporchApiException catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
           if (e.code == 'two_factor_required') {
-            // The server asks for a code: reveal the field the first time, then
-            // treat a repeat as a wrong/expired code (same error either way).
             _error = _twoFactorRequired
                 ? 'That code didn’t match. Try again.'
                 : 'Enter the 6-digit code from your authenticator app.';
@@ -151,10 +135,6 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
     }
   }
 
-  // Ask the server for a reset email. The emailed link opens the hub's reset
-  // page in a browser (email links can't land inside the app); once the new
-  // password is set, signing in here works again. The server never reveals
-  // whether an address has an account.
   Future<void> _forgotPassword() async {
     final controller = TextEditingController(text: _email.text.trim());
     final sent = await showDialog<bool>(
@@ -183,19 +163,14 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
             onPressed: () async {
               final email = controller.text.trim();
               if (!email.contains('@')) return;
               try {
                 await BackporchApi().forgotPassword(email);
-              } catch (_) {
-                // Deliberately quiet — the answer is the same either way.
-              }
+              } catch (_) { /* no-op */ }
               if (ctx.mounted) Navigator.pop(ctx, true);
             },
             child: const Text('Email me a link'),
@@ -242,32 +217,17 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: stoopBorder(context)),
               boxShadow: [
-                const BoxShadow(
-                  color: InkColors.shadow,
-                  blurRadius: 30,
-                  offset: Offset(0, 10),
-                ),
-                BoxShadow(
-                  color: AppColors.stoopAmber.withValues(alpha: 0.04),
-                  blurRadius: 60,
-                ),
+                const BoxShadow(color: InkColors.shadow, blurRadius: 30, offset: Offset(0, 10)),
+                BoxShadow(color: AppColors.stoopAmber.withValues(alpha: 0.04), blurRadius: 60),
               ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  '🏡',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 26),
-                ),
+                Text('🏡', textAlign: TextAlign.center, style: const TextStyle(fontSize: 26)),
                 const SizedBox(height: 6),
-                Text(
-                  'The Stoop',
-                  textAlign: TextAlign.center,
-                  style: stoopDisplay(context, size: 24),
-                ),
+                Text('The Stoop', textAlign: TextAlign.center, style: stoopDisplay(context, size: 24)),
                 const SizedBox(height: 4),
                 Text(
                   'Pull up a chair — sign in to browse and share.',
@@ -280,11 +240,7 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
                 _field('Email', _email, hint: 'you@example.com'),
                 if (_isSignup) ...[
                   const SizedBox(height: 12),
-                  _field(
-                    'Display name',
-                    _displayName,
-                    hint: 'How others see you',
-                  ),
+                  _field('Display name', _displayName, hint: 'How others see you'),
                 ],
                 const SizedBox(height: 12),
                 _field(
@@ -300,13 +256,7 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
                 if (_isSignup) ...[const SizedBox(height: 12), _dobField()],
                 if (_error != null) ...[
                   const SizedBox(height: 14),
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: stoopEmberText(context),
-                      fontSize: 13,
-                    ),
-                  ),
+                  Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)),
                 ],
                 const SizedBox(height: 20),
                 StoopAmberButton(
@@ -322,17 +272,8 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
                       onTap: _busy ? null : _forgotPassword,
                       borderRadius: BorderRadius.circular(6),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          'Forgot password?',
-                          style: TextStyle(
-                            color: stoopTealText(context),
-                            fontSize: 13,
-                          ),
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        child: Text('Forgot password?', style: TextStyle(color: stoopTealText(context), fontSize: 13)),
                       ),
                     ),
                   ),
@@ -407,22 +348,13 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
     );
   }
 
-  Widget _field(
-    String label,
-    TextEditingController controller, {
-    String? hint,
-    bool obscure = false,
-  }) {
+  Widget _field(String label, TextEditingController controller, {String? hint, bool obscure = false}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: stoopCream2(context),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: stoopCream2(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         TextField(
@@ -445,11 +377,7 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
       children: [
         Text(
           'Date of birth',
-          style: TextStyle(
-            color: stoopCream2(context),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: stoopCream2(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         InkWell(
@@ -466,14 +394,7 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
               children: [
                 Icon(Icons.cake_outlined, size: 18, color: stoopMute(context)),
                 const SizedBox(width: 10),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: _dob == null
-                        ? stoopFaint(context)
-                        : stoopCream(context),
-                  ),
-                ),
+                Text(label, style: TextStyle(color: _dob == null ? stoopFaint(context) : stoopCream(context))),
               ],
             ),
           ),

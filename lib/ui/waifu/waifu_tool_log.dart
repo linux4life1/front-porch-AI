@@ -21,7 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// One tool row per call, stacked — not a wrapping chip cloud.
 class WaifuToolLog extends StatelessWidget {
   const WaifuToolLog({super.key, required this.chips});
 
@@ -59,7 +58,6 @@ class _WaifuToolRow extends StatelessWidget {
     final amber = AppColors.porchAmberOf(context);
     final fail = AppColors.negativeAccentOf(context);
     final pending = chip.pending;
-    // Shape and a spoken word carry the outcome, not colour alone.
     final mark = pending
         ? SizedBox(
             key: Key('waifu-tool-pending-$index'),
@@ -103,9 +101,7 @@ class _WaifuToolRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontStyle: pending ? FontStyle.italic : FontStyle.normal,
-                color: chip.ok
-                    ? AppColors.textTertiary(context)
-                    : AppColors.negativeAccentOf(context),
+                color: chip.ok ? AppColors.textTertiary(context) : AppColors.negativeAccentOf(context),
               ),
             ),
           ),

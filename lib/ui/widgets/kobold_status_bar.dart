@@ -7,10 +7,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The home screen's line about the local engine: [status] is its status
-/// line (what a load is doing, a note, or why it stopped on its own). The
-/// bar under the words moves only while something starts or loads, so a
-/// stopped engine's reason never looks like a load still going.
 class KoboldStatusBar extends StatelessWidget {
   const KoboldStatusBar({super.key, required this.status, required this.phase});
 
@@ -58,10 +54,6 @@ class KoboldStatusBar extends StatelessWidget {
   }
 }
 
-/// The home screen's [child] with [KoboldStatusBar] under it while the
-/// local engine's status line has something to say. Why it stopped on its
-/// own is said only while chat runs on it, as on the phone; what a load is
-/// doing is said either way (a helper model may run on it).
 class KoboldHomeStatus extends StatelessWidget {
   const KoboldHomeStatus({super.key, required this.child});
 
@@ -82,7 +74,7 @@ class KoboldHomeStatus extends StatelessWidget {
     try {
       localChat = context.watch<LLMProvider>().isLocal;
     } on ProviderNotFoundException {
-      // No chat backend to ask: the engine's line is said as it was.
+      /* no-op */
     }
     if (status.isEmpty || (phase == KoboldPhase.stopped && !localChat)) {
       return child;

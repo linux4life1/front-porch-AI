@@ -26,11 +26,6 @@ import 'package:front_porch_ai/services/folder_service.dart';
 import 'package:front_porch_ai/services/group_chat_repository.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// "Extract Characters": copy every group member that has a private avatar
-/// into the library as an independent character. The copies land in the
-/// folder the group lives in, so they appear right where the user is looking
-/// instead of on the home top level. Shared by the desktop card menu and the
-/// web `/api/groups/<id>/extract` route; the one extraction rule.
 class GroupMemberExtractor {
   GroupMemberExtractor(this._groups, this._storage, this._repo, this._folders);
 
@@ -38,11 +33,8 @@ class GroupMemberExtractor {
   final StorageService _storage;
   final CharacterRepository _repo;
 
-  /// Null in boots with no folder tree; copies then stay on the top level.
   final FolderService? _folders;
 
-  /// Returns how many members were extracted. Members without an avatar file
-  /// on disk are skipped, and one failing member does not abort the batch.
   Future<int> extract(String groupId) async {
     final members = await _groups.getMembersForGroup(groupId);
     final copies = <String>[];
@@ -51,16 +43,9 @@ class GroupMemberExtractor {
       try {
         final name = m.avatarFilename;
         if (name == null) continue;
-        final avatar = p.join(
-          _storage.groupsDir.path,
-          groupId,
-          'avatars',
-          name,
-        );
+        final avatar = p.join(_storage.groupsDir.path, groupId, 'avatars', name);
         if (!await File(avatar).exists()) continue;
-        final copy = await _repo.duplicateCharacter(
-          m.toCharacterCard(resolvedImagePath: avatar),
-        );
+        final copy = await _repo.duplicateCharacter(m.toCharacterCard(resolvedImagePath: avatar));
         if (copy == null) continue;
         extracted++;
         final path = copy.imagePath;

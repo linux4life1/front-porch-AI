@@ -31,8 +31,7 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:flutter/foundation.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kNeedsUnaffectedMeta, needsSimAfterHydrate, visibleNeeds;
+import 'package:front_porch_ai/services/chat/chat.dart' show kNeedsUnaffectedMeta, needsSimAfterHydrate, visibleNeeds;
 import 'package:front_porch_ai/services/services.dart';
 
 class _ScriptedLlm extends LLMService {
@@ -78,13 +77,14 @@ class _ScriptedLlm extends LLMService {
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_needs_gate_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_needs_gate_').path;
+    }
+    return null;
+  });
 }
 
 Future<void> _drain() async {
@@ -117,61 +117,33 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   _setupPathProviderMock();
 
-  test(
-    'needsSimAfterHydrate promotes stale 1:1 off, not user-off or groups',
-    () {
-      expect(
-        needsSimAfterHydrate(
-          sessionEnabled: false,
-          cardEnabled: true,
-          hasSavedVector: false,
-          isGroup: false,
-        ),
-        isTrue,
-        reason: 'never-seeded column default + empty vector still promotes',
-      );
-      expect(
-        needsSimAfterHydrate(
-          sessionEnabled: false,
-          cardEnabled: true,
-          hasSavedVector: true,
-          isGroup: false,
-        ),
-        isFalse,
-        reason:
-            'false + a saved vector is chat-gear OFF — do not promote '
-            'just because card + Porch Life stay ON',
-      );
-      expect(
-        needsSimAfterHydrate(
-          sessionEnabled: true,
-          cardEnabled: false,
-          hasSavedVector: true,
-          isGroup: false,
-        ),
-        isTrue,
-        reason: 'an explicit session ON stays ON',
-      );
-      expect(
-        needsSimAfterHydrate(
-          sessionEnabled: false,
-          cardEnabled: false,
-          hasSavedVector: false,
-          isGroup: false,
-        ),
-        isFalse,
-      );
-      expect(
-        needsSimAfterHydrate(
-          sessionEnabled: false,
-          cardEnabled: true,
-          hasSavedVector: false,
-          isGroup: true,
-        ),
-        isFalse,
-      );
-    },
-  );
+  test('needsSimAfterHydrate promotes stale 1:1 off, not user-off or groups', () {
+    expect(
+      needsSimAfterHydrate(sessionEnabled: false, cardEnabled: true, hasSavedVector: false, isGroup: false),
+      isTrue,
+      reason: 'never-seeded column default + empty vector still promotes',
+    );
+    expect(
+      needsSimAfterHydrate(sessionEnabled: false, cardEnabled: true, hasSavedVector: true, isGroup: false),
+      isFalse,
+      reason:
+          'false + a saved vector is chat-gear OFF — do not promote '
+          'just because card + Porch Life stay ON',
+    );
+    expect(
+      needsSimAfterHydrate(sessionEnabled: true, cardEnabled: false, hasSavedVector: true, isGroup: false),
+      isTrue,
+      reason: 'an explicit session ON stays ON',
+    );
+    expect(
+      needsSimAfterHydrate(sessionEnabled: false, cardEnabled: false, hasSavedVector: false, isGroup: false),
+      isFalse,
+    );
+    expect(
+      needsSimAfterHydrate(sessionEnabled: false, cardEnabled: true, hasSavedVector: false, isGroup: true),
+      isFalse,
+    );
+  });
 
   test('empty needsOff does not empty the strip', () {
     const vector = {'hunger': 80, 'bladder': 80};
@@ -189,10 +161,7 @@ void main() {
     debugPrint = (String? message, {int? wrapWidth}) {};
   });
 
-  Future<void> boot({
-    bool needsGlobal = true,
-    bool realismGlobal = true,
-  }) async {
+  Future<void> boot({bool needsGlobal = true, bool realismGlobal = true}) async {
     SharedPreferences.setMockInitialValues({
       'update_auto_check': false,
       'needs_sim_default': needsGlobal,
@@ -202,23 +171,14 @@ void main() {
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!)
-          ..testLlmServiceOverride = _ScriptedLlm();
+    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo!)
+      ..testLlmServiceOverride = _ScriptedLlm();
     await storage!.initialized;
   }
 
-  Future<void> plantSession({
-    required bool sessionNeeds,
-    String? needsVector,
-  }) async {
+  Future<void> plantSession({required bool sessionNeeds, String? needsVector}) async {
     await db!.insertSession(
       SessionsCompanion.insert(
         id: 'carmen-sess',
@@ -229,9 +189,6 @@ void main() {
         needsVector: Value(needsVector),
       ),
     );
-    // Lived-in transcript. An empty row re-seeds from the card
-    // (`if (_messages.isEmpty)`), which hid this mismatch. Carmen
-    // already had replies — Trust moved — so hydrate is the authority.
     await db!.insertMessage(
       MessagesCompanion.insert(
         id: 'carmen-m0',
@@ -255,22 +212,11 @@ void main() {
   }
 
   bool sidebarWouldShowBars() {
-    // Mirrors character_state_group.dart 1:1 gate: the Needs gate
-    // (Realism, this chat's Needs, Porch Life Needs), not the stored
-    // switch (maintainer, 2026-10-08).
     return chat!.needsActive && chat!.needsSimulation.vector.isNotEmpty;
   }
 
   String wornNeedsVectorJson({int hunger = 71}) => jsonEncode({
-    'vector': {
-      'hunger': hunger,
-      'bladder': 80,
-      'energy': 80,
-      'social': 80,
-      'fun': 80,
-      'hygiene': 80,
-      'comfort': 80,
-    },
+    'vector': {'hunger': hunger, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80},
   });
 
   tearDown(() async {
@@ -281,72 +227,57 @@ void main() {
     await _drain();
   });
 
-  test(
-    '1:1 Carmen: card+Porch Life ON promote a session that still has needsSim false',
-    () async {
-      await boot();
-      await plantSession(sessionNeeds: false);
-      final carmen = _carmen(cardNeeds: true);
-      final c = chat!;
-      await c.setActiveCharacter(carmen);
+  test('1:1 Carmen: card+Porch Life ON promote a session that still has needsSim false', () async {
+    await boot();
+    await plantSession(sessionNeeds: false);
+    final carmen = _carmen(cardNeeds: true);
+    final c = chat!;
+    await c.setActiveCharacter(carmen);
 
-      expect(
-        c.needsSimEnabled,
-        isTrue,
-        reason:
-            'hydrate must not treat sessions.needs_sim_enabled=false as '
-            'user-off when the card and Porch Life both ask for Needs',
-      );
-      expect(
-        c.needsSimulation.vector,
-        isNotEmpty,
-        reason: 'sidebar bars also require a live vector',
-      );
-      expect(sidebarWouldShowBars(), isTrue);
-      expect(
-        visibleNeeds(
-          c.needsSimulation.vector,
-          carmen.frontPorchExtensions?.needsOff ?? const [],
-        ),
-        isNotEmpty,
-        reason: 'empty needsOff must not empty the strip',
-      );
-      expect(c.needsSimulation.vector['hunger'], 80);
+    expect(
+      c.needsSimEnabled,
+      isTrue,
+      reason:
+          'hydrate must not treat sessions.needs_sim_enabled=false as '
+          'user-off when the card and Porch Life both ask for Needs',
+    );
+    expect(c.needsSimulation.vector, isNotEmpty, reason: 'sidebar bars also require a live vector');
+    expect(sidebarWouldShowBars(), isTrue);
+    expect(
+      visibleNeeds(c.needsSimulation.vector, carmen.frontPorchExtensions?.needsOff ?? const []),
+      isNotEmpty,
+      reason: 'empty needsOff must not empty the strip',
+    );
+    expect(c.needsSimulation.vector['hunger'], 80);
 
-      await c.sendMessage('Still here?');
-      for (var i = 0; i < 400 && (c.isGenerating || c.isSettlingTurn); i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
-      for (var i = 0; i < 20; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+    await c.sendMessage('Still here?');
+    for (var i = 0; i < 400 && (c.isGenerating || c.isSettlingTurn); i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    for (var i = 0; i < 20; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
 
-      // Needs v2 (2026-10-06): the clock charges the span in code. Thirty
-      // minutes at Normal pace wears hunger 3, bladder 7 and energy 2; the
-      // other four move only on events, and the scene eval returned zeros.
-      expect(c.needsSimulation.vector, {
-        'hunger': 77,
-        'bladder': 73,
-        'energy': 78,
-        'social': 80,
-        'fun': 80,
-        'hygiene': 80,
-        'comfort': 80,
-      }, reason: 'the clock wears hunger, bladder and energy; nothing else');
-      expect(
-        c.messages.lastWhere((m) => !m.isUser).activeMetadata?['time_passed'],
-        '30 min',
-        reason: 'live fail: no time_passed chip on a normal 1:1 send',
-      );
-      expect(
-        c.messages
-            .lastWhere((m) => !m.isUser)
-            .activeMetadata?[kNeedsUnaffectedMeta],
-        isNull,
-        reason: 'the clock moved the bars, so this is not a quiet turn',
-      );
-    },
-  );
+    expect(c.needsSimulation.vector, {
+      'hunger': 77,
+      'bladder': 73,
+      'energy': 78,
+      'social': 80,
+      'fun': 80,
+      'hygiene': 80,
+      'comfort': 80,
+    }, reason: 'the clock wears hunger, bladder and energy; nothing else');
+    expect(
+      c.messages.lastWhere((m) => !m.isUser).activeMetadata?['time_passed'],
+      '30 min',
+      reason: 'live fail: no time_passed chip on a normal 1:1 send',
+    );
+    expect(
+      c.messages.lastWhere((m) => !m.isUser).activeMetadata?[kNeedsUnaffectedMeta],
+      isNull,
+      reason: 'the clock moved the bars, so this is not a quiet turn',
+    );
+  });
 
   test('1:1 does not invent Needs when the card is still off', () async {
     await boot();
@@ -365,161 +296,110 @@ void main() {
     final c = chat!;
     await c.setActiveCharacter(_carmen(cardNeeds: true));
 
-    // The chat's own switch takes its card's choice; Porch Life vetoes it
-    // live.
     expect(c.needsActive, isFalse);
     expect(sidebarWouldShowBars(), isFalse);
   });
 
-  test(
-    'user-off with a saved vector stays off; toggle-on restores the bars',
-    () async {
-      await boot();
-      await plantSession(
-        sessionNeeds: false,
-        needsVector: wornNeedsVectorJson(),
-      );
-      final c = chat!;
-      await c.setActiveCharacter(_carmen(cardNeeds: true));
+  test('user-off with a saved vector stays off; toggle-on restores the bars', () async {
+    await boot();
+    await plantSession(sessionNeeds: false, needsVector: wornNeedsVectorJson());
+    final c = chat!;
+    await c.setActiveCharacter(_carmen(cardNeeds: true));
 
-      expect(
-        c.needsSimEnabled,
-        isFalse,
-        reason:
-            'false + a saved vector is chat-gear OFF — card + Porch '
-            'Life ON must not force the switch back on',
-      );
-      expect(
-        sidebarWouldShowBars(),
-        isFalse,
-        reason: 'off hides the strip even while the kit is still in memory',
-      );
-      expect(
-        c.needsSimulation.vector['hunger'],
-        71,
-        reason: 'hide ≠ erase — the worn vector stays restorable',
-      );
+    expect(
+      c.needsSimEnabled,
+      isFalse,
+      reason:
+          'false + a saved vector is chat-gear OFF — card + Porch '
+          'Life ON must not force the switch back on',
+    );
+    expect(sidebarWouldShowBars(), isFalse, reason: 'off hides the strip even while the kit is still in memory');
+    expect(c.needsSimulation.vector['hunger'], 71, reason: 'hide ≠ erase — the worn vector stays restorable');
 
-      await c.setNeedsSimEnabled(true);
-      expect(c.needsSimEnabled, isTrue);
-      expect(
-        c.needsSimulation.vector['hunger'],
-        71,
-        reason: 'toggle-on must restore the saved bars, not reseed 80',
-      );
-      expect(sidebarWouldShowBars(), isTrue);
-    },
-  );
+    await c.setNeedsSimEnabled(true);
+    expect(c.needsSimEnabled, isTrue);
+    expect(c.needsSimulation.vector['hunger'], 71, reason: 'toggle-on must restore the saved bars, not reseed 80');
+    expect(sidebarWouldShowBars(), isTrue);
+  });
 
-  test(
-    'chat-gear Needs OFF survives save and hydrate when card+Porch Life stay ON',
-    () async {
-      await boot();
-      await plantSession(
-        sessionNeeds: true,
-        needsVector: wornNeedsVectorJson(),
-      );
-      final c = chat!;
-      await c.setActiveCharacter(_carmen(cardNeeds: true));
-      expect(c.needsSimEnabled, isTrue);
-      expect(c.needsSimulation.vector['hunger'], 71);
+  test('chat-gear Needs OFF survives save and hydrate when card+Porch Life stay ON', () async {
+    await boot();
+    await plantSession(sessionNeeds: true, needsVector: wornNeedsVectorJson());
+    final c = chat!;
+    await c.setActiveCharacter(_carmen(cardNeeds: true));
+    expect(c.needsSimEnabled, isTrue);
+    expect(c.needsSimulation.vector['hunger'], 71);
 
-      await c.setNeedsSimEnabled(false);
-      expect(c.needsSimEnabled, isFalse);
-      expect(sidebarWouldShowBars(), isFalse);
-      expect(
-        c.needsSimulation.vector['hunger'],
-        71,
-        reason: 'off hides the strip; it does not wipe the live vector',
-      );
+    await c.setNeedsSimEnabled(false);
+    expect(c.needsSimEnabled, isFalse);
+    expect(sidebarWouldShowBars(), isFalse);
+    expect(c.needsSimulation.vector['hunger'], 71, reason: 'off hides the strip; it does not wipe the live vector');
 
-      final sid = c.currentSessionId!;
-      final row = await db!.getSessionById(sid);
-      expect(row, isNotNull);
-      expect(
-        row!.needsSimEnabled,
-        isFalse,
-        reason: 'save must persist the chat-gear OFF flag',
-      );
-      expect(
-        row.needsVector,
-        isNotNull,
-        reason: 'save must keep the vector so reopen can tell OFF from stale',
-      );
-      expect(row.needsVector, contains('71'));
+    final sid = c.currentSessionId!;
+    final row = await db!.getSessionById(sid);
+    expect(row, isNotNull);
+    expect(row!.needsSimEnabled, isFalse, reason: 'save must persist the chat-gear OFF flag');
+    expect(row.needsVector, isNotNull, reason: 'save must keep the vector so reopen can tell OFF from stale');
+    expect(row.needsVector, contains('71'));
 
-      await c.loadSession(sid);
-      expect(
-        c.needsSimEnabled,
-        isFalse,
-        reason:
-            'reopen must not promote user-off just because card + '
-            'Porch Life still ask for Needs',
-      );
-      expect(sidebarWouldShowBars(), isFalse);
-      expect(c.needsSimulation.vector['hunger'], 71);
+    await c.loadSession(sid);
+    expect(
+      c.needsSimEnabled,
+      isFalse,
+      reason:
+          'reopen must not promote user-off just because card + '
+          'Porch Life still ask for Needs',
+    );
+    expect(sidebarWouldShowBars(), isFalse);
+    expect(c.needsSimulation.vector['hunger'], 71);
 
-      await c.setNeedsSimEnabled(true);
-      expect(c.needsSimEnabled, isTrue);
-      expect(c.needsSimulation.vector['hunger'], 71);
-      expect(sidebarWouldShowBars(), isTrue);
-    },
-  );
+    await c.setNeedsSimEnabled(true);
+    expect(c.needsSimEnabled, isTrue);
+    expect(c.needsSimulation.vector['hunger'], 71);
+    expect(sidebarWouldShowBars(), isTrue);
+  });
 
-  test(
-    'explicit Needs ON survives hydrate with bars when card+Porch Life stay ON',
-    () async {
-      await boot();
-      await plantSession(
-        sessionNeeds: true,
-        needsVector: wornNeedsVectorJson(),
-      );
-      final c = chat!;
-      await c.setActiveCharacter(_carmen(cardNeeds: true));
+  test('explicit Needs ON survives hydrate with bars when card+Porch Life stay ON', () async {
+    await boot();
+    await plantSession(sessionNeeds: true, needsVector: wornNeedsVectorJson());
+    final c = chat!;
+    await c.setActiveCharacter(_carmen(cardNeeds: true));
 
-      expect(
-        c.needsSimEnabled,
-        isTrue,
-        reason: 'session ON must stay ON — do not trade OFF-persist for this',
-      );
-      expect(c.needsSimulation.vector['hunger'], 71);
-      expect(sidebarWouldShowBars(), isTrue);
+    expect(c.needsSimEnabled, isTrue, reason: 'session ON must stay ON — do not trade OFF-persist for this');
+    expect(c.needsSimulation.vector['hunger'], 71);
+    expect(sidebarWouldShowBars(), isTrue);
 
-      await c.loadSession(c.currentSessionId!);
-      expect(c.needsSimEnabled, isTrue);
-      expect(c.needsSimulation.vector['hunger'], 71);
-      expect(sidebarWouldShowBars(), isTrue);
-    },
-  );
+    await c.loadSession(c.currentSessionId!);
+    expect(c.needsSimEnabled, isTrue);
+    expect(c.needsSimulation.vector['hunger'], 71);
+    expect(sidebarWouldShowBars(), isTrue);
+  });
 
-  test(
-    'brand-new 1:1 startNewChat seeds bars when card+Porch Life Needs are ON',
-    () async {
-      await boot();
-      final carmen = _carmen(cardNeeds: true);
-      await repo!.addCharacter(carmen);
-      final c = chat!;
-      await c.setActiveCharacter(carmen);
-      await c.startNewChat();
+  test('brand-new 1:1 startNewChat seeds bars when card+Porch Life Needs are ON', () async {
+    await boot();
+    final carmen = _carmen(cardNeeds: true);
+    await repo!.addCharacter(carmen);
+    final c = chat!;
+    await c.setActiveCharacter(carmen);
+    await c.startNewChat();
 
-      expect(
-        c.needsSimEnabled,
-        isTrue,
-        reason:
-            'New Chat must AND the card with Porch Life, not leave '
-            'the chat-scoped flag false',
-      );
-      expect(
-        c.needsSimulation.vector,
-        isNotEmpty,
-        reason:
-            'live Mac: brand-new Carmen, Needs toggle ON, sidebar had '
-            'no bars — vector was empty',
-      );
-      expect(sidebarWouldShowBars(), isTrue);
-      expect(c.needsSimulation.vector['hunger'], 80);
-    },
-  );
+    expect(
+      c.needsSimEnabled,
+      isTrue,
+      reason:
+          'New Chat must AND the card with Porch Life, not leave '
+          'the chat-scoped flag false',
+    );
+    expect(
+      c.needsSimulation.vector,
+      isNotEmpty,
+      reason:
+          'live Mac: brand-new Carmen, Needs toggle ON, sidebar had '
+          'no bars — vector was empty',
+    );
+    expect(sidebarWouldShowBars(), isTrue);
+    expect(c.needsSimulation.vector['hunger'], 80);
+  });
 
   test('Needs off then on reseeds the 1:1 vector so bars come back', () async {
     await boot();
@@ -560,11 +440,7 @@ void main() {
     expect(c.needsSimulation.vector, isEmpty);
 
     await c.setNeedsSimEnabled(true);
-    expect(
-      c.needsSimEnabled,
-      isTrue,
-      reason: 'the chat-scoped switch is the live gate, not the card',
-    );
+    expect(c.needsSimEnabled, isTrue, reason: 'the chat-scoped switch is the live gate, not the card');
     expect(
       c.needsSimulation.vector,
       isNotEmpty,
@@ -575,35 +451,25 @@ void main() {
     expect(sidebarWouldShowBars(), isTrue);
   });
 
-  test(
-    'brand-new 1:1 seeds Needs bars when Realism default is still off',
-    () async {
-      await boot(realismGlobal: false);
-      final carmen = _carmen(cardNeeds: true, cardRealism: false);
-      await repo!.addCharacter(carmen);
-      final c = chat!;
-      await c.setActiveCharacter(carmen);
-      await c.startNewChat();
+  test('brand-new 1:1 seeds Needs bars when Realism default is still off', () async {
+    await boot(realismGlobal: false);
+    final carmen = _carmen(cardNeeds: true, cardRealism: false);
+    await repo!.addCharacter(carmen);
+    final c = chat!;
+    await c.setActiveCharacter(carmen);
+    await c.startNewChat();
 
-      expect(
-        c.realismEnabled,
-        isFalse,
-        reason: 'Porch Life Realism default is off and the card did not ask',
-      );
-      expect(c.needsSimEnabled, isTrue);
-      expect(
-        c.needsSimulation.vector,
-        isNotEmpty,
-        reason:
-            'Needs is its own switch — a brand-new chat must seed '
-            'bars even when the Realism header stays off',
-      );
-      // Flipped 2026-10-08: seeded is not shown. Needs need Realism (the
-      // maintainer's rule), so with it off no Needs run and the bars hide
-      // rather than sit frozen; they show, as seeded, once Realism is on.
-      expect(sidebarWouldShowBars(), isFalse);
-      await c.setRealismEnabled(true);
-      expect(sidebarWouldShowBars(), isTrue);
-    },
-  );
+    expect(c.realismEnabled, isFalse, reason: 'Porch Life Realism default is off and the card did not ask');
+    expect(c.needsSimEnabled, isTrue);
+    expect(
+      c.needsSimulation.vector,
+      isNotEmpty,
+      reason:
+          'Needs is its own switch — a brand-new chat must seed '
+          'bars even when the Realism header stays off',
+    );
+    expect(sidebarWouldShowBars(), isFalse);
+    await c.setRealismEnabled(true);
+    expect(sidebarWouldShowBars(), isTrue);
+  });
 }

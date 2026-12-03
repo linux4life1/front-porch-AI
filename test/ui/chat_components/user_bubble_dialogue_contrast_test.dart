@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Quoted speech inside the user's own bubble must read on that bubble. With
-// a green user bubble and the default orange dialogue tint the quotes were
-// near-invisible (contrast ~2:1). The real MessageBubble is pumped with the
-// real StorageService; the quote's span colour is read off the rendered
-// text and measured against the bubble colour the settings resolve to.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
@@ -40,7 +34,6 @@ const _emerald = Color(0xFF10B981);
 const _darkInk = Color(0xFF1F1F1F);
 const _quote = '"They\'re amazing,"';
 
-/// Colour of the span that carries [quote] inside the bubble at [index].
 Color _quoteColor(WidgetTester tester, String quote) {
   Color? found;
   for (final text in tester.widgetList<Text>(find.byType(Text))) {
@@ -59,17 +52,9 @@ Color _quoteColor(WidgetTester tester, String quote) {
   return found!;
 }
 
-Future<StorageService> _pump(
-  WidgetTester tester, {
-  required bool isUser,
-  Color? dialogue,
-}) async {
-  // Fully initialised first: a load still in flight would reset the colours
-  // below to stock and the test would measure against the wrong bubble.
+Future<StorageService> _pump(WidgetTester tester, {required bool isUser, Color? dialogue}) async {
   final storage = (await tester.runAsync(makeGoldenStorage))!;
   addTearDown(storage.dispose);
-  // Light mode with the user's own green bubble and dark text (Chat
-  // Appearance), the dialogue tint left at its default unless [dialogue].
   await tester.runAsync(() async {
     await storage.uiSettings.setIsDark(false);
     await storage.uiSettings.setGlobalUserBubbleColor(_emerald);
@@ -97,9 +82,7 @@ Future<StorageService> _pump(
             ChangeNotifierProvider<StorageService>.value(value: storage),
             ChangeNotifierProvider<TtsService>.value(value: tts),
             ChangeNotifierProvider<ChatService>.value(value: chat),
-            ChangeNotifierProvider<UserPersonaService>.value(
-              value: FakeUserPersonaService(),
-            ),
+            ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
           ],
           child: MessageBubble(
             message: msg,
@@ -130,28 +113,18 @@ void main() {
           '${contrastRatio(AppColors.dialogueLight, _emerald).toStringAsFixed(2)}:1; '
           'the drawn quote must reach $kMinUserDialogueContrast:1',
     );
-    // Same hue family, darker: dark text sits on this bubble, so the quote
-    // goes dark with it rather than flipping to a stranger colour.
-    expect(
-      color.computeLuminance(),
-      lessThan(AppColors.dialogueLight.computeLuminance()),
-    );
-    // The sender name in the bubble header uses the same tint.
+    expect(color.computeLuminance(), lessThan(AppColors.dialogueLight.computeLuminance()));
     final name = tester.widget<Text>(find.text('User'));
     expect(name.style?.color, color);
   });
 
-  testWidgets('a dialogue colour the user picked is kept as is', (
-    tester,
-  ) async {
+  testWidgets('a dialogue colour the user picked is kept as is', (tester) async {
     const picked = Color(0xFFE65100);
     await _pump(tester, isUser: true, dialogue: picked);
     expect(_quoteColor(tester, _quote), picked);
   });
 
-  testWidgets("the character's bubble keeps the default dialogue tint", (
-    tester,
-  ) async {
+  testWidgets("the character's bubble keeps the default dialogue tint", (tester) async {
     await _pump(tester, isUser: false);
     expect(_quoteColor(tester, _quote), AppColors.dialogueLight);
   });
@@ -160,7 +133,6 @@ void main() {
       'with white AI text', (tester) async {
     final storage = (await tester.runAsync(makeGoldenStorage))!;
     addTearDown(storage.dispose);
-    // Light mode, with the AI text a chat theme meant for a dark bubble.
     await tester.runAsync(() async {
       await storage.uiSettings.setIsDark(false);
       await storage.uiSettings.setGlobalAiTextColor(Colors.white);
@@ -185,9 +157,7 @@ void main() {
               ChangeNotifierProvider<StorageService>.value(value: storage),
               ChangeNotifierProvider<TtsService>.value(value: tts),
               ChangeNotifierProvider<ChatService>.value(value: chat),
-              ChangeNotifierProvider<UserPersonaService>.value(
-                value: FakeUserPersonaService(),
-              ),
+              ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
             ],
             child: MessageBubble(
               message: msg,
@@ -202,11 +172,8 @@ void main() {
     await tester.pump();
 
     final ctx = tester.element(find.byType(MessageBubble));
-    // The note's wash over the page is what the words sit on.
     final ground = Color.alphaBlend(
-      ChatColors.directorOf(
-        ctx,
-      ).withValues(alpha: 0.12 * storage.uiSettings.bubbleOpacity),
+      ChatColors.directorOf(ctx).withValues(alpha: 0.12 * storage.uiSettings.bubbleOpacity),
       Theme.of(ctx).scaffoldBackgroundColor,
     );
     Color? body;
@@ -229,15 +196,9 @@ void main() {
   testWidgets('turning the ambient scene on repaints the bubble see-through, '
       'and a stored opacity holds', (tester) async {
     final storage = await _pump(tester, isUser: true);
-    // The bubble's own fill: the user's emerald at the effective opacity.
     double fillAlpha() {
       final fills = tester
-          .widgetList<Container>(
-            find.descendant(
-              of: find.byType(MessageBubble),
-              matching: find.byType(Container),
-            ),
-          )
+          .widgetList<Container>(find.descendant(of: find.byType(MessageBubble), matching: find.byType(Container)))
           .map((c) => c.decoration)
           .whereType<BoxDecoration>()
           .map((d) => d.color)
@@ -249,9 +210,7 @@ void main() {
     }
 
     expect(fillAlpha(), 1.0);
-    await tester.runAsync(
-      () => storage.appearance.setAmbientScene(AmbientScene.effects),
-    );
+    await tester.runAsync(() => storage.appearance.setAmbientScene(AmbientScene.effects));
     await tester.pump();
     expect(fillAlpha(), closeTo(0.25, 0.002));
 

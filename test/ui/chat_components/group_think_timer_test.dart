@@ -19,54 +19,42 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupPathProviderMock();
 
-  testWidgets(
-    'an earlier open think does not tick while a later reply generates',
-    (tester) async {
-      final iris = ChatMessage(
-        text: '<think>still planning the scene',
-        sender: 'Iris',
-        isUser: false,
-      )..thinkingStartTime = DateTime.now().millisecondsSinceEpoch - 896000;
-      final sophia = ChatMessage(
-        text: 'I let out a soft laugh.',
-        sender: 'Sophia',
-        isUser: false,
-      );
-      final messages = [iris, sophia];
-      final chat = FakeChatService(isGenerating: true, messages: messages);
-      addTearDown(chat.dispose);
-      SharedPreferences.setMockInitialValues({});
-      final storage = StorageService();
-      addTearDown(storage.dispose);
-      final tts = FakeTtsService();
-      addTearDown(tts.dispose);
+  testWidgets('an earlier open think does not tick while a later reply generates', (tester) async {
+    final iris = ChatMessage(text: '<think>still planning the scene', sender: 'Iris', isUser: false)
+      ..thinkingStartTime = DateTime.now().millisecondsSinceEpoch - 896000;
+    final sophia = ChatMessage(text: 'I let out a soft laugh.', sender: 'Sophia', isUser: false);
+    final messages = [iris, sophia];
+    final chat = FakeChatService(isGenerating: true, messages: messages);
+    addTearDown(chat.dispose);
+    SharedPreferences.setMockInitialValues({});
+    final storage = StorageService();
+    addTearDown(storage.dispose);
+    final tts = FakeTtsService();
+    addTearDown(tts.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: MultiProvider(
-              providers: [
-                ChangeNotifierProvider<StorageService>.value(value: storage),
-                ChangeNotifierProvider<TtsService>.value(value: tts),
-                ChangeNotifierProvider<ChatService>.value(value: chat),
-                ChangeNotifierProvider<UserPersonaService>.value(
-                  value: FakeUserPersonaService(),
-                ),
-              ],
-              child: ChatMessageList(
-                messages: messages,
-                resolveSpeaker: (_) => (null, null),
-                chatService: chat,
-                replyStreaming: true,
-              ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<StorageService>.value(value: storage),
+              ChangeNotifierProvider<TtsService>.value(value: tts),
+              ChangeNotifierProvider<ChatService>.value(value: chat),
+              ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
+            ],
+            child: ChatMessageList(
+              messages: messages,
+              resolveSpeaker: (_) => (null, null),
+              chatService: chat,
+              replyStreaming: true,
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      expect(find.textContaining('Thinking'), findsNothing);
-      expect(find.textContaining('Only thoughts this turn'), findsOneWidget);
-      expect(find.textContaining('I let out a soft laugh'), findsOneWidget);
-    },
-  );
+    expect(find.textContaining('Thinking'), findsNothing);
+    expect(find.textContaining('Only thoughts this turn'), findsOneWidget);
+    expect(find.textContaining('I let out a soft laugh'), findsOneWidget);
+  });
 }

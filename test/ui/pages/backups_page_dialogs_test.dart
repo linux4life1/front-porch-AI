@@ -37,15 +37,13 @@ void main() {
   setUp(() async {
     tmp = Directory.systemTemp.createTempSync('fpai_backups_dialogs_');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (_) async => tmp.path);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (_) async => tmp.path,
+    );
   });
 
   tearDown(() async {
-    // A test that failed partway through a restore leaves the database
-    // half closed under the fake clock, and closing it again would wait for
-    // ever. Bound it, so the failure is what gets reported and the run goes
-    // on, rather than a test runner that hangs until CI kills it.
     await AppDatabase.closeAndReset().timeout(
       const Duration(seconds: 10),
       onTimeout: () => debugPrint('database close timed out'),
@@ -67,77 +65,49 @@ void main() {
       });
       await AppDatabase.instance();
       dbPath = AppDatabase.dbFilePath!;
-      final dir = Directory(p.join(p.dirname(dbPath), 'backups'))
-        ..createSync(recursive: true);
-      backup = File(p.join(dir.path, 'front_porch_20261010_172800.db'))
-        ..writeAsBytesSync(List.filled(4096, 7));
+      final dir = Directory(p.join(p.dirname(dbPath), 'backups'))..createSync(recursive: true);
+      backup = File(p.join(dir.path, 'front_porch_20261010_172800.db'))..writeAsBytesSync(List.filled(4096, 7));
     });
 
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: Navigator(
-            onGenerateRoute: (_) =>
-                MaterialPageRoute<void>(builder: (_) => const Text('Home')),
-          ),
+          body: Navigator(onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const Text('Home'))),
         ),
       ),
     );
     final nested = tester.state<NavigatorState>(find.byType(Navigator).last);
     nested.push(MaterialPageRoute<void>(builder: (_) => const BackupsPage()));
     for (var i = 0; i < 6; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.widgetWithText(TextButton, 'Restore'), findsOneWidget);
   }
 
-  Finder dialogButton(String label) =>
-      find.descendant(of: find.byType(AlertDialog), matching: find.text(label));
+  Finder dialogButton(String label) => find.descendant(of: find.byType(AlertDialog), matching: find.text(label));
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
 
-  // A restore is real file and database work, which under the tester's fake
-  // clock only moves while real time is let through and frames are pumped.
-  // A loaded CI runner needs far more of that than a fixed handful of turns
-  // gives, and a restore cut short failed the test and then hung the run on
-  // a half-closed database. So these wait for the thing itself, with a
-  // real-time cap.
-  Future<void> pumpUntil(
-    WidgetTester tester,
-    bool Function() done,
-    String what,
-  ) async {
+  Future<void> pumpUntil(WidgetTester tester, bool Function() done, String what) async {
     final clock = Stopwatch()..start();
     while (!done()) {
       if (clock.elapsed > const Duration(seconds: 30)) {
         fail('$what had not finished after 30 seconds');
       }
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
 
-  // A restore ends with its notice.
-  Future<void> untilRestored(WidgetTester tester) => pumpUntil(
-    tester,
-    () => find.textContaining('Backup restored').evaluate().isNotEmpty,
-    'the restore',
-  );
+  Future<void> untilRestored(WidgetTester tester) =>
+      pumpUntil(tester, () => find.textContaining('Backup restored').evaluate().isNotEmpty, 'the restore');
 
-  // The restore reopened the database inside the test's clock, so it is
-  // closed the same way, before the test ends.
   Future<void> closeDb(WidgetTester tester) async {
     var closed = false;
     AppDatabase.closeAndReset().then(
@@ -150,9 +120,7 @@ void main() {
     await pumpUntil(tester, () => closed, 'closing the database');
   }
 
-  testWidgets('Delete: Cancel closes only the dialog, Delete removes it', (
-    tester,
-  ) async {
+  testWidgets('Delete: Cancel closes only the dialog, Delete removes it', (tester) async {
     await pumpPage(tester);
 
     await tester.tap(find.byTooltip('Delete backup'));
@@ -161,11 +129,7 @@ void main() {
     await tester.tap(dialogButton('Cancel'));
     await settle(tester);
     expect(find.text('Delete Backup?'), findsNothing);
-    expect(
-      find.byType(BackupsPage),
-      findsOneWidget,
-      reason: 'Cancel must close the dialog, not the Backups page',
-    );
+    expect(find.byType(BackupsPage), findsOneWidget, reason: 'Cancel must close the dialog, not the Backups page');
     expect(backup.existsSync(), isTrue);
 
     await tester.tap(find.byTooltip('Delete backup'));
@@ -177,9 +141,7 @@ void main() {
     expect(backup.existsSync(), isFalse, reason: 'Delete removes the backup');
   });
 
-  testWidgets('Restore: Cancel closes only the dialog, Restore restores', (
-    tester,
-  ) async {
+  testWidgets('Restore: Cancel closes only the dialog, Restore restores', (tester) async {
     await pumpPage(tester);
     final liveBefore = File(dbPath).lengthSync();
     expect(liveBefore, isNot(4096));
@@ -190,16 +152,8 @@ void main() {
     await tester.tap(dialogButton('Cancel'));
     await settle(tester);
     expect(find.text('Restore Backup?'), findsNothing);
-    expect(
-      find.byType(BackupsPage),
-      findsOneWidget,
-      reason: 'Cancel must close the dialog, not the Backups page',
-    );
-    expect(
-      File(dbPath).lengthSync(),
-      liveBefore,
-      reason: 'Cancel leaves the live database alone',
-    );
+    expect(find.byType(BackupsPage), findsOneWidget, reason: 'Cancel must close the dialog, not the Backups page');
+    expect(File(dbPath).lengthSync(), liveBefore, reason: 'Cancel leaves the live database alone');
 
     await tester.tap(find.widgetWithText(TextButton, 'Restore'));
     await tester.pumpAndSettle();
@@ -215,24 +169,17 @@ void main() {
     await closeDb(tester);
   });
 
-  // A snapshot taken with its settings offers to restore them too. The
   // library comes back at once; the settings wait for the next launch,
-  // because every running service already holds the current values.
   Future<String> pumpWithSettings(WidgetTester tester) async {
     await pumpPage(tester);
     final root = BackupService.storageRoot!;
     await tester.runAsync(
-      () => File(
-        BackupService.settingsPathFor(backup.path),
-      ).writeAsString('{"format":1,"nightly":false,"values":{}}'),
+      () => File(BackupService.settingsPathFor(backup.path)).writeAsString('{"format":1,"nightly":false,"values":{}}'),
     );
     final nested = tester.state<NavigatorState>(find.byType(Navigator).last);
     nested.pop();
     await settle(tester);
     nested.push(MaterialPageRoute<void>(builder: (_) => const BackupsPage()));
-    // The page re-lists the backups from disk after the push, and a loaded
-    // CI runner is slower than a fixed settle — the same lesson this file's
-    // pumpUntil comment records for the restore itself. Wait for the row.
     await pumpUntil(
       tester,
       () => find.widgetWithText(TextButton, 'Restore').evaluate().isNotEmpty,
@@ -243,13 +190,8 @@ void main() {
     return root;
   }
 
-  Future<PendingRestore?> stagedAfterRestore(
-    WidgetTester tester,
-    String root,
-  ) async {
+  Future<PendingRestore?> stagedAfterRestore(WidgetTester tester, String root) async {
     await tester.tap(dialogButton('Restore'));
-    // The settings are staged before the notice shows, so once it is up
-    // what is staged is final.
     await untilRestored(tester);
     return tester.runAsync<PendingRestore?>(() => PendingRestore.read(root));
   }
@@ -257,10 +199,7 @@ void main() {
   testWidgets('Restore with "Also restore settings" stages the settings for '
       'the next launch', (tester) async {
     final root = await pumpWithSettings(tester);
-    expect(
-      find.widgetWithText(CheckboxListTile, 'Also restore settings'),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(CheckboxListTile, 'Also restore settings'), findsOneWidget);
     final staged = await stagedAfterRestore(tester, root);
     expect(staged?.kind, PendingRestoreKind.settings);
     await closeDb(tester);
@@ -269,25 +208,16 @@ void main() {
   testWidgets('Restore with "Also restore settings" unticked keeps the '
       'current settings', (tester) async {
     final root = await pumpWithSettings(tester);
-    await tester.tap(
-      find.widgetWithText(CheckboxListTile, 'Also restore settings'),
-    );
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Also restore settings'));
     await tester.pump();
     expect(await stagedAfterRestore(tester, root), isNull);
     await closeDb(tester);
   });
 
-  // The notice leaving the screen is proven by the backup_restore E2E (its
-  // post-restore turn has to reach Send). In this harness the messenger only
-  // starts its timer on a rebuild that never comes, so pumping time proves
-  // nothing either way; this pins the settings that make it leave.
   testWidgets('the "settings come back next launch" notice is set to time '
       'out after 10 seconds', (tester) async {
     final root = await pumpWithSettings(tester);
     await stagedAfterRestore(tester, root);
-    // It carries a "Quit now" action, and a snack bar with an action stays
-    // up until dismissed unless told otherwise: it would sit over the chat
-    // composer for the rest of the session.
     final notice = tester.widget<SnackBar>(find.byType(SnackBar).first);
     expect(notice.action?.label, 'Quit now');
     expect(notice.persist, isFalse);

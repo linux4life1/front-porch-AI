@@ -32,39 +32,28 @@ void main() {
   });
 
   group('the relay', () {
-    test(
-      'an ordinary search does not need the key, so it does not read it',
-      () async {
-        final plan = await CivitaiRelay(_unreadable()).planSearch(
-          accountId: 'local',
-          query: 'clothes',
-          adult: false,
-          lora: true,
-        );
-        expect(plan.uri, isNotNull);
-        expect(plan.uri!.host, 'civitai.com');
-        expect(plan.authorization, isNull);
-        expect(plan.needsCredential, isFalse);
-      },
-    );
+    test('an ordinary search does not need the key, so it does not read it', () async {
+      final plan = await CivitaiRelay(
+        _unreadable(),
+      ).planSearch(accountId: 'local', query: 'clothes', adult: false, lora: true);
+      expect(plan.uri, isNotNull);
+      expect(plan.uri!.host, 'civitai.com');
+      expect(plan.authorization, isNull);
+      expect(plan.needsCredential, isFalse);
+    });
 
-    test(
-      'an adult search needs it, and says the store is the problem',
-      () async {
-        await expectLater(
-          CivitaiRelay(
-            _unreadable(),
-          ).planSearch(accountId: 'local', query: 'x', adult: true, lora: true),
-          throwsA(
-            isA<CivitaiKeyStoreException>().having(
-              (e) => e.message,
-              'message',
-              contains("Couldn't read your saved CivitAI key"),
-            ),
+    test('an adult search needs it, and says the store is the problem', () async {
+      await expectLater(
+        CivitaiRelay(_unreadable()).planSearch(accountId: 'local', query: 'x', adult: true, lora: true),
+        throwsA(
+          isA<CivitaiKeyStoreException>().having(
+            (e) => e.message,
+            'message',
+            contains("Couldn't read your saved CivitAI key"),
           ),
-        );
-      },
-    );
+        ),
+      );
+    });
   });
 
   test('a download says the saved key could not be read', () async {
@@ -86,24 +75,18 @@ void main() {
       lora: true,
       adult: false,
       adultAllowed: true,
-      versionFetch:
-          ({required versionId, required adult, authorization}) async {
-            fail('CivitAI must not be asked without a key');
-          },
+      versionFetch: ({required versionId, required adult, authorization}) async {
+        fail('CivitAI must not be asked without a key');
+      },
       saveCall: saveCivitaiToDisk,
       cancel: CivitaiCancel(),
       onProgress: (_, _) {},
     );
     expect(result, isA<CivitaiInstallFailed>());
-    expect(
-      (result as CivitaiInstallFailed).message,
-      contains("Couldn't read your saved CivitAI key"),
-    );
+    expect((result as CivitaiInstallFailed).message, contains("Couldn't read your saved CivitAI key"));
   });
 
-  testWidgets('the sheet shows the message, and search still works', (
-    tester,
-  ) async {
+  testWidgets('the sheet shows the message, and search still works', (tester) async {
     final models = Directory.systemTemp.createTempSync('civitai-unreadable');
     addTearDown(() => models.deleteSync(recursive: true));
     SharedPreferences.setMockInitialValues({
@@ -147,10 +130,7 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(
-      find.textContaining("Couldn't read your saved CivitAI key"),
-      findsOneWidget,
-    );
+    expect(find.textContaining("Couldn't read your saved CivitAI key"), findsOneWidget);
     expect(find.widgetWithText(TextField, 'API key'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextField, 'Search LoRAs'), 'x');
@@ -160,9 +140,6 @@ void main() {
     }
     expect(asked, hasLength(1));
     expect(find.text('Found anyway'), findsOneWidget);
-    expect(
-      find.textContaining("Couldn't read your saved CivitAI key"),
-      findsOneWidget,
-    );
+    expect(find.textContaining("Couldn't read your saved CivitAI key"), findsOneWidget);
   });
 }

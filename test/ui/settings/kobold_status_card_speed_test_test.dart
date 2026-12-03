@@ -1,15 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The Local model card in auto mode with the speed test: the button sits
-// under the context, and the card judges each context size with what the
-// speed test measured for this model, as a launch runs it. Measured on this
-// card, flash attention off makes 65,536 tokens too big for a 16 GB card for
-// Llama 3.1 8B (its working memory grows with the chat without it), where
-// with auto mode's own settings it is only a little slower: tapping it then
-// asks "keep anyway" instead of taking it. The model is a real header grown
-// to its real size; the preset is written by the app's own writer.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,13 +29,7 @@ class _Storage extends FakeStorageService {
 class _Hardware extends FakeHardwareService {
   _Hardware()
     : super(
-        hardwareInfo: HardwareInfo(
-          gpuName: _card,
-          vramMb: 16376,
-          ramMb: 32768,
-          vendor: 'Nvidia',
-          hasCuda: true,
-        ),
+        hardwareInfo: HardwareInfo(gpuName: _card, vramMb: 16376, ramMb: 32768, vendor: 'Nvidia', hasCuda: true),
       );
 
   FreeMemoryMb? _free = (graphics: 16000, system: 28000);
@@ -68,17 +53,13 @@ void main() {
 
   Future<void> settle(WidgetTester tester, bool Function() done) async {
     for (var i = 0; i < 200; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump(const Duration(milliseconds: 10));
       if (done()) return;
     }
     fail('still not done after 4 seconds');
   }
 
-  /// The card on Llama 3.1 8B at 32,768 tokens, on a 16 GB NVIDIA card, with
-  /// a measured preset for it when [flashOff] says what it measured.
   Future<void> mount(WidgetTester tester, {bool? flashOff}) async {
     await tester.binding.setSurfaceSize(const Size(900, 1100));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -104,12 +85,7 @@ void main() {
               flashAttention: !flashOff,
               backend: KoboldGpuBackend.cuda,
               gpuId: 0,
-              measured: const KoboldMeasured(
-                card: _card,
-                backend: 'cuda',
-                engine: '1.122.1',
-                auto: true,
-              ),
+              measured: const KoboldMeasured(card: _card, backend: 'cuda', engine: '1.122.1', auto: true),
             ),
           ),
         );
@@ -137,22 +113,13 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: KoboldStatusCard(
-                unified: false,
-                reloadChat: () async {},
-                speedTest: test,
-              ),
+              child: KoboldStatusCard(unified: false, reloadChat: () async {}, speedTest: test),
             ),
           ),
         ),
       ),
     );
-    await settle(
-      tester,
-      () =>
-          find.textContaining('Set up for this computer').evaluate().isNotEmpty,
-    );
-    // The measured preset is read after the first facts.
+    await settle(tester, () => find.textContaining('Set up for this computer').evaluate().isNotEmpty);
     await settle(tester, () => true);
   }
 
@@ -161,14 +128,9 @@ void main() {
     await settle(tester, () => true);
   }
 
-  testWidgets('the button sits under the context, with no settings named', (
-    tester,
-  ) async {
+  testWidgets('the button sits under the context, with no settings named', (tester) async {
     await mount(tester);
-    expect(
-      find.text('Find the fastest settings for this computer'),
-      findsOneWidget,
-    );
+    expect(find.text('Find the fastest settings for this computer'), findsOneWidget);
     expect(find.textContaining('batch'), findsNothing);
     expect(find.textContaining('MMQ'), findsNothing);
   });

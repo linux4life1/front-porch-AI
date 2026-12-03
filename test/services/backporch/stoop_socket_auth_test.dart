@@ -26,15 +26,12 @@ void main() {
     firstFrame = Completer<Map<String, dynamic>>();
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
-      if (request.uri.path == '/ws' &&
-          WebSocketTransformer.isUpgradeRequest(request)) {
+      if (request.uri.path == '/ws' && WebSocketTransformer.isUpgradeRequest(request)) {
         requestUri.complete(request.uri);
         final socket = await WebSocketTransformer.upgrade(request);
         sockets.add(socket);
         final frame = await socket.first;
-        firstFrame.complete(
-          jsonDecode(frame as String) as Map<String, dynamic>,
-        );
+        firstFrame.complete(jsonDecode(frame as String) as Map<String, dynamic>);
         if (socket.readyState == WebSocket.open) {
           socket.add(jsonEncode({'type': 'ready'}));
         }
@@ -46,8 +43,7 @@ void main() {
         ..write('{"count":0}');
       await request.response.close();
     });
-    BackporchApi.overrideBaseUrl =
-        'http://${server.address.address}:${server.port}';
+    BackporchApi.overrideBaseUrl = 'http://${server.address.address}:${server.port}';
   });
 
   tearDown(() async {
@@ -66,14 +62,7 @@ void main() {
 
     final uri = await requestUri.future.timeout(const Duration(seconds: 3));
     expect(uri.path, '/ws');
-    expect(
-      uri.query,
-      isEmpty,
-      reason: 'access tokens must never appear in WebSocket request URLs',
-    );
-    expect(await firstFrame.future.timeout(const Duration(seconds: 3)), {
-      'type': 'auth',
-      'token': token,
-    });
+    expect(uri.query, isEmpty, reason: 'access tokens must never appear in WebSocket request URLs');
+    expect(await firstFrame.future.timeout(const Duration(seconds: 3)), {'type': 'auth', 'token': token});
   });
 }

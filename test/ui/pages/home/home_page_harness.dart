@@ -24,8 +24,7 @@ import 'package:front_porch_ai/ui/pages/home_page.dart';
 
 import '../../../golden/support/fakes.dart';
 import '../../../golden/support/fakes_services.dart';
-import '../../../helpers/settings_page_harness.dart'
-    show IdleClassifier, IdleWebServer;
+import '../../../helpers/settings_page_harness.dart' show IdleClassifier, IdleWebServer;
 
 class HomeRig {
   HomeRig._(
@@ -58,27 +57,17 @@ class HomeRig {
   final OpenRouterService openRouter;
   final BackendManager backend;
 
-  /// Builds the library inside [tester.runAsync]; [seed] runs against the
-  /// database before the repositories load.
-  static Future<HomeRig> build(
-    WidgetTester tester, {
-    Future<void> Function(AppDatabase db)? seed,
-  }) async {
-    // HomePage's activity cache opens the app singleton beside this one.
+  static Future<HomeRig> build(WidgetTester tester, {Future<void> Function(AppDatabase db)? seed}) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     late HomeRig rig;
     await tester.runAsync(() async {
       HttpOverrides.global = null;
       final root = await Directory.systemTemp.createTemp('fpai_home_rig_');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            const MethodChannel('plugins.flutter.io/path_provider'),
-            (call) async => root.path,
-          );
-      SharedPreferences.setMockInitialValues({
-        'backend_type': 'openRouter',
-        'character_evolution_enabled': false,
-      });
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (call) async => root.path,
+      );
+      SharedPreferences.setMockInitialValues({'backend_type': 'openRouter', 'character_evolution_enabled': false});
       final storage = StorageService();
       await storage.initialized;
       final db = AppDatabase.forTesting(sameIsolate: true);
@@ -156,21 +145,11 @@ class HomeRig {
           ChangeNotifierProvider<OpenRouterService>.value(value: openRouter),
           ChangeNotifierProvider<TtsService>(create: (_) => FakeTtsService()),
           ChangeNotifierProvider<SttService>(create: (_) => FakeSttService()),
-          ChangeNotifierProvider<HardwareService>(
-            create: (_) => FakeHardwareService(),
-          ),
-          ChangeNotifierProvider<ModelManager>(
-            create: (_) => FakeModelManager(),
-          ),
-          ChangeNotifierProvider<ImageGenService>(
-            create: (_) => FakeImageGenService(),
-          ),
-          ChangeNotifierProvider<UpdateService>(
-            create: (_) => FakeUpdateService(),
-          ),
-          ChangeNotifierProvider<ExpressionClassifierService>(
-            create: (_) => IdleClassifier(),
-          ),
+          ChangeNotifierProvider<HardwareService>(create: (_) => FakeHardwareService()),
+          ChangeNotifierProvider<ModelManager>(create: (_) => FakeModelManager()),
+          ChangeNotifierProvider<ImageGenService>(create: (_) => FakeImageGenService()),
+          ChangeNotifierProvider<UpdateService>(create: (_) => FakeUpdateService()),
+          ChangeNotifierProvider<ExpressionClassifierService>(create: (_) => IdleClassifier()),
           ChangeNotifierProvider<WebServerHost>(create: (_) => IdleWebServer()),
         ],
         child: const MaterialApp(home: Scaffold(body: HomePage())),
@@ -180,8 +159,5 @@ class HomeRig {
   }
 }
 
-/// A 1:1 character row whose portrait basename is [file].
 Future<String> seedCharacter(AppDatabase db, String name, String file) =>
-    db.insertCharacterReturningId(
-      CharactersCompanion(name: Value(name), imagePath: Value(file)),
-    );
+    db.insertCharacterReturningId(CharactersCompanion(name: Value(name), imagePath: Value(file)));

@@ -24,32 +24,18 @@ const _klein4b = 'klein_4b_lora_f16.ckpt';
 const _ltx = 'ltx_fingering_lora_f16.ckpt';
 const _restore = 'Flux2-Klein-Image-RestoreV1.safetensors';
 
-/// The catalog as Draw Things records it: `_unlabeled` has no row at all.
-const _catalog = {
-  _klein9b: 'flux2_9b',
-  _generic: 'flux2',
-  _klein4b: 'flux2_4b',
-  _ltx: 'ltx2.3',
-  _restore: 'flux1',
-};
+const _catalog = {_klein9b: 'flux2_9b', _generic: 'flux2', _klein4b: 'flux2_4b', _ltx: 'ltx2.3', _restore: 'flux1'};
 
 const _all = [_klein9b, _generic, _unlabeled, _klein4b, _ltx, _restore];
 
 List<String> _shown(String model, [Map<String, String> catalog = _catalog]) =>
-    drawThingsVisibleLoras(
-      files: _all,
-      loraVersions: catalog,
-      modelVersion: model,
-    );
+    drawThingsVisibleLoras(files: _all, loraVersions: catalog, modelVersion: model);
 
 void main() {
   group('a Klein 9B checkpoint (flux2_9b)', () {
-    test(
-      'shows exact, generic and untagged LoRAs; hides other sizes and families',
-      () {
-        expect(_shown('flux2_9b'), [_klein9b, _generic, _unlabeled]);
-      },
-    );
+    test('shows exact, generic and untagged LoRAs; hides other sizes and families', () {
+      expect(_shown('flux2_9b'), [_klein9b, _generic, _unlabeled]);
+    });
 
     test('shows a LoRA tagged with its own version', () {
       expect(_shown('flux2_9b'), contains(_klein9b));
@@ -71,31 +57,20 @@ void main() {
       expect(_shown('flux2_9b'), isNot(contains(_ltx)));
     });
 
-    test(
-      'hides a LoRA the catalog tags flux1, even though its name says Klein',
-      () {
-        expect(_shown('flux2_9b'), isNot(contains(_restore)));
-      },
-    );
+    test('hides a LoRA the catalog tags flux1, even though its name says Klein', () {
+      expect(_shown('flux2_9b'), isNot(contains(_restore)));
+    });
   });
 
   group('a checkpoint tagged only flux2', () {
-    test(
-      'shows flux2 and both sizes and untagged files, hides flux1 and ltx2.3',
-      () {
-        expect(_shown('flux2'), [_klein9b, _generic, _unlabeled, _klein4b]);
-      },
-    );
+    test('shows flux2 and both sizes and untagged files, hides flux1 and ltx2.3', () {
+      expect(_shown('flux2'), [_klein9b, _generic, _unlabeled, _klein4b]);
+    });
 
     test('the sizes are the only ones a generic flux2 reaches', () {
       final visible = drawThingsVisibleLoras(
         files: const ['a', 'b', 'c', 'd'],
-        loraVersions: const {
-          'a': 'flux2_4b',
-          'b': 'flux2_9b',
-          'c': 'flux1',
-          'd': 'flux',
-        },
+        loraVersions: const {'a': 'flux2_4b', 'b': 'flux2_9b', 'c': 'flux1', 'd': 'flux'},
         modelVersion: 'flux2',
       );
       expect(visible, ['a', 'b']);
@@ -103,27 +78,16 @@ void main() {
   });
 
   group('a Klein 4B checkpoint (flux2_4b)', () {
-    test(
-      'mirrors the 9B: its own size, generic and untagged; not the other size',
-      () {
-        expect(_shown('flux2_4b'), [_generic, _unlabeled, _klein4b]);
-      },
-    );
+    test('mirrors the 9B: its own size, generic and untagged; not the other size', () {
+      expect(_shown('flux2_4b'), [_generic, _unlabeled, _klein4b]);
+    });
   });
 
   group('Qwen-Image generations stay separate', () {
     const files = ['q21', 'q10', 'z', 'plain'];
-    const catalog = {
-      'q21': 'qwen_image_2.1',
-      'q10': 'qwen_image',
-      'z': 'z_image',
-    };
+    const catalog = {'q21': 'qwen_image_2.1', 'q10': 'qwen_image', 'z': 'z_image'};
 
-    List<String> qwen(String model) => drawThingsVisibleLoras(
-      files: files,
-      loraVersions: catalog,
-      modelVersion: model,
-    );
+    List<String> qwen(String model) => drawThingsVisibleLoras(files: files, loraVersions: catalog, modelVersion: model);
 
     test('2.1 shows 2.1 and untagged, and hides 1.0 and other families', () {
       expect(qwen('qwen_image_2.1'), ['q21', 'plain']);
@@ -135,22 +99,14 @@ void main() {
   });
 
   group('every other version is an exact match', () {
-    test(
-      'an SDXL checkpoint hides SD 1.5, SD3 and Flux tags, and shows its own',
-      () {
-        final visible = drawThingsVisibleLoras(
-          files: const ['xl', 'v1', 'sd3', 'fx', 'none'],
-          loraVersions: const {
-            'xl': 'sdxl_base_v0.9',
-            'v1': 'v1',
-            'sd3': 'sd3',
-            'fx': 'flux1',
-          },
-          modelVersion: 'sdxl_base_v0.9',
-        );
-        expect(visible, ['xl', 'none']);
-      },
-    );
+    test('an SDXL checkpoint hides SD 1.5, SD3 and Flux tags, and shows its own', () {
+      final visible = drawThingsVisibleLoras(
+        files: const ['xl', 'v1', 'sd3', 'fx', 'none'],
+        loraVersions: const {'xl': 'sdxl_base_v0.9', 'v1': 'v1', 'sd3': 'sd3', 'fx': 'flux1'},
+        modelVersion: 'sdxl_base_v0.9',
+      );
+      expect(visible, ['xl', 'none']);
+    });
 
     test('flux1 and flux2 are different families', () {
       final visible = drawThingsVisibleLoras(
@@ -164,29 +120,18 @@ void main() {
 
   group('only the catalog tag counts', () {
     test('a file whose name says ltx is shown while it has no tag', () {
-      final visible = drawThingsVisibleLoras(
-        files: const [_ltx],
-        loraVersions: const {},
-        modelVersion: 'flux2_9b',
-      );
+      final visible = drawThingsVisibleLoras(files: const [_ltx], loraVersions: const {}, modelVersion: 'flux2_9b');
       expect(visible, [_ltx]);
     });
 
-    test(
-      'one tagged LoRA in the catalog no longer hides the untagged ones',
-      () {
-        final visible = drawThingsVisibleLoras(
-          files: const ['tagged', 'untagged', 'blank', 'spaces'],
-          loraVersions: const {
-            'tagged': 'flux2_9b',
-            'blank': '',
-            'spaces': '  ',
-          },
-          modelVersion: 'flux2_9b',
-        );
-        expect(visible, ['tagged', 'untagged', 'blank', 'spaces']);
-      },
-    );
+    test('one tagged LoRA in the catalog no longer hides the untagged ones', () {
+      final visible = drawThingsVisibleLoras(
+        files: const ['tagged', 'untagged', 'blank', 'spaces'],
+        loraVersions: const {'tagged': 'flux2_9b', 'blank': '', 'spaces': '  '},
+        modelVersion: 'flux2_9b',
+      );
+      expect(visible, ['tagged', 'untagged', 'blank', 'spaces']);
+    });
 
     test('a tag with stray spaces still counts as its version', () {
       final visible = drawThingsVisibleLoras(
@@ -197,20 +142,14 @@ void main() {
       expect(visible, ['a']);
     });
 
-    test(
-      'catalog rows are matched by base name, so a folder in the key changes nothing',
-      () {
-        final visible = drawThingsVisibleLoras(
-          files: const [_klein9b, _ltx, _unlabeled],
-          loraVersions: const {
-            'lora/$_klein9b': 'flux2_9b',
-            'lora/$_ltx': 'ltx2.3',
-          },
-          modelVersion: 'flux2_9b',
-        );
-        expect(visible, [_klein9b, _unlabeled]);
-      },
-    );
+    test('catalog rows are matched by base name, so a folder in the key changes nothing', () {
+      final visible = drawThingsVisibleLoras(
+        files: const [_klein9b, _ltx, _unlabeled],
+        loraVersions: const {'lora/$_klein9b': 'flux2_9b', 'lora/$_ltx': 'ltx2.3'},
+        modelVersion: 'flux2_9b',
+      );
+      expect(visible, [_klein9b, _unlabeled]);
+    });
 
     test('an empty model version still shows everything', () {
       expect(_shown(''), _all);
@@ -241,17 +180,14 @@ void main() {
       expect(visible, _all);
     });
 
-    test(
-      'LoRA options follow the same rule through their Draw Things version',
-      () {
-        final options = [
-          for (final e in {..._catalog, _unlabeled: ''}.entries)
-            LoraOption(e.key, ModelFamily.unknown, dtVersion: e.value),
-        ];
-        final kept = drawThingsLorasForModel(options, modelVersion: 'flux2_9b');
-        expect(kept.map((o) => o.name), [_klein9b, _generic, _unlabeled]);
-      },
-    );
+    test('LoRA options follow the same rule through their Draw Things version', () {
+      final options = [
+        for (final e in {..._catalog, _unlabeled: ''}.entries)
+          LoraOption(e.key, ModelFamily.unknown, dtVersion: e.value),
+      ];
+      final kept = drawThingsLorasForModel(options, modelVersion: 'flux2_9b');
+      expect(kept.map((o) => o.name), [_klein9b, _generic, _unlabeled]);
+    });
 
     test('the off-thread versions give the same answer', () async {
       final files = await drawThingsVisibleLorasOffThread(
@@ -271,12 +207,7 @@ void main() {
         inlineMax: 1,
         run: <R>(work) async => work(),
       );
-      expect(options.map((o) => o.name), [
-        _klein9b,
-        _generic,
-        _klein4b,
-        _unlabeled,
-      ]);
+      expect(options.map((o) => o.name), [_klein9b, _generic, _klein4b, _unlabeled]);
     });
   });
 }

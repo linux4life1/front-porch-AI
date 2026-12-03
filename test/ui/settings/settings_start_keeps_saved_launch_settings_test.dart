@@ -1,18 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Start Backend launches from what is saved. It used to write the page's own
-// copy of the context, the GPU layers and the four acceleration switches
-// into storage first, and that copy is older than the card, the phone and
-// "Reset to Automatic":
-//  - a context chosen on the Local model card was put back to the old one;
-//  - "Reset to Automatic" followed by Start wrote four "off" switches, which
-//    is "CPU only", not automatic;
-//  - a GPU layer count typed on the Advanced tab was never saved.
-//
-// The real Settings page and the real launch; only the engine start is
-// recorded (see settings_page_harness.dart).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,13 +9,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../../helpers/settings_page_harness.dart';
 
-/// What the launch would stage for the start the engine was just given: the
-/// code every launch uses, on the switches as the page left them in storage.
-Future<Map<String, dynamic>> stagedConfigFor(
-  WidgetTester tester,
-  SettingsPageRig rig,
-  HardwareInfo hardware,
-) async {
+Future<Map<String, dynamic>> stagedConfigFor(WidgetTester tester, SettingsPageRig rig, HardwareInfo hardware) async {
   final s = rig.kobold.starts.single;
   return (await tester.runAsync(
     () => koboldLaunchMap(
@@ -65,15 +47,10 @@ List<bool?> switchesOf(SettingsPageRig rig) {
 }
 
 void main() {
-  testWidgets('a context chosen on the Local model card survives Start', (
-    tester,
-  ) async {
+  testWidgets('a context chosen on the Local model card survives Start', (tester) async {
     final rig = await mountSettings(tester, lastUsedIsB: false);
     await openTab(tester, 'Backend');
-    final chip = find.descendant(
-      of: find.byKey(const ValueKey('local-model-context')),
-      matching: find.text('32,768'),
-    );
+    final chip = find.descendant(of: find.byKey(const ValueKey('local-model-context')), matching: find.text('32,768'));
     await settle(tester, () => chip.evaluate().isNotEmpty);
     await tapVisible(tester, chip);
     await settle(tester);
@@ -90,9 +67,7 @@ void main() {
     expect(rig.kobold.starts.single.context, 32768);
   });
 
-  testWidgets('ROCm switched on, then off, then Start, is automatic', (
-    tester,
-  ) async {
+  testWidgets('ROCm switched on, then off, then Start, is automatic', (tester) async {
     final amd = HardwareInfo(
       gpuName: 'AMD Radeon RX 6900 XT',
       vramMb: 16368,
@@ -116,20 +91,13 @@ void main() {
     await tapVisible(tester, find.text('Start Backend'));
     await settle(tester, () => rig.kobold.starts.isNotEmpty);
 
-    expect(switchesOf(rig), [
-      null,
-      null,
-      null,
-      null,
-    ], reason: 'Start wrote four "off" switches, which is CPU only');
+    expect(switchesOf(rig), [null, null, null, null], reason: 'Start wrote four "off" switches, which is CPU only');
     expect(resolvedOn(rig, amd), GpuBackend.vulkan);
     final config = await stagedConfigFor(tester, rig, amd);
     expect(config.containsKey('usevulkan'), isTrue, reason: 'no GPU staged');
   });
 
-  testWidgets('no backend picker is offered, only ROCm on an AMD card', (
-    tester,
-  ) async {
+  testWidgets('no backend picker is offered, only ROCm on an AMD card', (tester) async {
     await mountSettings(tester, lastUsedIsB: false);
     await openLaunchOptions(tester);
     expect(find.text('Advanced: manual backend override'), findsNothing);

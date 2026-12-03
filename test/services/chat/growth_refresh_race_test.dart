@@ -43,24 +43,18 @@ void main() {
   });
 
   test('a context switch mid-load drops the stale swap', () async {
-    // Chat A's load is in flight (refresh runs synchronously up to its first
-    // DB await, so the epoch is already claimed here).
     final pending = store.refresh('sA', charIds: const ['mara']);
 
-    // The user leaves chat A. Every context switch invalidates the cache.
     store.invalidate();
 
     await pending;
 
-    // The late loader must NOT have re-tagged the cache with the chat the
-    // user already left.
     expect(store.activeRingsFor('sA', 'mara'), isEmpty);
     expect(store.legacyBlobFor('sA', 'mara'), isNull);
     expect(store.cursorCachedFor('sA'), 0);
   });
 
-  test('the live chat still loads normally after a dropped stale swap',
-      () async {
+  test('the live chat still loads normally after a dropped stale swap', () async {
     final pending = store.refresh('sA', charIds: const ['mara']);
     store.invalidate();
     await pending;
@@ -68,11 +62,7 @@ void main() {
     await store.refresh('sB', charIds: const ['mara']);
 
     expect(store.activeRingsFor('sB', 'mara'), hasLength(1));
-    expect(
-      store.activeRingsFor('sB', 'mara').single.content,
-      'She keeps the porch light on for him now.',
-    );
-    // …and chat A is still not the cache's owner.
+    expect(store.activeRingsFor('sB', 'mara').single.content, 'She keeps the porch light on for him now.');
     expect(store.activeRingsFor('sA', 'mara'), isEmpty);
   });
 
@@ -81,8 +71,6 @@ void main() {
     final b = store.refresh('sB', charIds: const ['mara']);
     await Future.wait([a, b]);
 
-    // Whichever future resolved last, only the LATEST-started load may own
-    // the cache — sA claimed the older epoch.
     expect(store.activeRingsFor('sA', 'mara'), isEmpty);
     expect(store.activeRingsFor('sB', 'mara'), hasLength(1));
   });

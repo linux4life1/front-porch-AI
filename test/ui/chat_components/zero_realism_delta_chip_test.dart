@@ -13,18 +13,12 @@ import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('a recorded zero bond and trust stay on the bubble', (
-    tester,
-  ) async {
+  testWidgets('a recorded zero bond and trust stay on the bubble', (tester) async {
     final msg = ChatMessage(
       text: 'She nods.',
       sender: 'Sophia',
       isUser: false,
-      metadata: {
-        'bond_delta': 0,
-        'trust_delta': 0,
-        'emotion_label': 'amusement',
-      },
+      metadata: {'bond_delta': 0, 'trust_delta': 0, 'emotion_label': 'amusement'},
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -36,9 +30,7 @@ void main() {
     expect(find.text('Mood: amusement'), findsOneWidget);
   });
 
-  testWidgets('a mood-only reply says bond and trust were unchanged', (
-    tester,
-  ) async {
+  testWidgets('a mood-only reply says bond and trust were unchanged', (tester) async {
     final msg = ChatMessage(
       text: 'She nods.',
       sender: 'Sophia',

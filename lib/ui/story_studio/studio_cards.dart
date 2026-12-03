@@ -25,10 +25,6 @@ import 'package:front_porch_ai/ui/story_studio/studio_theme.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-// Cards, dialogs and the small status pieces of the spec.
-
-/// The card (`wc`): card fill, hairline, radius 10, padding 12×14, gap 8.
-/// [selected] adds the amber border + ring; [raised] uses the raised fill.
 class StoryCard extends StatelessWidget {
   final List<Widget> children;
   final bool selected;
@@ -53,38 +49,24 @@ class StoryCard extends StatelessWidget {
     final box = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: raised
-            ? StudioColors.raiseOf(context)
-            : StudioColors.cardOf(context),
+        color: raised ? StudioColors.raiseOf(context) : StudioColors.cardOf(context),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: selected ? amber : StudioColors.lineOf(context),
-        ),
-        boxShadow: selected
-            ? [BoxShadow(color: amber, spreadRadius: 1, blurRadius: 0)]
-            : null,
+        border: Border.all(color: selected ? amber : StudioColors.lineOf(context)),
+        boxShadow: selected ? [BoxShadow(color: amber, spreadRadius: 1, blurRadius: 0)] : null,
       ),
       child: Column(
         crossAxisAlignment: alignment,
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const SizedBox(height: 8),
-            children[i],
-          ],
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) const SizedBox(height: 8), children[i]],
         ],
       ),
     );
     if (onTap == null) return box;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: box,
-    );
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(10), child: box);
   }
 }
 
-/// A row with 10px gaps that wraps on narrow widths.
 class StoryRow extends StatelessWidget {
   final List<Widget> children;
   final bool wrap;
@@ -93,23 +75,14 @@ class StoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => wrap
-      ? Wrap(
-          spacing: 10,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: children,
-        )
+      ? Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: children)
       : Row(
           children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              children[i],
-            ],
+            for (var i = 0; i < children.length; i++) ...[if (i > 0) const SizedBox(width: 10), children[i]],
           ],
         );
 }
 
-/// The 4px progress bar: line track, amber fill (teal when [done]).
 class StoryProgressBar extends StatelessWidget {
   final double fraction;
   final bool done;
@@ -123,25 +96,17 @@ class StoryProgressBar extends StatelessWidget {
       value: fraction.clamp(0, 1),
       minHeight: 4,
       backgroundColor: StudioColors.lineOf(context),
-      color: done
-          ? StudioColors.tealOf(context)
-          : StudioColors.amberOf(context),
+      color: done ? StudioColors.tealOf(context) : StudioColors.amberOf(context),
     ),
   );
 }
 
-/// Step dots: 20px circles with a mono digit; done = honey, current = amber.
 class StoryStepDots extends StatelessWidget {
   final List<String> steps;
   final int current;
   final ValueChanged<int>? onTap;
 
-  const StoryStepDots({
-    super.key,
-    required this.steps,
-    required this.current,
-    this.onTap,
-  });
+  const StoryStepDots({super.key, required this.steps, required this.current, this.onTap});
 
   @override
   Widget build(BuildContext context) => Row(
@@ -166,25 +131,17 @@ class StoryStepDots extends StatelessWidget {
                       : i == current
                       ? StudioColors.amberOf(context)
                       : null,
-                  border: i > current
-                      ? Border.all(color: StudioColors.lineOf(context))
-                      : null,
+                  border: i > current ? Border.all(color: StudioColors.lineOf(context)) : null,
                 ),
                 alignment: Alignment.center,
                 child: i < current
-                    ? Icon(
-                        Icons.check,
-                        size: 12,
-                        color: StudioColors.amberInkOf(context),
-                      )
+                    ? Icon(Icons.check, size: 12, color: StudioColors.amberInkOf(context))
                     : Text(
                         '${i + 1}',
                         style: StudioType.mono(
                           context,
                           size: 10,
-                          color: i == current
-                              ? StudioColors.amberInkOf(context)
-                              : StudioColors.mutedOf(context),
+                          color: i == current ? StudioColors.amberInkOf(context) : StudioColors.mutedOf(context),
                         ),
                       ),
               ),
@@ -194,9 +151,7 @@ class StoryStepDots extends StatelessWidget {
                 style: StudioType.ui(
                   context,
                   size: 10.5,
-                  color: i == current
-                      ? StudioColors.inkOf(context)
-                      : StudioColors.mutedOf(context),
+                  color: i == current ? StudioColors.inkOf(context) : StudioColors.mutedOf(context),
                 ),
               ),
             ],
@@ -207,7 +162,6 @@ class StoryStepDots extends StatelessWidget {
   );
 }
 
-/// Portrait or initials on the warm gradient, 36px (52px when [large]).
 class StoryAvatar extends StatelessWidget {
   final String name;
   final String? imagePath;
@@ -239,10 +193,7 @@ class StoryAvatar extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      StudioColors.portraitStart,
-                      StudioColors.portraitEnd,
-                    ],
+                    colors: [StudioColors.portraitStart, StudioColors.portraitEnd],
                   ),
                 ),
                 alignment: Alignment.center,
@@ -261,40 +212,24 @@ class StoryAvatar extends StatelessWidget {
   }
 }
 
-/// Empty state inside a card: title, one line of help, one action.
 class StoryEmptyState extends StatelessWidget {
   final String title;
   final String detail;
   final String? action;
   final VoidCallback? onAction;
 
-  const StoryEmptyState({
-    super.key,
-    required this.title,
-    required this.detail,
-    this.action,
-    this.onAction,
-  });
+  const StoryEmptyState({super.key, required this.title, required this.detail, this.action, this.onAction});
 
   @override
   Widget build(BuildContext context) => StoryCard(
     children: [
       Text(title, style: StudioType.ui(context, weight: FontWeight.w700)),
-      Text(
-        detail,
-        style: StudioType.ui(
-          context,
-          size: 12.5,
-          color: StudioColors.mutedOf(context),
-        ),
-      ),
+      Text(detail, style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context))),
       if (action != null) StoryButton.primary(action!, onPressed: onAction),
     ],
   );
 }
 
-/// The studio dialog: card fill, radius 12, 15/700 title, muted body, ghost
-/// Cancel + primary (or danger) confirm. Resolves true when confirmed.
 Future<bool> showStoryConfirm(
   BuildContext context, {
   required String title,
@@ -305,42 +240,22 @@ Future<bool> showStoryConfirm(
   final ok = await showStoryDialog<bool>(
     context,
     title: title,
-    body: Text(
-      body,
-      style: StudioType.ui(
-        context,
-        size: 12.5,
-        color: StudioColors.mutedOf(context),
-      ),
-    ),
+    body: Text(body, style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context))),
     actions: (ctx) => [
       StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx, false)),
       destructive
-          ? StoryButton.danger(
-              confirmLabel,
-              onPressed: () => Navigator.pop(ctx, true),
-            )
-          : StoryButton.primary(
-              confirmLabel,
-              onPressed: () => Navigator.pop(ctx, true),
-            ),
+          ? StoryButton.danger(confirmLabel, onPressed: () => Navigator.pop(ctx, true))
+          : StoryButton.primary(confirmLabel, onPressed: () => Navigator.pop(ctx, true)),
     ],
   );
   return ok == true;
 }
 
-/// [isDirty] for a story form: true once any of [fields] differs from the
-/// text it had when this was called.
 ValueGetter<bool> storyTextChanged(List<TextEditingController> fields) {
   final start = [for (final f in fields) f.text];
-  return () => [
-    for (var i = 0; i < fields.length; i++) fields[i].text != start[i],
-  ].any((changed) => changed);
+  return () => [for (var i = 0; i < fields.length; i++) fields[i].text != start[i]].any((changed) => changed);
 }
 
-/// A studio dialog with arbitrary body and actions. A form passes [isDirty]
-/// so Escape, a click outside or a Cancel that uses `maybePop` asks before
-/// typed text is thrown away.
 Future<T?> showStoryDialog<T>(
   BuildContext context, {
   required String title,
@@ -367,20 +282,14 @@ Future<T?> showStoryDialog<T>(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: StudioType.ui(ctx, size: 15, weight: FontWeight.w700),
-                ),
+                Text(title, style: StudioType.ui(ctx, size: 15, weight: FontWeight.w700)),
                 const SizedBox(height: 10),
                 Flexible(child: SingleChildScrollView(child: body)),
                 const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    for (final a in actions(ctx)) ...[
-                      const SizedBox(width: 8),
-                      a,
-                    ],
+                    for (final a in actions(ctx)) ...[const SizedBox(width: 8), a],
                   ],
                 ),
               ],

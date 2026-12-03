@@ -14,8 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kRagReceiptError, kRagReceiptOk;
+import 'package:front_porch_ai/services/chat/chat.dart' show kRagReceiptError, kRagReceiptOk;
 import 'package:front_porch_ai/services/embedding_service.dart';
 import 'package:front_porch_ai/services/memory_service.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -23,13 +22,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_ragerr_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_ragerr_').path;
+    }
+    return null;
+  });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -122,16 +122,10 @@ void main() {
     });
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = _ScriptedLlm();
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = _ScriptedLlm();
     await storage.initialized;
     memory = _ErrorMemory(EmbeddingService(storage), storage, db);
     chat.setMemoryService(memory);
@@ -139,65 +133,46 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  test(
-    'a failed search stamps an error receipt, not nothing relevant',
-    () async {
-      final card = CharacterCard(
-        name: 'Nia',
-        description: 'Exists only inside the RAG error-receipt test.',
-        firstMessage: 'The porch light hums in the dusk.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
+  test('a failed search stamps an error receipt, not nothing relevant', () async {
+    final card = CharacterCard(
+      name: 'Nia',
+      description: 'Exists only inside the RAG error-receipt test.',
+      firstMessage: 'The porch light hums in the dusk.',
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
+    )..dbId = 'char-ragerr-1';
+    await chat.setActiveCharacter(card);
+
+    await db.insertSession(SessionsCompanion.insert(id: 'sess-ragerr', characterId: const Value('char-ragerr-1')));
+    for (var i = 0; i < 24; i++) {
+      final isUser = i.isOdd;
+      await db.insertMessage(
+        MessagesCompanion.insert(
+          id: 'seed-$i',
+          sessionId: 'sess-ragerr',
+          position: i,
+          sender: isUser ? 'You' : 'Nia',
+          isUser: isUser,
+          swipes: Value('["${_ScriptedLlm._reply.replaceAll('*', '')}"]'),
         ),
-      )..dbId = 'char-ragerr-1';
-      await chat.setActiveCharacter(card);
+      );
+    }
+    await chat.loadSession('sess-ragerr');
+    expect(chat.messages, hasLength(24));
 
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 'sess-ragerr',
-          characterId: const Value('char-ragerr-1'),
-        ),
-      );
-      for (var i = 0; i < 24; i++) {
-        final isUser = i.isOdd;
-        await db.insertMessage(
-          MessagesCompanion.insert(
-            id: 'seed-$i',
-            sessionId: 'sess-ragerr',
-            position: i,
-            sender: isUser ? 'You' : 'Nia',
-            isUser: isUser,
-            swipes: Value('["${_ScriptedLlm._reply.replaceAll('*', '')}"]'),
-          ),
-        );
-      }
-      await chat.loadSession('sess-ragerr');
-      expect(chat.messages, hasLength(24));
+    await chat.sendMessage('Remember what you said about the tomatoes?');
 
-      await chat.sendMessage('Remember what you said about the tomatoes?');
-
-      expect(
-        memory.retrieveCalls,
-        greaterThan(0),
-        reason: 'the retrieval gate never opened — nothing here was tested',
-      );
-      final receipt = chat.lastRagReceipt;
-      expect(receipt, isNotNull);
-      expect(
-        receipt!['status'],
-        kRagReceiptError,
-        reason:
-            'a failed lookup must not look like an empty search '
-            '(status=$kRagReceiptOk would be "nothing relevant")',
-      );
-      final reply = chat.messages.lastWhere((m) => !m.isUser);
-      expect(reply.activeMetadata?['rag_receipt'], isNotNull);
-      expect(
-        (reply.activeMetadata!['rag_receipt'] as Map)['status'],
-        kRagReceiptError,
-      );
-    },
-  );
+    expect(memory.retrieveCalls, greaterThan(0), reason: 'the retrieval gate never opened — nothing here was tested');
+    final receipt = chat.lastRagReceipt;
+    expect(receipt, isNotNull);
+    expect(
+      receipt!['status'],
+      kRagReceiptError,
+      reason:
+          'a failed lookup must not look like an empty search '
+          '(status=$kRagReceiptOk would be "nothing relevant")',
+    );
+    final reply = chat.messages.lastWhere((m) => !m.isUser);
+    expect(reply.activeMetadata?['rag_receipt'], isNotNull);
+    expect((reply.activeMetadata!['rag_receipt'] as Map)['status'], kRagReceiptError);
+  });
 }

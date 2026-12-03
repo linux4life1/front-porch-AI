@@ -14,14 +14,8 @@ import 'package:front_porch_ai/services/character_gen/creator_inputs_stamp.dart'
 import 'package:front_porch_ai/services/web/facade/chargen/chargen_portrait_seed.dart';
 
 void main() {
-  CharacterCard stamped(
-    Map<String, dynamic> portrait, {
-    String name = 'Porchie',
-  }) {
-    final card = CharacterCard(
-      name: name,
-      description: 'A sharp-tongued vampire lecturer in a wool coat.',
-    );
+  CharacterCard stamped(Map<String, dynamic> portrait, {String name = 'Porchie'}) {
+    final card = CharacterCard(name: name, description: 'A sharp-tongued vampire lecturer in a wool coat.');
     card.rawExtensions = {
       kCreatorInputsExtensionKey: {
         'concept': 'vampire lecturer',
@@ -35,16 +29,12 @@ void main() {
 
   test('the LLM prompt wins, with the character name stripped', () {
     final card = stamped({
-      'imagePrompt':
-          'Porchie, a vampire lecturer in a rain-soaked cathedral, gothic',
+      'imagePrompt': 'Porchie, a vampire lecturer in a rain-soaked cathedral, gothic',
       'artStyle': 'Gothic',
       'age': '30',
       'sex': 'female',
     });
-    expect(
-      buildPortraitPromptSeed(card),
-      'a vampire lecturer in a rain-soaked cathedral, gothic, Gothic style',
-    );
+    expect(buildPortraitPromptSeed(card), 'a vampire lecturer in a rain-soaked cathedral, gothic, Gothic style');
   });
 
   test('the name is stripped from every word and adjacent commas collapse', () {
@@ -52,10 +42,7 @@ void main() {
       'imagePrompt': 'Wren Vale, tall, , pale, Wren in a long coat',
       'artStyle': 'Anime',
     }, name: 'Wren Vale');
-    expect(
-      buildPortraitPromptSeed(card),
-      'tall, pale, in a long coat, Anime style',
-    );
+    expect(buildPortraitPromptSeed(card), 'tall, pale, in a long coat, Anime style');
   });
 
   test('no LLM prompt: visual tags from the stamp, then the description', () {
@@ -68,23 +55,12 @@ void main() {
   });
 
   test('a card with no stamp reads its description and the default style', () {
-    final card = CharacterCard(
-      name: 'Wren',
-      description: 'A tall woman in a wool coat.',
-    );
-    expect(
-      buildPortraitPromptSeed(card),
-      'character portrait, Anime style, A tall woman in a wool coat.',
-    );
+    final card = CharacterCard(name: 'Wren', description: 'A tall woman in a wool coat.');
+    expect(buildPortraitPromptSeed(card), 'character portrait, Anime style, A tall woman in a wool coat.');
   });
 
   test('the stamp reader is empty for a card that carries none', () {
     final card = CharacterCard(name: 'Wren');
-    expect(readCreatorPortraitInputs(card), (
-      imagePrompt: '',
-      artStyle: '',
-      age: '',
-      sex: '',
-    ));
+    expect(readCreatorPortraitInputs(card), (imagePrompt: '', artStyle: '', age: '', sex: ''));
   });
 }

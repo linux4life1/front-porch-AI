@@ -10,91 +10,63 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
 import 'package:front_porch_ai/services/world_from_wiki/world_from_wiki.dart';
 
-WorldProposedCard _card(
-  String name,
-  String kind, {
-  String place = '',
-  WorldCraftRole role = WorldCraftRole.leaf,
-}) => WorldProposedCard(
-  name: name,
-  keys: [name],
-  role: role,
-  sourceTitles: [name],
-  kind: kind,
-  place: place,
-);
+WorldProposedCard _card(String name, String kind, {String place = '', WorldCraftRole role = WorldCraftRole.leaf}) =>
+    WorldProposedCard(name: name, keys: [name], role: role, sourceTitles: [name], kind: kind, place: place);
 
 void main() {
   group('runWorldLoop', () {
-    test(
-      'a gate failure is fed back and the next try passes without a reviewer',
-      () async {
-        final seen = <List<String>>[];
-        final r = await runWorldLoop<String>(
-          stage: 's',
-          tries: 3,
-          generate: (attempt, previous, feedback) async {
-            seen.add(feedback);
-            return attempt == 1 ? 'bad' : 'good';
-          },
-          gate: (o) => o == 'bad' ? ['too short'] : const [],
-        );
-        expect(r.best, 'good');
-        expect(r.passed, isTrue);
-        expect(r.bestAttempt, 2);
-        expect(seen, [
-          <String>[],
-          ['too short'],
-        ]);
-        expect(r.notes.map((n) => n.verdict), ['INVALID', 'PASS']);
-      },
-    );
+    test('a gate failure is fed back and the next try passes without a reviewer', () async {
+      final seen = <List<String>>[];
+      final r = await runWorldLoop<String>(
+        stage: 's',
+        tries: 3,
+        generate: (attempt, previous, feedback) async {
+          seen.add(feedback);
+          return attempt == 1 ? 'bad' : 'good';
+        },
+        gate: (o) => o == 'bad' ? ['too short'] : const [],
+      );
+      expect(r.best, 'good');
+      expect(r.passed, isTrue);
+      expect(r.bestAttempt, 2);
+      expect(seen, [
+        <String>[],
+        ['too short'],
+      ]);
+      expect(r.notes.map((n) => n.verdict), ['INVALID', 'PASS']);
+    });
 
-    test(
-      'a reviewer objection is fed back; an unreadable review accepts',
-      () async {
-        var reviews = 0;
-        final r = await runWorldLoop<String>(
-          stage: 's',
-          tries: 3,
-          generate: (attempt, previous, feedback) async =>
-              'v$attempt${feedback.isEmpty ? '' : '+${feedback.single}'}',
-          gate: (o) => const [],
-          review: (o) async {
-            reviews++;
-            return reviews == 1
-                ? const WorldVerdict(pass: false, problems: ['no era card'])
-                : WorldVerdict.skipped;
-          },
-        );
-        expect(r.best, 'v2+no era card');
-        expect(r.passed, isTrue);
-        expect(r.notes.map((n) => n.verdict), ['FAIL', 'PASS']);
-        expect(r.notes.last.note, contains('could not be read'));
-      },
-    );
+    test('a reviewer objection is fed back; an unreadable review accepts', () async {
+      var reviews = 0;
+      final r = await runWorldLoop<String>(
+        stage: 's',
+        tries: 3,
+        generate: (attempt, previous, feedback) async => 'v$attempt${feedback.isEmpty ? '' : '+${feedback.single}'}',
+        gate: (o) => const [],
+        review: (o) async {
+          reviews++;
+          return reviews == 1 ? const WorldVerdict(pass: false, problems: ['no era card']) : WorldVerdict.skipped;
+        },
+      );
+      expect(r.best, 'v2+no era card');
+      expect(r.passed, isTrue);
+      expect(r.notes.map((n) => n.verdict), ['FAIL', 'PASS']);
+      expect(r.notes.last.note, contains('could not be read'));
+    });
 
-    test(
-      'when every try fails the best valid answer stands, never null',
-      () async {
-        final r = await runWorldLoop<String>(
-          stage: 's',
-          tries: 3,
-          generate: (attempt, previous, feedback) async => 'try$attempt',
-          gate: (o) => o == 'try2' ? const [] : ['x', 'y'],
-          review: (o) async =>
-              const WorldVerdict(pass: false, problems: ['still wrong']),
-        );
-        expect(r.passed, isFalse);
-        expect(
-          r.best,
-          'try2',
-          reason: 'the one that passed the gate beats the ones that did not',
-        );
-        expect(r.bestAttempt, 2);
-        expect(r.tries, 3);
-      },
-    );
+    test('when every try fails the best valid answer stands, never null', () async {
+      final r = await runWorldLoop<String>(
+        stage: 's',
+        tries: 3,
+        generate: (attempt, previous, feedback) async => 'try$attempt',
+        gate: (o) => o == 'try2' ? const [] : ['x', 'y'],
+        review: (o) async => const WorldVerdict(pass: false, problems: ['still wrong']),
+      );
+      expect(r.passed, isFalse);
+      expect(r.best, 'try2', reason: 'the one that passed the gate beats the ones that did not');
+      expect(r.bestAttempt, 2);
+      expect(r.tries, 3);
+    });
 
     test('a null answer is noted and the loop goes on; stop ends it', () async {
       var calls = 0;
@@ -127,10 +99,7 @@ void main() {
         ),
       ]);
       expect(v.pass, isFalse);
-      expect(
-        v.problems.single,
-        'missing from the shelf: Rukongai, Rukia Kuchiki',
-      );
+      expect(v.problems.single, 'missing from the shelf: Rukongai, Rukia Kuchiki');
       expect(parseWorldShelfVerdict(const []).parsed, isFalse);
     });
 
@@ -189,27 +158,14 @@ void main() {
     final cards = [
       _card('The war', 'event', role: WorldCraftRole.era),
       _card('Soul Society', 'place', role: WorldCraftRole.hub),
-      _card(
-        'Rukongai',
-        'place',
-        place: 'Soul Society',
-        role: WorldCraftRole.hub,
-      ),
-      _card(
-        'Royal Guard',
-        'faction',
-        place: 'Soul Society',
-        role: WorldCraftRole.hub,
-      ),
+      _card('Rukongai', 'place', place: 'Soul Society', role: WorldCraftRole.hub),
+      _card('Royal Guard', 'faction', place: 'Soul Society', role: WorldCraftRole.hub),
       _card('Ichigo Kurosaki', 'person'),
     ];
 
     test(
       'at Deep it names the missing top place, the faction members, the thin place and the top people, each title once',
       () {
-        // Changed 2026-10-23: a faction's members get cards only at Deep;
-        // at Full the faction's own card names them (the maintainer's
-        // ruling after the four-hour Kimi run).
         final gaps = auditWorldCoverage(
           cards: cards,
           places: places,
@@ -233,15 +189,11 @@ void main() {
         expect(
           byKind.containsKey('thinPlace'),
           isFalse,
-          reason:
-              'Inuzuri went to the places gap first; a gap with no candidates is not raised',
+          reason: 'Inuzuri went to the places gap first; a gap with no candidates is not raised',
         );
-        expect(
-          byKind['people']!.candidates,
-          ['Rukia Kuchiki'],
-          reason:
-              'Ichigo is on the shelf; the Royal Guard four were taken by their faction',
-        );
+        expect(byKind['people']!.candidates, [
+          'Rukia Kuchiki',
+        ], reason: 'Ichigo is on the shelf; the Royal Guard four were taken by their faction');
       },
     );
 
@@ -282,12 +234,7 @@ void main() {
         tags: tags,
         depth: WorldWikiDepth.full,
       );
-      expect(
-        gaps,
-        isEmpty,
-        reason:
-            'a thin place with no pages filed under it is not a gap the catalog can fill',
-      );
+      expect(gaps, isEmpty, reason: 'a thin place with no pages filed under it is not a gap the catalog can fill');
     });
   });
 }

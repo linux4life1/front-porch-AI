@@ -27,11 +27,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: GreetingSeedForm(
-              seed: seed,
-              onChanged: onChanged,
-              showNeeds: true,
-            ),
+            child: GreetingSeedForm(seed: seed, onChanged: onChanged, showNeeds: true),
           ),
         ),
       ),
@@ -39,48 +35,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('empty overlay {} looks inherit (mild) and sliders are unset', (
-    tester,
-  ) async {
-    await pumpForm(
-      tester,
-      seed: const GreetingRealismSeed(),
-      onChanged: (_) {},
-    );
+  testWidgets('empty overlay {} looks inherit (mild) and sliders are unset', (tester) async {
+    await pumpForm(tester, seed: const GreetingRealismSeed(), onChanged: (_) {});
 
     expect(find.text('inherit (mild)'), findsWidgets);
     expect(find.text('inherit (morning)'), findsWidgets);
     expect(find.text('moderate'), findsNothing);
 
-    final sliders = tester
-        .widgetList<SliderWithInput>(find.byType(SliderWithInput))
-        .toList();
+    final sliders = tester.widgetList<SliderWithInput>(find.byType(SliderWithInput)).toList();
     expect(sliders, isNotEmpty);
     for (final slider in sliders) {
-      expect(
-        slider.unset,
-        isTrue,
-        reason:
-            '{} must not author a moderate / 0 / 80 default on ${slider.label}',
-      );
+      expect(slider.unset, isTrue, reason: '{} must not author a moderate / 0 / 80 default on ${slider.label}');
     }
   });
 
   testWidgets('Story begins has date and time chips', (tester) async {
-    await pumpForm(
-      tester,
-      seed: const GreetingRealismSeed(),
-      onChanged: (_) {},
-    );
+    await pumpForm(tester, seed: const GreetingRealismSeed(), onChanged: (_) {});
 
     expect(find.byType(StoryBeginsRow), findsOneWidget);
     expect(find.textContaining('Story begins'), findsOneWidget);
     expect(find.textContaining('Opens at'), findsOneWidget);
   });
 
-  testWidgets('toggle off then on stashes the prior authored seed', (
-    tester,
-  ) async {
+  testWidgets('toggle off then on stashes the prior authored seed', (tester) async {
     GreetingRealismSeed? live = const GreetingRealismSeed(
       characterEmotion: 'furious',
       storyStartDate: '1887-06-01',
@@ -93,11 +70,7 @@ void main() {
           body: StatefulBuilder(
             builder: (context, setState) {
               return SingleChildScrollView(
-                child: GreetingSeedForm(
-                  seed: live,
-                  onChanged: (next) => setState(() => live = next),
-                  showNeeds: true,
-                ),
+                child: GreetingSeedForm(seed: live, onChanged: (next) => setState(() => live = next), showNeeds: true),
               );
             },
           ),
@@ -147,11 +120,7 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
 
-    expect(
-      lastEmitted,
-      isNull,
-      reason: 'fresh enable must persist null, not {}',
-    );
+    expect(lastEmitted, isNull, reason: 'fresh enable must persist null, not {}');
     expect(live, isNull);
     expect(find.byType(StoryBeginsRow), findsOneWidget);
   });
@@ -160,11 +129,7 @@ void main() {
     tester.view.physicalSize = const Size(1400, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    GreetingRealismSeed? live = const GreetingRealismSeed(
-      emotionIntensity: 'strong',
-      timeOfDay: 'night',
-      dayCount: 4,
-    );
+    GreetingRealismSeed? live = const GreetingRealismSeed(emotionIntensity: 'strong', timeOfDay: 'night', dayCount: 4);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -172,10 +137,7 @@ void main() {
           body: StatefulBuilder(
             builder: (context, setState) {
               return SingleChildScrollView(
-                child: GreetingSeedForm(
-                  seed: live,
-                  onChanged: (next) => setState(() => live = next),
-                ),
+                child: GreetingSeedForm(seed: live, onChanged: (next) => setState(() => live = next)),
               );
             },
           ),
@@ -186,116 +148,86 @@ void main() {
 
     await tester.enterText(find.widgetWithText(TextField, '4'), '');
     await tester.pumpAndSettle();
-    expect(
-      live!.dayCount,
-      isNull,
-      reason: 'empty day number returns to inherit',
-    );
-    expect(
-      live!.dayCount,
-      isNot(0),
-      reason: 'empty day must write null, not 0',
-    );
+    expect(live!.dayCount, isNull, reason: 'empty day number returns to inherit');
+    expect(live!.dayCount, isNot(0), reason: 'empty day must write null, not 0');
 
     await tester.tap(find.text('strong'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('inherit (mild)').last);
     await tester.pumpAndSettle();
-    expect(
-      live!.emotionIntensity,
-      isNull,
-      reason: 'intensity dropdown must offer inherit after a pick',
-    );
+    expect(live!.emotionIntensity, isNull, reason: 'intensity dropdown must offer inherit after a pick');
 
     await tester.tap(find.text('night'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('inherit (morning)').last);
     await tester.pumpAndSettle();
-    expect(
-      live!.timeOfDay,
-      isNull,
-      reason: 'time dropdown must offer inherit after a pick',
-    );
+    expect(live!.timeOfDay, isNull, reason: 'time dropdown must offer inherit after a pick');
     expect(live!.dayCount, isNull);
     expect(live!.emotionIntensity, isNull);
     expect(live!.timeOfDay, isNull);
   });
 
-  testWidgets(
-    'set strong / night / day 4 then inherit-clear persists all three null',
-    (tester) async {
-      tester.view.physicalSize = const Size(1400, 2400);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      GreetingRealismSeed? live = const GreetingRealismSeed();
+  testWidgets('set strong / night / day 4 then inherit-clear persists all three null', (tester) async {
+    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    GreetingRealismSeed? live = const GreetingRealismSeed();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, setState) {
-                return SingleChildScrollView(
-                  child: GreetingSeedForm(
-                    seed: live,
-                    onChanged: (next) => setState(() => live = next),
-                  ),
-                );
-              },
-            ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              return SingleChildScrollView(
+                child: GreetingSeedForm(seed: live, onChanged: (next) => setState(() => live = next)),
+              );
+            },
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('inherit (mild)').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('strong').last);
-      await tester.pumpAndSettle();
-      expect(live!.emotionIntensity, 'strong');
+    await tester.tap(find.text('inherit (mild)').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('strong').last);
+    await tester.pumpAndSettle();
+    expect(live!.emotionIntensity, 'strong');
 
-      await tester.tap(find.text('inherit (morning)').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('night').last);
-      await tester.pumpAndSettle();
-      expect(live!.timeOfDay, 'night');
+    await tester.tap(find.text('inherit (morning)').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('night').last);
+    await tester.pumpAndSettle();
+    expect(live!.timeOfDay, 'night');
 
-      final dayField = find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.hintText == 'inherit (day 1)',
-      );
-      await tester.enterText(dayField, '4');
-      await tester.pumpAndSettle();
-      expect(live!.dayCount, 4);
+    final dayField = find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == 'inherit (day 1)');
+    await tester.enterText(dayField, '4');
+    await tester.pumpAndSettle();
+    expect(live!.dayCount, 4);
 
-      await tester.enterText(find.widgetWithText(TextField, '4'), '');
-      await tester.pumpAndSettle();
-      expect(
-        live!.dayCount,
-        isNull,
-        reason: 'empty day number writes null, not leftover 4 or 0',
-      );
-      expect(live!.dayCount, isNot(0));
+    await tester.enterText(find.widgetWithText(TextField, '4'), '');
+    await tester.pumpAndSettle();
+    expect(live!.dayCount, isNull, reason: 'empty day number writes null, not leftover 4 or 0');
+    expect(live!.dayCount, isNot(0));
 
-      await tester.tap(find.text('strong'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('inherit (mild)').last);
-      await tester.pumpAndSettle();
-      expect(live!.emotionIntensity, isNull);
+    await tester.tap(find.text('strong'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('inherit (mild)').last);
+    await tester.pumpAndSettle();
+    expect(live!.emotionIntensity, isNull);
 
-      await tester.tap(find.text('night'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('inherit (morning)').last);
-      await tester.pumpAndSettle();
-      expect(live!.timeOfDay, isNull);
+    await tester.tap(find.text('night'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('inherit (morning)').last);
+    await tester.pumpAndSettle();
+    expect(live!.timeOfDay, isNull);
 
-      expect(live!.emotionIntensity, isNull);
-      expect(live!.timeOfDay, isNull);
-      expect(live!.dayCount, isNull);
-    },
-  );
+    expect(live!.emotionIntensity, isNull);
+    expect(live!.timeOfDay, isNull);
+    expect(live!.dayCount, isNull);
+  });
 
-  testWidgets('typed day 0 persist-clears to inherit, not ignored', (
-    tester,
-  ) async {
+  testWidgets('typed day 0 persist-clears to inherit, not ignored', (tester) async {
     tester.view.physicalSize = const Size(1400, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -307,10 +239,7 @@ void main() {
           body: StatefulBuilder(
             builder: (context, setState) {
               return SingleChildScrollView(
-                child: GreetingSeedForm(
-                  seed: live,
-                  onChanged: (next) => setState(() => live = next),
-                ),
+                child: GreetingSeedForm(seed: live, onChanged: (next) => setState(() => live = next)),
               );
             },
           ),
@@ -319,17 +248,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final dayField = find.byWidgetPredicate(
-      (w) => w is TextField && w.decoration?.hintText == 'inherit (day 1)',
-    );
+    final dayField = find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == 'inherit (day 1)');
     expect(dayField, findsOneWidget);
     await tester.enterText(dayField, '0');
     await tester.pumpAndSettle();
-    expect(
-      live!.dayCount,
-      isNull,
-      reason: 'typed 0 must inherit-clear, not keep leftover 4',
-    );
+    expect(live!.dayCount, isNull, reason: 'typed 0 must inherit-clear, not keep leftover 4');
     expect(live!.dayCount, isNot(0), reason: '0 is inherit, not calendar day 0');
   });
 
@@ -345,11 +268,7 @@ void main() {
           body: StatefulBuilder(
             builder: (context, setState) {
               return SingleChildScrollView(
-                child: GreetingSeedForm(
-                  seed: live,
-                  onChanged: (next) => setState(() => live = next),
-                  showNeeds: true,
-                ),
+                child: GreetingSeedForm(seed: live, onChanged: (next) => setState(() => live = next), showNeeds: true),
               );
             },
           ),
@@ -360,9 +279,7 @@ void main() {
 
     Finder boxFor(String label) {
       return find.descendant(
-        of: find.byWidgetPredicate(
-          (w) => w is SliderWithInput && w.label == label,
-        ),
+        of: find.byWidgetPredicate((w) => w is SliderWithInput && w.label == label),
         matching: find.byType(TextField),
       );
     }
@@ -391,27 +308,15 @@ void main() {
     expect(live!.needsBaselineHunger, 25);
 
     await inheritBox('Short-term bond');
-    expect(
-      live!.shortTermBond,
-      isNull,
-      reason: 'bond empty number box writes inherit, not leftover 20 or 0',
-    );
+    expect(live!.shortTermBond, isNull, reason: 'bond empty number box writes inherit, not leftover 20 or 0');
     expect(live!.shortTermBond, isNot(0));
 
     await inheritBox('Trust');
-    expect(
-      live!.trustLevel,
-      isNull,
-      reason: 'trust empty number box writes inherit, not leftover 10 or 0',
-    );
+    expect(live!.trustLevel, isNull, reason: 'trust empty number box writes inherit, not leftover 10 or 0');
     expect(live!.trustLevel, isNot(0));
 
     await inheritBox('Hunger');
-    expect(
-      live!.needsBaselineHunger,
-      isNull,
-      reason: 'needs empty number box writes inherit, not leftover 25 or 0',
-    );
+    expect(live!.needsBaselineHunger, isNull, reason: 'needs empty number box writes inherit, not leftover 25 or 0');
     expect(live!.needsBaselineHunger, isNot(0));
 
     await tester.pumpAndSettle();

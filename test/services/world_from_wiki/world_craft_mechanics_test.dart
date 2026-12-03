@@ -14,13 +14,7 @@ WorldCraftDraft _d({
   String group = '',
   String content = 'They keep the quay oven lit through the wet season.',
 }) {
-  return WorldCraftDraft(
-    name: name,
-    keys: [name],
-    content: content,
-    role: role,
-    group: group,
-  );
+  return WorldCraftDraft(name: name, keys: [name], content: content, role: role, group: group);
 }
 
 void main() {
@@ -64,16 +58,8 @@ void main() {
 
   test('group slug round-trips from the scout string', () {
     final out = applyWorldCraftMechanics([
-      _d(
-        name: 'The River Faith',
-        role: WorldCraftRole.hub,
-        group: 'river-faith',
-      ),
-      _d(
-        name: 'Mira the Scout',
-        role: WorldCraftRole.leaf,
-        group: 'river-faith',
-      ),
+      _d(name: 'The River Faith', role: WorldCraftRole.hub, group: 'river-faith'),
+      _d(name: 'Mira the Scout', role: WorldCraftRole.leaf, group: 'river-faith'),
     ]);
     expect(out.map((e) => e.group), everyElement('river-faith'));
     expect(out.every((e) => e.groupOverride), isTrue);
@@ -81,22 +67,11 @@ void main() {
 
   test('never hub and crown in one group — hub is ungrouped', () {
     final out = applyWorldCraftMechanics([
-      _d(
-        name: "Baker's Street",
-        role: WorldCraftRole.hub,
-        group: 'river-faith',
-      ),
-      _d(
-        name: 'The Crown Oven',
-        role: WorldCraftRole.crown,
-        group: 'river-faith',
-      ),
+      _d(name: "Baker's Street", role: WorldCraftRole.hub, group: 'river-faith'),
+      _d(name: 'The Crown Oven', role: WorldCraftRole.crown, group: 'river-faith'),
     ]);
     expect(out.singleWhere((e) => e.name == "Baker's Street").group, isEmpty);
-    expect(
-      out.singleWhere((e) => e.name == 'The Crown Oven').group,
-      'river-faith',
-    );
+    expect(out.singleWhere((e) => e.name == 'The Crown Oven').group, 'river-faith');
   });
 
   test('at most one era; extras become hub', () {
@@ -145,20 +120,11 @@ void main() {
           },
         ),
       ],
-      catalog: [
-        "Baker's Street",
-        "Baker's Street (draft)",
-        'The River Faith',
-        'Mira the Scout',
-        'Chapter 1: Mira',
-      ],
+      catalog: ["Baker's Street", "Baker's Street (draft)", 'The River Faith', 'Mira the Scout', 'Chapter 1: Mira'],
     );
     expect(cards, hasLength(3));
     expect(cards.map((c) => c.name), isNot(contains('Missing page')));
-    expect(
-      cards.singleWhere((c) => c.name == 'Mira the Scout').group,
-      'river-faith',
-    );
+    expect(cards.singleWhere((c) => c.name == 'Mira the Scout').group, 'river-faith');
     expect(cards.singleWhere((c) => c.name == "Baker's Street").sourceTitles, [
       "Baker's Street",
       "Baker's Street (draft)",

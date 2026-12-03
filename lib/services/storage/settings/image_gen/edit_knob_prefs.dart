@@ -19,11 +19,6 @@
 import '../../../image/edit_profile.dart';
 import '../settings_base.dart';
 
-/// Edit-scoped generation knobs (Image Studio → Edit tab, instruction-edit
-/// models like Qwen-Image-Edit). Kept SEPARATE from the txt2img knobs so
-/// tuning an edit never clobbers Create's sampler/CFG/steps — the two model
-/// families want very different values. Seeded from the field-tested recipe
-/// (edit_profile.dart) and then honored verbatim; nothing overrides them.
 mixin ImageGenEditKnobPrefs on SettingsBase {
   int _editSteps = kEditRecommendedSteps;
   double _editCfgScale = kEditRecommendedCfg;
@@ -38,22 +33,13 @@ mixin ImageGenEditKnobPrefs on SettingsBase {
   int get editSeedMode => _editSeedMode;
 
   void loadEditKnobPrefs() {
-    _editSteps =
-        prefs?.getInt(k('image_gen_edit_steps')) ?? kEditRecommendedSteps;
-    _editCfgScale =
-        prefs?.getDouble(k('image_gen_edit_cfg_scale')) ?? kEditRecommendedCfg;
-    _editSampler =
-        prefs?.getInt(k('draw_things_edit_sampler')) ??
-        kEditRecommendedSamplerInt;
-    _editShift =
-        prefs?.getDouble(k('draw_things_edit_shift')) ?? kEditRecommendedShift;
-    _editSeedMode =
-        prefs?.getInt(k('draw_things_edit_seed_mode')) ??
-        kEditRecommendedSeedMode;
+    _editSteps = prefs?.getInt(k('image_gen_edit_steps')) ?? kEditRecommendedSteps;
+    _editCfgScale = prefs?.getDouble(k('image_gen_edit_cfg_scale')) ?? kEditRecommendedCfg;
+    _editSampler = prefs?.getInt(k('draw_things_edit_sampler')) ?? kEditRecommendedSamplerInt;
+    _editShift = prefs?.getDouble(k('draw_things_edit_shift')) ?? kEditRecommendedShift;
+    _editSeedMode = prefs?.getInt(k('draw_things_edit_seed_mode')) ?? kEditRecommendedSeedMode;
   }
 
-  // Same clamps as their txt2img twins; they persist to their own keys so
-  // Create's knobs are never touched.
   Future<void> setEditSteps(int value) async {
     _editSteps = value.clamp(1, 50);
     await prefs?.setInt(k('image_gen_edit_steps'), _editSteps);
@@ -84,8 +70,6 @@ mixin ImageGenEditKnobPrefs on SettingsBase {
     notify();
   }
 
-  /// One-tap "Use recommended edit settings" — writes the field-tested edit
-  /// recipe back into the edit-scoped knobs (never touches the Create knobs).
   Future<void> resetEditKnobsToRecommended() async {
     await setEditSteps(kEditRecommendedSteps);
     await setEditCfgScale(kEditRecommendedCfg);

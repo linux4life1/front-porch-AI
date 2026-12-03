@@ -20,17 +20,12 @@ import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// Additive worker-lane keys for Settings GET/POST. Older PWAs ignore them.
-Map<String, dynamic> readWorkerSettings(
-  StorageService storage,
-  LLMProvider llm,
-) {
+Map<String, dynamic> readWorkerSettings(StorageService storage, LLMProvider llm) {
   return {
     'workerBackend': storage.workerBackendType,
     'workerRemoteApiUrl': storage.workerRemoteApiUrl,
     'workerRemoteModelName': storage.workerRemoteModelName,
-    'workerRemoteApiModels':
-        storage.backendSettings.rememberedWorkerRemoteModels,
+    'workerRemoteApiModels': storage.backendSettings.rememberedWorkerRemoteModels,
     'workerKoboldModelPath': storage.workerKoboldModelPath ?? '',
     'workerKoboldKcppsPath': storage.workerKoboldKcppsPath ?? '',
     'lastUsedModelPath': storage.backendSettings.lastUsedModelPath ?? '',
@@ -39,17 +34,12 @@ Map<String, dynamic> readWorkerSettings(
     'workerEnabled': llm.workerService != null,
     'workerRefusedDualLocal': llm.workerRefusedDualLocal,
     'workerGpuSwapAvailable': llm.workerGpuSwapAvailable,
-    'workerDualLocalMessage': llm.workerRefusedDualLocal
-        ? kWorkerDualLocalMessage
-        : '',
+    'workerDualLocalMessage': llm.workerRefusedDualLocal ? kWorkerDualLocalMessage : '',
     'workerUnreadyMessage': llm.workerUnreadyMessage ?? '',
   };
 }
 
-Future<void> updateWorkerSettings({
-  required StorageService storage,
-  required Map<String, dynamic> body,
-}) async {
+Future<void> updateWorkerSettings({required StorageService storage, required Map<String, dynamic> body}) async {
   final previousModel = storage.workerRemoteModelName;
   var hostChanged = false;
   if (body.containsKey('workerBackend')) {
@@ -64,21 +54,16 @@ Future<void> updateWorkerSettings({
   }
   if (body.containsKey('workerRemoteModelName')) {
     final incoming = body['workerRemoteModelName']?.toString() ?? '';
-    final leftover =
-        hostChanged && incoming.isNotEmpty && incoming == previousModel;
+    final leftover = hostChanged && incoming.isNotEmpty && incoming == previousModel;
     if (!leftover) {
       await storage.setWorkerRemoteModelName(incoming);
     }
   }
   if (body.containsKey('workerKoboldModelPath')) {
-    await storage.setWorkerKoboldModelPath(
-      body['workerKoboldModelPath']?.toString(),
-    );
+    await storage.setWorkerKoboldModelPath(body['workerKoboldModelPath']?.toString());
   }
   if (body.containsKey('workerKoboldKcppsPath')) {
-    await storage.setWorkerKoboldKcppsPath(
-      body['workerKoboldKcppsPath']?.toString(),
-    );
+    await storage.setWorkerKoboldKcppsPath(body['workerKoboldKcppsPath']?.toString());
   }
   final workerKey = body['workerApiKey']?.toString();
   if (workerKey != null && workerKey.isNotEmpty) {
@@ -90,6 +75,5 @@ Future<void> updateWorkerSettings({
 }
 
 List<Map<String, String>> _localKcpps(StorageService storage) => [
-  for (final f in kcppsPresetFiles(storage.binDir.path))
-    {'name': p.basename(f.path), 'path': f.path},
+  for (final f in kcppsPresetFiles(storage.binDir.path)) {'name': p.basename(f.path), 'path': f.path},
 ];

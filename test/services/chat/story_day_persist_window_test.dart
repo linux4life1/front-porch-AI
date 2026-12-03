@@ -24,11 +24,7 @@ ChatMessage _msg(String text, {int? day}) {
 
 void main() {
   test('persist positions map through the open-window base', () {
-    final window = [
-      _msg('old morning', day: 3),
-      _msg('later', day: 3),
-      _msg('today dusk', day: 7),
-    ];
+    final window = [_msg('old morning', day: 3), _msg('later', day: 3), _msg('today dusk', day: 7)];
     expect(
       storyDayAt(window, 100, 101, basePosition: 100),
       3,

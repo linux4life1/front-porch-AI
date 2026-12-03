@@ -20,10 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Small shared warm-porch field widgets for the lorebook entry editor tabs.
-
-/// Uppercase section header with a honey accent, matching the sidebar's
-/// sub-header language.
 class LoreSectionHeader extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -52,17 +48,11 @@ class LoreSectionHeader extends StatelessWidget {
   }
 }
 
-/// A labeled row hosting any control on its trailing side.
 class LoreFieldRow extends StatelessWidget {
   final String label;
   final String? subtitle;
   final Widget child;
-  const LoreFieldRow({
-    super.key,
-    required this.label,
-    this.subtitle,
-    required this.child,
-  });
+  const LoreFieldRow({super.key, required this.label, this.subtitle, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -74,21 +64,9 @@ class LoreFieldRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textPrimary(context),
-                  ),
-                ),
+                Text(label, style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
                 if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textTertiary(context),
-                    ),
-                  ),
+                  Text(subtitle!, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
               ],
             ),
           ),
@@ -100,29 +78,19 @@ class LoreFieldRow extends StatelessWidget {
   }
 }
 
-/// Compact integer field writing through [onChanged]. Empty text maps to
-/// [emptyValue] (used for "0 = off" and nullable overrides).
 class LoreIntField extends StatefulWidget {
   final int? value;
   final int? emptyValue;
   final ValueChanged<int?> onChanged;
   final double width;
-  const LoreIntField({
-    super.key,
-    required this.value,
-    required this.onChanged,
-    this.emptyValue,
-    this.width = 64,
-  });
+  const LoreIntField({super.key, required this.value, required this.onChanged, this.emptyValue, this.width = 64});
 
   @override
   State<LoreIntField> createState() => _LoreIntFieldState();
 }
 
 class _LoreIntFieldState extends State<LoreIntField> {
-  late final TextEditingController _ctrl = TextEditingController(
-    text: widget.value?.toString() ?? '',
-  );
+  late final TextEditingController _ctrl = TextEditingController(text: widget.value?.toString() ?? '');
 
   @override
   void dispose() {
@@ -143,21 +111,15 @@ class _LoreIntFieldState extends State<LoreIntField> {
           isDense: true,
           filled: true,
           fillColor: AppColors.surfaceContainerOf(context),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide.none,
-          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
         ),
-        onChanged: (text) =>
-            widget.onChanged(int.tryParse(text.trim()) ?? widget.emptyValue),
+        onChanged: (text) => widget.onChanged(int.tryParse(text.trim()) ?? widget.emptyValue),
       ),
     );
   }
 }
 
-/// Tri-state dropdown for nullable booleans: null = "Use global".
 class LoreTriState extends StatelessWidget {
   final bool? value;
   final ValueChanged<bool?> onChanged;
@@ -173,36 +135,24 @@ class LoreTriState extends StatelessWidget {
   }
 }
 
-/// Compact dense dropdown in the warm field style.
 class LoreDropdown<T> extends StatelessWidget {
   final T value;
   final Map<T, String> items;
   final ValueChanged<T> onChanged;
-  const LoreDropdown({
-    super.key,
-    required this.value,
-    required this.items,
-    required this.onChanged,
-  });
+  const LoreDropdown({super.key, required this.value, required this.items, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(context),
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
       child: DropdownButton<T>(
         value: value,
         isDense: true,
         underline: const SizedBox.shrink(),
         style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary(context)),
         dropdownColor: AppColors.surfaceOf(context),
-        items: [
-          for (final e in items.entries)
-            DropdownMenuItem(value: e.key, child: Text(e.value)),
-        ],
+        items: [for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
         onChanged: (v) {
           if (v != null) onChanged(v);
         },
@@ -211,20 +161,12 @@ class LoreDropdown<T> extends StatelessWidget {
   }
 }
 
-/// Small warm toggle row (label + switch) — the compact sibling of the
-/// Simple tab's toggle cards.
 class LoreToggle extends StatelessWidget {
   final String label;
   final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
-  const LoreToggle({
-    super.key,
-    required this.label,
-    this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
+  const LoreToggle({super.key, required this.label, this.subtitle, required this.value, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -234,8 +176,7 @@ class LoreToggle extends StatelessWidget {
       child: Switch(
         value: value,
         onChanged: onChanged,
-        activeTrackColor:
-            AppColors.porchAmberOf(context).withValues(alpha: 0.5),
+        activeTrackColor: AppColors.porchAmberOf(context).withValues(alpha: 0.5),
         activeThumbColor: AppColors.porchAmberOf(context),
       ),
     );

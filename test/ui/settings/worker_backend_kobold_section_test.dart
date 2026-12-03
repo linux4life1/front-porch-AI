@@ -40,9 +40,7 @@ class _Mgr extends ChangeNotifier implements BackendManager {
 }
 
 void main() {
-  testWidgets('Kobold worker slot shows a dedicated GGUF picker', (
-    tester,
-  ) async {
+  testWidgets('Kobold worker slot shows a dedicated GGUF picker', (tester) async {
     final storage = _Store();
     await storage.setWorkerBackendType('kobold');
     await tester.pumpWidget(

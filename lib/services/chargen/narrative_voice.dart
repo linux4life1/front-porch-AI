@@ -18,21 +18,10 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-// Perspective + tense for AI character generation (character text +
-// example dialog + greetings).
-//
-// Default is first-person present — the historical baked-in voice. Other
-// combinations are opt-in from the creator's output settings. Third person
-// resolves he/she/they from the Sex field so pronouns stay consistent.
-//
-// Create stamps the choice onto the card (`extensions.narrative_voice`) so
-// Enhance can keep it. Params override the stamp; omitted voice stays default.
-
 enum NarrativePerspective { first, third }
 
 enum NarrativeTense { present, past }
 
-/// Resolved third-person pronoun set. First person always uses I/my/me.
 class NarrativePronouns {
   const NarrativePronouns({
     required this.subject,
@@ -48,7 +37,6 @@ class NarrativePronouns {
   final String possessiveNoun;
   final String reflexive;
 
-  /// Compact "she/her/hers" (or he/him, they/them) for prompt instructions.
   String get slashSet => '$subject/$object/$possessive';
 
   static const they = NarrativePronouns(
@@ -74,21 +62,15 @@ class NarrativePronouns {
   );
 }
 
-/// Chosen voice for one generation run. Defaults match the pre-option prompts.
 class NarrativeVoice {
-  const NarrativeVoice({
-    this.perspective = NarrativePerspective.first,
-    this.tense = NarrativeTense.present,
-  });
+  const NarrativeVoice({this.perspective = NarrativePerspective.first, this.tense = NarrativeTense.present});
 
   final NarrativePerspective perspective;
   final NarrativeTense tense;
 
   static const defaults = NarrativeVoice();
 
-  bool get isDefault =>
-      perspective == NarrativePerspective.first &&
-      tense == NarrativeTense.present;
+  bool get isDefault => perspective == NarrativePerspective.first && tense == NarrativeTense.present;
 
   bool get isFirst => perspective == NarrativePerspective.first;
   bool get isPast => tense == NarrativeTense.past;
@@ -114,17 +96,10 @@ class NarrativeVoice {
   }
 
   factory NarrativeVoice.parse({String? perspective, String? tense}) {
-    return NarrativeVoice(
-      perspective: parsePerspective(perspective),
-      tense: parseTense(tense),
-    );
+    return NarrativeVoice(perspective: parsePerspective(perspective), tense: parseTense(tense));
   }
 }
 
-/// Map the creator's free-text Sex field to he/she/they.
-///
-/// Unknown, blank, or explicitly they/them/nonbinary → they/them. Check
-/// feminine tokens before masculine so "female" is not swallowed by "male".
 NarrativePronouns resolveNarrativePronouns(String sex) {
   final s = sex.trim().toLowerCase();
   if (s.isEmpty) return NarrativePronouns.they;
@@ -134,33 +109,9 @@ NarrativePronouns resolveNarrativePronouns(String sex) {
   return NarrativePronouns.they;
 }
 
-const _sheTokens = [
-  'female',
-  'woman',
-  'girl',
-  'she/her',
-  'she',
-  'lady',
-  'feminine',
-];
-const _heTokens = [
-  'male',
-  'man',
-  'boy',
-  'he/him',
-  'he',
-  'gentleman',
-  'masculine',
-];
-const _theyTokens = [
-  'they/them',
-  'nonbinary',
-  'non-binary',
-  'enby',
-  'agender',
-  'genderfluid',
-  'nb',
-];
+const _sheTokens = ['female', 'woman', 'girl', 'she/her', 'she', 'lady', 'feminine'];
+const _heTokens = ['male', 'man', 'boy', 'he/him', 'he', 'gentleman', 'masculine'];
+const _theyTokens = ['they/them', 'nonbinary', 'non-binary', 'enby', 'agender', 'genderfluid', 'nb'];
 
 bool _hasAny(String haystack, List<String> tokens) {
   for (final t in tokens) {
@@ -173,13 +124,7 @@ bool _hasAny(String haystack, List<String> tokens) {
   return false;
 }
 
-/// Opening line of the greeting prompt. Default is the historical first-person
-/// present sentence so the unchanged path stays byte-equivalent.
-String greetingLeadIn({
-  required String name,
-  required NarrativeVoice voice,
-  required NarrativePronouns pronouns,
-}) {
+String greetingLeadIn({required String name, required NarrativeVoice voice, required NarrativePronouns pronouns}) {
   if (voice.isDefault) {
     return 'Write an opening roleplay message as $name (first person: "I", "my", "me"). This is the very first moment of the story — set the scene and introduce who $name is through vivid prose. Output ONLY the message text.';
   }
@@ -187,12 +132,7 @@ String greetingLeadIn({
   return 'Write an opening roleplay message as $name ($voicePhrase). This is the very first moment of the story — set the scene and introduce who $name is through vivid prose. Output ONLY the message text.';
 }
 
-/// The RULES bullet that used to hard-lock first person.
-String greetingPersonRule({
-  required String name,
-  required NarrativeVoice voice,
-  required NarrativePronouns pronouns,
-}) {
+String greetingPersonRule({required String name, required NarrativeVoice voice, required NarrativePronouns pronouns}) {
   if (voice.isDefault) {
     return '- First person ONLY ("I", "my", "me") — never third person, never use "$name" to refer to yourself';
   }
@@ -209,8 +149,6 @@ String greetingPersonRule({
   return '- Third person $tenseBit ONLY — narrate $name as ${p.subject}/${p.object}/${p.possessive}. Never first person ("I", "my", "me"). You MAY use "$name" as the narrator.';
 }
 
-/// Extra RULES line for example dialogue. Null on the default path so that
-/// prompt stays unchanged when the user did not pick a voice.
 String? exampleDialogueVoiceRule({
   required String name,
   required NarrativeVoice voice,
@@ -226,51 +164,28 @@ String? exampleDialogueVoiceRule({
   return '- Write every {{char}} response in third person $tenseBit — narrate $name as ${p.subject}/${p.object}/${p.possessive}. Never first person ("I", "my", "me")';
 }
 
-/// Voice clause for description / personality field specs.
-///
-/// Null on the default path so those strings stay the historical
-/// "third person" / "Third-person" wording. Past tense and third-person
-/// pronouns are appended only when the user opted out of the default.
-String? cardFieldVoiceClause({
-  required NarrativeVoice voice,
-  required NarrativePronouns pronouns,
-}) {
+String? cardFieldVoiceClause({required NarrativeVoice voice, required NarrativePronouns pronouns}) {
   if (voice.isDefault) return null;
   if (voice.isFirst) {
-    return voice.isPast
-        ? 'first person past tense ("I", "my", "me")'
-        : 'first person present tense ("I", "my", "me")';
+    return voice.isPast ? 'first person past tense ("I", "my", "me")' : 'first person present tense ("I", "my", "me")';
   }
   final tense = voice.isPast ? 'past tense' : 'present tense';
   return 'third person $tense (${pronouns.slashSet})';
 }
 
-/// PNG extension key (sibling of `front_porch`) so the stamp survives
-/// save/reload without growing FrontPorchExtensions.
 const kNarrativeVoiceExtensionKey = 'narrative_voice';
 
-/// Perspective/tense/sex after params + card stamp + defaults are resolved.
 class ResolvedNarrativeVoice {
-  const ResolvedNarrativeVoice({
-    this.perspective = 'first',
-    this.tense = 'present',
-    this.sex = '',
-  });
+  const ResolvedNarrativeVoice({this.perspective = 'first', this.tense = 'present', this.sex = ''});
 
   final String perspective;
   final String tense;
   final String sex;
 
-  NarrativeVoice get voice =>
-      NarrativeVoice.parse(perspective: perspective, tense: tense);
+  NarrativeVoice get voice => NarrativeVoice.parse(perspective: perspective, tense: tense);
 }
 
-/// Write the Create choice onto [card] so a later Enhance can read it.
-void stampNarrativeVoice(
-  CharacterCard card, {
-  required NarrativeVoice voice,
-  required String sex,
-}) {
+void stampNarrativeVoice(CharacterCard card, {required NarrativeVoice voice, required String sex}) {
   final raw = Map<String, dynamic>.from(card.rawExtensions ?? {});
   raw[kNarrativeVoiceExtensionKey] = {
     'perspective': voice.isFirst ? 'first' : 'third',
@@ -280,15 +195,11 @@ void stampNarrativeVoice(
   card.rawExtensions = raw;
 }
 
-/// Read a stamped voice. Missing/malformed → first-person present, empty sex.
 ResolvedNarrativeVoice readNarrativeVoice(CharacterCard? card) {
   final raw = card?.rawExtensions?[kNarrativeVoiceExtensionKey];
   if (raw is! Map) return const ResolvedNarrativeVoice();
   final map = Map<String, dynamic>.from(raw);
-  final voice = NarrativeVoice.parse(
-    perspective: map['perspective']?.toString(),
-    tense: map['tense']?.toString(),
-  );
+  final voice = NarrativeVoice.parse(perspective: map['perspective']?.toString(), tense: map['tense']?.toString());
   return ResolvedNarrativeVoice(
     perspective: voice.isFirst ? 'first' : 'third',
     tense: voice.isPast ? 'past' : 'present',
@@ -296,8 +207,6 @@ ResolvedNarrativeVoice readNarrativeVoice(CharacterCard? card) {
   );
 }
 
-/// Params win when non-empty. Empty/omitted falls back to the card stamp,
-/// then to first-person present.
 ResolvedNarrativeVoice resolveEnhanceVoice({
   String? narrativePerspective,
   String? narrativeTense,
@@ -317,9 +226,7 @@ ResolvedNarrativeVoice resolveEnhanceVoice({
 
 String _voicePhrase(NarrativeVoice voice, NarrativePronouns pronouns) {
   if (voice.isFirst) {
-    return voice.isPast
-        ? 'first person past tense: "I", "my", "me"'
-        : 'first person: "I", "my", "me"';
+    return voice.isPast ? 'first person past tense: "I", "my", "me"' : 'first person: "I", "my", "me"';
   }
   final tense = voice.isPast ? 'past tense' : 'present tense';
   return 'third person $tense: ${pronouns.slashSet}';

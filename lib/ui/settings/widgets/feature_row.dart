@@ -23,22 +23,8 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'feature_tree.dart';
 
 export 'feature_tree.dart'
-    show
-        ExpandSignal,
-        FeatureDetailsSection,
-        FeatureNeed,
-        FeatureNeedChip,
-        FeatureTreeBranch,
-        FeatureTreeNode;
+    show ExpandSignal, FeatureDetailsSection, FeatureNeed, FeatureNeedChip, FeatureTreeBranch, FeatureTreeNode;
 
-/// One switchable (or segmented) feature inside a [FeatureGroupCard].
-///
-/// Renders a three-tier hierarchy — Title, crisp 1-line [subtitle] (always
-/// visible), and detailed [blurb] body text (expanded by default; toggled by
-/// clicking the title/subtitle or via [expandDetailsSignal]).
-///
-/// Dependency badges are shown *only* when [showDependencyBadge] is true (for
-/// requirements outside the item's own subgroup).
 class FeatureRow extends StatefulWidget {
   const FeatureRow({
     super.key,
@@ -65,45 +51,29 @@ class FeatureRow extends StatefulWidget {
   final IconData icon;
   final String label;
 
-  /// Always-visible 1-line summary of what this setting does.
   final String? subtitle;
 
-  /// Detailed body explanation; expanded by default and collapsible via title/
-  /// subtitle click or [expandDetailsSignal].
   final String blurb;
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  /// Optional custom trailing control (e.g., segmented unit picker) used in
-  /// place of the standard [Switch].
   final Widget? trailing;
   final FeatureNeed need;
 
-  /// Display name of the cross-subgroup feature this one leans on.
   final String? dependsOn;
 
-  /// False when [dependsOn] is switched off — the row dims and disables.
   final bool satisfied;
 
-  /// True only for dependencies outside this row's own subgroup.
   final bool showDependencyBadge;
 
-  /// Optional sub-control (a dropdown, a text field) shown while active (or
-  /// always when [showChildWhenOff] is true). Kept visible even when [blurb]
-  /// is collapsed.
   final Widget? child;
 
-  /// When true, [child] is shown even if [value] is false.
   final bool showChildWhenOff;
 
-  /// Called when a cross-subgroup `needs ...` chip is tapped to jump to its
-  /// parent toggle.
   final VoidCallback? onDependencyTap;
 
-  /// Parent batch signal to expand or collapse all row body sections.
   final ExpandSignal? expandDetailsSignal;
 
-  /// Briefly highlights this row after a dependency jump.
   final bool highlighted;
 
   @override
@@ -140,9 +110,7 @@ class _FeatureRowState extends State<FeatureRow> {
     final isCore = widget.need == FeatureNeed.core;
     final amber = AppColors.porchAmberOf(context);
     final showChip =
-        widget.showDependencyBadge &&
-        widget.need == FeatureNeed.needs &&
-        (widget.dependsOn?.isNotEmpty ?? false);
+        widget.showDependencyBadge && widget.need == FeatureNeed.needs && (widget.dependsOn?.isNotEmpty ?? false);
 
     final decoration = widget.highlighted
         ? BoxDecoration(
@@ -152,35 +120,23 @@ class _FeatureRowState extends State<FeatureRow> {
           )
         : isCore
         ? BoxDecoration(
-            color: AppColors.surfaceContainerOf(
-              context,
-            ).withValues(alpha: 0.55),
+            color: AppColors.surfaceContainerOf(context).withValues(alpha: 0.55),
             border: Border.all(color: amber.withValues(alpha: 0.35)),
             borderRadius: BorderRadius.circular(10),
           )
         : null;
 
     final inner = Padding(
-      padding: EdgeInsets.symmetric(
-        vertical: 10,
-        horizontal: (isCore || widget.highlighted) ? 10 : 0,
-      ),
+      padding: EdgeInsets.symmetric(vertical: 10, horizontal: (isCore || widget.highlighted) ? 10 : 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Keep Text(label) and Switch/trailing in this primary Row without
-          // wrapping Text(label) in an inner Row so Row-ancestor lookups find
-          // the control cleanly.
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(
-                  widget.icon,
-                  size: 18,
-                  color: isCore ? amber : AppColors.iconSecondary(context),
-                ),
+                child: Icon(widget.icon, size: 18, color: isCore ? amber : AppColors.iconSecondary(context)),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -190,9 +146,7 @@ class _FeatureRowState extends State<FeatureRow> {
                     Semantics(
                       button: true,
                       toggled: _detailsExpanded,
-                      hint: _detailsExpanded
-                          ? 'Click to hide details'
-                          : 'Click to show details',
+                      hint: _detailsExpanded ? 'Click to hide details' : 'Click to show details',
                       child: InkWell(
                         onTap: _toggleDetails,
                         borderRadius: BorderRadius.circular(6),
@@ -221,8 +175,7 @@ class _FeatureRowState extends State<FeatureRow> {
                                     ),
                                 ],
                               ),
-                              if (widget.subtitle != null &&
-                                  widget.subtitle!.isNotEmpty) ...[
+                              if (widget.subtitle != null && widget.subtitle!.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
                                   widget.subtitle!,
@@ -230,9 +183,7 @@ class _FeatureRowState extends State<FeatureRow> {
                                     fontSize: 12.5,
                                     height: 1.35,
                                     fontWeight: FontWeight.w500,
-                                    color: AppColors.textPrimary(
-                                      context,
-                                    ).withValues(alpha: 0.86),
+                                    color: AppColors.textPrimary(context).withValues(alpha: 0.86),
                                   ),
                                 ),
                               ],
@@ -245,21 +196,12 @@ class _FeatureRowState extends State<FeatureRow> {
                 ),
               ),
               const SizedBox(width: 10),
-              widget.trailing ??
-                  Switch(
-                    value: widget.value,
-                    onChanged: gated ? null : widget.onChanged,
-                  ),
+              widget.trailing ?? Switch(value: widget.value, onChanged: gated ? null : widget.onChanged),
             ],
           ),
           FeatureDetailsSection(expanded: _detailsExpanded, body: widget.blurb),
-          if (widget.child != null &&
-              !gated &&
-              (widget.value || widget.showChildWhenOff))
-            Padding(
-              padding: const EdgeInsets.only(left: 28, top: 8),
-              child: widget.child,
-            ),
+          if (widget.child != null && !gated && (widget.value || widget.showChildWhenOff))
+            Padding(padding: const EdgeInsets.only(left: 28, top: 8), child: widget.child),
         ],
       ),
     );
@@ -268,9 +210,7 @@ class _FeatureRowState extends State<FeatureRow> {
       opacity: gated ? 0.48 : 1,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
-        margin: isCore || widget.highlighted
-            ? const EdgeInsets.only(top: 4, bottom: 4)
-            : EdgeInsets.zero,
+        margin: isCore || widget.highlighted ? const EdgeInsets.only(top: 4, bottom: 4) : EdgeInsets.zero,
         decoration: decoration,
         child: inner,
       ),
@@ -278,7 +218,6 @@ class _FeatureRowState extends State<FeatureRow> {
   }
 }
 
-/// A collapsible titled group of [FeatureRow]s ("The Engine", "Time & World", …).
 class FeatureGroupCard extends StatefulWidget {
   const FeatureGroupCard({
     super.key,
@@ -293,12 +232,8 @@ class FeatureGroupCard extends StatefulWidget {
   final String subtitle;
   final List<Widget> rows;
 
-  /// Theme-backed tint blended gently into the card surface and border to
-  /// visually distinguish categories in both light and dark modes.
   final Color? accentTint;
 
-  /// Incremented by the parent when a dependency jump targets a row inside
-  /// this group so it auto-opens.
   final int forceExpandVersion;
 
   @override
@@ -325,13 +260,8 @@ class _FeatureGroupCardState extends State<FeatureGroupCard> {
     final isLight = AppColors.isLight(context);
     final cardBg = tint == null
         ? baseCard
-        : Color.alphaBlend(
-            tint.withValues(alpha: isLight ? 0.055 : 0.045),
-            baseCard,
-          );
-    final borderColor = tint == null
-        ? baseBorder
-        : Color.alphaBlend(tint.withValues(alpha: 0.24), baseBorder);
+        : Color.alphaBlend(tint.withValues(alpha: isLight ? 0.055 : 0.045), baseCard);
+    final borderColor = tint == null ? baseBorder : Color.alphaBlend(tint.withValues(alpha: 0.24), baseBorder);
     final divider = Divider(height: 1, color: borderColor);
     final headingColor = AppColors.porchAmberOf(context);
 
@@ -357,11 +287,7 @@ class _FeatureGroupCardState extends State<FeatureGroupCard> {
                     AnimatedRotation(
                       turns: _expanded ? 0.25 : 0.0,
                       duration: const Duration(milliseconds: 150),
-                      child: Icon(
-                        Icons.chevron_right,
-                        size: 20,
-                        color: headingColor,
-                      ),
+                      child: Icon(Icons.chevron_right, size: 20, color: headingColor),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -379,10 +305,7 @@ class _FeatureGroupCardState extends State<FeatureGroupCard> {
                           ),
                           Text(
                             widget.subtitle,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.textSecondary(context),
-                            ),
+                            style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context)),
                           ),
                         ],
                       ),
@@ -401,10 +324,7 @@ class _FeatureGroupCardState extends State<FeatureGroupCard> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           divider,
-                          for (var i = 0; i < widget.rows.length; i++) ...[
-                            if (i > 0) divider,
-                            widget.rows[i],
-                          ],
+                          for (var i = 0; i < widget.rows.length; i++) ...[if (i > 0) divider, widget.rows[i]],
                         ],
                       ),
                     )

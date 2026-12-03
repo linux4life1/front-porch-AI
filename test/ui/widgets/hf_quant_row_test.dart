@@ -16,15 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Interaction coverage for the model downloader's per-file row.
-//
-// Regression guard for the "Too Large" hard block: oversize models used to
-// render a disabled download button, so users could never download a model
-// that didn't fully fit in VRAM — even though KoboldCpp runs them fine with
-// partial CPU offload. The button must now always be tappable; oversize
-// files confirm through a dialog first, and a failed VRAM detection
-// (availableVramMb <= 0) must show a neutral row, not flag everything red.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,12 +44,7 @@ Future<void> _pump(
   return tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: HFQuantRow(
-          file: file,
-          availableVramMb: availableVramMb,
-          contextSize: 16384,
-          onDownload: onDownload,
-        ),
+        body: HFQuantRow(file: file, availableVramMb: availableVramMb, contextSize: 16384, onDownload: onDownload),
       ),
     ),
   );
@@ -70,12 +56,7 @@ void main() {
         'downloads after confirming', (tester) async {
       final downloaded = <HFModelFile>[];
       final file = _file(); // 8 GB file vs 4 GB VRAM → exceeds
-      await _pump(
-        tester,
-        file: file,
-        availableVramMb: 4096,
-        onDownload: downloaded.add,
-      );
+      await _pump(tester, file: file, availableVramMb: 4096, onDownload: downloaded.add);
 
       final button = find.widgetWithText(ElevatedButton, 'Download');
       expect(button, findsOneWidget);
@@ -94,16 +75,9 @@ void main() {
       expect(find.text('Larger than your VRAM'), findsNothing);
     });
 
-    testWidgets('cancelling the oversize dialog does not download', (
-      tester,
-    ) async {
+    testWidgets('cancelling the oversize dialog does not download', (tester) async {
       final downloaded = <HFModelFile>[];
-      await _pump(
-        tester,
-        file: _file(),
-        availableVramMb: 4096,
-        onDownload: downloaded.add,
-      );
+      await _pump(tester, file: _file(), availableVramMb: 4096, onDownload: downloaded.add);
 
       await tester.tap(find.widgetWithText(ElevatedButton, 'Download'));
       await tester.pumpAndSettle();
@@ -114,17 +88,10 @@ void main() {
       expect(find.text('Larger than your VRAM'), findsNothing);
     });
 
-    testWidgets('fitting file downloads immediately without a dialog', (
-      tester,
-    ) async {
+    testWidgets('fitting file downloads immediately without a dialog', (tester) async {
       final downloaded = <HFModelFile>[];
       final file = _file(sizeBytes: 100 * 1024 * 1024); // 100 MB, 24 GB VRAM
-      await _pump(
-        tester,
-        file: file,
-        availableVramMb: 24576,
-        onDownload: downloaded.add,
-      );
+      await _pump(tester, file: file, availableVramMb: 24576, onDownload: downloaded.add);
 
       await tester.tap(find.widgetWithText(ElevatedButton, 'Download'));
       await tester.pumpAndSettle();
@@ -137,12 +104,7 @@ void main() {
         'without a dialog', (tester) async {
       final downloaded = <HFModelFile>[];
       final file = _file();
-      await _pump(
-        tester,
-        file: file,
-        availableVramMb: 0,
-        onDownload: downloaded.add,
-      );
+      await _pump(tester, file: file, availableVramMb: 0, onDownload: downloaded.add);
 
       expect(find.textContaining('fit unknown'), findsOneWidget);
       expect(find.textContaining('over your VRAM'), findsNothing);
@@ -156,15 +118,9 @@ void main() {
   });
 
   group('HFQuantRow download progress', () {
-    testWidgets('a progress tick redraws the bar with no parent rebuild', (
-      tester,
-    ) async {
+    testWidgets('a progress tick redraws the bar with no parent rebuild', (tester) async {
       final file = _file(sizeBytes: 1024 * 1024 * 1024);
-      final task = DownloadTask(
-        url: file.downloadUrl,
-        filename: file.filename,
-        targetDir: '.',
-      )..start();
+      final task = DownloadTask(url: file.downloadUrl, filename: file.filename, targetDir: '.')..start();
       final ticks = ValueNotifier(0);
       addTearDown(ticks.dispose);
       await tester.pumpWidget(
@@ -181,13 +137,9 @@ void main() {
           ),
         ),
       );
-      double barValue() => tester
-          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
-          .value!;
+      double barValue() => tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value!;
       expect(barValue(), 0);
 
-      // ModelManager no longer notifies on ticks, so the page above the row
-      // does not rebuild; the row must pick the new progress up itself.
       task.updateProgress(512, 1024);
       ticks.value++;
       await tester.pump();

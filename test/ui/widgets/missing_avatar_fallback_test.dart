@@ -21,9 +21,7 @@ void main() {
 
   final missing = File('/tmp/fpai-missing-avatar-does-not-exist.png');
 
-  testWidgets('group member card with a missing avatar file shows a letter', (
-    tester,
-  ) async {
+  testWidgets('group member card with a missing avatar file shows a letter', (tester) async {
     final chat = FakeChatService(realismEnabled: false);
     addTearDown(chat.dispose);
     await tester.pumpWidget(

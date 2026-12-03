@@ -1,13 +1,5 @@
 import 'dart:io';
 
-// Copyright (C) 2026 Front Porch AI
-// SPDX-License-Identifier: AGPL-3.0-or-later
-//
-// Slice 7: the chat-side mint seam contract (chat_service_wiring_mint).
-// The seams hold, answer, and forget; they never throw into the chat
-// loop and never leave a half-state. The live transport ride is pinned
-// by the integration mint journey, not here.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,13 +18,14 @@ void main() {
 
   void setupPath() {
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall call) async {
-          if (call.method == 'getApplicationDocumentsDirectory') {
-            return Directory.systemTemp.createTempSync('fpai_mintflow_').path;
-          }
-          return null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      MethodCall call,
+    ) async {
+      if (call.method == 'getApplicationDocumentsDirectory') {
+        return Directory.systemTemp.createTempSync('fpai_mintflow_').path;
+      }
+      return null;
+    });
   }
 
   late ChatService chat;
@@ -48,12 +41,7 @@ void main() {
     db = AppDatabase.forTesting();
     worlds = WorldRepository(storage, db);
     await worlds.ready;
-    chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      worlds,
-    )..setDatabase(db);
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, worlds)..setDatabase(db);
   });
 
   tearDown(() => db.close());
@@ -70,41 +58,26 @@ void main() {
     expect(chat.pendingPlaceMint, isNull);
   });
 
-  test(
-    'Ignore clears the proposal and remembers the name for the chat',
-    () async {
-      chat.flagSuggestedPlaceMint('Salt Garden', 'beds');
-      chat.ignoreMintedPlace();
-      expect(chat.pendingPlaceMint, isNull);
-      // The flagging lambda in the clock wiring consults this set; a
-      // re-proposal of the SAME name is what the dialog must stop seeing.
-      chat.flagSuggestedPlaceMint('Gate House', 'arch');
-      expect(chat.pendingPlaceMint?.name, 'Gate House');
-    },
-  );
-
-  test('the proposal names the current setting for the dialog copy', () {
-    // The web modal must be able to say "inside <world>" verbatim like
-    // the desktop dialog (review #607 copy parity) — the flag carries
-    // it, not the UI guessing from another fetch.
+  test('Ignore clears the proposal and remembers the name for the chat', () async {
     chat.flagSuggestedPlaceMint('Salt Garden', 'beds');
-    expect(
-      chat.pendingPlaceMint?.settingName,
-      '',
-      reason: 'no setting attached → empty, dialog drops the clause',
-    );
+    chat.ignoreMintedPlace();
+    expect(chat.pendingPlaceMint, isNull);
+    chat.flagSuggestedPlaceMint('Gate House', 'arch');
+    expect(chat.pendingPlaceMint?.name, 'Gate House');
   });
 
-  test(
-    'accepting with no setting fails honestly — no throw, no residue',
-    () async {
-      chat.flagSuggestedPlaceMint('Salt Garden', 'beds');
-      final result = await chat.acceptMintedPlace(alsoMove: false);
-      expect(result.ok, isFalse);
-      expect(result.error, contains('no setting'));
-      expect(chat.pendingPlaceMint, isNull, reason: 'a refusal must not nag');
-    },
-  );
+  test('the proposal names the current setting for the dialog copy', () {
+    chat.flagSuggestedPlaceMint('Salt Garden', 'beds');
+    expect(chat.pendingPlaceMint?.settingName, '', reason: 'no setting attached → empty, dialog drops the clause');
+  });
+
+  test('accepting with no setting fails honestly — no throw, no residue', () async {
+    chat.flagSuggestedPlaceMint('Salt Garden', 'beds');
+    final result = await chat.acceptMintedPlace(alsoMove: false);
+    expect(result.ok, isFalse);
+    expect(result.error, contains('no setting'));
+    expect(chat.pendingPlaceMint, isNull, reason: 'a refusal must not nag');
+  });
 
   test('answering when nothing is proposed is an honest no-op', () async {
     final r = await chat.acceptMintedPlace(alsoMove: true);
@@ -125,24 +98,13 @@ void main() {
       return w;
     }
 
-    test(
-      'a name the library already holds rides the MOVE offer, not a mint',
-      () async {
-        final warmward = await seedPlace('Warmward Guest Chamber');
-        chat.flagSuggestedPlaceMint('Warmward Guest Chamber', 'a duplicate');
-        expect(
-          chat.pendingPlaceMint,
-          isNull,
-          reason: 'the mint dialog must never offer a second copy',
-        );
-        expect(
-          chat.pendingPlaceMove?.id,
-          warmward.id,
-          reason: 'the arrival becomes a move to the place that exists',
-        );
-        expect(chat.pendingPlaceMove?.name, 'Warmward Guest Chamber');
-      },
-    );
+    test('a name the library already holds rides the MOVE offer, not a mint', () async {
+      final warmward = await seedPlace('Warmward Guest Chamber');
+      chat.flagSuggestedPlaceMint('Warmward Guest Chamber', 'a duplicate');
+      expect(chat.pendingPlaceMint, isNull, reason: 'the mint dialog must never offer a second copy');
+      expect(chat.pendingPlaceMove?.id, warmward.id, reason: 'the arrival becomes a move to the place that exists');
+      expect(chat.pendingPlaceMove?.name, 'Warmward Guest Chamber');
+    });
 
     test('the match is trimmed and case-insensitive', () async {
       final warmward = await seedPlace('Warmward Guest Chamber');
@@ -158,19 +120,12 @@ void main() {
       expect(chat.pendingPlaceMove, isNull);
     });
 
-    test(
-      'a moved-to name that exists can never also be minted from it',
-      () async {
-        // The move redirect means the mint pending can only ever carry a
-        // name the library did NOT hold at flag time; a later clash is
-        // then refused inside PlaceFactory (pinned in place_factory_test).
-        // Here: after the redirect, nothing mint-able lingers.
-        await seedPlace('Warmward Guest Chamber');
-        chat.flagSuggestedPlaceMint('Warmward Guest Chamber', 'x');
-        expect(chat.pendingPlaceMint, isNull);
-        final r = await chat.acceptMintedPlace(alsoMove: false);
-        expect(r.error, contains('nothing is being proposed'));
-      },
-    );
+    test('a moved-to name that exists can never also be minted from it', () async {
+      await seedPlace('Warmward Guest Chamber');
+      chat.flagSuggestedPlaceMint('Warmward Guest Chamber', 'x');
+      expect(chat.pendingPlaceMint, isNull);
+      final r = await chat.acceptMintedPlace(alsoMove: false);
+      expect(r.error, contains('nothing is being proposed'));
+    });
   });
 }

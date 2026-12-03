@@ -7,15 +7,10 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 
 void main() {
-  testWidgets('tool actions sit below the bubble, not above Thought', (
-    tester,
-  ) async {
+  testWidgets('tool actions sit below the bubble, not above Thought', (tester) async {
     const toolKey = Key('tool-below');
-    final msg = ChatMessage(
-      text: '<think>secret plan</think>\nhello there',
-      sender: 'Iris',
-      isUser: false,
-    )..thinkingStartTime = DateTime.now().millisecondsSinceEpoch;
+    final msg = ChatMessage(text: '<think>secret plan</think>\nhello there', sender: 'Iris', isUser: false)
+      ..thinkingStartTime = DateTime.now().millisecondsSinceEpoch;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

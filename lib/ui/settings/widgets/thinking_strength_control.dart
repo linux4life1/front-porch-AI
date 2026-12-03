@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Segmented thinking-strength control used in Settings and per-chat settings.
 class ThinkingStrengthControl extends StatelessWidget {
   const ThinkingStrengthControl({
     super.key,
@@ -25,29 +24,20 @@ class ThinkingStrengthControl extends StatelessWidget {
     this.offDisabled = false,
   });
 
-  /// When [onTurnOff] is given, an Off chip leads the row so on/off and
-  /// strength are one control. [thinkingOn] says whether thinking is on;
-  /// picking a level while off calls [onTurnOn] first. A model with no
-  /// levels of its own gets a plain On chip after Off.
   final bool? thinkingOn;
   final VoidCallback? onTurnOff;
   final VoidCallback? onTurnOn;
 
-  /// Off is not pickable (a model that always thinks, or can never think).
   final bool offDisabled;
 
-  /// Current pick (any ladder id: low, max, xhigh, …).
   final String value;
 
   final ValueChanged<String> onChanged;
 
-  /// Active remote model id (e.g. deepseek/…:thinking). Empty = generic menu.
   final String modelId;
 
-  /// Tighter padding for dialogs.
   final bool compact;
 
-  /// False when an outer card/section already renders the "Thinking" title.
   final bool showHeading;
 
   @override
@@ -56,9 +46,7 @@ class ThinkingStrengthControl extends StatelessWidget {
     final chips = reasoningEffortChipsFor(modelId);
     final withOff = onTurnOff != null;
     final off = withOff && thinkingOn == false;
-    final selected = off
-        ? ''
-        : reasoningEffortDisplayedSelection(modelId, value);
+    final selected = off ? '' : reasoningEffortDisplayedSelection(modelId, value);
     final caption = off ? '' : reasoningEffortMappingCaption(modelId, selected);
 
     return Column(
@@ -66,9 +54,7 @@ class ThinkingStrengthControl extends StatelessWidget {
       children: [
         if (showHeading) ...[
           Text(
-            thinkingOn == null && onTurnOff == null
-                ? 'Thinking strength'
-                : 'Thinking',
+            thinkingOn == null && onTurnOff == null ? 'Thinking strength' : 'Thinking',
             style: TextStyle(
               color: AppColors.textPrimary(context),
               fontWeight: FontWeight.w600,
@@ -116,18 +102,14 @@ class ThinkingStrengthControl extends StatelessWidget {
             final fitsRow =
                 wide &&
                 chipList.length <= 5 &&
-                constraints.maxWidth >=
-                    chipList.length * 112 + (chipList.length - 1) * 8;
+                constraints.maxWidth >= chipList.length * 112 + (chipList.length - 1) * 8;
             if (fitsRow) {
               return IntrinsicHeight(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (var i = 0; i < chipList.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      chipList[i],
-                    ],
+                    for (var i = 0; i < chipList.length; i++) ...[if (i > 0) const SizedBox(width: 8), chipList[i]],
                   ],
                 ),
               );
@@ -141,11 +123,7 @@ class ThinkingStrengthControl extends StatelessWidget {
               ? 'How hard the model thinks before replying. The chips '
                     'match the levels this model actually accepts.'
               : caption,
-          style: TextStyle(
-            color: AppColors.textTertiary(context),
-            fontSize: 12,
-            height: 1.35,
-          ),
+          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.35),
         ),
       ],
     );
@@ -188,10 +166,7 @@ class _StrengthChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? accent : AppColors.borderOf(context),
-              width: selected ? 1.5 : 1,
-            ),
+            border: Border.all(color: selected ? accent : AppColors.borderOf(context), width: selected ? 1.5 : 1),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,9 +174,7 @@ class _StrengthChip extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  color: selected
-                      ? AppColors.onAccentOf(context)
-                      : AppColors.textPrimary(context),
+                  color: selected ? AppColors.onAccentOf(context) : AppColors.textPrimary(context),
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
                 ),

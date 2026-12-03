@@ -25,10 +25,7 @@ void main() {
     final failures = <String>[];
     final logs = <String>[];
     final keeper = KoboldSlotKeeper(
-      api: KoboldHttpSlotApi(
-        () => h.engine.baseUrl,
-        timeout: const Duration(milliseconds: 300),
-      ),
+      api: KoboldHttpSlotApi(() => h.engine.baseUrl, timeout: const Duration(milliseconds: 300)),
       loadGeneration: () => 1,
       plan: () async => const KoboldKeeperPlan.keep(3),
       underSwapLock: <T>(work) => work(),
@@ -39,9 +36,7 @@ void main() {
     addTearDown(() {
       if (!held.isCompleted) held.complete();
     });
-    h.engine.beforeAdmin = (r) => r.kind == 'save' && !held.isCompleted
-        ? held.future
-        : Future<void>.value();
+    h.engine.beforeAdmin = (r) => r.kind == 'save' && !held.isCompleted ? held.future : Future<void>.value();
     h.engine.live = ['a', 'long', 'chat'];
 
     await keeper.chatStart('A');
@@ -52,8 +47,6 @@ void main() {
     expect(keeper.chats, 0, reason: 'still keeping the other chats');
     expect(logs.last, contains('did not finish saving a chat in time'));
 
-    // The engine finishes the save it was asked for in the end; nothing more
-    // is asked of it for this load.
     held.complete();
     for (var i = 0; i < 200 && h.engine.of('save').first.endedAt == null; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));

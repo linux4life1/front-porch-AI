@@ -16,18 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Golden snapshots for the brittle JSON scalar extraction that turns raw LLM
-// eval responses into bond/trust/emotion/needs deltas. The LLM call itself is
-// nondeterministic, but the PARSE step is pure — these lock its behavior across
-// valid, malformed, negative, missing, and whitespace-padded inputs so a regex
-// change can't silently misread a character's realism deltas. Reuses
-// createTestLlmEvalEngine from the existing llm_eval_engine_test.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import '../golden_harness.dart';
-import '../../services/chat/llm_eval_engine_test.dart'
-    show createTestLlmEvalEngine;
+import '../../services/chat/llm_eval_engine_test.dart' show createTestLlmEvalEngine;
 
 void main() {
   test('extractJsonInt across representative inputs', () {
@@ -42,10 +34,7 @@ void main() {
       'malformedNoValue': '{"bond_delta": }',
       'substringKeyNotMatched': '{"long_bond_delta": 99}',
     };
-    final out = {
-      for (final c in cases.entries)
-        c.key: e.extractJsonInt(c.value, 'bond_delta'),
-    };
+    final out = {for (final c in cases.entries) c.key: e.extractJsonInt(c.value, 'bond_delta')};
     expectGoldenJson(out, group: 'realism', name: 'extract_json_int');
   });
 
@@ -58,10 +47,7 @@ void main() {
       'missing': '{"other": true}',
       'nonBoolValue': '{"is_climax": 1}',
     };
-    final out = {
-      for (final c in cases.entries)
-        c.key: e.extractJsonBool(c.value, 'is_climax'),
-    };
+    final out = {for (final c in cases.entries) c.key: e.extractJsonBool(c.value, 'is_climax')};
     expectGoldenJson(out, group: 'realism', name: 'extract_json_bool');
   });
 }

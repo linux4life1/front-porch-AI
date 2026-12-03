@@ -4,12 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Perspective + tense chips for AI Create output settings.
-///
-/// Two required single-select rows (First/Third, Present/Past). Clicking the
-/// selected chip does not clear it — a generation always has a voice, and the
-/// default is first-person present. Optional [sexController] is shown when
-/// third person is selected so Quick mode can still feed pronouns.
 class NarrativeVoiceSelector extends StatelessWidget {
   const NarrativeVoiceSelector({
     super.key,
@@ -22,10 +16,8 @@ class NarrativeVoiceSelector extends StatelessWidget {
     this.onSexChanged,
   });
 
-  /// `'first'` or `'third'`.
   final String perspective;
 
-  /// `'present'` or `'past'`.
   final String tense;
   final Color accentColor;
   final ValueChanged<String> onPerspectiveChanged;
@@ -33,10 +25,7 @@ class NarrativeVoiceSelector extends StatelessWidget {
   final TextEditingController? sexController;
   final VoidCallback? onSexChanged;
 
-  static const perspectives = [
-    ('first', 'First person'),
-    ('third', 'Third person'),
-  ];
+  static const perspectives = [('first', 'First person'), ('third', 'Third person')];
   static const tenses = [('present', 'Present'), ('past', 'Past')];
 
   @override
@@ -53,39 +42,24 @@ class NarrativeVoiceSelector extends StatelessWidget {
           onChanged: onPerspectiveChanged,
         ),
         const SizedBox(height: 12),
-        _chipRow(
-          context,
-          label: 'Tense',
-          value: tense,
-          options: tenses,
-          onChanged: onTenseChanged,
-        ),
+        _chipRow(context, label: 'Tense', value: tense, options: tenses, onChanged: onTenseChanged),
         if (isThird) ...[
           const SizedBox(height: 8),
           Text(
             sexController == null
                 ? 'Third person uses the Sex field for he/she/they. Blank Sex defaults to they/them.'
                 : 'Third person uses Sex for he/she/they. Leave blank for they/them.',
-            style: TextStyle(
-              color: StudioColors.mutedOf(context),
-              fontSize: 11,
-            ),
+            style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11),
           ),
           if (sexController != null) ...[
             const SizedBox(height: 8),
             TextField(
               controller: sexController,
               onChanged: (_) => onSexChanged?.call(),
-              style: TextStyle(
-                color: StudioColors.inkOf(context),
-                fontSize: 14,
-              ),
+              style: TextStyle(color: StudioColors.inkOf(context), fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'e.g. Female, Male, they/them',
-                hintStyle: TextStyle(
-                  color: StudioColors.faintOf(context),
-                  fontSize: 13,
-                ),
+                hintStyle: TextStyle(color: StudioColors.faintOf(context), fontSize: 13),
                 filled: true,
                 fillColor: StudioColors.bgOf(context),
                 border: OutlineInputBorder(
@@ -100,10 +74,7 @@ class NarrativeVoiceSelector extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide(color: StudioColors.amberOf(context)),
                 ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
             ),
           ],
@@ -124,11 +95,7 @@ class NarrativeVoiceSelector extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: StudioColors.proseOf(context),
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-          ),
+          style: TextStyle(color: StudioColors.proseOf(context), fontSize: 13, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -143,14 +110,10 @@ class NarrativeVoiceSelector extends StatelessWidget {
               selectedColor: accentColor,
               backgroundColor: StudioColors.raiseOf(context),
               labelStyle: TextStyle(
-                color: selected
-                    ? StudioColors.amberInkOf(context)
-                    : StudioColors.proseOf(context),
+                color: selected ? StudioColors.amberInkOf(context) : StudioColors.proseOf(context),
                 fontSize: 13,
               ),
-              side: BorderSide(
-                color: selected ? accentColor : StudioColors.lineOf(context),
-              ),
+              side: BorderSide(color: selected ? accentColor : StudioColors.lineOf(context)),
             );
           }).toList(),
         ),

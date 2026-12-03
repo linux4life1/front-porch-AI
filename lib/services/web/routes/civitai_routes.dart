@@ -21,10 +21,6 @@ import 'package:front_porch_ai/services/web/auth/auth_service.dart';
 import 'package:front_porch_ai/services/web/middleware/auth_middleware.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Phone relay for CivitAI. The account id comes from the session cookie.
-/// The key is sent as a header and is not written to the log. Saving or
-/// deleting the key needs a password step-up, like every other credential.
-/// Adult search and adult downloads need the app's adult setting on.
 class CivitaiRoutes {
   CivitaiRoutes(
     Router router, {
@@ -37,8 +33,7 @@ class CivitaiRoutes {
     CivitaiVersionFetch? versionFetch,
     Future<int> Function(String root)? sweep,
     Future<bool> Function(String backend)? rootGone,
-    Future<Map<String, String>> Function(String backend, String root)?
-    typeFoldersFor,
+    Future<Map<String, String>> Function(String backend, String root)? typeFoldersFor,
     Future<List<String>> Function()? trustedRootsFor,
   }) : _auth = auth,
        _adultAllowed = adultAllowed,
@@ -51,9 +46,7 @@ class CivitaiRoutes {
        _rootGone = rootGone ?? studioSavedRootMissing,
        _typeFoldersFor = typeFoldersFor ?? _noTypeFolders,
        _trustedRootsFor = trustedRootsFor ?? _noTrustedRoots {
-    _ready = relay == null
-        ? CivitaiCredentialStore.open().then(CivitaiRelay.new)
-        : Future<CivitaiRelay>.value(relay);
+    _ready = relay == null ? CivitaiCredentialStore.open().then(CivitaiRelay.new) : Future<CivitaiRelay>.value(relay);
     router.get('/api/image/civitai/search', search);
     router.get('/api/image/civitai/installed', installedFiles);
     router.get('/api/image/civitai/credential', credentialStatus);
@@ -74,13 +67,11 @@ class CivitaiRoutes {
   final CivitaiVersionFetch _versionFetch;
   final Future<int> Function(String root) _sweep;
   final Future<bool> Function(String backend) _rootGone;
-  final Future<Map<String, String>> Function(String backend, String root)
-  _typeFoldersFor;
+  final Future<Map<String, String>> Function(String backend, String root) _typeFoldersFor;
 
   final Future<List<String>> Function() _trustedRootsFor;
 
-  static Future<Map<String, String>> _noTypeFolders(String _, String _) async =>
-      const {};
+  static Future<Map<String, String>> _noTypeFolders(String _, String _) async => const {};
   static Future<List<String>> _noTrustedRoots() async => const [];
   late final Future<CivitaiRelay> _ready;
 
@@ -96,11 +87,7 @@ class CivitaiRoutes {
 
   shelf.Response? _adultRefused(bool wantsAdult) {
     if (!wantsAdult || _adultAllowed()) return null;
-    return _fail(
-      403,
-      'adult_disabled',
-      'Adult models are turned off. Turn them on in Settings first.',
-    );
+    return _fail(403, 'adult_disabled', 'Adult models are turned off. Turn them on in Settings first.');
   }
 
   shelf.Response _keyStoreDown(CivitaiKeyStoreException e) {
@@ -108,9 +95,7 @@ class CivitaiRoutes {
   }
 
   String? _account(shelf.Request request) {
-    return civitaiRelayAccount(
-      request.context[kAuthUserIdContextKey]?.toString(),
-    );
+    return civitaiRelayAccount(request.context[kAuthUserIdContextKey]?.toString());
   }
 
   Future<shelf.Response> search(shelf.Request request) async {
@@ -138,14 +123,9 @@ class CivitaiRoutes {
     }
     debugPrint(plan.log);
     if (plan.uri == null) {
-      return JsonResponse.ok({
-        'items': <Object>[],
-        'needsCredential': plan.needsCredential,
-      });
+      return JsonResponse.ok({'items': <Object>[], 'needsCredential': plan.needsCredential});
     }
-    final headers = <String, String>{
-      if (plan.authorization != null) 'Authorization': plan.authorization!,
-    };
+    final headers = <String, String>{if (plan.authorization != null) 'Authorization': plan.authorization!};
     final CivitaiSearchPages found;
     try {
       found = await civitaiSearchPages(
@@ -160,7 +140,6 @@ class CivitaiRoutes {
     }
     final hadKey = plan.authorization != null;
     final kind = found.kind;
-    // A page after the first that fails keeps the rows already found.
     if (found.rows.isEmpty || kind == CivitaiHttpKind.ok) {
       if (kind == CivitaiHttpKind.needsCredential) {
         return _fail(
@@ -186,8 +165,6 @@ class CivitaiRoutes {
             'adult': row.adult,
             'versionId': row.versionId,
             'filename': row.filename,
-            // Only CivitAI's own image host: it is the one host the phone's
-            // Content-Security-Policy lets a picture load from.
             'previewUrl': _phoneImages(row).firstOrNull,
             'images': _phoneImages(row),
             'description': row.description,
@@ -200,7 +177,6 @@ class CivitaiRoutes {
     });
   }
 
-  /// CivitAI's own cursor, passed back as it came; anything odd starts over.
   static String? _cursor(String? raw) {
     final cursor = raw?.trim() ?? '';
     if (cursor.isEmpty || cursor.length > 512) return null;
@@ -220,31 +196,13 @@ class CivitaiRoutes {
     final backend = request.url.queryParameters['backend'] ?? '';
     final root = await _savedRoot(backend);
     if (root == null || root.trim().isEmpty) {
-      return JsonResponse.ok({
-        'bases': <String>[],
-        'models': <String>[],
-        'loras': <String>[],
-      });
+      return JsonResponse.ok({'bases': <String>[], 'models': <String>[], 'loras': <String>[]});
     }
     final kinds = await _typeFoldersFor(backend, root);
-    final models = await civitaiSlotNames(
-      root: root,
-      backend: backend,
-      lora: false,
-      typeFolders: kinds,
-    );
-    final loras = await civitaiSlotNames(
-      root: root,
-      backend: backend,
-      lora: true,
-      typeFolders: kinds,
-    );
+    final models = await civitaiSlotNames(root: root, backend: backend, lora: false, typeFolders: kinds);
+    final loras = await civitaiSlotNames(root: root, backend: backend, lora: true, typeFolders: kinds);
     return JsonResponse.ok({
-      'bases': await civitaiInstalledBases(
-        root: root,
-        backend: backend,
-        typeFolders: kinds,
-      ),
+      'bases': await civitaiInstalledBases(root: root, backend: backend, typeFolders: kinds),
       'models': models,
       'loras': loras,
     });
@@ -257,9 +215,7 @@ class CivitaiRoutes {
     }
     final relay = _relay ?? await _ready;
     try {
-      return JsonResponse.ok({
-        'saved': await relay.store.read(account) != null,
-      });
+      return JsonResponse.ok({'saved': await relay.store.read(account) != null});
     } on CivitaiKeyStoreException catch (e) {
       return _keyStoreDown(e);
     }
@@ -271,11 +227,7 @@ class CivitaiRoutes {
     if (account == null) {
       return JsonResponse.unauthorized('Authentication required');
     }
-    final denied = await denyUnlessSteppedUp(
-      auth: _auth,
-      body: body,
-      request: request,
-    );
+    final denied = await denyUnlessSteppedUp(auth: _auth, body: body, request: request);
     if (denied != null) return denied;
     final token = pastedCivitaiToken(body);
     if (token == null) {
@@ -297,11 +249,7 @@ class CivitaiRoutes {
     if (account == null) {
       return JsonResponse.unauthorized('Authentication required');
     }
-    final denied = await denyUnlessSteppedUp(
-      auth: _auth,
-      body: body,
-      request: request,
-    );
+    final denied = await denyUnlessSteppedUp(auth: _auth, body: body, request: request);
     if (denied != null) return denied;
     final relay = _relay ?? await _ready;
     try {
@@ -328,23 +276,11 @@ class CivitaiRoutes {
     if (refused != null) return refused;
     final backend = body['backend']?.toString() ?? '';
     final savedRoot = await _savedRoot(backend);
-    if (backend == 'comfyui' &&
-        (savedRoot == null || savedRoot.trim().isEmpty) &&
-        await comfyStudioIsRemote()) {
-      return _fail(
-        400,
-        'remote_comfy',
-        'This ComfyUI is on another computer. Save the download on that computer.',
-      );
+    if (backend == 'comfyui' && (savedRoot == null || savedRoot.trim().isEmpty) && await comfyStudioIsRemote()) {
+      return _fail(400, 'remote_comfy', 'This ComfyUI is on another computer. Save the download on that computer.');
     }
-    final gone =
-        (savedRoot == null || savedRoot.trim().isEmpty) &&
-        await _rootGone(backend);
-    final blocked = civitaiBlockedDownload(
-      backend: backend,
-      savedRoot: savedRoot,
-      savedGone: gone,
-    );
+    final gone = (savedRoot == null || savedRoot.trim().isEmpty) && await _rootGone(backend);
+    final blocked = civitaiBlockedDownload(backend: backend, savedRoot: savedRoot, savedGone: gone);
     if (blocked != null) {
       return _fail(400, gone ? 'folder_missing' : 'no_folder', blocked);
     }
@@ -352,11 +288,7 @@ class CivitaiRoutes {
     try {
       final key = await relay.store.read(account);
       if (key == null) return _refusal(CivitaiFailure.keyMissing);
-      final lookup = await _versionFetch(
-        versionId: version.toInt(),
-        adult: adult,
-        authorization: civitaiBearer(key),
-      );
+      final lookup = await _versionFetch(versionId: version.toInt(), adult: adult, authorization: civitaiBearer(key));
       final found = lookup.version;
       if (lookup.kind != CivitaiLookupKind.ok || found == null) {
         return _lookupFailure(lookup.kind);
@@ -402,10 +334,7 @@ class CivitaiRoutes {
     if (account == null) {
       return JsonResponse.unauthorized('Authentication required');
     }
-    final job = _downloads.job(
-      request.url.queryParameters['job'] ?? '',
-      account,
-    );
+    final job = _downloads.job(request.url.queryParameters['job'] ?? '', account);
     if (job == null) return _fail(404, 'not_found', 'No such download');
     return JsonResponse.ok(job.toJson());
   }
@@ -416,31 +345,23 @@ class CivitaiRoutes {
       return JsonResponse.unauthorized('Authentication required');
     }
     final body = await _body(request);
-    final id =
-        request.url.queryParameters['job'] ?? body['job']?.toString() ?? '';
+    final id = request.url.queryParameters['job'] ?? body['job']?.toString() ?? '';
     if (!_downloads.cancel(id, account)) {
       return _fail(404, 'not_found', 'No such download');
     }
     return JsonResponse.ok({'cancelled': true});
   }
 
-  /// One place that turns a failure into an HTTP answer, so a status never
-  /// depends on which code path found the problem.
   shelf.Response _refusal(CivitaiFailure kind, [String? message]) {
     final error = CivitaiDownloadException(kind, message ?? '');
     final text = message == null || message.isEmpty ? error.message : message;
     final status = switch (kind) {
-      CivitaiFailure.busy ||
-      CivitaiFailure.exists ||
-      CivitaiFailure.nameTaken ||
-      CivitaiFailure.cancelled => 409,
+      CivitaiFailure.busy || CivitaiFailure.exists || CivitaiFailure.nameTaken || CivitaiFailure.cancelled => 409,
       CivitaiFailure.tooMany => 429,
       CivitaiFailure.diskFull => 507,
       CivitaiFailure.tooLarge => 413,
       CivitaiFailure.unsafe || CivitaiFailure.keyMissing => 400,
-      CivitaiFailure.keyRefused ||
-      CivitaiFailure.locked ||
-      CivitaiFailure.adultBlocked => 403,
+      CivitaiFailure.keyRefused || CivitaiFailure.locked || CivitaiFailure.adultBlocked => 403,
       CivitaiFailure.notFound => 404,
       _ => 502,
     };
@@ -448,14 +369,10 @@ class CivitaiRoutes {
       status,
       text,
       extra: {'code': error.code, 'installed': kind == CivitaiFailure.exists},
-      extraHeaders: kind == CivitaiFailure.tooMany
-          ? const {'Retry-After': '30'}
-          : null,
+      extraHeaders: kind == CivitaiFailure.tooMany ? const {'Retry-After': '30'} : null,
     );
   }
 
-  /// Clearing old partial files is housekeeping; if it fails, the download
-  /// still goes ahead.
   Future<void> _sweepQuietly(String root) async {
     try {
       await _sweep(root);

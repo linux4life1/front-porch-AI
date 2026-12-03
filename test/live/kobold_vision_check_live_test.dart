@@ -1,14 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// "Check vision support" against a REAL KoboldCpp reached as a Custom
-// (OpenAI-compatible) URL. With no mmproj, KoboldCpp answers an image
-// request 200 and drops the image, so only its own version reply can say
-// "no vision". Skipped unless KOBOLD_LIVE_BIN and KOBOLD_LIVE_MODEL (a
-// text-only model) are set; see kobold_engine_live_test.dart. Run:
-//   KOBOLD_LIVE_BIN=… KOBOLD_LIVE_MODEL=… flutter test --tags kobold_live \
-//     test/live/kobold_vision_check_live_test.dart
-
 @Tags(['kobold_live'])
 library;
 
@@ -23,7 +15,6 @@ import 'live_engine.dart';
 void main() {
   late Directory root;
 
-  // `flutter test` answers every HTTP call itself unless this is cleared.
   setUpAll(() => HttpOverrides.global = null);
 
   setUp(() async {

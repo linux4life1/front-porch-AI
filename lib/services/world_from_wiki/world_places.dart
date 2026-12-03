@@ -14,11 +14,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'world_craft_mechanics.dart';
 import 'world_from_wiki_tools.dart';
 
-/// Deepest place nesting the wizard will build (root's children are
-/// depth 1; the World ladder caps the same way elsewhere).
 const int kWorldPlaceMaxDepth = 3;
 
-/// One scout-named place, from tags/categories evidence.
 class WorldProposedPlace {
   const WorldProposedPlace({
     required this.name,
@@ -31,16 +28,10 @@ class WorldProposedPlace {
   final String name;
   final List<String> keys;
 
-  /// Wiki pages to read when writing this place's profile.
   final List<String> sourceTitles;
 
-  /// Name of the containing place, empty for a direct child of the root.
   final String parentName;
 
-  /// The scout's one-line reading of the climate, e.g. "mist-bound
-  /// winter forest". Evidence for the profile call, never a biome id —
-  /// a local model guessing 'tundra' from a label is how wrong weather
-  /// ships.
   final String climateHint;
 
   String get key => name.trim().toLowerCase();
@@ -57,24 +48,14 @@ class WorldProposedPlace {
     final name = json['name']?.toString().trim() ?? '';
     if (name.isEmpty) return null;
     final sources = [
-      for (final t in _strings(
-        json['sourceTitles'] ?? json['source_titles'],
-        max: 4,
-      ))
-        worldScoutBareTitle(t),
+      for (final t in _strings(json['sourceTitles'] ?? json['source_titles'], max: 4)) worldScoutBareTitle(t),
     ];
     return WorldProposedPlace(
       name: name,
       keys: _strings(json['keys'], max: 8),
       sourceTitles: sources,
-      parentName:
-          (json['parentName'] ?? json['parent_place'] ?? json['parent'])
-              ?.toString()
-              .trim() ??
-          '',
-      climateHint:
-          (json['climateHint'] ?? json['climate_hint'])?.toString().trim() ??
-          '',
+      parentName: (json['parentName'] ?? json['parent_place'] ?? json['parent'])?.toString().trim() ?? '',
+      climateHint: (json['climateHint'] ?? json['climate_hint'])?.toString().trim() ?? '',
     );
   }
 
@@ -93,10 +74,6 @@ class WorldProposedPlace {
   }
 }
 
-/// Places resolved into a build order: every entry appears AFTER its
-/// parent, cycles collapse to root-level, and over-deep branches are
-/// raised to the cap instead of refused (a wiki that nests five deep
-/// still gets its places, just flatter).
 List<WorldProposedPlace> resolvePlaceOrder(List<WorldProposedPlace> places) {
   final byKey = <String, WorldProposedPlace>{};
   for (final p in places) {
@@ -107,13 +84,7 @@ List<WorldProposedPlace> resolvePlaceOrder(List<WorldProposedPlace> places) {
     final guard = <String>{p.key};
     while (parent.isNotEmpty && byKey.containsKey(parent)) {
       if (guard.contains(parent)) {
-        // Cycle: the ancestor claim dissolves; the place rides at root.
-        return WorldProposedPlace(
-          name: p.name,
-          keys: p.keys,
-          sourceTitles: p.sourceTitles,
-          climateHint: p.climateHint,
-        );
+        return WorldProposedPlace(name: p.name, keys: p.keys, sourceTitles: p.sourceTitles, climateHint: p.climateHint);
       }
       guard.add(parent);
       parent = byKey[parent]!.parentName.trim().toLowerCase();
@@ -152,21 +123,12 @@ List<WorldProposedPlace> resolvePlaceOrder(List<WorldProposedPlace> places) {
   while (remaining.isNotEmpty) {
     final ready = [
       for (final p in remaining)
-        if (p.parentName.trim().isEmpty ||
-            placed.contains(p.parentName.trim().toLowerCase()))
-          p,
+        if (p.parentName.trim().isEmpty || placed.contains(p.parentName.trim().toLowerCase())) p,
     ];
     if (ready.isEmpty) {
-      // Defensive: anything still waiting (should be unreachable after
-      // the cycle pass) rides at root so no place is silently dropped.
       for (final p in remaining) {
         ordered.add(
-          WorldProposedPlace(
-            name: p.name,
-            keys: p.keys,
-            sourceTitles: p.sourceTitles,
-            climateHint: p.climateHint,
-          ),
+          WorldProposedPlace(name: p.name, keys: p.keys, sourceTitles: p.sourceTitles, climateHint: p.climateHint),
         );
         placed.add(p.key);
       }
@@ -184,13 +146,7 @@ List<WorldProposedPlace> resolvePlaceOrder(List<WorldProposedPlace> places) {
   return ordered;
 }
 
-/// Cards grouped by the place they name; unknown or empty places fall to
-/// the root bucket (key ''). Grouping is TOTAL — a card never vanishes
-/// because the scout mis-labelled it.
-Map<String, List<WorldProposedCard>> groupCardsByPlace(
-  List<WorldProposedCard> cards,
-  List<WorldProposedPlace> places,
-) {
+Map<String, List<WorldProposedCard>> groupCardsByPlace(List<WorldProposedCard> cards, List<WorldProposedPlace> places) {
   final known = <String>{for (final p in places) p.key};
   final out = <String, List<WorldProposedCard>>{'': []};
   for (final p in places) {
@@ -204,22 +160,12 @@ Map<String, List<WorldProposedCard>> groupCardsByPlace(
   return out;
 }
 
-/// A place's own hub card belongs in the book AROUND it — its parent's,
-/// or the root's for a top-level place — so a scene anywhere in the world
-/// can mention the place and have its card fire. Inside its own book the
-/// card would only ever fire while the scene is already there (the first
-/// live Bleach run put "Seireitei" inside Seireitei; from Karakura nothing
-/// answered to the name).
-List<WorldProposedCard> liftPlaceHubCards(
-  List<WorldProposedCard> cards,
-  List<WorldProposedPlace> places,
-) {
+List<WorldProposedCard> liftPlaceHubCards(List<WorldProposedCard> cards, List<WorldProposedPlace> places) {
   if (places.isEmpty) return cards;
   final byKey = {for (final p in places) p.key: p};
   return [
     for (final c in cards)
-      if (byKey[c.name.trim().toLowerCase()] case final place?
-          when c.place.trim().toLowerCase() == place.key)
+      if (byKey[c.name.trim().toLowerCase()] case final place? when c.place.trim().toLowerCase() == place.key)
         WorldProposedCard(
           name: c.name,
           keys: c.keys,
@@ -234,8 +180,6 @@ List<WorldProposedCard> liftPlaceHubCards(
   ];
 }
 
-/// One place's written product: what the review/preview shows and what
-/// the save turns into a World.
 class WorldPlaceWrite {
   const WorldPlaceWrite({
     required this.name,
@@ -250,15 +194,11 @@ class WorldPlaceWrite {
   final String description;
   final List<LorebookEntry> entries;
 
-  /// Authored biome for THIS place, null = inherit (or off).
   final Map<String, dynamic>? biome;
 
   bool get hasClimate => biome != null && biome!.isNotEmpty;
 
-  WorldPlaceWrite copyWith({
-    List<LorebookEntry>? entries,
-    String? description,
-  }) => WorldPlaceWrite(
+  WorldPlaceWrite copyWith({List<LorebookEntry>? entries, String? description}) => WorldPlaceWrite(
     name: name,
     parentName: parentName,
     description: description ?? this.description,
@@ -275,9 +215,6 @@ class WorldPlaceWrite {
   };
 }
 
-/// The whole write's shape: a root plus ordered children. With no
-/// places the root carries every entry and the children list is empty —
-/// the flat world, exactly today's product.
 class WorldWriteTree {
   const WorldWriteTree({required this.root, required this.places});
 

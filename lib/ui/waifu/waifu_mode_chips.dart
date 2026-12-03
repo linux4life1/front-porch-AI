@@ -21,15 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Plan / Build / Yolo, each chip saying what the mode allows on hover.
-/// The wizard and the session sidebar share it so the two never drift.
 class WaifuModeChips extends StatelessWidget {
-  const WaifuModeChips({
-    super.key,
-    required this.mode,
-    required this.onChanged,
-    this.enabled = true,
-  });
+  const WaifuModeChips({super.key, required this.mode, required this.onChanged, this.enabled = true});
 
   final WaifuMode mode;
   final ValueChanged<WaifuMode> onChanged;
@@ -56,14 +49,8 @@ class WaifuModeChips extends StatelessWidget {
   }
 }
 
-/// This folder only / Whole disk.
 class WaifuScopeChips extends StatelessWidget {
-  const WaifuScopeChips({
-    super.key,
-    required this.pathMode,
-    required this.onChanged,
-    this.enabled = true,
-  });
+  const WaifuScopeChips({super.key, required this.pathMode, required this.onChanged, this.enabled = true});
 
   final WaifuPathMode pathMode;
   final ValueChanged<WaifuPathMode>? onChanged;
@@ -83,9 +70,7 @@ class WaifuScopeChips extends StatelessWidget {
             label: Text(waifuPathModeTitle(scope)),
             tooltip: waifuPathModeBlurb(scope),
             selected: pathMode == scope,
-            onSelected: !enabled || pick == null || pathMode == scope
-                ? null
-                : (_) => pick(scope),
+            onSelected: !enabled || pick == null || pathMode == scope ? null : (_) => pick(scope),
             selectedColor: amber.withValues(alpha: 0.3),
           ),
       ],

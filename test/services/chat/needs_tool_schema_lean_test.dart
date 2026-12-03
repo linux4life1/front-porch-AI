@@ -16,32 +16,16 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE NEEDS TOOL SCHEMA STOPS INVITING DEAD FIELDS (2026-08-10).
-//
-// 'activities' and 'intensity' were stripped from the needs TEXT prompt in
-// the Tier-1 sweep (nothing in the app has ever read either from the
-// response — the applier consumes the seven deltas + reason), but both
-// survived in the TOOLS schema, so every tools-transport needs call still
-// invited the model to fill them and it did — visible in the maintainer's
-// own log ("activities":["sleeping","washing","emotional_phone_call",
-// "crying"],"intensity":6), output tokens paid for fields that go straight
-// to the void.
-//
-// Guard proven to fail: re-adding either field to _needsImpactFields sends
-// the dead-fields test red; restored, green.
-
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kNeedsImpactEvalTools, kNeedsImpactTool;
+import 'package:front_porch_ai/services/chat/chat.dart' show kNeedsImpactEvalTools, kNeedsImpactTool;
 
 void main() {
   group('needs tool schema', () {
     Map<String, dynamic> schemaProps() {
       final tool = kNeedsImpactEvalTools.single;
       final fn = tool['function'] as Map<String, dynamic>? ?? tool;
-      final params =
-          (fn['parameters'] ?? fn['input_schema']) as Map<String, dynamic>;
+      final params = (fn['parameters'] ?? fn['input_schema']) as Map<String, dynamic>;
       return (params['properties'] as Map).cast<String, dynamic>();
     }
 

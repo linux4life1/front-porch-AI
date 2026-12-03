@@ -17,8 +17,7 @@ void main() {
       expect(
         JournalPhysics.metadataIsSalient({'bond_delta': 13, 'trust_delta': 1}),
         isTrue,
-        reason:
-            'fake relationship eval pays 13 — that is the growth_rings kick',
+        reason: 'fake relationship eval pays 13 — that is the growth_rings kick',
       );
       expect(JournalPhysics.metadataIsSalient({'trust_delta': 1}), isFalse);
       expect(JournalPhysics.metadataIsSalient(const {}), isFalse);
@@ -26,16 +25,8 @@ void main() {
     });
 
     test('trust repair and Chance Time stay salient on the pending map', () {
-      expect(
-        JournalPhysics.metadataIsSalient({'trust_repair_verdict': 'accepted'}),
-        isTrue,
-      );
-      expect(
-        JournalPhysics.metadataIsSalient({
-          'chance_time_event': 'A stranger arrives',
-        }),
-        isTrue,
-      );
+      expect(JournalPhysics.metadataIsSalient({'trust_repair_verdict': 'accepted'}), isTrue);
+      expect(JournalPhysics.metadataIsSalient({'chance_time_event': 'A stranger arrives'}), isTrue);
     });
   });
 }

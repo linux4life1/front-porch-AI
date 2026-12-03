@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The preset editor, used the way a person uses it: on the original
-// author's machine (a 6 GB GTX 1060, 5.1 GB free) with the Qwen3.6 35B MoE
-// model (its real header, grown to its real size as a sparse file).
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -42,13 +38,9 @@ void main() {
   late String inUse;
   late _Storage storage;
 
-  /// Real time for file work, a frame at a time, until [done] (or a few
-  /// frames when there is nothing to wait for).
   Future<void> settle(WidgetTester tester, [bool Function()? done]) async {
     for (var i = 0; i < 200; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump(const Duration(milliseconds: 10));
       if (done == null ? i >= 8 : done()) return;
     }
@@ -92,9 +84,9 @@ void main() {
           'usecuda': ['normal', '0'],
         }),
       );
-      File(p.join(bin.path, 'Another.kcpps')).writeAsStringSync(
-        jsonEncode({'model_param': model, 'contextsize': 32768}),
-      );
+      File(
+        p.join(bin.path, 'Another.kcpps'),
+      ).writeAsStringSync(jsonEncode({'model_param': model, 'contextsize': 32768}));
       storage = _Storage(bin);
       await storage.backendSettings.setActiveKcppsPath(inUse);
     });
@@ -114,18 +106,14 @@ void main() {
     return c;
   }
 
-  testWidgets('the preset chat uses comes first, marked, and is opened', (
-    tester,
-  ) async {
+  testWidgets('the preset chat uses comes first, marked, and is opened', (tester) async {
     await open(tester);
     expect(find.text('IN USE'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Qwen3.6 35B — long chats').first).dy,
       lessThan(tester.getTopLeft(find.text('Another')).dy),
     );
-    final name = tester.widget<TextField>(
-      find.byKey(const ValueKey('kcpps-name')),
-    );
+    final name = tester.widget<TextField>(find.byKey(const ValueKey('kcpps-name')));
     expect(name.controller!.text, 'Qwen3.6 35B — long chats');
   });
 
@@ -133,10 +121,7 @@ void main() {
       'takes the largest that fits', (tester) async {
     final c = await open(tester);
     expect(find.textContaining("This won't fit: 1.6 GB over."), findsOneWidget);
-    expect(
-      find.textContaining('keep the first 38 in system memory'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('keep the first 38 in system memory'), findsOneWidget);
 
     await tester.tap(find.text('Use the largest that fits'));
     await tester.pump();
@@ -151,9 +136,7 @@ void main() {
     expect(saved['moecpu'], 38);
   });
 
-  testWidgets('a number past the model is refused with the reason', (
-    tester,
-  ) async {
+  testWidgets('a number past the model is refused with the reason', (tester) async {
     final c = await open(tester);
     await tester.enterText(find.byKey(const ValueKey('kcpps-moecpu')), '55');
     await tester.pump();
@@ -161,9 +144,7 @@ void main() {
     expect(c.draft.moeCpuLayers, 34, reason: 'not taken');
   });
 
-  testWidgets('renaming on save moves the file and chat goes with it', (
-    tester,
-  ) async {
+  testWidgets('renaming on save moves the file and chat goes with it', (tester) async {
     final c = await open(tester);
     await tester.enterText(find.byKey(const ValueKey('kcpps-name')), 'Long');
     await tester.tap(find.text('Save'));
@@ -174,7 +155,6 @@ void main() {
     expect(File(inUse).existsSync(), isFalse);
     expect(storage.backendSettings.activeKcppsPath, renamed);
 
-    // Opened again, it reads back as saved.
     final again = controller();
     addTearDown(again.dispose);
     await tester.runAsync(again.init);
@@ -184,21 +164,14 @@ void main() {
     expect(again.draft.batchSize, 1024);
   });
 
-  testWidgets('a name another preset has asks before replacing it', (
-    tester,
-  ) async {
+  testWidgets('a name another preset has asks before replacing it', (tester) async {
     final c = await open(tester);
     await tester.enterText(find.byKey(const ValueKey('kcpps-name')), 'Another');
     await tester.tap(find.text('Save'));
-    await settle(
-      tester,
-      () => find.text('Replace "Another"?').evaluate().isNotEmpty,
-    );
+    await settle(tester, () => find.text('Replace "Another"?').evaluate().isNotEmpty);
     await tester.tap(find.text('Replace'));
     await settle(tester, () => !c.dirty);
-    final replaced =
-        jsonDecode(File(p.join(bin.path, 'Another.kcpps')).readAsStringSync())
-            as Map;
+    final replaced = jsonDecode(File(p.join(bin.path, 'Another.kcpps')).readAsStringSync()) as Map;
     expect(replaced['moecpu'], 34, reason: 'the edited preset, saved over it');
   });
 
@@ -212,10 +185,8 @@ void main() {
         child: MaterialApp(
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () async => answer = await showDialog<bool>(
-                context: context,
-                builder: (_) => const KcppsExpertGate(),
-              ),
+              onPressed: () async =>
+                  answer = await showDialog<bool>(context: context, builder: (_) => const KcppsExpertGate()),
               child: const Text('presets'),
             ),
           ),

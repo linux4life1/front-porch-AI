@@ -29,9 +29,7 @@ void main() {
   });
 
   test('matches on BASENAME so foldered packs still resolve', () {
-    final result = decodeSpritePack(
-      _zip({'sprites/joy.png': png, 'a/b/anger.png': png}),
-    );
+    final result = decodeSpritePack(_zip({'sprites/joy.png': png, 'a/b/anger.png': png}));
     expect(result.entries.map((e) => e.emotion).toSet(), {'joy', 'anger'});
     expect(result.unrecognized, 0);
   });
@@ -44,17 +42,13 @@ void main() {
   });
 
   test('ignores non-image files entirely', () {
-    final result = decodeSpritePack(
-      _zip({'joy.png': png, 'readme.txt': png}),
-    );
+    final result = decodeSpritePack(_zip({'joy.png': png, 'readme.txt': png}));
     expect(result.entries.length, 1);
     expect(result.unrecognized, 0);
   });
 
   test('label prefixes (joy-1, sadness_2) match', () {
-    final result = decodeSpritePack(
-      _zip({'joy-1.png': png, 'sadness_2.png': png}),
-    );
+    final result = decodeSpritePack(_zip({'joy-1.png': png, 'sadness_2.png': png}));
     expect(result.entries.map((e) => e.emotion).toSet(), {'joy', 'sadness'});
   });
 }

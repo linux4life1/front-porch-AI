@@ -20,21 +20,13 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_profile_header.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The Edit Profile dialog from the approved mockup: profile photo (verified
-/// email required; live instantly, post-moderated), display name, bio, and up
-/// to four links. Returns true when anything was saved.
 Future<bool?> showStoopEditProfile(BuildContext context) {
   return showDialog<bool>(
     context: context,
-    builder: (_) => const Dialog(
-      backgroundColor: Colors.transparent,
-      child: _EditProfileCard(),
-    ),
+    builder: (_) => const Dialog(backgroundColor: Colors.transparent, child: _EditProfileCard()),
   );
 }
 
-// Center-crop to a square and cap at 512px, encoded as JPEG. Runs in an
-// isolate — decoding a phone-camera PNG on the UI thread would freeze a frame.
 Uint8List? _cropSquareJpg(Uint8List bytes) {
   final decoded = img.decodeImage(bytes);
   if (decoded == null) return null;
@@ -72,9 +64,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
     _bio = TextEditingController(text: u?.bio ?? '');
     _links = List.generate(
       4,
-      (i) => TextEditingController(
-        text: (u?.profileLinks.length ?? 0) > i ? u!.profileLinks[i] : '',
-      ),
+      (i) => TextEditingController(text: (u?.profileLinks.length ?? 0) > i ? u!.profileLinks[i] : ''),
     );
   }
 
@@ -111,9 +101,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
       }
       await auth.uploadAvatar(cropped, 'avatar.jpg');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile photo updated — it’s live.')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile photo updated — it’s live.')));
       }
     } on BackporchApiException catch (e) {
       if (mounted) setState(() => _error = _mapError(e.code));
@@ -153,9 +141,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
       setState(() => _error = 'Display name must be at least 2 characters.');
       return;
     }
-    final badLink = links.any(
-      (l) => !l.startsWith('http://') && !l.startsWith('https://'),
-    );
+    final badLink = links.any((l) => !l.startsWith('http://') && !l.startsWith('https://'));
     if (badLink) {
       setState(() => _error = 'Links must start with http:// or https://.');
       return;
@@ -165,8 +151,6 @@ class _EditProfileCardState extends State<_EditProfileCard> {
       _error = null;
     });
     try {
-      // Display name is its own endpoint (it can 409 on a taken name) — change
-      // it first so a rejection stops the save with everything still editable.
       if (name != u.displayName) await auth.setDisplayName(name);
       if (bio != u.bio || !listEquals(links, u.profileLinks)) {
         await auth.updateProfile(bio: bio, links: links);
@@ -232,20 +216,12 @@ class _EditProfileCardState extends State<_EditProfileCard> {
               _label('Profile photo'),
               Row(
                 children: [
-                  StoopCreatorAvatar(
-                    assetId: u.avatarAssetId,
-                    name: u.displayName,
-                    size: 52,
-                  ),
+                  StoopCreatorAvatar(assetId: u.avatarAssetId, name: u.displayName, size: 52),
                   const SizedBox(width: 14),
                   OutlinedButton(
                     onPressed: _busy || !canPhoto ? null : _pickPhoto,
                     style: _ghost(context),
-                    child: Text(
-                      u.avatarAssetId == null
-                          ? 'Choose photo…'
-                          : 'Change photo…',
-                    ),
+                    child: Text(u.avatarAssetId == null ? 'Choose photo…' : 'Change photo…'),
                   ),
                   if (u.avatarAssetId != null) ...[
                     const SizedBox(width: 8),
@@ -253,9 +229,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
                       onPressed: _busy ? null : _removePhoto,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: stoopEmberText(context),
-                        side: BorderSide(
-                          color: stoopEmberText(context).withValues(alpha: 0.5),
-                        ),
+                        side: BorderSide(color: stoopEmberText(context).withValues(alpha: 0.5)),
                       ),
                       child: const Text('Remove'),
                     ),
@@ -282,11 +256,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
                 maxLength: 40,
                 enabled: !_busy,
                 style: TextStyle(color: stoopCream(context)),
-                decoration: stoopInput(
-                  context,
-                  'How others see you',
-                  counterText: '',
-                ),
+                decoration: stoopInput(context, 'How others see you', counterText: ''),
               ),
               const SizedBox(height: 5),
               Text(
@@ -302,10 +272,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
                 maxLines: 3,
                 enabled: !_busy,
                 style: TextStyle(color: stoopCream(context)),
-                decoration: stoopInput(
-                  context,
-                  'A short bio for your public porch page',
-                ),
+                decoration: stoopInput(context, 'A short bio for your public porch page'),
               ),
               const SizedBox(height: 8),
               _label('Links (up to 4)'),
@@ -314,33 +281,20 @@ class _EditProfileCardState extends State<_EditProfileCard> {
                   controller: c,
                   enabled: !_busy,
                   style: TextStyle(color: stoopCream(context)),
-                  decoration: stoopInput(
-                    context,
-                    i == 0
-                        ? 'https:// — your chub / Backyard / socials'
-                        : 'https://…',
-                  ),
+                  decoration: stoopInput(context, i == 0 ? 'https:// — your chub / Backyard / socials' : 'https://…'),
                 ),
                 if (i < _links.length - 1) const SizedBox(height: 8),
               ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(
-                  _error!,
-                  style: TextStyle(
-                    color: stoopEmberText(context),
-                    fontSize: 13,
-                  ),
-                ),
+                Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)),
               ],
               const SizedBox(height: 18),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   OutlinedButton(
-                    onPressed: _busy
-                        ? null
-                        : () => Navigator.of(context).pop(false),
+                    onPressed: _busy ? null : () => Navigator.of(context).pop(false),
                     style: _ghost(context),
                     child: const Text('Cancel'),
                   ),
@@ -349,10 +303,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
                     label: 'Save profile',
                     busy: _busy,
                     onPressed: _busy ? null : _save,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 11,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
                   ),
                 ],
               ),
@@ -368,12 +319,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         text.toUpperCase(),
-        style: TextStyle(
-          color: stoopMute(context),
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
-        ),
+        style: TextStyle(color: stoopMute(context), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8),
       ),
     );
   }

@@ -20,32 +20,12 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/story/story_chat_sources.dart';
 
-/// Reconstructs `character_card_snapshots` on the server from authoritative
-/// character-card text + a role map, mirroring the desktop setup wizard
-/// (`story_setup_page.dart`). The web client has no card text, so it sends only
-/// character ids + roles; the card body is read here from [CharacterRepository]
-/// so a hostile client can never inject arbitrary character definitions.
-///
-/// The snapshot map keys match exactly what `StoryPipelineService` consumes
-/// (`name`, `description`, `personality`, `scenario`, `first_message`,
-/// `system_prompt`, `role`, and `self_insert`) plus an extra `id` (character
-/// dbId) the desktop ignores but the web setup uses to restore role pickers.
 class StorySnapshotBuilder {
   StorySnapshotBuilder(this._charRepo, this._personaService);
 
   final CharacterRepository _charRepo;
   final UserPersonaService? _personaService;
 
-  /// Rebuild snapshots for [project] using [requestRoles] (charDbId → role) sent
-  /// by the client, falling back to roles from [previous]'s snapshots (so saves
-  /// that don't carry a role map — e.g. dashboard act edits — never lose them),
-  /// then to defaults (first selected character → Protagonist, rest Supporting).
-  ///
-  /// [members] is the roster of the group chat the story starts from, when
-  /// it starts from one (docs/design/stories-from-group-chats.md §1): a
-  /// selected id that is a member's gets that member's card, in roster
-  /// order, before the library cards. Member text is read from the group's
-  /// rows by the facade, never from the client.
   List<Map<String, String>> build(
     StoryProject project, {
     Map<String, String> requestRoles = const {},
@@ -54,14 +34,11 @@ class StorySnapshotBuilder {
   }) {
     final snapshots = <Map<String, String>>[];
 
-    // Cast picked from the library gets its card whether or not a chat is
-    // canon — the desktop draft does the same.
     if (project.chatHistoryCharacterIds.isNotEmpty) {
       final selected = project.chatHistoryCharacterIds.toSet();
       final priorRoles = _rolesFromPrevious(previous);
       var assignedProtagonist =
-          requestRoles.values.contains('Protagonist') ||
-          priorRoles.values.contains('Protagonist');
+          requestRoles.values.contains('Protagonist') || priorRoles.values.contains('Protagonist');
 
       String roleFor(String id, String name) {
         var role = requestRoles[id] ?? priorRoles[name];
@@ -81,11 +58,6 @@ class StorySnapshotBuilder {
         snapshots.add(m.snapshot(roleFor(m.id, m.name)));
       }
 
-      // A cast member who is neither on the roster nor in the library any
-      // more (the group was deleted, the member left it, the card was
-      // removed) keeps the server's own earlier snapshot of them, so a later
-      // save never drops them. The text is the stored copy, never the
-      // client's (docs/design/stories-from-group-chats.md §1).
       final libraryIds = {
         for (final card in _charRepo.characters)
           if (card.dbId != null) card.dbId!,
@@ -99,7 +71,6 @@ class StorySnapshotBuilder {
         snapshots.add({...snap, 'role': roleFor(id, snap['name'] ?? '')});
       }
 
-      // Iterate repository order so snapshot numbering is stable across saves.
       for (final card in _charRepo.characters) {
         final id = card.dbId;
         if (id == null || !selected.contains(id)) continue;
@@ -127,9 +98,7 @@ class StorySnapshotBuilder {
           'scenario': '',
           'first_message': '',
           'system_prompt': '',
-          'role': project.userPersonaRole.isEmpty
-              ? 'Protagonist'
-              : project.userPersonaRole,
+          'role': project.userPersonaRole.isEmpty ? 'Protagonist' : project.userPersonaRole,
           'self_insert': 'true',
         });
       }
@@ -138,8 +107,6 @@ class StorySnapshotBuilder {
     return snapshots;
   }
 
-  /// Map of characterName → role from a previously-saved project's snapshots, so
-  /// a save without an explicit role map preserves prior assignments.
   Map<String, String> _rolesFromPrevious(StoryProject? previous) {
     final roles = <String, String>{};
     if (previous == null) return roles;

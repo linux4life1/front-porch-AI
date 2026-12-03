@@ -13,16 +13,13 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kFeelingsUnscoredMeta;
+import 'package:front_porch_ai/services/chat/chat.dart' show kFeelingsUnscoredMeta;
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
 
 import '../../helpers/reprocess_needs_harness.dart';
 
 const _prose = 'She seems happier now, I think. Hard to say how much.';
 
-/// The shared scripted model, with a hook on the bond/trust judge: answer
-/// with prose, run [onJudge] first, or hold until [gate] completes.
 class _JudgeHookLlm extends RecordingLlm {
   String? judgeAnswer;
   void Function()? onJudge;
@@ -31,8 +28,7 @@ class _JudgeHookLlm extends RecordingLlm {
 
   @override
   Stream<String> generateStream(GenerationParams params) async* {
-    if (params.prompt.contains('relationship_delta') &&
-        !isReprocessPrompt(params.prompt)) {
+    if (params.prompt.contains('relationship_delta') && !isReprocessPrompt(params.prompt)) {
       if (!judgeReached.isCompleted) judgeReached.complete();
       onJudge?.call();
       final g = gate;
@@ -63,12 +59,8 @@ void main() {
 
   Map<String, dynamic> chipsOf(int index) {
     final facade = ChatFacade(h.chat, h.repo, null, null, null);
-    final msgs = (facade.state()['messages'] as List)
-        .cast<Map<String, dynamic>>();
-    return Map<String, dynamic>.from(
-      (msgs.firstWhere((m) => m['index'] == index)['chips'] as Map?) ??
-          const {},
-    );
+    final msgs = (facade.state()['messages'] as List).cast<Map<String, dynamic>>();
+    return Map<String, dynamic>.from((msgs.firstWhere((m) => m['index'] == index)['chips'] as Map?) ?? const {});
   }
 
   test('a re-score that throws partway puts bond, trust and the reply back '
@@ -80,8 +72,6 @@ void main() {
     final bond0 = h.chat.relationshipService.affectionScore;
     final trust0 = h.chat.relationshipService.trustLevel;
 
-    // The judge answers (+1 trust), but by then the reply's stored state is
-    // unreadable, so the pass throws after the new score reached the bars.
     llm.judgeAnswer = null;
     llm.onJudge = () => meta['realism_state'] = 'unreadable';
     final result = await h.chat.reprocessFeelings(i);

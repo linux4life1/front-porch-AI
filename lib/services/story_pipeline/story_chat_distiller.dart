@@ -26,8 +26,6 @@ import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 import 'package:front_porch_ai/services/story_stage_params.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The Chat Distiller (stage 0, both engines): the chat the story grew from
-/// becomes a timeline of events.
 class StoryChatDistiller {
   StoryChatDistiller(this._ctx, this._llm, this._history);
 
@@ -35,10 +33,6 @@ class StoryChatDistiller {
   final StoryLlmCaller _llm;
   final StoryChatHistory _history;
 
-  /// Stage 0: Chat Distiller — raw chat messages → structured event timeline.
-  /// Loads all messages from DB, chunks them, and uses the LLM to extract
-  /// a chronological timeline of plot-critical events. Result is stored on
-  /// `project.distilledTimeline`.
   Future<void> run(StoryProject project) async {
     if (!project.useChatHistory || project.chatHistoryCharacterIds.isEmpty) {
       return;
@@ -48,16 +42,8 @@ class StoryChatDistiller {
     _ctx.setStatus('Chat Distiller', 'Loading chat messages...');
 
     try {
-      // 1. Load all raw messages from DB. Living Time §4: session-scoped
-      // ("turn THIS chat into a story"); an empty session list keeps the
-      // historical all-sessions behaviour. A group chat's lines are named
-      // by each message's speaker id (StoryChatLines).
-      final resolvedIds = await _history.resolveSessionCharacterIds(
-        project.chatHistoryCharacterIds,
-      );
-      debugPrint(
-        '[StoryPipeline] Resolved ${project.chatHistoryCharacterIds} -> $resolvedIds',
-      );
+      final resolvedIds = await _history.resolveSessionCharacterIds(project.chatHistoryCharacterIds);
+      debugPrint('[StoryPipeline] Resolved ${project.chatHistoryCharacterIds} -> $resolvedIds');
       final loaded = await _history.lines.load(project, resolvedIds);
       final lines = loaded.lines;
       final sessionIds = loaded.sessionIds;
@@ -78,20 +64,12 @@ class StoryChatDistiller {
       final memory = await _loadChatMemory(lines, sessionIds, userName);
       debugPrint('[StoryPipeline] Distilling ${lines.length} messages...');
 
-      // 2. Chunk messages into groups of ~50
       const chunkSize = 50;
       final chunks = <List<String>>[];
       for (int i = 0; i < lines.length; i += chunkSize) {
-        chunks.add([
-          for (final l in lines.sublist(
-            i,
-            (i + chunkSize).clamp(0, lines.length),
-          ))
-            l.text,
-        ]);
+        chunks.add([for (final l in lines.sublist(i, (i + chunkSize).clamp(0, lines.length))) l.text]);
       }
 
-      // 3. Distill each chunk
       final chunkTimelines = <String>[];
       for (int i = 0; i < chunks.length; i++) {
         _ctx.setStatus(
@@ -99,10 +77,7 @@ class StoryChatDistiller {
           'Distilling chunk ${i + 1}/${chunks.length} (${lines.length} messages total)...',
         );
         final chunkText = chunks[i].join('\n');
-        final notes = memory.chunkNotes(
-          i * chunkSize,
-          i * chunkSize + chunks[i].length,
-        );
+        final notes = memory.chunkNotes(i * chunkSize, i * chunkSize + chunks[i].length);
 
         final prompt =
             '''You are a story analyst. Read the following conversation${loaded.isGroup ? '' : ' between a user and an AI character'} and extract a CHRONOLOGICAL TIMELINE of plot-significant events.
@@ -138,13 +113,9 @@ Extract the timeline now. Output ONLY the timeline entries, nothing else.''';
         }
       }
 
-      // 4. If multiple chunks, do a final merge pass
       String finalTimeline;
       if (chunkTimelines.length > 1) {
-        _ctx.setStatus(
-          'Chat Distiller',
-          'Merging ${chunkTimelines.length} timeline chunks...',
-        );
+        _ctx.setStatus('Chat Distiller', 'Merging ${chunkTimelines.length} timeline chunks...');
         final mergePrompt =
             '''You are a story analyst. Below are timeline chunks extracted from different parts of a long conversation. Merge them into a SINGLE CHRONOLOGICAL TIMELINE.
 
@@ -166,8 +137,6 @@ Output the merged, deduplicated, chronologically ordered timeline. Output ONLY t
         finalTimeline = chunkTimelines.isNotEmpty ? chunkTimelines.first : '';
       }
 
-      // 5. Store on project. The closing notes ride on the timeline so every
-      // stage that reads canon sees them, and so does the overview card.
       final closing = memory.closingNotes();
       if (finalTimeline.isNotEmpty && closing.isNotEmpty) {
         finalTimeline = '$finalTimeline\n\n$closing';
@@ -175,16 +144,9 @@ Output the merged, deduplicated, chronologically ordered timeline. Output ONLY t
       project.distilledTimeline = finalTimeline;
       await _ctx.repository.saveProject(project);
 
-      final eventCount = RegExp(
-        r'\[EVENT \d+\]',
-      ).allMatches(finalTimeline).length;
-      debugPrint(
-        '[StoryPipeline] Distilled ${lines.length} messages into $eventCount events',
-      );
-      _ctx.setStatus(
-        'Chat Distiller',
-        'Distilled $eventCount events from ${lines.length} messages!',
-      );
+      final eventCount = RegExp(r'\[EVENT \d+\]').allMatches(finalTimeline).length;
+      debugPrint('[StoryPipeline] Distilled ${lines.length} messages into $eventCount events');
+      _ctx.setStatus('Chat Distiller', 'Distilled $eventCount events from ${lines.length} messages!');
     } catch (e) {
       _ctx.setStatus('Chat Distiller', 'Error: $e');
       rethrow;
@@ -194,19 +156,11 @@ Output the merged, deduplicated, chronologically ordered timeline. Output ONLY t
     }
   }
 
-  /// The Journal cards and Growth Rings of the distilled chats, placed
-  /// against [lines]. Strictly those sessions — neither table crosses
-  /// chats. A failure here costs the notes, not the distill.
-  Future<StoryChatMemory> _loadChatMemory(
-    List<DistillLine> lines,
-    List<String> sessionIds,
-    String userName,
-  ) async {
+  Future<StoryChatMemory> _loadChatMemory(List<DistillLine> lines, List<String> sessionIds, String userName) async {
     final cards = <JournalMemoryData>[];
     final rings = <GrowthRingData>[];
     final names = <String, String>{};
     try {
-      // Both tables key their owner by stableGroupId, not characters.id.
       for (final c in await _ctx.db.select(_ctx.db.characters).get()) {
         names[stableGroupIdFrom(c.imagePath, c.name)] = c.name;
       }
@@ -221,12 +175,6 @@ Output the merged, deduplicated, chronologically ordered timeline. Output ONLY t
       '[StoryPipeline] Chat memory: ${cards.length} journal cards, '
       '${rings.length} growth rings',
     );
-    return StoryChatMemory.place(
-      lines: lines,
-      cards: cards,
-      rings: rings,
-      names: names,
-      userName: userName,
-    );
+    return StoryChatMemory.place(lines: lines, cards: cards, rings: rings, names: names, userName: userName);
   }
 }

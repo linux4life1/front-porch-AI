@@ -29,20 +29,10 @@ import 'package:front_porch_ai/services/image/image_gen_lora_slots.dart';
 import 'image_gen_payload.dart';
 import 'image_gen_status.dart';
 
-/// Generate via AUTOMATIC1111 / Draw Things local server.
-///
-/// Endpoint: POST {baseUrl}/sdapi/v1/txt2img — or /sdapi/v1/img2img when a
-/// [referenceImage] is supplied (init image at [denoise] denoising strength).
-/// Response: { "images": ["<base64>", ...] }
-///
-/// When [modelCheckpoint] is non-empty and the backend is Draw Things,
-/// the active model is switched via `POST /sdapi/v1/options` first,
-/// mimicking "create a new project" with the selected model.
 Future<Uint8List> generateViaA1111({
   required ImageGenStatus status,
   required String? lastLoadedCheckpoint,
-  required Future<bool> Function(String baseUrl, String modelName)
-  switchLocalModel,
+  required Future<bool> Function(String baseUrl, String modelName) switchLocalModel,
   required String baseUrl,
   required String prompt,
   String negativePrompt = '',
@@ -60,28 +50,17 @@ Future<Uint8List> generateViaA1111({
   Uint8List? referenceImage,
   double denoise = 0.5,
 }) async {
-  // Switch model only if a different checkpoint was requested.
-  // Skipping redundant switches prevents the unload→reload cycle that
-  // can leave tensors split across CPU & CUDA on Windows/nVidia setups.
-  if (switchModelFirst &&
-      modelCheckpoint.isNotEmpty &&
-      modelCheckpoint != lastLoadedCheckpoint) {
+  if (switchModelFirst && modelCheckpoint.isNotEmpty && modelCheckpoint != lastLoadedCheckpoint) {
     status.say('Loading model: $modelCheckpoint…');
     await switchLocalModel(baseUrl, modelCheckpoint);
   }
 
   final (width, height) = parseImageGenSize(size);
-  // img2img when a reference image is supplied; else txt2img (unchanged path).
   final isImg2Img = referenceImage != null && referenceImage.isNotEmpty;
   final endpoint = isImg2Img ? 'img2img' : 'txt2img';
-  final uri = Uri.parse(
-    '${ComfyUiService.ensureHttpScheme(baseUrl)}/sdapi/v1/$endpoint',
-  );
+  final uri = Uri.parse('${ComfyUiService.ensureHttpScheme(baseUrl)}/sdapi/v1/$endpoint');
 
-  // Inject every filled slot: <lora:name:weight>
-  final stacked = loras.isNotEmpty
-      ? loras
-      : [ImageGenLoraSlot(file: loraName, weight: loraWeight)];
+  final stacked = loras.isNotEmpty ? loras : [ImageGenLoraSlot(file: loraName, weight: loraWeight)];
   final effectivePrompt = promptWithLoras(prompt, stacked);
 
   debugPrint(
@@ -103,12 +82,7 @@ Future<Uint8List> generateViaA1111({
   );
 
   final client = http.Client();
-  // Live progress while the txt2img request is in flight: A1111 exposes
-  // GET /sdapi/v1/progress with a percent AND an in-progress preview frame,
-  // so the chat/studio can show the image forming instead of a spinner.
-  final progressUri = Uri.parse(
-    '${ComfyUiService.ensureHttpScheme(baseUrl)}/sdapi/v1/progress',
-  );
+  final progressUri = Uri.parse('${ComfyUiService.ensureHttpScheme(baseUrl)}/sdapi/v1/progress');
   final progressTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
     try {
       final r = await http.get(progressUri).timeout(const Duration(seconds: 2));
@@ -120,17 +94,11 @@ Future<Uint8List> generateViaA1111({
         (pct != null && pct > 0) ? pct.clamp(0.0, 1.0) : null,
         (b64 != null && b64.isNotEmpty) ? base64Decode(b64) : null,
       );
-    } catch (_) {
-      // transient — the next tick retries; the request itself is the truth
-    }
+    } catch (_) { /* no-op */ }
   });
   try {
     final response = await client
-        .post(
-          uri,
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode(payload),
-        )
+        .post(uri, headers: {'Content-Type': 'application/json'}, body: jsonEncode(payload))
         .timeout(const Duration(seconds: 600)); // allow time for model load
 
     if (response.statusCode != 200) {
@@ -139,7 +107,7 @@ Future<Uint8List> generateViaA1111({
         final errBody = jsonDecode(response.body);
         final detail = errBody['detail'];
         if (detail is String) errorMsg = detail;
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
       throw Exception(errorMsg);
     }
 
@@ -157,8 +125,6 @@ Future<Uint8List> generateViaA1111({
   }
 }
 
-/// Generate via Draw Things gRPC service (Python client bridge).
-/// Extended with DT-native params, LoRAs, + optional reference image (passed through to CLI).
 Future<Uint8List> generateViaDrawThingsGrpc({
   required DrawThingsGrpcService grpcService,
   required String prompt,

@@ -1,26 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A preset saved by an older KoboldCpp names some settings the way KoboldCpp
-// once did (`usecublas`, `blasbatchsize`, `flashattention`, `useswa`, and a
-// few for the CPU, the AI Horde and image generation). KoboldCpp turns an old
-// name into its current setting when it STARTS, and only when the current
-// name is missing (`convert_invalid_args`, 1.122.1). A live reload fills in
-// every missing setting from the running engine first, so the old name is not
-// turned into anything and its setting is dropped without a word: the preset
-// runs one way after Start and another after the first swap.
-//
-// So such a preset is refused wherever a preset reaches the engine, in plain
-// words with the fix (open it in the preset editor and press Save, which
-// writes the current names), exactly as a preset that would run a program is
-// (kcpps_risky_preset_test). A file that also has the current name is not
-// refused: KoboldCpp reads the current name and leaves the old one alone. The
-// app's own writer writes both spellings of the card and the batch, and
-// KoboldCpp's own export carries both names of everything.
-//
-// Every case here is a real file. Nothing starts an engine: the real service
-// is asked to start and stops before it spawns anything.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -36,7 +16,6 @@ import '../kobold_service_test.dart'
 
 const _fixture = 'test/fixtures/kcpps/koboldcpp_1_117_1_export.kcpps';
 
-/// Every old name the refusal can name, in KoboldCpp's order.
 const _allOld = [
   'usecublas',
   'blasbatchsize',
@@ -73,7 +52,6 @@ final List<_Old> _refused = [
     preset: {'flashattention': false},
     names: ['flashattention'],
   ),
-  // KoboldCpp turns any value of these into the current setting.
   (
     why: 'flash attention on under its old name',
     preset: {'flashattention': true},
@@ -101,8 +79,6 @@ final List<_Old> _refused = [
     },
     names: ['sdconfig'],
   ),
-  // A display name only: not a Horde key, so not refused as risky, but
-  // still the old form.
   (
     why: 'the AI Horde display name under the old combined setting',
     preset: {
@@ -150,7 +126,6 @@ final List<_Old> _refused = [
     preset: {'sdvaecpu': true},
     names: ['sdvaecpu'],
   ),
-  // KoboldCpp counts a null device as missing.
   (
     why: 'an old CLIP setting beside a current device that says null',
     preset: {'sdclipgpu': false, 'sdclipdevice': null},
@@ -168,7 +143,6 @@ final List<_Old> _refused = [
     },
     names: ['usecublas', 'blasbatchsize', 'flashattention', 'useswa'],
   ),
-  // The current name of ONE renamed setting does not cover another.
   (
     why: 'an old name beside the current name of a different setting',
     preset: {
@@ -213,8 +187,6 @@ final List<_Fine> _fine = [
     why: 'sliding window under both names',
     preset: {'useswa': false, 'noswa': true},
   ),
-  // KoboldCpp reads the current name when the key is there at all, even as
-  // null, which is how a Vulkan export says it uses no CUDA.
   (
     why: 'an old card name beside a current one that says null',
     preset: {
@@ -223,7 +195,6 @@ final List<_Fine> _fine = [
       'usevulkan': [0],
     },
   ),
-  // KoboldCpp acts on these only when they are on.
   (
     why: 'old names KoboldCpp reads only when they are on, switched off',
     preset: {
@@ -252,19 +223,15 @@ final List<_Fine> _fine = [
     why: 'an old CLIP setting beside a current device',
     preset: {'sdclipgpu': true, 'sdclipdevice': 0},
   ),
-  // The setting itself before 1.122.1: KoboldCpp 1.117.1 writes it alone.
   (
     why: 'the T5 file 1.117.1 still calls sdt5xxl',
     preset: {'sdt5xxl': 't5xxl.safetensors'},
   ),
 ];
 
-/// [key] as a whole word: `sdclipg` is inside `sdclipgpu`.
 Matcher _names(String key) =>
     matches(RegExp('(^|[^a-z0-9_])${RegExp.escape(key)}(\$|[^a-z0-9_])'));
 
-/// The refusal: it says the preset is from an older KoboldCpp, names exactly
-/// [names], and says what to do.
 Matcher _refusalFor(List<String> names) => allOf([
   for (final old in _allOld)
     names.contains(old) ? _names(old) : isNot(_names(old)),
@@ -278,7 +245,6 @@ Matcher _refusalFor(List<String> names) => allOf([
 Map<String, dynamic> _launch(Map<String, dynamic> preset) =>
     kcppsPresetLaunchMap(preset, modelPath: '', mmprojPath: '');
 
-/// The preset editor's Save on [raw] as it was opened, with nothing edited.
 Map<String, dynamic> _save(Map<String, dynamic> raw) {
   final form = kcppsMap((readKcpps(jsonEncode(raw)) as KcppsOk).config);
   return kcppsMergeEdits(Map.of(raw), form, form);
@@ -298,7 +264,6 @@ void main() {
     storage = await createStorageService();
     kobold = KoboldService(storage);
     dir = Directory.systemTemp.createTempSync('fpai_old_names_');
-    // Never created: nothing here gets as far as running it.
     engine = p.join(dir.path, 'koboldcpp');
     model = p.join(dir.path, 'model.gguf');
     File(model).writeAsBytesSync([...'GGUF'.codeUnits, 3, 0, 0, 0]);
@@ -312,7 +277,6 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
-  /// [preset] written as a real preset file.
   String write(Map<String, dynamic> preset, [String name = 'Theirs']) => (File(
     p.join(dir.path, '$name.kcpps'),
   )..writeAsStringSync(jsonEncode(preset))).path;
@@ -520,7 +484,7 @@ void main() {
           try {
             _launch(preset);
           } on KoboldPresetProblem {
-            // The typed refusal, and nothing else, may come out.
+            /* no-op */
           }
           expect(
             await koboldPresetProblem(write(_save(preset))),
@@ -533,7 +497,6 @@ void main() {
   });
 
   group('the preset editor', () {
-    // An old-style file as KoboldCpp's launcher once wrote it.
     final oldFile = <String, dynamic>{
       'model_param': '/models/example.gguf',
       'contextsize': 8192,
@@ -574,8 +537,6 @@ void main() {
       for (final gone in ['flashattention', 'useswa', 'sdclipl']) {
         expect(saved.containsKey(gone), isFalse, reason: gone);
       }
-      // Nothing else of the file moves. An old name KoboldCpp does not act
-      // on (switched off) is left as it was.
       expect(saved['contextsize'], 8192);
       expect(saved['model_param'], '/models/example.gguf');
       expect(saved['noblas'], isFalse);
@@ -628,7 +589,6 @@ void main() {
                 },
               ),
               ({'sdnotile': true}, {'sdtiledvae': 0}),
-              // Tiling as each engine has it by default: the setting is left out.
               ({'sdnotile': false}, <String, dynamic>{}),
               ({'sdclipl': 'l.safetensors'}, {'sdclip1': 'l.safetensors'}),
               ({'sdclipg': 'g.safetensors'}, {'sdclip2': 'g.safetensors'}),

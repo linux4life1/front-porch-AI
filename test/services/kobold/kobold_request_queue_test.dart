@@ -45,27 +45,24 @@ void main() {
     expect(await next, 'ran');
   });
 
-  test(
-    'a ticket let go before its turn does not let the others pass',
-    () async {
-      final queue = KoboldRequestQueue();
-      final gate = Completer<void>();
-      final order = <String>[];
+  test('a ticket let go before its turn does not let the others pass', () async {
+    final queue = KoboldRequestQueue();
+    final gate = Completer<void>();
+    final order = <String>[];
 
-      final first = queue.run(() async {
-        await gate.future;
-        order.add('first');
-      });
-      final walkedAway = queue.enter()..release();
-      final last = queue.run(() async => order.add('last'));
+    final first = queue.run(() async {
+      await gate.future;
+      order.add('first');
+    });
+    final walkedAway = queue.enter()..release();
+    final last = queue.run(() async => order.add('last'));
 
-      await _turns();
-      expect(order, isEmpty, reason: 'first still has the line');
-      gate.complete();
-      await Future.wait([first, walkedAway.turn, last]);
-      expect(order, ['first', 'last']);
-    },
-  );
+    await _turns();
+    expect(order, isEmpty, reason: 'first still has the line');
+    gate.complete();
+    await Future.wait([first, walkedAway.turn, last]);
+    expect(order, ['first', 'last']);
+  });
 
   test('letting go twice is harmless', () async {
     final queue = KoboldRequestQueue();
@@ -77,33 +74,30 @@ void main() {
     expect(await queue.run(() async => 1), 1);
   });
 
-  test(
-    'waitForIdle waits for what is in line now, not for later arrivals',
-    () async {
-      final queue = KoboldRequestQueue();
-      final gateA = Completer<void>();
-      final gateB = Completer<void>();
-      unawaited(queue.run(() => gateA.future));
+  test('waitForIdle waits for what is in line now, not for later arrivals', () async {
+    final queue = KoboldRequestQueue();
+    final gateA = Completer<void>();
+    final gateB = Completer<void>();
+    unawaited(queue.run(() => gateA.future));
 
-      var idle = false;
-      unawaited(queue.waitForIdle().then((_) => idle = true));
-      unawaited(queue.run(() => gateB.future));
+    var idle = false;
+    unawaited(queue.waitForIdle().then((_) => idle = true));
+    unawaited(queue.run(() => gateB.future));
 
-      await _turns();
-      expect(idle, isFalse);
-      gateA.complete();
-      await _turns();
-      await _turns();
-      expect(idle, isTrue, reason: 'only a was in line when it was asked');
+    await _turns();
+    expect(idle, isFalse);
+    gateA.complete();
+    await _turns();
+    await _turns();
+    expect(idle, isTrue, reason: 'only a was in line when it was asked');
 
-      var allDone = false;
-      unawaited(queue.waitForIdle().then((_) => allDone = true));
-      await _turns();
-      expect(allDone, isFalse, reason: 'b still has the line');
-      gateB.complete();
-      await queue.waitForIdle();
-    },
-  );
+    var allDone = false;
+    unawaited(queue.waitForIdle().then((_) => allDone = true));
+    await _turns();
+    expect(allDone, isFalse, reason: 'b still has the line');
+    gateB.complete();
+    await queue.waitForIdle();
+  });
 
   test('waitForIdle returns at once when nothing is in line', () async {
     await KoboldRequestQueue().waitForIdle().timeout(

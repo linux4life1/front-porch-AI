@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// HOLD: sandbox bookmarks and HomeDropZone._busy must stay up until the
-// Future that *reads* dropped paths completes. Fire-and-forget
-// `_runBulkProgressImport` returns while IO is still running.
-
 import 'dart:async';
 import 'dart:io';
 
@@ -19,15 +15,9 @@ void main() {
   late String ops;
 
   setUpAll(() {
-    drop = File(
-      'lib/ui/pages/home/home_actions/home_drop_importer.dart',
-    ).readAsStringSync();
-    importPart = File(
-      'lib/ui/pages/home/home_actions/home_card_import.dart',
-    ).readAsStringSync();
-    ops = File(
-      'lib/ui/pages/home/home_actions/home_bulk_import.dart',
-    ).readAsStringSync();
+    drop = File('lib/ui/pages/home/home_actions/home_drop_importer.dart').readAsStringSync();
+    importPart = File('lib/ui/pages/home/home_actions/home_card_import.dart').readAsStringSync();
+    ops = File('lib/ui/pages/home/home_actions/home_bulk_import.dart').readAsStringSync();
   });
 
   test('mixed drop awaits the batch that reads both kinds', () {
@@ -51,9 +41,7 @@ void main() {
     expect(ops, contains('whenComplete'));
   });
 
-  testWidgets('HomeDropZone keeps _busy until onDrop Future finishes', (
-    tester,
-  ) async {
+  testWidgets('HomeDropZone keeps _busy until onDrop Future finishes', (tester) async {
     var calls = 0;
     final gate = Completer<void>();
     await tester.pumpWidget(

@@ -24,8 +24,7 @@ import 'package:front_porch_ai/services/story_repository.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('saveProject inserts a fresh chat-to-story project and assigns dbId',
-      () async {
+  test('saveProject inserts a fresh chat-to-story project and assigns dbId', () async {
     final db = AppDatabase.forTesting(sameIsolate: true);
     addTearDown(db.close);
     final repo = StoryRepository(db);
@@ -44,17 +43,23 @@ void main() {
 
     await repo.saveProject(project);
 
-    expect(project.dbId, isNotNull,
-        reason: 'a never-persisted project must be inserted, not dropped — '
-            'the dialog does StoryDashboardPage(projectId: project.dbId!)');
+    expect(
+      project.dbId,
+      isNotNull,
+      reason:
+          'a never-persisted project must be inserted, not dropped — '
+          'the dialog does StoryDashboardPage(projectId: project.dbId!)',
+    );
     final row = await db.getStoryProjectById(project.dbId!);
     expect(row, isNotNull, reason: 'the row must really be in the DB');
-    expect(repo.projects.any((p) => p.dbId == project.dbId), isTrue,
-        reason: 'the dashboard resolves projects from the in-memory list');
+    expect(
+      repo.projects.any((p) => p.dbId == project.dbId),
+      isTrue,
+      reason: 'the dashboard resolves projects from the in-memory list',
+    );
   });
 
-  test('saveProject still updates (not duplicates) an existing project',
-      () async {
+  test('saveProject still updates (not duplicates) an existing project', () async {
     final db = AppDatabase.forTesting(sameIsolate: true);
     addTearDown(db.close);
     final repo = StoryRepository(db);

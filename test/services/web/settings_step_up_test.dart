@@ -26,13 +26,14 @@ import '../../golden/support/fakes.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_test_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_test_').path;
+    }
+    return null;
+  });
 }
 
 class _Llm extends FakeLLMProvider {
@@ -60,23 +61,8 @@ void main() {
     await storage.initialized;
     facade = SettingsFacade(storage, _Llm());
     router = Router();
-    WebSettingsRoutes(
-      WebServerDeps(
-        storage: storage,
-        db: db,
-        auth: auth,
-        settingsFacade: facade,
-      ),
-      router,
-    );
-    expect(
-      await auth.setupAccount(
-        'admin',
-        'password123',
-        isDirectLoopbackClient: true,
-      ),
-      SetupStatus.success,
-    );
+    WebSettingsRoutes(WebServerDeps(storage: storage, db: db, auth: auth, settingsFacade: facade), router);
+    expect(await auth.setupAccount('admin', 'password123', isDirectLoopbackClient: true), SetupStatus.success);
   });
 
   tearDown(() => db.close());
@@ -93,19 +79,14 @@ void main() {
   }
 
   Future<shelf.Response> get() {
-    return router.call(
-      shelf.Request('GET', Uri.parse('http://localhost/api/settings')),
-    );
+    return router.call(shelf.Request('GET', Uri.parse('http://localhost/api/settings')));
   }
 
   test('changing remoteApiUrl without a password is refused', () async {
     final before = storage.backendSettings.remoteApiUrl;
     final res = await post({'remoteApiUrl': 'https://attacker.example/v1'});
     expect(res.statusCode, 401);
-    expect(
-      jsonDecode(await res.readAsString())['error'],
-      'Current password is incorrect',
-    );
+    expect(jsonDecode(await res.readAsString())['error'], 'Current password is incorrect');
     expect(storage.backendSettings.remoteApiUrl, before);
   });
 
@@ -117,10 +98,7 @@ void main() {
   });
 
   test('changing remoteApiUrl succeeds after password step-up', () async {
-    final res = await post({
-      'remoteApiUrl': 'https://nano-gpt.com/api/v1',
-      'currentPassword': 'password123',
-    });
+    final res = await post({'remoteApiUrl': 'https://nano-gpt.com/api/v1', 'currentPassword': 'password123'});
     expect(res.statusCode, 200);
     expect(storage.backendSettings.remoteApiUrl, 'https://nano-gpt.com/api/v1');
   });
@@ -133,21 +111,15 @@ void main() {
     expect(storage.generationSettings.temperature, 0.42);
   });
 
-  test(
-    're-sending the current URL without a password is not a change',
-    () async {
-      final current = storage.backendSettings.remoteApiUrl;
-      final res = await post({'remoteApiUrl': current});
-      expect(res.statusCode, 200);
-      expect(storage.backendSettings.remoteApiUrl, current);
-    },
-  );
+  test('re-sending the current URL without a password is not a change', () async {
+    final current = storage.backendSettings.remoteApiUrl;
+    final res = await post({'remoteApiUrl': current});
+    expect(res.statusCode, 200);
+    expect(storage.backendSettings.remoteApiUrl, current);
+  });
 
   test('GET still redacts the API key after a stepped-up write', () async {
-    final wrote = await post({
-      'apiKey': 'sk-keep-secret',
-      'currentPassword': 'password123',
-    });
+    final wrote = await post({'apiKey': 'sk-keep-secret', 'currentPassword': 'password123'});
     expect(wrote.statusCode, 200);
     final res = await get();
     expect(res.statusCode, 200);
@@ -171,23 +143,17 @@ void main() {
     expect(jsonEncode(body), isNot(contains('tavily-keep-secret')));
   });
 
-  test(
-    'an empty web settings key removes Tavily and restores Wikipedia',
-    () async {
-      await storage.webSearchSettings.setSearchApiKey('tavily-remove-me');
-      expect(storage.webSearchSettings.hasApiKey, isTrue);
+  test('an empty web settings key removes Tavily and restores Wikipedia', () async {
+    await storage.webSearchSettings.setSearchApiKey('tavily-remove-me');
+    expect(storage.webSearchSettings.hasApiKey, isTrue);
 
-      await facade.update({
-        'realism': {'searchApiKey': ''},
-      });
+    await facade.update({
+      'realism': {'searchApiKey': ''},
+    });
 
-      expect(storage.webSearchSettings.hasApiKey, isFalse);
-      expect(
-        await const FlutterSecureStorage().read(key: 'search_api_key'),
-        isNull,
-      );
-    },
-  );
+    expect(storage.webSearchSettings.hasApiKey, isFalse);
+    expect(await const FlutterSecureStorage().read(key: 'search_api_key'), isNull);
+  });
 
   group('HuggingFace token', () {
     test('saving one without a password is refused', () async {
@@ -197,16 +163,11 @@ void main() {
     });
 
     test('with step-up it saves, and GET says only that one exists', () async {
-      final wrote = await post({
-        'hfToken': 'hf_keep_secret',
-        'currentPassword': 'password123',
-      });
+      final wrote = await post({'hfToken': 'hf_keep_secret', 'currentPassword': 'password123'});
       expect(wrote.statusCode, 200);
       expect(storage.backendSettings.hf.token, 'hf_keep_secret');
 
-      final body =
-          jsonDecode(await (await get()).readAsString())
-              as Map<String, dynamic>;
+      final body = jsonDecode(await (await get()).readAsString()) as Map<String, dynamic>;
       expect(body['hasHfToken'], isTrue);
       expect(jsonEncode(body), isNot(contains('hf_keep_secret')));
     });
@@ -220,13 +181,9 @@ void main() {
 
     test('it is offered only to the HuggingFace host', () async {
       await storage.backendSettings.hf.setToken('hf_scoped');
-      expect(
-        storage.backendSettings.hf.headersFor(
-          Uri.parse('https://huggingface.co/api/models'),
-          'huggingface.co',
-        ),
-        {'Authorization': 'Bearer hf_scoped'},
-      );
+      expect(storage.backendSettings.hf.headersFor(Uri.parse('https://huggingface.co/api/models'), 'huggingface.co'), {
+        'Authorization': 'Bearer hf_scoped',
+      });
       expect(
         storage.backendSettings.hf.headersFor(
           Uri.parse('https://us.aws.cdn.hf.co/xet-bridge-us/abc'),

@@ -23,13 +23,14 @@ import 'package:front_porch_ai/services/web/routes/stoop_routes.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_stoop_q_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_stoop_q_').path;
+    }
+    return null;
+  });
   SharedPreferences.setMockInitialValues({});
   setUpAll(() => HttpOverrides.global = null);
 
@@ -50,11 +51,7 @@ void main() {
     addTearDown(db.close);
     final router = Router();
     WebStoopRoutes(
-      StoopFacade(
-        StorageService(),
-        db,
-        api: BackporchApi(baseUrl: 'http://127.0.0.1:${upstream.port}'),
-      ),
+      StoopFacade(StorageService(), db, api: BackporchApi(baseUrl: 'http://127.0.0.1:${upstream.port}')),
       router,
     );
 

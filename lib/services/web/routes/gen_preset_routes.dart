@@ -23,11 +23,6 @@ import 'package:front_porch_ai/services/web/facade/gen_preset_chat.dart';
 import 'package:front_porch_ai/services/web/facade/gen_presets_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Generation presets on the phone (issue 686): the Settings bar, the model
-/// cards' preset pickers, the model-switch toast, and the chat drawer's
-/// Generation section. Samplers are session-grade like the rest of
-/// Settings' sliders: the auth middleware's session is the gate, with no
-/// password step-up. Every preset write answers with the GET body.
 class WebGenPresetRoutes {
   WebGenPresetRoutes(this._presets, this._chat, Router router) {
     router.get('/api/gen-presets', (shelf.Request r) => _ok());
@@ -51,14 +46,12 @@ class WebGenPresetRoutes {
 
   static const _maxName = 80;
 
-  shelf.Response _ok([Map<String, Object?> extra = const {}]) =>
-      JsonResponse.ok({..._presets.read(), ...extra});
+  shelf.Response _ok([Map<String, Object?> extra = const {}]) => JsonResponse.ok({..._presets.read(), ...extra});
 
   shelf.Response _chatOk() => JsonResponse.ok(_chat.read());
 
   static shelf.Response _noChat() => JsonResponse.error(409, 'No chat is open');
 
-  /// The body, or null when it is not a JSON object.
   static Future<Map<String, dynamic>?> _body(shelf.Request request) async {
     try {
       return await RequestBody.readJsonMap(request);
@@ -67,14 +60,12 @@ class WebGenPresetRoutes {
     }
   }
 
-  /// A usable preset name from [raw], or null.
   static String? _name(Object? raw) {
     if (raw is! String) return null;
     final clean = raw.trim();
     return clean.isEmpty || clean.length > _maxName ? null : clean;
   }
 
-  /// A saved preset named in [body], or the response refusing it.
   Future<(String?, shelf.Response?)> _known(shelf.Request request) async {
     final body = await _body(request);
     if (body == null) return (null, JsonResponse.badRequest('Invalid body'));
@@ -90,9 +81,7 @@ class WebGenPresetRoutes {
     if (body == null) return JsonResponse.badRequest('Invalid body');
     final name = _name(body['name']);
     if (name == null) {
-      return JsonResponse.badRequest(
-        'A preset needs a name of 1 to $_maxName characters',
-      );
+      return JsonResponse.badRequest('A preset needs a name of 1 to $_maxName characters');
     }
     final values = body['values'];
     if (values != null && values is! Map) {
@@ -116,8 +105,6 @@ class WebGenPresetRoutes {
     return _ok();
   }
 
-  /// `{name: string | null, modelKey?}`: links the model (the chat model
-  /// when no key is given) to the preset, or unlinks it.
   Future<shelf.Response> _link(shelf.Request request) async {
     final body = await _body(request);
     if (body == null) return JsonResponse.badRequest('Invalid body');
@@ -150,8 +137,6 @@ class WebGenPresetRoutes {
     return _ok();
   }
 
-  /// `{values: {key: value | null}}`; a null puts that value back on the
-  /// global one.
   Future<shelf.Response> _chatPatch(shelf.Request request) async {
     final values = (await _body(request))?['values'];
     if (values is! Map<String, dynamic>) {
@@ -163,8 +148,6 @@ class WebGenPresetRoutes {
     return _chatOk();
   }
 
-  /// `{name: string | null}`: copies the preset into this chat, or clears
-  /// the chat's values so it follows the model.
   Future<shelf.Response> _chatPreset(shelf.Request request) async {
     final body = await _body(request);
     if (body == null) return JsonResponse.badRequest('Invalid body');

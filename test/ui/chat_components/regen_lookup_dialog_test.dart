@@ -15,8 +15,7 @@ void main() {
     WidgetTester tester, {
     required bool web,
     required bool wiki,
-    void Function(String critique, {String? webQuery, String? wikiQuery})?
-    onLookup,
+    void Function(String critique, {String? webQuery, String? wikiQuery})? onLookup,
     void Function(String critique)? onRegen,
   }) async {
     await tester.pumpWidget(
@@ -61,16 +60,10 @@ void main() {
     );
     expect(find.byKey(const Key('regen-lookup-web')), findsOneWidget);
     final wikiChip = tester.widget<InkWell>(
-      find.descendant(
-        of: find.byKey(const Key('regen-lookup-wiki')),
-        matching: find.byType(InkWell),
-      ),
+      find.descendant(of: find.byKey(const Key('regen-lookup-wiki')), matching: find.byType(InkWell)),
     );
     expect(wikiChip.onTap, isNull);
-    await tester.enterText(
-      find.byKey(const Key('regen-lookup-query')),
-      'Wandenreich',
-    );
+    await tester.enterText(find.byKey(const Key('regen-lookup-query')), 'Wandenreich');
     await tester.tap(find.byKey(const Key('regen-critique-confirm')));
     await tester.pumpAndSettle();
     expect(gotWeb, 'Wandenreich');
@@ -83,15 +76,11 @@ void main() {
       tester,
       web: false,
       wiki: true,
-      onLookup: (c, {String? webQuery, String? wikiQuery}) =>
-          gotWiki = wikiQuery,
+      onLookup: (c, {String? webQuery, String? wikiQuery}) => gotWiki = wikiQuery,
     );
     expect(find.byKey(const Key('regen-lookup-web')), findsNothing);
     expect(find.byKey(const Key('regen-lookup-wiki')), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const Key('regen-lookup-query')),
-      'the harvest rite',
-    );
+    await tester.enterText(find.byKey(const Key('regen-lookup-query')), 'the harvest rite');
     await tester.tap(find.byKey(const Key('regen-critique-confirm')));
     await tester.pumpAndSettle();
     expect(gotWiki, 'the harvest rite');

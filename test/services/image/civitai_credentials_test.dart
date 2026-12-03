@@ -15,35 +15,26 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
   });
 
-  test(
-    'a saved key lives in the OS key store, not in SharedPreferences',
-    () async {
-      final store = await CivitaiCredentialStore.open();
-      await store.save('local', 'secret-token');
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getKeys(), isEmpty);
-      expect(
-        await secure.read(key: 'civitai_credential_local'),
-        'secret-token',
-      );
-      final reopened = await CivitaiCredentialStore.open();
-      expect(await reopened.read('local'), 'secret-token');
-    },
-  );
+  test('a saved key lives in the OS key store, not in SharedPreferences', () async {
+    final store = await CivitaiCredentialStore.open();
+    await store.save('local', 'secret-token');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys(), isEmpty);
+    expect(await secure.read(key: 'civitai_credential_local'), 'secret-token');
+    final reopened = await CivitaiCredentialStore.open();
+    expect(await reopened.read('local'), 'secret-token');
+  });
 
-  test(
-    'sign-out clears this account, its leftover second key, and nobody else',
-    () async {
-      FlutterSecureStorage.setMockInitialValues({
-        'civitai_credential_local': 'green',
-        'civitai_credential_local_red': 'red',
-        'civitai_credential_other': 'keep',
-      });
-      final store = await CivitaiCredentialStore.open();
-      await store.signOut('local');
-      expect(await secure.readAll(), {'civitai_credential_other': 'keep'});
-    },
-  );
+  test('sign-out clears this account, its leftover second key, and nobody else', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      'civitai_credential_local': 'green',
+      'civitai_credential_local_red': 'red',
+      'civitai_credential_other': 'keep',
+    });
+    final store = await CivitaiCredentialStore.open();
+    await store.signOut('local');
+    expect(await secure.readAll(), {'civitai_credential_other': 'keep'});
+  });
 
   test('a blank key is refused and nothing is written', () async {
     final store = await CivitaiCredentialStore.open();

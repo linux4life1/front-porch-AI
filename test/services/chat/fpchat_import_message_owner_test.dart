@@ -16,23 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A CHAT RESTORED ONTO A DIFFERENT CARD MUST HAND THE HOST'S MESSAGES TO THAT
-// CARD. Every 1:1 reply is stamped with its speaker's stableGroupId, and that
-// stamp is how the app tells the host from a scene guest: a reply whose id is
-// not the open card's belongs to a guest. AI Enhance copies chats onto a
-// duplicate with a new portrait basename (so a new stableGroupId), and Import
-// Chat can restore a package onto any card. The importer re-keyed the diary,
-// rings and quests to the new card but kept every message's id, so each
-// copied reply read as a guest who had left: Regenerate and Continue on the
-// last one refused with "they have left the scene". The turn's own stamps
-// (pockets, Journal item cards) also still named the old card, so a rewind
-// (tail delete, or a regenerate once allowed) put them back under an id
-// nothing reads.
-//
-// Red-proved: on the tip before the fix, all five tests fail (the four
-// refusals and the guest/stamp case). With only the message id re-keyed and
-// the `'char'` stamps left alone, the item-card case still fails.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -49,18 +32,16 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_msgowner_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_msgowner_').path;
+    }
+    return null;
+  });
 }
 
-/// Answers every reply call with one plain line and every eval with nothing.
-/// The line is never asserted: the tests count reply calls to tell "the
-/// regenerate or continue reached the model" from "it was refused".
 class _CountingLlm extends LLMService {
   int replyCalls = 0;
 
@@ -93,35 +74,22 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db, storage);
     llm = _CountingLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 50; i++) {
@@ -143,8 +111,6 @@ void main() {
     return card;
   }
 
-  /// One real 1:1 turn, so the reply carries the owner stamp the app itself
-  /// writes (the stream target's characterId is the speaker's id).
   Future<void> chatOnce(CharacterCard card) async {
     await chat.setActiveCharacter(card);
     await chat.sendMessage('Evening.');
@@ -158,10 +124,7 @@ void main() {
   }
 
   Future<CharacterCard> enhancedCopyOf(CharacterCard base) async {
-    final enhanced = await repo.duplicateCharacter(
-      base,
-      newNameOverride: '${base.name} (Enhanced)',
-    );
+    final enhanced = await repo.duplicateCharacter(base, newNameOverride: '${base.name} (Enhanced)');
     expect(enhanced, isNotNull);
     expect(enhanced!.stableGroupId, isNot(base.stableGroupId));
     expect(await chat.copyChatsForEnhance(from: base, to: enhanced), 1);
@@ -173,11 +136,7 @@ void main() {
     expect(bytes, isNotNull);
     final target = await seedCard('Bram');
     await chat.setActiveCharacter(target);
-    // The user's "Restore full Front Porch state anyway" answer.
-    final result = await chat.importChatPackage(
-      bytes!,
-      onCharacterMismatch: (_, _) async => true,
-    );
+    final result = await chat.importChatPackage(bytes!, onCharacterMismatch: (_, _) async => true);
     expect(result.fullRestore, isTrue);
     return target;
   }
@@ -186,8 +145,7 @@ void main() {
     final action = regenerate ? 'regenerate' : 'continue';
     final refusal = regenerate ? 'Can’t regenerate' : 'Can’t continue';
 
-    Future<void> act() =>
-        regenerate ? chat.regenerateLastMessage() : chat.continueGeneration();
+    Future<void> act() => regenerate ? chat.regenerateLastMessage() : chat.continueGeneration();
 
     Future<void> expectReachesModel() async {
       final before = llm.replyCalls;
@@ -198,11 +156,7 @@ void main() {
         isNot(contains(refusal)),
         reason: 'the host is not a guest who left the scene',
       );
-      expect(
-        llm.replyCalls,
-        before + 1,
-        reason: '$action must reach the model',
-      );
+      expect(llm.replyCalls, before + 1, reason: '$action must reach the model');
     }
 
     test('AI Enhance: $action on the last copied reply works', () async {
@@ -223,17 +177,10 @@ void main() {
   test('a scene guest keeps their id; the host\'s pocket and Journal item '
       'stamps move to the new card', () async {
     final base = await seedCard('Odile');
-    // Scene-guest turns and item-card retires need the guest and pockets
-    // machinery, so these rows are written in the shapes their producers
-    // write: a guest reply stamped with the guest's id, `pockets_before`
-    // on shared metadata (chat_service_pockets_pass.dart) and
-    // `item_cards_retired` on the swipe (chat_service_item_cards.dart).
     const wrenId = 'Wren_1700000000123';
     final baseId = base.stableGroupId;
     const sid = '1700000000303';
-    await db.insertSession(
-      SessionsCompanion.insert(id: sid, characterId: Value(base.dbId)),
-    );
+    await db.insertSession(SessionsCompanion.insert(id: sid, characterId: Value(base.dbId)));
     final rows = <(String, bool, String?, String, String?, String?)>[
       ('You', true, null, 'Evening.', null, null),
       ('Odile', false, baseId, 'You are late.', null, null),
@@ -266,8 +213,7 @@ void main() {
         ]),
       ),
     ];
-    for (final (i, (sender, isUser, cid, line, meta, swipeMeta))
-        in rows.indexed) {
+    for (final (i, (sender, isUser, cid, line, meta, swipeMeta)) in rows.indexed) {
       await db.insertMessage(
         MessagesCompanion.insert(
           id: '$sid-m$i',
@@ -287,28 +233,18 @@ void main() {
     final newId = enhanced.stableGroupId;
     expect(chat.messages, hasLength(rows.length));
     final ids = [for (final m in chat.messages) m.characterId];
-    final pocketsOwner =
-        (chat.messages[5].metadata?['pockets_before'] as Map?)?['char'];
+    final pocketsOwner = (chat.messages[5].metadata?['pockets_before'] as Map?)?['char'];
 
-    // Regenerate rewinds the turn: the retired item card comes back, and it
-    // must come back under the card the chat now belongs to.
     await chat.regenerateLastMessage();
     await drainTurn();
     expect(chat.guestActivityStatus ?? '', isNot(contains('left the scene')));
     final newSid = chat.currentSessionId!;
     var cards = await chat.journalStore.cardsFor(newSid, newId);
-    for (
-      var i = 0;
-      i < 300 && !cards.any((c) => c.content.contains('house keys'));
-      i++
-    ) {
+    for (var i = 0; i < 300 && !cards.any((c) => c.content.contains('house keys')); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
       cards = await chat.journalStore.cardsFor(newSid, newId);
     }
-    expect(
-      cards.map((c) => c.content),
-      contains('Odile keeps the house keys on the hook.'),
-    );
+    expect(cards.map((c) => c.content), contains('Odile keeps the house keys on the hook.'));
     expect(
       await chat.journalStore.cardsFor(newSid, baseId),
       isEmpty,

@@ -25,9 +25,6 @@ import 'package:front_porch_ai/ui/pages/backups/full_backup_card.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Backups & Restore: automatic snapshots (database plus settings) and full
-/// backups to a file of the user's choosing (library, settings and the
-/// user's own files). See [BackupService] and `lib/services/backup/`.
 class BackupsPage extends StatefulWidget {
   const BackupsPage({super.key});
 
@@ -75,10 +72,9 @@ class _BackupsPageState extends State<BackupsPage> {
   Widget _sectionHeader(BuildContext context, String title) {
     return Text(
       title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: AppColors.textPrimary(context),
-      ),
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
     );
   }
 
@@ -94,17 +90,12 @@ class _BackupsPageState extends State<BackupsPage> {
           'plus one per day for the last ${BackupService.dailyRetentionDays} '
           'days. Snapshots stay on this computer; for a copy you can keep '
           'elsewhere, make a full backup below.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.textSecondary(context),
-          ),
+          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textSecondary(context)),
         ),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.cardOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
           child: Column(
             children: [
               SizedBox(
@@ -127,9 +118,7 @@ class _BackupsPageState extends State<BackupsPage> {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Padding(
                       padding: EdgeInsets.all(16),
-                      child: Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
+                      child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
                     );
                   }
                   final backups = snapshot.data ?? [];
@@ -139,18 +128,12 @@ class _BackupsPageState extends State<BackupsPage> {
                       child: Text(
                         'No backups yet. One is created automatically every 30 '
                         'minutes, or make one now with the button above.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.textTertiary(context),
-                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textTertiary(context)),
                         textAlign: TextAlign.center,
                       ),
                     );
                   }
-                  return Column(
-                    children: [
-                      for (final b in backups) _backupTile(context, theme, b),
-                    ],
-                  );
+                  return Column(children: [for (final b in backups) _backupTile(context, theme, b)]);
                 },
               ),
             ],
@@ -170,39 +153,21 @@ class _BackupsPageState extends State<BackupsPage> {
     return ListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,
-      leading: Icon(
-        Icons.storage,
-        size: 20,
-        color: AppColors.porchAmberOf(context),
-      ),
-      title: Text(
-        timeStr,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: AppColors.textPrimary(context),
-        ),
-      ),
+      leading: Icon(Icons.storage, size: 20, color: AppColors.porchAmberOf(context)),
+      title: Text(timeStr, style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textPrimary(context))),
       subtitle: Text(
         '$sizeMb MB · ${snapshotContents(b.hasSettings, b.hasFiles)}',
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: AppColors.textTertiary(context),
-        ),
+        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textTertiary(context)),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextButton(
             onPressed: () => _confirmRestore(context, b),
-            child: Text(
-              'Restore',
-              style: TextStyle(color: AppColors.porchAmberOf(context)),
-            ),
+            child: Text('Restore', style: TextStyle(color: AppColors.porchAmberOf(context))),
           ),
           IconButton(
-            icon: Icon(
-              Icons.delete_outline,
-              size: 20,
-              color: AppColors.negativeAccentOf(context),
-            ),
+            icon: Icon(Icons.delete_outline, size: 20, color: AppColors.negativeAccentOf(context)),
             tooltip: 'Delete backup',
             onPressed: () => _confirmDelete(context, b, timeStr, sizeMb),
           ),
@@ -227,30 +192,17 @@ class _BackupsPageState extends State<BackupsPage> {
     _refresh();
   }
 
-  Future<void> _confirmDelete(
-    BuildContext context,
-    BackupEntry backup,
-    String timeStr,
-    String sizeMb,
-  ) async {
-    // The buttons pop with the dialog's own context (Builder): the page's
-    // context can belong to a different navigator than the dialog's.
+  Future<void> _confirmDelete(BuildContext context, BackupEntry backup, String timeStr, String sizeMb) async {
     final confirmed = await showWarmDialog<bool>(
       context,
       title: 'Delete Backup?',
       destructive: true,
-      content: WarmDialogText(
-        'Delete backup from $timeStr ($sizeMb MB)?\n\nThis cannot be undone.',
-      ),
+      content: WarmDialogText('Delete backup from $timeStr ($sizeMb MB)?\n\nThis cannot be undone.'),
       actions: [
         Builder(builder: (ctx) => warmDialogCancel(ctx, value: false)),
         Builder(
-          builder: (ctx) => warmDialogConfirm(
-            ctx,
-            label: 'Delete',
-            destructive: true,
-            onPressed: () => Navigator.of(ctx).pop(true),
-          ),
+          builder: (ctx) =>
+              warmDialogConfirm(ctx, label: 'Delete', destructive: true, onPressed: () => Navigator.of(ctx).pop(true)),
         ),
       ],
     );
@@ -259,14 +211,10 @@ class _BackupsPageState extends State<BackupsPage> {
       await BackupService.deleteBackup(backup.file);
       if (!mounted) return;
       _refresh();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Backup deleted')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup deleted')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
     }
   }
 
@@ -302,33 +250,19 @@ class _BackupsPageState extends State<BackupsPage> {
       actions: [
         Builder(builder: (ctx) => warmDialogCancel(ctx)),
         Builder(
-          builder: (ctx) => warmDialogConfirm(
-            ctx,
-            label: 'Restore',
-            onPressed: () => _restore(ctx, backup, withSettings),
-          ),
+          builder: (ctx) =>
+              warmDialogConfirm(ctx, label: 'Restore', onPressed: () => _restore(ctx, backup, withSettings)),
         ),
       ],
     );
   }
 
-  Future<void> _restore(
-    BuildContext dialogContext,
-    BackupEntry backup,
-    bool withSettings,
-  ) async {
+  Future<void> _restore(BuildContext dialogContext, BackupEntry backup, bool withSettings) async {
     Navigator.of(dialogContext).pop();
     try {
       await BackupService.restoreBackup(backup.file.path);
       if (!mounted) return;
-      // Reopening the database is not enough on its own: every repository and
-      // service captured the instance restoreBackup just closed, so without the
-      // rebind the app looked restored but threw "database was closed" on the
-      // next action. Never cleans orphaned portraits — an older snapshot is
-      // *supposed* to be missing newer characters.
       final rebound = await reopenAndRebindDatabase(context);
-      // Settings cannot be swapped under a running app (every service holds
-      // the old values), so they wait for the next launch.
       var settingsStaged = false;
       if (withSettings) {
         try {
@@ -343,15 +277,8 @@ class _BackupsPageState extends State<BackupsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           duration: Duration(seconds: settingsStaged ? 10 : 4),
-          // A snack bar with an action stays until dismissed by default,
-          // and this one would sit over the chat composer for good.
           persist: false,
-          action: settingsStaged
-              ? SnackBarAction(
-                  label: 'Quit now',
-                  onPressed: quitToFinishRestore,
-                )
-              : null,
+          action: settingsStaged ? SnackBarAction(label: 'Quit now', onPressed: quitToFinishRestore) : null,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,9 +305,7 @@ class _BackupsPageState extends State<BackupsPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Restore failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Restore failed: $e')));
     }
   }
 }

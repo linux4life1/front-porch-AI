@@ -23,16 +23,9 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:front_porch_ai/services/chat/mood_physics.dart';
 import 'package:front_porch_ai/services/chat/scene/scene_rng.dart';
 
-/// The particle halo around a portrait and how each tone moves it, as
-/// plain Dart: the painter in `mood_ring.dart` draws what this returns.
-/// Scattered once from a fixed seed so every portrait and both surfaces
-/// draw the same halo; only the time moves.
-
 const int kMoodHaloSeed = 0x0DDBA11;
 const int kMoodHaloCount = 18;
 
-/// One particle: its angle and radius around the ring (fractions of the
-/// ring radius), its size, phase and speed.
 @immutable
 class MoodMote {
   const MoodMote({
@@ -51,10 +44,7 @@ class MoodMote {
   final double life;
 }
 
-List<MoodMote> scatterMotes([
-  int seed = kMoodHaloSeed,
-  int count = kMoodHaloCount,
-]) {
+List<MoodMote> scatterMotes([int seed = kMoodHaloSeed, int count = kMoodHaloCount]) {
   final r = Mulberry32(seed);
   return [
     for (var i = 0; i < count; i++)
@@ -69,24 +59,12 @@ List<MoodMote> scatterMotes([
   ];
 }
 
-/// Where a mote is at [time] for a tone, as a fraction offset from the ring
-/// centre (x, y in ring radii) and its alpha 0 to 1. Each tone moves its
-/// own way: embers rise, motes fall, sparks jitter, sparkles orbit and
-/// twinkle, bokeh drifts up, arcs flash in place.
-({double x, double y, double alpha}) motePosition(
-  MoodMote m,
-  MoodTone tone,
-  double time,
-) {
+({double x, double y, double alpha}) motePosition(MoodMote m, MoodTone tone, double time) {
   final t = (time * m.speed + m.phase) % m.life / m.life;
   final fade = 1 - (t * 2 - 1).abs();
   switch (tone) {
     case MoodTone.sour:
-      return (
-        x: math.cos(m.angle) * m.radius + math.sin(time * 6 + m.phase) * 0.05,
-        y: 0.9 - t * 1.6,
-        alpha: fade,
-      );
+      return (x: math.cos(m.angle) * m.radius + math.sin(time * 6 + m.phase) * 0.05, y: 0.9 - t * 1.6, alpha: fade);
     case MoodTone.low:
       return (
         x: math.cos(m.angle) * m.radius + math.sin(time * 1.5 + m.phase) * 0.08,
@@ -96,11 +74,7 @@ List<MoodMote> scatterMotes([
     case MoodTone.anxious:
       final j = math.sin(time * 37 + m.phase * 11);
       final k = math.cos(time * 29 + m.phase * 7);
-      return (
-        x: math.cos(m.angle) * m.radius + j * 0.06,
-        y: math.sin(m.angle) * m.radius + k * 0.06,
-        alpha: fade,
-      );
+      return (x: math.cos(m.angle) * m.radius + j * 0.06, y: math.sin(m.angle) * m.radius + k * 0.06, alpha: fade);
     case MoodTone.lifted:
       final a = m.angle + time * 0.9;
       return (
@@ -116,15 +90,10 @@ List<MoodMote> scatterMotes([
       );
     case MoodTone.charged:
       final on = math.sin(time * 14 + m.phase * 40) > 0.75;
-      return (
-        x: math.cos(m.angle) * m.radius,
-        y: math.sin(m.angle) * m.radius,
-        alpha: on ? 1 : 0,
-      );
+      return (x: math.cos(m.angle) * m.radius, y: math.sin(m.angle) * m.radius, alpha: on ? 1 : 0);
   }
 }
 
-/// How a tone breathes: the ring's scale and brightness at [time].
 ({double scale, double bright}) toneBreath(MoodTone tone, double time) {
   switch (tone) {
     case MoodTone.sour:
@@ -132,18 +101,12 @@ List<MoodMote> scatterMotes([
       return (scale: 1 + 0.03 * p, bright: 1 + 0.25 * (0.5 + 0.5 * p));
     case MoodTone.low:
       final p = math.sin(time * math.pi * 2 / 5);
-      return (
-        scale: 1 - 0.015 * (0.5 + 0.5 * p),
-        bright: 1 - 0.3 * (0.5 + 0.5 * p),
-      );
+      return (scale: 1 - 0.015 * (0.5 + 0.5 * p), bright: 1 - 0.3 * (0.5 + 0.5 * p));
     case MoodTone.anxious:
       return (scale: 1, bright: 1 + 0.3 * ((time * 6).floor() % 2));
     case MoodTone.lifted:
       final p = math.sin(time * math.pi * 2 / 1.6);
-      return (
-        scale: 1 + 0.06 * (0.5 + 0.5 * p),
-        bright: 1 + 0.4 * (0.5 + 0.5 * p),
-      );
+      return (scale: 1 + 0.06 * (0.5 + 0.5 * p), bright: 1 + 0.4 * (0.5 + 0.5 * p));
     case MoodTone.warm:
       final u = (time % 1.4) / 1.4;
       final beat = u < 0.14
@@ -169,8 +132,5 @@ List<MoodMote> scatterMotes([
   }
 }
 
-/// The jitter an anxious ring wears, in ring radii.
 ({double dx, double dy}) toneJitter(MoodTone tone, double time) =>
-    tone == MoodTone.anxious
-    ? (dx: math.sin(time * 41) * 0.02, dy: math.cos(time * 37) * 0.02)
-    : (dx: 0, dy: 0);
+    tone == MoodTone.anxious ? (dx: math.sin(time * 41) * 0.02, dy: math.cos(time * 37) * 0.02) : (dx: 0, dy: 0);

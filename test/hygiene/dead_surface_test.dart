@@ -16,46 +16,21 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE DEAD-SURFACE RATCHET.
-//
-// Everything listed here was deleted because nothing called it. That is a
-// one-way door on purpose: dead code in this repository has always come back
-// the same way, as a file or helper somebody writes, exports through a barrel,
-// and then never wires to a caller. The compiler cannot object — an exported
-// symbol with no callers is perfectly legal Dart — so nothing announces it.
-//
-// This is not a behaviour guard and does not pretend to be one. It is the same
-// shape as the god-file ratchet: a list that may only shrink, and only on
-// purpose. If one of these names is genuinely needed again, bring it back
-// WITH its caller and delete its entry here in the same change. An entry
-// disappearing silently is the failure mode this exists to make loud.
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Files deleted as unused. A path returning means dead code came back.
 const List<String> kDeletedFiles = [
-  // Tool-chip caption helpers for Waifu Coder. The chrome builds its own
-  // labels; these two were exported from the barrel and called by nobody.
   'lib/services/waifu/waifu_chips.dart',
-  // Auto-saving field wrapper written during the creator extraction. The
-  // creator steps use AppTextField / creator_hint_field instead.
   'lib/ui/character_creator/widgets/styled_text_field.dart',
-  // Image Studio panel from before the desk layout; nothing mounted it.
   'lib/ui/image_studio/prompt_workspace.dart',
-  // A no-op night-skip pass and a debug-print wrapper, both removed.
   'lib/services/chat/chat_service_night_skip.dart',
   'lib/services/kokoro_debug.dart',
-  // The pre-0.9 beta/stable library merge; every library is long past it.
   'lib/main.reunification.dart',
   'lib/services/db_reunification_service.dart',
   'lib/services/db_reunification_insert.dart',
 ];
 
-/// Declarations deleted as unused, and what to reach for instead. Matched as
-/// whole words, so a live longer name that merely starts the same (for example
-/// streamOpenAiChatToolsWithStyleRetry) is not a hit.
 const Map<String, String> kDeletedSymbols = {
   'decodeFpWorldString': 'decodeFpWorld takes the already-decoded map',
   'kEvalWallClockTimeout': 'kFusedEvalBudget is the budget the evals use',
@@ -107,8 +82,7 @@ void main() {
       final source = entity.readAsStringSync();
       for (final deleted in kDeletedFiles) {
         final name = deleted.split('/').last;
-        if (RegExp("export\\s+'[^']*$name'").hasMatch(source) ||
-            RegExp("import\\s+'[^']*$name'").hasMatch(source)) {
+        if (RegExp("export\\s+'[^']*$name'").hasMatch(source) || RegExp("import\\s+'[^']*$name'").hasMatch(source)) {
           offenders.add('${entity.path} still references $name');
         }
       }
@@ -123,10 +97,7 @@ void main() {
   });
 
   test('deleted declarations stay deleted', () {
-    final patterns = {
-      for (final name in kDeletedSymbols.keys)
-        name: RegExp('\\b${RegExp.escape(name)}\\b'),
-    };
+    final patterns = {for (final name in kDeletedSymbols.keys) name: RegExp('\\b${RegExp.escape(name)}\\b')};
     final returned = <String>{};
 
     for (final entity in Directory('lib').listSync(recursive: true)) {

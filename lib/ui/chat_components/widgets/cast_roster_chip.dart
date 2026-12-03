@@ -25,16 +25,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// One face in the desktop cast strip. Tap = focus (never fires a turn).
-/// Under the name: the honest presence word (With you / Away / At work —
-/// status, not an action; the action moved to the right-click / hold menu
-/// and the Character State word), then the **Next** pill: one tap queues
-/// this member — full or lite guest — to answer the next turn (Director's
-/// Note, quick beat, auto-advance). A queued face wears the filled pill,
-/// the amber ring and the NEXT mark; tapping it again cancels. The pill is
-/// always the bottom row — a guest's Promote rides above it, so the hold
-/// sits at one height for every face.
-/// Matches the web CastBar.
 class CastRosterChip extends StatelessWidget {
   final String name;
   final Color color;
@@ -45,26 +35,14 @@ class CastRosterChip extends StatelessWidget {
   final VoidCallback onFocus;
   final VoidCallback? onPromote;
 
-  /// Group members only, full or lite: where the member is now, shown as a
-  /// status word. Null hides the row (host, 1:1 guests).
   final PresenceWhere? presence;
 
-  /// Toggles Away with the presence value to set (true from With you).
-  /// Null while a turn is busy; the menu hides the row when null.
   final ValueChanged<bool>? onSetAway;
 
-  /// PR 5b: this member's Chaos Mode is on — a dice rides the face so the
-  /// cast bar shows which members Chance Time rolls for without selecting
-  /// each one. Web mirrors this on its cast chips.
   final bool chaosOn;
 
-  /// Queues this member for the next turn (or cancels when [queued]).
-  /// In 1:1 the hold rides the Scene Guest door (queueing the host
-  /// releases it); null while a turn is busy: the pill never scripts one.
   final VoidCallback? onQueue;
 
-  /// True while this member is the queued speaker. The pill fills, the
-  /// face gets the ring.
   final bool queued;
 
   const CastRosterChip({
@@ -84,19 +62,12 @@ class CastRosterChip extends StatelessWidget {
     this.queued = false,
   });
 
-  Widget _initial() => Text(
-    name.isNotEmpty ? name[0] : '?',
-    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-  );
+  Widget _initial() =>
+      Text(name.isNotEmpty ? name[0] : '?', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold));
 
   bool get hasPresenceWord =>
-      presence == PresenceWhere.withYou ||
-      presence == PresenceWhere.away ||
-      presence == PresenceWhere.atWork;
+      presence == PresenceWhere.withYou || presence == PresenceWhere.away || presence == PresenceWhere.atWork;
 
-  /// Status only — the presence word describes, it no longer acts. The
-  /// Away / Back action lives in the chip menu and on the Character State
-  /// word (which has always toggled from there).
   Widget _presenceWord(BuildContext context) {
     final (label, tone) = switch (presence) {
       PresenceWhere.withYou => ('With you', AppColors.porchAmberOf(context)),
@@ -121,9 +92,7 @@ class CastRosterChip extends StatelessWidget {
     final enabled = onQueue != null;
     final fg = queued ? AppColors.onAccentOf(context) : amber;
     return Tooltip(
-      message: queued
-          ? 'Queued to speak next — tap to cancel'
-          : 'Queue $name to answer the next turn',
+      message: queued ? 'Queued to speak next — tap to cancel' : 'Queue $name to answer the next turn',
       child: GestureDetector(
         onTap: enabled ? onQueue : null,
         child: Container(
@@ -132,20 +101,13 @@ class CastRosterChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             color: queued ? amber : Colors.transparent,
-            border: Border.all(
-              color: enabled || queued ? amber : amber.withValues(alpha: 0.35),
-              width: 1,
-            ),
+            border: Border.all(color: enabled || queued ? amber : amber.withValues(alpha: 0.35), width: 1),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                queued ? Icons.check : Icons.skip_next,
-                size: 10,
-                color: enabled ? fg : fg.withValues(alpha: 0.5),
-              ),
+              Icon(queued ? Icons.check : Icons.skip_next, size: 10, color: enabled ? fg : fg.withValues(alpha: 0.5)),
               const SizedBox(width: 2),
               Text(
                 queued ? 'NEXT' : 'Next',
@@ -164,11 +126,7 @@ class CastRosterChip extends StatelessWidget {
   }
 
   void _showMenu(BuildContext context, Offset global) {
-    // Away / Back only where the user owns the state: With you ⇄ Away.
-    // At work belongs to the clock's shift, same as the old chip's rule.
-    final canToggle =
-        onSetAway != null &&
-        (presence == PresenceWhere.withYou || presence == PresenceWhere.away);
+    final canToggle = onSetAway != null && (presence == PresenceWhere.withYou || presence == PresenceWhere.away);
     final items = <String>[
       'focus',
       if (onQueue != null) queued ? 'unqueue' : 'queue',
@@ -177,12 +135,7 @@ class CastRosterChip extends StatelessWidget {
     ];
     showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(
-        global.dx,
-        global.dy,
-        global.dx,
-        global.dy,
-      ),
+      position: RelativeRect.fromLTRB(global.dx, global.dy, global.dx, global.dy),
       items: [
         for (final id in items)
           PopupMenuItem(
@@ -221,10 +174,7 @@ class CastRosterChip extends StatelessWidget {
       onSecondaryTapUp: (d) => _showMenu(context, d.globalPosition),
       onLongPress: () => _showMenu(
         context,
-        (context.findRenderObject() as RenderBox?)?.localToGlobal(
-              const Offset(0, 40),
-            ) ??
-            Offset.zero,
+        (context.findRenderObject() as RenderBox?)?.localToGlobal(const Offset(0, 40)) ?? Offset.zero,
       ),
       child: InkWell(
         onTap: onFocus,
@@ -236,26 +186,18 @@ class CastRosterChip extends StatelessWidget {
               Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isFocused ? color : Colors.transparent,
-                    width: 2,
-                  ),
+                  border: Border.all(color: isFocused ? color : Colors.transparent, width: 2),
                 ),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    // Queued: an amber ring hugging the face — web mirrors
-                    // it with .queued. The member's own colour behind the
-                    // initial stays: it is who-they-is, not decoration.
                     Container(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         boxShadow: queued
                             ? [
                                 BoxShadow(
-                                  color: AppColors.porchAmberOf(
-                                    context,
-                                  ).withValues(alpha: 0.9),
+                                  color: AppColors.porchAmberOf(context).withValues(alpha: 0.9),
                                   spreadRadius: 2,
                                   blurRadius: 0,
                                 ),
@@ -265,8 +207,6 @@ class CastRosterChip extends StatelessWidget {
                       child: CircleAvatar(
                         radius: 16,
                         backgroundColor: color,
-                        // No portrait, or only the flat placeholder a character
-                        // made without one carries: the initial.
                         child: RealPortrait(
                           file: imageFile,
                           portrait: (_, file) => ClipOval(
@@ -293,9 +233,7 @@ class CastRosterChip extends StatelessWidget {
                             padding: const EdgeInsets.all(1.5),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColors.chaosAccentOf(
-                                context,
-                              ).withValues(alpha: 0.9),
+                              color: AppColors.chaosAccentOf(context).withValues(alpha: 0.9),
                             ),
                             child: const Icon(
                               Icons.casino,
@@ -317,15 +255,10 @@ class CastRosterChip extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 9,
-                  color: isFocused
-                      ? AppColors.textPrimary(context)
-                      : AppColors.textTertiary(context),
+                  color: isFocused ? AppColors.textPrimary(context) : AppColors.textTertiary(context),
                 ),
               ),
               if (hasPresenceWord) _presenceWord(context),
-              // The Next pill is always the bottom row — guests stack
-              // Promote above it, so "hold for the next turn" sits at one
-              // height for every face in the strip.
               if (isLite && onPromote != null)
                 SizedBox(
                   height: 20,
@@ -334,12 +267,8 @@ class CastRosterChip extends StatelessWidget {
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.onAccentOf(context),
                       backgroundColor: AppColors.formAccentOf(context),
-                      disabledForegroundColor: AppColors.onAccentOf(
-                        context,
-                      ).withValues(alpha: 0.5),
-                      disabledBackgroundColor: AppColors.formAccentOf(
-                        context,
-                      ).withValues(alpha: 0.4),
+                      disabledForegroundColor: AppColors.onAccentOf(context).withValues(alpha: 0.5),
+                      disabledBackgroundColor: AppColors.formAccentOf(context).withValues(alpha: 0.4),
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       minimumSize: const Size(0, 18),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,

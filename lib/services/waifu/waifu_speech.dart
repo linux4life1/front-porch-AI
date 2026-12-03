@@ -24,33 +24,21 @@ bool waifuThinkingNoise(String raw) {
   return t == 'thought' || t == 'thinking' || t == '...' || t == '…';
 }
 
-/// Coding pass text is Thought. Only the voice plugin pass is speech.
-bool waifuDeltaGoesToThought({
-  required bool voicePass,
-  required bool thinking,
-}) => thinking || !voicePass;
+bool waifuDeltaGoesToThought({required bool voicePass, required bool thinking}) => thinking || !voicePass;
 
-/// Append OpenCode deltas. No dump regex — phase decides the channel.
 class WaifuThinkGate {
-  WaifuMessage applyDelta(
-    WaifuMessage cur,
-    String delta, {
-    required bool thinking,
-  }) {
+  WaifuMessage applyDelta(WaifuMessage cur, String delta, {required bool thinking}) {
     if (delta.isEmpty) return cur;
     if (thinking && waifuThinkingNoise(delta)) return cur;
     if (thinking) {
       var next = '${cur.reasoning}$delta';
-      if (cur.reasoning.isNotEmpty &&
-          (delta.startsWith(cur.reasoning) ||
-              cur.reasoning.startsWith(delta))) {
+      if (cur.reasoning.isNotEmpty && (delta.startsWith(cur.reasoning) || cur.reasoning.startsWith(delta))) {
         next = delta.length >= cur.reasoning.length ? delta : cur.reasoning;
       }
       if (waifuThinkingNoise(next)) return cur;
       return cur.copyWith(
         reasoning: next,
-        thinkingStartMs:
-            cur.thinkingStartMs ?? DateTime.now().millisecondsSinceEpoch,
+        thinkingStartMs: cur.thinkingStartMs ?? DateTime.now().millisecondsSinceEpoch,
       );
     }
     return cur.copyWith(text: '${cur.text}$delta');

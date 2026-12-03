@@ -12,7 +12,6 @@ import 'package:front_porch_ai/services/character_gen/gen_prompts.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Per-category descriptions for lorebook generation prompts.
 const _loreCategoryDescriptions = {
   'Locations':
       'Notable places in the world: cities, provinces, landmarks, dungeons, taverns, wilderness areas. Describe geography, atmosphere, reputation, and who frequents them',
@@ -34,20 +33,12 @@ const _loreCategoryDescriptions = {
       'Forbidden knowledge, hidden locations, conspiracies, prophecies, sealed powers, forgotten truths that most people in the world don\'t know about',
 };
 
-/// The card-completion stages: truncation recovery, the dedicated lorebook
-/// call, and the tailored image prompt.
 class GenLoreSteps {
   GenLoreSteps(this._state, this._llm);
 
   final GenRunState _state;
   final GenLlmCaller _llm;
 
-  // ═════════════════════════════════════════════════════════════
-  //  Truncation Recovery
-  // ═════════════════════════════════════════════════════════════
-
-  /// Generate only the missing fields after a truncated base card output.
-  /// Uses a focused prompt with no lorebook/image_prompt to fit in limited context.
   Future<CharacterCard?> recoverMissingFields({
     required String name,
     required String concept,
@@ -60,17 +51,12 @@ class GenLoreSteps {
     String backstory = '',
     void Function(String accumulated)? onProgress,
   }) async {
-    final keywordsLine = personalityKeywords.isNotEmpty
-        ? 'Personality keywords: $personalityKeywords\n'
-        : '';
+    final keywordsLine = personalityKeywords.isNotEmpty ? 'Personality keywords: $personalityKeywords\n' : '';
     final ageLine = age.isNotEmpty ? 'Age: $age\n' : '';
     final sexLine = sex.isNotEmpty ? 'Sex: $sex\n' : '';
-    final relationshipLine = relationship.isNotEmpty
-        ? 'Relationship to {{user}}: $relationship\n'
-        : '';
+    final relationshipLine = relationship.isNotEmpty ? 'Relationship to {{user}}: $relationship\n' : '';
     final backstoryLine = backstory.isNotEmpty ? 'Backstory: $backstory\n' : '';
 
-    // Build spec only for the missing keys
     final fieldSpecs = <String>[];
     for (final field in missingFields) {
       switch (field) {
@@ -81,14 +67,10 @@ class GenLoreSteps {
                 pronouns: resolveNarrativePronouns(_state.narrativeSex),
               ) ??
               'third person';
-          fieldSpecs.add(
-            '- "personality": (string) 1-2 paragraphs, $fieldVoice, core traits + motivations + quirks',
-          );
+          fieldSpecs.add('- "personality": (string) 1-2 paragraphs, $fieldVoice, core traits + motivations + quirks');
           break;
         case 'scenario':
-          fieldSpecs.add(
-            '- "scenario": (string) 1 paragraph, the default conversation setting',
-          );
+          fieldSpecs.add('- "scenario": (string) 1 paragraph, the default conversation setting');
           break;
       }
     }
@@ -104,24 +86,15 @@ ${fieldSpecs.join('\n')}
 
 Use {{char}} for character name and {{user}} for user name. Respond with ONLY the JSON:''';
 
-    debugPrint(
-      'CharacterGen: Recovery prompt for ${missingFields.length} fields',
-    );
+    debugPrint('CharacterGen: Recovery prompt for ${missingFields.length} fields');
 
-    final output = await _llm.call(
-      prompt,
-      maxLen: 4096,
-      isJsonMode: true,
-      onProgress: onProgress,
-    );
+    final output = await _llm.call(prompt, maxLen: 4096, isJsonMode: true, onProgress: onProgress);
     if (output == null) return null;
 
     final cleaned = stripGenContent(output);
     return parseGeneratedCardJson(cleaned, name);
   }
 
-  /// Generate lorebook entries as a separate call.
-  /// Accepts the interview transcript to ground entries in the character's world.
   Future<void> generateLorebookSeparately({
     required CharacterCard card,
     required String name,
@@ -144,11 +117,8 @@ Use {{char}} for character name and {{user}} for user name. Respond with ONLY th
       default:
         countRange = '5-8';
     }
-    final categoryHint = loreCategories.isNotEmpty
-        ? ' Focus on: ${loreCategories.join(", ")}.'
-        : '';
+    final categoryHint = loreCategories.isNotEmpty ? ' Focus on: ${loreCategories.join(", ")}.' : '';
 
-    // Build per-category descriptions when categories are selected
     String categoryGuidance = '';
     if (loreCategories.isNotEmpty) {
       final guides = <String>[];
@@ -157,13 +127,10 @@ Use {{char}} for character name and {{user}} for user name. Respond with ONLY th
         if (desc != null) guides.add('- $cat: $desc');
       }
       if (guides.isNotEmpty) {
-        categoryGuidance =
-            '\n\nCATEGORY GUIDE (generate entries matching these types):\n${guides.join('\n')}';
+        categoryGuidance = '\n\nCATEGORY GUIDE (generate entries matching these types):\n${guides.join('\n')}';
       }
     }
 
-    // When we have an interview transcript, surface the world details
-    // the character described so entries feel grounded in this specific world.
     final interviewSection = interviewTranscript.isNotEmpty
         ? '\nWORLD VOICE — The character described their world in their own words. '
               'Let these details inform the texture and specificity of lorebook entries:\n'
@@ -174,7 +141,6 @@ Use {{char}} for character name and {{user}} for user name. Respond with ONLY th
         ? '\n[ESTABLISHED WORLD LORE]:\n$worldLore\n\n(IMPORTANT: Prioritize writing entries for specific factions, locations, names, and magic systems mentioned in the established lore text over inventing new ones.)\n'
         : '';
 
-    // Opt-in dynamic-macro rule (rule 9) — only when the creator's toggle is on.
     final macroRule = _state.includeDynamicMacros
         ? '\n10. LIVING DETAIL (optional, sparing): in "custom" or "location" entries ONLY — never premise/faction/history — you MAY drop in ONE {{pick:...}} macro for a small detail that should vary each visit, so the world feels alive. EXACT syntax, double braces: {{pick:option one, option two, option three}}. Example content: "The tavern board today reads {{pick:mutton stew, fish pie, spiced wine}}." At most one per entry, only where a rotating detail is natural; most entries need none. (A {{roll:d6}} for a small random count is also allowed.)'
         : '';
@@ -212,21 +178,15 @@ Each entry format: {"name": "short title", "category": "premise|faction|location
 
 ${authorDirection(direction, 'Write the lorebook')}Output ONLY the JSON:''';
 
-    final output = await _llm.call(
-      prompt,
-      maxLen: 4096,
-      onProgress: onProgress,
-    );
+    final output = await _llm.call(prompt, maxLen: 4096, onProgress: onProgress);
     if (output == null) return;
 
     final cleaned = stripGenContent(output);
     try {
-      // Try direct parse
       Map<String, dynamic>? data;
       try {
         data = json.decode(cleaned) as Map<String, dynamic>;
       } catch (_) {
-        // Try newline fix
         final fixed = JsonSanitizer.escapeControlCharsInStrings(
           cleaned,
         ).replaceAll(RegExp(r',\s*}'), '}').replaceAll(RegExp(r',\s*]'), ']');
@@ -249,9 +209,6 @@ ${authorDirection(direction, 'Write the lorebook')}Output ONLY the JSON:''';
             );
           }
         }
-        // The model wrote prose + a category; the engine mechanics (premise
-        // anchor, priority tiers, contextual firing, variety, interconnection)
-        // are assigned deterministically here. See lorebook_mechanics.dart.
         final lorebook = buildSmartLorebook(generated);
         if (lorebook != null) {
           card.lorebook = lorebook;
@@ -266,8 +223,6 @@ ${authorDirection(direction, 'Write the lorebook')}Output ONLY the JSON:''';
     }
   }
 
-  /// Generates a tailored, highly specific image prompt based on the FINAL character card.
-  /// Grounds the prompt heavily in the character's physical description and current scenario.
   Future<String?> generateImagePrompt({
     required String name,
     required String description,
@@ -295,18 +250,9 @@ $formatInstruction
 
 Begin:''';
 
-    final output = await _llm.call(
-      prompt,
-      maxLen: 1024,
-      minLen: 20,
-      onProgress: onProgress,
-    );
+    final output = await _llm.call(prompt, maxLen: 1024, minLen: 20, onProgress: onProgress);
     if (output == null) return null;
 
-    // Strip any reasoning the model still emitted (a hybrid thinking model can
-    // ignore the reasoning-off signal), THEN trim wrapping quotes. Every other
-    // CharacterGen consumer strips <think>; without it here the raw reasoning
-    // block leaked into the portrait-prompt seed shown in the creator.
     final cleaned = stripThinkBlocks(output);
     return cleaned.replaceAll(RegExp(r'^"|"$'), '').trim();
   }

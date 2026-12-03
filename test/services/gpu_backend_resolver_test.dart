@@ -38,62 +38,38 @@ void main() {
     vendor: vendor,
   );
 
-  group(
-    'automatic resolution (all prefs null)',
-    () {
-      test('NVIDIA with driver → CUDA', () {
-        expect(resolve(hasCuda: true, vendor: 'Nvidia'), GpuBackend.cuda);
-      });
-      test('AMD → Vulkan, NEVER ROCm', () {
-        expect(resolve(vendor: 'AMD'), GpuBackend.vulkan);
-      });
-      test('Intel → Vulkan', () {
-        expect(resolve(vendor: 'Intel'), GpuBackend.vulkan);
-      });
-      test('no usable GPU → CPU', () {
-        expect(resolve(vendor: 'Unknown'), GpuBackend.cpu);
-      });
-    },
-    skip: Platform.isMacOS ? 'auto resolves to Metal on macOS' : false,
-  );
+  group('automatic resolution (all prefs null)', () {
+    test('NVIDIA with driver → CUDA', () {
+      expect(resolve(hasCuda: true, vendor: 'Nvidia'), GpuBackend.cuda);
+    });
+    test('AMD → Vulkan, NEVER ROCm', () {
+      expect(resolve(vendor: 'AMD'), GpuBackend.vulkan);
+    });
+    test('Intel → Vulkan', () {
+      expect(resolve(vendor: 'Intel'), GpuBackend.vulkan);
+    });
+    test('no usable GPU → CPU', () {
+      expect(resolve(vendor: 'Unknown'), GpuBackend.cpu);
+    });
+  }, skip: Platform.isMacOS ? 'auto resolves to Metal on macOS' : false);
 
   group('user overrides win', () {
     test('explicit ROCm beats everything', () {
-      expect(
-        resolve(rocm: true, hasCuda: true, vendor: 'Nvidia'),
-        GpuBackend.rocm,
-      );
+      expect(resolve(rocm: true, hasCuda: true, vendor: 'Nvidia'), GpuBackend.rocm);
     });
     test('explicit all-false is CPU-only', () {
       expect(
-        resolve(
-          cublas: false,
-          vulkan: false,
-          rocm: false,
-          metal: false,
-          hasCuda: true,
-          vendor: 'Nvidia',
-        ),
+        resolve(cublas: false, vulkan: false, rocm: false, metal: false, hasCuda: true, vendor: 'Nvidia'),
         GpuBackend.cpu,
       );
     });
     test('isAutomatic only when nothing was ever set', () {
       expect(
-        GpuBackendResolver.isAutomatic(
-          userCublas: null,
-          userVulkan: null,
-          userRocm: null,
-          userMetal: null,
-        ),
+        GpuBackendResolver.isAutomatic(userCublas: null, userVulkan: null, userRocm: null, userMetal: null),
         isTrue,
       );
       expect(
-        GpuBackendResolver.isAutomatic(
-          userCublas: null,
-          userVulkan: false,
-          userRocm: null,
-          userMetal: null,
-        ),
+        GpuBackendResolver.isAutomatic(userCublas: null, userVulkan: false, userRocm: null, userMetal: null),
         isFalse,
       );
     });
@@ -107,20 +83,12 @@ void main() {
     });
     test('consumer RDNA2 → 10.3.0', () {
       for (final gfx in ['gfx1031', 'gfx1032', 'gfx1034', 'gfx1035']) {
-        expect(
-          GpuBackendResolver.hsaOverrideForGfx(gfx),
-          '10.3.0',
-          reason: gfx,
-        );
+        expect(GpuBackendResolver.hsaOverrideForGfx(gfx), '10.3.0', reason: gfx);
       }
     });
     test('consumer RDNA3 → 11.0.0', () {
       for (final gfx in ['gfx1101', 'gfx1102', 'gfx1103', 'gfx1150']) {
-        expect(
-          GpuBackendResolver.hsaOverrideForGfx(gfx),
-          '11.0.0',
-          reason: gfx,
-        );
+        expect(GpuBackendResolver.hsaOverrideForGfx(gfx), '11.0.0', reason: gfx);
       }
     });
     test('unknown or non-gfx input → no guess', () {
@@ -145,16 +113,7 @@ Agent 3
   Device Type:             GPU
 ''';
     expect(GpuBackendResolver.gfxFromRocminfo(output), 'gfx1103');
-    // NOTE: sorted-last picks the highest gfx number. gfx1103 (iGPU) sorts
-    // above gfx1100 (dGPU) — both are RDNA3 and map to the same 11.0.0
-    // override, so the launch env is correct either way; the officially
-    // supported-arch check runs on the same pick.
-    expect(
-      GpuBackendResolver.hsaOverrideForGfx(
-        GpuBackendResolver.gfxFromRocminfo(output)!,
-      ),
-      '11.0.0',
-    );
+    expect(GpuBackendResolver.hsaOverrideForGfx(GpuBackendResolver.gfxFromRocminfo(output)!), '11.0.0');
     expect(GpuBackendResolver.gfxFromRocminfo('no gpus here'), isNull);
   });
 }

@@ -8,26 +8,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// Mock the path_provider plugin so StorageService._init() can resolve
-/// getApplicationDocumentsDirectory() without a real platform channel.
 void setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'getApplicationDocumentsDirectory') {
-          // Use a temp directory that exists and is writable.
-          final tmp = Directory.systemTemp.createTempSync('fpai_test_');
-          return tmp.path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall methodCall,
+  ) async {
+    if (methodCall.method == 'getApplicationDocumentsDirectory') {
+      final tmp = Directory.systemTemp.createTempSync('fpai_test_');
+      return tmp.path;
+    }
+    return null;
+  });
 }
 
-/// Helper: create a StorageService backed by an in-memory SharedPreferences
-/// and wait for its async init to complete before returning.
-Future<StorageService> createStorageService([
-  Map<String, Object> initialValues = const {},
-]) async {
+Future<StorageService> createStorageService([Map<String, Object> initialValues = const {}]) async {
   SharedPreferences.setMockInitialValues(initialValues);
   final service = StorageService();
   await service.initialized;
@@ -37,8 +31,6 @@ Future<StorageService> createStorageService([
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupPathProviderMock();
-
-  // ─── Core Sampler / Generation Settings ────────────────────────────
 
   group('Core settings persistence', () {
     test('setSystemPrompt persists to SharedPreferences', () async {
@@ -162,21 +154,14 @@ void main() {
       expect(prefs.getString('chat_background'), 'forest.jpg');
     });
 
-    test(
-      'loadSavedPrompt applies the preset into generationSettings',
-      () async {
-        final svc = await createStorageService({
-          'saved_prompts': '[{"name":"TestPrompt","content":"Hello {{char}}"}]',
-        });
-        svc.presetSettings.loadSavedPrompt('TestPrompt', (p) {
-          svc.generationSettings.setSystemPrompt(p);
-        });
-        expect(svc.generationSettings.systemPrompt, contains('Hello {{char}}'));
-      },
-    );
+    test('loadSavedPrompt applies the preset into generationSettings', () async {
+      final svc = await createStorageService({'saved_prompts': '[{"name":"TestPrompt","content":"Hello {{char}}"}]'});
+      svc.presetSettings.loadSavedPrompt('TestPrompt', (p) {
+        svc.generationSettings.setSystemPrompt(p);
+      });
+      expect(svc.generationSettings.systemPrompt, contains('Hello {{char}}'));
+    });
   });
-
-  // ─── Model Selection (Bug 1 target) ───────────────────────────────
 
   group('Model selection persistence (Bug 1)', () {
     test('setLastUsedModelPath persists non-null value', () async {
@@ -188,9 +173,7 @@ void main() {
     });
 
     test('setLastUsedModelPath removes key when set to null', () async {
-      final svc = await createStorageService({
-        'last_used_model_path': '/old/model.gguf',
-      });
+      final svc = await createStorageService({'last_used_model_path': '/old/model.gguf'});
       await svc.backendSettings.setLastUsedModelPath(null);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('last_used_model_path'), isNull);
@@ -198,13 +181,9 @@ void main() {
     });
 
     test('setLastUsedModelPath survives simulated restart', () async {
-      // Write
       final svc = await createStorageService();
       await svc.backendSettings.setLastUsedModelPath('/models/mistral-7b.gguf');
 
-      // Simulate restart by creating a new service with same prefs backend.
-      // SharedPreferences mock instance is cached per-test so the new
-      // StorageService reads the same data.
       final svc2 = StorageService();
       await svc2.initialized;
       expect(svc2.backendSettings.lastUsedModelPath, '/models/mistral-7b.gguf');
@@ -218,8 +197,6 @@ void main() {
       expect(svc.backendSettings.autostartBackend, false);
     });
   });
-
-  // ─── GPU Acceleration Settings ─────────────────────────────────────
 
   group('GPU acceleration persistence', () {
     test('setUseCublas persists to SharedPreferences', () async {
@@ -251,8 +228,6 @@ void main() {
     });
   });
 
-  // ─── Stop Sequences ────────────────────────────────────────────────
-
   group('Stop sequences persistence', () {
     test('setStopSequences persists to SharedPreferences', () async {
       final svc = await createStorageService();
@@ -278,8 +253,6 @@ void main() {
       expect(prefs.getStringList('stop_sequences'), isNot(contains('B')));
     });
   });
-
-  // ─── External API / Backend Settings ───────────────────────────────
 
   group('External API settings persistence', () {
     test('setBackendType persists to SharedPreferences', () async {
@@ -332,8 +305,6 @@ void main() {
     });
   });
 
-  // ─── Display Buffer Settings ───────────────────────────────────────
-
   group('Display buffer settings persistence', () {
     test('setDisplayBufferEnabled persists to SharedPreferences', () async {
       final svc = await createStorageService();
@@ -356,8 +327,6 @@ void main() {
       expect(prefs.getDouble('buffer_duration_seconds'), 5.0);
     });
   });
-
-  // ─── TTS Settings ─────────────────────────────────────────────────
 
   group('TTS settings persistence', () {
     test('setTtsEnabled persists to SharedPreferences', () async {
@@ -439,9 +408,7 @@ void main() {
 
     test('setElevenlabsSimilarity clamps and persists', () async {
       final svc = await createStorageService();
-      await svc.ttsSettings.setElevenlabsSimilarity(
-        -0.3,
-      ); // should clamp to 0.0
+      await svc.ttsSettings.setElevenlabsSimilarity(-0.3); // should clamp to 0.0
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getDouble('elevenlabs_similarity'), 0.0);
     });
@@ -481,8 +448,6 @@ void main() {
       expect(prefs.getDouble('director_delay'), 60.0);
     });
   });
-
-  // ─── STT Settings ─────────────────────────────────────────────────
 
   group('STT settings persistence', () {
     test('setSttEnabled persists to SharedPreferences', () async {
@@ -542,8 +507,6 @@ void main() {
     });
   });
 
-  // ─── Sort / Grid / UI Preferences ─────────────────────────────────
-
   group('UI preferences persistence', () {
     test('setSortMode persists to SharedPreferences', () async {
       final svc = await createStorageService();
@@ -559,8 +522,6 @@ void main() {
       expect(prefs.getDouble('grid_scale'), 450.0);
     });
   });
-
-  // ─── Image Generation Settings ────────────────────────────────────
 
   group('Image generation settings persistence', () {
     test('setImageGenEnabled persists to SharedPreferences', () async {
@@ -579,14 +540,9 @@ void main() {
 
     test('setLocalImageGenUrl persists to SharedPreferences', () async {
       final svc = await createStorageService();
-      await svc.imageGenSettings.setLocalImageGenUrl(
-        'http://192.168.1.100:7860',
-      );
+      await svc.imageGenSettings.setLocalImageGenUrl('http://192.168.1.100:7860');
       final prefs = await SharedPreferences.getInstance();
-      expect(
-        prefs.getString('local_image_gen_url'),
-        'http://192.168.1.100:7860',
-      );
+      expect(prefs.getString('local_image_gen_url'), 'http://192.168.1.100:7860');
     });
 
     test('setImageGenModel persists to SharedPreferences', () async {
@@ -633,9 +589,7 @@ void main() {
 
     test('setImageGenLoraWeight clamps and persists', () async {
       final svc = await createStorageService();
-      await svc.imageGenSettings.setImageGenLoraWeight(
-        1.5,
-      ); // should clamp to 1.0
+      await svc.imageGenSettings.setImageGenLoraWeight(1.5); // should clamp to 1.0
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getDouble('image_gen_lora_weight'), 1.0);
     });
@@ -688,8 +642,6 @@ void main() {
     });
   });
 
-  // ─── Web Server Settings ──────────────────────────────────────────
-
   group('Web server settings persistence', () {
     test('setWebServerEnabled persists to SharedPreferences', () async {
       final svc = await createStorageService();
@@ -704,11 +656,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt('web_server_port'), 9090);
     });
-    // The legacy web-server PIN was removed in the web UI rewrite (replaced by a
-    // real account: Argon2id password + optional TOTP). No PIN setting to test.
   });
-
-  // ─── Journal Settings ─────────────────────────────────────────────
 
   group('Journal settings persistence', () {
     test('journalEnabled defaults to true', () async {
@@ -738,8 +686,6 @@ void main() {
     });
   });
 
-  // ─── Banned Phrases ───────────────────────────────────────────────
-
   group('Banned phrases persistence', () {
     test('setBannedPhrases persists as JSON', () async {
       final svc = await createStorageService();
@@ -751,17 +697,10 @@ void main() {
 
     test('setBannedPhrases filters empty strings', () async {
       final svc = await createStorageService();
-      await svc.realismSettings.setBannedPhrases([
-        'valid',
-        '',
-        'also valid',
-        '',
-      ]);
+      await svc.realismSettings.setBannedPhrases(['valid', '', 'also valid', '']);
       expect(svc.realismSettings.bannedPhrases, ['valid', 'also valid']);
     });
   });
-
-  // ─── RAG Memory Settings ──────────────────────────────────────────
 
   group('RAG memory settings persistence', () {
     test('setRagEnabled persists to SharedPreferences', () async {
@@ -800,24 +739,17 @@ void main() {
     });
   });
 
-  // ─── Character Evolution Settings ─────────────────────────────────
-
   group('Character evolution settings persistence', () {
-    test(
-      'setCharacterEvolutionEnabled persists to SharedPreferences',
-      () async {
-        final svc = await createStorageService();
-        await svc.memorySettings.setCharacterEvolutionEnabled(true);
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getBool('character_evolution_enabled'), true);
-      },
-    );
+    test('setCharacterEvolutionEnabled persists to SharedPreferences', () async {
+      final svc = await createStorageService();
+      await svc.memorySettings.setCharacterEvolutionEnabled(true);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('character_evolution_enabled'), true);
+    });
 
     test('setGrowthInterval clamps and persists', () async {
       final svc = await createStorageService();
-      await svc.memorySettings.setGrowthInterval(
-        1,
-      ); // should clamp to 2 (boons-and-bogies)
+      await svc.memorySettings.setGrowthInterval(1); // should clamp to 2 (boons-and-bogies)
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt('growth_interval'), 2);
       await svc.memorySettings.setGrowthInterval(50); // and down to 20
@@ -845,8 +777,6 @@ void main() {
     });
   });
 
-  // ─── Realism Engine Settings ──────────────────────────────────────
-
   group('Realism engine settings persistence', () {
     test('setRealismOneShotEval persists to SharedPreferences', () async {
       final svc = await createStorageService();
@@ -855,8 +785,6 @@ void main() {
       expect(prefs.getBool('realism_one_shot_eval'), true);
     });
   });
-
-  // ─── Custom Models Path ───────────────────────────────────────────
 
   group('Custom models path persistence', () {
     test('setCustomModelsPath persists non-empty value', () async {
@@ -867,25 +795,19 @@ void main() {
     });
 
     test('setCustomModelsPath removes key when null', () async {
-      final svc = await createStorageService({
-        'custom_models_path': '/old/path',
-      });
+      final svc = await createStorageService({'custom_models_path': '/old/path'});
       await svc.setCustomModelsPath(null);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('custom_models_path'), isNull);
     });
 
     test('setCustomModelsPath removes key when empty', () async {
-      final svc = await createStorageService({
-        'custom_models_path': '/old/path',
-      });
+      final svc = await createStorageService({'custom_models_path': '/old/path'});
       await svc.setCustomModelsPath('');
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('custom_models_path'), isNull);
     });
   });
-
-  // ─── Saved Prompts ────────────────────────────────────────────────
 
   group('Saved prompts persistence', () {
     test('savePrompt persists to SharedPreferences', () async {
@@ -893,24 +815,16 @@ void main() {
       await svc.presetSettings.savePrompt('Test Prompt', 'Test content');
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('saved_prompts'), isNotNull);
-      expect(
-        svc.presetSettings.savedPrompts.any((p) => p['name'] == 'Test Prompt'),
-        true,
-      );
+      expect(svc.presetSettings.savedPrompts.any((p) => p['name'] == 'Test Prompt'), true);
     });
 
     test('deleteSavedPrompt persists removal', () async {
       final svc = await createStorageService();
       await svc.presetSettings.savePrompt('Temp', 'content');
       await svc.presetSettings.deleteSavedPrompt('Temp');
-      expect(
-        svc.presetSettings.savedPrompts.any((p) => p['name'] == 'Temp'),
-        false,
-      );
+      expect(svc.presetSettings.savedPrompts.any((p) => p['name'] == 'Temp'), false);
     });
   });
-
-  // ─── notifyListeners ──────────────────────────────────────────────
 
   group('notifyListeners is called on setter', () {
     test('setTemperature triggers notifyListeners', () async {
@@ -930,16 +844,10 @@ void main() {
     });
   });
 
-  // ─── Active .kcpps preset introspection ────────────────────────────
-  // kcppsModelPath / kcppsMmprojPath feed the vision-capability resolver
-  // (a preset-owned model must be interrogatable even though
-  // lastUsedModelPath stays empty in preset mode).
-
   group('Active .kcpps preset getters', () {
     File writeKcpps(Map<String, Object> json) {
       final dir = Directory.systemTemp.createTempSync('fpai_kcpps_');
-      return File('${dir.path}/preset.kcpps')
-        ..writeAsStringSync(jsonEncode(json));
+      return File('${dir.path}/preset.kcpps')..writeAsStringSync(jsonEncode(json));
     }
 
     test('kcppsModelPath prefers model_param over model', () async {
@@ -980,8 +888,7 @@ void main() {
       final svc = await createStorageService();
       final dir = Directory.systemTemp.createTempSync('fpai_kcpps_');
       final model = File('${dir.path}/real.gguf')..writeAsBytesSync([0]);
-      final kcpps = File('${dir.path}/preset.kcpps')
-        ..writeAsStringSync(jsonEncode({'model_param': model.path}));
+      final kcpps = File('${dir.path}/preset.kcpps')..writeAsStringSync(jsonEncode({'model_param': model.path}));
       await svc.backendSettings.setActiveKcppsPath(kcpps.path);
       expect(svc.backendSettings.kcppsModelFileExists, isTrue);
       model.deleteSync();

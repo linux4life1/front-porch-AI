@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Pins the file-surgery half of the corrupt-settings self-heal: the broken
-// shared_preferences.json must be MOVED aside (kept for diagnosis), never
-// deleted, and a missing or immovable file must return false rather than
-// throw — startup calls this before any error UI exists.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -43,7 +38,6 @@ void main() {
   group('PrefsRecovery.moveCorruptFileAside', () {
     test('moves a NUL-filled file to .corrupt and reports true', () async {
       final file = File(p.join(tmp.path, 'shared_preferences.json'));
-      // The field-reported corruption shape: all NUL bytes after power loss.
       await file.writeAsBytes(List.filled(256, 0));
 
       final moved = await PrefsRecovery.moveCorruptFileAside(file);
@@ -74,24 +68,21 @@ void main() {
   });
 
   group('PrefsRecovery good copy', () {
-    test(
-      'a clean store is copied to .good and a torn one never replaces it',
-      () async {
-        final file = File(p.join(tmp.path, 'shared_preferences.json'));
-        await file.writeAsString('{"flutter.saved_prompts":"[]"}');
-        expect(await PrefsRecovery.writeGoodCopy(file), isTrue);
-        final good = File('${file.path}.good');
-        expect(await good.readAsString(), '{"flutter.saved_prompts":"[]"}');
+    test('a clean store is copied to .good and a torn one never replaces it', () async {
+      final file = File(p.join(tmp.path, 'shared_preferences.json'));
+      await file.writeAsString('{"flutter.saved_prompts":"[]"}');
+      expect(await PrefsRecovery.writeGoodCopy(file), isTrue);
+      final good = File('${file.path}.good');
+      expect(await good.readAsString(), '{"flutter.saved_prompts":"[]"}');
 
-        await file.writeAsBytes(List.filled(64, 0));
-        expect(await PrefsRecovery.writeGoodCopy(file), isFalse);
-        expect(
-          await good.readAsString(),
-          '{"flutter.saved_prompts":"[]"}',
-          reason: 'a torn store must not overwrite the last good copy',
-        );
-      },
-    );
+      await file.writeAsBytes(List.filled(64, 0));
+      expect(await PrefsRecovery.writeGoodCopy(file), isFalse);
+      expect(
+        await good.readAsString(),
+        '{"flutter.saved_prompts":"[]"}',
+        reason: 'a torn store must not overwrite the last good copy',
+      );
+    });
 
     test('a corrupt store comes back from .good instead of defaults', () async {
       final file = File(p.join(tmp.path, 'shared_preferences.json'));
@@ -115,31 +106,23 @@ void main() {
       expect(await file.exists(), isFalse);
     });
 
-    test(
-      'an empty store after a torn write is blank and heals from .good',
-      () async {
-        final file = File(p.join(tmp.path, 'shared_preferences.json'));
-        await file.writeAsString('{"flutter.theme":"plum"}');
-        await PrefsRecovery.writeGoodCopy(file);
-        // The plugin truncates before it writes; a crash in between leaves
-        // zero bytes, which it reads as "no settings" without an error.
-        await file.writeAsString('');
+    test('an empty store after a torn write is blank and heals from .good', () async {
+      final file = File(p.join(tmp.path, 'shared_preferences.json'));
+      await file.writeAsString('{"flutter.theme":"plum"}');
+      await PrefsRecovery.writeGoodCopy(file);
+      await file.writeAsString('');
 
-        expect(await PrefsRecovery.isBlankStore(file), isTrue);
-        expect(await PrefsRecovery.restoreGoodCopy(file), isNotNull);
-        expect(await file.readAsString(), '{"flutter.theme":"plum"}');
-        expect(await PrefsRecovery.isBlankStore(file), isFalse);
-      },
-    );
+      expect(await PrefsRecovery.isBlankStore(file), isTrue);
+      expect(await PrefsRecovery.restoreGoodCopy(file), isNotNull);
+      expect(await file.readAsString(), '{"flutter.theme":"plum"}');
+      expect(await PrefsRecovery.isBlankStore(file), isFalse);
+    });
 
-    test(
-      'a NUL-filled store is not blank, so the corrupt path handles it',
-      () async {
-        final file = File(p.join(tmp.path, 'shared_preferences.json'));
-        await file.writeAsBytes(List.filled(32, 0));
-        expect(await PrefsRecovery.isBlankStore(file), isFalse);
-      },
-    );
+    test('a NUL-filled store is not blank, so the corrupt path handles it', () async {
+      final file = File(p.join(tmp.path, 'shared_preferences.json'));
+      await file.writeAsBytes(List.filled(32, 0));
+      expect(await PrefsRecovery.isBlankStore(file), isFalse);
+    });
   });
 
   group('PrefsRecovery old Windows folder', () {
@@ -157,10 +140,7 @@ void main() {
       final current = p.join(tmp.path, 'FPAI');
       await put(p.join(current, 'b.secure'), 'new b');
 
-      final copied = await PrefsRecovery.copyLegacyFiles(
-        Directory(legacy),
-        Directory(current),
-      );
+      final copied = await PrefsRecovery.copyLegacyFiles(Directory(legacy), Directory(current));
 
       expect(copied, 1);
       expect(await File(p.join(current, 'a.secure')).readAsString(), 'old a');
@@ -176,56 +156,26 @@ void main() {
         'first', () async {
       final legacy = await put(
         p.join(tmp.path, 'old', 'shared_preferences.json'),
-        jsonEncode({
-          'flutter.saved_prompts': 'stable prompts',
-          'flutter.beta_saved_prompts': 'nightly prompts',
-        }),
+        jsonEncode({'flutter.saved_prompts': 'stable prompts', 'flutter.beta_saved_prompts': 'nightly prompts'}),
       );
       final current = File(p.join(tmp.path, 'new', 'shared_preferences.json'));
 
-      // Nightly launches first and later writes a stray unprefixed key.
-      expect(
-        await PrefsRecovery.mergeLegacySettingsFile(
-          legacy,
-          current,
-          nightly: true,
-        ),
-        isTrue,
-      );
-      final afterNightly =
-          jsonDecode(await current.readAsString()) as Map<String, dynamic>;
+      expect(await PrefsRecovery.mergeLegacySettingsFile(legacy, current, nightly: true), isTrue);
+      final afterNightly = jsonDecode(await current.readAsString()) as Map<String, dynamic>;
       expect(afterNightly['flutter.beta_saved_prompts'], 'nightly prompts');
       expect(afterNightly.containsKey('flutter.saved_prompts'), isFalse);
       afterNightly['flutter.saved_prompts'] = 'stray';
       await current.writeAsString(jsonEncode(afterNightly));
 
-      // Stable's first launch still brings its own settings over.
-      expect(
-        await PrefsRecovery.mergeLegacySettingsFile(
-          legacy,
-          current,
-          nightly: false,
-        ),
-        isTrue,
-      );
-      final both =
-          jsonDecode(await current.readAsString()) as Map<String, dynamic>;
+      expect(await PrefsRecovery.mergeLegacySettingsFile(legacy, current, nightly: false), isTrue);
+      final both = jsonDecode(await current.readAsString()) as Map<String, dynamic>;
       expect(both['flutter.saved_prompts'], 'stable prompts');
       expect(both['flutter.beta_saved_prompts'], 'nightly prompts');
 
-      // Once per channel: later launches leave the new file alone.
       both['flutter.saved_prompts'] = 'edited since';
       await current.writeAsString(jsonEncode(both));
-      expect(
-        await PrefsRecovery.mergeLegacySettingsFile(
-          legacy,
-          current,
-          nightly: false,
-        ),
-        isFalse,
-      );
-      final later =
-          jsonDecode(await current.readAsString()) as Map<String, dynamic>;
+      expect(await PrefsRecovery.mergeLegacySettingsFile(legacy, current, nightly: false), isFalse);
+      final later = jsonDecode(await current.readAsString()) as Map<String, dynamic>;
       expect(later['flutter.saved_prompts'], 'edited since');
     });
 
@@ -235,9 +185,7 @@ void main() {
       final current = File(p.join(tmp.path, 'new', 'shared_preferences.json'));
       await legacy.parent.create(recursive: true);
       await current.parent.create(recursive: true);
-      await legacy.writeAsString(
-        jsonEncode({'flutter.beta_saved_prompts': 'old folder prompts'}),
-      );
+      await legacy.writeAsString(jsonEncode({'flutter.beta_saved_prompts': 'old folder prompts'}));
       await File('${current.path}.good').writeAsString(
         jsonEncode({
           'flutter.beta_saved_prompts': 'edited since the move',
@@ -246,18 +194,10 @@ void main() {
       );
       await current.writeAsString('');
 
-      expect(
-        await PrefsRecovery.mergeLegacySettingsFile(
-          legacy,
-          current,
-          nightly: true,
-        ),
-        isFalse,
-      );
+      expect(await PrefsRecovery.mergeLegacySettingsFile(legacy, current, nightly: true), isFalse);
       expect(await PrefsRecovery.isBlankStore(current), isTrue);
       expect(await PrefsRecovery.restoreGoodCopy(current), isNotNull);
-      final healed =
-          jsonDecode(await current.readAsString()) as Map<String, dynamic>;
+      final healed = jsonDecode(await current.readAsString()) as Map<String, dynamic>;
       expect(healed['flutter.beta_saved_prompts'], 'edited since the move');
     });
 
@@ -268,23 +208,13 @@ void main() {
       await put(p.join(legacy, 'cache', 'img.png'), 'png');
       final current = Directory(p.join(tmp.path, 'FPAI'));
 
-      expect(
-        await PrefsRecovery.copyLegacyFiles(Directory(legacy), current),
-        2,
-      );
-      // The user signs out or clears the cache in the new folder.
+      expect(await PrefsRecovery.copyLegacyFiles(Directory(legacy), current), 2);
       await File(p.join(current.path, 'a.secure')).delete();
       await File(p.join(current.path, 'cache', 'img.png')).delete();
 
-      expect(
-        await PrefsRecovery.copyLegacyFiles(Directory(legacy), current),
-        0,
-      );
+      expect(await PrefsRecovery.copyLegacyFiles(Directory(legacy), current), 0);
       expect(File(p.join(current.path, 'a.secure')).existsSync(), isFalse);
-      expect(
-        File(p.join(current.path, 'cache', 'img.png')).existsSync(),
-        isFalse,
-      );
+      expect(File(p.join(current.path, 'cache', 'img.png')).existsSync(), isFalse);
       expect(File(p.join(legacy, 'a.secure')).existsSync(), isTrue);
     });
   });

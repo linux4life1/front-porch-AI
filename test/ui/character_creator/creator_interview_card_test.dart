@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The desktop Interview card (docs/design/creator-interview-questions.md):
-// where it sits in every mode, its rows and pills, edits that survive a
-// voice change, the voice and Sex it follows, remove / add to the cap /
-// reset, reorder by the handle, the saved list, the list each mode's
-// Generate hands the run, and the Profile step without a transcript.
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -52,7 +46,6 @@ Widget _stepFor(CreatorState s) => switch (s.creatorMode) {
   CreatorMode.automated => AutomatedConfigStep(state: s),
 };
 
-/// The mode's Configure step, rebuilt on every notify as the wizard does.
 Future<CreatorState> _pumpConfig(
   WidgetTester tester,
   CreatorMode mode, {
@@ -72,10 +65,7 @@ Future<CreatorState> _pumpConfig(
       child: MaterialApp(
         home: Scaffold(
           body: CreatorTheme(
-            child: ListenableBuilder(
-              listenable: state,
-              builder: (_, _) => _stepFor(state),
-            ),
+            child: ListenableBuilder(listenable: state, builder: (_, _) => _stepFor(state)),
           ),
         ),
       ),
@@ -87,11 +77,9 @@ Future<CreatorState> _pumpConfig(
 
 Finder _row(int i) => find.byType(InterviewQuestionRow).at(i);
 
-Finder _box(int i) =>
-    find.descendant(of: _row(i), matching: find.byType(TextField));
+Finder _box(int i) => find.descendant(of: _row(i), matching: find.byType(TextField));
 
-String _text(int i, WidgetTester tester) =>
-    tester.widget<TextField>(_box(i)).controller!.text;
+String _text(int i, WidgetTester tester) => tester.widget<TextField>(_box(i)).controller!.text;
 
 Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.ensureVisible(f);
@@ -101,7 +89,6 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.pump();
 }
 
-/// Types into row [i] and lets the half-second typing save run.
 Future<void> _type(WidgetTester tester, int i, String text) async {
   await tester.ensureVisible(_box(i));
   await tester.enterText(_box(i), text);
@@ -109,10 +96,8 @@ Future<void> _type(WidgetTester tester, int i, String text) async {
   await tester.pump(const Duration(milliseconds: 600));
 }
 
-String _json(List<InterviewQuestion>? qs) =>
-    qs == null ? 'null' : jsonEncode(InterviewQuestion.listToJson(qs));
+String _json(List<InterviewQuestion>? qs) => qs == null ? 'null' : jsonEncode(InterviewQuestion.listToJson(qs));
 
-/// Records the inputs each run is handed, then runs it for real.
 class _RecordingGen extends CharacterGenService {
   _RecordingGen(super.llm, this.seen) : super(retryDelay: (_) => Duration.zero);
 
@@ -137,11 +122,8 @@ class _RecordingGen extends CharacterGenService {
   }
 }
 
-/// A provider whose active service is the scripted model, the shape the
-/// creator mode tests use.
 class _Provider extends LLMProvider {
-  _Provider(this._svc, StorageService s)
-    : super(KoboldService(s), OpenRouterService(), s, BackendManager(s));
+  _Provider(this._svc, StorageService s) : super(KoboldService(s), OpenRouterService(), s, BackendManager(s));
 
   final LLMService _svc;
 
@@ -162,30 +144,22 @@ void main() {
     for (final mode in CreatorMode.values) {
       await _pumpConfig(tester, mode);
       if (mode == CreatorMode.guided) {
-        // Guided's Output Settings card starts collapsed.
         await _tap(tester, find.text('Output Settings'));
       }
       final card = find.byType(InterviewQuestionsCard);
       expect(card, findsOneWidget, reason: '$mode');
-      final column = tester.widget<Column>(
-        find.ancestor(of: card, matching: find.byType(Column)).first,
-      );
+      final column = tester.widget<Column>(find.ancestor(of: card, matching: find.byType(Column)).first);
       final i = column.children.indexWhere((w) => w is InterviewQuestionsCard);
       expect(i, greaterThan(0), reason: '$mode');
       expect(
-        find.ancestor(
-          of: find.byType(NarrativeVoiceSelector),
-          matching: find.byWidget(column.children[i - 1]),
-        ),
+        find.ancestor(of: find.byType(NarrativeVoiceSelector), matching: find.byWidget(column.children[i - 1])),
         findsOneWidget,
         reason: '$mode: the widget right before the card holds the selector',
       );
     }
   });
 
-  testWidgets('eleven rows, the two conditional pills, and no × on those', (
-    tester,
-  ) async {
+  testWidgets('eleven rows, the two conditional pills, and no × on those', (tester) async {
     final state = await _pumpConfig(tester, CreatorMode.quick);
     expect(find.byType(InterviewQuestionRow), findsNWidgets(11));
     expect(find.text('Asked only when a relationship is set'), findsOneWidget);
@@ -211,8 +185,6 @@ void main() {
     await _type(tester, 6, 'She snaps first and is kind after.');
     expect(find.text('Edited · kept as written'), findsOneWidget);
     expect(state.interview.rows[6].q.isEdited, isTrue);
-    // A voice change must leave an edited box alone, caret included (a
-    // re-render would put the caret nowhere while the box keeps focus).
     final edited = state.interview.rows[6].c;
     edited.selection = const TextSelection.collapsed(offset: 3);
 
@@ -235,14 +207,8 @@ void main() {
     expect(_text(6, tester), 'She snaps first and is kind after.');
   });
 
-  testWidgets('typing Sex in Quick re-renders the third-person pronouns', (
-    tester,
-  ) async {
-    await _pumpConfig(
-      tester,
-      CreatorMode.quick,
-      seed: (s) => s.narrativePerspective = 'third',
-    );
+  testWidgets('typing Sex in Quick re-renders the third-person pronouns', (tester) async {
+    await _pumpConfig(tester, CreatorMode.quick, seed: (s) => s.narrativePerspective = 'third');
     expect(_text(1, tester), startsWith('What do they want today'));
     final sex = find.widgetWithText(TextField, 'e.g. Female, Male, they/them');
     await tester.ensureVisible(sex);
@@ -259,22 +225,12 @@ void main() {
     );
   });
 
-  testWidgets('typing Sex in Guided re-renders the third-person pronouns', (
-    tester,
-  ) async {
-    // Grok, 2026-10-14: Guided and Automated save the Sex box without a
-    // notify, so the card listens to the box itself.
-    final state = await _pumpConfig(
-      tester,
-      CreatorMode.guided,
-      seed: (s) => s.narrativePerspective = 'third',
-    );
+  testWidgets('typing Sex in Guided re-renders the third-person pronouns', (tester) async {
+    final state = await _pumpConfig(tester, CreatorMode.guided, seed: (s) => s.narrativePerspective = 'third');
     await tester.ensureVisible(find.byKey(const ValueKey('interview-card')));
     await tester.pumpAndSettle();
     expect(_text(1, tester), startsWith('What do they want today'));
-    final sex = find.byWidgetPredicate(
-      (w) => w is EditableText && w.controller == state.sexController,
-    );
+    final sex = find.byWidgetPredicate((w) => w is EditableText && w.controller == state.sexController);
     await tester.ensureVisible(sex);
     await tester.enterText(sex, 'male');
     await tester.pump();
@@ -282,34 +238,24 @@ void main() {
     expect(_text(1, tester), startsWith('What does he want today'));
   });
 
-  testWidgets(
-    'the count caption says no interview once only the conditional rows '
-    'are left',
-    (tester) async {
-      // Grok, 2026-10-14: the two conditional rows cannot be removed, so the
-      // hint to remove them all would be a lie once nothing else is left.
-      await _pumpConfig(tester, CreatorMode.quick);
-      for (var i = 0; i < 9; i++) {
-        await _tap(
-          tester,
-          find
-              .descendant(
-                of: find.byType(InterviewQuestionRow),
-                matching: find.byType(IconButton),
-              )
-              .first,
-        );
-      }
-      expect(find.byType(InterviewQuestionRow), findsNWidgets(2));
-      expect(
-        find.text(
-          '2 of 12 · no interview: the profile comes straight from your '
-          'settings',
-        ),
-        findsOneWidget,
+  testWidgets('the count caption says no interview once only the conditional rows '
+      'are left', (tester) async {
+    await _pumpConfig(tester, CreatorMode.quick);
+    for (var i = 0; i < 9; i++) {
+      await _tap(
+        tester,
+        find.descendant(of: find.byType(InterviewQuestionRow), matching: find.byType(IconButton)).first,
       );
-    },
-  );
+    }
+    expect(find.byType(InterviewQuestionRow), findsNWidgets(2));
+    expect(
+      find.text(
+        '2 of 12 · no interview: the profile comes straight from your '
+        'settings',
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('the switch skips the interview, keeps the rows dimmed, and '
       'a typed or added row turns it back on', (tester) async {
@@ -317,8 +263,6 @@ void main() {
     final skip = find.byKey(const ValueKey('interview-skip-switch'));
     await _tap(tester, skip);
     expect(state.interview.skipped, isTrue);
-    // The rows stay on screen, dimmed: the list is exactly where the user
-    // left it, so switching back restores it.
     expect(find.byType(InterviewQuestionRow), findsNWidgets(11));
     expect(
       find.text(
@@ -337,26 +281,17 @@ void main() {
     expect(state.interview.skipped, isFalse, reason: 'an added row is asked');
   });
 
-  testWidgets('the switch carries its label for a screen reader', (
-    tester,
-  ) async {
+  testWidgets('the switch carries its label for a screen reader', (tester) async {
     final semantics = tester.ensureSemantics();
     await _pumpConfig(tester, CreatorMode.quick);
-    final node = tester.getSemantics(
-      find.byKey(const ValueKey('interview-skip-switch')),
-    );
+    final node = tester.getSemantics(find.byKey(const ValueKey('interview-skip-switch')));
     expect(node.label, contains('Interview this character'));
     semantics.dispose();
   });
 
-  testWidgets('remove, add up to twelve, then Reset brings back the eleven', (
-    tester,
-  ) async {
+  testWidgets('remove, add up to twelve, then Reset brings back the eleven', (tester) async {
     final state = await _pumpConfig(tester, CreatorMode.quick);
-    await _tap(
-      tester,
-      find.descendant(of: _row(0), matching: find.byType(IconButton)),
-    );
+    await _tap(tester, find.descendant(of: _row(0), matching: find.byType(IconButton)));
     expect(find.byType(InterviewQuestionRow), findsNWidgets(10));
     expect(state.interview.rows.first.q.key, 'wants');
     expect(find.text('10$_countTail'), findsOneWidget);
@@ -377,14 +312,9 @@ void main() {
     expect(tester.widget<ButtonStyleButton>(add).enabled, isTrue);
   });
 
-  testWidgets('dragging a row by its handle reorders the questions', (
-    tester,
-  ) async {
+  testWidgets('dragging a row by its handle reorders the questions', (tester) async {
     final state = await _pumpConfig(tester, CreatorMode.quick);
-    final handle = find.descendant(
-      of: _row(0),
-      matching: find.byType(ReorderableDragStartListener),
-    );
+    final handle = find.descendant(of: _row(0), matching: find.byType(ReorderableDragStartListener));
     await tester.ensureVisible(_row(3));
     await tester.pumpAndSettle();
     final below = tester.getCenter(_row(2)).dy - tester.getCenter(_row(0)).dy;
@@ -403,15 +333,11 @@ void main() {
     expect(_text(2, tester), startsWith('How do you talk?'));
   });
 
-  testWidgets('a focused handle moves its row with ArrowDown and ArrowUp', (
-    tester,
-  ) async {
+  testWidgets('a focused handle moves its row with ArrowDown and ArrowUp', (tester) async {
     final state = await _pumpConfig(tester, CreatorMode.quick);
     final handle = find.descendant(
       of: _row(1),
-      matching: find.byWidgetPredicate(
-        (w) => w is Focus && w.onKeyEvent != null,
-      ),
+      matching: find.byWidgetPredicate((w) => w is Focus && w.onKeyEvent != null),
     );
     tester.widget<Focus>(handle).focusNode!.requestFocus();
     await tester.pump();
@@ -494,7 +420,6 @@ void main() {
     expect(b.interview.forRun, isEmpty);
     expect(b.interview.rows[1].c.text, 'Who keeps the lamp lit?');
 
-    // Reset restores a working interview: rows and switch both back.
     b.interview.reset();
     await b.saveState();
     expect(prefs.getBool(skipKey), isFalse);
@@ -515,11 +440,7 @@ void main() {
       addTearDown(state.dispose);
       state.nameController.text = 'Wren Ashby';
       state.interview.edit(1, 'What is in the left coat pocket, and why?');
-      await state.generateFromMode(
-        llmProvider: provider,
-        storage: storage,
-        personaService: personas,
-      );
+      await state.generateFromMode(llmProvider: provider, storage: storage, personaService: personas);
       expect(seen, hasLength(1), reason: '$mode');
       expect(
         _json(seen.single.interviewQuestions),
@@ -540,11 +461,7 @@ void main() {
     addTearDown(untouched.dispose);
     final provider = _Provider(MarkerChargenLlm(), storage);
     addTearDown(provider.dispose);
-    await untouched.generateFromMode(
-      llmProvider: provider,
-      storage: storage,
-      personaService: personas,
-    );
+    await untouched.generateFromMode(llmProvider: provider, storage: storage, personaService: personas);
     expect(seen.single.interviewQuestions, isNull, reason: 'standard set');
   });
 
@@ -564,17 +481,9 @@ void main() {
       state.nameController.text = 'Wren Ashby';
       state.interview.edit(1, 'What is in the left coat pocket, and why?');
       state.interview.skipped = true;
-      await state.generateFromMode(
-        llmProvider: provider,
-        storage: storage,
-        personaService: personas,
-      );
+      await state.generateFromMode(llmProvider: provider, storage: storage, personaService: personas);
       expect(seen, hasLength(1), reason: '$mode');
-      expect(
-        seen.single.interviewQuestions,
-        isEmpty,
-        reason: '$mode: skipped is [], not the standard set',
-      );
+      expect(seen.single.interviewQuestions, isEmpty, reason: '$mode: skipped is [], not the standard set');
       expect(
         llm.prompts.any((p) => p.contains('Question: ')),
         isFalse,
@@ -619,20 +528,13 @@ void main() {
     final db = AppDatabase.forTesting();
     final repo = CharacterRepository(db, storage);
     addTearDown(() async => db.close());
-    for (final (questions, had) in [
-      (const <InterviewQuestion>[], false),
-      (null, true),
-    ]) {
+    for (final (questions, had) in [(const <InterviewQuestion>[], false), (null, true)]) {
       final state = CreatorState();
       addTearDown(state.dispose);
       final card = CharacterCard(name: 'Aria Vale', description: 'A keeper.');
       state.generatedCard = card;
       state.profile.paused = GenPausedRun(
-        inputs: GenRunInputs(
-          name: 'Aria Vale',
-          concept: 'A keeper.',
-          interviewQuestions: questions,
-        ),
+        inputs: GenRunInputs(name: 'Aria Vale', concept: 'A keeper.', interviewQuestions: questions),
         card: card,
         interviewTranscript: had ? 'Q: Who are you?\nA: The keeper.' : '',
       );
@@ -651,8 +553,6 @@ void main() {
       expect(iv.forRun, isNull, reason: 'the untouched standard set');
       iv.skipped = true;
       expect(iv.forRun, isEmpty, reason: '[] is "no interview"');
-      // The rows underneath stay exactly as they were, so the switch back
-      // on restores the very list.
       expect(iv.isStandard, isTrue);
       expect(iv.forTemplate, isNull);
       expect(iv.rows, hasLength(11));
@@ -712,10 +612,7 @@ void main() {
       final iv = CreatorInterview();
       addTearDown(iv.dispose);
       iv.move(0, 2);
-      expect(
-        [for (final r in iv.rows.take(3)) r.q.key],
-        ['wants', 'wound', 'voice'],
-      );
+      expect([for (final r in iv.rows.take(3)) r.q.key], ['wants', 'wound', 'voice']);
       iv.move(2, 0);
       expect(iv.isStandard, isTrue);
     });

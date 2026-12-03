@@ -13,12 +13,10 @@ import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:path/path.dart' as p;
 
-import '../kobold_service_test.dart'
-    show createStorageService, setupPathProviderMock;
+import '../kobold_service_test.dart' show createStorageService, setupPathProviderMock;
 
 class _Manager extends BackendManager {
-  _Manager(super.storage)
-    : super(onMac: Platform.isMacOS, readArch: () async => 'arm64');
+  _Manager(super.storage) : super(onMac: Platform.isMacOS, readArch: () async => 'arm64');
   @override
   Future<void> checkForUpdates() async {}
 }
@@ -29,7 +27,6 @@ void main() {
 
   test('the gate waits for the storage root, so an old engine is seen on '
       'the first start', () async {
-    // The closet, found through a storage that is ready.
     final ready = await createStorageService();
     final bin = ready.binDir;
     await bin.create(recursive: true);
@@ -39,8 +36,6 @@ void main() {
     await KoboldBinaryVersion.write(bin.path, version: '1.100', size: 2048);
     ready.dispose();
 
-    // The app's own order: the manager is built while the storage is still
-    // initializing, and asks before either has finished.
     final storage = StorageService();
     final manager = _Manager(storage);
     addTearDown(manager.dispose);

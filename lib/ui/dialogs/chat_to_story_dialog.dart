@@ -26,30 +26,14 @@ import 'package:front_porch_ai/services/story/story_chat_sources.dart';
 import 'package:front_porch_ai/ui/pages/story_dashboard_page.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// "Turn this chat into a story…" (Living Time §4). Small config dialog —
-/// mode, length, POV — that builds the pre-configured project via the shared
-/// buildChatStoryProject and hands off to the existing Story dashboard,
-/// whose auto-run already goes distiller → architect. Not a wizard by
-/// design: the dashboard IS the flow. In a group chat the whole roster is
-/// the cast and a Lead row picks the protagonist
-/// (docs/design/stories-from-group-chats.md §1).
 class ChatToStoryDialog extends StatefulWidget {
   final ChatService chatService;
 
-  /// Opens the saved project. Defaults to the Story dashboard with its
-  /// auto-run; a test passes its own so the dashboard's services stay out.
   final void Function(BuildContext context, StoryProject project)? openProject;
 
-  const ChatToStoryDialog({
-    super.key,
-    required this.chatService,
-    this.openProject,
-  });
+  const ChatToStoryDialog({super.key, required this.chatService, this.openProject});
 
-  static Future<void> show(
-    BuildContext context, {
-    required ChatService chatService,
-  }) => showDialog(
+  static Future<void> show(BuildContext context, {required ChatService chatService}) => showDialog(
     context: context,
     builder: (_) => ChatToStoryDialog(chatService: chatService),
   );
@@ -64,29 +48,22 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
   String _pov = 'Third Person Limited';
   bool _creating = false;
 
-  /// Group chats: the member id (or [kStoryLeadPersona]) leading the story.
   String? _lead;
 
-  /// The group's roster as story cast; empty in a 1:1 chat.
   List<StoryChatMember> get _members => [
     for (final c in widget.chatService.groupCharacters)
       if (c.dbId != null) storyMemberFromCard(c),
   ];
 
-  bool get _isGroup =>
-      widget.chatService.isGroupMode && widget.chatService.activeGroup != null;
+  bool get _isGroup => widget.chatService.isGroupMode && widget.chatService.activeGroup != null;
 
   Future<void> _create() async {
-    // A second tap before the button rebuilds disabled must not save twice.
     if (_creating) return;
     final chat = widget.chatService;
     final sessionId = chat.currentSessionId;
     if (sessionId == null) return;
     final repo = Provider.of<StoryRepository>(context, listen: false);
-    final userName = Provider.of<UserPersonaService>(
-      context,
-      listen: false,
-    ).persona.name;
+    final userName = Provider.of<UserPersonaService>(context, listen: false).persona.name;
     final StoryProject project;
     final group = chat.activeGroup;
     if (_isGroup && group != null) {
@@ -132,12 +109,7 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
 
   static void _openDashboard(BuildContext context, StoryProject project) {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => StoryDashboardPage(
-          projectId: project.dbId!,
-          autoRunStoryArchitect: true,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => StoryDashboardPage(projectId: project.dbId!, autoRunStoryArchitect: true)),
     );
   }
 
@@ -154,13 +126,7 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
         children: [
           SizedBox(
             width: 70,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
+            child: Text(label, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
           ),
           Expanded(
             child: Wrap(
@@ -170,9 +136,7 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
                   ChoiceChip(
                     label: Text(name(o), style: const TextStyle(fontSize: 11)),
                     selected: o == value,
-                    selectedColor: AppColors.formAccentOf(
-                      context,
-                    ).withValues(alpha: 0.25),
+                    selectedColor: AppColors.formAccentOf(context).withValues(alpha: 0.25),
                     onSelected: (_) => onChanged(o),
                   ),
               ],
@@ -183,14 +147,9 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
     );
   }
 
-  /// Group chats only: who leads. The first member unless picked otherwise;
-  /// the persona is a choice too.
   Widget _leadRow(BuildContext context) {
     final members = _members;
-    final personaName = Provider.of<UserPersonaService>(
-      context,
-      listen: false,
-    ).persona.name;
+    final personaName = Provider.of<UserPersonaService>(context, listen: false).persona.name;
     final options = [
       for (final m in members) (id: m.id, name: m.name),
       (id: kStoryLeadPersona, name: 'You ($personaName)'),
@@ -216,13 +175,7 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
         children: [
           const Text('📖', style: TextStyle(fontSize: 18)),
           const SizedBox(width: 8),
-          Text(
-            'Turn this chat into a story',
-            style: TextStyle(
-              fontSize: 16,
-              color: AppColors.textPrimary(context),
-            ),
-          ),
+          Text('Turn this chat into a story', style: TextStyle(fontSize: 16, color: AppColors.textPrimary(context))),
         ],
       ),
       content: SizedBox(
@@ -247,11 +200,7 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
             ),
             _choiceRow<String>(
               label: 'POV',
-              options: const [
-                'First Person',
-                'Third Person Limited',
-                'Third Person Omniscient',
-              ],
+              options: const ['First Person', 'Third Person Limited', 'Third Person Omniscient'],
               value: _pov,
               name: (s) => s.replaceAll('Third Person', '3rd'),
               onChanged: (v) => setState(() => _pov = v),
@@ -268,11 +217,7 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
                         'this chat and opens the Story dashboard — the '
                         'pipeline distills your chat, drafts scene by scene, '
                         'and can export an eBook when you\'re happy.',
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.35,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, height: 1.35, color: AppColors.textTertiary(context)),
             ),
           ],
         ),
@@ -280,23 +225,13 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
       actions: [
         TextButton(
           onPressed: _creating ? null : () => Navigator.of(context).pop(),
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: amber,
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
+          style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
           onPressed: _creating ? null : _create,
           child: _creating
-              ? const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Create story project'),
         ),
       ],

@@ -47,10 +47,6 @@ export 'package:front_porch_ai/services/llm_provider/llm_provider.dart'
         remoteProviderLabel,
         samplerKnobsFor;
 
-/// Manages switching between LLM backends (local KoboldCPP, remote APIs).
-///
-/// Sits between ChatService and the actual backend implementations.
-/// Listens to StorageService for config changes and hot-swaps the active service.
 class LLMProvider extends ChangeNotifier {
   final KoboldService _koboldService;
   final OpenRouterService _openRouterService;
@@ -59,24 +55,14 @@ class LLMProvider extends ChangeNotifier {
 
   BackendType _activeBackend = BackendType.kobold;
 
-  /// Unofficial SuperGrok sign-in; its token rides every api.x.ai request
-  /// through [BackendSettings.bearerOverlay].
   late final SuperGrokAuth superGrok = SuperGrokAuth.inPrefs(
     () => _storageService.backendSettings.prefs,
     _storageService.backendSettings.k('xai_supergrok_session'),
   );
 
-  /// The worker lane's own remote client and eval identity.
-  late final WorkerLaneConfig _worker = WorkerLaneConfig(
-    storage: _storageService,
-    kobold: _koboldService,
-  );
+  late final WorkerLaneConfig _worker = WorkerLaneConfig(storage: _storageService, kobold: _koboldService);
 
-  /// One shared struct per non-Kobold source; [activeLiveProgress] resolves
-  /// which one the UIs read.
-  late final LiveStatusSources _live = LiveStatusSources(
-    isGenerationActive: () => isGenerationActive?.call() ?? false,
-  );
+  late final LiveStatusSources _live = LiveStatusSources(isGenerationActive: () => isGenerationActive?.call() ?? false);
 
   late final ManagedKoboldLauncher _launcher = ManagedKoboldLauncher(
     kobold: _koboldService,
@@ -95,8 +81,7 @@ class LLMProvider extends ChangeNotifier {
   );
 
   late final WorkerLaneSwap _lane = WorkerLaneSwap(
-    pairSupported: () =>
-        workerConfigured && savedPairSupportsGpuSwap(_storageService),
+    pairSupported: () => workerConfigured && savedPairSupportsGpuSwap(_storageService),
     build: _hosts.workerOccupancy,
   );
 
@@ -118,18 +103,10 @@ class LLMProvider extends ChangeNotifier {
 
   LLMService? _workerOverride;
 
-  /// Set from main.dart wiring (mirrors the setX style): lets the status
-  /// sources gate their work on ChatService.isGenerating without this class
-  /// depending on ChatService.
   bool Function()? isGenerationActive;
 
-  /// The live progress source for the ACTIVE backend, or null when none can
-  /// exist (plain remote APIs — providers expose no prefill data).
-  LiveGenProgress? get activeLiveProgress =>
-      _live.progressFor(_activeBackend, kobold: _koboldService.liveProgress);
+  LiveGenProgress? get activeLiveProgress => _live.progressFor(_activeBackend, kobold: _koboldService.liveProgress);
 
-  /// Start/stop the per-backend live-status sources for the current backend
-  /// + URL. Called on backend switches; safe to call repeatedly.
   void _syncLiveStatusSources() => _live.sync(
     active: _activeBackend,
     runOmlx: shouldRunOmlxPoller(
@@ -152,12 +129,9 @@ class LLMProvider extends ChangeNotifier {
     }
   }
 
-  /// Worker picker type, or null when the worker is off.
-  BackendType? get workerBackend =>
-      workerBackendTypeFrom(_storageService.workerBackendType);
+  BackendType? get workerBackend => workerBackendTypeFrom(_storageService.workerBackendType);
 
-  bool get workerConfigured =>
-      !workerBackendIsOff(_storageService.workerBackendType);
+  bool get workerConfigured => !workerBackendIsOff(_storageService.workerBackendType);
 
   bool get workerRefusedDualLocal =>
       workerConfigured &&
@@ -169,7 +143,6 @@ class LLMProvider extends ChangeNotifier {
         gpuSwapAvailable: workerGpuSwapAvailable,
       );
 
-  /// Side-lane service when the worker is on and the pair is allowed.
   LLMService? get workerService {
     if (!workerConfigured || workerRefusedDualLocal) return null;
     return _workerOverride ??
@@ -180,12 +153,10 @@ class LLMProvider extends ChangeNotifier {
         };
   }
 
-  /// Evals / clerk / journal / growth. Mouth stays [activeService].
   LLMService get sideLaneService => workerService ?? activeService;
 
   bool get sideLaneIsKobold => sideLaneService is KoboldService;
 
-  /// Plain-English reason the worker host is picked but not ready.
   String? get workerUnreadyMessage {
     if (!workerConfigured || workerRefusedDualLocal) return null;
     final svc = workerService;
@@ -197,13 +168,8 @@ class LLMProvider extends ChangeNotifier {
 
   String get workerEvalIdentity => workerEvalIdentityNamed();
 
-  /// [workerEvalIdentity] with a local helper's model named by [modelKey]
-  /// (what the engine runs, for a helper the lane does not swap in) instead of
-  /// by the file the helper setting names.
-  String workerEvalIdentityNamed({String? modelKey}) => _worker.evalIdentity(
-    service: workerService ?? _worker.remote,
-    modelKey: modelKey,
-  );
+  String workerEvalIdentityNamed({String? modelKey}) =>
+      _worker.evalIdentity(service: workerService ?? _worker.remote, modelKey: modelKey);
 
   @visibleForTesting
   bool get debugOmlxPollerStarted => _live.omlxStarted;
@@ -214,41 +180,24 @@ class LLMProvider extends ChangeNotifier {
   @visibleForTesting
   GpuSwapOccupancy? get debugGpuSwap => _lane.current;
 
-  /// Production occupancy only. Mid-hold rebuild must not write here.
   @visibleForTesting
   GpuSwapOccupancy? get debugGpuSwapExpando => _lane.swap;
 
   @visibleForTesting
   set debugWorkerService(LLMService? service) => _workerOverride = service;
 
-  /// Whether the active backend is the local KoboldCpp instance (native or
-  /// launched from a .kcpps preset). Gates the local niceties — real
-  /// tokenizer counts and prefill perf metrics — and sequential eval dispatch
-  /// (one KoboldCpp generation slot).
   bool get isLocal => _activeBackend == BackendType.kobold;
 
-  /// Whether the chat model runs on the user's own machine or network:
-  /// KoboldCpp, oMLX, or a Custom / LM Studio URL at a local address
-  /// (127.0.0.1 is a loopback, so it is local). Not [isLocal], which means
-  /// the managed KoboldCpp only.
-  bool get modelIsLocal =>
-      evalLaneIsHomeNetwork(_activeBackend.name, _openRouterService.apiUrl);
+  bool get modelIsLocal => evalLaneIsHomeNetwork(_activeBackend.name, _openRouterService.apiUrl);
 
-  /// [modelIsLocal] for the helper model. One-Shot Auto reads it: a helper
-  /// on the home network stays multi-call. It answers only while
-  /// [workerService] is on. The pair gate is [backendLaneIsLocal].
   bool get workerModelIsLocal {
     final type = _storageService.workerBackendType;
     final url = _storageService.workerRemoteApiUrl;
     return evalLaneIsHomeNetwork(type, resolvedLaneApiUrl(type, url));
   }
 
-  /// Whether the active backend manages a local subprocess.
   bool get hasManagedProcess => _activeBackend == BackendType.kobold;
 
-  /// Composer placeholder connection. Local GGUF load/swap flips
-  /// [LLMService.isReady] and must not restyle the input — process-up
-  /// (or still starting) is enough. Remote keeps [LLMService.isReady].
   bool get composerConnectionReady {
     if (hasManagedProcess) {
       return _koboldService.isProcessRunning || _koboldService.isStarting;
@@ -256,30 +205,14 @@ class LLMProvider extends ChangeNotifier {
     return activeService.isReady;
   }
 
-  /// Resolve the service a model-pickable generation feature (the AI
-  /// character creator, AI Enhance) should run against, or null when nothing
-  /// is ready. A managed local backend generates with its loaded model (the
-  /// per-run "model choice" for local IS backend management, so there is
-  /// nothing to pick); on a remote backend, a [selectedModelId] different
-  /// from the active model gets an ad-hoc [OpenRouterService] against the
-  /// configured credentials — the app's active model is left untouched.
-  /// Extracted from the creator's `_resolveLlmService` so Enhance and the
-  /// wizard share one implementation.
   LLMService? serviceForModel(String selectedModelId) {
     if (hasManagedProcess) {
       final svc = activeService;
       return svc.isReady ? svc : null;
     }
-    if (selectedModelId.isNotEmpty &&
-        selectedModelId != _openRouterService.modelName) {
-      // oMLX is a fixed local URL. Using remoteApiUrl here sent Enhance
-      // at OpenRouter (or whatever Remote API is set to) with an MLX
-      // model id — or, when that URL happened to be oMLX, still worked
-      // only by accident. Same literal LLMProvider configures on sync.
+    if (selectedModelId.isNotEmpty && selectedModelId != _openRouterService.modelName) {
       return OpenRouterService(
-        apiUrl: _activeBackend == BackendType.omlx
-            ? kOmlxApiUrl
-            : _storageService.backendSettings.remoteApiUrl,
+        apiUrl: _activeBackend == BackendType.omlx ? kOmlxApiUrl : _storageService.backendSettings.remoteApiUrl,
         apiKey: _storageService.backendSettings.remoteApiKey,
         modelName: selectedModelId,
       );
@@ -288,58 +221,29 @@ class LLMProvider extends ChangeNotifier {
     return active.isReady ? active : null;
   }
 
-  /// True when the managed process is currently running.
   bool get hasAnyManagedProcessRunning => _koboldService.isRunning;
 
-  /// Start Kobold on chat entry, or inside a GPU swap (`forGpuSwap`).
-  /// [modelPath] / [kcppsPath] are the GGUF + `.kcpps` pair to load on swap;
-  /// omitted = Models-tab mouth pair. Mouth restore keeps the Models-tab
-  /// `--mmproj`; a worker/evals pair never gets a projector. Says why when
-  /// the start was refused; null when nothing needed starting.
   Future<KoboldLaunchResult?> ensureManagedBackendIsRunning({
     bool forGpuSwap = false,
     String? modelPath,
     String? kcppsPath,
-  }) => _launcher.ensure(
-    forGpuSwap: forGpuSwap,
-    modelPath: modelPath,
-    kcppsPath: kcppsPath,
-  );
+  }) => _launcher.ensure(forGpuSwap: forGpuSwap, modelPath: modelPath, kcppsPath: kcppsPath);
 
-  /// Chat's new preset or model into the running KoboldCpp, live. Says why
-  /// when it was not loaded; null when there is nothing to report.
   Future<KoboldLaunchResult?> reloadChatKobold() => _reload.reloadChat();
 
-  /// Loads a timing trial's [config] into the running KoboldCpp, staged as
-  /// [name]. True when it is what runs afterwards; throws
-  /// [KoboldPresetProblem] for a config the app will not start.
-  Future<bool> loadKoboldTrial(String name, Map<String, dynamic> config) =>
-      _reload.loadTrial(name, config);
+  Future<bool> loadKoboldTrial(String name, Map<String, dynamic> config) => _reload.loadTrial(name, config);
 
-  /// The host for a story lane, or null when it cannot be built (no model).
-  LaneHost? laneHost({
-    required String type,
-    required String url,
-    required String model,
-    String kcpps = '',
-  }) => _storyLanes.host(type: type, url: url, model: model, kcpps: kcpps);
+  LaneHost? laneHost({required String type, required String url, required String model, String kcpps = ''}) =>
+      _storyLanes.host(type: type, url: url, model: model, kcpps: kcpps);
 
-  /// Convenience getters for the underlying services (for UI that needs specifics).
   KoboldService get koboldService => _koboldService;
   OpenRouterService get openRouterService => _openRouterService;
   BackendManager get backendManager => _backendManager;
 
-  LLMProvider(
-    this._koboldService,
-    this._openRouterService,
-    this._storageService,
-    this._backendManager,
-  ) {
+  LLMProvider(this._koboldService, this._openRouterService, this._storageService, this._backendManager) {
     _parts = LlmProviderParts(lane: _lane, launcher: _launcher)..attachTo(this);
     _storageService.backendSettings.bearerOverlay = superGrok.bearerFor;
     superGrok.addListener(_syncFromStorage);
-    // Prefs are still null until storage init binds them; loading earlier
-    // reads no session and every launch looks signed out.
     unawaited(_storageService.initialized.then((_) => superGrok.load()));
     _syncFromStorage();
     _storageService.addListener(_syncFromStorage);
@@ -382,12 +286,6 @@ class LLMProvider extends ChangeNotifier {
       '[LLMProvider] Synced from storage: backend=$typeStr, URL=${_storageService.backendSettings.remoteApiUrl}',
     );
 
-    // Drop cached vision/tool-calling verdicts whenever the model identity the
-    // app is pointed at changes — backend type, remote URL/model, or active
-    // preset. Otherwise a switch from a vision model to a text-only one on the
-    // same endpoint keeps reporting the old "supported" verdict, and the photo
-    // attach path trusts it. (Local-model verdicts are re-derived from config
-    // each call, so this mainly guards the remote /models-metadata cache.)
     final identity =
         '$typeStr|${_storageService.backendSettings.remoteApiUrl}|'
         '${_storageService.backendSettings.remoteModelName}|${_storageService.backendSettings.activeKcppsPath}|'
@@ -395,11 +293,6 @@ class LLMProvider extends ChangeNotifier {
     if (identity != _lastModelIdentity) {
       _lastModelIdentity = identity;
       VisionSupportResolver.instance.clear();
-      // URL/model changes without a backend-type flip must also re-evaluate
-      // the live-status sources (e.g. the remote URL edited from a cloud
-      // host to a localhost LM Studio, or an oMLX port change) — review
-      // finding: type-only syncing left the streamer attached/detached
-      // against the wrong server.
       _syncLiveStatusSources();
       _kickLocalThinkingResolve(newType);
     }
@@ -414,12 +307,8 @@ class LLMProvider extends ChangeNotifier {
     if (_syncWorkerFromStorage() && !notified) notifyListeners();
   }
 
-  /// Last model-identity string synced from storage; used to clear stale
-  /// capability verdicts on change (see [_syncFromStorage]).
   String? _lastModelIdentity;
 
-  /// Point the mouth's OpenAI-compatible client at [type]'s address: oMLX's
-  /// fixed localhost URL, else the saved remote URL. True when it changed.
   bool _configureMouth(BackendType type) {
     final b = _storageService.backendSettings;
     return _openRouterService.configure(
@@ -429,8 +318,6 @@ class LLMProvider extends ChangeNotifier {
     );
   }
 
-  /// Point the worker's remote client at the saved worker host/model.
-  /// Returns true when the pair identity changed.
   bool _syncWorkerFromStorage() {
     if (!_worker.sync()) return false;
     _syncLiveStatusSources();
@@ -438,15 +325,9 @@ class LLMProvider extends ChangeNotifier {
     return true;
   }
 
-  void _kickLocalThinkingResolve(BackendType type) => kickLocalThinkingResolve(
-    type,
-    settings: _storageService.backendSettings,
-    openAiUrl: _openRouterService.apiUrl,
-  );
+  void _kickLocalThinkingResolve(BackendType type) =>
+      kickLocalThinkingResolve(type, settings: _storageService.backendSettings, openAiUrl: _openRouterService.apiUrl);
 
-  /// Live `GET /models` when the remote backend is (or becomes) active.
-  /// Skipped under `flutter test` so constructing a provider never hits
-  /// the network; tests that care call [OpenRouterService.refreshReachability].
   void _maybePingRemote(BackendType type, {required bool configChanged}) {
     if (kSkipRemoteAutoPing) return;
     if (!isRemoteBackendType(type)) return;
@@ -454,18 +335,12 @@ class LLMProvider extends ChangeNotifier {
     unawaited(_openRouterService.refreshReachability());
   }
 
-  /// Switch the active backend and persist the choice.
-  /// Does NOT start or stop any processes — that is handled by the caller (UI).
   Future<void> setActiveBackend(BackendType type) async {
     if (type == _activeBackend) return;
 
     _activeBackend = type;
     await _storageService.backendSettings.setBackendType(type.name);
 
-    // oMLX is a fixed localhost URL. Nano/OpenRouter/LM Studio use the
-    // parked remoteApiUrl — must reconfigure even when that URL did not
-    // change (oMLX never writes remoteApiUrl, so setRemoteApiUrl is a
-    // no-op and Waifu would keep hitting oMLX).
     if (type != BackendType.kobold) _configureMouth(type);
 
     _syncLiveStatusSources();
@@ -474,8 +349,6 @@ class LLMProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Stop the managed KoboldCpp process if it is running, or call off a start
-  /// that is still being prepared (nothing is spawned then).
   Future<void> stopAllManagedProcesses() async {
     if (_koboldService.isRunning || _koboldService.isStarting) {
       await _koboldService.stopKobold();

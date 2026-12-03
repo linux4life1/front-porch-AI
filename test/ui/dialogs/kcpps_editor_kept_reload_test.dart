@@ -1,16 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// "Save and use now" makes the saved preset chat's and links it to its model
-// before it asks the running KoboldCpp to load it. When KoboldCpp could not
-// load it and the old model is kept running, the choice goes back to what
-// runs: the preset stays saved, but it is not chat's, and the link the save
-// wrote for the running model is the running preset again.
-//
-// The real editor controller on the real reload (see
-// kobold_reload_puts_choice_back_test), against a KoboldCpp on loopback that
-// goes back to its own model for a config it cannot load.
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -40,14 +30,10 @@ void main() {
       'the running model has its own preset back', () async {
     final oldModel = rig.gguf('old.gguf');
     final oldPreset = rig.preset('Old.kcpps', {'contextsize': 8192}).path;
-    // Not a GGUF: a fresh start would be refused, so the engine is kept.
     final broken = (File(
       p.join(root.path, 'broken.gguf'),
     )..writeAsBytesSync('XXXX'.codeUnits + List.filled(32, 0))).path;
-    final edited = rig.preset('Edited.kcpps', {
-      'model_param': broken,
-      'contextsize': 16384,
-    });
+    final edited = rig.preset('Edited.kcpps', {'model_param': broken, 'contextsize': 16384});
     final b = rig.storage.backendSettings;
     await b.setLastUsedModelPath(oldModel);
     await b.setActiveKcppsPath(oldPreset);

@@ -20,17 +20,11 @@ import 'package:front_porch_ai/services/chat/doors/turn/prompt_deps.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// The voice call's model swap (the safe speed lane): sendMessage parks the
-/// main model before the pre-generation evals, and the request build adopts
-/// the parked name into the turn ([GenTurn.originalModelName]), whose
-/// restore sites (postgen, stream-cancel, catch) put the main model back.
 class CallModelSwap {
   CallModelSwap(this._d);
 
   final PromptDeps _d;
 
-  /// Main model parked by the pre-turn swap until the request phase adopts
-  /// it into the turn carrier.
   String? parkedOriginal;
 
   StorageService get _storageService => _d.services.storage;
@@ -39,18 +33,6 @@ class CallModelSwap {
   String? get _callEvalModelOriginal => parkedOriginal;
   set _callEvalModelOriginal(String? v) => parkedOriginal = v;
 
-  /// Pre-turn half of the call-model swap (voice call safe speed lane): the
-  /// old swap fired only in the request phase, so every pre-generation LLM
-  /// call of a voice turn — the realism judges, the time eval, the
-  /// objective check — still waited on the full-size main model, which is
-  /// where the "Thinking…" silence actually lived. sendMessage enters the
-  /// swap before that work; the request phase adopts it into
-  /// [GenTurn.originalModelName], whose existing restore sites (postgen,
-  /// stream-cancel, catch) put the main model back. Same gate as the
-  /// in-request swap — every backend that carries the model as a request
-  /// parameter (remote APIs AND oMLX, which rides openRouterService;
-  /// isLocal is true only for managed KoboldCpp, where a swap would mean a
-  /// process restart per turn).
   void enter() {
     if (_callEvalModelOriginal != null) return; // already parked this turn
     if (!_callMode ||
@@ -60,14 +42,9 @@ class CallModelSwap {
       return;
     }
     _callEvalModelOriginal = _llmProvider!.openRouterService.modelName;
-    _llmProvider!.openRouterService.configure(
-      modelName: _storageService.sttSettings.callModelName,
-    );
+    _llmProvider!.openRouterService.configure(modelName: _storageService.sttSettings.callModelName);
   }
 
-  /// Abandon half: restores the main model when a swapped turn never reaches
-  /// the request phase (eval cancelled) or the call ends with a swap parked
-  /// (the callMode setter calls this on every call end, belt and braces).
   void exit() {
     final original = _callEvalModelOriginal;
     if (original == null || _llmProvider == null) return;

@@ -20,28 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for the app-level navigation Sidebar widget
-// (lib/ui/widgets/sidebar.dart).
-//
-// Sidebar reads two providers at build time:
-//   AppState    — Provider.of<AppState>(context) → selectedIndex
-//   UpdateService — Consumer<UpdateService> → version text + updateAvailable
-//
-// FakeAppState and FakeUpdateService (from support/fakes.dart) supply both.
-//
-// The Sidebar Column contains a Spacer(), which requires a bounded height
-// constraint. Wrapping in SizedBox(height: 700) before pumpGolden provides
-// the bound — the Scaffold body constrains the box, and the Spacer can
-// distribute the remaining height correctly.
-//
-// Nav callback buttons (Navigator.push, url_launcher) are never invoked
-// during a static golden — they fire only on tap.
-//
-// Cases:
-//   sidebar_home     — selectedIndex 0 (Home highlighted)
-//   sidebar_settings — selectedIndex 3 (Settings highlighted)
-//   sidebar_update   — selectedIndex 0 with updateAvailable=true (badge shown)
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -54,10 +32,7 @@ import '../support/creator_test_support.dart';
 import '../support/fakes.dart';
 import '../support/golden_app.dart';
 
-Widget _sidebarTree({
-  int selectedIndex = 0,
-  bool updateAvailable = false,
-}) {
+Widget _sidebarTree({int selectedIndex = 0, bool updateAvailable = false}) {
   final appState = FakeAppState(selectedIndex: selectedIndex);
   final updateService = FakeUpdateService(updateAvailable: updateAvailable);
   return MultiProvider(
@@ -65,12 +40,7 @@ Widget _sidebarTree({
       ChangeNotifierProvider<AppState>.value(value: appState),
       ChangeNotifierProvider<UpdateService>.value(value: updateService),
     ],
-    // SizedBox constrains height so the Column's Spacer has a bounded extent.
-    child: const SizedBox(
-      width: 250,
-      height: 700,
-      child: Sidebar(),
-    ),
+    child: const SizedBox(width: 250, height: 700, child: Sidebar()),
   );
 }
 

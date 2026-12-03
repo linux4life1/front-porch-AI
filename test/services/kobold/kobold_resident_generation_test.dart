@@ -25,20 +25,15 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('fpai resident generation');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          channel,
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? dir.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+    );
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     storage = StorageService();
     await storage.initialized;
-    kobold = KoboldService(
-      storage,
-      systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero),
-    )..setBaseUrl('http://127.0.0.1:1');
+    kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))
+      ..setBaseUrl('http://127.0.0.1:1');
     kobold.debugMarkProcessRunning();
   });
 
@@ -51,22 +46,17 @@ void main() {
       'then', () async {
     final before = kobold.residentGeneration;
 
-    // A reload is asked for and accepted: nothing is known yet.
     kobold.markModelLoading('Loading a.gguf...');
     kobold.noteAdminLoadedPair(modelPath: '/models/a.gguf', kcppsPath: '');
     expect(kobold.residentGeneration, before);
 
-    // The engine answers again. A reload it could not do looks the same: it
-    // went back to the model it had.
     await kobold.debugMarkModelReady();
     expect(kobold.residentGeneration, before);
 
-    // Read back: not what was asked for.
     kobold.noteResident('');
     kobold.forgetAdminLoadedPair();
     expect(kobold.residentGeneration, before);
 
-    // A later reload, read back: it is what was asked for.
     kobold.markModelLoading('Loading a.gguf...');
     kobold.noteAdminLoadedPair(modelPath: '/models/a.gguf', kcppsPath: '');
     await kobold.debugMarkModelReady();

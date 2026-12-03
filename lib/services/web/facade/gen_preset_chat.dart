@@ -23,18 +23,12 @@ import 'package:front_porch_ai/services/llm_provider/backend_type.dart';
 import 'package:front_porch_ai/services/llm_provider/sampler_support.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// The open chat's own generation values, as the desktop's Chat Settings
-/// Generation section edits them ([ChatService.sessionGenSettings]). One
-/// path for a 1:1 and a group chat: both keep their values in the session's
-/// settings. Only the preset-held samplers travel; the chat's prompt
-/// choices, context, banned phrases and sanitizer are left alone.
 class GenPresetChat {
   GenPresetChat(this._storage, this._chat);
 
   final StorageService _storage;
   final ChatService? _chat;
 
-  /// Wire keys a PUT may set or clear: [SamplerValues.toJson]'s.
   static const keys = {
     'temperature',
     'minP',
@@ -55,9 +49,7 @@ class GenPresetChat {
 
   bool get isOpen {
     final chat = _chat;
-    return chat != null &&
-        chat.currentSessionId != null &&
-        (chat.activeCharacter != null || chat.activeGroup != null);
+    return chat != null && chat.currentSessionId != null && (chat.activeCharacter != null || chat.activeGroup != null);
   }
 
   static SamplerValues ownOf(ChatGenerationSettings c) => SamplerValues(
@@ -78,8 +70,6 @@ class GenPresetChat {
     stopSequences: c.stopSequences,
   );
 
-  /// The chat's own values (null = follows the global one), the global
-  /// values under them, and which sliders this backend carries.
   Map<String, Object?> read() {
     if (!isOpen) return {'open': false};
     final chat = _chat!;
@@ -94,48 +84,32 @@ class GenPresetChat {
       'global': GenPresetActions(_storage).live.toJson(),
       'backend': b.backendType,
       'samplerKnobs': [
-        for (final k in samplerKnobsFor(
-          backendTypeFromStored(b.backendType),
-          remoteApiUrl: b.remoteApiUrl,
-        ))
-          k.name,
+        for (final k in samplerKnobsFor(backendTypeFromStored(b.backendType), remoteApiUrl: b.remoteApiUrl)) k.name,
       ],
     };
   }
 
-  /// Why [patch] cannot be applied, or null. A value the field cannot hold
-  /// is refused rather than read as a clear.
   static String? refusal(Map<String, dynamic> patch) {
     for (final e in patch.entries) {
       if (!keys.contains(e.key)) return 'Unknown setting: ${e.key}';
       if (e.value == null) continue;
-      if (!SamplerValues.fromJson({
-        e.key: e.value,
-      }).toJson().containsKey(e.key)) {
+      if (!SamplerValues.fromJson({e.key: e.value}).toJson().containsKey(e.key)) {
         return 'Not a value for ${e.key}';
       }
     }
     return null;
   }
 
-  /// Sets the keys in [patch] on this chat; a null clears one back to the
-  /// global value. False when no chat is open.
   Future<bool> patch(Map<String, dynamic> patch) async {
     if (!isOpen) return false;
     final gen = _chat!.sessionGenSettings;
     final merged = <String, Object?>{...ownOf(gen).toJson()};
     patch.forEach((k, v) => v == null ? merged.remove(k) : merged[k] = v);
-    final next = GenPresetActions.loadIntoChat(
-      gen,
-      SamplerValues.fromJson(merged),
-      gen.genPresetName,
-    );
+    final next = GenPresetActions.loadIntoChat(gen, SamplerValues.fromJson(merged), gen.genPresetName);
     _write(gen, next);
     return true;
   }
 
-  /// Copies [preset] (named [name]) into this chat, or with null clears
-  /// the chat's values so it follows the model again.
   Future<bool> loadPreset(String? name, SamplerValues? preset) async {
     if (!isOpen) return false;
     final gen = _chat!.sessionGenSettings;
@@ -143,8 +117,6 @@ class GenPresetChat {
     return true;
   }
 
-  /// Copies into the live object rather than replacing it: a new chat's
-  /// prompt picker is tied to that object's identity.
   void _write(ChatGenerationSettings gen, ChatGenerationSettings next) {
     gen
       ..temperature = next.temperature
@@ -163,7 +135,6 @@ class GenPresetChat {
       ..reasoningEffort = next.reasoningEffort
       ..stopSequences = next.stopSequences
       ..genPresetName = next.genPresetName;
-    // The setter saves the chat and repaints, as the desktop dialog's does.
     _chat!.sessionGenSettings = gen;
   }
 }

@@ -34,12 +34,7 @@ void main() {
     await f.writeAsString(
       jsonEncode({
         'personas': [
-          {
-            'id': 'imp-bday',
-            'name': 'Sam',
-            'persona': 'A tired PI.',
-            'birthday': '1998-03-15',
-          },
+          {'id': 'imp-bday', 'name': 'Sam', 'persona': 'A tired PI.', 'birthday': '1998-03-15'},
         ],
       }),
     );
@@ -61,15 +56,11 @@ void main() {
     final first = await personas.importFromJsonFile(f.path);
     expect(first, isNotNull);
     expect(first!.birthday, '1998-03-15');
-    // Native batch returns the parsed object, not the rebuilt row.
-    // A second import must persist a new id with the same date.
     await Future<void>.delayed(const Duration(milliseconds: 5));
     final second = await personas.importFromJsonFile(f.path);
     expect(second, isNotNull);
     expect(second!.birthday, '1998-03-15');
-    final dated = personas.personas
-        .where((p) => p.birthday == '1998-03-15')
-        .toList();
+    final dated = personas.personas.where((p) => p.birthday == '1998-03-15').toList();
     expect(dated.length, 2);
     expect(dated.map((p) => p.id).toSet().length, 2);
     final rows = await db.getAllPersonas();

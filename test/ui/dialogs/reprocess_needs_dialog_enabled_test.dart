@@ -27,10 +27,7 @@ const _labels = {
   'comfort': 'Comfort',
 };
 
-Future<void> _withHarness(
-  WidgetTester tester,
-  Future<void> Function(ReprocessHarness h) body,
-) async {
+Future<void> _withHarness(WidgetTester tester, Future<void> Function(ReprocessHarness h) body) async {
   final h = ReprocessHarness();
   await tester.runAsync(() => h.boot());
   try {
@@ -40,21 +37,15 @@ Future<void> _withHarness(
   }
 }
 
-Future<void> _openDialog(
-  WidgetTester tester,
-  ReprocessHarness h,
-  int index,
-) async {
+Future<void> _openDialog(WidgetTester tester, ReprocessHarness h, int index) async {
   await tester.pumpWidget(
     ChangeNotifierProvider<ChatService>.value(
       value: h.chat,
       child: MaterialApp(
         home: Scaffold(
           body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => showReprocessNeedsDialog(context, index),
-              child: const Text('open'),
-            ),
+            builder: (context) =>
+                TextButton(onPressed: () => showReprocessNeedsDialog(context, index), child: const Text('open')),
           ),
         ),
       ),
@@ -65,18 +56,11 @@ Future<void> _openDialog(
 }
 
 Set<String> _offeredChipLabels(WidgetTester tester) => {
-  for (final chip in tester.widgetList<FilterChip>(find.byType(FilterChip)))
-    ((chip.label as Text).data ?? ''),
+  for (final chip in tester.widgetList<FilterChip>(find.byType(FilterChip))) ((chip.label as Text).data ?? ''),
 };
 
-/// AMENDMENT 2 items 4-5: null resolver at open = ONE state, ONE string, no
-/// {name}, and exactly one button (Close): no Cancel, no Reprocess, no
-/// critique box, no chips.
 void _expectNullState() {
-  expect(
-    find.text("There's nothing to reprocess for this message."),
-    findsOneWidget,
-  );
+  expect(find.text("There's nothing to reprocess for this message."), findsOneWidget);
   expect(find.text('Close'), findsOneWidget);
   expect(find.text('Cancel'), findsNothing);
   expect(find.text('Reprocess'), findsNothing);
@@ -89,7 +73,6 @@ void _expectNullState() {
   expect(dialogButtons, findsOneWidget);
 }
 
-/// Needs not on offer, Realism on: the sheet offers Feelings and only it.
 void _expectFeelingsOnly() {
   expect(find.text(kReprocessFeelingsTitle), findsOneWidget);
   expect(find.text(kReprocessChoiceNeeds), findsNothing);
@@ -104,17 +87,13 @@ Future<void> _pumpLastBubble(WidgetTester tester, ReprocessHarness h) async {
   final tts = FakeTtsService();
   addTearDown(tts.dispose);
   final index = h.chat.messages.length - 1;
-  // Providers sit ABOVE MaterialApp, as in the app (main.providers.dart), so
-  // the dialog route can read ChatService like it does in production.
   await tester.pumpWidget(
     MultiProvider(
       providers: [
         ChangeNotifierProvider<StorageService>.value(value: h.storage),
         ChangeNotifierProvider<TtsService>.value(value: tts),
         ChangeNotifierProvider<ChatService>.value(value: h.chat),
-        ChangeNotifierProvider<UserPersonaService>.value(
-          value: FakeUserPersonaService(),
-        ),
+        ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
       ],
       child: MaterialApp(
         home: Scaffold(
@@ -144,38 +123,23 @@ void main() {
       'ones hidden (not greyed)', (tester) async {
     await _withHarness(tester, (h) async {
       final i = await tester.runAsync(
-        () => h.oneToOneWithStampedReply(
-          needsCard('Mara', needsOff: ['hygiene', 'fun']),
-        ),
+        () => h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun'])),
       );
       await _openDialog(tester, h, i!);
       expect(find.byType(FilterChip), findsNWidgets(5));
-      expect(_offeredChipLabels(tester), {
-        'Hunger',
-        'Bladder',
-        'Energy',
-        'Social',
-        'Comfort',
-      });
+      expect(_offeredChipLabels(tester), {'Hunger', 'Bladder', 'Energy', 'Social', 'Comfort'});
       expect(find.text('Hygiene'), findsNothing);
       expect(find.text('Fun'), findsNothing);
     });
   });
 
-  testWidgets('C2 exact helper copy: nothing selected, then one selected', (
-    tester,
-  ) async {
+  testWidgets('C2 exact helper copy: nothing selected, then one selected', (tester) async {
     await _withHarness(tester, (h) async {
       final i = await tester.runAsync(
-        () => h.oneToOneWithStampedReply(
-          needsCard('Mara', needsOff: ['hygiene', 'fun']),
-        ),
+        () => h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun'])),
       );
       await _openDialog(tester, h, i!);
-      expect(
-        find.text('Nothing selected — every need shown here is re-evaluated.'),
-        findsOneWidget,
-      );
+      expect(find.text('Nothing selected — every need shown here is re-evaluated.'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilterChip, 'Energy'));
       await tester.pumpAndSettle();
       expect(
@@ -192,20 +156,10 @@ void main() {
       'one-line message, and an empty scope is submitted', (tester) async {
     await _withHarness(tester, (h) async {
       final i = await tester.runAsync(
-        () => h.oneToOneWithStampedReply(
-          needsCard(
-            'Mara',
-            needsOff: kAllNeeds.where((n) => n != 'hunger').toList(),
-          ),
-        ),
+        () => h.oneToOneWithStampedReply(needsCard('Mara', needsOff: kAllNeeds.where((n) => n != 'hunger').toList())),
       );
       await _openDialog(tester, h, i!);
-      expect(
-        find.text(
-          'Only Hunger is on for Mara, so only Hunger is re-evaluated.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Only Hunger is on for Mara, so only Hunger is re-evaluated.'), findsOneWidget);
       expect(find.text('Limit to these needs'), findsNothing);
       expect(find.byType(FilterChip), findsNothing);
 
@@ -215,41 +169,24 @@ void main() {
       await tester.pump();
       await tester.runAsync(() => drainMicrotasks(200));
       await tester.pump();
-      // The dialog's own success copy for an EMPTY scope (a non-empty scope
-      // reads "Reprocessed <keys> with your critique.").
-      expect(
-        find.text('Needs deltas reprocessed with your critique.'),
-        findsOneWidget,
-      );
+      expect(find.text('Needs deltas reprocessed with your critique.'), findsOneWidget);
       expect(askedDeltaKeys(h.llm.reprocessPrompts.single), {'hunger'});
     });
   });
 
-  // C4/C7 used to expect the null state here. Manual Reprocess now also
-  // offers Feelings, which Realism (still on in both) keeps on offer, so
-  // what these pin is that Needs is no longer offered; the null state moved
-  // to C8, where Realism is off and neither choice exists.
   testWidgets('C4 card now has every need off (stale open): Needs is not '
       'offered, only Feelings', (tester) async {
     await _withHarness(tester, (h) async {
-      final i = await tester.runAsync(
-        () => h.oneToOneWithStampedReply(needsCard('Mara')),
-      );
-      h.chat.activeCharacter!.frontPorchExtensions!.needsOff = List<String>.of(
-        kAllNeeds,
-      );
+      final i = await tester.runAsync(() => h.oneToOneWithStampedReply(needsCard('Mara')));
+      h.chat.activeCharacter!.frontPorchExtensions!.needsOff = List<String>.of(kAllNeeds);
       await _openDialog(tester, h, i!);
       _expectFeelingsOnly();
     });
   });
 
-  testWidgets('C8 Realism off: the one null string, Close only', (
-    tester,
-  ) async {
+  testWidgets('C8 Realism off: the one null string, Close only', (tester) async {
     await _withHarness(tester, (h) async {
-      final i = await tester.runAsync(
-        () => h.oneToOneWithStampedReply(needsCard('Mara')),
-      );
+      final i = await tester.runAsync(() => h.oneToOneWithStampedReply(needsCard('Mara')));
       await tester.runAsync(() => h.chat.setRealismEnabled(false));
       await _openDialog(tester, h, i!);
       _expectNullState();
@@ -259,13 +196,9 @@ void main() {
   testWidgets('C7 Needs switched off after the pill rendered: tapping the '
       'stale pill offers Feelings only', (tester) async {
     await _withHarness(tester, (h) async {
-      await tester.runAsync(
-        () => h.oneToOneWithStampedReply(needsCard('Mara')),
-      );
+      await tester.runAsync(() => h.oneToOneWithStampedReply(needsCard('Mara')));
       await _pumpLastBubble(tester, h);
       expect(find.text('Manual Reprocess'), findsOneWidget);
-      // Flip Needs off with the pill still on screen, then tap it before any
-      // rebuild: the dialog must re-read the resolver on open.
       await tester.runAsync(() => h.chat.setNeedsSimEnabled(false));
       await tester.tap(find.text('Manual Reprocess'), warnIfMissed: false);
       await tester.pumpAndSettle();
@@ -273,14 +206,10 @@ void main() {
     });
   });
 
-  testWidgets('C5 selecting then submitting never sends a disabled need', (
-    tester,
-  ) async {
+  testWidgets('C5 selecting then submitting never sends a disabled need', (tester) async {
     await _withHarness(tester, (h) async {
       final i = await tester.runAsync(
-        () => h.oneToOneWithStampedReply(
-          needsCard('Mara', needsOff: ['hygiene', 'fun']),
-        ),
+        () => h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun'])),
       );
       await _openDialog(tester, h, i!);
       for (final label in ['Hygiene', 'Energy']) {
@@ -298,17 +227,12 @@ void main() {
     });
   });
 
-  testWidgets('C6 group: Ayla (Social off) is offered 6 chips, Bram all 7', (
-    tester,
-  ) async {
+  testWidgets('C6 group: Ayla (Social off) is offered 6 chips, Bram all 7', (tester) async {
     await _withHarness(tester, (h) async {
       final r = await tester.runAsync(() => h.groupWithTwoReplies());
       final (a, b) = r!;
       await _openDialog(tester, h, a);
-      expect(
-        _offeredChipLabels(tester),
-        _labels.values.toSet().difference({'Social'}),
-      );
+      expect(_offeredChipLabels(tester), _labels.values.toSet().difference({'Social'}));
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       await _openDialog(tester, h, b);
@@ -320,21 +244,13 @@ void main() {
       'submitted', (tester) async {
     await _withHarness(tester, (h) async {
       final i = await tester.runAsync(
-        () => h.oneToOneWithStampedReply(
-          needsCard('Mara', needsOff: ['hygiene', 'fun']),
-        ),
+        () => h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun'])),
       );
       await _openDialog(tester, h, i!);
       await tester.tap(find.widgetWithText(FilterChip, 'Hunger'));
       await tester.pumpAndSettle();
 
-      // Hunger is switched off on the card while the sheet is open; any
-      // ChatService notify makes the dialog re-read the resolver.
-      h.chat.activeCharacter!.frontPorchExtensions!.needsOff = [
-        'hygiene',
-        'fun',
-        'hunger',
-      ];
+      h.chat.activeCharacter!.frontPorchExtensions!.needsOff = ['hygiene', 'fun', 'hunger'];
       await tester.runAsync(() => h.chat.setNeedsSimEnabled(true));
       await tester.pumpAndSettle();
       expect(
@@ -350,8 +266,6 @@ void main() {
       await tester.runAsync(() => drainMicrotasks(200));
       await tester.pump();
 
-      // The only way the service refuses here is a scope holding the hidden
-      // 'hunger' key (its intersection with the enabled set is empty).
       expect(
         find.text(
           'Reprocess received no response from the model. Original deltas '
@@ -361,10 +275,7 @@ void main() {
         reason: 'the dialog submitted the hidden, now-off "hunger" key',
       );
       expect(h.llm.reprocessPrompts, hasLength(1));
-      expect(
-        askedDeltaKeys(h.llm.reprocessPrompts.single),
-        isNot(contains('hunger')),
-      );
+      expect(askedDeltaKeys(h.llm.reprocessPrompts.single), isNot(contains('hunger')));
     });
   });
 }

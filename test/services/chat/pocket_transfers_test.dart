@@ -16,19 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Handing things between characters.
-//
-// `give` shipped as half a transfer: the item left the giver and reached
-// nobody, so Alice handing Bob the keys left Bob's record untouched. The reason
-// was sound and is worth restating, because it is what shapes every test here:
-// resolving a free-text name the model picked, and putting the keys in the
-// WRONG character's pocket, is a worse failure than not moving them — it is
-// invisible AND wrong, where the old behaviour was merely incomplete.
-//
-// So the fix is not a cleverer guess. It is a resolver that refuses anything it
-// is not certain of, and a caller that falls back to the old floor when it
-// refuses. Most of this file is about what must NOT resolve.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/chat/pockets.dart';
@@ -56,7 +43,8 @@ void main() {
       expect(
         resolveRecipient('Bob', twoBobs),
         isNull,
-        reason: 'picking either one is a coin flip that puts an item in a real '
+        reason:
+            'picking either one is a coin flip that puts an item in a real '
             "person's pocket — the whole failure this feature avoids",
       );
       expect(resolveRecipient('Bob Kelso', twoBobs), 'Bob Kelso');
@@ -66,14 +54,11 @@ void main() {
       expect(
         resolveRecipient('Sam', roster),
         isNull,
-        reason: '"Sam" is not Samantha. A prefix rule would hand Sam\'s coat '
+        reason:
+            '"Sam" is not Samantha. A prefix rule would hand Sam\'s coat '
             'to Samantha and nobody would ever see it happen',
       );
-      expect(
-        resolveRecipient('Ann', ['Joanne']),
-        isNull,
-        reason: 'and a contains-rule would find Ann inside Joanne',
-      );
+      expect(resolveRecipient('Ann', ['Joanne']), isNull, reason: 'and a contains-rule would find Ann inside Joanne');
     });
 
     test('pronouns, roles and strangers resolve to nobody', () {
@@ -81,7 +66,8 @@ void main() {
         expect(
           resolveRecipient(raw, roster),
           isNull,
-          reason: '"$raw" names no member; the item leaves the giver and goes '
+          reason:
+              '"$raw" names no member; the item leaves the giver and goes '
               'nowhere, which is exactly what every build before this did',
         );
       }
@@ -120,7 +106,8 @@ void main() {
       expect(
         handed['Bob Vance']!.state,
         'muddy',
-        reason: 'the item travels as it was — a rain-soaked coat arrives '
+        reason:
+            'the item travels as it was — a rain-soaked coat arrives '
             'rain-soaked, or the record quietly launders things',
       );
       expect(receipts.single, contains('gave car keys to Bob'));
@@ -132,13 +119,7 @@ void main() {
 
       applyPocketOps(
         p,
-        [
-          const PocketOpReport(
-            kind: PocketOpKind.give,
-            item: 'car keys',
-            to: 'the barkeep',
-          ),
-        ],
+        [const PocketOpReport(kind: PocketOpKind.give, item: 'car keys', to: 'the barkeep')],
         onTransfer: (to, item) {
           final match = resolveRecipient(to, roster);
           if (match != null) handed[match] = item;
@@ -148,13 +129,15 @@ void main() {
       expect(
         p.carrying,
         isEmpty,
-        reason: 'she handed them over; that much is true whether or not the '
+        reason:
+            'she handed them over; that much is true whether or not the '
             'app can work out who took them',
       );
       expect(
         handed,
         isEmpty,
-        reason: 'and nobody on the roster receives an item they were never '
+        reason:
+            'and nobody on the roster receives an item they were never '
             'named for',
       );
     });
@@ -165,13 +148,7 @@ void main() {
 
       applyPocketOps(
         p,
-        [
-          const PocketOpReport(
-            kind: PocketOpKind.give,
-            item: 'sundress',
-            to: 'Alice',
-          ),
-        ],
+        [const PocketOpReport(kind: PocketOpKind.give, item: 'sundress', to: 'Alice')],
         onTransfer: (to, item) {
           final m = resolveRecipient(to, roster);
           if (m != null) handed[m] = item;
@@ -186,34 +163,27 @@ void main() {
       final p = alice();
       var fired = false;
 
-      applyPocketOps(
-        p,
-        [const PocketOpReport(kind: PocketOpKind.drop, item: 'car keys', to: 'Bob')],
-        onTransfer: (_, _) => fired = true,
-      );
+      applyPocketOps(p, [
+        const PocketOpReport(kind: PocketOpKind.drop, item: 'car keys', to: 'Bob'),
+      ], onTransfer: (_, _) => fired = true);
 
       expect(p.carrying, isEmpty);
-      expect(
-        fired,
-        isFalse,
-        reason: 'dropping a thing in front of someone is not handing it to them',
-      );
+      expect(fired, isFalse, reason: 'dropping a thing in front of someone is not handing it to them');
     });
 
     test('giving something she does not have transfers nothing', () {
       final p = alice();
       var fired = false;
 
-      applyPocketOps(
-        p,
-        [const PocketOpReport(kind: PocketOpKind.give, item: 'a horse', to: 'Alice')],
-        onTransfer: (_, _) => fired = true,
-      );
+      applyPocketOps(p, [
+        const PocketOpReport(kind: PocketOpKind.give, item: 'a horse', to: 'Alice'),
+      ], onTransfer: (_, _) => fired = true);
 
       expect(
         fired,
         isFalse,
-        reason: 'the model imagining a hand-off must not conjure an item into '
+        reason:
+            'the model imagining a hand-off must not conjure an item into '
             "the recipient's pocket",
       );
     });
@@ -234,7 +204,8 @@ void main() {
       expect(
         p,
         contains('leave "to" empty rather than guessing'),
-        reason: 'without this the model picks the nearest name on the list for '
+        reason:
+            'without this the model picks the nearest name on the list for '
             'a hand-off to the user or a passer-by',
       );
     });
@@ -251,7 +222,8 @@ void main() {
       expect(
         p,
         isNot(contains('Put their name in "to"')),
-        reason: 'a 1:1 chat, or transfers switched off — a "to" nobody can '
+        reason:
+            'a 1:1 chat, or transfers switched off — a "to" nobody can '
             'resolve is a "to" that does nothing, so asking for it is waste',
       );
     });

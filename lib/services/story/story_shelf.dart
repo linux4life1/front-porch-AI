@@ -18,24 +18,14 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// Where a story stands, in the shelf's words. One source for the desktop
-/// shelf and the relay's story list, so the web shelf says the same thing.
-/// Fields: status line, progress fraction, finished, still in setup.
-({String status, double fraction, bool done, bool setup}) storyShelfStatus(
-  StoryProject p,
-) {
-  // A draft keeps its step until the wizard finishes (null); a story from
-  // before the wizard kept a step is in setup only when it has nothing yet.
-  final setup =
-      p.setupStep != null || (p.concept.trim().isEmpty && p.acts.isEmpty);
+({String status, double fraction, bool done, bool setup}) storyShelfStatus(StoryProject p) {
+  final setup = p.setupStep != null || (p.concept.trim().isEmpty && p.acts.isEmpty);
   if (setup) {
     final step = p.setupStep;
     const names = ['Idea', 'Cast', 'Shape', 'Engine'];
     final at = step == null || step >= names.length ? null : names[step];
     return (
-      status: at == null
-          ? 'Finish setup'
-          : 'Stopped at step ${step! + 1} · $at',
+      status: at == null ? 'Finish setup' : 'Stopped at step ${step! + 1} · $at',
       fraction: 0,
       done: false,
       setup: true,
@@ -45,45 +35,27 @@ import 'package:front_porch_ai/models/models.dart';
   final target = p.targetWords;
   final fraction = target == 0 ? 0.0 : (words / target).clamp(0.0, 1.0);
   if (p.acts.isEmpty) {
-    return (
-      status: 'Bible ready · nothing written',
-      fraction: 0,
-      done: false,
-      setup: false,
-    );
+    return (status: 'Bible ready · nothing written', fraction: 0, done: false, setup: false);
   }
   final allWritten =
       p.orderedScenes.isNotEmpty &&
       p.orderedScenes.every(
         (s) =>
-            (p.beats[StoryProjectShape.sceneKey(s.act, s.index)]?.isNotEmpty ??
-                false) &&
-            p.beatsWritten(s.act, s.index) ==
-                p.beats[StoryProjectShape.sceneKey(s.act, s.index)]!.length,
+            (p.beats[StoryProjectShape.sceneKey(s.act, s.index)]?.isNotEmpty ?? false) &&
+            p.beatsWritten(s.act, s.index) == p.beats[StoryProjectShape.sceneKey(s.act, s.index)]!.length,
       );
   if (allWritten) {
-    return (
-      status: 'Finished · ${thousands(words)} words',
-      fraction: 1,
-      done: true,
-      setup: false,
-    );
+    return (status: 'Finished · ${thousands(words)} words', fraction: 1, done: true, setup: false);
   }
   if (words == 0) {
-    return (
-      status: 'Structure ready · nothing written',
-      fraction: 0,
-      done: false,
-      setup: false,
-    );
+    return (status: 'Structure ready · nothing written', fraction: 0, done: false, setup: false);
   }
   var act = 0;
   for (final s in p.orderedScenes) {
     if (p.beatsWritten(s.act, s.index) > 0) act = s.act;
   }
   return (
-    status:
-        'Act ${romanAct(act + 1)} · ${thousands(words)} / ${thousands(target)}',
+    status: 'Act ${romanAct(act + 1)} · ${thousands(words)} / ${thousands(target)}',
     fraction: fraction,
     done: false,
     setup: false,
@@ -100,8 +72,7 @@ String thousands(int n) {
   return b.toString();
 }
 
-String romanAct(int n) =>
-    const ['I', 'II', 'III', 'IV', 'V'][(n - 1).clamp(0, 4)];
+String romanAct(int n) => const ['I', 'II', 'III', 'IV', 'V'][(n - 1).clamp(0, 4)];
 
 String storyGenreLine(StoryProject p) {
   final picked = [...p.selectedGenres, ...p.selectedMoods];
@@ -112,16 +83,10 @@ String storyGenreLine(StoryProject p) {
   return p.chatHistorySessionIds.isNotEmpty ? 'From a chat' : 'No genre yet';
 }
 
-/// The body of the "Rewrite scene" confirm. Write and Structure both offer
-/// it, and the web mirrors this in `confirmCopy.ts`, so the words live once.
-/// Clearing a scene's prose also retires the continuity facts it recorded;
-/// the sentence says so when there are any.
 String storyRewriteSceneBody(StoryProject p, int act, int scene) {
   final sc = p.scenes[act]?[scene];
   final words = countWords(p.sceneText(act, scene));
-  final facts = sc == null
-      ? 0
-      : p.continuity.where((f) => f.sceneId == sc.id).length;
+  final facts = sc == null ? 0 : p.continuity.where((f) => f.sceneId == sc.id).length;
   final retired = facts == 0
       ? ''
       : ' $facts continuity fact${facts == 1 ? '' : 's'} recorded from this '

@@ -28,26 +28,22 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_tokalts_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_tokalts_').path;
+    }
+    return null;
+  });
 }
 
-Map<String, Object> _tok(
-  String t,
-  double p, [
-  Map<String, double> alts = const {},
-]) => {
+Map<String, Object> _tok(String t, double p, [Map<String, double> alts = const {}]) => {
   'token': t,
   'logprob': math.log(p),
   'top_logprobs': [
     {'token': t, 'logprob': math.log(p)},
-    for (final e in alts.entries)
-      {'token': e.key, 'logprob': math.log(e.value)},
+    for (final e in alts.entries) {'token': e.key, 'logprob': math.log(e.value)},
   ],
 };
 
@@ -107,27 +103,17 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _KoboldLikeLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> drainTurn() async {
-    for (
-      var i = 0;
-      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 50; i++) {
@@ -162,21 +148,14 @@ void main() {
     final places = chat.tokenAlternativesAt(index);
     expect(places.map((a) => a.token), [' sat', ' porch']);
     expect(chat.tokenAltsPickRefusal(index), isNull);
-    expect(
-      chat.tokenAltsPickRefusal(index - 1),
-      isNotNull,
-      reason: 'only the last reply can be rewritten',
-    );
+    expect(chat.tokenAltsPickRefusal(index - 1), isNotNull, reason: 'only the last reply can be rewritten');
 
     final ok = await chat.rewriteFromAlternative(index, places[1], ' steps');
     await drainTurn();
     expect(ok, isTrue);
 
     final rewrite = llm.replies.last;
-    expect(rewrite.chatMessages?.last, {
-      'role': 'assistant',
-      'content': 'She sat on the steps',
-    });
+    expect(rewrite.chatMessages?.last, {'role': 'assistant', 'content': 'She sat on the steps'});
     expect(rewrite.reasoningEnabled, isFalse);
 
     final reply = chat.messages.last;

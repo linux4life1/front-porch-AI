@@ -45,46 +45,24 @@ void main() {
   });
 
   test('WeatherEngine.prose uses the custom name when given', () {
-    const w = DailyWeather(
-      condition: WeatherCondition.clear,
-      temp: TempBand.warm,
-      season: 'summer',
-    );
+    const w = DailyWeather(condition: WeatherCondition.clear, temp: TempBand.warm, season: 'summer');
     expect(WeatherEngine.prose(w), contains('high-summer'));
-    expect(
-      WeatherEngine.prose(w, seasonLabels: {'summer': 'High Sun'}),
-      contains('High Sun'),
-    );
-    expect(
-      WeatherEngine.prose(w, seasonLabels: {'summer': 'High Sun'}),
-      isNot(contains('high-summer')),
-    );
+    expect(WeatherEngine.prose(w, seasonLabels: {'summer': 'High Sun'}), contains('High Sun'));
+    expect(WeatherEngine.prose(w, seasonLabels: {'summer': 'High Sun'}), isNot(contains('high-summer')));
   });
 
-  test(
-    'weather injection mentions a custom season and stays quiet otherwise',
-    () {
-      const day = DailyWeather(
-        condition: WeatherCondition.clear,
-        temp: TempBand.warm,
-        season: 'summer',
-      );
-      final seg = SegmentWeather(
-        day: day,
-        segment: DaySegment.afternoon,
-        condition: WeatherCondition.clear,
-        tempC: 22,
-      );
-      String inj(Biome? b) => WeatherInjection(
-        getWeather: () => seg,
-        getPreviousSegment: () => null,
-        getUpcoming: () => null,
-        getBiome: b == null ? null : () => b,
-      ).buildWeatherInjection();
+  test('weather injection mentions a custom season and stays quiet otherwise', () {
+    const day = DailyWeather(condition: WeatherCondition.clear, temp: TempBand.warm, season: 'summer');
+    final seg = SegmentWeather(day: day, segment: DaySegment.afternoon, condition: WeatherCondition.clear, tempC: 22);
+    String inj(Biome? b) => WeatherInjection(
+      getWeather: () => seg,
+      getPreviousSegment: () => null,
+      getUpcoming: () => null,
+      getBiome: b == null ? null : () => b,
+    ).buildWeatherInjection();
 
-      expect(inj(null), isNot(contains('High Sun')));
-      expect(inj(Biome.temperate), isNot(contains('It is summer')));
-      expect(inj(_labeled()), contains('It is High Sun.'));
-    },
-  );
+    expect(inj(null), isNot(contains('High Sun')));
+    expect(inj(Biome.temperate), isNot(contains('It is summer')));
+    expect(inj(_labeled()), contains('It is High Sun.'));
+  });
 }

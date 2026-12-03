@@ -17,9 +17,7 @@ import '../../golden/support/fakes_storage.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Plans + line shows the sentence under TimeStrip', (
-    tester,
-  ) async {
+  testWidgets('Plans + line shows the sentence under TimeStrip', (tester) async {
     final chat = FakeChatService(timeOfDay: 'evening', dayCount: 3);
     addTearDown(chat.dispose);
     final storage = FakeStorageService();

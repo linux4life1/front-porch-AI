@@ -39,31 +39,14 @@ class ThemeBorderResolver {
     final overrides = themeOverrides ?? chatService?.sessionThemeOverrides;
     final preset = ChatThemePreset.byId(overrides?.themeId);
     final accent = preset != null
-        ? storage.uiSettings.getUserTextColor(
-            character,
-            themePreset: preset,
-            themeOverrides: overrides,
-          )
+        ? storage.uiSettings.getUserTextColor(character, themePreset: preset, themeOverrides: overrides)
         : null;
     final textColor = isUser
-        ? storage.uiSettings.getUserTextColor(
-            character,
-            themePreset: preset,
-            themeOverrides: overrides,
-          )
-        : storage.uiSettings.getAiTextColor(
-            character,
-            themePreset: preset,
-            themeOverrides: overrides,
-          );
-    final borderColor = preset != null
-        ? (overrides?.resolvedBorderColor(preset) ?? textColor)
-        : textColor;
-    final borderStyle = preset != null
-        ? (overrides?.resolvedBorderStyle(preset) ?? preset.defaultBorderStyle)
-        : null;
-    final borderPainter =
-        borderStyle != null && borderPainterFactories.containsKey(borderStyle)
+        ? storage.uiSettings.getUserTextColor(character, themePreset: preset, themeOverrides: overrides)
+        : storage.uiSettings.getAiTextColor(character, themePreset: preset, themeOverrides: overrides);
+    final borderColor = preset != null ? (overrides?.resolvedBorderColor(preset) ?? textColor) : textColor;
+    final borderStyle = preset != null ? (overrides?.resolvedBorderStyle(preset) ?? preset.defaultBorderStyle) : null;
+    final borderPainter = borderStyle != null && borderPainterFactories.containsKey(borderStyle)
         ? borderPainterFactories[borderStyle]!(borderColor)
         : null;
     final borderRadius = _bubbleRadius(isUser, isDirectorNote, corners);
@@ -80,7 +63,6 @@ class ThemeBorderResolver {
     );
   }
 
-  /// Waifu Coder / tests with no [StorageService] in the tree.
   static ResolvedThemeData fallback({
     required Color textColor,
     required Color borderColor,
@@ -95,12 +77,7 @@ class ThemeBorderResolver {
     );
   }
 
-  /// The 12 radius with the tail corner squared, scaled by [corners].
-  static BorderRadius _bubbleRadius(
-    bool isUser,
-    bool isDirectorNote,
-    AppCorners corners,
-  ) {
+  static BorderRadius _bubbleRadius(bool isUser, bool isDirectorNote, AppCorners corners) {
     final round = Radius.circular(corners.scaled(12));
     final userTail = isUser && !isDirectorNote;
     return BorderRadius.only(

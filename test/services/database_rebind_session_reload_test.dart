@@ -32,17 +32,12 @@ void main() {
 
   test('reloadCurrentSession after a database swap replaces the in-memory '
       'transcript with the restored rows', () async {
-    // StorageService() fire-and-forgets SharedPreferences.getInstance in
-    // _init. Without a mock the plugin channel throws AFTER this test
-    // already completed — CI names that "failed after it had already
-    // completed." sandbox never touches the plugin; the mock is the
-    // belt if a later edit switches back to the real constructor.
     SharedPreferences.setMockInitialValues({});
     final docsDir = Directory.systemTemp.createTempSync('fpai_session_reload_');
     addTearDown(() {
       try {
         docsDir.deleteSync(recursive: true);
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
     });
     final storage = StorageService.sandbox(docsDir.path);
     await storage.initialized;
@@ -62,21 +57,13 @@ void main() {
     addTearDown(chat.dispose);
 
     await chat.setActiveCharacter(
-      CharacterCard(name: 'Snapshot', firstMessage: 'Before the restore.')
-        ..dbId = 'char-snap',
+      CharacterCard(name: 'Snapshot', firstMessage: 'Before the restore.')..dbId = 'char-snap',
     );
     final sessionId = chat.currentSessionId!;
     final preSwapCount = chat.messages.length;
     expect(preSwapCount, greaterThan(0));
 
-    // The "restored snapshot": same session id, but a DIFFERENT transcript
-    // (one message, different text) in the new database.
-    await newDb.insertSession(
-      SessionsCompanion.insert(
-        id: sessionId,
-        characterId: const Value('char-snap'),
-      ),
-    );
+    await newDb.insertSession(SessionsCompanion.insert(id: sessionId, characterId: const Value('char-snap')));
     await newDb.insertMessage(
       MessagesCompanion.insert(
         id: 'm-restored',

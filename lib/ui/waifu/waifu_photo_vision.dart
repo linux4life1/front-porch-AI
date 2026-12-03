@@ -22,13 +22,8 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/capability/capability.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// Whether the active LLM can see an attached photo, and when it cannot, the
-/// plain-language reason the composer shows.
 typedef WaifuPhotoVision = ({bool supported, String? blindReason});
 
-/// Resolves [WaifuPhotoVision] for the active backend. Returns null when the
-/// LLM or storage provider is not in [context] (no verdict to show).
-/// Providers are read before the first await.
 Future<WaifuPhotoVision?> resolveWaifuPhotoVision(BuildContext context) async {
   LLMProvider? llm;
   StorageService? storage;

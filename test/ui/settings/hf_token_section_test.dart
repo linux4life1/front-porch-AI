@@ -46,10 +46,7 @@ void main() {
       'show it again', (tester) async {
     await pump(tester);
     await tester.enterText(find.byType(TextField), '  hf_abc123  ');
-    await doubleTapNoFrame(
-      tester,
-      find.widgetWithText(ElevatedButton, 'Save token'),
-    );
+    await doubleTapNoFrame(tester, find.widgetWithText(ElevatedButton, 'Save token'));
     await tester.pumpAndSettle();
 
     expect(writes, 1);

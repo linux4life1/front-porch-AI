@@ -20,11 +20,6 @@
 @TestOn('linux')
 library;
 
-// Pixel goldens for the AI creator's Greetings step (#370), seeded with the
-// approved sketch's own text: the step at rest (a steer typed on alternate 1),
-// the step while alternate 1 is being written (Stop, the rest waiting), and
-// the Realism step's outfit hint. Light + dark each.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -59,17 +54,12 @@ CreatorState _seed() {
     alternateGreetings: const [_alt1, _alt2],
   );
   state.firstMessageController = state.newGreetingBox(_first);
-  state.altGreetingControllers = [
-    state.newGreetingBox(_alt1),
-    state.newGreetingBox(_alt2),
-  ];
-  state.greetings.steerFor(state.altGreetingControllers[0]).text =
-      'make it a calm morning instead';
+  state.altGreetingControllers = [state.newGreetingBox(_alt1), state.newGreetingBox(_alt2)];
+  state.greetings.steerFor(state.altGreetingControllers[0]).text = 'make it a calm morning instead';
   return state;
 }
 
-Widget _step(CreatorState state) =>
-    SizedBox(width: 900, height: 1160, child: GreetingsStep(state: state));
+Widget _step(CreatorState state) => SizedBox(width: 900, height: 1160, child: GreetingsStep(state: state));
 
 void main() {
   setupPathProviderMock();

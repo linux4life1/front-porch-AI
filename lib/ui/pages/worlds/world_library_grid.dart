@@ -21,7 +21,6 @@ class WorldLibraryGrid extends StatelessWidget {
 
   final List<World> worlds;
 
-  /// The world whose places panel is showing, if any.
   final String? openId;
   final Widget Function(BuildContext context, World world) cardBuilder;
   final Widget Function(BuildContext context, World world) panelBuilder;
@@ -29,8 +28,6 @@ class WorldLibraryGrid extends StatelessWidget {
   static const double _maxCardWidth = 380;
   static const double _gap = 16;
 
-  /// A card needs this much room for its cover, description, the places
-  /// toggle and the chips, whatever its width.
   static const double _minCardHeight = 236;
 
   @override
@@ -38,15 +35,12 @@ class WorldLibraryGrid extends StatelessWidget {
     return SliverLayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.crossAxisExtent;
-        // Same column rule as SliverGridDelegateWithMaxCrossAxisExtent.
         final columns = math.max(1, (width / (_maxCardWidth + _gap)).ceil());
         final cardWidth = (width - _gap * (columns - 1)) / columns;
         final cardHeight = math.max(cardWidth / 1.2, _minCardHeight);
         final rows = <List<World>>[
-          for (var i = 0; i < worlds.length; i += columns)
-            worlds.sublist(i, math.min(i + columns, worlds.length)),
+          for (var i = 0; i < worlds.length; i += columns) worlds.sublist(i, math.min(i + columns, worlds.length)),
         ];
-        // Each entry is a row of cards, or the panel after the open row.
         final items = <Widget Function(BuildContext)>[];
         for (final row in rows) {
           items.add(
@@ -57,11 +51,7 @@ class WorldLibraryGrid extends StatelessWidget {
                 children: [
                   for (var i = 0; i < row.length; i++) ...[
                     if (i > 0) const SizedBox(width: _gap),
-                    SizedBox(
-                      width: cardWidth,
-                      height: cardHeight,
-                      child: cardBuilder(context, row[i]),
-                    ),
+                    SizedBox(width: cardWidth, height: cardHeight, child: cardBuilder(context, row[i])),
                   ],
                 ],
               ),
@@ -77,10 +67,7 @@ class WorldLibraryGrid extends StatelessWidget {
             );
           }
         }
-        return SliverList.builder(
-          itemCount: items.length,
-          itemBuilder: (context, index) => items[index](context),
-        );
+        return SliverList.builder(itemCount: items.length, itemBuilder: (context, index) => items[index](context));
       },
     );
   }

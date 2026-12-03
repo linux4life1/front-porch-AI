@@ -21,7 +21,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// A built-in chat background tile. [assetPath] null is the "None" tile.
 class BackgroundThumbnail extends StatelessWidget {
   const BackgroundThumbnail({
     super.key,
@@ -44,9 +43,7 @@ class BackgroundThumbnail extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected
-                ? AppColors.formAccentOf(context)
-                : InkColors.outlineOf(context),
+            color: isSelected ? AppColors.formAccentOf(context) : InkColors.outlineOf(context),
             width: isSelected ? 3 : 1,
           ),
         ),
@@ -59,13 +56,7 @@ class BackgroundThumbnail extends StatelessWidget {
             else
               Container(
                 color: AppColors.sunkenSurfaceOf(context),
-                child: Center(
-                  child: Icon(
-                    Icons.block,
-                    color: AppColors.textTertiary(context),
-                    size: 28,
-                  ),
-                ),
+                child: Center(child: Icon(Icons.block, color: AppColors.textTertiary(context), size: 28)),
               ),
             Positioned(
               left: 0,
@@ -79,12 +70,8 @@ class BackgroundThumbnail extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
-                    color: isSelected
-                        ? InkColors.onImage
-                        : InkColors.onImageMuted,
-                    fontWeight: isSelected
-                        ? FontWeight.bold
-                        : FontWeight.normal,
+                    color: isSelected ? InkColors.onImage : InkColors.onImageMuted,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),
               ),
@@ -96,7 +83,6 @@ class BackgroundThumbnail extends StatelessWidget {
   }
 }
 
-/// A user-uploaded chat background tile with a delete button.
 class CustomBackgroundThumbnail extends StatelessWidget {
   const CustomBackgroundThumbnail({
     super.key,
@@ -115,13 +101,7 @@ class CustomBackgroundThumbnail extends StatelessWidget {
 
   Widget _brokenThumb(BuildContext context) => Container(
     color: AppColors.sunkenSurfaceOf(context),
-    child: Center(
-      child: Icon(
-        Icons.broken_image,
-        color: AppColors.textTertiary(context),
-        size: 28,
-      ),
-    ),
+    child: Center(child: Icon(Icons.broken_image, color: AppColors.textTertiary(context), size: 28)),
   );
 
   @override
@@ -132,9 +112,7 @@ class CustomBackgroundThumbnail extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected
-                ? AppColors.formAccentOf(context)
-                : InkColors.outlineOf(context),
+            color: isSelected ? AppColors.formAccentOf(context) : InkColors.outlineOf(context),
             width: isSelected ? 3 : 1,
           ),
         ),
@@ -145,11 +123,7 @@ class CustomBackgroundThumbnail extends StatelessWidget {
             if (filePath.isEmpty)
               _brokenThumb(context)
             else
-              Image.file(
-                File(filePath),
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => _brokenThumb(context),
-              ),
+              Image.file(File(filePath), fit: BoxFit.cover, errorBuilder: (_, _, _) => _brokenThumb(context)),
             Positioned(
               left: 0,
               right: 0,
@@ -162,12 +136,8 @@ class CustomBackgroundThumbnail extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
-                    color: isSelected
-                        ? InkColors.onImage
-                        : InkColors.onImageMuted,
-                    fontWeight: isSelected
-                        ? FontWeight.bold
-                        : FontWeight.normal,
+                    color: isSelected ? InkColors.onImage : InkColors.onImageMuted,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),
               ),
@@ -178,16 +148,9 @@ class CustomBackgroundThumbnail extends StatelessWidget {
               child: GestureDetector(
                 onTap: onDelete,
                 child: Container(
-                  decoration: const BoxDecoration(
-                    color: InkColors.imageScrim,
-                    shape: BoxShape.circle,
-                  ),
+                  decoration: const BoxDecoration(color: InkColors.imageScrim, shape: BoxShape.circle),
                   padding: const EdgeInsets.all(2),
-                  child: const Icon(
-                    Icons.close,
-                    size: 14,
-                    color: InkColors.onImage,
-                  ),
+                  child: const Icon(Icons.close, size: 14, color: InkColors.onImage),
                 ),
               ),
             ),

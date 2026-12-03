@@ -16,32 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Edits to a group member save to the member's own row. A member is the
-// group's private copy of a character (group_members), and the group loads
-// its members from those rows, so an edit that never reached the row was
-// gone the next time the group opened. Three ways in lost edits:
-//
-// - Edit Character from a group's sidebar ran the library writer: it rewrote
-//   the member's PNG, updated a `characters` row that does not exist, and
-//   re-keyed memories filed under the character's bare name (that guard is
-//   pinned in test/services/character_repository_test.dart).
-// - UI Settings from a group's sidebar (chat colours, avatar lock) did the
-//   same through the library repository.
-// - Edit group's per-member Edit showed Voice and the greeting seeds and
-//   saved neither.
-//
-// The chat keeps its own copy of each member, so a save from the chat must
-// not put back values Edit group saved since: UI Settings writes only the
-// extensions, and Edit group replaces the chat's copy when the group is open.
-//
-// Red proofs: drop the member branch in showEditCharacterDialog (test 1) or
-// in UiSettingsDialog._updateCharacterExtension (test 2); have UI Settings
-// write the whole card (test 2); put back Edit group's content-only write
-// (test 3, voice); drop the extensions write in
-// EditCharacterCardWriter.writeFields (test 3, seed); drop Edit group's
-// refresh of the chat's copy (test 4); write a null extensions column when
-// the card holds none (test 5).
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -60,13 +34,11 @@ import 'package:front_porch_ai/ui/dialogs/ui_settings/ui_settings_controls.dart'
 import 'package:front_porch_ai/ui/dialogs/ui_settings_dialog.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.sidebar_widgets.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
-import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart'
-    show GroupMemberMode;
+import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart' show GroupMemberMode;
 import 'package:front_porch_ai/ui/pages/edit_group/edit_group.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
 import 'package:front_porch_ai/ui/widgets/group_setting_picker/group_worlds_section.dart';
-import 'package:front_porch_ai/ui/widgets/realism_form_section/realism_form_section.dart'
-    show RealismTimeDayCard;
+import 'package:front_porch_ai/ui/widgets/realism_form_section/realism_form_section.dart' show RealismTimeDayCard;
 import 'package:front_porch_ai/ui/widgets/realism_form_section/realism_optional_features_card.dart'
     show RealismVerificationControls;
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
@@ -78,7 +50,6 @@ import '../../helpers/double_tap.dart';
 
 const _groupId = 'grp-edits';
 
-/// Member mode for a group named [name], with nothing of its own to save.
 GroupMemberMode _mode(String name) => GroupMemberMode(
   groupName: name,
   memberId: _memberId,
@@ -89,8 +60,6 @@ GroupMemberMode _mode(String name) => GroupMemberMode(
 );
 const _memberId = 'mem-mara';
 
-/// A group chat open on [members]. Its roster refresh replaces the member by
-/// row id, as ChatService's does, and records what it was handed.
 class _OpenGroup extends FakeChatService {
   _OpenGroup(List<CharacterCard> members) : members = List.of(members);
 
@@ -111,9 +80,6 @@ class _OpenGroup extends FakeChatService {
   }
 }
 
-/// The library. The Details tab asks it for a cover; the shared fake throws
-/// for cards it does not hold. (`updateCharacter` is an extension, so a test
-/// double cannot record it: the member's row is the evidence.)
 class _Library extends FakeCharacterRepository {
   @override
   File? coverImageFileFor(CharacterCard card) => null;
@@ -125,7 +91,6 @@ void main() {
   late AppDatabase db;
 
   setUp(() async {
-    // Same isolate: drift's futures must complete inside runAsync.
     db = AppDatabase.forTesting(sameIsolate: true);
     await db.insertGroup(GroupsCompanion.insert(id: _groupId, name: 'Pair'));
     await db.insertGroupMember(
@@ -141,25 +106,12 @@ void main() {
 
   tearDown(() async => db.close());
 
-  Future<GroupMemberRow> memberRow() async =>
-      (await db.getGroupMembers(_groupId)).single;
+  Future<GroupMemberRow> memberRow() async => (await db.getGroupMembers(_groupId)).single;
 
   CharacterCard member({String description = 'Keeps the lighthouse.'}) =>
-      CharacterCard(
-        name: 'Mara',
-        description: description,
-        alternateGreetings: ['You came back.'],
-      )..dbId = _memberId;
+      CharacterCard(name: 'Mara', description: description, alternateGreetings: ['You came back.'])..dbId = _memberId;
 
-  /// Pumps frames until [done] holds. Under runAsync, pumpAndSettle returns
-  /// as soon as no frame is scheduled, before the awaited writes behind a
-  /// save have run; each step waits real time for those writes and advances
-  /// the frame clock so route animations finish.
-  Future<void> pumpUntil(
-    WidgetTester tester,
-    bool Function() done, {
-    required String why,
-  }) async {
+  Future<void> pumpUntil(WidgetTester tester, bool Function() done, {required String why}) async {
     final deadline = DateTime.now().add(const Duration(seconds: 5));
     while (!done()) {
       if (DateTime.now().isAfter(deadline)) fail('timed out: $why');
@@ -196,10 +148,7 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => onOpen(context),
-                child: const Text('Open'),
-              ),
+              builder: (context) => TextButton(onPressed: () => onOpen(context), child: const Text('Open')),
             ),
           ),
         ),
@@ -209,12 +158,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  void pickVoice(WidgetTester tester, String voice) => tester
-      .widget<CharacterVoicePicker>(find.byType(CharacterVoicePicker))
-      .onChanged(voice);
+  void pickVoice(WidgetTester tester, String voice) =>
+      tester.widget<CharacterVoicePicker>(find.byType(CharacterVoicePicker)).onChanged(voice);
 
-  /// Save closes the editor only when the save went through; an error keeps
-  /// it open behind a snackbar.
   Future<void> save(WidgetTester tester) async {
     await tester.tap(find.text('Save'));
     await pumpUntil(
@@ -229,11 +175,7 @@ void main() {
     await tester.runAsync(() async {
       final mara = member();
       final chat = _OpenGroup([mara]);
-      await pumpHost(
-        tester,
-        chat: chat,
-        onOpen: (context) => showEditCharacterDialog(context, mara),
-      );
+      await pumpHost(tester, chat: chat, onOpen: (context) => showEditCharacterDialog(context, mara));
 
       pickVoice(tester, 'af_heart');
       await tester.pump();
@@ -253,8 +195,6 @@ void main() {
   testWidgets('UI Settings on a group member saves its extensions and puts '
       'nothing else back', (tester) async {
     await tester.runAsync(() async {
-      // Edit group saved a new description and a voice since the chat
-      // loaded its copy of Mara.
       await db.updateGroupMember(
         const GroupMembersCompanion(
           id: Value(_memberId),
@@ -273,24 +213,12 @@ void main() {
         ),
       );
 
-      tester
-          .widget<AvatarLockToggle>(find.byType(AvatarLockToggle))
-          .onChanged(true);
-      await pumpUntil(
-        tester,
-        () => chat.refreshed.isNotEmpty,
-        why: 'the lock never saved',
-      );
+      tester.widget<AvatarLockToggle>(find.byType(AvatarLockToggle)).onChanged(true);
+      await pumpUntil(tester, () => chat.refreshed.isNotEmpty, why: 'the lock never saved');
 
       final row = await memberRow();
-      expect(
-        row.frontPorchExtensions,
-        isNotNull,
-        reason: 'the lock never reached the row',
-      );
-      final ext = FrontPorchExtensions.fromJson(
-        jsonDecode(row.frontPorchExtensions!) as Map<String, dynamic>,
-      );
+      expect(row.frontPorchExtensions, isNotNull, reason: 'the lock never reached the row');
+      final ext = FrontPorchExtensions.fromJson(jsonDecode(row.frontPorchExtensions!) as Map<String, dynamic>);
       expect(ext.avatarLocked, isTrue);
       expect(
         (row.description, row.ttsVoice),
@@ -308,12 +236,7 @@ void main() {
       await pumpHost(
         tester,
         chat: _OpenGroup(const []),
-        onOpen: (context) => editGroupMemberCard(
-          context,
-          member(),
-          _memberId,
-          mode: _mode('Pair'),
-        ),
+        onOpen: (context) => editGroupMemberCard(context, member(), _memberId, mode: _mode('Pair')),
       );
 
       pickVoice(tester, 'af_heart');
@@ -328,11 +251,7 @@ void main() {
 
       final row = await memberRow();
       expect(row.ttsVoice, 'af_heart', reason: 'Voice was shown, not saved');
-      expect(
-        row.frontPorchExtensions,
-        isNotNull,
-        reason: 'the greeting\'s seed was shown on Dialogue, not saved',
-      );
+      expect(row.frontPorchExtensions, isNotNull, reason: 'the greeting\'s seed was shown on Dialogue, not saved');
       final ext = FrontPorchExtensions.fromJson(
         jsonDecode(row.frontPorchExtensions!) as Map<String, dynamic>,
         alternateGreetings: const ['You came back.'],
@@ -352,12 +271,7 @@ void main() {
       await pumpHost(
         tester,
         chat: chat,
-        onOpen: (context) => editGroupMemberCard(
-          context,
-          member(),
-          _memberId,
-          mode: _mode('Pair'),
-        ),
+        onOpen: (context) => editGroupMemberCard(context, member(), _memberId, mode: _mode('Pair')),
       );
 
       pickVoice(tester, 'af_heart');
@@ -377,24 +291,14 @@ void main() {
   testWidgets('Edit group\'s member Edit keeps extensions it could not '
       'read', (tester) async {
     await tester.runAsync(() async {
-      // Imported from a foreign group card: a whole-number field stored as
-      // a decimal. The member loads with no extensions at all.
       const foreign = '{"realism_engine":{"day_count":2.0}}';
       await db.updateGroupMember(
-        const GroupMembersCompanion(
-          id: Value(_memberId),
-          frontPorchExtensions: Value(foreign),
-        ),
+        const GroupMembersCompanion(id: Value(_memberId), frontPorchExtensions: Value(foreign)),
       );
       await pumpHost(
         tester,
         chat: _OpenGroup(const []),
-        onOpen: (context) => editGroupMemberCard(
-          context,
-          member(),
-          _memberId,
-          mode: _mode('Pair'),
-        ),
+        onOpen: (context) => editGroupMemberCard(context, member(), _memberId, mode: _mode('Pair')),
       );
 
       pickVoice(tester, 'af_heart');
@@ -403,16 +307,10 @@ void main() {
 
       final row = await memberRow();
       expect(row.ttsVoice, 'af_heart');
-      expect(
-        row.frontPorchExtensions,
-        foreign,
-        reason: 'a card that loaded without extensions wrote NULL over them',
-      );
+      expect(row.frontPorchExtensions, foreign, reason: 'a card that loaded without extensions wrote NULL over them');
     });
   });
 
-  /// The editor host with Porch Life allowing Afterglow, so the member's own
-  /// switch shows.
   Future<void> pumpAfterglowHost(
     WidgetTester tester, {
     required ChatService chat,
@@ -441,10 +339,7 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => onOpen(context),
-                child: const Text('Open'),
-              ),
+              builder: (context) => TextButton(onPressed: () => onOpen(context), child: const Text('Open')),
             ),
           ),
         ),
@@ -459,12 +354,9 @@ void main() {
     matching: find.byType(Switch),
   );
 
-  FrontPorchExtensions? rowExtensions(GroupMemberRow row) =>
-      row.frontPorchExtensions == null
+  FrontPorchExtensions? rowExtensions(GroupMemberRow row) => row.frontPorchExtensions == null
       ? null
-      : FrontPorchExtensions.fromJson(
-          jsonDecode(row.frontPorchExtensions!) as Map<String, dynamic>,
-        );
+      : FrontPorchExtensions.fromJson(jsonDecode(row.frontPorchExtensions!) as Map<String, dynamic>);
 
   testWidgets('the member editor saves their Starts Away switch, which '
       'seeds every chat this group creates', (tester) async {
@@ -500,19 +392,11 @@ void main() {
   testWidgets("the chat sidebar's member Edit sets a changed Afterglow "
       'through the chat, which clears her Lust', (tester) async {
     await tester.runAsync(() async {
-      final mara = member()
-        ..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true);
+      final mara = member()..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true);
       final chat = _AfterglowGroup([mara]);
-      await pumpAfterglowHost(
-        tester,
-        chat: chat,
-        onOpen: (context) => showEditCharacterDialog(context, mara),
-      );
+      await pumpAfterglowHost(tester, chat: chat, onOpen: (context) => showEditCharacterDialog(context, mara));
 
-      expect(
-        find.textContaining("You're editing Mara in Pair only."),
-        findsOneWidget,
-      );
+      expect(find.textContaining("You're editing Mara in Pair only."), findsOneWidget);
       tester.widget<Switch>(afterglowSwitch('Afterglow')).onChanged!(false);
       await tester.pump();
       await save(tester);
@@ -534,17 +418,14 @@ void main() {
   testWidgets("Edit group's member Edit sets a changed Afterglow through the "
       'open chat', (tester) async {
     await tester.runAsync(() async {
-      final live = member()
-        ..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true);
+      final live = member()..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true);
       final chat = _AfterglowGroup([live]);
       await pumpAfterglowHost(
         tester,
         chat: chat,
-        // Edit group's own copy, loaded from the row, not the chat's.
         onOpen: (context) => editGroupMemberCard(
           context,
-          member()
-            ..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true),
+          member()..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true),
           _memberId,
           mode: _mode('Pair'),
         ),
@@ -554,11 +435,7 @@ void main() {
       await tester.pump();
       await save(tester);
 
-      expect(
-        chat.afterglowSets,
-        hasLength(1),
-        reason: 'the chat never cleared her Lust and cooldown',
-      );
+      expect(chat.afterglowSets, hasLength(1), reason: 'the chat never cleared her Lust and cooldown');
       expect(chat.afterglowSets.single.$1, same(chat.members.single));
       expect(chat.afterglowSets.single.$2, isFalse);
       expect(rowExtensions(await memberRow())?.afterglowEnabled, isFalse);
@@ -568,17 +445,9 @@ void main() {
   testWidgets("Edit group's member Edit keeps an Afterglow switched off in "
       'the chat since Edit group loaded the member', (tester) async {
     await tester.runAsync(() async {
-      // Group Settings switched Mara's own Afterglow off after Edit group
-      // loaded her with it on.
-      final off = FrontPorchExtensions(
-        afterglowEnabled: false,
-        realismEnabled: true,
-      );
+      final off = FrontPorchExtensions(afterglowEnabled: false, realismEnabled: true);
       await db.updateGroupMember(
-        GroupMembersCompanion(
-          id: const Value(_memberId),
-          frontPorchExtensions: Value(jsonEncode(off.toJson())),
-        ),
+        GroupMembersCompanion(id: const Value(_memberId), frontPorchExtensions: Value(jsonEncode(off.toJson()))),
       );
       final chat = _AfterglowGroup([member()..frontPorchExtensions = off]);
       await pumpAfterglowHost(
@@ -586,8 +455,7 @@ void main() {
         chat: chat,
         onOpen: (context) => editGroupMemberCard(
           context,
-          member()
-            ..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true),
+          member()..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true),
           _memberId,
           mode: _mode('Pair'),
         ),
@@ -599,15 +467,8 @@ void main() {
 
       final row = await memberRow();
       expect(row.ttsVoice, 'af_heart');
-      expect(
-        rowExtensions(row)?.afterglowEnabled,
-        isFalse,
-        reason: "Edit group's older copy put her switch back on",
-      );
-      expect(
-        chat.members.single.frontPorchExtensions?.afterglowEnabled,
-        isFalse,
-      );
+      expect(rowExtensions(row)?.afterglowEnabled, isFalse, reason: "Edit group's older copy put her switch back on");
+      expect(chat.members.single.frontPorchExtensions?.afterglowEnabled, isFalse);
       expect(chat.afterglowSets, isEmpty);
     });
   });
@@ -617,36 +478,22 @@ void main() {
     await tester.runAsync(() async {
       const foreign = '{"realism_engine":{"day_count":2.0}}';
       await db.updateGroupMember(
-        const GroupMembersCompanion(
-          id: Value(_memberId),
-          frontPorchExtensions: Value(foreign),
-        ),
+        const GroupMembersCompanion(id: Value(_memberId), frontPorchExtensions: Value(foreign)),
       );
       await pumpAfterglowHost(
         tester,
         chat: _OpenGroup(const []),
-        onOpen: (context) => editGroupMemberCard(
-          context,
-          member(),
-          _memberId,
-          mode: _mode('Pair'),
-        ),
+        onOpen: (context) => editGroupMemberCard(context, member(), _memberId, mode: _mode('Pair')),
       );
 
-      tester
-          .widget<RealismFormSection>(find.byType(RealismFormSection))
-          .onEnabledChanged(true);
+      tester.widget<RealismFormSection>(find.byType(RealismFormSection)).onEnabledChanged(true);
       pickVoice(tester, 'af_heart');
       await tester.pump();
       await save(tester);
 
       final row = await memberRow();
       expect(row.ttsVoice, 'af_heart', reason: 'the rest of the edit saves');
-      expect(
-        row.frontPorchExtensions,
-        foreign,
-        reason: 'defaults built over unreadable extensions replaced them',
-      );
+      expect(row.frontPorchExtensions, foreign, reason: 'defaults built over unreadable extensions replaced them');
     });
   });
 
@@ -655,64 +502,34 @@ void main() {
     await tester.runAsync(() async {
       const foreign = '{"realism_engine":{"day_count":2.0}}';
       await db.updateGroupMember(
-        const GroupMembersCompanion(
-          id: Value(_memberId),
-          frontPorchExtensions: Value(foreign),
-        ),
+        const GroupMembersCompanion(id: Value(_memberId), frontPorchExtensions: Value(foreign)),
       );
       final mara = member();
       final chat = _AfterglowGroup([mara]);
-      await pumpAfterglowHost(
-        tester,
-        chat: chat,
-        onOpen: (context) => showEditCharacterDialog(context, mara),
-      );
+      await pumpAfterglowHost(tester, chat: chat, onOpen: (context) => showEditCharacterDialog(context, mara));
 
-      tester
-          .widget<RealismFormSection>(find.byType(RealismFormSection))
-          .onEnabledChanged(true);
+      tester.widget<RealismFormSection>(find.byType(RealismFormSection)).onEnabledChanged(true);
       await tester.pump();
       await save(tester);
 
       expect((await memberRow()).frontPorchExtensions, foreign);
-      expect(
-        mara.frontPorchExtensions,
-        isNull,
-        reason: "the chat's copy kept the editor's defaults to write later",
-      );
-      expect(
-        chat.afterglowSets,
-        isEmpty,
-        reason: 'the settle would persist the defaults over the row',
-      );
+      expect(mara.frontPorchExtensions, isNull, reason: "the chat's copy kept the editor's defaults to write later");
+      expect(chat.afterglowSets, isEmpty, reason: 'the settle would persist the defaults over the row');
     });
   });
 
   testWidgets("Edit group's member Edit on a copy with no extensions keeps "
       "the open chat's Afterglow", (tester) async {
     await tester.runAsync(() async {
-      // Edit group loaded Mara before she had extensions; since then the
-      // phone switched her Afterglow off.
-      final off = FrontPorchExtensions(
-        afterglowEnabled: false,
-        realismEnabled: true,
-      );
+      final off = FrontPorchExtensions(afterglowEnabled: false, realismEnabled: true);
       await db.updateGroupMember(
-        GroupMembersCompanion(
-          id: const Value(_memberId),
-          frontPorchExtensions: Value(jsonEncode(off.toJson())),
-        ),
+        GroupMembersCompanion(id: const Value(_memberId), frontPorchExtensions: Value(jsonEncode(off.toJson()))),
       );
       final chat = _AfterglowGroup([member()..frontPorchExtensions = off]);
       await pumpAfterglowHost(
         tester,
         chat: chat,
-        onOpen: (context) => editGroupMemberCard(
-          context,
-          member(),
-          _memberId,
-          mode: _mode('Pair'),
-        ),
+        onOpen: (context) => editGroupMemberCard(context, member(), _memberId, mode: _mode('Pair')),
       );
 
       pickVoice(tester, 'af_heart');
@@ -721,25 +538,11 @@ void main() {
 
       expect((await memberRow()).ttsVoice, 'af_heart');
       expect(rowExtensions(await memberRow())?.afterglowEnabled, isFalse);
-      expect(
-        chat.members.single.frontPorchExtensions?.afterglowEnabled,
-        isFalse,
-      );
-      expect(
-        chat.afterglowSets,
-        isEmpty,
-        reason: 'the settle switched her Afterglow back on',
-      );
+      expect(chat.members.single.frontPorchExtensions?.afterglowEnabled, isFalse);
+      expect(chat.afterglowSets, isEmpty, reason: 'the settle switched her Afterglow back on');
     });
   });
 
-  // ── The member editor, finished to the mock ──
-  //
-  // The group's own switches show as read-only lines (a group never has two
-  // switches for one thing), and where the member starts in the group's new
-  // chats is the group's seed for her, never her card's own bonds.
-
-  /// The group's row with Realism on for new chats, as the wizard saves it.
   Future<void> seedGroupRow() => db.updateGroup(
     GroupsCompanion(
       id: const Value(_groupId),
@@ -751,8 +554,7 @@ void main() {
   testWidgets("a member's Realism Verification is the group's: greyed out, "
       'and Save is the 1:1 Save', (tester) async {
     await tester.runAsync(() async {
-      final mara = member()
-        ..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true);
+      final mara = member()..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true);
       await pumpHost(
         tester,
         chat: _SeededGroup([mara], GroupChat(id: _groupId, name: 'Pair')),
@@ -770,15 +572,10 @@ void main() {
     });
   });
 
-  // ── PR 5: one editor. Member mode adds the notice and "In the group" and
-  // greys out what the group owns; the 1:1 editor names the groups its
-  // character is in. ──
-
   testWidgets('member mode adds the notice and the group section and greys '
       'out Time & Day, Worlds and Chaos Mode', (tester) async {
     await tester.runAsync(() async {
-      final mara = member()
-        ..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true);
+      final mara = member()..frontPorchExtensions = FrontPorchExtensions(realismEnabled: true);
       await pumpHost(
         tester,
         chat: _OpenGroup(const []),
@@ -797,19 +594,10 @@ void main() {
         ),
       );
 
-      expect(
-        find.textContaining("You're editing Mara in Pair only."),
-        findsOneWidget,
-      );
+      expect(find.textContaining("You're editing Mara in Pair only."), findsOneWidget);
       expect(find.text('In Pair'), findsOneWidget);
       expect(find.text('Toward Bo · ', findRichText: true), findsNothing);
-      // Time & Day and the Worlds tab are present but greyed. PR 5b:
-      // Chaos Mode is off the locked pile — the member's card carries
-      // their own default, editable here.
-      final greyed = tester
-          .widgetList<GreyedOut>(find.byType(GreyedOut))
-          .map((g) => g.tooltip)
-          .toSet();
+      final greyed = tester.widgetList<GreyedOut>(find.byType(GreyedOut)).map((g) => g.tooltip).toSet();
       expect(greyed, {
         'Time & Day is set per group, not per character.',
         'Realism Verification is set per group, not per character.',
@@ -817,11 +605,9 @@ void main() {
       });
       expect(find.text('Time of Day'), findsOneWidget);
       expect(find.text('Worlds'), findsOneWidget);
-      // The 1:1 read-only lines and the old banner are gone.
       expect(find.byKey(const Key('group-member-editor-banner')), findsNothing);
       expect(find.textContaining('Group Settings'), findsNothing);
       expect(find.text('Enable Realism Engine'), findsOneWidget);
-      // Save is the 1:1 Save, not the update flow's arrow.
       expect(find.byIcon(Icons.save_outlined), findsOneWidget);
       expect(find.byIcon(Icons.arrow_forward_rounded), findsNothing);
       expect(find.text('Save'), findsOneWidget);
@@ -850,26 +636,14 @@ void main() {
           ),
         ),
       );
-      await tester.ensureVisible(
-        find.byKey(const Key('group-member-system-prompt')),
-      );
-      await tester.enterText(
-        find.byKey(const Key('group-member-system-prompt')),
-        'Mara notices everything.',
-      );
+      await tester.ensureVisible(find.byKey(const Key('group-member-system-prompt')));
+      await tester.enterText(find.byKey(const Key('group-member-system-prompt')), 'Mara notices everything.');
       await tester.pump();
-      await tester.enterText(
-        find.byKey(const Key('group-member-note')),
-        'Keep it short.',
-      );
+      await tester.enterText(find.byKey(const Key('group-member-note')), 'Keep it short.');
       await tester.pump();
-      tester
-          .widget<Slider>(find.byKey(const Key('group-member-strength')))
-          .onChanged!(7);
+      tester.widget<Slider>(find.byKey(const Key('group-member-strength'))).onChanged!(7);
       await tester.pump();
-      tester
-          .widget<Slider>(find.byKey(const Key('group-member-feeling-mem-bo')))
-          .onChanged!(120);
+      tester.widget<Slider>(find.byKey(const Key('group-member-feeling-mem-bo'))).onChanged!(120);
       await tester.pump();
       await doubleTapNoFrame(tester, find.text('Save'));
       await pumpUntil(
@@ -882,7 +656,6 @@ void main() {
       expect((saved.single.note, saved.single.strength), ('Keep it short.', 7));
       expect(saved.single.feelings, {'mem-bo': 120});
 
-      // Edit group holds the very same store.
       final group = GroupChat(id: _groupId, name: 'Pair');
       applyGroupMemberValues(group, _memberId, saved.single);
       expect(groupMemberValuesOf(group, _memberId), saved.single);
@@ -910,16 +683,11 @@ void main() {
       );
       await tester.ensureVisible(find.byType(RealismTimeDayCard));
       await tester.pump();
-      final dayField = find.descendant(
-        of: find.byType(RealismTimeDayCard),
-        matching: find.byType(EditableText),
-      );
+      final dayField = find.descendant(of: find.byType(RealismTimeDayCard), matching: find.byType(EditableText));
       await tester.enterText(dayField, '9');
       await tester.pump();
       expect(
-        tester
-            .widget<RealismFormSection>(find.byType(RealismFormSection))
-            .dayCount,
+        tester.widget<RealismFormSection>(find.byType(RealismFormSection)).dayCount,
         1,
         reason: 'the group owns the day number',
       );
@@ -927,21 +695,10 @@ void main() {
       await mouse.addPointer(location: Offset.zero);
       addTearDown(mouse.removePointer);
       await mouse.moveTo(
-        tester.getCenter(
-          find.ancestor(
-            of: find.byType(RealismTimeDayCard),
-            matching: find.byType(GreyedOut),
-          ),
-        ),
+        tester.getCenter(find.ancestor(of: find.byType(RealismTimeDayCard), matching: find.byType(GreyedOut))),
       );
       await tester.pump(const Duration(milliseconds: 800));
-      expect(
-        find.text(
-          'Time & Day is set per group, not per character.',
-          findRichText: true,
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Time & Day is set per group, not per character.', findRichText: true), findsOneWidget);
     });
   });
 
@@ -950,12 +707,7 @@ void main() {
       await pumpHost(
         tester,
         chat: _OpenGroup(const []),
-        onOpen: (context) => editGroupMemberCard(
-          context,
-          member(),
-          _memberId,
-          mode: _mode('Pair'),
-        ),
+        onOpen: (context) => editGroupMemberCard(context, member(), _memberId, mode: _mode('Pair')),
       );
       await tester.tap(find.text('Worlds'), warnIfMissed: false);
       await tester.pumpAndSettle();
@@ -966,25 +718,17 @@ void main() {
   testWidgets("a member's Save writes the group's copy once and leaves the "
       'library row alone', (tester) async {
     await tester.runAsync(() async {
-      await db
-          .into(db.characters)
-          .insert(CharactersCompanion.insert(id: 'lib-mara', name: 'Mara'));
+      await db.into(db.characters).insert(CharactersCompanion.insert(id: 'lib-mara', name: 'Mara'));
       final mara = member();
       await pumpHost(
         tester,
         chat: _OpenGroup(const []),
-        onOpen: (context) =>
-            editGroupMemberCard(context, mara, _memberId, mode: _mode('Pair')),
+        onOpen: (context) => editGroupMemberCard(context, mara, _memberId, mode: _mode('Pair')),
       );
       var memberWrites = 0;
-      final sub = db
-          .tableUpdates(TableUpdateQuery.onTable(db.groupMembers))
-          .listen((_) => memberWrites++);
+      final sub = db.tableUpdates(TableUpdateQuery.onTable(db.groupMembers)).listen((_) => memberWrites++);
       addTearDown(sub.cancel);
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Keeps the lighthouse.'),
-        'Keeps the lamp.',
-      );
+      await tester.enterText(find.widgetWithText(TextField, 'Keeps the lighthouse.'), 'Keeps the lamp.');
       await tester.pump();
       await doubleTapNoFrame(tester, find.text('Save'));
       await pumpUntil(
@@ -1006,9 +750,7 @@ void main() {
       chat: _OpenGroup(const []),
       onOpen: (context) => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => EditCharacterPage(
-            character: CharacterCard(name: 'Mara')..dbId = 'lib-mara',
-          ),
+          builder: (_) => EditCharacterPage(character: CharacterCard(name: 'Mara')..dbId = 'lib-mara'),
         ),
       ),
     );
@@ -1018,20 +760,10 @@ void main() {
         await db.updateGroupMember(
           GroupMembersCompanion(
             id: const Value(_memberId),
-            memberState: Value(
-              GroupMember.encodeProvenance(
-                originStableId: 'Mara',
-                originLibraryDbId: 'lib-mara',
-              ),
-            ),
+            memberState: Value(GroupMember.encodeProvenance(originStableId: 'Mara', originLibraryDbId: 'lib-mara')),
           ),
         );
-        await db.updateGroup(
-          const GroupsCompanion(
-            id: Value(_groupId),
-            name: Value('The Porch Trio'),
-          ),
-        );
+        await db.updateGroup(const GroupsCompanion(id: Value(_groupId), name: Value('The Porch Trio')));
         await open(tester);
         await Future<void>.delayed(const Duration(milliseconds: 200));
         await tester.pump();
@@ -1082,10 +814,8 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               body: Builder(
-                builder: (context) => TextButton(
-                  onPressed: () => showEditCharacterDialog(context, mara),
-                  child: const Text('Open'),
-                ),
+                builder: (context) =>
+                    TextButton(onPressed: () => showEditCharacterDialog(context, mara), child: const Text('Open')),
               ),
             ),
           ),
@@ -1099,7 +829,6 @@ void main() {
         () => find.byType(EditCharacterPage).evaluate().isNotEmpty,
         why: 'the editor never opened',
       );
-      // Let a second read (if any) land and its dialog open.
       await Future<void>.delayed(const Duration(milliseconds: 200));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -1108,8 +837,6 @@ void main() {
     testWidgets('a double tap opens one editor', (tester) async {
       await tester.runAsync(seedGroupRow);
       await pumpOpener(tester, db);
-      // A slow disk: the group's read waits behind a transaction, so the
-      // second tap lands while the first read is still in flight.
       final release = Completer<void>();
       late Future<void> held;
       await tester.runAsync(() async {
@@ -1126,11 +853,6 @@ void main() {
     });
   });
 
-  // A group has no host for your bubbles (bubbleHost), so a member's own
-  // User Bubble and User Text colours are saved but never shown there. UI
-  // Settings says so on a member, only while no chat theme is active (a
-  // theme's colours do reach a group), and never in a 1:1. Red proof: drop
-  // the note, or its theme condition, in ui_settings_dialog.dart.
   testWidgets("UI Settings on a group member says a group's bubbles use your "
       'own colours', (tester) async {
     final mara = member();
@@ -1142,15 +864,8 @@ void main() {
         builder: (_) => UiSettingsDialog(character: mara),
       ),
     );
-    await tester.scrollUntilVisible(
-      find.text('AI Bubble').first,
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(
-      find.text('In a group, your bubbles use your own colours from Settings.'),
-      findsOneWidget,
-    );
+    await tester.scrollUntilVisible(find.text('AI Bubble').first, 250, scrollable: find.byType(Scrollable).last);
+    expect(find.text('In a group, your bubbles use your own colours from Settings.'), findsOneWidget);
   });
 
   testWidgets('UI Settings on a group member drops the note while a chat '
@@ -1168,11 +883,7 @@ void main() {
         ),
       ),
     );
-    await tester.scrollUntilVisible(
-      find.text('AI Bubble').first,
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.scrollUntilVisible(find.text('AI Bubble').first, 250, scrollable: find.byType(Scrollable).last);
     expect(find.byKey(const Key('group-user-colours-note')), findsNothing);
   });
 
@@ -1186,18 +897,12 @@ void main() {
         builder: (_) => UiSettingsDialog(character: mara),
       ),
     );
-    await tester.scrollUntilVisible(
-      find.text('AI Bubble').first,
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.scrollUntilVisible(find.text('AI Bubble').first, 250, scrollable: find.byType(Scrollable).last);
     expect(find.byKey(const Key('group-user-colours-note')), findsNothing);
   });
 
   testWidgets("In the group: switching a member's note off greys it in "
-      'place, keeps the text, and saves the off to the group store once', (
-    tester,
-  ) async {
+      'place, keeps the text, and saves the off to the group store once', (tester) async {
     await tester.runAsync(() async {
       final saved = <GroupMemberValues>[];
       await pumpHost(
@@ -1227,18 +932,13 @@ void main() {
       await tester.pump();
       expect(tester.widget<Opacity>(body.first).opacity, lessThan(1));
       expect(
-        tester
-            .widget<Slider>(find.byKey(const Key('group-member-strength')))
-            .onChanged,
+        tester.widget<Slider>(find.byKey(const Key('group-member-strength'))).onChanged,
         isNull,
         reason: 'Strength waits while the note is off',
       );
       expect(find.text("Author's note when Mara speaks · off"), findsOneWidget);
       expect(tester.getTopLeft(noteField).dy, rowTop, reason: 'nothing moves');
-      expect(
-        tester.widget<TextField>(noteField).controller!.text,
-        'Keep it short.',
-      );
+      expect(tester.widget<TextField>(noteField).controller!.text, 'Keep it short.');
 
       await doubleTapNoFrame(tester, find.text('Save'));
       await pumpUntil(
@@ -1247,10 +947,7 @@ void main() {
         why: 'Save never closed the editor',
       );
       expect(saved, hasLength(1), reason: 'the group store was written once');
-      expect(
-        (saved.single.note, saved.single.noteEnabled),
-        ('Keep it short.', false),
-      );
+      expect((saved.single.note, saved.single.noteEnabled), ('Keep it short.', false));
       final group = GroupChat(id: _groupId, name: 'Pair');
       applyGroupMemberValues(group, _memberId, saved.single);
       expect(group.characterAuthorNotes[_memberId]?.enabled, isFalse);
@@ -1258,9 +955,7 @@ void main() {
       addTearDown(draft.dispose);
       expect(draft.noteOnOf(_memberId), isFalse, reason: 'Edit group agrees');
       expect(
-        draft
-            .toGroup(group, worldFields: null, loreJson: null)
-            .characterAuthorNotes[_memberId],
+        draft.toGroup(group, worldFields: null, loreJson: null).characterAuthorNotes[_memberId],
         const MemberAuthorNote('Keep it short.', 4, enabled: false),
         reason: "Edit group's Save keeps it off",
       );
@@ -1268,8 +963,6 @@ void main() {
   });
 }
 
-/// An open group named Pair that records each member Afterglow it sets. Like
-/// ChatService's, its setter does nothing when the card already holds [on].
 class _AfterglowGroup extends _OpenGroup {
   _AfterglowGroup(super.members);
 
@@ -1282,14 +975,12 @@ class _AfterglowGroup extends _OpenGroup {
   Future<void> setMemberAfterglowEnabled(CharacterCard member, bool on) async {
     if ((member.frontPorchExtensions?.afterglowEnabled ?? true) == on) return;
     afterglowSets.add((member, on));
-    member.frontPorchExtensions =
-        (member.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(
-          afterglowEnabled: on,
-        );
+    member.frontPorchExtensions = (member.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(
+      afterglowEnabled: on,
+    );
   }
 }
 
-/// Group Realism on, with Afterglow for new chats, as Edit group loads it.
 final _realismOn = buildGroupRealismBlobs(
   seeds: {_memberId: defaultGroupMemberRealismSeed()},
   needsEnabled: true,
@@ -1297,8 +988,6 @@ final _realismOn = buildGroupRealismBlobs(
   dayCount: 1,
 );
 
-/// An open group named Pair whose definition is [group] (its realism blobs
-/// are the ones the editor reads and saves into).
 class _SeededGroup extends _OpenGroup {
   _SeededGroup(super.members, this.group);
 

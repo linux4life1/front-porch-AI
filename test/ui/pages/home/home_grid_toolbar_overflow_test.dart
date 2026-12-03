@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The home toolbar is a single Row of toggle + sort + slider + five actions.
-// There is no fixed window size; a ~650px content strip (sidebar still open)
-// overflowed that Row by 73px. This pumps the real toolbar at the reported
-// width, a wide window, and a very narrow one, and fails on any RenderFlex
-// overflow. Actions stay reachable (inline or via the overflow menu).
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,8 +9,7 @@ import 'package:front_porch_ai/services/folder_service.dart';
 import 'package:front_porch_ai/ui/pages/home/widgets/home_grid_toolbar.dart';
 import 'package:front_porch_ai/ui/pages/home/widgets/home_mode_toggle.dart';
 import 'package:front_porch_ai/ui/pages/home/widgets/toolbar/toolbar.dart';
-import 'package:front_porch_ai/ui/widgets/character_card_grid.dart'
-    show FolderDialogAction;
+import 'package:front_porch_ai/ui/widgets/character_card_grid.dart' show FolderDialogAction;
 
 import '../../../golden/support/fakes.dart';
 
@@ -44,11 +37,7 @@ Future<void> _pumpToolbar(
             selectedCount: isSelecting ? 2 : 0,
             sortMode: 'name',
             gridScale: 240,
-            modeToggle: HomeModeToggle(
-              showStories: false,
-              onShowChats: () {},
-              onShowStories: () {},
-            ),
+            modeToggle: HomeModeToggle(showStories: false, onShowChats: () {}, onShowStories: () {}),
             repo: repo,
             folderService: folders,
             onCancelSelection: () {},
@@ -82,8 +71,6 @@ void main() {
     folders.dispose();
   });
 
-  // 651 content width → 603 after the toolbar's 24px padding. That is the
-  // field report. 1000 is the home golden surface. 360 is a squeezed window.
   for (final width in [1000.0, 651.0, 360.0]) {
     testWidgets('no overflow at content width $width', (tester) async {
       await _pumpToolbar(tester, width: width, repo: repo, folders: folders);
@@ -92,37 +79,27 @@ void main() {
     });
   }
 
-  testWidgets('wide window keeps the slider and inline refresh', (
-    tester,
-  ) async {
+  testWidgets('wide window keeps the slider and inline refresh', (tester) async {
     await _pumpToolbar(tester, width: 1000, repo: repo, folders: folders);
     expect(tester.takeException(), isNull);
     expect(find.byType(Slider), findsOneWidget);
     expect(
-      find.byTooltip(
-        'Refresh character list (pick up external changes, e.g. Character Card Forge)',
-      ),
+      find.byTooltip('Refresh character list (pick up external changes, e.g. Character Card Forge)'),
       findsOneWidget,
     );
     expect(find.byTooltip('More library actions'), findsNothing);
   });
 
-  testWidgets('reported 651px width stays overflow-free and keeps refresh', (
-    tester,
-  ) async {
+  testWidgets('reported 651px width stays overflow-free and keeps refresh', (tester) async {
     await _pumpToolbar(tester, width: 651, repo: repo, folders: folders);
     expect(tester.takeException(), isNull);
     expect(
-      find.byTooltip(
-        'Refresh character list (pick up external changes, e.g. Character Card Forge)',
-      ),
+      find.byTooltip('Refresh character list (pick up external changes, e.g. Character Card Forge)'),
       findsOneWidget,
     );
   });
 
-  testWidgets('narrow window folds actions into a reachable overflow menu', (
-    tester,
-  ) async {
+  testWidgets('narrow window folds actions into a reachable overflow menu', (tester) async {
     await _pumpToolbar(tester, width: 360, repo: repo, folders: folders);
     expect(tester.takeException(), isNull);
     expect(find.byType(Slider), findsNothing);
@@ -135,75 +112,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('folder breadcrumb does not overflow when squeezed', (
-    tester,
-  ) async {
+  testWidgets('folder breadcrumb does not overflow when squeezed', (tester) async {
     final nested = _Folders([
       CharacterFolder(id: 'a', name: 'Summer porch parties'),
       CharacterFolder(id: 'b', name: 'Guests who overstayed', parentId: 'a'),
     ]);
     addTearDown(nested.dispose);
-    await _pumpToolbar(
-      tester,
-      width: 360,
-      repo: repo,
-      folders: nested,
-      activeFolderId: 'b',
-    );
+    await _pumpToolbar(tester, width: 360, repo: repo, folders: nested, activeFolderId: 'b');
     expect(tester.takeException(), isNull);
     expect(find.text('My Characters'), findsOneWidget);
   });
 
   testWidgets('squeezed breadcrumb ellipsizes the parent, never clips its '
       'head under the back arrow', (tester) async {
-    final nested = _Folders([
-      CharacterFolder(id: 'a', name: 'Bletchfield of the long valley road'),
-    ]);
+    final nested = _Folders([CharacterFolder(id: 'a', name: 'Bletchfield of the long valley road')]);
     addTearDown(nested.dispose);
-    await _pumpToolbar(
-      tester,
-      width: 360,
-      repo: repo,
-      folders: nested,
-      activeFolderId: 'a',
-    );
+    await _pumpToolbar(tester, width: 360, repo: repo, folders: nested, activeFolderId: 'a');
     expect(tester.takeException(), isNull);
     final back = tester.getRect(find.byTooltip('Up one level'));
     final root = tester.getRect(find.text('My Characters'));
-    final current = tester.getRect(
-      find.text('Bletchfield of the long valley road'),
-    );
+    final current = tester.getRect(find.text('Bletchfield of the long valley road'));
     expect(root.left, greaterThanOrEqualTo(back.right));
     expect(current.left, greaterThan(root.right));
   });
 
   for (final width in [900.0, 700.0, 600.0, 360.0]) {
-    testWidgets('two levels deep at $width, the parent crumbs stay readable', (
-      tester,
-    ) async {
+    testWidgets('two levels deep at $width, the parent crumbs stay readable', (tester) async {
       final nested = _Folders([
         CharacterFolder(id: 'a', name: 'Bletchfield of the long valley road'),
-        CharacterFolder(
-          id: 'b',
-          name: 'Hollow porch steps under the elm',
-          parentId: 'a',
-        ),
+        CharacterFolder(id: 'b', name: 'Hollow porch steps under the elm', parentId: 'a'),
       ]);
       addTearDown(nested.dispose);
-      await _pumpToolbar(
-        tester,
-        width: width,
-        repo: repo,
-        folders: nested,
-        activeFolderId: 'b',
-      );
+      await _pumpToolbar(tester, width: width, repo: repo, folders: nested, activeFolderId: 'b');
       expect(tester.takeException(), isNull);
-      // Squeezed hard, the top level may stand as its house icon instead.
       final top = find.text('My Characters');
       expect(
-        top.evaluate().isEmpty
-            ? tester.getSize(find.byIcon(Icons.home_outlined)).width
-            : tester.getSize(top).width,
+        top.evaluate().isEmpty ? tester.getSize(find.byIcon(Icons.home_outlined)).width : tester.getSize(top).width,
         greaterThanOrEqualTo(18),
         reason: 'the top level collapsed at $width px',
       );
@@ -229,11 +173,7 @@ void main() {
         home: Scaffold(
           body: SizedBox(
             width: 400,
-            child: HomeToolbarBreadcrumb(
-              activeFolderId: 'd',
-              folders: folders,
-              onFolderJump: (id) => jumped = id,
-            ),
+            child: HomeToolbarBreadcrumb(activeFolderId: 'd', folders: folders, onFolderJump: (id) => jumped = id),
           ),
         ),
       ),
@@ -304,11 +244,7 @@ void main() {
             selectedCount: 1,
             sortMode: 'name',
             gridScale: 240,
-            modeToggle: HomeModeToggle(
-              showStories: false,
-              onShowChats: () {},
-              onShowStories: () {},
-            ),
+            modeToggle: HomeModeToggle(showStories: false, onShowChats: () {}, onShowStories: () {}),
             repo: repo,
             folderService: nested,
             onDropOnLevel: (_, _) {},
@@ -327,18 +263,11 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    final labels = find.descendant(
-      of: find.byType(HomeToolbarLevelTarget),
-      matching: find.byType(Text),
-    );
+    final labels = find.descendant(of: find.byType(HomeToolbarLevelTarget), matching: find.byType(Text));
     expect(labels, findsNWidgets(4));
     for (final label in labels.evaluate()) {
       final box = label.renderObject! as RenderBox;
-      expect(
-        box.size.width,
-        greaterThanOrEqualTo(18),
-        reason: '"${(label.widget as Text).data}" lost its label',
-      );
+      expect(box.size.width, greaterThanOrEqualTo(18), reason: '"${(label.widget as Text).data}" lost its label');
     }
   });
 
@@ -370,13 +299,8 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    final top = find.byWidgetPredicate(
-      (w) => w is HomeToolbarLevelTarget && w.folderId == null,
-    );
-    expect(
-      find.descendant(of: top, matching: find.byIcon(Icons.home_outlined)),
-      findsOneWidget,
-    );
+    final top = find.byWidgetPredicate((w) => w is HomeToolbarLevelTarget && w.folderId == null);
+    expect(find.descendant(of: top, matching: find.byIcon(Icons.home_outlined)), findsOneWidget);
     expect(find.byTooltip('My Characters'), findsOneWidget);
   });
 }

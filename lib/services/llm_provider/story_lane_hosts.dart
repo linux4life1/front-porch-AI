@@ -27,9 +27,6 @@ import 'package:front_porch_ai/services/worker_backend.dart';
 import 'package:front_porch_ai/services/story_lane_labels.dart';
 import 'package:front_porch_ai/services/worker_gpu_swap.dart';
 
-/// A story job's own model: the service to call, how to hold the GPU while
-/// it runs (local engines swap the model in), and how to put the chat model
-/// back afterwards. Remote hosts need no hold; [restore] is a no-op there.
 class LaneHost {
   const LaneHost({
     required this.id,
@@ -39,8 +36,6 @@ class LaneHost {
     required this.label,
   });
 
-  /// Backend, address, model and preset. Two hosts with the same id are the
-  /// same resident model, however many times the host was built.
   final String id;
   final LLMService service;
   final Future<T> Function<T>(Future<T> Function() work) hold;
@@ -48,24 +43,15 @@ class LaneHost {
   final String label;
 }
 
-/// "OpenRouter", "LM Studio", "oMLX", "Custom"… for a lane label.
 String remoteProviderLabel(String type, String resolvedUrl) {
   if (type == 'omlx') return 'oMLX';
   final kind = resolveRemoteProviderKind(backendType: type, url: resolvedUrl);
   return remoteProviderKindLabel(kind);
 }
 
-/// The model a story lane runs: a local lane with none picked runs the one
-/// [koboldLaunchPath] says Settings has.
-String storyLaneHostModel(
-  String type,
-  String model,
-  String Function(String model) koboldLaunchPath,
-) => type.trim() == 'kobold' ? koboldLaunchPath(model) : model.trim();
+String storyLaneHostModel(String type, String model, String Function(String model) koboldLaunchPath) =>
+    type.trim() == 'kobold' ? koboldLaunchPath(model) : model.trim();
 
-/// "KoboldCpp · Qwen3", "OpenRouter · Opus": what a lane runs on and which
-/// model, or null when it has none. Builds no host, so a screen can ask on
-/// every frame.
 String? storyLaneHostLabel({
   required String type,
   required String url,
@@ -75,13 +61,10 @@ String? storyLaneHostLabel({
   final t = type.trim();
   final laneModel = storyLaneHostModel(t, model, koboldLaunchPath);
   if (laneModel.isEmpty) return null;
-  final provider = t == 'kobold'
-      ? 'KoboldCpp'
-      : remoteProviderLabel(t, storyLaneResolvedUrl(t, url));
+  final provider = t == 'kobold' ? 'KoboldCpp' : remoteProviderLabel(t, storyLaneResolvedUrl(t, url));
   return '$provider · ${storyShortModelName(laneModel)}';
 }
 
-/// The chat model lives on a remote API: nothing to unload or restore.
 class _RemoteMouthHost implements GpuSwapHost {
   const _RemoteMouthHost();
   @override
@@ -92,18 +75,8 @@ class _RemoteMouthHost implements GpuSwapHost {
   Future<void> restore() => Future<void>.value();
 }
 
-/// The chat host a lane's swap was built for: what is unloaded for the job
-/// and put back after it.
-typedef _ChatHostId = ({
-  String type,
-  String url,
-  String model,
-  String kcpps,
-  String key,
-});
+typedef _ChatHostId = ({String type, String url, String model, String kcpps, String key});
 
-/// Per-lane hosts for Porch Stories: any host + model for any job, on the
-/// same unload / load swap the chat ↔ worker pair uses.
 class StoryLaneHosts {
   StoryLaneHosts({
     required KoboldService kobold,
@@ -122,31 +95,12 @@ class StoryLaneHosts {
 
   final Map<String, OpenRouterService> _remotes = {};
 
-  /// A lane's swap and the chat host it was built for. One swap per lane,
-  /// kept for as long as the chat host is the same: it is rebuilt when chat
-  /// changes (a new model, another host), or a job would unload and put back
-  /// the chat model that was picked before.
-  final Map<String, ({_ChatHostId chat, GpuSwapOccupancy occupancy})> _swaps =
-      {};
+  final Map<String, ({_ChatHostId chat, GpuSwapOccupancy occupancy})> _swaps = {};
 
-  String? label({
-    required String type,
-    required String url,
-    required String model,
-  }) => storyLaneHostLabel(
-    type: type,
-    url: url,
-    model: model,
-    koboldLaunchPath: _koboldLaunchPath,
-  );
+  String? label({required String type, required String url, required String model}) =>
+      storyLaneHostLabel(type: type, url: url, model: model, koboldLaunchPath: _koboldLaunchPath);
 
-  /// The host for a story lane, or null when it cannot be built (no model).
-  LaneHost? host({
-    required String type,
-    required String url,
-    required String model,
-    String kcpps = '',
-  }) {
+  LaneHost? host({required String type, required String url, required String model, String kcpps = ''}) {
     final t = type.trim();
     final isKobold = t == 'kobold';
     final laneModel = storyLaneHostModel(t, model, _koboldLaunchPath);
@@ -162,11 +116,7 @@ class StoryLaneHosts {
     } else {
       service = _remotes.putIfAbsent(
         id,
-        () => OpenRouterService(
-          apiUrl: resolvedUrl,
-          apiKey: key,
-          modelName: laneModel,
-        ),
+        () => OpenRouterService(apiUrl: resolvedUrl, apiKey: key, modelName: laneModel),
       )..configure(apiKey: key);
     }
     final label = this.label(type: type, url: url, model: model)!;
@@ -201,7 +151,6 @@ class StoryLaneHosts {
           ) ??
           const _RemoteMouthHost();
       final lane = _hosts.hostForLane(
-        // One staged file per job, named from what the job runs on.
         role: 'lane-${id.hashCode.toUnsigned(32).toRadixString(16)}',
         type: t,
         url: url,
@@ -225,11 +174,7 @@ class StoryLaneHosts {
             workerKcpps: kcpps,
           ),
           sharedEngine: mouth is KoboldProcessHost && lane is KoboldProcessHost,
-          // The lane's calls go to the one KoboldCpp process: only trust
-          // "my model is loaded" while nothing else has reloaded it.
-          residentGeneration: lane is KoboldProcessHost
-              ? () => _kobold.loadGeneration
-              : null,
+          residentGeneration: lane is KoboldProcessHost ? () => _kobold.loadGeneration : null,
         ),
       );
     }

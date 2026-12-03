@@ -18,41 +18,17 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// "Whose card is this fragment about?" — the ONE answer, shared by every
-/// prompt-injection leaf that renders card-authored text.
-///
-/// In a 1:1 chat it is the active character. In a group (non-observer) it is
-/// the upcoming SPEAKER, looked up by the same id the realism dance uses, so
-/// each member's fragment describes them and not whoever happens to be active.
-/// That distinction IS the 1:1↔group parity contract for these leaves: get it
-/// wrong and a group member is quietly described with another member's
-/// identity text.
-///
-/// Extracted 2026-08-07: ambition_injection and promise_debt_injection carried
-/// byte-identical private copies, and Likes & Dislikes was about to add a
-/// third. Mixed in rather than passed as five callbacks per call, because the
-/// host classes already hold exactly these fields — `final` fields satisfy the
-/// abstract getters, so adopting it is a one-word change and deleting a method.
 mixin SpeakerCardResolver {
-  /// True on every group turn, Director Mode included: the speaker is a
-  /// group member either way, and the shared active-character pointer is the
-  /// previous speaker. The name predates Director Mode keeping per-speaker
-  /// state; ChatService wires it to `_activeGroup != null`.
   bool Function() get getIsGroupNonObserverMode;
   String Function() get getCurrentSpeakerIdForRealism;
   List<CharacterCard> Function() get getGroupCharacters;
   String Function(CharacterCard) get getCharacterIdFromCard;
   CharacterCard? Function() get getActiveCharacter;
 
-  /// The card whose authored text this fragment should render, or null when
-  /// there is no resolvable speaker (a group id that matches no member —
-  /// render nothing rather than fall back to the wrong character).
   CharacterCard? speakerCard() {
     if (getIsGroupNonObserverMode()) {
       final id = getCurrentSpeakerIdForRealism();
-      return getGroupCharacters()
-          .where((c) => getCharacterIdFromCard(c) == id)
-          .firstOrNull;
+      return getGroupCharacters().where((c) => getCharacterIdFromCard(c) == id).firstOrNull;
     }
     return getActiveCharacter();
   }

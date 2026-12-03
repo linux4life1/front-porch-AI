@@ -22,22 +22,12 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'vision_status_pill.dart';
 
-/// Vision status for a remote (OpenAI-compatible) model, reading the same
-/// [VisionSupportResolver]. OpenRouter / Nano-GPT resolve automatically from
-/// free `/models` metadata; generic backends expose a manual "Check vision"
-/// button so the runtime image probe is never fired (and can never cost a
-/// token) without the user asking for it.
 class RemoteVisionPill extends StatefulWidget {
   final String apiUrl;
   final String apiKey;
   final String modelName;
 
-  const RemoteVisionPill({
-    super.key,
-    required this.apiUrl,
-    required this.apiKey,
-    required this.modelName,
-  });
+  const RemoteVisionPill({super.key, required this.apiUrl, required this.apiKey, required this.modelName});
 
   @override
   State<RemoteVisionPill> createState() => _RemoteVisionPillState();
@@ -47,11 +37,7 @@ class _RemoteVisionPillState extends State<RemoteVisionPill> {
   VisionSupport? _support;
   bool _loading = false;
 
-  // Metadata providers resolve for free (no probe request), so auto-resolving
-  // on init is safe only for them — the shared host check keeps this UI, the
-  // resolver, and the tool-calling short-circuit classifying identically.
-  bool get _isMetadataProvider =>
-      isCapabilityMetadataProviderUrl(widget.apiUrl);
+  bool get _isMetadataProvider => isCapabilityMetadataProviderUrl(widget.apiUrl);
 
   @override
   void initState() {
@@ -62,26 +48,22 @@ class _RemoteVisionPillState extends State<RemoteVisionPill> {
   @override
   void didUpdateWidget(RemoteVisionPill oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.modelName != widget.modelName ||
-        oldWidget.apiUrl != widget.apiUrl) {
+    if (oldWidget.modelName != widget.modelName || oldWidget.apiUrl != widget.apiUrl) {
       _support = null;
       if (widget.modelName.isNotEmpty && _isMetadataProvider) _resolve();
     }
   }
 
-  /// [again] drops the cached verdict first, so a server restarted with a
-  /// different vision setup under the same URL and model name is asked anew.
   Future<void> _resolve({bool again = false}) async {
     setState(() {
       _loading = true;
     });
     final resolver = VisionSupportResolver.instance;
-    final support =
-        await (again ? resolver.recheckRemote : resolver.resolveRemote)(
-          apiUrl: widget.apiUrl,
-          apiKey: widget.apiKey,
-          modelName: widget.modelName,
-        );
+    final support = await (again ? resolver.recheckRemote : resolver.resolveRemote)(
+      apiUrl: widget.apiUrl,
+      apiKey: widget.apiKey,
+      modelName: widget.modelName,
+    );
     if (!mounted) return;
     setState(() {
       _support = support;
@@ -100,40 +82,21 @@ class _RemoteVisionPillState extends State<RemoteVisionPill> {
           SizedBox(
             width: 12,
             height: 12,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: AppColors.iconSecondary(context),
-            ),
+            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.iconSecondary(context)),
           ),
           const SizedBox(width: 8),
-          Text(
-            'Checking vision…',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textTertiary(context),
-            ),
-          ),
+          Text('Checking vision…', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
         ],
       );
     }
 
-    // Not yet requested (generic backend) → offer a manual check. After any
-    // verdict, a firm one included, the button asks again with the cached
-    // verdict dropped: a server restarted with a vision projector under the
-    // same URL and model name would otherwise read "none" until app restart.
     final support = _support;
     final firm = support != null && support.source != VisionSource.unknown;
     final button = TextButton.icon(
       onPressed: support == null ? _resolve : () => _resolve(again: true),
-      icon: Icon(
-        Icons.visibility_outlined,
-        size: 16,
-        color: AppColors.iconSecondary(context),
-      ),
+      icon: Icon(Icons.visibility_outlined, size: 16, color: AppColors.iconSecondary(context)),
       label: Text(
-        support == null
-            ? 'Check vision support'
-            : (firm ? 'Check again' : 'Retry check'),
+        support == null ? 'Check vision support' : (firm ? 'Check again' : 'Retry check'),
         style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
       ),
       style: TextButton.styleFrom(padding: EdgeInsets.zero),
@@ -141,10 +104,7 @@ class _RemoteVisionPillState extends State<RemoteVisionPill> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (support != null) ...[
-          visionStatusPill(context, support),
-          const SizedBox(width: 8),
-        ],
+        if (support != null) ...[visionStatusPill(context, support), const SizedBox(width: 8)],
         if (firm)
           Tooltip(
             message:

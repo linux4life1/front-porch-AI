@@ -23,28 +23,15 @@ void main() {
   });
   tearDown(() => h.dispose());
 
-  test(
-    'group: Bram (Social on) moved social in a normal turn while Ayla '
-    '(active, Social off): Bram\'s per-turn needs_deltas chip keeps social',
-    () async {
-      final (_, b) = await h.groupWithTwoReplies(aOff: ['social'], bOff: []);
-      expect(
-        h.chat.activeCharacter,
-        isNull,
-        reason: 'a group has no active character between turns',
-      );
-      final md = h.chat.messages[b].activeMetadata!;
-      final pre = Map<String, dynamic>.from(md['needs_pre_turn_vector'] as Map);
-      final vec = Map<String, dynamic>.from(
-        ((md['realism_state'] as Map)['needs'] as Map)['vector'] as Map,
-      );
-      expect(
-        vec['social'],
-        isNot(pre['social']),
-        reason: 'precondition: Bram\'s social value moved this turn',
-      );
-      final chip = (md['needs_deltas'] as Map).keys.map((k) => '$k').toSet();
-      expect(chip, contains('social'));
-    },
-  );
+  test('group: Bram (Social on) moved social in a normal turn while Ayla '
+      '(active, Social off): Bram\'s per-turn needs_deltas chip keeps social', () async {
+    final (_, b) = await h.groupWithTwoReplies(aOff: ['social'], bOff: []);
+    expect(h.chat.activeCharacter, isNull, reason: 'a group has no active character between turns');
+    final md = h.chat.messages[b].activeMetadata!;
+    final pre = Map<String, dynamic>.from(md['needs_pre_turn_vector'] as Map);
+    final vec = Map<String, dynamic>.from(((md['realism_state'] as Map)['needs'] as Map)['vector'] as Map);
+    expect(vec['social'], isNot(pre['social']), reason: 'precondition: Bram\'s social value moved this turn');
+    final chip = (md['needs_deltas'] as Map).keys.map((k) => '$k').toSet();
+    expect(chip, contains('social'));
+  });
 }

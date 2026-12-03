@@ -13,16 +13,11 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_card_tile.dart';
 
-/// A horizontally-scrolling row of compact tiles (.hub-pickrow).
 class StoopBrowsePickRow extends StatelessWidget {
   final List<StoopCard> cards;
   final ValueChanged<StoopCard> onOpen;
 
-  const StoopBrowsePickRow({
-    super.key,
-    required this.cards,
-    required this.onOpen,
-  });
+  const StoopBrowsePickRow({super.key, required this.cards, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
@@ -35,27 +30,18 @@ class StoopBrowsePickRow extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 12),
         itemBuilder: (_, i) => SizedBox(
           width: 156,
-          child: StoopCardTile(
-            card: cards[i],
-            compact: true,
-            onTap: () => onOpen(cards[i]),
-          ),
+          child: StoopCardTile(card: cards[i], compact: true, onTap: () => onOpen(cards[i])),
         ),
       ),
     );
   }
 }
 
-/// The main browse grid, as a sliver.
 class StoopBrowseGridSliver extends StatelessWidget {
   final List<StoopCard> cards;
   final ValueChanged<StoopCard> onOpen;
 
-  const StoopBrowseGridSliver({
-    super.key,
-    required this.cards,
-    required this.onOpen,
-  });
+  const StoopBrowseGridSliver({super.key, required this.cards, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
@@ -69,8 +55,7 @@ class StoopBrowseGridSliver extends StatelessWidget {
           mainAxisSpacing: 16,
         ),
         delegate: SliverChildBuilderDelegate(
-          (_, i) =>
-              StoopCardTile(card: cards[i], onTap: () => onOpen(cards[i])),
+          (_, i) => StoopCardTile(card: cards[i], onTap: () => onOpen(cards[i])),
           childCount: cards.length,
         ),
       ),

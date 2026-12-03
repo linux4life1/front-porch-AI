@@ -14,8 +14,6 @@ import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_card_comments/stoop_card_comments.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 
-/// One comment, its creator reply (if any), and the Reply affordance or the
-/// open reply composer when [replying].
 class StoopCommentThread extends StatelessWidget {
   final StoopComment comment;
   final BackporchUser? user;
@@ -23,7 +21,6 @@ class StoopCommentThread extends StatelessWidget {
   final bool canModerate;
   final DateTime Function() now;
 
-  /// This thread's reply composer is the open one.
   final bool replying;
   final TextEditingController replyDraft;
   final bool replyPosting;
@@ -59,11 +56,7 @@ class StoopCommentThread extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canReply = stoopCanReplyToComment(
-      comment: comment,
-      user: user,
-      cardOwnerId: cardOwnerId,
-    );
+    final canReply = stoopCanReplyToComment(comment: comment, user: user, cardOwnerId: cardOwnerId);
     final reply = comment.reply;
     final hasLiveReply = reply != null && !reply.deleted;
     return Column(

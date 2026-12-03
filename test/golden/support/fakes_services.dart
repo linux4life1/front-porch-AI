@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Additional service fakes for provider-backed page / dialog goldens.
-//
-// Each fake implements only the getters widgets read at build time; everything
-// else delegates to noSuchMethod.
-
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -34,16 +29,9 @@ import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/model_manager.dart';
 import 'package:front_porch_ai/services/voice_manager.dart';
 
-/// [ModelManager] double. Exposes the getters [ModelManagerPage.build] reads
-/// directly (localModels, modelsPath, downloadManager, customModelsPath).
-/// [downloadManager] returns a real [DownloadManager] with an empty queue so
-/// [DownloadQueuePanel] can read its list getters without IO.
 class FakeModelManager extends ChangeNotifier implements ModelManager {
-  FakeModelManager({
-    List<LocalModelInfo>? localModels,
-    this.modelsPath = '/models',
-    this.statusMessage = '',
-  }) : _localModels = localModels ?? const [];
+  FakeModelManager({List<LocalModelInfo>? localModels, this.modelsPath = '/models', this.statusMessage = ''})
+    : _localModels = localModels ?? const [];
 
   final List<LocalModelInfo> _localModels;
 
@@ -59,11 +47,7 @@ class FakeModelManager extends ChangeNotifier implements ModelManager {
   @override
   Set<String> get downloadedFilenames => const {};
 
-  // A real DownloadManager with an empty queue supplies the DownloadQueuePanel
-  // list getters without needing a separate fake hierarchy.
-  final DownloadManager _downloadManager = DownloadManager(
-    targetDir: Directory.systemTemp.path,
-  );
+  final DownloadManager _downloadManager = DownloadManager(targetDir: Directory.systemTemp.path);
   @override
   DownloadManager get downloadManager => _downloadManager;
   @override
@@ -73,8 +57,6 @@ class FakeModelManager extends ChangeNotifier implements ModelManager {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// [HardwareService] double. Seeds a deterministic [HardwareInfo] so
-/// [ModelManagerPage] can display VRAM and GPU name without real detection.
 class FakeHardwareService extends ChangeNotifier implements HardwareService {
   FakeHardwareService({HardwareInfo? hardwareInfo})
     : _hardwareInfo =
@@ -98,8 +80,6 @@ class FakeHardwareService extends ChangeNotifier implements HardwareService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// [KoboldService] double for [KoboldLogDialog]. Exposes build-time reads:
-/// [isRunning], [isStarting], [isReady], and [logs].
 class FakeKoboldService extends ChangeNotifier implements KoboldService {
   @override
   bool get isRunning => false;
@@ -116,11 +96,6 @@ class FakeKoboldService extends ChangeNotifier implements KoboldService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// [VoiceManager] double for [VoiceBrowserDialog] and [TtsSettingsDialog].
-/// [catalog] returns empty so the list shows an "empty" state.
-/// [fetchCatalog] and [listInstalledVoices] are no-ops / return empty lists so
-/// [_loadData] in [VoiceBrowserDialog] and [_loadInstalledVoices] in
-/// [TtsSettingsDialog] complete without IO.
 class FakeVoiceManager extends ChangeNotifier implements VoiceManager {
   @override
   List<PiperVoice> get catalog => const [];
@@ -138,9 +113,6 @@ class FakeVoiceManager extends ChangeNotifier implements VoiceManager {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// [ImageGenService] double for [ImageGenSettingsDialog] (the studio desk).
-/// [fetchImageModels] returns an empty list so the desk's model list completes
-/// without network access.
 class FakeImageGenService extends ChangeNotifier implements ImageGenService {
   @override
   bool get isGenerating => false;

@@ -6,23 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Matches kClimateDanger on the climate editor cards.
 const Color _clash = Color(0xFFE0644C); // theme-keep: mockup danger
 
 bool _isLeap(int year) => year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
 
-/// Month + day start for one season. Opens the same [showDatePicker]
-/// Story begins uses. Year in the picker is which page you are on —
-/// only month and day are stored. Leap years included; year length is
-/// still Gregorian (not a custom 400-day year).
 class SeasonStartRow extends StatelessWidget {
-  const SeasonStartRow({
-    super.key,
-    required this.month,
-    required this.day,
-    required this.onStart,
-    this.clash = false,
-  });
+  const SeasonStartRow({super.key, required this.month, required this.day, required this.onStart, this.clash = false});
 
   final int month;
   final int day;
@@ -32,9 +21,7 @@ class SeasonStartRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final amber = AppColors.porchAmberOf(context);
-    final color = clash
-        ? StatusColors.climateDangerOf(context)
-        : AppColors.textSecondary(context);
+    final color = clash ? StatusColors.climateDangerOf(context) : AppColors.textSecondary(context);
     final cap = daysInMonth365(month);
     final safeDay = day.clamp(1, cap);
     final label = '${kMonthShort[month - 1]} $safeDay';
@@ -48,9 +35,7 @@ class SeasonStartRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: clash ? _clash : amber.withValues(alpha: 0.55),
-            ),
+            border: Border.all(color: clash ? _clash : amber.withValues(alpha: 0.55)),
           ),
           child: Row(
             children: [

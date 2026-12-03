@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A group turn stopped before its reply exists did not take a turn. Ada is
-// up, the user stops her reply during the Realism check, and Try again
-// answers as Ada; the next send goes to Bex. The pick used to advance the
-// rotation at the start of the turn, so Try again went to Bex and Bex
-// answered twice in a row.
-
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -37,13 +31,14 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 Future<void> _drain() async {
@@ -70,24 +65,13 @@ void main() {
       'realism_default': true,
       'journal_enabled': false,
     });
-    backend = await FakeBackendServer.start(
-      replyPieces: const ['The porch boards creak.'],
-    );
+    backend = await FakeBackendServer.start(replyPieces: const ['The porch boards creak.']);
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     await storage.initialized;
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-try', name: 'Duet'));
     for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bex', 'Bex')]) {
@@ -115,8 +99,6 @@ void main() {
     await db.close();
   });
 
-  /// Press "Stop this reply" the moment the next Realism check opens, the
-  /// way the overlay's button does (it calls the same method).
   void stopDuringNextRealismCheck() {
     var pressed = false;
     void listener() {
@@ -134,36 +116,28 @@ void main() {
       if (!m.isUser && m.sender != 'System') m.sender,
   ];
 
-  test(
-    'Ada stopped, Try again answers as Ada, the next send goes to Bex',
-    () async {
-      expect(chat.isGroupRealismActive, isTrue, reason: 'baseline: realism');
-      expect(chat.nextCharacter?.name, 'Ada', reason: 'baseline: Ada is up');
-      final before = speakers().length;
+  test('Ada stopped, Try again answers as Ada, the next send goes to Bex', () async {
+    expect(chat.isGroupRealismActive, isTrue, reason: 'baseline: realism');
+    expect(chat.nextCharacter?.name, 'Ada', reason: 'baseline: Ada is up');
+    final before = speakers().length;
 
-      stopDuringNextRealismCheck();
-      await chat.sendMessage('Evening, you two.');
-      await _drain();
-      expect(chat.messages.last.isUser, isTrue, reason: 'no reply written');
-      expect(chat.canRetryStoppedReply, isTrue, reason: 'Try again offered');
-      expect(chat.nextCharacter?.name, 'Ada', reason: 'Ada never spoke');
+    stopDuringNextRealismCheck();
+    await chat.sendMessage('Evening, you two.');
+    await _drain();
+    expect(chat.messages.last.isUser, isTrue, reason: 'no reply written');
+    expect(chat.canRetryStoppedReply, isTrue, reason: 'Try again offered');
+    expect(chat.nextCharacter?.name, 'Ada', reason: 'Ada never spoke');
 
-      await chat.regenerateLastMessage(); // the notice's Try again
-      await _drain();
-      expect(
-        chat.messages.last.sender,
-        'Ada',
-        reason: 'Try again answers as the member who was stopped',
-      );
-      expect(chat.nextCharacter?.name, 'Bex', reason: 'Ada took her turn');
+    await chat.regenerateLastMessage(); // the notice's Try again
+    await _drain();
+    expect(chat.messages.last.sender, 'Ada', reason: 'Try again answers as the member who was stopped');
+    expect(chat.nextCharacter?.name, 'Bex', reason: 'Ada took her turn');
 
-      await chat.sendMessage('How was the day?');
-      await _drain();
-      expect(chat.messages.last.sender, 'Bex');
-      expect(speakers().skip(before), ['Ada', 'Bex'], reason: 'nobody twice');
-    },
-    timeout: const Timeout(Duration(minutes: 2)),
-  );
+    await chat.sendMessage('How was the day?');
+    await _drain();
+    expect(chat.messages.last.sender, 'Bex');
+    expect(speakers().skip(before), ['Ada', 'Bex'], reason: 'nobody twice');
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('Bex stopped on Next, pressing Next again gives Bex the turn', () async {
     await chat.sendMessage('Evening, you two.');

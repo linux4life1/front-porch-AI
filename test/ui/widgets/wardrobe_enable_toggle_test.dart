@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Per-character Pockets enable lives on the Wearing / Carrying panel —
-// not as an orphan under Edit Character → Details / Optional Features.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -93,39 +90,21 @@ void main() {
 
       final panel = find.byKey(WardrobeChipSection.panelKey);
       expect(panel, findsOneWidget);
-      expect(
-        find.descendant(
-          of: panel,
-          matching: find.byKey(WardrobeChipSection.enableKey),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: panel, matching: find.text('WEARING')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: panel, matching: find.text('CARRYING')),
-        findsOneWidget,
-      );
+      expect(find.descendant(of: panel, matching: find.byKey(WardrobeChipSection.enableKey)), findsOneWidget);
+      expect(find.descendant(of: panel, matching: find.text('WEARING')), findsOneWidget);
+      expect(find.descendant(of: panel, matching: find.text('CARRYING')), findsOneWidget);
     });
 
     testWidgets('flipping the switch reports to the caller', (t) async {
       bool? reported;
-      await pumpLists(
-        t,
-        pocketsEnabled: true,
-        onPocketsEnabledChanged: (v) => reported = v,
-      );
+      await pumpLists(t, pocketsEnabled: true, onPocketsEnabledChanged: (v) => reported = v);
 
       await t.tap(find.byKey(WardrobeChipSection.enableKey));
       await t.pump();
       expect(reported, isFalse);
     });
 
-    testWidgets('per-character off hides Wearing and Carrying editors', (
-      t,
-    ) async {
+    testWidgets('per-character off hides Wearing and Carrying editors', (t) async {
       await pumpLists(
         t,
         pocketsEnabled: false,
@@ -138,49 +117,28 @@ void main() {
       expect(find.text('WEARING'), findsNothing);
       expect(find.text('CARRYING'), findsNothing);
       expect(find.text('+ add'), findsNothing);
-      expect(
-        find.textContaining('Turn this on to edit the starting kit'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Turn this on to edit the starting kit'), findsOneWidget);
     });
   });
 
   group('Details cannot grow an orphan toggle', () {
-    testWidgets(
-      'RealismFormSection with only the enable pair shows no Pockets switch',
-      (t) async {
-        // The old Edit Character → Details wiring: enable pair, no kit.
-        await t.pumpWidget(form(pocketsEnabled: true, worn: null));
-        await t.pumpAndSettle();
+    testWidgets('RealismFormSection with only the enable pair shows no Pockets switch', (t) async {
+      await t.pumpWidget(form(pocketsEnabled: true, worn: null));
+      await t.pumpAndSettle();
 
-        expect(find.byKey(WardrobeChipSection.enableKey), findsNothing);
-        expect(find.byKey(WardrobeChipSection.panelKey), findsNothing);
-        // v64 re-anchor: the switch's subtitle is the probe (the old
-        // 'skips inventory tracking' copy is gone from the tree either
-        // way, so asserting on it proved nothing any more).
-        expect(
-          find.textContaining('starting choice for new chats'),
-          findsNothing,
-        );
-        expect(find.text('Pockets & Wardrobe'), findsNothing);
-      },
-    );
+      expect(find.byKey(WardrobeChipSection.enableKey), findsNothing);
+      expect(find.byKey(WardrobeChipSection.panelKey), findsNothing);
+      expect(find.textContaining('starting choice for new chats'), findsNothing);
+      expect(find.text('Pockets & Wardrobe'), findsNothing);
+    });
 
-    testWidgets('enable pair plus kit puts the switch on the wardrobe panel', (
-      t,
-    ) async {
+    testWidgets('enable pair plus kit puts the switch on the wardrobe panel', (t) async {
       await t.pumpWidget(form(pocketsEnabled: true, worn: const []));
       await t.pumpAndSettle();
 
       final panel = find.byKey(WardrobeChipSection.panelKey);
       expect(panel, findsOneWidget);
-      expect(
-        find.descendant(
-          of: panel,
-          matching: find.byKey(WardrobeChipSection.enableKey),
-        ),
-        findsOneWidget,
-      );
+      expect(find.descendant(of: panel, matching: find.byKey(WardrobeChipSection.enableKey)), findsOneWidget);
       expect(find.text('WEARING'), findsOneWidget);
     });
   });

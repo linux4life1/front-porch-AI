@@ -22,15 +22,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/settings/tabs/voice_media_tab/call_system_prompt_field.dart';
 
-/// Voice Call settings sub-block of the Voice & Media tab: the Voice Call
-/// Model selector (remote APIs only — local backends get an explanatory
-/// line, since the per-turn swap is remote-only), Voice Buffer slider, Call
-/// System Prompt editor, and Auto-send-transcription toggle.
-///
-/// Returns a flat `List<Widget>` (not a single Widget) so
-/// [VoiceMediaSttSection] can splice it into its own `sttEnabled`
-/// conditional spread with `...`, keeping the voice-call widgets direct
-/// children of the STT card's Column under its single sttEnabled gate.
 List<Widget> voiceCallSettingsChildren(
   BuildContext context, {
   required StorageService storageService,
@@ -40,18 +31,6 @@ List<Widget> voiceCallSettingsChildren(
   required void Function(double?) onDragCallBufferChanged,
 }) {
   return [
-    // Voice call model selector. Local backends are fully supported for
-    // calls (maintainer direction 2026-08-14: "support Local kobold and
-    // oMLX etc with just a warning that speed will be slower than with
-    // using a remote hosted model") — the split is about who can SWAP:
-    // • oMLX (and every OpenAI-compatible server, local or remote)
-    //   carries the model as a request parameter, so the picker works
-    //   there exactly as on a remote API — plus the speed warning.
-    // • Managed KoboldCpp answers with the .gguf it has loaded; a per-
-    //   call swap would restart the backend, so instead of the old
-    //   decorative GGUF dropdown (picking one silently did nothing —
-    //   chat_service_generation_request gates the swap on !isLocal) it
-    //   gets the supportive warning + the Model Manager pointer.
     Builder(
       builder: (context) {
         final backend = llmProvider.activeBackend;
@@ -59,13 +38,7 @@ List<Widget> voiceCallSettingsChildren(
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Voice Call Model',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary(context),
-                ),
-              ),
+              Text('Voice Call Model', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
               const SizedBox(height: 4),
               Text(
                 'Voice calls are fully supported on your local backend — '
@@ -74,17 +47,12 @@ List<Widget> voiceCallSettingsChildren(
                 'model. For snappier calls, load a smaller model in '
                 'Model Manager (KoboldCpp cannot swap models mid-call '
                 'without restarting).',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
               ),
             ],
           );
         }
-        final callModels = availableModels
-            .map((m) => <String, dynamic>{'id': m.id, 'name': m.name})
-            .toList();
+        final callModels = availableModels.map((m) => <String, dynamic>{'id': m.id, 'name': m.name}).toList();
 
         final recommended = callModels
             .where((m) {
@@ -107,32 +75,17 @@ List<Widget> voiceCallSettingsChildren(
           children: [
             Row(
               children: [
-                Text(
-                  'Voice Call Model',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary(context),
-                  ),
-                ),
+                Text('Voice Call Model', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppColors.porchAmberOf(
-                      context,
-                    ).withValues(alpha: 0.15),
+                    color: AppColors.porchAmberOf(context).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     backend == BackendType.omlx ? 'oMLX' : 'API',
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: AppColors.porchAmberOf(context),
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 9, color: AppColors.porchAmberOf(context), fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -142,34 +95,22 @@ List<Widget> voiceCallSettingsChildren(
               DropdownButtonFormField<String>(
                 initialValue: storageService.sttSettings.callModelName.isEmpty
                     ? ''
-                    : (callModels.any(
-                            (m) =>
-                                m['id'] ==
-                                storageService.sttSettings.callModelName,
-                          )
+                    : (callModels.any((m) => m['id'] == storageService.sttSettings.callModelName)
                           ? storageService.sttSettings.callModelName
                           : ''),
                 isExpanded: true,
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: AppColors.surfaceContainerOf(context),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
                 items: [
                   DropdownMenuItem<String>(
                     value: '',
                     child: Text(
                       'Same as main model',
-                      style: TextStyle(
-                        color: AppColors.textTertiary(context),
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
                     ),
                   ),
                   ...callModels.map((m) {
@@ -180,18 +121,12 @@ List<Widget> voiceCallSettingsChildren(
                       child: Row(
                         children: [
                           if (isRec) ...[
-                            Icon(
-                              Icons.star,
-                              size: 12,
-                              color: AppColors.dialogue,
-                            ),
+                            Icon(Icons.star, size: 12, color: AppColors.dialogue),
                             const SizedBox(width: 4),
                           ],
                           Expanded(
                             child: Text(
-                              name.length > 45
-                                  ? '${name.substring(0, 42)}...'
-                                  : name,
+                              name.length > 45 ? '${name.substring(0, 42)}...' : name,
                               style: const TextStyle(fontSize: 13),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -213,22 +148,13 @@ List<Widget> voiceCallSettingsChildren(
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: AppColors.surfaceContainerOf(context),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   hintText: 'Enter model ID or configure API first',
-                  hintStyle: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 13,
-                  ),
+                  hintStyle: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
                 ),
                 style: const TextStyle(fontSize: 13),
-                onChanged: (val) =>
-                    storageService.sttSettings.setCallModelName(val.trim()),
+                onChanged: (val) => storageService.sttSettings.setCallModelName(val.trim()),
               ),
             const SizedBox(height: 4),
             Text(
@@ -241,19 +167,13 @@ List<Widget> voiceCallSettingsChildren(
                   : '💡 Use a smaller, faster model for voice calls.\n'
                         'Reasoning/thinking models add latency — not '
                         'recommended.',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
             ),
             if (recommended.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
                 '⭐ Recommended for voice calls:',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
               ),
               const SizedBox(height: 4),
               Wrap(
@@ -262,32 +182,25 @@ List<Widget> voiceCallSettingsChildren(
                 children: recommended.map((m) {
                   final name = m['name']!;
                   final id = m['id']!;
-                  final isSelected =
-                      storageService.sttSettings.callModelName == id;
+                  final isSelected = storageService.sttSettings.callModelName == id;
                   return ActionChip(
                     // theme-keep: download-ready status green (reused here
-                    // as the "currently selected recommendation" highlight)
                     label: Text(
                       name.length > 30 ? '${name.substring(0, 27)}...' : name,
                       style: TextStyle(
                         fontSize: 10,
-                        color: isSelected
-                            ? AppColors.logReady
-                            : AppColors.textSecondary(context),
+                        color: isSelected ? AppColors.logReady : AppColors.textSecondary(context),
                       ),
                     ),
                     backgroundColor: isSelected
                         ? AppColors.logReady.withValues(alpha: 0.15)
-                        : AppColors.textTertiary(
-                            context,
-                          ).withValues(alpha: 0.05),
+                        : AppColors.textTertiary(context).withValues(alpha: 0.05),
                     side: BorderSide(
                       color: isSelected
                           ? AppColors.logReady.withValues(alpha: 0.4)
                           : AppColors.borderOf(context).withValues(alpha: 0.3),
                     ),
-                    onPressed: () =>
-                        storageService.sttSettings.setCallModelName(id),
+                    onPressed: () => storageService.sttSettings.setCallModelName(id),
                   );
                 }).toList(),
               ),
@@ -297,33 +210,21 @@ List<Widget> voiceCallSettingsChildren(
       },
     ),
     const SizedBox(height: 12),
-    // Voice buffer size slider
     Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Voice Buffer',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
+            Text('Voice Buffer', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
             Text(
               '${(dragCallBuffer ?? storageService.sttSettings.callBufferSentences.toDouble()).round()} sentences',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary(context),
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
             ),
           ],
         ),
         Slider(
-          value:
-              dragCallBuffer ??
-              storageService.sttSettings.callBufferSentences.toDouble(),
+          value: dragCallBuffer ?? storageService.sttSettings.callBufferSentences.toDouble(),
           min: 1,
           max: 10,
           divisions: 9,
@@ -337,28 +238,18 @@ List<Widget> voiceCallSettingsChildren(
         Text(
           'Sentences to pre-generate before playback starts. '
           'Auto-expands if generation is slow.',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
         ),
       ],
     ),
     const SizedBox(height: 12),
-    // Call system prompt
     Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Call System Prompt',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
+            Text('Call System Prompt', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
             TextButton.icon(
               onPressed: () {
                 storageService.sttSettings.setCallSystemPrompt(
@@ -386,10 +277,7 @@ List<Widget> voiceCallSettingsChildren(
         const SizedBox(height: 4),
         Text(
           'Appended to the system prompt during voice calls to control response style.',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
         ),
       ],
     ),
@@ -401,16 +289,12 @@ List<Widget> voiceCallSettingsChildren(
           children: [
             Icon(Icons.send, color: AppColors.porchAmberOf(context), size: 16),
             const SizedBox(width: 8),
-            const Text(
-              'Auto-send transcription',
-              style: TextStyle(fontSize: 13),
-            ),
+            const Text('Auto-send transcription', style: TextStyle(fontSize: 13)),
           ],
         ),
         Switch(
           value: storageService.sttSettings.autoSendTranscription,
-          onChanged: (val) =>
-              storageService.sttSettings.setAutoSendTranscription(val),
+          onChanged: (val) => storageService.sttSettings.setAutoSendTranscription(val),
         ),
       ],
     ),

@@ -40,48 +40,27 @@ void main() {
     test('leaves the catalog exactly as it was, and no temp file', () async {
       catalog.writeAsStringSync(before);
       await expectLater(
-        rememberDrawThingsLora(
-          models,
-          'new_lora.safetensors',
-          writeTemp: crashingWrite,
-        ),
+        rememberDrawThingsLora(models, 'new_lora.safetensors', writeTemp: crashingWrite),
         throwsA(isA<FileSystemException>()),
       );
       expect(catalog.readAsStringSync(), before);
       expect(leftovers(), isEmpty);
     });
 
-    test(
-      'on a first write leaves no catalog at all, not half of one',
-      () async {
-        await expectLater(
-          rememberDrawThingsLora(
-            models,
-            'new_lora.safetensors',
-            writeTemp: crashingWrite,
-          ),
-          throwsA(isA<FileSystemException>()),
-        );
-        expect(catalog.existsSync(), isFalse);
-        expect(leftovers(), isEmpty);
-      },
-    );
+    test('on a first write leaves no catalog at all, not half of one', () async {
+      await expectLater(
+        rememberDrawThingsLora(models, 'new_lora.safetensors', writeTemp: crashingWrite),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(catalog.existsSync(), isFalse);
+      expect(leftovers(), isEmpty);
+    });
 
     test('does not stop the next write from working', () async {
       catalog.writeAsStringSync(before);
-      await expectLater(
-        rememberDrawThingsLora(
-          models,
-          'a.safetensors',
-          writeTemp: crashingWrite,
-        ),
-        throwsA(anything),
-      );
+      await expectLater(rememberDrawThingsLora(models, 'a.safetensors', writeTemp: crashingWrite), throwsA(anything));
       await rememberDrawThingsLora(models, 'b.safetensors');
-      expect(rows().map((r) => (r as Map)['file']), [
-        'keep_me.safetensors',
-        'b.safetensors',
-      ]);
+      expect(rows().map((r) => (r as Map)['file']), ['keep_me.safetensors', 'b.safetensors']);
     });
   });
 
@@ -102,20 +81,13 @@ void main() {
       );
       expect(tempBeside, isTrue);
       expect(seenWhileWriting, '[{"file":"old.safetensors","name":"old"}]');
-      expect(rows().map((r) => (r as Map)['file']), [
-        'old.safetensors',
-        'new.safetensors',
-      ]);
+      expect(rows().map((r) => (r as Map)['file']), ['old.safetensors', 'new.safetensors']);
       expect(leftovers(), isEmpty);
     },
   );
 
   test('a normal write lands whole, valid JSON, with the version', () async {
-    await rememberDrawThingsLora(
-      models,
-      'klein_unchained_v2_lora_f16.ckpt',
-      baseModel: 'Flux.2 Klein 9B',
-    );
+    await rememberDrawThingsLora(models, 'klein_unchained_v2_lora_f16.ckpt', baseModel: 'Flux.2 Klein 9B');
     final row = rows().single as Map;
     expect(row['file'], 'klein_unchained_v2_lora_f16.ckpt');
     expect(row['version'], 'flux2_9b');
@@ -125,11 +97,7 @@ void main() {
   test('a file already listed is not written again', () async {
     catalog.writeAsStringSync('[{"file":"lora/x.safetensors","name":"x"}]');
     var wrote = false;
-    await rememberDrawThingsLora(
-      models,
-      'x.safetensors',
-      writeTemp: (temp, contents) async => wrote = true,
-    );
+    await rememberDrawThingsLora(models, 'x.safetensors', writeTemp: (temp, contents) async => wrote = true);
     expect(wrote, isFalse);
   });
 
@@ -143,10 +111,7 @@ void main() {
   });
 
   test('two downloads finishing at once each keep their row', () async {
-    await Future.wait([
-      for (var i = 0; i < 40; i++)
-        rememberDrawThingsLora(models, 'lora_$i.safetensors'),
-    ]);
+    await Future.wait([for (var i = 0; i < 40; i++) rememberDrawThingsLora(models, 'lora_$i.safetensors')]);
     final files = rows().map((r) => (r as Map)['file']).toSet();
     expect(files, {for (var i = 0; i < 40; i++) 'lora_$i.safetensors'});
     expect(rows(), hasLength(40));
@@ -158,13 +123,9 @@ void main() {
       rememberDrawThingsLora(
         models,
         'a.safetensors',
-        writeTemp: (temp, contents) async =>
-            throw const FileSystemException('x'),
+        writeTemp: (temp, contents) async => throw const FileSystemException('x'),
       ).then<Object?>((_) => 'ok', onError: (_) => 'failed'),
-      rememberDrawThingsLora(
-        models,
-        'b.safetensors',
-      ).then<Object?>((_) => 'ok'),
+      rememberDrawThingsLora(models, 'b.safetensors').then<Object?>((_) => 'ok'),
     ]);
     expect(results, ['failed', 'ok']);
     expect(rows().map((r) => (r as Map)['file']), ['b.safetensors']);
@@ -181,11 +142,7 @@ void main() {
     test('a failure keeps the old file and rethrows', () async {
       final f = File(p.join(models.path, 'x.json'))..writeAsStringSync('old');
       await expectLater(
-        writeFileAtomically(
-          f,
-          'new',
-          writeTemp: (temp, contents) async => throw StateError('boom'),
-        ),
+        writeFileAtomically(f, 'new', writeTemp: (temp, contents) async => throw StateError('boom')),
         throwsStateError,
       );
       expect(f.readAsStringSync(), 'old');

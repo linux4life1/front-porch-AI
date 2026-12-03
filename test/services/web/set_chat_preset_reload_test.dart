@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The phone picks chat's preset while KoboldCpp runs: the new preset loads
-// in place, which takes as long as the model takes to load (up to fifteen
-// minutes for a big one). The request must not be held for that, and a
-// reload that fails must not turn the pick, which is already stored, into
-// an error: the desktop picker and the context setter do neither.
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -37,7 +31,6 @@ class _Kobold extends FakeKoboldService {
 class _Llm extends FakeLLMProvider {
   final kobold = _Kobold();
 
-  /// Completes when the test lets the model "finish loading".
   final loaded = Completer<void>();
   int reloads = 0;
   bool fails = false;
@@ -88,17 +81,13 @@ void main() {
     expect(llm.loaded.isCompleted, isFalse, reason: 'and is still going');
   });
 
-  test(
-    'a reload that fails does not turn the stored pick into an error',
-    () async {
-      llm.fails = true;
+  test('a reload that fails does not turn the stored pick into an error', () async {
+    llm.fails = true;
 
-      expect(await facade.setChatPreset(preset), isTrue);
-      // Let the failed reload surface where it would be seen.
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(await facade.setChatPreset(preset), isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      expect(storage.backendSettings.activeKcppsPath, preset);
-      expect(llm.reloads, 1);
-    },
-  );
+    expect(storage.backendSettings.activeKcppsPath, preset);
+    expect(llm.reloads, 1);
+  });
 }

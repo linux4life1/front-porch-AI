@@ -24,22 +24,12 @@ import 'package:front_porch_ai/ui/character_creator/widgets/profile_chip_list.da
 import 'package:front_porch_ai/ui/character_creator/widgets/profile_fact_fields.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// "Also written from the interview" (docs/design/creator-ui-spec.md,
-/// "Profile step"): every Front Porch fact the identity pass wrote, in the
-/// spec's grid; edits go straight to the Realism values Save reads. It
-/// dims to 45% while a rewrite or re-read runs.
 class ProfileFactsCard extends StatelessWidget {
-  const ProfileFactsCard({
-    super.key,
-    required this.state,
-    required this.onReread,
-  });
+  const ProfileFactsCard({super.key, required this.state, required this.onReread});
 
   final CreatorState state;
   final VoidCallback onReread;
 
-  /// A rewrite or re-read is out: what lands would overwrite edits made
-  /// now, so every field and list waits with the card.
   bool get _locked => state.profile.busy;
 
   void _set(VoidCallback write) {
@@ -60,18 +50,13 @@ class ProfileFactsCard extends StatelessWidget {
         key: const ValueKey('profile-reread'),
         onPressed: waiting ? null : onReread,
         icon: const Icon(Icons.refresh, size: 16),
-        label: const Text(
-          'Re-read from the profile',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-        ),
+        label: const Text('Re-read from the profile', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
         style: OutlinedButton.styleFrom(
           foregroundColor: amber,
           disabledForegroundColor: amber,
           side: BorderSide(color: amber, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       ),
     );
@@ -95,21 +80,11 @@ class ProfileFactsCard extends StatelessWidget {
               state.realismBirthday,
               (v) => _set(() => state.realismBirthday = v),
             ),
-            _field(
-              context,
-              'OCCUPATION',
-              state.realismOccupation,
-              (v) => _set(() => state.realismOccupation = v),
-            ),
+            _field(context, 'OCCUPATION', state.realismOccupation, (v) => _set(() => state.realismOccupation = v)),
             _hoursField(context),
           ]),
           _row([
-            _field(
-              context,
-              'OPENING TASK',
-              state.realismCurrentTask,
-              (v) => _set(() => state.realismCurrentTask = v),
-            ),
+            _field(context, 'OPENING TASK', state.realismCurrentTask, (v) => _set(() => state.realismCurrentTask = v)),
             _readOnly(
               context,
               'OPENING STANCE TOWARD {{user}}',
@@ -142,20 +117,13 @@ class ProfileFactsCard extends StatelessWidget {
             Text(
               p.factsError!,
               key: const ValueKey('profile-facts-error'),
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.5,
-                color: StudioColors.badOf(context),
-              ),
+              style: TextStyle(fontSize: 13, height: 1.5, color: StudioColors.badOf(context)),
             ),
         ],
       ),
     );
   }
 
-  /// The hours are edited here, as on the phone; the work days are the
-  /// Realism step's, a muted suffix beside the field, or under it when it
-  /// does not fit (a long suffix never goes inside a narrow field).
   Widget _hoursField(BuildContext context) => _labelled(
     'HOURS · WORK DAYS',
     factFieldWithSuffix(
@@ -180,12 +148,7 @@ class ProfileFactsCard extends StatelessWidget {
 
   Widget _labelled(String label, Widget child) => factLabelled(label, child);
 
-  Widget _field(
-    BuildContext context,
-    String label,
-    String value,
-    ValueChanged<String> onChanged,
-  ) => _labelled(
+  Widget _field(BuildContext context, String label, String value, ValueChanged<String> onChanged) => _labelled(
     label,
     factField(
       context,
@@ -196,29 +159,21 @@ class ProfileFactsCard extends StatelessWidget {
     ),
   );
 
-  Widget _readOnly(BuildContext context, String label, String value) =>
-      _labelled(label, factReadOnly(context, value));
+  Widget _readOnly(BuildContext context, String label, String value) => _labelled(label, factReadOnly(context, value));
 
-  Widget _chips(
-    BuildContext context,
-    String label,
-    List<String> values,
-    ValueChanged<List<String>> onChanged,
-  ) => _labelled(
-    label,
-    ProfileChipList(
-      key: ValueKey('profile-chips-${label.split(' ').first.toLowerCase()}'),
-      values: values,
-      onChanged: onChanged,
-      enabled: !_locked,
-    ),
-  );
+  Widget _chips(BuildContext context, String label, List<String> values, ValueChanged<List<String>> onChanged) =>
+      _labelled(
+        label,
+        ProfileChipList(
+          key: ValueKey('profile-chips-${label.split(' ').first.toLowerCase()}'),
+          values: values,
+          onChanged: onChanged,
+          enabled: !_locked,
+        ),
+      );
 
   Widget _intimate(BuildContext context) {
-    Widget sub(String text) => Text(
-      text,
-      style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context)),
-    );
+    Widget sub(String text) => Text(text, style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context)));
     return _labelled(
       'INTIMATE PREFERENCES · 18+ IS ON',
       Column(

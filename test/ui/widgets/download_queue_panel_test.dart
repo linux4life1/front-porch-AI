@@ -32,16 +32,9 @@ double _contrast(Color a, Color b) {
   return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
 }
 
-const _coloured = [
-  DownloadTaskState.downloading,
-  DownloadTaskState.paused,
-  DownloadTaskState.verifying,
-];
+const _coloured = [DownloadTaskState.downloading, DownloadTaskState.paused, DownloadTaskState.verifying];
 
-Future<Map<DownloadTaskState, Color>> _statusInks(
-  WidgetTester tester,
-  Brightness brightness,
-) async {
+Future<Map<DownloadTaskState, Color>> _statusInks(WidgetTester tester, Brightness brightness) async {
   final tasks = [for (final s in _coloured) _task(s)];
   await tester.pumpWidget(
     MaterialApp(
@@ -63,41 +56,28 @@ Future<Map<DownloadTaskState, Color>> _statusInks(
       ),
     ),
   );
-  return {
-    for (final t in tasks)
-      t.state: tester.widget<Text>(find.text(t.statusString)).style!.color!,
-  };
+  return {for (final t in tasks) t.state: tester.widget<Text>(find.text(t.statusString)).style!.color!};
 }
 
 void main() {
-  testWidgets('light-mode status lines clear 4.5:1 on the surface and card', (
-    tester,
-  ) async {
+  testWidgets('light-mode status lines clear 4.5:1 on the surface and card', (tester) async {
     final inks = await _statusInks(tester, Brightness.light);
     final context = tester.element(find.byType(DownloadQueuePanel));
     final grounds = [AppColors.surfaceOf(context), AppColors.cardOf(context)];
     final faint = [
       for (final e in inks.entries)
         for (final g in grounds)
-          if (_contrast(e.value, g) < 4.5)
-            '${e.key.name} ${_contrast(e.value, g).toStringAsFixed(2)}',
+          if (_contrast(e.value, g) < 4.5) '${e.key.name} ${_contrast(e.value, g).toStringAsFixed(2)}',
     ];
     expect(faint, isEmpty);
   });
 
-  testWidgets('dark-mode status lines keep the soft bright hue', (
-    tester,
-  ) async {
+  testWidgets('dark-mode status lines keep the soft bright hue', (tester) async {
     final inks = await _statusInks(tester, Brightness.dark);
     expect(inks, {
-      DownloadTaskState.downloading: DownloadStatusColors.downloading
-          .withValues(alpha: 0.7),
-      DownloadTaskState.paused: DownloadStatusColors.paused.withValues(
-        alpha: 0.7,
-      ),
-      DownloadTaskState.verifying: DownloadStatusColors.verifying.withValues(
-        alpha: 0.7,
-      ),
+      DownloadTaskState.downloading: DownloadStatusColors.downloading.withValues(alpha: 0.7),
+      DownloadTaskState.paused: DownloadStatusColors.paused.withValues(alpha: 0.7),
+      DownloadTaskState.verifying: DownloadStatusColors.verifying.withValues(alpha: 0.7),
     });
   });
 }

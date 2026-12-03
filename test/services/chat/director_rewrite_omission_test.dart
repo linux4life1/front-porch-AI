@@ -26,8 +26,7 @@ String? _str(String raw, String key) {
 void main() {
   group('mergeEvalJson', () {
     test('omitted keys keep the original values', () {
-      const original =
-          '{"relationship_delta":6,"trust_delta":8,"emotion":"excitement"}';
+      const original = '{"relationship_delta":6,"trust_delta":8,"emotion":"excitement"}';
       const rewrite = '{"emotion":"devotion","emotion_intensity":"strong"}';
       final merged = mergeEvalJson(original, rewrite);
       expect(_int(merged, 'relationship_delta'), 6);
@@ -52,10 +51,8 @@ void main() {
     });
 
     test('tool-call envelope arguments overlay the original', () {
-      const original =
-          '{"relationship_delta":6,"trust_delta":8,"emotion":"excitement"}';
-      const rewrite =
-          '{"name":"report_realism","arguments":{"emotion":"devotion"}}';
+      const original = '{"relationship_delta":6,"trust_delta":8,"emotion":"excitement"}';
+      const rewrite = '{"name":"report_realism","arguments":{"emotion":"devotion"}}';
       final merged = mergeEvalJson(original, rewrite);
       expect(_int(merged, 'relationship_delta'), 6);
       expect(_str(merged, 'emotion'), 'devotion');
@@ -63,48 +60,42 @@ void main() {
   });
 
   group('Director one-shot rewrite must not wipe deltas', () {
-    test(
-      'emotion-only reprocess keeps the damped bond/trust from the original',
-      () async {
-        final v = createTestRealismVerification(
-          fireFn: (p, {onChunk}) async =>
-              '{"emotion":"devotion","emotion_intensity":"strong"}',
-        );
-        final r = await v.verify(
-          evalKind: 'oneShot',
-          rawOutput:
-              '{"relationship_delta":15,"trust_delta":8,"arousal_delta":10,'
-              '"emotion":"excitement","emotion_intensity":"strong"}',
-          sceneResponse: 'she kisses you, trembling',
-          preState: const {'affectionScore': 300},
-          strictnessOverride: 3,
-          maxPassesOverride: 1,
-        );
-        expect(r.status, 'corrected');
-        final raw = r.correctedRaw ?? '';
-        expect(
-          _int(raw, 'relationship_delta'),
-          isNotNull,
-          reason:
-              'omitting relationship_delta used to pass the rule check '
-              'as 0 and replace the original, wiping the chips',
-        );
-        expect(_int(raw, 'relationship_delta'), isNot(0));
-        expect(_int(raw, 'trust_delta'), 8);
-        expect(_int(raw, 'arousal_delta'), 10);
-        expect(_str(raw, 'emotion'), 'devotion');
-      },
-    );
-
-    test('explicit zero from the Director still lands', () async {
+    test('emotion-only reprocess keeps the damped bond/trust from the original', () async {
       final v = createTestRealismVerification(
-        fireFn: (p, {onChunk}) async =>
-            '{"relationship_delta":0,"trust_delta":0,"emotion":"predatory"}',
+        fireFn: (p, {onChunk}) async => '{"emotion":"devotion","emotion_intensity":"strong"}',
       );
       final r = await v.verify(
         evalKind: 'oneShot',
         rawOutput:
-            '{"relationship_delta":15,"trust_delta":8,"emotion":"excitement"}',
+            '{"relationship_delta":15,"trust_delta":8,"arousal_delta":10,'
+            '"emotion":"excitement","emotion_intensity":"strong"}',
+        sceneResponse: 'she kisses you, trembling',
+        preState: const {'affectionScore': 300},
+        strictnessOverride: 3,
+        maxPassesOverride: 1,
+      );
+      expect(r.status, 'corrected');
+      final raw = r.correctedRaw ?? '';
+      expect(
+        _int(raw, 'relationship_delta'),
+        isNotNull,
+        reason:
+            'omitting relationship_delta used to pass the rule check '
+            'as 0 and replace the original, wiping the chips',
+      );
+      expect(_int(raw, 'relationship_delta'), isNot(0));
+      expect(_int(raw, 'trust_delta'), 8);
+      expect(_int(raw, 'arousal_delta'), 10);
+      expect(_str(raw, 'emotion'), 'devotion');
+    });
+
+    test('explicit zero from the Director still lands', () async {
+      final v = createTestRealismVerification(
+        fireFn: (p, {onChunk}) async => '{"relationship_delta":0,"trust_delta":0,"emotion":"predatory"}',
+      );
+      final r = await v.verify(
+        evalKind: 'oneShot',
+        rawOutput: '{"relationship_delta":15,"trust_delta":8,"emotion":"excitement"}',
         sceneResponse: 'she kisses you, trembling',
         preState: const {'affectionScore': 300},
         strictnessOverride: 3,

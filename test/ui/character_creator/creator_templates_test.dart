@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Desktop creator templates (docs/design/creator-templates.md): the Mode
-// step's picker and its order, Load into every box in every mode, the
-// Configure header's mark, Save as template (prefill, replace caption,
-// built-in refusal, the phone's keys kept), the ⋯ menu's Rename and
-// Delete, the built-ins picker, Clear Everything, and a restart. The
 // library is the real one on a temp folder; its file I/O runs in real time.
 
 import 'dart:async';
@@ -57,7 +52,6 @@ Set<String> get _desktopKeys => {
     if (f.surface != TemplateSurface.phone) f.key,
 };
 
-/// Every key the schema holds, none at its default.
 Map<String, Object?> _fullForm({String mode = 'guided'}) => {
   for (final f in kTemplateFields)
     f.key: switch (f.fallback) {
@@ -86,7 +80,6 @@ Widget _stepFor(CreatorState s) => switch (s.currentStep) {
   },
 };
 
-/// A temp library folder, removed after the test.
 ChargenTemplateLibrary _tempLibrary() {
   final dir = Directory.systemTemp.createTempSync('fpai_templates_test_');
   addTearDown(() {
@@ -95,20 +88,15 @@ ChargenTemplateLibrary _tempLibrary() {
   return ChargenTemplateLibrary(dir.path);
 }
 
-/// Lets real file I/O finish, a frame at a time, until [done].
 Future<void> _settle(WidgetTester tester, bool Function() done) async {
   for (var i = 0; i < 200 && !done(); i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     await tester.pump();
   }
   expect(done(), isTrue, reason: 'the file write never finished');
   await tester.pump(const Duration(milliseconds: 300));
 }
 
-/// The creator on the Mode step, rebuilt on every notify as the page does,
-/// with [library] read once.
 Future<CreatorState> _pumpCreator(
   WidgetTester tester, {
   ChargenTemplateLibrary? library,
@@ -128,10 +116,7 @@ Future<CreatorState> _pumpCreator(
       child: MaterialApp(
         home: Scaffold(
           body: CreatorTheme(
-            child: ListenableBuilder(
-              listenable: state,
-              builder: (_, _) => _stepFor(state),
-            ),
+            child: ListenableBuilder(listenable: state, builder: (_, _) => _stepFor(state)),
           ),
         ),
       ),
@@ -168,18 +153,13 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
 Finder _tile(String slug) => find.byKey(ValueKey('template-tile-$slug'));
 
 List<String> _tileNames(WidgetTester tester) => [
-  for (final t in tester.widgetList<TemplateTile>(find.byType(TemplateTile)))
-    t.template.name,
+  for (final t in tester.widgetList<TemplateTile>(find.byType(TemplateTile))) t.template.name,
 ];
 
 ButtonStyleButton _confirm(WidgetTester tester) =>
-    tester.widget<ButtonStyleButton>(
-      find.byKey(const ValueKey('template-name-confirm')),
-    );
+    tester.widget<ButtonStyleButton>(find.byKey(const ValueKey('template-name-confirm')));
 
-String _caption(WidgetTester tester) => tester
-    .widget<Text>(find.byKey(const ValueKey('template-name-caption')))
-    .data!;
+String _caption(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('template-name-caption'))).data!;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -188,59 +168,24 @@ void main() {
   testWidgets('the Mode step lists yours newest first, then Tsundere and '
       'Kuudere, then All 15 built in', (tester) async {
     final lib = _tempLibrary();
-    // Saved oldest last, so the order is the dates', not the writes'.
-    await _save(
-      tester,
-      lib,
-      'Harbor town, slow burn',
-      _fullForm(),
-      at: DateTime.utc(2026, 10, 4),
-    );
-    await _save(
-      tester,
-      lib,
-      'Modern 18+ quick',
-      _fullForm(mode: 'quick'),
-      at: DateTime.utc(2026, 10, 9),
-    );
-    await _save(
-      tester,
-      lib,
-      'Old sketch',
-      _fullForm(),
-      at: DateTime.utc(2026, 9, 1),
-    );
+    await _save(tester, lib, 'Harbor town, slow burn', _fullForm(), at: DateTime.utc(2026, 10, 4));
+    await _save(tester, lib, 'Modern 18+ quick', _fullForm(mode: 'quick'), at: DateTime.utc(2026, 10, 9));
+    await _save(tester, lib, 'Old sketch', _fullForm(), at: DateTime.utc(2026, 9, 1));
     await _pumpCreator(tester, library: lib);
 
     expect(find.text('Start from a template'), findsOneWidget);
-    expect(_tileNames(tester), [
-      'Modern 18+ quick',
-      'Harbor town, slow burn',
-      'Old sketch',
-      'Tsundere',
-      'Kuudere',
-    ]);
+    expect(_tileNames(tester), ['Modern 18+ quick', 'Harbor town, slow burn', 'Old sketch', 'Tsundere', 'Kuudere']);
     expect(kBuiltInTemplates, hasLength(15));
     expect(find.text('All 15 built in'), findsOneWidget);
-    // The last tile comes after every template tile.
     expect(
       tester.getTopLeft(find.byType(AllBuiltInsTile)).dy,
       greaterThanOrEqualTo(tester.getTopLeft(_tile('kuudere')).dy),
     );
-    expect(
-      // The full form turns the lorebook off, so no "lore on".
-      find.text('Quick · 3rd person, past · 18+'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Automated · sharp-tongued, secretly caring'),
-      findsOneWidget,
-    );
+    expect(find.text('Quick · 3rd person, past · 18+'), findsOneWidget);
+    expect(find.text('Automated · sharp-tongued, secretly caring'), findsOneWidget);
   });
 
-  testWidgets('with no library the built-ins show on the first frame', (
-    tester,
-  ) async {
+  testWidgets('with no library the built-ins show on the first frame', (tester) async {
     await _pumpCreator(tester);
     expect(_tileNames(tester), ['Tsundere', 'Kuudere']);
     expect(find.byType(AllBuiltInsTile), findsOneWidget);
@@ -256,24 +201,16 @@ void main() {
       library: lib,
       seed: (s) {
         s.nameController.text = 'Wren Ashby';
-        s.loreFiles.add(
-          MemoryPlatformFile(name: 'notes.txt', bytes: Uint8List(3)),
-        );
+        s.loreFiles.add(MemoryPlatformFile(name: 'notes.txt', bytes: Uint8List(3)));
       },
     );
-    expect(
-      creatorTemplateForm(state).keys.toSet(),
-      _desktopKeys,
-      reason: 'the desktop writes exactly its keys',
-    );
+    expect(creatorTemplateForm(state).keys.toSet(), _desktopKeys, reason: 'the desktop writes exactly its keys');
 
     await _tap(tester, _tile('full-kit'));
     expect(state.creatorMode, CreatorMode.guided);
     expect(state.nameController.text, 'Wren Ashby');
     expect(state.loreFiles, isEmpty);
     expect(state.selectedPersonaId, _persona);
-    // The one concept box reads Guided's (Automated's) concept and writes
-    // both keys from it.
     expect(creatorTemplateForm(state), {
       for (final k in _desktopKeys) k: form[k],
       'quickConcept': form['automatedConcept'],
@@ -306,12 +243,7 @@ void main() {
       await tester.pump();
       await _tap(tester, _tile('kit-${mode.name}'));
       expect(state.creatorMode, mode);
-      expect(
-        state.conceptController.text,
-        mode == CreatorMode.quick
-            ? 'quickConcept text'
-            : 'automatedConcept text',
-      );
+      expect(state.conceptController.text, mode == CreatorMode.quick ? 'quickConcept text' : 'automatedConcept text');
       expect(
         tester.widget<TemplateTile>(_tile('kit-${mode.name}')).selected,
         isTrue,
@@ -319,21 +251,9 @@ void main() {
       );
       state.currentStep = 2;
       await tester.pump();
-      expect(
-        find.text('Started from: Kit ${mode.name}'),
-        findsOneWidget,
-        reason: '$mode',
-      );
-      expect(
-        find.byKey(const ValueKey('template-started-caption')),
-        findsOneWidget,
-        reason: '$mode',
-      );
-      expect(
-        find.byKey(const ValueKey('template-save-button')),
-        findsOneWidget,
-        reason: '$mode',
-      );
+      expect(find.text('Started from: Kit ${mode.name}'), findsOneWidget, reason: '$mode');
+      expect(find.byKey(const ValueKey('template-started-caption')), findsOneWidget, reason: '$mode');
+      expect(find.byKey(const ValueKey('template-save-button')), findsOneWidget, reason: '$mode');
     }
   });
 
@@ -368,35 +288,21 @@ void main() {
     state.currentStep = 2;
     await tester.pump();
     await tester.enterText(
-      find.byWidgetPredicate(
-        (w) => w is TextField && w.controller == state.quickScenarioController,
-      ),
+      find.byWidgetPredicate((w) => w is TextField && w.controller == state.quickScenarioController),
       'A storm crossing.',
     );
 
     await _tap(tester, find.byKey(const ValueKey('template-save-button')));
     expect(find.text('Save as a template'), findsOneWidget);
-    // The warm dialog takes the creator's Dialog shape in here.
     final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
     final inDialog = tester.element(find.byType(AlertDialog));
     expect(dialog.backgroundColor, StudioColors.cardOf(inDialog));
-    expect(
-      (dialog.shape! as RoundedRectangleBorder).borderRadius,
-      BorderRadius.circular(20),
-    );
-    final card = find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.byType(Material),
-    );
+    expect((dialog.shape! as RoundedRectangleBorder).borderRadius, BorderRadius.circular(20));
+    final card = find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material));
     expect(tester.getSize(card.first).width, 520);
     final field = find.byKey(const ValueKey('template-name-field'));
     expect(
-      tester
-          .widget<TextField>(
-            find.descendant(of: field, matching: find.byType(TextField)),
-          )
-          .controller!
-          .text,
+      tester.widget<TextField>(find.descendant(of: field, matching: find.byType(TextField))).controller!.text,
       'Phone pick',
     );
     expect(_caption(tester), kTemplateReplacesCaption);
@@ -411,20 +317,13 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('template-name-caption')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('template-name-confirm')));
-    await _settle(
-      tester,
-      () => state.templates.startedFrom?.name == 'Ferry run',
-    );
+    await _settle(tester, () => state.templates.startedFrom?.name == 'Ferry run');
 
     expect(find.text('Save as a template'), findsNothing);
     expect(find.text('Started from: Ferry run'), findsOneWidget);
     final saved = await tester.runAsync(() => lib.read('ferry-run'));
     expect(saved!.form['quickScenario'], 'A storm crossing.');
-    expect(
-      saved.form['quickKeywords'],
-      'salt, rope',
-      reason: 'a key only the phone shows survives a desktop save',
-    );
+    expect(saved.form['quickKeywords'], 'salt, rope', reason: 'a key only the phone shows survives a desktop save');
     expect(saved.form['worldLore'], 'The harbor town of Vell.');
     expect(saved.form.containsKey('name'), isFalse);
     expect(saved.form['mode'], 'quick');
@@ -454,29 +353,14 @@ void main() {
   testWidgets('the ⋯ menu renames (the mark follows) and deletes after a '
       'confirm (the mark goes); a built-in has no menu', (tester) async {
     final lib = _tempLibrary();
-    await _save(
-      tester,
-      lib,
-      'Harbor town, slow burn',
-      _fullForm(),
-      at: DateTime.utc(2026, 10, 4),
-    );
-    await _save(
-      tester,
-      lib,
-      'Other',
-      _fullForm(),
-      at: DateTime.utc(2026, 9, 4),
-    );
+    await _save(tester, lib, 'Harbor town, slow burn', _fullForm(), at: DateTime.utc(2026, 10, 4));
+    await _save(tester, lib, 'Other', _fullForm(), at: DateTime.utc(2026, 9, 4));
     final state = await _pumpCreator(tester, library: lib);
     expect(find.byKey(const ValueKey('template-menu-tsundere')), findsNothing);
     expect(find.byType(BuiltInPill), findsNWidgets(2));
     await _tap(tester, _tile('harbor-town-slow-burn'));
 
-    await _tap(
-      tester,
-      find.byKey(const ValueKey('template-menu-harbor-town-slow-burn')),
-    );
+    await _tap(tester, find.byKey(const ValueKey('template-menu-harbor-town-slow-burn')));
     expect(find.text('Load'), findsOneWidget);
     await _tap(tester, find.text('Rename'));
     final field = find.byKey(const ValueKey('template-name-field'));
@@ -487,43 +371,24 @@ void main() {
     await tester.enterText(field, 'Harbor town, fast burn');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('template-name-confirm')));
-    await _settle(
-      tester,
-      () => state.templates.mine.any((t) => t.name == 'Harbor town, fast burn'),
-    );
+    await _settle(tester, () => state.templates.mine.any((t) => t.name == 'Harbor town, fast burn'));
     expect(_tileNames(tester).first, 'Harbor town, fast burn');
     expect(state.templates.startedFrom?.name, 'Harbor town, fast burn');
-    expect(
-      await tester.runAsync(() => lib.read('harbor-town-slow-burn')),
-      isNull,
-    );
+    expect(await tester.runAsync(() => lib.read('harbor-town-slow-burn')), isNull);
 
-    await _tap(
-      tester,
-      find.byKey(const ValueKey('template-menu-harbor-town-fast-burn')),
-    );
+    await _tap(tester, find.byKey(const ValueKey('template-menu-harbor-town-fast-burn')));
     await _tap(tester, find.text('Delete'));
     expect(find.text('Delete this template?'), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('Harbor town, fast burn'),
-      ),
+      find.descendant(of: find.byType(AlertDialog), matching: find.text('Harbor town, fast burn')),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const ValueKey('template-delete-confirm')));
     await _settle(tester, () => state.templates.mine.length == 1);
     expect(_tileNames(tester), ['Other', 'Tsundere', 'Kuudere']);
     expect(state.templates.startedFrom, isNull);
-    expect(
-      await tester.runAsync(() => lib.read('harbor-town-fast-burn')),
-      isNull,
-    );
-    expect(
-      state.guidedVisionController.text,
-      'guidedVision text',
-      reason: 'the boxes stay as they were',
-    );
+    expect(await tester.runAsync(() => lib.read('harbor-town-fast-burn')), isNull);
+    expect(state.guidedVisionController.text, 'guidedVision text', reason: 'the boxes stay as they were');
   });
 
   testWidgets('All 15 built in opens the picker; Yandere loads without '
@@ -531,13 +396,7 @@ void main() {
     final state = await _pumpCreator(tester);
     await _tap(tester, find.byType(AllBuiltInsTile));
     expect(find.text('Built-in templates'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(TemplateTile),
-      ),
-      findsNWidgets(15),
-    );
+    expect(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TemplateTile)), findsNWidgets(15));
     await _tap(tester, _tile('yandere'));
     expect(find.text('Built-in templates'), findsNothing);
     final yandere = kArchetypePresets['Yandere']!;
@@ -552,9 +411,7 @@ void main() {
     expect(find.text('Started from: Yandere'), findsOneWidget);
   });
 
-  testWidgets('Clear Everything resets every template field and the mark', (
-    tester,
-  ) async {
+  testWidgets('Clear Everything resets every template field and the mark', (tester) async {
     final state = await _pumpCreator(tester);
     state.templates.load(
       state,
@@ -569,9 +426,7 @@ void main() {
     state.currentStep = 2;
     await tester.pump();
     final defaults = templateDefaults();
-    expect(creatorTemplateForm(state), {
-      for (final k in _desktopKeys) k: defaults[k],
-    });
+    expect(creatorTemplateForm(state), {for (final k in _desktopKeys) k: defaults[k]});
     expect(state.quickSelectedTones, ['Neutral']);
     expect(state.quickGreetingCount, 0);
     expect(state.quickNsfwEnabled, isFalse);
@@ -579,45 +434,38 @@ void main() {
     expect(find.byKey(const ValueKey('template-started-pill')), findsNothing);
   });
 
-  test(
-    'a restart keeps every template field, Quick\'s own and the mark',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final a = CreatorState();
-      addTearDown(a.dispose);
-      a.templates.load(
-        a,
-        CreatorTemplate(slug: 'full-kit', name: 'Full kit', form: _fullForm()),
-        personaIds: [_persona],
-      );
-      // Quick's own differ from the shared ones, so each pair is pinned.
-      a.quickSelectedTones = ['Wholesome'];
-      a.quickGreetingCount = 1;
-      a.quickNsfwEnabled = false;
-      await a.saveState();
+  test('a restart keeps every template field, Quick\'s own and the mark', () async {
+    SharedPreferences.setMockInitialValues({});
+    final a = CreatorState();
+    addTearDown(a.dispose);
+    a.templates.load(
+      a,
+      CreatorTemplate(slug: 'full-kit', name: 'Full kit', form: _fullForm()),
+      personaIds: [_persona],
+    );
+    a.quickSelectedTones = ['Wholesome'];
+    a.quickGreetingCount = 1;
+    a.quickNsfwEnabled = false;
+    await a.saveState();
 
-      final b = CreatorState();
-      addTearDown(b.dispose);
-      await b.loadSavedState();
-      expect(creatorTemplateForm(b), creatorTemplateForm(a));
-      expect(b.quickSelectedTones, ['Wholesome']);
-      expect(b.quickGreetingCount, 1);
-      expect(b.quickNsfwEnabled, isFalse);
-      expect(b.templates.startedFrom?.slug, 'full-kit');
-      expect(b.templates.startedFrom?.name, 'Full kit');
+    final b = CreatorState();
+    addTearDown(b.dispose);
+    await b.loadSavedState();
+    expect(creatorTemplateForm(b), creatorTemplateForm(a));
+    expect(b.quickSelectedTones, ['Wholesome']);
+    expect(b.quickGreetingCount, 1);
+    expect(b.quickNsfwEnabled, isFalse);
+    expect(b.templates.startedFrom?.slug, 'full-kit');
+    expect(b.templates.startedFrom?.name, 'Full kit');
 
-      // Save & Finish clears the mark with the name.
-      await b.clearSavedFormPrefsAfterSave();
-      final c = CreatorState();
-      addTearDown(c.dispose);
-      await c.loadSavedState();
-      expect(c.templates.startedFrom, isNull);
-    },
-  );
+    await b.clearSavedFormPrefsAfterSave();
+    final c = CreatorState();
+    addTearDown(c.dispose);
+    await c.loadSavedState();
+    expect(c.templates.startedFrom, isNull);
+  });
 
-  testWidgets('a double click on Save writes the template once', (
-    tester,
-  ) async {
+  testWidgets('a double click on Save writes the template once', (tester) async {
     final gate = Completer<void>();
     final written = <String>[];
     await tester.pumpWidget(
@@ -641,10 +489,7 @@ void main() {
     );
     await tester.pump();
 
-    await doubleTapNoFrame(
-      tester,
-      find.byKey(const ValueKey('template-name-confirm')),
-    );
+    await doubleTapNoFrame(tester, find.byKey(const ValueKey('template-name-confirm')));
     await tester.pump();
     expect(written, ['Porch Cat']);
   });

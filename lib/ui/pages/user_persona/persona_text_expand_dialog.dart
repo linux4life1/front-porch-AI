@@ -19,12 +19,7 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Full-screen editor for the persona text field. Save writes the edited
-/// text back into [controller]; Cancel leaves it untouched.
-void showPersonaTextExpandDialog(
-  BuildContext context,
-  TextEditingController controller,
-) {
+void showPersonaTextExpandDialog(BuildContext context, TextEditingController controller) {
   final tempController = TextEditingController(text: controller.text);
   showDialog(
     context: context,
@@ -55,10 +50,7 @@ void showPersonaTextExpandDialog(
                   ),
                   const Spacer(),
                   IconButton(
-                    icon: Icon(
-                      Icons.close,
-                      color: AppColors.textSecondary(dialogContext),
-                    ),
+                    icon: Icon(Icons.close, color: AppColors.textSecondary(dialogContext)),
                     onPressed: () => Navigator.of(dialogContext).pop(),
                   ),
                 ],
@@ -70,36 +62,24 @@ void showPersonaTextExpandDialog(
                 padding: const EdgeInsets.all(16),
                 child: TextField(
                   controller: tempController,
-                  style: TextStyle(
-                    color: AppColors.textPrimary(dialogContext),
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: AppColors.textPrimary(dialogContext), fontSize: 14),
                   maxLines: null,
                   decoration: InputDecoration(
                     hintText: 'Enter detailed persona info...',
-                    hintStyle: TextStyle(
-                      color: AppColors.textTertiary(dialogContext),
-                    ),
+                    hintStyle: TextStyle(color: AppColors.textTertiary(dialogContext)),
                     filled: true,
                     fillColor: AppColors.surfaceContainerOf(dialogContext),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(
-                        color: AppColors.borderOf(dialogContext),
-                      ),
+                      borderSide: BorderSide(color: AppColors.borderOf(dialogContext)),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(
-                        color: AppColors.borderOf(dialogContext),
-                      ),
+                      borderSide: BorderSide(color: AppColors.borderOf(dialogContext)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(
-                        color: AppColors.porchAmberOf(dialogContext),
-                        width: 1.5,
-                      ),
+                      borderSide: BorderSide(color: AppColors.porchAmberOf(dialogContext), width: 1.5),
                     ),
                     contentPadding: const EdgeInsets.all(14),
                   ),
@@ -113,12 +93,7 @@ void showPersonaTextExpandDialog(
                 children: [
                   TextButton(
                     onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: Text(
-                      'Cancel',
-                      style: TextStyle(
-                        color: AppColors.textSecondary(dialogContext),
-                      ),
-                    ),
+                    child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(dialogContext))),
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton(
@@ -129,9 +104,7 @@ void showPersonaTextExpandDialog(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.porchAmberOf(dialogContext),
                       foregroundColor: AppColors.onAccentOf(context),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     child: const Text('Save'),
                   ),

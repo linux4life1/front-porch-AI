@@ -25,8 +25,6 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 import 'package:front_porch_ai/services/story_stage_params.dart';
 
-/// The four Quick planning stages — Story Architect, Act Structurer, Scene
-/// Weaver, Beat Director.
 class StoryQuickPlanning {
   StoryQuickPlanning(this._ctx, this._llm, this._history);
 
@@ -34,7 +32,6 @@ class StoryQuickPlanning {
   final StoryLlmCaller _llm;
   final StoryChatHistory _history;
 
-  /// Stage 1: Story Architect — concept → story bible.
   Future<void> architect(StoryProject project) async {
     _ctx.running = true;
     _ctx.setStatus('Story Architect', 'Generating story bible from concept...');
@@ -42,13 +39,10 @@ class StoryQuickPlanning {
     try {
       final chatContext = await _history.context(project);
       final charContext = StoryContext.characterCards(project);
-      // The world's book is copied in before the model writes a word, so
-      // the bible appends to it instead of inventing the world again.
       final world = _ctx.worldFor(project);
       StoryWorldContext.copyLore(project, world);
       final systemPrompt =
-          StoryPrompts.storyArchitect(project) +
-          (project.faithfulMode ? faithfulArchitectDirective : '');
+          StoryPrompts.storyArchitect(project) + (project.faithfulMode ? faithfulArchitectDirective : '');
 
       final prompt =
           '''$systemPrompt
@@ -77,7 +71,6 @@ ${chatContext.isNotEmpty ? '\nCRITICAL: Chat history is provided above. This is 
         throw Exception('Failed to parse story bible JSON from AI response');
       }
 
-      // Update project from response
       project.concept = json['concept'] ?? project.concept;
       project.statusQuo = json['status_quo'] ?? '';
       project.incitingIncident = json['inciting_incident'] ?? '';
@@ -88,12 +81,9 @@ ${chatContext.isNotEmpty ? '\nCRITICAL: Chat history is provided above. This is 
       }
 
       if (json['threads'] != null) {
-        project.threads = (json['threads'] as List)
-            .map((t) => StoryThread.fromJson(t))
-            .toList();
+        project.threads = (json['threads'] as List).map((t) => StoryThread.fromJson(t)).toList();
       }
 
-      // Pre-populate cast from character card snapshots with user-assigned roles
       if (project.characterCardSnapshots.isNotEmpty) {
         project.cast = project.characterCardSnapshots.map((snap) {
           return StoryCastMember(
@@ -103,12 +93,9 @@ ${chatContext.isNotEmpty ? '\nCRITICAL: Chat history is provided above. This is 
           );
         }).toList();
       } else if (json['protagonist'] != null) {
-        // Fallback: use LLM-generated protagonist only when no snapshots exist
         project.cast = [StoryCastMember.fromJson(json['protagonist'])];
       }
 
-      // World lore: uploads and the story's world stay, the model's is
-      // appended; it never replaces what grounds the story.
       if (json['world_lore'] != null) {
         project.lore = mergeParsedLore(
           project.lore,
@@ -127,19 +114,12 @@ ${chatContext.isNotEmpty ? '\nCRITICAL: Chat history is provided above. This is 
     }
   }
 
-  /// Stage 2: Act Structurer — story bible → 3 acts.
   Future<void> acts(StoryProject project) async {
     _ctx.running = true;
-    _ctx.setStatus(
-      'Act Structurer',
-      'Designing ${project.actCount}-act structure...',
-    );
+    _ctx.setStatus('Act Structurer', 'Designing ${project.actCount}-act structure...');
 
     try {
-      final systemPrompt = StoryPrompts.actStructure(
-        project.actCount,
-        project.promptTier,
-      );
+      final systemPrompt = StoryPrompts.actStructure(project.actCount, project.promptTier);
       final prompt =
           '''$systemPrompt
 
@@ -150,27 +130,17 @@ Themes: ${project.themes}
 Style: ${jsonEncode(project.style.toJson())}
 Threads: ${jsonEncode(project.threads.map((t) => t.toJson()).toList())}''';
 
-      final response = await _llm.callLLM(
-        prompt,
-        maxLength: 8192,
-        project: project,
-        label: 'Act Structurer',
-      );
+      final response = await _llm.callLLM(prompt, maxLength: 8192, project: project, label: 'Act Structurer');
       final json = StoryQuickXml.parse('acts', response);
 
       if (json == null || json['acts'] == null) {
         throw Exception('Failed to parse act structure from AI response');
       }
 
-      project.acts = (json['acts'] as List)
-          .map((a) => StoryAct.fromJson(a))
-          .toList();
+      project.acts = (json['acts'] as List).map((a) => StoryAct.fromJson(a)).toList();
 
       await _ctx.repository.saveProject(project);
-      _ctx.setStatus(
-        'Act Structurer',
-        '${project.actCount}-act structure created!',
-      );
+      _ctx.setStatus('Act Structurer', '${project.actCount}-act structure created!');
     } catch (e) {
       _ctx.setStatus('Act Structurer', 'Error: $e');
       rethrow;
@@ -180,7 +150,6 @@ Threads: ${jsonEncode(project.threads.map((t) => t.toJson()).toList())}''';
     }
   }
 
-  /// Stage 3: Scene Weaver — act → scenes.
   Future<void> scenes(StoryProject project, int actIndex) async {
     _ctx.running = true;
     final actNum = actIndex + 1;
@@ -189,8 +158,7 @@ Threads: ${jsonEncode(project.threads.map((t) => t.toJson()).toList())}''';
     try {
       final act = project.acts[actIndex];
       final systemPrompt =
-          StoryPrompts.sceneWeaver(actNum, project.promptTier) +
-          (project.faithfulMode ? faithfulSceneDirective : '');
+          StoryPrompts.sceneWeaver(actNum, project.promptTier) + (project.faithfulMode ? faithfulSceneDirective : '');
       final previousContext = StoryContext.previousActs(project, actIndex);
       final chatContext = await _history.context(project);
       final world = _ctx.worldFor(project);
@@ -211,29 +179,19 @@ Existing Cast: ${project.cast.map((c) => '${c.name} (${c.role})').join(', ')}
 ${actIndex > 0 ? '\nIMPORTANT: This is Act $actNum. Maintain continuity with the events described in the STORY SO FAR section above. Build upon established plot threads and character developments.' : ''}
 ${chatContext.isNotEmpty ? '\nCRITICAL: The chat history above is CANON. Scenes MUST dramatize the events from these conversations. Map chat events to specific scenes in this act.' : ''}''';
 
-      final response = await _llm.callLLM(
-        prompt,
-        maxLength: 8192,
-        project: project,
-        label: 'Scene Weaver',
-      );
+      final response = await _llm.callLLM(prompt, maxLength: 8192, project: project, label: 'Scene Weaver');
       final json = StoryQuickXml.parse('scenes', response);
 
       if (json == null || json['scenes'] == null) {
         throw Exception('Failed to parse scenes from AI response');
       }
 
-      final scenes = (json['scenes'] as List)
-          .map((s) => StoryScene.fromJson(s))
-          .toList();
-      // The Quick planner has no <place> tag: its <location> leads with the
-      // place name, which is resolved the same way.
+      final scenes = (json['scenes'] as List).map((s) => StoryScene.fromJson(s)).toList();
       for (final scene in scenes) {
         StoryWorldContext.resolvePlace(world, scene, scene.location);
       }
       project.scenes[actIndex] = scenes;
 
-      // Add any new characters
       if (json['new_characters'] != null) {
         for (final nc in json['new_characters'] as List) {
           final newChar = StoryCastMember.fromJson(nc);
@@ -244,10 +202,7 @@ ${chatContext.isNotEmpty ? '\nCRITICAL: The chat history above is CANON. Scenes 
       }
 
       await _ctx.repository.saveProject(project);
-      _ctx.setStatus(
-        'Scene Weaver',
-        'Act $actNum scenes created! (${project.scenes[actIndex]?.length ?? 0} scenes)',
-      );
+      _ctx.setStatus('Scene Weaver', 'Act $actNum scenes created! (${project.scenes[actIndex]?.length ?? 0} scenes)');
     } catch (e) {
       _ctx.setStatus('Scene Weaver', 'Error: $e');
       rethrow;
@@ -257,14 +212,10 @@ ${chatContext.isNotEmpty ? '\nCRITICAL: The chat history above is CANON. Scenes 
     }
   }
 
-  /// Stage 4: Beat Director — scene → beats.
   Future<void> beats(StoryProject project, int actIndex, int sceneIndex) async {
     _ctx.running = true;
     final scene = project.scenes[actIndex]![sceneIndex];
-    _ctx.setStatus(
-      'Beat Director',
-      'Breaking down "${scene.title}" into beats...',
-    );
+    _ctx.setStatus('Beat Director', 'Breaking down "${scene.title}" into beats...');
 
     try {
       final systemPrompt = StoryPrompts.beatDirector(project.promptTier);
@@ -278,30 +229,21 @@ Characters: ${scene.castNames.join(', ')}
 Active Threads: ${scene.activeThreadIds.join(', ')}
 Scene Valence: ${scene.valence}''';
 
-      final response = await _llm.callLLM(
-        prompt,
-        maxLength: 6144,
-        project: project,
-        label: 'Beat Director',
-      );
+      final response = await _llm.callLLM(prompt, maxLength: 6144, project: project, label: 'Beat Director');
       debugPrint(
         '[BeatDirector] Raw response (first 500): ${response.length > 500 ? response.substring(0, 500) : response}',
       );
       final json = StoryQuickXml.parse('beats', response);
 
       if (json == null || json['beats'] == null) {
-        debugPrint(
-          '[BeatDirector] Parse failed. Keys found: ${json?.keys.toList()}',
-        );
+        debugPrint('[BeatDirector] Parse failed. Keys found: ${json?.keys.toList()}');
         throw Exception('Failed to parse beats from AI response');
       }
 
       final beatsList = json['beats'] as List;
       debugPrint('[BeatDirector] Found ${beatsList.length} beats');
       if (beatsList.isNotEmpty) {
-        debugPrint(
-          '[BeatDirector] First beat keys: ${(beatsList.first as Map).keys.toList()}',
-        );
+        debugPrint('[BeatDirector] First beat keys: ${(beatsList.first as Map).keys.toList()}');
         debugPrint('[BeatDirector] First beat: ${beatsList.first}');
       }
 
@@ -309,10 +251,7 @@ Scene Valence: ${scene.valence}''';
       project.beats[sId] = beatsList.map((b) => StoryBeat.fromJson(b)).toList();
 
       await _ctx.repository.saveProject(project);
-      _ctx.setStatus(
-        'Beat Director',
-        '"${scene.title}" broken into ${project.beats[sId]?.length ?? 0} beats!',
-      );
+      _ctx.setStatus('Beat Director', '"${scene.title}" broken into ${project.beats[sId]?.length ?? 0} beats!');
     } catch (e) {
       _ctx.setStatus('Beat Director', 'Error: $e');
       rethrow;

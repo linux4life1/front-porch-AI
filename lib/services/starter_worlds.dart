@@ -30,8 +30,6 @@ import 'package:flutter/services.dart';
 import 'package:front_porch_ai/models/world.dart' as model;
 import 'package:front_porch_ai/services/world_repository.dart';
 
-/// One row of the bundled index: what the picker shows without opening
-/// the world's own file.
 class StarterWorldInfo {
   const StarterWorldInfo({
     required this.id,
@@ -44,24 +42,18 @@ class StarterWorldInfo {
     required this.loreEntries,
   });
 
-  /// File stem under [StarterWorlds.kAssetDir]; also the web route's id.
   final String id;
   final String name;
   final String blurb;
 
-  /// The root's climate display name (e.g. `Tundra`, `Rainforest`).
   final String climate;
 
-  /// True when the root carries a hand-authored climate, not a built-in.
   final bool customClimate;
 
-  /// Places inside the root.
   final int places;
 
-  /// How many of those places own a climate instead of inheriting.
   final int ownClimates;
 
-  /// Lore entries across the root and its places.
   final int loreEntries;
 
   factory StarterWorldInfo.fromJson(Map<String, dynamic> json) {
@@ -90,32 +82,20 @@ class StarterWorldInfo {
   };
 }
 
-/// Lists and adds the bundled starter worlds. Plain Dart over an
-/// [AssetBundle] and the [WorldRepository]; the desktop dialog and the web
-/// facade each hold one.
 class StarterWorlds {
-  StarterWorlds(this._repo, {AssetBundle? bundle})
-    : _bundle = bundle ?? rootBundle;
+  StarterWorlds(this._repo, {AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
 
   final WorldRepository _repo;
   final AssetBundle _bundle;
 
-  /// Where the bundles live (listed in pubspec.yaml `assets:`).
   static const kAssetDir = 'assets/worlds/starter';
 
-  /// The envelope id every bundle's root carries, which the importer keeps
-  /// as the new root's [model.World.sourceId].
   static String sourceIdFor(String id) => 'starter-$id';
 
   Future<List<StarterWorldInfo>>? _index;
 
-  /// Adds in flight by starter id: a second request for the same starter
-  /// while the first is still writing joins it instead of importing twice
-  /// (a double click on desktop, a double POST from the phone).
   final Map<String, Future<model.World>> _adding = {};
 
-  /// The picker's list, in bundle order. Read once per instance; a failed
-  /// read is not cached, so the next open tries again.
   Future<List<StarterWorldInfo>> index() {
     return _index ??= _readIndex().catchError((Object e, StackTrace st) {
       _index = null;
@@ -124,54 +104,35 @@ class StarterWorlds {
   }
 
   Future<List<StarterWorldInfo>> _readIndex() async {
-    // Uncached in the bundle: this instance keeps the parsed list itself.
-    final raw = jsonDecode(
-      await _bundle.loadString('$kAssetDir/index.json', cache: false),
-    );
+    final raw = jsonDecode(await _bundle.loadString('$kAssetDir/index.json', cache: false));
     final rows = raw is Map ? raw['worlds'] : null;
     if (rows is! List) {
       throw const FormatException('starter index has no worlds list');
     }
     return [
       for (final row in rows)
-        if (row is Map)
-          StarterWorldInfo.fromJson(Map<String, dynamic>.from(row)),
+        if (row is Map) StarterWorldInfo.fromJson(Map<String, dynamic>.from(row)),
     ];
   }
 
-  /// Whether [id] names a bundled starter. Ids come off the web route, so
-  /// only an index id ever reaches the asset path.
   Future<bool> has(String id) async => (await index()).any((w) => w.id == id);
 
-  /// The raw .fpworld envelope for [id]. Throws [ArgumentError] for an id
-  /// that is not in the index.
   Future<Map<String, dynamic>> package(String id) async {
     if (!await has(id)) {
       throw ArgumentError.value(id, 'id', 'not a starter world');
     }
-    final raw = jsonDecode(
-      await _bundle.loadString('$kAssetDir/$id.fpworld', cache: false),
-    );
+    final raw = jsonDecode(await _bundle.loadString('$kAssetDir/$id.fpworld', cache: false));
     if (raw is! Map) {
       throw FormatException('starter world $id is not a JSON object');
     }
     return Map<String, dynamic>.from(raw);
   }
 
-  /// Whether a root added from [id] is in the library now. Adding again is
-  /// allowed: the importer keeps both and numbers the names, as it does for
-  /// any .fpworld file imported twice.
-  bool isAdded(String id) => _repo.placeWorlds.any(
-    (w) => w.parentWorldId == null && w.sourceId == sourceIdFor(id),
-  );
+  bool isAdded(String id) => _repo.placeWorlds.any((w) => w.parentWorldId == null && w.sourceId == sourceIdFor(id));
 
-  /// Import starter [id] as a new root with its places; returns the root.
   Future<model.World> add(String id) {
     final pending = _adding[id];
     if (pending != null) return pending;
-    // Block body on purpose: `remove` returns this very future, and a
-    // whenComplete callback that returns a future is awaited, so an arrow
-    // here would make the add wait on itself forever.
     final run = _import(id).whenComplete(() {
       _adding.remove(id);
     });
@@ -179,6 +140,5 @@ class StarterWorlds {
     return run;
   }
 
-  Future<model.World> _import(String id) async =>
-      _repo.importWorldJson(await package(id));
+  Future<model.World> _import(String id) async => _repo.importWorldJson(await package(id));
 }

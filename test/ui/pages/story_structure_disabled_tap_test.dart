@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A second press on the greyed-out "Generate act" (the act is already
-// generating) used to fall through the disabled button to the act header and
-// collapse the act, hiding the scenes as they arrived. The Windows E2E run of
-// story_pipeline_test.dart timed out on exactly that.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,9 +29,7 @@ void main() {
     final calls = <String>[];
     void scene(int a, int s) {}
     final project = StoryProject(title: 'Porch Light')
-      ..acts.add(
-        StoryAct(number: 1, title: 'The Message', description: 'It begins.'),
-      );
+      ..acts.add(StoryAct(number: 1, title: 'The Message', description: 'It begins.'));
     await tester.pumpWidget(
       MaterialApp(
         home: StudioTheme(
@@ -67,18 +60,14 @@ void main() {
     return calls;
   }
 
-  testWidgets('a press on the greyed Generate act leaves the act open', (
-    tester,
-  ) async {
+  testWidgets('a press on the greyed Generate act leaves the act open', (tester) async {
     final calls = await pumpAct(tester, running: true);
     await tester.tap(find.text('Generate act'));
     await tester.pump();
     expect(calls, isEmpty, reason: 'the disabled button must eat the tap');
   });
 
-  testWidgets('an enabled Generate act generates and does not toggle', (
-    tester,
-  ) async {
+  testWidgets('an enabled Generate act generates and does not toggle', (tester) async {
     final calls = await pumpAct(tester, running: false);
     await tester.tap(find.text('Generate act'));
     await tester.pump();

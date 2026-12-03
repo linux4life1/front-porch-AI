@@ -21,22 +21,14 @@ void main() {
     final repository = CharacterRepository(database, storage);
     final image = ImageGenService(storage);
     final board = ExpressionPackBoard();
-    final png = Uint8List.fromList(
-      img.encodePng(img.Image(width: 32, height: 32)),
-    );
+    final png = Uint8List.fromList(img.encodePng(img.Image(width: 32, height: 32)));
     final session = ExpressionPackSession(
       emotions: ['happy'],
       basePrompt: 'portrait',
       negativePrompt: '',
       denoise: 0.7,
       editMode: true,
-      generate:
-          ({
-            required prompt,
-            required negativePrompt,
-            required seed,
-            required denoise,
-          }) async => png,
+      generate: ({required prompt, required negativePrompt, required seed, required denoise}) async => png,
     );
     try {
       await repository.loadCharacters();
@@ -64,9 +56,7 @@ void main() {
       );
       await expectLater(
         facade.startPack({}),
-        throwsA(
-          isA<DeskRefused>().having((error) => error.code, 'code', 'importing'),
-        ),
+        throwsA(isA<DeskRefused>().having((error) => error.code, 'code', 'importing')),
       );
       final result = await importing;
       expect(result['imported'], 1);

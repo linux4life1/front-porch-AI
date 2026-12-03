@@ -7,12 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/capability/capability.dart';
 
-/// Which screen started a pack. The screen that started it owns its results:
-/// the desktop dialog imports its own, and the phone imports the ones it
-/// started.
 enum PackOrigin { desktop, phone }
 
-/// One pack, as the phone can see it.
 class PackRun {
   PackRun({
     required this.session,
@@ -31,18 +27,13 @@ class PackRun {
   final String characterName;
   final bool replaceExisting;
 
-  /// A line the phone shows with the pack (that its base was converted).
   final String? note;
 
-  /// How many pictures were imported, or null while none have been.
   int? imported;
 
   bool importing = false;
 }
 
-/// The one pack the phone can see, start, cancel and import. A new pack
-/// replaces the last; a phone pack that is replaced or released is disposed
-/// (a desktop dialog disposes its own).
 class ExpressionPackBoard extends ChangeNotifier {
   PackRun? _run;
   bool _queued = false;
@@ -64,15 +55,12 @@ class ExpressionPackBoard extends ChangeNotifier {
     previous?.session.removeListener(_changed);
     _run = run;
     run.session.addListener(_changed);
-    if (previous != null &&
-        previous.origin == PackOrigin.phone &&
-        !identical(previous.session, run.session)) {
+    if (previous != null && previous.origin == PackOrigin.phone && !identical(previous.session, run.session)) {
       previous.session.dispose();
     }
     _changed();
   }
 
-  /// The dialog that owned [session] is closing.
   void release(ExpressionPackSession session) {
     if (identical(_run?.session, session)) {
       session.removeListener(_changed);
@@ -101,8 +89,6 @@ class ExpressionPackBoard extends ChangeNotifier {
     super.dispose();
   }
 
-  /// What the phone is told. Pictures are not in it; each done one has its
-  /// own address.
   Map<String, Object?>? view() {
     final run = _run;
     if (run == null) return null;
@@ -150,14 +136,11 @@ class ExpressionPackBoard extends ChangeNotifier {
     };
   }
 
-  /// The finished picture for [emotion], or null.
   Uint8List? picture(String emotion) {
     final run = _run;
     if (run == null) return null;
     for (final slot in run.session.slots) {
-      if (slot.emotion == emotion &&
-          slot.state == ExpressionSlotState.done &&
-          slot.bytes != null) {
+      if (slot.emotion == emotion && slot.state == ExpressionSlotState.done && slot.bytes != null) {
         return slot.bytes;
       }
     }

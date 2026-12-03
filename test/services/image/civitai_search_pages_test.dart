@@ -35,20 +35,15 @@ String _page(List<Map<String, Object?>> items, {String? next}) => jsonEncode({
   'metadata': {'nextCursor': ?next},
 });
 
-/// CivitAI as a list of answers, one per cursor (null for the first page).
 class _Pages {
   _Pages(this.answers);
 
   final Map<String?, ({int status, String body})> answers;
   final List<Uri> asked = [];
 
-  Future<({int status, String body})> get(
-    Uri uri,
-    Map<String, String> headers,
-  ) async {
+  Future<({int status, String body})> get(Uri uri, Map<String, String> headers) async {
     asked.add(uri);
-    return answers[uri.queryParameters['cursor']] ??
-        (status: 500, body: 'no such page');
+    return answers[uri.queryParameters['cursor']] ?? (status: 500, body: 'no such page');
   }
 }
 
@@ -79,14 +74,13 @@ void main() {
     });
 
     test('asks for 100 a page only for a word plus a base', () {
-      String limit({String query = '', List<String> bases = const []}) =>
-          civitaiModelsUri(
-            query: query,
-            adult: false,
-            hasCredential: false,
-            lora: true,
-            baseModels: bases,
-          )!.queryParameters['limit']!;
+      String limit({String query = '', List<String> bases = const []}) => civitaiModelsUri(
+        query: query,
+        adult: false,
+        hasCredential: false,
+        lora: true,
+        baseModels: bases,
+      )!.queryParameters['limit']!;
       expect(limit(query: 'clothes', bases: ['Pony']), '100');
       expect(limit(query: 'clothes'), '20');
       expect(limit(bases: ['Pony']), '20');
@@ -94,13 +88,7 @@ void main() {
     });
 
     test('carries a cursor, and never browsingLevel', () {
-      final uri = civitaiModelsUri(
-        query: 'x',
-        adult: false,
-        hasCredential: false,
-        lora: false,
-        cursor: '123|456',
-      )!;
+      final uri = civitaiModelsUri(query: 'x', adult: false, hasCredential: false, lora: false, cursor: '123|456')!;
       expect(uri.queryParameters['cursor'], '123|456');
       expect(uri.queryParameters.containsKey('browsingLevel'), isFalse);
       expect(
@@ -154,12 +142,7 @@ void main() {
         null: (status: 200, body: _page(const [], next: 'c2')),
         'c2': (status: 200, body: _page([_model(1), _model(2)])),
       });
-      final found = await civitaiSearchPages(
-        first: _first,
-        headers: const {},
-        includeAdult: false,
-        get: pages.get,
-      );
+      final found = await civitaiSearchPages(first: _first, headers: const {}, includeAdult: false, get: pages.get);
       expect(found.rows.map((r) => r.id), [1, 2]);
       expect(found.kind, CivitaiHttpKind.ok);
       expect(found.exhausted, isTrue);
@@ -173,22 +156,11 @@ void main() {
 
     test('stops at 20 rows, keeping where to go on from', () async {
       final pages = _Pages({
-        null: (
-          status: 200,
-          body: _page([for (var i = 0; i < 12; i++) _model(i)], next: 'c2'),
-        ),
-        'c2': (
-          status: 200,
-          body: _page([for (var i = 12; i < 24; i++) _model(i)], next: 'c3'),
-        ),
+        null: (status: 200, body: _page([for (var i = 0; i < 12; i++) _model(i)], next: 'c2')),
+        'c2': (status: 200, body: _page([for (var i = 12; i < 24; i++) _model(i)], next: 'c3')),
         'c3': (status: 200, body: _page([_model(99)])),
       });
-      final found = await civitaiSearchPages(
-        first: _first,
-        headers: const {},
-        includeAdult: false,
-        get: pages.get,
-      );
+      final found = await civitaiSearchPages(first: _first, headers: const {}, includeAdult: false, get: pages.get);
       expect(found.rows, hasLength(24));
       expect(found.nextCursor, 'c3');
       expect(found.exhausted, isFalse);
@@ -198,15 +170,9 @@ void main() {
     test('stops after 5 pages and says there may be more', () async {
       final pages = _Pages({
         null: (status: 200, body: _page(const [], next: 'c1')),
-        for (var i = 1; i < 9; i++)
-          'c$i': (status: 200, body: _page(const [], next: 'c${i + 1}')),
+        for (var i = 1; i < 9; i++) 'c$i': (status: 200, body: _page(const [], next: 'c${i + 1}')),
       });
-      final found = await civitaiSearchPages(
-        first: _first,
-        headers: const {},
-        includeAdult: false,
-        get: pages.get,
-      );
+      final found = await civitaiSearchPages(first: _first, headers: const {}, includeAdult: false, get: pages.get);
       expect(pages.asked, hasLength(5));
       expect(found.rows, isEmpty);
       expect(found.nextCursor, 'c5');
@@ -239,12 +205,7 @@ void main() {
         null: (status: 200, body: _page([_model(1), _model(2)], next: 'c2')),
         'c2': (status: 200, body: _page([_model(2), _model(3)])),
       });
-      final found = await civitaiSearchPages(
-        first: _first,
-        headers: const {},
-        includeAdult: false,
-        get: pages.get,
-      );
+      final found = await civitaiSearchPages(first: _first, headers: const {}, includeAdult: false, get: pages.get);
       expect(found.rows.map((r) => r.id), [1, 2, 3]);
     });
 
@@ -263,10 +224,7 @@ void main() {
       expect(pages.asked, hasLength(2));
       expect(found.kind, CivitaiHttpKind.needsCredential);
       expect(found.rows.map((r) => r.id), [1]);
-      expect(
-        found.note(hadKey: true),
-        'That API key was refused. Paste a valid key and search again.',
-      );
+      expect(found.note(hadKey: true), 'That API key was refused. Paste a valid key and search again.');
     });
 
     test('adult rows are kept only when adult results are on', () async {
@@ -311,10 +269,7 @@ void main() {
     expect(civitaiBaseApiValues(), isNot(contains(kCivitaiKleinAll.api)));
     expect(civitaiBaseSends('Pony'), ['Pony']);
     expect(civitaiBaseSends(''), isEmpty);
-    final installed = filterCivitaiBaseGroups(
-      kCivitaiBaseGroups,
-      onlyApis: {'Flux.2 Klein 4B'},
-    );
+    final installed = filterCivitaiBaseGroups(kCivitaiBaseGroups, onlyApis: {'Flux.2 Klein 4B'});
     expect(civitaiBaseShown(installed, kCivitaiKleinAll.api), isTrue);
   });
 }

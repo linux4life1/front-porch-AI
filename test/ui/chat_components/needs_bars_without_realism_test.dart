@@ -31,27 +31,14 @@ import '../../golden/support/fakes_storage.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('1:1 Needs bars hide when Realism is off even if Needs is on', (
-    tester,
-  ) async {
+  testWidgets('1:1 Needs bars hide when Realism is off even if Needs is on', (tester) async {
     final chat = FakeChatService(
       realismEnabled: false,
       needsSimEnabled: true,
-      activeCharacter: CharacterCard(
-        name: 'Carmen',
-        frontPorchExtensions: FrontPorchExtensions(needsSimEnabled: true),
-      ),
+      activeCharacter: CharacterCard(name: 'Carmen', frontPorchExtensions: FrontPorchExtensions(needsSimEnabled: true)),
     );
     chat.needsSimulation.restoreFromSnapshot({
-      'vector': {
-        'hunger': 80,
-        'bladder': 80,
-        'energy': 80,
-        'social': 80,
-        'fun': 80,
-        'hygiene': 80,
-        'comfort': 80,
-      },
+      'vector': {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80},
     });
     final storage = FakeStorageService();
     addTearDown(chat.dispose);
@@ -65,14 +52,7 @@ void main() {
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: SizedBox(
-              width: 340,
-              child: CharacterStateGroup(
-                chat: chat,
-                isGroup: false,
-                initiallyExpanded: true,
-              ),
-            ),
+            body: SizedBox(width: 340, child: CharacterStateGroup(chat: chat, isGroup: false, initiallyExpanded: true)),
           ),
         ),
       ),

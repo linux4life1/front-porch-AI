@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Settings → General → Model Instructions: the built-in preset chips must move
-// the VISIBLE text field as well as storage. The controller is owned by the
-// settings page, so a notify-driven rebuild never touches its text — a chip
-// that only wrote storage left the old prompt on screen, and the field's
-// onChanged then saved that stale text straight back over the preset on the
-// next keystroke.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -60,66 +53,44 @@ class _FakeStorage extends ChangeNotifier implements StorageService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets(
-    'a preset chip updates the visible prompt field, not just storage',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(900, 2400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets('a preset chip updates the visible prompt field, not just storage', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final storage = _FakeStorage();
-      addTearDown(storage.dispose);
-      final controller = TextEditingController(
-        text: storage.generationSettings.systemPrompt,
-      );
-      addTearDown(controller.dispose);
+    final storage = _FakeStorage();
+    addTearDown(storage.dispose);
+    final controller = TextEditingController(text: storage.generationSettings.systemPrompt);
+    addTearDown(controller.dispose);
 
-      await tester.pumpWidget(
-        ChangeNotifierProvider<StorageService>.value(
-          value: storage,
-          child: MaterialApp(
-            home: Scaffold(
-              body: GeneralTab(systemPromptController: controller),
-            ),
-          ),
+    await tester.pumpWidget(
+      ChangeNotifierProvider<StorageService>.value(
+        value: storage,
+        child: MaterialApp(
+          home: Scaffold(body: GeneralTab(systemPromptController: controller)),
         ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
 
-      // The preset chips became the one-to-one slot's Reset to built-in
-      // menu; the same guard runs through it.
-      final reset = find.text('Reset to built-in').first;
-      await tester.ensureVisible(reset);
-      // NOT pumpAndSettle: the spell-check row's spinner is an infinite
-      // animation while its platform lookup is pending.
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(reset);
-      await tester.pump(const Duration(milliseconds: 300));
-      final chip = find.text('KoboldCpp default');
-      expect(chip, findsOneWidget);
-      await tester.tap(chip);
-      await tester.pump();
+    final reset = find.text('Reset to built-in').first;
+    await tester.ensureVisible(reset);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(reset);
+    await tester.pump(const Duration(milliseconds: 300));
+    final chip = find.text('KoboldCpp default');
+    expect(chip, findsOneWidget);
+    await tester.tap(chip);
+    await tester.pump();
 
-      expect(
-        storage.generationSettings.systemPrompt,
-        defaultKoboldSystemPrompt,
-      );
-      // The field the user is looking at — the half that was missing.
-      expect(controller.text, defaultKoboldSystemPrompt);
+    expect(storage.generationSettings.systemPrompt, defaultKoboldSystemPrompt);
+    expect(controller.text, defaultKoboldSystemPrompt);
 
-      // And the next keystroke can no longer resurrect the old prompt: the
-      // field's onChanged now carries the preset, not the stale text.
-      final field = find.byWidgetPredicate(
-        (w) => w is TextField && w.controller == controller,
-      );
-      expect(field, findsOneWidget);
-      await tester.ensureVisible(field);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.enterText(field, '${controller.text} extra');
-      await tester.pump();
-      expect(
-        storage.generationSettings.systemPrompt,
-        '$defaultKoboldSystemPrompt extra',
-      );
-    },
-  );
+    final field = find.byWidgetPredicate((w) => w is TextField && w.controller == controller);
+    expect(field, findsOneWidget);
+    await tester.ensureVisible(field);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(field, '${controller.text} extra');
+    await tester.pump();
+    expect(storage.generationSettings.systemPrompt, '$defaultKoboldSystemPrompt extra');
+  });
 }

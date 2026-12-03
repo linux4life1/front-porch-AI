@@ -30,11 +30,6 @@ import 'package:front_porch_ai/services/story_pipeline_service.dart';
 import 'package:front_porch_ai/services/story_repository.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 
-/// The pipeline with every collaborator wired: the worker lane for Studio
-/// review jobs, the per-story side files under the storage root, the
-/// embedding model for lore search and the world library for stories set
-/// in a world. Kept out of `lib/app/root_providers.dart`, which is at the
-/// file-size line.
 StoryPipelineService buildStoryPipelineService({
   required StoryRepository repository,
   required LLMProvider llm,
@@ -57,12 +52,8 @@ StoryPipelineService buildStoryPipelineService({
     lanes: StoryLanes(
       worker: () => llm.workerService,
       hold: llm.withWorkerLane,
-      host: (choice) => llm.laneHost(
-        type: choice.backendType,
-        url: choice.apiUrl,
-        model: choice.model,
-        kcpps: choice.kcpps,
-      ),
+      host: (choice) =>
+          llm.laneHost(type: choice.backendType, url: choice.apiUrl, model: choice.model, kcpps: choice.kcpps),
     ),
     embeddings: embeddings,
     worldBrief: worlds == null ? null : (id) => worldBriefFrom(worlds, id),

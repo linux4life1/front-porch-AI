@@ -38,16 +38,13 @@ const _calls = LlmToolResponse(
 );
 const _prose = LlmToolResponse(calls: [], text: 'Sure, here you go.');
 
-/// The chat model. Its answer to the tool-calling question waits on
-/// [answer], so the test can look while it is still being asked.
 class _Model extends LLMService {
   bool ready = false;
   int asked = 0;
   Completer<LlmToolResponse> answer = Completer();
 
   @override
-  Stream<String> generateStream(GenerationParams params) =>
-      const Stream.empty();
+  Stream<String> generateStream(GenerationParams params) => const Stream.empty();
 
   @override
   bool get isReady => ready;
@@ -56,10 +53,7 @@ class _Model extends LLMService {
   String get backendName => 'Scripted';
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) {
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) {
     asked++;
     return answer.future;
   }
@@ -99,21 +93,16 @@ void main() {
     await tester.runAsync(() async {
       dir = await Directory.systemTemp.createTemp('fpai wiki tools');
       const channel = MethodChannel('plugins.flutter.io/path_provider');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            channel,
-            (call) async => call.method == 'getApplicationDocumentsDirectory'
-                ? dir.path
-                : null,
-          );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
+      );
       SharedPreferences.setMockInitialValues({'update_auto_check': false});
       db = AppDatabase.forTesting(sameIsolate: true);
       storage = StorageService();
       await storage.initialized;
-      kobold = KoboldService(
-        storage,
-        systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero),
-      )..setBaseUrl('http://127.0.0.1:1');
+      kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))
+        ..setBaseUrl('http://127.0.0.1:1');
       provider = LLMProvider(
         kobold,
         OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
@@ -123,16 +112,13 @@ void main() {
       personas = UserPersonaService(db);
       models = ModelManager(storage, DownloadManager(targetDir: dir.path));
       model = _Model();
-      chat =
-          ChatService(kobold, personas, storage, WorldRepository(storage, db))
-            ..setDatabase(db)
-            ..setLLMProvider(provider)
-            ..testLlmServiceOverride = model
-            ..testIsLocalOverride = true;
-      // A Gemma 4 fine-tune whose file name names no known family.
-      final file = File(
-        p.join(dir.path, 'TheDrummer_Orion-26B-A4B-v1-IQ4_XS.gguf'),
-      )..writeAsBytesSync(List.filled(2048, 1));
+      chat = ChatService(kobold, personas, storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setLLMProvider(provider)
+        ..testLlmServiceOverride = model
+        ..testIsLocalOverride = true;
+      final file = File(p.join(dir.path, 'TheDrummer_Orion-26B-A4B-v1-IQ4_XS.gguf'))
+        ..writeAsBytesSync(List.filled(2048, 1));
       await storage.backendSettings.setLastUsedModelPath(file.path);
     });
     final hardware = _NoHardware();
@@ -163,18 +149,13 @@ void main() {
     await tester.pump();
   }
 
-  /// The model answers; let the tester file the verdict and the page redraw.
   Future<void> answer(WidgetTester tester, LlmToolResponse reply) async {
     model.answer.complete(reply);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
     await tester.pump();
   }
 
-  /// The model came up and the Setup step redrew, which is when the page
-  /// reads the tool check again.
   Future<void> modelStarts(WidgetTester tester) async {
     model.ready = true;
     final dynamic page = tester.state(find.byType(WorldFromWikiPage));
@@ -183,12 +164,11 @@ void main() {
     await tester.pump();
   }
 
-  ButtonStyleButton next(WidgetTester tester) => tester
-      .widget<ButtonStyleButton>(find.byKey(const Key('world-from-wiki-next')));
+  ButtonStyleButton next(WidgetTester tester) =>
+      tester.widget<ButtonStyleButton>(find.byKey(const Key('world-from-wiki-next')));
 
-  String explanation(WidgetTester tester) => tester
-      .widget<Text>(find.byKey(const Key('world-from-wiki-tools-copy')))
-      .data!;
+  String explanation(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('world-from-wiki-tools-copy'))).data!;
 
   testWidgets('a model that is not running says so; once it runs, Next asks '
       'it, and a tool call lets the wizard go on', (tester) async {
@@ -201,10 +181,6 @@ void main() {
 
     await modelStarts(tester);
 
-    // Changed 2026-10-23: the page asks nothing by itself (on oMLX or LM
-    // Studio a ping is a model load, and the maintainer wants no load until
-    // Next); Next is the press that asks. The old assertion pinned the
-    // page's own ask.
     expect(model.asked, 0, reason: 'nothing asks until Next');
     expect(explanation(tester), contains('Next checks it first'));
     expect(next(tester).onPressed, isNotNull);
@@ -238,21 +214,12 @@ void main() {
     expect(chat.toolCallSupport, ToolCallSupport.unsupported);
     final text = explanation(tester);
     expect(text, startsWith(_failed));
-    // Changed 2026-10-23: a failed verdict is asked again on Next (and
-    // Check now) rather than trusted. The old assertions pinned a dead end
-    // on a verdict that may be kept from another run, or filed while the
-    // server was still loading the model.
     expect(text, contains('pick a different model'));
     expect(text, isNot(contains(_notRunning)));
     expect(text, isNot(contains('Checking')));
     expect(next(tester).onPressed, isNotNull, reason: 'Next asks again');
-    expect(
-      find.byKey(const Key('world-from-wiki-tools-retest')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('world-from-wiki-tools-retest')), findsOneWidget);
 
-    // Next asks the model again and waits for its answer; a tool call now
-    // unlocks the wizard.
     model.answer = Completer();
     final askedBefore = model.asked;
     await tester.tap(find.byKey(const Key('world-from-wiki-next')));
@@ -263,10 +230,6 @@ void main() {
     await answer(tester, _calls);
     expect(chat.toolCallSupport, ToolCallSupport.supported);
     final dynamic page = tester.state(find.byType(WorldFromWikiPage));
-    expect(
-      page.worldState.currentStep,
-      1,
-      reason: 'the live answer, not the old verdict, is what Next goes by',
-    );
+    expect(page.worldState.currentStep, 1, reason: 'the live answer, not the old verdict, is what Next goes by');
   });
 }

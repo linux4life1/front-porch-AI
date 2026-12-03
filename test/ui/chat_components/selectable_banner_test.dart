@@ -53,9 +53,7 @@ void main() {
               ChangeNotifierProvider<StorageService>.value(value: storage),
               ChangeNotifierProvider<TtsService>.value(value: tts),
               ChangeNotifierProvider<ChatService>.value(value: chat),
-              ChangeNotifierProvider<UserPersonaService>.value(
-                value: FakeUserPersonaService(),
-              ),
+              ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
             ],
             child: MessageBubble(message: msg, index: 0, chatService: chat),
           ),

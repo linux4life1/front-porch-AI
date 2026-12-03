@@ -14,16 +14,11 @@ void main() {
       name: 'Mars',
       description: 'Red dust and thin air.',
       lorebook: Lorebook(
-        entries: [
-          LorebookEntry(key: 'colony', content: 'SpaceX habitat domes.'),
-        ],
+        entries: [LorebookEntry(key: 'colony', content: 'SpaceX habitat domes.')],
       ),
       biomeId: 'desert',
     );
-    final json = encodeFpWorld(
-      world: world,
-      biome: Biome.desert.toJson(),
-    );
+    final json = encodeFpWorld(world: world, biome: Biome.desert.toJson());
     expect(json['formatVersion'], kFpWorldFormatVersion);
     expect(json['biome']['id'], 'desert');
 

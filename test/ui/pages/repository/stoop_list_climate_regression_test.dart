@@ -16,10 +16,7 @@ import 'package:front_porch_ai/providers/auth_state.dart';
 import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/repository.dart';
 
-StoopCard _world({
-  Map<String, dynamic> card = const {},
-  bool? climateEnabled,
-}) => StoopCard(
+StoopCard _world({Map<String, dynamic> card = const {}, bool? climateEnabled}) => StoopCard(
   id: 'world-1',
   name: 'Lore Shelf',
   summary: 'A place made of facts.',
@@ -71,14 +68,7 @@ void main() {
       expect(stoopCardClimateEnabled(snake), isFalse);
 
       final liveCards = [snake];
-      expect(
-        const StoopCardStats(
-          cardId: 'snake',
-          score: 1,
-          downloadCount: 2,
-        ).applyTo(liveCards),
-        isTrue,
-      );
+      expect(const StoopCardStats(cardId: 'snake', score: 1, downloadCount: 2).applyTo(liveCards), isTrue);
       expect(liveCards.single.climateEnabled, isFalse);
     });
 
@@ -102,24 +92,12 @@ void main() {
     });
 
     test('an envelope flag remains authoritative over list metadata', () {
-      expect(
-        stoopCardClimateEnabled(
-          _world(card: {'climate_enabled': true}, climateEnabled: false),
-        ),
-        isTrue,
-      );
-      expect(
-        stoopCardClimateEnabled(
-          _world(card: {'climate_enabled': 'invalid'}, climateEnabled: false),
-        ),
-        isFalse,
-      );
+      expect(stoopCardClimateEnabled(_world(card: {'climate_enabled': true}, climateEnabled: false)), isTrue);
+      expect(stoopCardClimateEnabled(_world(card: {'climate_enabled': 'invalid'}, climateEnabled: false)), isFalse);
     });
   });
 
-  testWidgets('a lore-only list row shows WORLD and LORE, not CLIMATE', (
-    tester,
-  ) async {
+  testWidgets('a lore-only list row shows WORLD and LORE, not CLIMATE', (tester) async {
     await _pumpTile(tester, _world(climateEnabled: false));
 
     expect(find.text('WORLD'), findsOneWidget);

@@ -28,8 +28,6 @@ import 'package:front_porch_ai/services/web/routes/chat_tools_member_toggles.dar
 import 'package:front_porch_ai/services/web/routes/chat_tools_memory_bank_routes.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Chat sidebar *tools* endpoints (memory/summary/chaos/NSFW/scene-time/
-/// objectives) — read state plus the mutations the desktop sidebar offers.
 class WebChatToolsRoutes {
   WebChatToolsRoutes(this._facade, Router router) {
     router.get('/api/chat/tools', _state);
@@ -52,12 +50,8 @@ class WebChatToolsRoutes {
     router.get('/api/chat/tools/growth', _growthGet);
     router.post('/api/chat/tools/growth', _growthPost);
     router.get('/api/chat/tools/growth/review', _growthReviewGet);
-    router.get(
-      '/api/chat/tools/growth/moments',
-      (shelf.Request r) => handleMomentsGet(request: r, facade: _facade),
-    );
+    router.get('/api/chat/tools/growth/moments', (shelf.Request r) => handleMomentsGet(request: r, facade: _facade));
     router.post('/api/chat/tools/growth/review', _growthReviewPost);
-    // Journal diary (audit P2.12) — Growth twin: cards + review-first.
     router.get('/api/chat/tools/journal', _journalGet);
     router.post('/api/chat/tools/journal', _journalPost);
     router.get('/api/chat/tools/journal/review', _journalReviewGet);
@@ -67,10 +61,8 @@ class WebChatToolsRoutes {
 
   final ChatToolsFacade _facade;
 
-  shelf.Response _state(shelf.Request request) =>
-      JsonResponse.ok(_snapshot(request));
+  shelf.Response _state(shelf.Request request) => JsonResponse.ok(_snapshot(request));
 
-  /// Tools snapshot scoped to the focused cast participant (`?participant=<id>`).
   Map<String, dynamic> _snapshot(shelf.Request request) =>
       _facade.state(participantId: request.url.queryParameters['participant']);
 
@@ -80,14 +72,11 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(_snapshot(request));
   }
 
-  /// Apply global memory/summary settings (only keys present are changed).
   Future<shelf.Response> _settings(shelf.Request request) async {
     await _facade.applySettings(await _json(request));
     return JsonResponse.ok(_snapshot(request));
   }
 
-  /// Strike one pocket item (worn / carrying / set_aside) by index — the web
-  /// half of the desktop chips' ✕ (parity, hostile review 2026-08-11).
   Future<shelf.Response> _pocketRemove(shelf.Request request) async {
     final body = await _json(request);
     await _facade.removePocketItem(
@@ -98,11 +87,6 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(_snapshot(request));
   }
 
-  /// Add one pocket item by hand — the web half of the desktop add dialog
-  /// (parity, 2026-08-13). `gift: true` = handed over in-scene; `correction:
-  /// true` = record fix (worn, no intro); otherwise the surprise Easter egg
-  /// fires on the next reply. `correction` is additive — omitted = old
-  /// behaviour, so a stale PWA bundle stays compatible.
   Future<shelf.Response> _pocketAdd(shelf.Request request) async {
     final body = await _json(request);
     await _facade.addPocketItem(
@@ -115,15 +99,10 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(_snapshot(request));
   }
 
-  /// Flip one chat-scoped boolean toggle: realism / needs / oneShotEval /
-  /// chaos / chaosNsfw / nsfwCooldown / passageOfTime / summaryPaused / director.
   Future<shelf.Response> _toggle(shelf.Request request) async {
     final body = await _json(request);
     final name = body['name']?.toString();
     final value = body['value'];
-    // The one tri-state control rides the same endpoint with a string value
-    // (additive: every bool case below is unchanged, and the old
-    // 'oneShotEval' bool alias keeps working for older bundles).
     if (name == 'oneShotMode') {
       final mode = switch (value) {
         'auto' => OneShotMode.auto,
@@ -140,10 +119,6 @@ class WebChatToolsRoutes {
     if (name == null || value is! bool) {
       return JsonResponse.badRequest('name and bool value are required');
     }
-    // A group member's own switch in this chat, one member at a time: also
-    // needs the member's id. (`realism`, `needs` and `nsfwCooldown` below
-    // stay the 1:1 chat's switches; in a group they turn the whole cast, as
-    // an older phone's did.)
     final memberWrite = memberToggles[name];
     if (memberWrite != null) {
       final id = body['id'];
@@ -167,7 +142,6 @@ class WebChatToolsRoutes {
         await _facade.setChaosEnabled(value);
       case 'chaosNsfw':
         await _facade.setChaosNsfw(value);
-      // The name it had before October, so an older phone's switch works.
       case 'nsfwCooldown':
         await _facade.setAfterglow(value);
       case 'passageOfTime':
@@ -175,7 +149,6 @@ class WebChatToolsRoutes {
       case 'summaryPaused':
         _facade.setSummaryPaused(value);
       case 'director':
-        // A narrated turn: answer now, the state streams in as it runs.
         unawaited(_facade.setDirectorMode(value));
       default:
         return JsonResponse.badRequest('Unknown toggle: $name');
@@ -183,31 +156,18 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(_snapshot(request));
   }
 
-  /// Scene-clock writes. Accepts `{delta: ±1}` (period nudge — the original
-  /// contract, unchanged), or the additive Story Calendar forms
-  /// `{setClock: ISO-datetime}` / `{setStartDate: 'YYYY-MM-DD'}`.
   Future<shelf.Response> _time(shelf.Request request) async {
     final body = await _json(request);
     final setClock = DateTime.tryParse(body['setClock']?.toString() ?? '');
-    final setStartDate = DateTime.tryParse(
-      body['setStartDate']?.toString() ?? '',
-    );
+    final setStartDate = DateTime.tryParse(body['setStartDate']?.toString() ?? '');
     if (setClock != null) {
       await _facade.setStoryClock(
-        DateTime.utc(
-          setClock.year,
-          setClock.month,
-          setClock.day,
-          setClock.hour,
-          setClock.minute,
-        ),
+        DateTime.utc(setClock.year, setClock.month, setClock.day, setClock.hour, setClock.minute),
       );
       return JsonResponse.ok(_snapshot(request));
     }
     if (setStartDate != null) {
-      await _facade.setStoryStartDate(
-        DateTime.utc(setStartDate.year, setStartDate.month, setStartDate.day),
-      );
+      await _facade.setStoryStartDate(DateTime.utc(setStartDate.year, setStartDate.month, setStartDate.day));
       return JsonResponse.ok(_snapshot(request));
     }
     if (body['abandonToday'] == true) {
@@ -216,15 +176,12 @@ class WebChatToolsRoutes {
     }
     final delta = body['delta'];
     if (delta is! int) {
-      return JsonResponse.badRequest(
-        'delta (int), setClock, setStartDate, or abandonToday is required',
-      );
+      return JsonResponse.badRequest('delta (int), setClock, setStartDate, or abandonToday is required');
     }
     await _facade.nudgeTime(delta);
     return JsonResponse.ok(_snapshot(request));
   }
 
-  /// Story Calendar read payload (memory days for one diary owner).
   Future<shelf.Response> _calendar(shelf.Request request) async {
     final owner = request.url.queryParameters['owner'];
     return JsonResponse.ok(await _facade.calendar(owner));
@@ -235,7 +192,6 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(await _facade.promises(owner));
   }
 
-  /// Belongings / item-memory cards (desktop Journal "Belongings" tab parity).
   Future<shelf.Response> _belongings(shelf.Request request) async {
     final owner = request.url.queryParameters['owner'];
     return JsonResponse.ok(await _facade.belongings(owner));
@@ -251,15 +207,11 @@ class WebChatToolsRoutes {
     return JsonResponse.ok({'ok': ok});
   }
 
-  /// "Our Story" milestones timeline (Living Time §7) for one diary owner.
   Future<shelf.Response> _timeline(shelf.Request request) async {
     final owner = request.url.queryParameters['owner'];
     return JsonResponse.ok(await _facade.timeline(owner));
   }
 
-  /// Living Time §4: create the pre-configured "this chat as a story" project.
-  /// In a group, optional `lead`: a member id or `persona`; absent means the
-  /// first member (docs/design/stories-from-group-chats.md §1).
   Future<shelf.Response> _toStory(shelf.Request request) async {
     final body = await _json(request);
     final lead = body['lead']?.toString().trim() ?? '';
@@ -269,13 +221,9 @@ class WebChatToolsRoutes {
       pov: body['pov'] as String? ?? 'Third Person Limited',
       lead: lead.isEmpty ? null : lead,
     );
-    return result.containsKey('error')
-        ? JsonResponse.badRequest(result['error'] as String)
-        : JsonResponse.ok(result);
+    return result.containsKey('error') ? JsonResponse.badRequest(result['error'] as String) : JsonResponse.ok(result);
   }
 
-  /// Summary actions: regenerate, or set the summary text directly.
-  /// Journal-off cannot write the recap (desktop hides Edit/Regen).
   Future<shelf.Response> _summary(shelf.Request request) async {
     if (!_facade.journalEnabled) {
       return JsonResponse.error(409, 'Journal is off');
@@ -292,8 +240,6 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(_snapshot(request));
   }
 
-  /// Objective lifecycle: set a new goal, generate tasks, check completion, or
-  /// clear it. `action` selects the operation.
   Future<shelf.Response> _objective(shelf.Request request) async {
     final body = await _json(request);
     final action = body['action']?.toString();
@@ -306,9 +252,7 @@ class WebChatToolsRoutes {
         await _facade.setObjective(
           goal,
           isPrimary: body['isPrimary'] != false,
-          participantId:
-              body['participant']?.toString() ??
-              request.url.queryParameters['participant'],
+          participantId: body['participant']?.toString() ?? request.url.queryParameters['participant'],
         );
       case 'generate':
         final id = body['id']?.toString();
@@ -348,7 +292,6 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(_snapshot(request));
   }
 
-  /// Task operations on an objective: add / toggle / update / remove.
   Future<shelf.Response> _task(shelf.Request request) async {
     final body = await _json(request);
     final action = body['action']?.toString();
@@ -384,23 +327,14 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(_snapshot(request));
   }
 
-  /// Growth Rings timeline for the focused participant (`?participant=`) —
-  /// rings with derived tier/receipts, pass state, and pending-review count.
-  shelf.Response _growthGet(shelf.Request request) => JsonResponse.ok(
-    _facade.growth(request.url.queryParameters['participant']),
-  );
+  shelf.Response _growthGet(shelf.Request request) =>
+      JsonResponse.ok(_facade.growth(request.url.queryParameters['participant']));
 
-  /// Growth mutation (`action`: plant/edit/pin/retire/restore/delete/reset/
-  /// check/undoBb/acceptKit/declineKit/kitAgain — same ChatService surface
-  /// the desktop panel drives). The whitelist lives with the handler leaf.
   Future<shelf.Response> _growthPost(shelf.Request request) =>
       handleGrowthPost(request: request, readJson: _json, facade: _facade);
 
-  /// The parked growth-review batch (review-first mode, default OFF).
-  shelf.Response _growthReviewGet(shelf.Request request) =>
-      JsonResponse.ok(_facade.growthReviewBatch());
+  shelf.Response _growthReviewGet(shelf.Request request) => JsonResponse.ok(_facade.growthReviewBatch());
 
-  /// Settle the parked batch: `{apply: bool, rejected: ["o:i", ...]}`.
   Future<shelf.Response> _growthReviewPost(shelf.Request request) async {
     final body = await _json(request);
     await _facade.settleGrowthReview(
@@ -413,35 +347,24 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(_facade.growthReviewBatch());
   }
 
-  /// Journal cards for the focused participant (audit P2.12).
   Future<shelf.Response> _journalGet(shelf.Request request) async =>
-      JsonResponse.ok(
-        await _facade.journalWeb.list(
-          request.url.queryParameters['participant'],
-        ),
-      );
+      JsonResponse.ok(await _facade.journalWeb.list(request.url.queryParameters['participant']));
 
-  /// Journal mutation (`action`: plant/edit/pin/retire/check).
   Future<shelf.Response> _journalPost(shelf.Request request) async {
     if (!_facade.journalEnabled) {
       return JsonResponse.error(409, 'Journal is off');
     }
     final body = await _json(request);
     final action = body['action']?.toString() ?? '';
-    final participant =
-        body['participant']?.toString() ??
-        request.url.queryParameters['participant'];
+    final participant = body['participant']?.toString() ?? request.url.queryParameters['participant'];
     const known = {'plant', 'edit', 'pin', 'retire', 'check'};
     if (!known.contains(action)) {
       return JsonResponse.badRequest('Unknown journal action: $action');
     }
-    return JsonResponse.ok(
-      await _facade.journalWeb.action(participant, action, body),
-    );
+    return JsonResponse.ok(await _facade.journalWeb.action(participant, action, body));
   }
 
-  shelf.Response _journalReviewGet(shelf.Request request) =>
-      JsonResponse.ok(_facade.journalWeb.reviewBatch());
+  shelf.Response _journalReviewGet(shelf.Request request) => JsonResponse.ok(_facade.journalWeb.reviewBatch());
 
   Future<shelf.Response> _journalReviewPost(shelf.Request request) async {
     if (!_facade.journalEnabled) {
@@ -455,22 +378,16 @@ class WebChatToolsRoutes {
           if (body['rejected'] is List)
             for (final r in body['rejected'] as List) r.toString(),
         ],
-        recapAccepted: body['recapAccepted'] is bool
-            ? body['recapAccepted'] as bool
-            : null,
+        recapAccepted: body['recapAccepted'] is bool ? body['recapAccepted'] as bool : null,
       ),
     );
   }
 
-  /// A group member's Recovery block: {id, recovery}.
   Future<shelf.Response> _memberRecovery(shelf.Request request) async {
     final body = await _json(request);
     final id = body['id'];
-    if (id is! String ||
-        !await _facade.setMemberRecovery(id, body['recovery'])) {
-      return JsonResponse.badRequest(
-        'a group member id and a recovery are required',
-      );
+    if (id is! String || !await _facade.setMemberRecovery(id, body['recovery'])) {
+      return JsonResponse.badRequest('a group member id and a recovery are required');
     }
     return JsonResponse.ok(_snapshot(request));
   }

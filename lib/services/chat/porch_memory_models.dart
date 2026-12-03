@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// LLMerta → FPA porch-memory bundle models (schemaVersion 1).
-// Producer: LLMerta `packages/llm/lib/src/porch_memories.dart`.
-// Design: docs/design/llmerta-porch-memories.md
-
-/// One emotion-stamped diary seed about a Mafia night.
 class PorchMemoryCard {
   final String id;
   final String kind;
@@ -42,7 +37,6 @@ class PorchMemoryCard {
     this.dayHint,
   });
 
-  /// Forgiving parse — missing required fields → null (caller skips card).
   static PorchMemoryCard? tryParse(Object? raw) {
     if (raw is! Map) return null;
     final m = Map<String, dynamic>.from(raw);
@@ -53,24 +47,16 @@ class PorchMemoryCard {
     final category = _normalizeCategory(m['category']);
     final intensity = _normalizeIntensity(m['emotionIntensity']);
     final kind = (m['kind'] as String?)?.trim();
-    final kindFromSource = m['source'] is Map
-        ? (m['source'] as Map)['kind'] as String?
-        : null;
+    final kindFromSource = m['source'] is Map ? (m['source'] as Map)['kind'] as String? : null;
     final resolvedKind = (kind != null && kind.isNotEmpty)
         ? kind
-        : (kindFromSource?.trim().isNotEmpty == true
-              ? kindFromSource!.trim()
-              : 'unknown');
+        : (kindFromSource?.trim().isNotEmpty == true ? kindFromSource!.trim() : 'unknown');
 
     final salRaw = m['salience'];
-    final salience = salRaw is num
-        ? salRaw.toDouble()
-        : double.tryParse('$salRaw') ?? 0.5;
+    final salience = salRaw is num ? salRaw.toDouble() : double.tryParse('$salRaw') ?? 0.5;
 
     final dayRaw = m['dayHint'];
-    final dayHint = dayRaw is num
-        ? dayRaw.toInt()
-        : int.tryParse('$dayRaw');
+    final dayHint = dayRaw is num ? dayRaw.toInt() : int.tryParse('$dayRaw');
 
     return PorchMemoryCard(
       id: id,
@@ -106,18 +92,12 @@ class PorchMemoryCard {
   }
 }
 
-/// Per-character block inside a finished-game bundle.
 class PorchCharacterBlock {
-  /// Library [CharacterCard.stableGroupId] (image basename) — not DB id.
   final String characterId;
   final String characterName;
   final List<PorchMemoryCard> cards;
 
-  const PorchCharacterBlock({
-    required this.characterId,
-    required this.characterName,
-    required this.cards,
-  });
+  const PorchCharacterBlock({required this.characterId, required this.characterName, required this.cards});
 
   static PorchCharacterBlock? tryParse(Object? raw) {
     if (raw is! Map) return null;
@@ -134,15 +114,10 @@ class PorchCharacterBlock {
       }
     }
     if (cards.isEmpty) return null;
-    return PorchCharacterBlock(
-      characterId: characterId,
-      characterName: name,
-      cards: cards,
-    );
+    return PorchCharacterBlock(characterId: characterId, characterName: name, cards: cards);
   }
 }
 
-/// One finished LLMerta game → multi-character multi-card mailbox file.
 class PorchMemoryBundle {
   final int schemaVersion;
   final String gameId;
@@ -153,7 +128,6 @@ class PorchMemoryBundle {
   final String userPersonaName;
   final List<PorchCharacterBlock> characters;
 
-  /// Absolute path of the JSON file this was loaded from (for delete).
   final String? sourcePath;
 
   const PorchMemoryBundle({
@@ -168,11 +142,7 @@ class PorchMemoryBundle {
     this.sourcePath,
   });
 
-  /// Null when schema unsupported / required fields missing.
-  static PorchMemoryBundle? tryParse(
-    Object? raw, {
-    String? sourcePath,
-  }) {
+  static PorchMemoryBundle? tryParse(Object? raw, {String? sourcePath}) {
     if (raw is! Map) return null;
     final m = Map<String, dynamic>.from(raw);
     final version = (m['schemaVersion'] as num?)?.toInt() ?? 0;
@@ -212,17 +182,10 @@ class PorchMemoryBundle {
   }
 }
 
-/// Maps a library identity (LLMerta `characterId`) to the Journal diary owner
-/// key used in this session (`_getCharacterIdFromCard` / ChatParticipant.id).
 class PorchDiaryTarget {
-  /// Match against bundle `character.characterId` (library stableGroupId).
   final String libraryStableGroupId;
 
-  /// Journal `characterId` to plant under.
   final String diaryCharacterId;
 
-  const PorchDiaryTarget({
-    required this.libraryStableGroupId,
-    required this.diaryCharacterId,
-  });
+  const PorchDiaryTarget({required this.libraryStableGroupId, required this.diaryCharacterId});
 }

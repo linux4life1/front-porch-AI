@@ -22,8 +22,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/story_studio/studio_theme.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The screens of a story, as the sidebar lists them. Labels and order are
-/// the spec's; the web NAV in StudioShell.tsx must match.
 enum StudioSection {
   overview('Overview', 'Story'),
   structure('Structure', 'Story'),
@@ -41,12 +39,8 @@ enum StudioSection {
   final String group;
 }
 
-/// Below this width the sidebar becomes a horizontal strip above the page.
 const double kStudioSidebarBreakpoint = 760;
 
-/// Left rail (or top strip on narrow windows) that switches the story's
-/// screens (sketch M). Counts in mono on the right: scenes written of
-/// planned, cast size, continuity facts.
 class StudioSidebar extends StatelessWidget {
   final StoryProject project;
   final StudioSection selected;
@@ -66,8 +60,7 @@ class StudioSidebar extends StatelessWidget {
       '${project.orderedScenes.where((r) => project.beatsWritten(r.act, r.index) > 0).length}'
           '/${project.orderedScenes.length}',
     StudioSection.cast when project.cast.isNotEmpty => '${project.cast.length}',
-    StudioSection.lore when project.continuity.isNotEmpty =>
-      '${project.continuity.length}',
+    StudioSection.lore when project.continuity.isNotEmpty => '${project.continuity.length}',
     _ => null,
   };
 
@@ -81,11 +74,7 @@ class StudioSidebar extends StatelessWidget {
       child: horizontal
           ? SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final s in StudioSection.values) _item(context, s),
-                ],
-              ),
+              child: Row(children: [for (final s in StudioSection.values) _item(context, s)]),
             )
           : ListView(
               children: [
@@ -110,17 +99,13 @@ class StudioSidebar extends StatelessWidget {
     return horizontal
         ? DecoratedBox(
             decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: StudioColors.lineOf(context)),
-              ),
+              border: Border(bottom: BorderSide(color: StudioColors.lineOf(context))),
             ),
             child: SizedBox(height: 46, child: rail),
           )
         : DecoratedBox(
             decoration: BoxDecoration(
-              border: Border(
-                right: BorderSide(color: StudioColors.lineOf(context)),
-              ),
+              border: Border(right: BorderSide(color: StudioColors.lineOf(context))),
             ),
             child: SizedBox(width: 190, child: rail),
           );
@@ -142,18 +127,8 @@ class StudioSidebar extends StatelessWidget {
           borderRadius: BorderRadius.circular(7),
           border: on
               ? Border(
-                  left: horizontal
-                      ? BorderSide.none
-                      : BorderSide(
-                          color: StudioColors.amberOf(context),
-                          width: 3,
-                        ),
-                  bottom: horizontal
-                      ? BorderSide(
-                          color: StudioColors.amberOf(context),
-                          width: 3,
-                        )
-                      : BorderSide.none,
+                  left: horizontal ? BorderSide.none : BorderSide(color: StudioColors.amberOf(context), width: 3),
+                  bottom: horizontal ? BorderSide(color: StudioColors.amberOf(context), width: 3) : BorderSide.none,
                 )
               : null,
         ),
@@ -172,14 +147,7 @@ class StudioSidebar extends StatelessWidget {
               ),
             if (count != null) ...[
               const SizedBox(width: 6),
-              Text(
-                count,
-                style: StudioType.mono(
-                  context,
-                  size: 11,
-                  color: StudioColors.faintOf(context),
-                ),
-              ),
+              Text(count, style: StudioType.mono(context, size: 11, color: StudioColors.faintOf(context))),
             ],
           ],
         ),

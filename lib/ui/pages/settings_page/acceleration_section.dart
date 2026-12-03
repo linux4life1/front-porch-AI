@@ -26,21 +26,11 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Acceleration in Advanced Launch Options.
-///
-/// Acceleration is always worked out from the card (CUDA on NVIDIA, Metal
-/// on a Mac, Vulkan on AMD or Intel). The one choice left is ROCm, which
-/// is never picked by itself: a switch on an AMD card.
 class AccelerationSection extends StatelessWidget {
-  const AccelerationSection({
-    super.key,
-    required this.hardwareService,
-    required this.onRocmChanged,
-  });
+  const AccelerationSection({super.key, required this.hardwareService, required this.onRocmChanged});
 
   final HardwareService hardwareService;
 
-  /// Called after the ROCm switch saves, so the owner rebuilds.
   final VoidCallback onRocmChanged;
 
   @override
@@ -56,7 +46,6 @@ class AccelerationSection extends StatelessWidget {
       userMetal: bs.useMetal,
       hasCuda: hw?.hasCuda ?? false,
       vendor: hw?.vendor ?? 'Unknown',
-      // Detection reports Metal on every Mac and nowhere else.
       onMac: hw?.hasMetal,
     );
     final amd = hw?.vendor == 'AMD';
@@ -65,11 +54,7 @@ class AccelerationSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(
-              Icons.auto_awesome,
-              size: 16,
-              color: AppColors.porchAmberOf(context),
-            ),
+            Icon(Icons.auto_awesome, size: 16, color: AppColors.porchAmberOf(context)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -77,10 +62,7 @@ class AccelerationSection extends StatelessWidget {
                     ? 'Acceleration: ROCm (AMD)'
                     : 'Acceleration: Automatic — '
                           '${GpuBackendResolver.describe(backend, hw?.vendor ?? 'Unknown')}',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
               ),
             ),
           ],
@@ -90,12 +72,8 @@ class AccelerationSection extends StatelessWidget {
     );
   }
 
-  /// "Use ROCm instead of Vulkan" on an AMD card. Off is automatic again.
   Widget _buildRocmRow(BuildContext context, HardwareInfo? hw, bool on) {
-    final bs = Provider.of<StorageService>(
-      context,
-      listen: false,
-    ).backendSettings;
+    final bs = Provider.of<StorageService>(context, listen: false).backendSettings;
     final offered = hw?.hasRocm == true;
     return Row(
       children: [
@@ -105,29 +83,20 @@ class AccelerationSection extends StatelessWidget {
                 ? 'Use ROCm instead of Vulkan (its engine downloads when '
                       'switched on)'
                 : 'ROCm needs a Linux driver that offers it',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
           ),
         ),
-        // Only where something can be done: an AMD card on Linux whose
-        // driver offers no ROCm, or one this account may not use yet.
         if (hw != null && Platform.isLinux && (!hw.hasRocm || !hw.rocmAccess))
           TextButton(
-            onPressed: () =>
-                showRocmHelpDialog(context, driverReady: hw.hasRocm),
+            onPressed: () => showRocmHelpDialog(context, driverReady: hw.hasRocm),
             child: const Text('Why can\'t I use ROCm?'),
           ),
         Switch(
           key: const ValueKey('use-rocm-switch'),
           value: on,
           activeTrackColor: AppColors.porchAmberOf(context),
-          // Left on from before with no ROCm now, it can still be turned off.
           onChanged: offered || on
               ? (val) async {
-                  // The driver offers it but this account may not use it:
-                  // say how, rather than pick something that cannot run.
                   if (val && !hw!.rocmAccess) {
                     showRocmHelpDialog(context, driverReady: true);
                     return;

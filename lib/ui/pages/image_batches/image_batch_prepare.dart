@@ -48,32 +48,24 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
     if (mounted) setState(change);
   }
 
-  Future<void> _action(Future<void> Function() action) =>
-      widget.onAction(action);
+  Future<void> _action(Future<void> Function() action) => widget.onAction(action);
   @override
   Widget build(BuildContext context) {
-    // Watched here, not in _folderPath: Select visible calls it from onPressed.
     _folders = context.watch<FolderService?>();
     return _prepare(widget.queue, widget.repository, widget.busy);
   }
 
   String _folderPath(String? imagePath) {
     final folders = _folders;
-    final folder = imagePath == null
-        ? null
-        : folders?.getFolderForCharacter(imagePath);
+    final folder = imagePath == null ? null : folders?.getFolderForCharacter(imagePath);
     return folder == null ? 'Library root' : folders!.getFolderPath(folder.id);
   }
 
   bool _configurationEdit(ImageBatchService queue) => _kind == 'expressions'
-      ? ([
-              'comfyui',
-              'remote',
-            ].contains(queue.storage.imageGenSettings.imageGenBackend) ||
+      ? (['comfyui', 'remote'].contains(queue.storage.imageGenSettings.imageGenBackend) ||
             ImageReferenceResolver.packEditMode(queue.storage.imageGenSettings))
       : _edit;
 
-  /// The backend, model and graph the batch will use, readable while folded.
   String _engineLine(ImageBatchService queue) {
     final shot = queue.snapshot();
     final edit = _configurationEdit(queue);
@@ -83,28 +75,14 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
         '${edit ? 'Edit' : 'Create'} graph';
   }
 
-  Future<void> _editRules(
-    ImageBatchService queue,
-    CharacterRepository repo,
-  ) async {
+  Future<void> _editRules(ImageBatchService queue, CharacterRepository repo) async {
     final settings = queue.storage.expressionSettings;
     if (!mounted) return;
-    final card = repo.characters
-        .where((c) => c.dbId == _selected.firstOrNull)
-        .firstOrNull;
-    final base = imageBatchBasePrompt(
-      _prompt.text,
-      card?.name ?? 'Character',
-      card?.description ?? '',
-    );
+    final card = repo.characters.where((c) => c.dbId == _selected.firstOrNull).firstOrNull;
+    final base = imageBatchBasePrompt(_prompt.text, card?.name ?? 'Character', card?.description ?? '');
     final originals = {
-      for (final emotion
-          in _fullSet ? kFullExpressionSet : kCuratedExpressionSet)
-        emotion: originalExpressionPrompt(
-          emotion: emotion,
-          basePrompt: base,
-          editMode: _configurationEdit(queue),
-        ),
+      for (final emotion in _fullSet ? kFullExpressionSet : kCuratedExpressionSet)
+        emotion: originalExpressionPrompt(emotion: emotion, basePrompt: base, editMode: _configurationEdit(queue)),
     };
     final result = await showExpressionPromptRulesEditor(
       context,
@@ -116,17 +94,10 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
     if (mounted && result != null) _update(() => _rules = result);
   }
 
-  Widget _prepare(
-    ImageBatchService queue,
-    CharacterRepository repo,
-    bool busy,
-  ) => ListView(
+  Widget _prepare(ImageBatchService queue, CharacterRepository repo, bool busy) => ListView(
     padding: const EdgeInsets.all(20),
     children: [
-      Text(
-        'Add work across characters',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
+      Text('Add work across characters', style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 12),
       ExpansionTile(
         title: const Text('Backend and model'),
@@ -152,10 +123,7 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
         initialValue: _kind,
         decoration: const InputDecoration(labelText: 'Save destination'),
         items: const [
-          DropdownMenuItem(
-            value: 'additional',
-            child: Text('Additional portraits · character gallery'),
-          ),
+          DropdownMenuItem(value: 'additional', child: Text('Additional portraits · character gallery')),
           DropdownMenuItem(value: 'expressions', child: Text('Expression set')),
           DropdownMenuItem(value: 'portrait', child: Text('Primary portrait')),
         ],
@@ -201,25 +169,15 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
           initialValue: _fullSet,
           decoration: const InputDecoration(labelText: 'Expression set'),
           items: [
-            DropdownMenuItem(
-              value: false,
-              child: Text('Starter (${kCuratedExpressionSet.length})'),
-            ),
-            DropdownMenuItem(
-              value: true,
-              child: Text('Full (${kFullExpressionSet.length})'),
-            ),
+            DropdownMenuItem(value: false, child: Text('Starter (${kCuratedExpressionSet.length})')),
+            DropdownMenuItem(value: true, child: Text('Full (${kFullExpressionSet.length})')),
           ],
           onChanged: busy ? null : (v) => _update(() => _fullSet = v!),
         ),
         TextButton.icon(
           onPressed: busy ? null : () => _action(() => _editRules(queue, repo)),
           icon: const Icon(Icons.tune),
-          label: Text(
-            _rules == null
-                ? 'Prompt rules · global defaults'
-                : 'Prompt rules · local override',
-          ),
+          label: Text(_rules == null ? 'Prompt rules · global defaults' : 'Prompt rules · local override'),
         ),
         if (_rules != null)
           TextButton(
@@ -243,27 +201,18 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
                           .where(
                             (c) =>
                                 c.dbId != null &&
-                                '${c.name} ${_folderPath(c.imagePath)}'
-                                    .toLowerCase()
-                                    .contains(_search),
+                                '${c.name} ${_folderPath(c.imagePath)}'.toLowerCase().contains(_search),
                           )
                           .map((c) => c.dbId!),
                     );
                   }),
             child: const Text('Select visible'),
           ),
-          TextButton(
-            onPressed: busy ? null : () => _update(_selected.clear),
-            child: const Text('Clear selection'),
-          ),
+          TextButton(onPressed: busy ? null : () => _update(_selected.clear), child: const Text('Clear selection')),
         ],
       ),
       for (final card in repo.characters.where(
-        (c) =>
-            c.dbId != null &&
-            '${c.name} ${_folderPath(c.imagePath)}'.toLowerCase().contains(
-              _search,
-            ),
+        (c) => c.dbId != null && '${c.name} ${_folderPath(c.imagePath)}'.toLowerCase().contains(_search),
       ))
         CheckboxListTile(
           value: _selected.contains(card.dbId),
@@ -311,9 +260,7 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
                   widget.onPrepared();
                 }
               }),
-        child: Text(
-          'Prepare for ${_selected.length} ${_selected.length == 1 ? 'character' : 'characters'}',
-        ),
+        child: Text('Prepare for ${_selected.length} ${_selected.length == 1 ? 'character' : 'characters'}'),
       ),
     ],
   );

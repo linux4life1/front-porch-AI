@@ -21,9 +21,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The three type roles of the story spec (docs/design/porch-stories-ui-spec.md):
-/// Figtree for UI, Literata for prose, JetBrains Mono for numbers. Each
-/// carries a real fallback so an offline first launch still reads right.
 class StudioType {
   StudioType._();
 
@@ -40,7 +37,6 @@ class StudioType {
     height: height,
   ).copyWith(fontFamilyFallback: const ['SF Pro Text', 'Segoe UI', 'Roboto']);
 
-  /// 11px uppercase label with 0.08em tracking.
   static TextStyle label(BuildContext context, {Color? color}) => ui(
     context,
     size: 11,
@@ -48,7 +44,6 @@ class StudioType {
     color: color ?? StudioColors.mutedOf(context),
   ).copyWith(letterSpacing: 0.9);
 
-  /// Beat text, interview quotes, bible fields: 14.5 / 1.7.
   static TextStyle prose(
     BuildContext context, {
     double size = 14.5,
@@ -62,21 +57,12 @@ class StudioType {
     color: color ?? StudioColors.proseOf(context),
   ).copyWith(fontFamilyFallback: const ['Georgia', 'Times New Roman']);
 
-  /// Scene labels ("3.3"), "from 3.3", times, token counts.
-  static TextStyle mono(
-    BuildContext context, {
-    double size = 12,
-    Color? color,
-  }) => GoogleFonts.jetBrainsMono(
+  static TextStyle mono(BuildContext context, {double size = 12, Color? color}) => GoogleFonts.jetBrainsMono(
     fontSize: size,
     color: color ?? StudioColors.mutedOf(context),
   ).copyWith(fontFamilyFallback: const ['Menlo', 'Consolas', 'monospace']);
 }
 
-/// Wraps a story screen so every Material widget inside it (fields,
-/// switches, menus, dialogs, scrollbars) renders in the studio palette
-/// without per-widget colour code. The desktop twin of the `.studio` CSS
-/// scope in web_ui/src/styles/studio.css.
 class StudioTheme extends StatelessWidget {
   final Widget child;
 
@@ -128,13 +114,9 @@ class StudioTheme extends StatelessWidget {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? StudioColors.amberInkOf(context)
-              : muted,
+          (s) => s.contains(WidgetState.selected) ? StudioColors.amberInkOf(context) : muted,
         ),
-        trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? amber : line,
-        ),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? amber : line),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       checkboxTheme: CheckboxThemeData(
@@ -145,9 +127,7 @@ class StudioTheme extends StatelessWidget {
         side: BorderSide(color: line, width: 2),
       ),
       radioTheme: RadioThemeData(
-        fillColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? amber : line,
-        ),
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? amber : line),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: StudioColors.raiseOf(context),
@@ -163,11 +143,7 @@ class StudioTheme extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(color: line),
         ),
-        titleTextStyle: StudioType.ui(
-          context,
-          size: 15,
-          weight: FontWeight.w700,
-        ),
+        titleTextStyle: StudioType.ui(context, size: 15, weight: FontWeight.w700),
         contentTextStyle: StudioType.ui(context, size: 12.5, color: muted),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -188,10 +164,7 @@ class StudioTheme extends StatelessWidget {
         ),
         textStyle: StudioType.ui(context, size: 12),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: amber,
-        linearTrackColor: line,
-      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: amber, linearTrackColor: line),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: amber,
         selectionColor: amber.withValues(alpha: 0.3),

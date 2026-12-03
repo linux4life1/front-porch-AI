@@ -25,13 +25,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_clocknudge_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_clocknudge_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -56,15 +57,9 @@ void main() {
       });
       db = AppDatabase.forTesting();
       storage = StorageService();
-      chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(db),
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setCharacterRepository(CharacterRepository(db, storage));
+      chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setCharacterRepository(CharacterRepository(db, storage));
       await storage.initialized;
       final card = CharacterCard(
         name: 'Nia',
@@ -130,7 +125,6 @@ void main() {
 
     final chat = FakeChatService(realismEnabled: false, needsSimEnabled: false);
     addTearDown(chat.dispose);
-    // Chevrons follow Porch Life live — leftover per-chat is not a gate.
 
     await tester.pumpWidget(
       MultiProvider(
@@ -157,11 +151,7 @@ void main() {
     addTearDown(fake.dispose);
     final facade = ChatToolsFacade(fake, storage, null);
     final time = facade.state()['time'] as Map;
-    expect(
-      time['clockRunning'],
-      isTrue,
-      reason: 'PoT on is a moving clock with Realism and Needs off',
-    );
+    expect(time['clockRunning'], isTrue, reason: 'PoT on is a moving clock with Realism and Needs off');
   });
 
   test('web tools snapshot: Porch Life off is a paused clock', () async {

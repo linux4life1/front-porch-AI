@@ -22,22 +22,10 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Where a library search looks (#346). Inside a folder: that folder's own
-/// cards, the folder and everything below it, or everywhere. At the top
-/// level [currentFolder] is "Top level only" (cards in no folder), and
-/// [folderRecursive] finds the same as [allCharacters] (everything).
 enum SearchScope { currentFolder, folderRecursive, allCharacters }
 
-/// What the home library grid shows, in display order: folder tiles, then
-/// group chats, then characters. The grid draws exactly this, so anything
-/// else that needs "what is on screen" must ask [libraryViewOf] too rather
-/// than filter the library a second way.
 class LibraryView {
-  const LibraryView({
-    required this.folders,
-    required this.groups,
-    required this.characters,
-  });
+  const LibraryView({required this.folders, required this.groups, required this.characters});
 
   final List<CharacterFolder> folders;
   final List<GroupChat> groups;
@@ -45,49 +33,27 @@ class LibraryView {
 
   bool get isEmpty => folders.isEmpty && groups.isEmpty && characters.isEmpty;
 
-  /// Selection keys of the characters on screen: the stableGroupId the
-  /// select toggle writes.
   Set<String> get characterIds => {for (final c in characters) c.stableGroupId};
 
-  /// Selection keys of the group chats on screen: their group ids.
   Set<String> get groupIds => {for (final g in groups) g.id};
 
-  /// Every pickable card's selection key in grid order (group chats, then
-  /// characters): what a Shift-click range runs along.
-  List<String> get selectionOrder => [
-    for (final g in groups) g.id,
-    for (final c in characters) c.stableGroupId,
-  ];
+  List<String> get selectionOrder => [for (final g in groups) g.id, for (final c in characters) c.stableGroupId];
 }
 
-/// How many picks there are and how many of them are out of sight (#347).
-/// Picks stay selected when a later search or folder change hides them,
-/// so the counts must say so.
 class SelectionTally {
-  const SelectionTally({
-    required this.characters,
-    required this.groups,
-    required this.hidden,
-  });
+  const SelectionTally({required this.characters, required this.groups, required this.hidden});
 
-  /// Selected characters that still exist in the library.
   final int characters;
 
-  /// Selected group chats that still exist.
   final int groups;
 
-  /// How many of those the current view does not show.
   final int hidden;
 
   int get total => characters + groups;
 
-  /// "3 selected", or "3 selected (1 hidden)".
-  String get label =>
-      hidden > 0 ? '$total selected ($hidden hidden)' : '$total selected';
+  String get label => hidden > 0 ? '$total selected ($hidden hidden)' : '$total selected';
 }
 
-/// Counts [characterIds] and [groupIds] against the whole library and
-/// [view]. A pick whose card was deleted elsewhere counts nowhere.
 SelectionTally tallySelection(
   LibraryView view, {
   required Set<String> characterIds,
@@ -113,12 +79,6 @@ SelectionTally tallySelection(
   return SelectionTally(characters: characters, groups: groups, hidden: hidden);
 }
 
-/// The one place the home grid's folder, search and sort rules live.
-///
-/// Browsing shows a folder's direct members, and at the top level only what
-/// is in no folder: subfolders are their own tiles, and listing their cards
-/// as well made phantom duplicates. Searching hides the folder tiles and
-/// follows [scope] (see [SearchScope]) at every level.
 LibraryView libraryViewOf({
   required List<CharacterCard> characters,
   required List<GroupChat> groups,
@@ -137,24 +97,16 @@ LibraryView libraryViewOf({
 
   final folderId = activeFolderId;
   final everywhere = searching && scope == SearchScope.allCharacters;
-  // Subfolders count only for a search that asks for them.
   final recursive = searching && scope == SearchScope.folderRecursive;
   if (folderId != null && !everywhere) {
     final names =
-        (recursive
-                ? folders.getCharactersInFolderRecursive(folderId)
-                : folders.getCharactersInFolder(folderId))
+        (recursive ? folders.getCharactersInFolderRecursive(folderId) : folders.getCharactersInFolder(folderId))
             .toSet();
     cards = [
       for (final c in cards)
-        if (c.imagePath != null && names.contains(path.basename(c.imagePath!)))
-          c,
+        if (c.imagePath != null && names.contains(path.basename(c.imagePath!))) c,
     ];
-    final ids =
-        (recursive
-                ? folders.groupIdsInFolderRecursive(folderId)
-                : folders.groupIdsInFolder(folderId))
-            .toSet();
+    final ids = (recursive ? folders.groupIdsInFolderRecursive(folderId) : folders.groupIdsInFolder(folderId)).toSet();
     casts = [
       for (final g in casts)
         if (ids.contains(g.id)) g,
@@ -163,9 +115,7 @@ LibraryView libraryViewOf({
     final foldered = folders.getUnfolderedCharacterPaths();
     cards = [
       for (final c in cards)
-        if (c.imagePath == null ||
-            !foldered.contains(path.basename(c.imagePath!)))
-          c,
+        if (c.imagePath == null || !foldered.contains(path.basename(c.imagePath!))) c,
     ];
     final folderedGroups = {for (final f in folders.folders) ...f.groupIds};
     casts = [
@@ -178,8 +128,7 @@ LibraryView libraryViewOf({
     final q = query.toLowerCase();
     cards = [
       for (final c in cards)
-        if (libraryEntryMatches(q, name: c.name, title: c.title, tags: c.tags))
-          c,
+        if (libraryEntryMatches(q, name: c.name, title: c.title, tags: c.tags)) c,
     ];
     casts = [
       for (final g in casts)
@@ -190,26 +139,12 @@ LibraryView libraryViewOf({
   return LibraryView(
     folders: searching
         ? const []
-        : _sortedFolders(
-            folders,
-            folders.getSubfolders(activeFolderId),
-            characters,
-            mode,
-            lastActivity,
-            messageCount,
-          ),
+        : _sortedFolders(folders, folders.getSubfolders(activeFolderId), characters, mode, lastActivity, messageCount),
     groups: sortGroups(casts),
-    characters: sortCharacters(
-      cards,
-      mode,
-      lastActivity: lastActivity,
-      messageCount: messageCount,
-    ),
+    characters: sortCharacters(cards, mode, lastActivity: lastActivity, messageCount: messageCount),
   );
 }
 
-/// Folder tiles in [mode]'s order, each valued by the characters anywhere
-/// inside it (subfolders included).
 List<CharacterFolder> _sortedFolders(
   FolderService service,
   List<CharacterFolder> tiles,
@@ -230,10 +165,7 @@ List<CharacterFolder> _sortedFolders(
     tiles,
     mode,
     nameOf: (f) => f.name,
-    cardsIn: (f) => [
-      for (final file in service.getCharactersInFolderRecursive(f.id))
-        ?byFile[path.basename(file)],
-    ],
+    cardsIn: (f) => [for (final file in service.getCharactersInFolderRecursive(f.id)) ?byFile[path.basename(file)]],
     lastActivity: lastActivity,
     messageCount: messageCount,
   );

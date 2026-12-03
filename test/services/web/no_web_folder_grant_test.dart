@@ -23,9 +23,7 @@ const _grants = [
 void main() {
   test('nothing under lib/services/web can save a models folder', () {
     final offenders = <String>[];
-    for (final entity in Directory(
-      'lib/services/web',
-    ).listSync(recursive: true)) {
+    for (final entity in Directory('lib/services/web').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final text = entity.readAsStringSync();
       for (final name in _grants) {
@@ -38,22 +36,15 @@ void main() {
   });
 
   test('the code that saves them is used by the desktop sheet', () {
-    // The guard above only means something if the grant is used somewhere.
-    final sheet = File(
-      'lib/ui/image_studio/studio_civitai_get.dart',
-    ).readAsStringSync();
+    final sheet = File('lib/ui/image_studio/studio_civitai_get.dart').readAsStringSync();
     expect(sheet, contains('addTrustedModelFolder'));
   });
 
   test('a refusal that carries a folder is never put in a response', () {
     final offenders = <String>[];
-    for (final entity in Directory(
-      'lib/services/web',
-    ).listSync(recursive: true)) {
+    for (final entity in Directory('lib/services/web').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
-      if (RegExp(
-        r'\be\.folder\b|\.folder\b',
-      ).hasMatch(entity.readAsStringSync())) {
+      if (RegExp(r'\be\.folder\b|\.folder\b').hasMatch(entity.readAsStringSync())) {
         offenders.add(p.basename(entity.path));
       }
     }

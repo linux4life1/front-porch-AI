@@ -24,22 +24,10 @@ import 'package:front_porch_ai/ui/dialogs/export_persona_dialog.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 void main() {
-  testWidgets('Export button paints porch amber with inkOn foreground', (
-    tester,
-  ) async {
+  testWidgets('Export button paints porch amber with inkOn foreground', (tester) async {
     final personas = [
-      UserPersona(
-        id: 'p1',
-        title: 'Casual',
-        name: 'Alex',
-        persona: 'Friendly and relaxed.',
-      ),
-      UserPersona(
-        id: 'p2',
-        title: 'Professional',
-        name: 'Alex (Work)',
-        persona: 'Formal and precise.',
-      ),
+      UserPersona(id: 'p1', title: 'Casual', name: 'Alex', persona: 'Friendly and relaxed.'),
+      UserPersona(id: 'p2', title: 'Professional', name: 'Alex (Work)', persona: 'Formal and precise.'),
     ];
 
     await tester.pumpWidget(
@@ -49,17 +37,12 @@ void main() {
       ),
     );
 
-    final button = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'Export'),
-    );
+    final button = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Export'));
     expect(
       button.style?.backgroundColor?.resolve({}),
       AppColors.porchAmber,
       reason: 'Export button must be porch amber, not the old indigo',
     );
-    expect(
-      button.style?.foregroundColor?.resolve({}),
-      AppColors.inkOn(AppColors.porchAmber),
-    );
+    expect(button.style?.foregroundColor?.resolve({}), AppColors.inkOn(AppColors.porchAmber));
   });
 }

@@ -20,41 +20,22 @@ mixin WorldWizardGate on ChangeNotifier {
   bool get toolsReady;
   void notify();
 
-  /// Read chat's tool check for the model this wizard runs on (the running
-  /// local engine, or the remote model picked on Setup). Reads only: the
-  /// check asks the model from [ensureToolsChecked] (Next) or
-  /// [retestTools] (Check now), never on its own — on oMLX or LM Studio a
-  /// ping is a model load, and picking a model is not asking for one.
-  void refreshToolsGate({
-    required ChatService chat,
-    required LLMProvider llm,
-    required CreatorState creator,
-  }) {
+  void refreshToolsGate({required ChatService chat, required LLMProvider llm, required CreatorState creator}) {
     final next = worldFromWikiToolsGate(
-      chat.toolCheckFor(
-        via: _wizardLlm(llm, creator),
-        remoteModel: _wizardRemoteModel(llm, creator),
-        autoAsk: false,
-      ),
+      chat.toolCheckFor(via: _wizardLlm(llm, creator), remoteModel: _wizardRemoteModel(llm, creator), autoAsk: false),
     );
     if (next == toolsGate) return;
     toolsGate = next;
     notify();
   }
 
-  /// Setup's Next: ask the model now if nothing has, then say whether the
-  /// wizard may go on. The one place the wizard itself loads a model. A
-  /// "no" is asked again too, the way a tap on the pill asks: a verdict may
-  /// be kept from another run, or filed by a server still loading the
-  /// model, and the user's press is the ask that settles it.
   Future<bool> ensureToolsChecked({
     required ChatService chat,
     required LLMProvider llm,
     required CreatorState creator,
   }) async {
     refreshToolsGate(chat: chat, llm: llm, creator: creator);
-    if (toolsGate == WorldToolsGate.notChecked ||
-        toolsGate == WorldToolsGate.failed) {
+    if (toolsGate == WorldToolsGate.notChecked || toolsGate == WorldToolsGate.failed) {
       toolsGate = WorldToolsGate.checking;
       error = null;
       notify();
@@ -69,29 +50,18 @@ mixin WorldWizardGate on ChangeNotifier {
     return toolsReady;
   }
 
-  /// "Check now": ask the wizard's model again.
-  Future<void> retestTools({
-    required ChatService chat,
-    required LLMProvider llm,
-    required CreatorState creator,
-  }) => chat.retestToolsFor(
-    via: _wizardLlm(llm, creator),
-    remoteModel: _wizardRemoteModel(llm, creator),
-  );
+  Future<void> retestTools({required ChatService chat, required LLMProvider llm, required CreatorState creator}) =>
+      chat.retestToolsFor(via: _wizardLlm(llm, creator), remoteModel: _wizardRemoteModel(llm, creator));
 
-  /// The Setup step's own remote pick; empty when it is chat's model.
   String _wizardRemoteModel(LLMProvider llm, CreatorState creator) {
     if (llm.hasManagedProcess) return '';
     final pick = creator.selectedModelId;
     return pick == llm.openRouterService.modelName ? '' : pick;
   }
 
-  /// The service scout and write use for that pick (see [llmFor]); null for
-  /// chat's own model.
   LLMService? _wizardLlm(LLMProvider llm, CreatorState creator) =>
       _wizardRemoteModel(llm, creator).isEmpty ? null : llmFor(llm, creator);
 
-  /// The service scout and write use: the test seam, else the pick's.
   LLMService? llmFor(LLMProvider llm, CreatorState creator) {
     return llmOverride ?? llm.serviceForModel(creator.selectedModelId);
   }

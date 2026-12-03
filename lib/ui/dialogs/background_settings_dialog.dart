@@ -4,7 +4,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/background_settings/background_settings.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// (key, label, asset) for each built-in background; a null asset is None.
 const _builtInBackgrounds = <(String, String, String?)>[
   ('none', 'None', null),
   ('noir', 'Noir', 'assets/backgrounds/noir.png'),
@@ -14,11 +13,7 @@ const _builtInBackgrounds = <(String, String, String?)>[
   ('enchanted_wood', 'Enchanted Wood', 'assets/backgrounds/enchanted_wood.png'),
   ('ocean_depth', 'Ocean Depth', 'assets/backgrounds/ocean_depth.png'),
   ('steampunk_bg', 'Steampunk', 'assets/backgrounds/steampunk_bg.png'),
-  (
-    'cyberpunk_bedroom',
-    'Cyberpunk',
-    'assets/backgrounds/cyberpunk_bedroom.png',
-  ),
+  ('cyberpunk_bedroom', 'Cyberpunk', 'assets/backgrounds/cyberpunk_bedroom.png'),
   ('coffee_shop', 'Coffee Shop', 'assets/backgrounds/coffee_shop.png'),
   ('beach', 'Beach', 'assets/backgrounds/beach.png'),
   ('futuristic_city', 'Neon City', 'assets/backgrounds/futuristic_city.png'),
@@ -27,24 +22,12 @@ const _builtInBackgrounds = <(String, String, String?)>[
   ('rainy_japan', 'Rainy Japan', 'assets/backgrounds/rainy_japan.png'),
   ('space_station', 'Space', 'assets/backgrounds/space_station.png'),
   ('enchanted_forest', 'Forest', 'assets/backgrounds/enchanted_forest.png'),
-  (
-    'anime_cherry_blossom',
-    'Sakura',
-    'assets/backgrounds/anime_cherry_blossom.png',
-  ),
+  ('anime_cherry_blossom', 'Sakura', 'assets/backgrounds/anime_cherry_blossom.png'),
   ('anime_rooftop', 'Rooftop', 'assets/backgrounds/anime_rooftop.png'),
-  (
-    'anime_rooftop_sunset',
-    'Sunset',
-    'assets/backgrounds/anime_rooftop_sunset.png',
-  ),
+  ('anime_rooftop_sunset', 'Sunset', 'assets/backgrounds/anime_rooftop_sunset.png'),
   ('cherry_blossom', 'Blossom', 'assets/backgrounds/cherry_blossom.png'),
   ('beach_waves', 'Waves', 'assets/backgrounds/beach_waves.png'),
-  (
-    'waifu_gaming_room',
-    'Waifu Game',
-    'assets/backgrounds/waifu_gaming_room.png',
-  ),
+  ('waifu_gaming_room', 'Waifu Game', 'assets/backgrounds/waifu_gaming_room.png'),
   ('waifu_beach_bar', 'Waifu Bar', 'assets/backgrounds/waifu_beach_bar.png'),
   ('waifu_garden', 'Waifu Garden', 'assets/backgrounds/waifu_garden.png'),
   ('waifu_neon', 'Waifu Neon', 'assets/backgrounds/waifu_neon.png'),
@@ -58,17 +41,15 @@ class BackgroundSettingsDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final storageService = Provider.of<StorageService>(context);
 
-    Widget thumb(String key, String label, String? assetPath) =>
-        BackgroundThumbnail(
-          label: label,
-          assetPath: assetPath,
-          isSelected: storageService.uiSettings.chatBackground == key,
-          onTap: () => storageService.uiSettings.setChatBackground(key),
-        );
+    Widget thumb(String key, String label, String? assetPath) => BackgroundThumbnail(
+      label: label,
+      assetPath: assetPath,
+      isSelected: storageService.uiSettings.chatBackground == key,
+      onTap: () => storageService.uiSettings.setChatBackground(key),
+    );
 
     final builtInBackgrounds = [
-      for (final (key, label, assetPath) in _builtInBackgrounds)
-        thumb(key, label, assetPath),
+      for (final (key, label, assetPath) in _builtInBackgrounds) thumb(key, label, assetPath),
     ];
 
     final customBackgrounds = storageService.uiSettings.customBackgrounds
@@ -77,8 +58,7 @@ class BackgroundSettingsDialog extends StatelessWidget {
             name: entry['name'] ?? 'Custom',
             filePath: entry['filePath'] ?? '',
             isSelected: storageService.uiSettings.chatBackground == entry['id'],
-            onTap: () =>
-                storageService.uiSettings.setChatBackground(entry['id']!),
+            onTap: () => storageService.uiSettings.setChatBackground(entry['id']!),
             onDelete: () => showDeleteBackgroundConfirmation(
               context,
               id: entry['id']!,
@@ -105,17 +85,10 @@ class BackgroundSettingsDialog extends StatelessWidget {
               children: [
                 Text(
                   'Chat Background',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                 ),
                 IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: AppColors.textSecondary(context),
-                  ),
+                  icon: Icon(Icons.close, color: AppColors.textSecondary(context)),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -133,9 +106,7 @@ class BackgroundSettingsDialog extends StatelessWidget {
                     foregroundColor: AppColors.textPrimary(context),
                     side: BorderSide(color: InkColors.fieldEdgeOf(context)),
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                 ),
               ),

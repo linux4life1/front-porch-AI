@@ -8,8 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
 
 void main() {
-  // ─── GenerationParams — defaults ───────────────────────────────────
-
   group('defaults', () {
     test('maxLength defaults to 200', () {
       final params = GenerationParams(prompt: 'test');
@@ -52,9 +50,6 @@ void main() {
     });
 
     test('xtcProbability defaults to 0.0 (off)', () {
-      // Was 0.5 back when XTC never actually reached the model; now that
-      // samplers are delivered, defaulting a creativity-cutter ON would
-      // change every caller's output. 0 = off is the safe neutral.
       final params = GenerationParams(prompt: 'test');
       expect(params.xtcProbability, 0.0);
     });
@@ -117,8 +112,6 @@ void main() {
     });
   });
 
-  // ─── GenerationParams — custom values ──────────────────────────────
-
   group('custom values', () {
     test('accepts custom maxLength', () {
       final params = GenerationParams(prompt: 'test', maxLength: 500);
@@ -136,43 +129,27 @@ void main() {
     });
 
     test('accepts custom stopSequences', () {
-      final params = GenerationParams(
-        prompt: 'test',
-        stopSequences: ['\n\n', 'User:'],
-      );
+      final params = GenerationParams(prompt: 'test', stopSequences: ['\n\n', 'User:']);
       expect(params.stopSequences, ['\n\n', 'User:']);
     });
 
     test('accepts custom bannedPhrases', () {
-      final params = GenerationParams(
-        prompt: 'test',
-        bannedPhrases: ['bad word'],
-      );
+      final params = GenerationParams(prompt: 'test', bannedPhrases: ['bad word']);
       expect(params.bannedPhrases, ['bad word']);
     });
 
     test('accepts custom systemPrompt', () {
-      final params = GenerationParams(
-        prompt: 'test',
-        systemPrompt: 'You are a helpful assistant.',
-      );
+      final params = GenerationParams(prompt: 'test', systemPrompt: 'You are a helpful assistant.');
       expect(params.systemPrompt, 'You are a helpful assistant.');
     });
 
     test('accepts custom grammar', () {
-      final params = GenerationParams(
-        prompt: 'test',
-        grammar: 'root ::= "hello"',
-      );
+      final params = GenerationParams(prompt: 'test', grammar: 'root ::= "hello"');
       expect(params.grammar, 'root ::= "hello"');
     });
 
     test('accepts custom reasoning settings', () {
-      final params = GenerationParams(
-        prompt: 'test',
-        reasoningEnabled: true,
-        reasoningEffort: 'high',
-      );
+      final params = GenerationParams(prompt: 'test', reasoningEnabled: true, reasoningEffort: 'high');
       expect(params.reasoningEnabled, isTrue);
       expect(params.reasoningEffort, 'high');
     });
@@ -241,8 +218,6 @@ void main() {
       expect(params.trimStop, isFalse);
     });
   });
-
-  // ─── GenerationParams — prompt preservation ────────────────────────
 
   group('prompt preservation', () {
     test('empty prompt is accepted', () {

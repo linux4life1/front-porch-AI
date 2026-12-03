@@ -8,11 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// windows_file_picker checks the suggested save name inside its dialog
-// isolate. A name with a character Windows refuses (<>:"/\|?*) throws there,
-// nothing is sent back, and the save window never opens: exporting a
-// character named "Dr. Who: Reborn" hung until the 10-minute timeout.
-
 import 'dart:io';
 import 'dart:typed_data';
 

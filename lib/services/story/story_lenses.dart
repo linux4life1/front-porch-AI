@@ -18,9 +18,6 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// Narrative lenses: a per-scene writing mode, each with its own style
-/// direction. The built-in set and its wording come from EllipsisProse
-/// (Apache-2.0, see NOTICE); users can add their own on top.
 abstract final class StoryLenses {
   static const baseline = 'BASELINE_NEUTRAL';
 
@@ -28,16 +25,14 @@ abstract final class StoryLenses {
     StoryLens(
       id: 'BASELINE_NEUTRAL',
       name: 'Balanced',
-      context:
-          'Default writing style. Balanced pacing with natural emotional warmth and narrative clarity.',
+      context: 'Default writing style. Balanced pacing with natural emotional warmth and narrative clarity.',
       prompt:
           'Establish a transparent, steady narrative rhythm by balancing action, dialogue, and grounded interiority so the reader stays immersed in the core genre. Emphasize emotional authenticity and natural character chemistry. Anchor any internal thoughts to present-moment sensory details or physical actions, keeping unbroken introspection to 1-2 sentences. Filter the environment through the POV character\'s immediate goals and emotional state. Prioritize specific tactile or auditory details over broad visual descriptions, actively avoiding generic clichés. Subvert predictive text by bypassing the most statistically obvious descriptive choices in favor of precise, unexpected sensory elements. Allow minor actions and dialogue to overlap and interrupt one another naturally, creating fluid choreography.',
     ),
     StoryLens(
       id: 'KINETIC_ACTION',
       name: 'Kinetic action',
-      context:
-          'High-momentum physical sequences. Visceral pacing with sharp sensory focus.',
+      context: 'High-momentum physical sequences. Visceral pacing with sharp sensory focus.',
       prompt:
           'Drive visceral momentum through strict parataxis—short, severed sentences that mirror breathless urgency. Filter the environment through the body: weight, momentum, gravity, spatial awareness of threats and barriers. Prioritize kinesthesia and violent tactile friction over visual tracking, avoiding ubiquitous action clichés. Excavate precise, muscular verbs of mass and velocity. Internal thought is minimal—instinct and reaction dominate. Dialogue emerges in sharp fragments uttered mid-movement. Allow actions to overlap, interrupt, and cascade into immediate consequences rather than unfolding in rigid sequence.',
     ),
@@ -52,32 +47,28 @@ abstract final class StoryLenses {
     StoryLens(
       id: 'ATMOSPHERIC_SUSPENSE',
       name: 'Suspense',
-      context:
-          'Stealth, hunting, creeping dread. Focus on paranoia and the dilation of time.',
+      context: 'Stealth, hunting, creeping dread. Focus on paranoia and the dilation of time.',
       prompt:
           'Instill creeping dread and paranoia by stretching time—use long, hypotactic sentences that delay the primary verb until the end of the paragraph. Filter the environment through the character\'s fear of the unknown: the geometry of shadows, blind spots, and thresholds. Prioritize micro-acoustics and negative space over visual clarity, avoiding generic suspense clichés. Manufacture hyper-specific, mundane auditory triggers that ground the paranoia in reality. Convey fear through the physiological reality of hyper-vigilance rather than naming the emotion directly. Allow brief, anchored internal dread (1-2 sentences) that heightens the tension. Dialogue is hushed, urgent, and overlapping. Choreograph agonizingly slow movements that are abruptly interrupted by shifting environmental variables.',
     ),
     StoryLens(
       id: 'VERBAL_SPARRING',
       name: 'Verbal sparring',
-      context:
-          'High-stakes arguments, negotiations, or interrogations. Dialogue drives the scene.',
+      context: 'High-stakes arguments, negotiations, or interrogations. Dialogue drives the scene.',
       prompt:
           'Treat this sequence as a high-stakes exchange fought through rhetoric and subtext. Ensure each character uses a distinct vocabulary tier, rhythm, and rhetorical strategy rooted in their personality and motivations. Filter the environment through conversational tension; describe only the physical props that characters actively wield or manipulate to punctuate a point. Elevate the dialogue through rapid-fire, overlapping exchanges with minimal dialogue tags. Manufacture idiosyncratic, multi-layered rhetorical traps, evasions, and moments of disarming honesty rather than relying on standard angry retorts. Characters test each other out loud rather than retreating into deep internal strategy. Physical micro-movements overlap with the verbal strikes to control the pacing of the argument.',
     ),
     StoryLens(
       id: 'PROCEDURAL_MYSTERY',
       name: 'Mystery',
-      context:
-          'Investigations, analyzing clues, logical deduction. Focus on objective reality and empirical thought.',
+      context: 'Investigations, analyzing clues, logical deduction. Focus on objective reality and empirical thought.',
       prompt:
           'Adopt a cold, methodical, empirical perspective. The character experiences the scene as a process of objective logical deduction. Filter the environment as a grid of variables, spatial relationships, and forensic anomalies, ignoring details that do not serve the working hypothesis. Prioritize specific tactile weights, precise measurements, and exact olfactory clues, avoiding generic investigator clichés. Seek the most precise noun for every object. Subvert the standard investigation by inventing bizarre, hyper-specific anomalies that challenge the characters rather than obvious clues. Suppress emotional hyperbole; let the intellectual fascination carry the tension. Externalize the deductive process through collaborative, interrogative dialogue. Characters move through the space simultaneously, examining evidence and overlapping their spoken hypotheses in real time.',
     ),
     StoryLens(
       id: 'GRAND_SCALE',
       name: 'Grand scale',
-      context:
-          'In-the-moment macro-scale events (e.g., troop movements, docking shuttles, arriving crowds).',
+      context: 'In-the-moment macro-scale events (e.g., troop movements, docking shuttles, arriving crowds).',
       prompt:
           'Pull the narrative camera back to capture sheer magnitude. Overwhelm the reader with the logistics and choreography of macro-forces while filtering the event through the tiny, vulnerable human perspective of awe, terror, or desperate resolve. Shift the sensory focus to kinesthetic pressure: the vibration of the ground, deafening synchronous noise, and atmospheric displacement. Avoid generic disaster clichés and bombastic purple prose. Forge unexpected, hyper-specific analogies that convey scale through stark juxtaposition with the mundane. Utilize sweeping, rhythmic sentence structures that build in volume. Ground the scale by having focal characters react vocally—shouting instructions, calling out to each other, or whispering prayers over the environmental noise.',
     ),
@@ -92,48 +83,42 @@ abstract final class StoryLenses {
     StoryLens(
       id: 'LIGHTHEARTED',
       name: 'Lighthearted',
-      context:
-          'Comedic relief, joyful banter, whimsical situations providing a breather from heavy stakes.',
+      context: 'Comedic relief, joyful banter, whimsical situations providing a breather from heavy stakes.',
       prompt:
           'Elevate the tone to feel swift, bright, and buoyant through comedic juxtaposition and bathos, providing a joyful or absurd reprieve from heavier stakes. Filter the environment through buoyancy: absurdities, colorful contrasts, and whimsical inconveniences. Shift sensory focus toward quirky, unexpected inputs—a bizarre texture, an oddly pitched sound, a clumsy kinesthetic interaction. Avoid forced jokes, generic slapstick, or obvious witty clichés. Manufacture highly specific situational irony and understatements that rely on the characters\' contrasting worldviews. The prose should have a swift, bouncy prosody with sharp comedic pauses and overlapping dialogue. Allow characters to connect externally through warmth, banter, and genuine affection. Choreograph physical comedy and synchronized action: clumsy mistakes and environmental interactions happen simultaneously with the dialogue.',
     ),
     StoryLens(
       id: 'ORGANIC_EXPOSITION',
       name: 'Exposition',
-      context:
-          'Characters organically explaining context, plot, or plans to one another (e.g., heist planning).',
+      context: 'Characters organically explaining context, plot, or plans to one another (e.g., heist planning).',
       prompt:
           'Transfer vital plot information without resorting to authorial info-dumping by treating the exposition as an active, character-driven event where the act of explaining is itself dramatic. Filter the environment through the interpersonal dynamics of the conversation; describe only the props, maps, or evidence the characters are actively using. Shift sensory focus to the tactile friction of these objects. Avoid dry recitations of facts. Invent idiosyncratic metaphors and analogies that characters use to explain complex plans. The prosody should shift dynamically based on who holds the conversational initiative. Characters challenge the information out loud, voicing skepticism, excitement, or trust through heated dialogue rather than summarizing internally. The environment is alive with pacing, interruptions, and the physical manipulation of evidence.',
     ),
     StoryLens(
       id: 'REVELATION',
       name: 'Revelation',
-      context:
-          'Major plot twists or the climax of a character arc where the truth shatters established reality.',
+      context: 'Major plot twists or the climax of a character arc where the truth shatters established reality.',
       prompt:
           'Deliver a narrative-shattering realization by structuring the scene around the moment of recognition—the instant the character\'s worldview cracks open. Filter the environment through this shattering: all broad descriptions vanish, replaced by hyper-fixation on a single, perfectly observed micro-detail that symbolically reflects the new reality. Shift the sensory hierarchy drastically: focus on the sudden kinesthetic sensation of vertigo, a precipitous temperature shift, or a single hyper-specific sound. Push the prose past standard epiphany markers; invent a deeply unsettling, specific physical response to the shock. Swell the prosody musically, beginning with tight, fragmented sentences that expand into breathless syntax. The epiphany overlaps directly with a raw, unfiltered vocal or physical reaction—dialogue stripped of all rhetorical polish.',
     ),
     StoryLens(
       id: 'UNCERTAINTY',
       name: 'Uncertainty',
-      context:
-          'Facing the terrifying unknown, groping in the dark, trying to understand a completely alien situation.',
+      context: 'Facing the terrifying unknown, groping in the dark, trying to understand a completely alien situation.',
       prompt:
           'Plunge the narrative into deep disorientation so the reader shares the character\'s terrifying inability to comprehend their situation. Filter the environment through a complete lack of context: describe common objects and environments as if encountered for the first time, stripping them of normal linguistic labels. Prioritize bizarre, unidentifiable textures, muffled acoustics, and disorienting kinesthetic feedback over visual clarity. Avoid generic clichés of darkness or cold. Forge unexpected, hyper-specific phrasing for mundane sensations that reflects the character\'s fractured comprehension. Utilize hesitant, fragmented prosody with frequent pauses. The character externalizes panic through questioning, unconfident dialogue—calling out to the void or to each other. Choreograph stumbling, hesitant physical reactions as they try to physically map an incomprehensible space.',
     ),
     StoryLens(
       id: 'REFLECTION',
       name: 'Reflection',
-      context:
-          'The aftermath of an event. Processing grief, trauma, or complex emotions in a grounded, embodied way.',
+      context: 'The aftermath of an event. Processing grief, trauma, or complex emotions in a grounded, embodied way.',
       prompt:
           'Guide the character through the aftermath of trauma or complex emotion using meandering, recursive sentence structures that mirror the nature of human memory. Filter the external world through the character\'s internal landscape: the environment mirrors or starkly contrasts their grief. Shift sensory focus to deeply specific, mundane tactile sensations that anchor their wandering mind. Convey emotion through precise physiological detail rather than naming it directly. Manufacture deeply personal, mundane symbolic actions that externalize the pain instead of relying on obvious grief tropes. Keep the character physically grounded—engaged in a repetitive task or moving through a familiar space—so their processing never becomes untethered rumination. Bring other characters into the space through quiet, deeply vulnerable dialogue that interrupts the physical rhythm.',
     ),
     StoryLens(
       id: 'RELATIONAL',
       name: 'Relational',
-      context:
-          'Non-romantic dialogue sequences deepening platonic, familial, or allied bonds; revealing backstory.',
+      context: 'Non-romantic dialogue sequences deepening platonic, familial, or allied bonds; revealing backstory.',
       prompt:
           'Deepen the emotional connective tissue and shared history between characters by illustrating the unspoken rules and deep trust that govern their bond. Filter the physical space through safety, warmth, or shared history—the acoustic resonance of a familiar room, comfortable tactile interactions. Prioritize proximity and familiar friction. Avoid generic markers of friendship. Invent highly idiosyncratic micro-habits, shared shorthand, or nostalgic physical props that prove their long-term bond without explicitly explaining it. The prosody should be relaxed, with empathetic pacing and an easy rhythm. Allow characters to unspool their fears, affections, and vulnerabilities through organic, revealing dialogue. Choreograph seamless, synchronized collaborative tasks where their physical movements and casual interruptions overlap naturally.',
     ),
@@ -183,17 +168,11 @@ abstract final class StoryLenses {
     'CATHARTIC_INTIMACY': '❦',
   };
 
-  /// One-character mark for a lens, shared by desktop and web.
   static String glyph(String id) => _glyphs[id] ?? '✎';
 
-  /// Built-ins plus the story's own lenses; a custom lens with a built-in id
-  /// overrides it.
   static List<StoryLens> forProject(StoryProject project) {
     final custom = {for (final l in project.customLenses) l.id: l};
-    return [
-      for (final l in builtIn) custom.remove(l.id) ?? l,
-      ...custom.values,
-    ];
+    return [for (final l in builtIn) custom.remove(l.id) ?? l, ...custom.values];
   }
 
   static StoryLens resolve(StoryProject project, String id) {
@@ -204,18 +183,13 @@ abstract final class StoryLenses {
     return builtIn.first;
   }
 
-  /// Models write lens ids loosely ("kinetic action", "Kinetic_Action").
   static String normalizeId(String raw) {
     final id = raw.trim().toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]+'), '_');
     return id.isEmpty ? baseline : id;
   }
 
-  /// The lens list as the planner sees it.
-  static String catalog(StoryProject project) =>
-      forProject(project).map((l) => '- ${l.id}: ${l.context}').join('\n');
+  static String catalog(StoryProject project) => forProject(project).map((l) => '- ${l.id}: ${l.context}').join('\n');
 
-  /// Scene intensity (-2..+2) said in words. A bare number means nothing to
-  /// a model; a sentence does.
   static String tensionInstruction(int tension) {
     if (tension >= 2) {
       return 'This scene operates at maximum dramatic intensity. The narrative should feel breathless, visceral, and urgent. Focus on crisis, immediate physical or emotional conflict, and explosive momentum.';
@@ -232,7 +206,6 @@ abstract final class StoryLenses {
     return '';
   }
 
-  /// Filled bars (1–4) for the tension meter.
   static int tensionBars(int tension) => switch (tension) {
     <= -2 => 1,
     -1 => 2,

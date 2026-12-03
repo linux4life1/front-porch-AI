@@ -30,13 +30,14 @@ import '../../helpers/refractory_judges.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_refr_legacy_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_refr_legacy_').path;
+    }
+    return null;
+  });
 }
 
 const _realismOn = '{"realism_engine":{"realism_enabled":true}}';
@@ -52,11 +53,7 @@ void main() {
   DebugPrintCallback? previousPrint;
 
   Future<void> settle() async {
-    for (
-      var i = 0;
-      i < 500 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 500 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     for (var i = 0; i < 20; i++) {
@@ -78,16 +75,10 @@ void main() {
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     llm = RefractoryJudges();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
   });
 
@@ -98,10 +89,7 @@ void main() {
 
   Future<Object?> column(String name, String sessionId) async {
     final row = await db
-        .customSelect(
-          'SELECT $name AS v FROM sessions WHERE id = ?',
-          variables: [Variable(sessionId)],
-        )
+        .customSelect('SELECT $name AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)])
         .getSingle();
     return row.data['v'];
   }
@@ -121,13 +109,7 @@ void main() {
     await settle();
     final id = chat.currentSessionId!;
 
-    // The installed base: a v54 row. Drop the minute columns, put the turns
-    // in, and run the ladder from 54 the way an upgrade does.
-    for (final c in [
-      'refractory_minutes_remaining',
-      'refractory_minutes_total',
-      'refractory_opened',
-    ]) {
+    for (final c in ['refractory_minutes_remaining', 'refractory_minutes_total', 'refractory_opened']) {
       await db.customStatement('ALTER TABLE sessions DROP COLUMN $c');
     }
     await db.customUpdate(
@@ -144,12 +126,8 @@ void main() {
     );
 
     await chat.reloadCurrentSession();
-    expect(
-      chat.nsfwService.refractory,
-      const Refractory(minutes: 75, total: 105, opened: true),
-    );
+    expect(chat.nsfwService.refractory, const Refractory(minutes: 75, total: 105, opened: true));
 
-    // Read once: the next save writes minutes, which win from then on.
     llm.minutes = 20;
     await chat.sendMessage('We sit a while.');
     await settle();
@@ -177,14 +155,12 @@ void main() {
     );
     await chat.setRealismEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    CharacterCard member(String name) =>
-        chat.groupCharacters.firstWhere((c) => c.name == name);
+    CharacterCard member(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
     chat.setNextCharacter(member('Ada'));
     await chat.sendMessage('Evening, both of you.');
     await settle();
     final id = chat.currentSessionId!;
 
-    // Rewrite both members the way a pre-minutes build saved them.
     final raw = await column('group_realism_state', id) as String;
     final state = jsonDecode(raw) as Map<String, dynamic>;
     final perChar = state['perChar'] as Map<String, dynamic>;
@@ -212,8 +188,7 @@ void main() {
     await settle();
     expect(chat.messages.last.sender, 'Bea', reason: 'baseline: Bea spoke');
 
-    Refractory of(String name) =>
-        Refractory.read(chat.getRealismStateForGroupCharacter(member(name))!)!;
+    Refractory of(String name) => Refractory.read(chat.getRealismStateForGroupCharacter(member(name))!)!;
     expect(
       of('Ada'),
       const Refractory(minutes: 45, total: 75),
@@ -226,10 +201,6 @@ void main() {
     );
   });
 
-  // Recovery overhaul PR 3: the soft gate on the v59 columns. A row that
-  // carries them hydrates the soft body with its peak stamps; a v58 row
-  // (columns NULL, added by the ladder) reads a hard lock with no peaks —
-  // exactly what every existing chat means today.
   test('the v59 soft columns round-trip; NULLs read hard', () async {
     await chat.setActiveCharacter(
       CharacterCard(
@@ -253,86 +224,64 @@ void main() {
       updates: {db.sessions},
     );
     await chat.reloadCurrentSession();
-    expect(
-      chat.nsfwService.refractory,
-      const Refractory(minutes: 9, total: 15, soft: true, peaks: [20, 0]),
-    );
+    expect(chat.nsfwService.refractory, const Refractory(minutes: 9, total: 15, soft: true, peaks: [20, 0]));
 
-    // Back to the installed base: drop the columns, run the v58→v59 step,
-    // and every body reads the way it did before this PR.
     for (final c in ['refractory_soft', 'refractory_peaks']) {
       await db.customStatement('ALTER TABLE sessions DROP COLUMN $c');
     }
     await db.migration.onUpgrade(Migrator(db), 58, db.schemaVersion);
-    expect(
-      await column('refractory_soft', id),
-      isNull,
-      reason: 'the v59 step adds NULL — a hard lock, no peaks',
+    expect(await column('refractory_soft', id), isNull, reason: 'the v59 step adds NULL — a hard lock, no peaks');
+    await chat.reloadCurrentSession();
+    expect(chat.nsfwService.refractory, const Refractory(minutes: 9, total: 15));
+  });
+
+  test('the v60 tail columns round-trip; NULL and junk read tail-free', () async {
+    await chat.setActiveCharacter(
+      CharacterCard(
+        name: 'Tess',
+        firstMessage: 'The porch light hums.',
+        imagePath: 'refr-v60-tess.png',
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
+      )..dbId = 'char-refr-v60',
+    );
+    await chat.setRealismEnabled(true);
+    await storage.realismSettings.setNsfwCooldownDefault(true);
+    await chat.sendMessage('Evening.');
+    await settle();
+    final id = chat.currentSessionId!;
+
+    await db.customUpdate(
+      'UPDATE sessions SET refractory_minutes_remaining = 0, '
+      'refractory_minutes_total = 0, refractory_opened = 0, '
+      'refractory_soft = 1, refractory_peaks = NULL, '
+      'refractory_tail_minutes = 22, refractory_tail_total = 45 '
+      'WHERE id = ?',
+      variables: [Variable(id)],
+      updates: {db.sessions},
     );
     await chat.reloadCurrentSession();
     expect(
       chat.nsfwService.refractory,
-      const Refractory(minutes: 9, total: 15),
+      const Refractory(soft: true, tail: Refractory(minutes: 22, total: 45)),
+      reason: 'the tail rebuilds as the nested body from its two columns',
     );
+
+    await db.customUpdate(
+      'UPDATE sessions SET refractory_tail_minutes = -5 '
+      'WHERE id = ?',
+      variables: [Variable(id)],
+      updates: {db.sessions},
+    );
+    await chat.reloadCurrentSession();
+    expect(chat.nsfwService.refractoryTailMinutes, 0);
+
+    for (final c in ['refractory_tail_minutes', 'refractory_tail_total']) {
+      await db.customStatement('ALTER TABLE sessions DROP COLUMN $c');
+    }
+    await db.migration.onUpgrade(Migrator(db), 59, db.schemaVersion);
+    expect(await column('refractory_tail_minutes', id), isNull, reason: 'the v60 step adds NULL — no tail');
+    await chat.reloadCurrentSession();
+    expect(chat.nsfwService.refractoryTailMinutes, 0);
+    expect(chat.nsfwService.refractory, const Refractory(soft: true));
   });
-
-  test(
-    'the v60 tail columns round-trip; NULL and junk read tail-free',
-    () async {
-      await chat.setActiveCharacter(
-        CharacterCard(
-          name: 'Tess',
-          firstMessage: 'The porch light hums.',
-          imagePath: 'refr-v60-tess.png',
-          frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
-        )..dbId = 'char-refr-v60',
-      );
-      await chat.setRealismEnabled(true);
-      await storage.realismSettings.setNsfwCooldownDefault(true);
-      await chat.sendMessage('Evening.');
-      await settle();
-      final id = chat.currentSessionId!;
-
-      await db.customUpdate(
-        'UPDATE sessions SET refractory_minutes_remaining = 0, '
-        'refractory_minutes_total = 0, refractory_opened = 0, '
-        'refractory_soft = 1, refractory_peaks = NULL, '
-        'refractory_tail_minutes = 22, refractory_tail_total = 45 '
-        'WHERE id = ?',
-        variables: [Variable(id)],
-        updates: {db.sessions},
-      );
-      await chat.reloadCurrentSession();
-      expect(
-        chat.nsfwService.refractory,
-        const Refractory(soft: true, tail: Refractory(minutes: 22, total: 45)),
-        reason: 'the tail rebuilds as the nested body from its two columns',
-      );
-
-      // Junk minutes read tail-free — a negative tail is no tail.
-      await db.customUpdate(
-        'UPDATE sessions SET refractory_tail_minutes = -5 '
-        'WHERE id = ?',
-        variables: [Variable(id)],
-        updates: {db.sessions},
-      );
-      await chat.reloadCurrentSession();
-      expect(chat.nsfwService.refractoryTailMinutes, 0);
-
-      // Back to the installed base: drop the columns, run the v59→v60 step,
-      // and every body reads tail-free the way it did before this PR.
-      for (final c in ['refractory_tail_minutes', 'refractory_tail_total']) {
-        await db.customStatement('ALTER TABLE sessions DROP COLUMN $c');
-      }
-      await db.migration.onUpgrade(Migrator(db), 59, db.schemaVersion);
-      expect(
-        await column('refractory_tail_minutes', id),
-        isNull,
-        reason: 'the v60 step adds NULL — no tail',
-      );
-      await chat.reloadCurrentSession();
-      expect(chat.nsfwService.refractoryTailMinutes, 0);
-      expect(chat.nsfwService.refractory, const Refractory(soft: true));
-    },
-  );
 }

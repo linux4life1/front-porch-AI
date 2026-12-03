@@ -25,20 +25,12 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import '../sidebar_tokens.dart';
 import 'lorebook_panel.dart';
 
-/// The chat-scoped lorebook section: lore that lives and dies with this one
-/// conversation. Add/edit/delete reuse the shared entry editor; Import…
-/// opens the wizard (whose "This chat only" destination lands here).
 class ChatLorebookSection extends StatelessWidget {
   final ChatService chatService;
 
-  /// The reorder grip when this leaf sits in the reorderable accordion body.
   final Widget? dragHandle;
 
-  const ChatLorebookSection({
-    super.key,
-    required this.chatService,
-    this.dragHandle,
-  });
+  const ChatLorebookSection({super.key, required this.chatService, this.dragHandle});
 
   Future<void> _addOrEdit(BuildContext context, {int? index}) async {
     final entries = chatService.chatLorebook.entries;
@@ -74,17 +66,11 @@ class ChatLorebookSection extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               InkWell(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ImportLorebookPage()),
-                ),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ImportLorebookPage())),
                 borderRadius: BorderRadius.circular(4),
                 child: Padding(
                   padding: const EdgeInsets.all(2),
-                  child: Icon(
-                    Icons.download,
-                    size: 14,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  child: Icon(Icons.download, size: 14, color: AppColors.iconSecondary(context)),
                 ),
               ),
               const SizedBox(width: 6),
@@ -105,10 +91,7 @@ class ChatLorebookSection extends StatelessWidget {
           child: entries.isEmpty
               ? Text(
                   'Lore for this conversation only — nothing here yet.',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,11 +109,7 @@ class ChatLorebookSection extends StatelessWidget {
                             entries.removeAt(i);
                             await chatService.commitChatLorebookEdit();
                           },
-                          child: Icon(
-                            Icons.close,
-                            size: 13,
-                            color: AppColors.textTertiary(context),
-                          ),
+                          child: Icon(Icons.close, size: 13, color: AppColors.textTertiary(context)),
                         ),
                       ),
                   ],

@@ -25,11 +25,7 @@ import 'package:front_porch_ai/models/chat_message.dart';
 import 'package:front_porch_ai/ui/chat_components/widgets/message_jump.dart';
 
 void main() {
-  Widget chatList(
-    ScrollController controller,
-    List<ChatMessage> messages,
-    Map<ChatMessage, GlobalKey> keys,
-  ) {
+  Widget chatList(ScrollController controller, List<ChatMessage> messages, Map<ChatMessage, GlobalKey> keys) {
     return MaterialApp(
       home: Scaffold(
         body: ListView.builder(
@@ -38,8 +34,6 @@ void main() {
           itemCount: messages.length,
           itemBuilder: (context, index) {
             final msg = messages[messages.length - 1 - index];
-            // Varying heights on purpose — the seek must not rely on uniform
-            // extents (real bubbles never have them).
             return SizedBox(
               key: keys.putIfAbsent(msg, GlobalKey.new),
               height: 60.0 + (messages.indexOf(msg) % 5) * 25,
@@ -51,19 +45,13 @@ void main() {
     );
   }
 
-  testWidgets('jumpToMessage seeks a distant unbuilt bubble into view',
-      (tester) async {
-    final messages = List.generate(
-      120,
-      (i) => ChatMessage(text: 'message $i', sender: 'S', isUser: i.isEven),
-    );
+  testWidgets('jumpToMessage seeks a distant unbuilt bubble into view', (tester) async {
+    final messages = List.generate(120, (i) => ChatMessage(text: 'message $i', sender: 'S', isUser: i.isEven));
     final controller = ScrollController();
     addTearDown(controller.dispose);
     final keys = HashMap<ChatMessage, GlobalKey>.identity();
     await tester.pumpWidget(chatList(controller, messages, keys));
 
-    // Ancient message: the reverse list starts at the newest end, so #3 is
-    // nowhere near built — its key does not even exist yet.
     final target = messages[3];
     expect(keys[target]?.currentContext, isNull);
 
@@ -76,8 +64,6 @@ void main() {
         keyOf: (m) => keys[m],
       ).then((_) => done = true),
     );
-    // Drive frames until the seek reports completion (each awaited endOfFrame
-    // needs a pump; the bound is generous, the seek's own cap is tighter).
     for (var i = 0; i < 300 && !done; i++) {
       await tester.pump(const Duration(milliseconds: 40));
     }
@@ -85,19 +71,14 @@ void main() {
     expect(done, isTrue);
     final ctx = keys[target]?.currentContext;
     expect(ctx, isNotNull);
-    // Landed inside the viewport (600 logical px in the test harness).
     final box = ctx!.findRenderObject()! as RenderBox;
     final top = box.localToGlobal(Offset.zero).dy;
     expect(top, greaterThanOrEqualTo(0));
     expect(top, lessThan(600));
   });
 
-  testWidgets('jumpToMessage is a safe no-op for an unknown message',
-      (tester) async {
-    final messages = List.generate(
-      5,
-      (i) => ChatMessage(text: 'm$i', sender: 'S', isUser: false),
-    );
+  testWidgets('jumpToMessage is a safe no-op for an unknown message', (tester) async {
+    final messages = List.generate(5, (i) => ChatMessage(text: 'm$i', sender: 'S', isUser: false));
     final controller = ScrollController();
     addTearDown(controller.dispose);
     final keys = HashMap<ChatMessage, GlobalKey>.identity();
@@ -125,16 +106,12 @@ void main() {
     );
 
     await tester.pumpWidget(build(false));
-    var deco =
-        tester.widget<AnimatedContainer>(find.byType(AnimatedContainer));
+    var deco = tester.widget<AnimatedContainer>(find.byType(AnimatedContainer));
     expect((deco.decoration! as BoxDecoration).color, Colors.transparent);
 
     await tester.pumpWidget(build(true));
     await tester.pumpAndSettle();
     deco = tester.widget<AnimatedContainer>(find.byType(AnimatedContainer));
-    expect(
-      (deco.decoration! as BoxDecoration).color,
-      isNot(Colors.transparent),
-    );
+    expect((deco.decoration! as BoxDecoration).color, isNot(Colors.transparent));
   });
 }

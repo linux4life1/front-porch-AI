@@ -10,21 +10,17 @@ const String kStudioCreateWell =
     'Start from a picture — optional. A reference here varies the Create '
     'model. It does not switch you to Edit.';
 
-const String kStudioEditWell =
-    'Portrait in this chat. Edit sends an instruction with this picture.';
+const String kStudioEditWell = 'Portrait in this chat. Edit sends an instruction with this picture.';
 
-const String kStudioCreatePack =
-    'Pack uses this Create model to vary the portrait.';
+const String kStudioCreatePack = 'Pack uses this Create model to vary the portrait.';
 
 const String kStudioEditPack = 'Pack uses this edit model.';
 
-const String kStudioDropCopy =
-    'Drop a ComfyUI graph, or an image that has one saved inside it.';
+const String kStudioDropCopy = 'Drop a ComfyUI graph, or an image that has one saved inside it.';
 
 const String kStudioDropKind = 'JSON, or a PNG from Comfy’s Save.';
 
-const String kStudioPngReject =
-    'That image has no ComfyUI workflow saved inside it.';
+const String kStudioPngReject = 'That image has no ComfyUI workflow saved inside it.';
 
 const String kStudioFileReject = 'That file isn’t a ComfyUI graph.';
 
@@ -32,8 +28,7 @@ const String kStudioLoraFamilyNote =
     'These files do not set the LoRA family. The text encoder can be Qwen '
     'while the model is Z-Image.';
 
-const String kStudioCheckpointSupport =
-    'This checkpoint graph has no text encoder or VAE slot.';
+const String kStudioCheckpointSupport = 'This checkpoint graph has no text encoder or VAE slot.';
 
 const List<(int, int, String)> kStudioSizeChips = [
   (512, 512, '512×512'),
@@ -52,9 +47,7 @@ String studioAdvancedSummary({
   required String sampler,
   required String scheduler,
   bool showSampler = true,
-}) => showSampler
-    ? '$steps steps · cfg $cfg · $sampler · $scheduler'
-    : '$steps steps · cfg $cfg';
+}) => showSampler ? '$steps steps · cfg $cfg · $sampler · $scheduler' : '$steps steps · cfg $cfg';
 
 String studioWorkflowWhy({
   required String workflowId,
@@ -64,21 +57,16 @@ String studioWorkflowWhy({
   int uploadedNodes = 0,
 }) {
   if (uploaded) {
-    final title = uploadedTitle.trim().isEmpty
-        ? 'workflow'
-        : uploadedTitle.trim();
+    final title = uploadedTitle.trim().isEmpty ? 'workflow' : uploadedTitle.trim();
     return 'Workflow · your file · $title · $uploadedNodes nodes';
   }
   if (primaryFile.toLowerCase().endsWith('.gguf')) {
     return 'Workflow · GGUF · chosen for this file · $workflowId';
   }
-  final task = workflowId == 'qwen_image_edit' || workflowId == 'flux_kontext'
-      ? 'Edit'
-      : 'Text to image';
+  final task = workflowId == 'qwen_image_edit' || workflowId == 'flux_kontext' ? 'Edit' : 'Text to image';
   return 'Workflow · $task · $workflowId';
 }
 
-/// The one line under the connection that says why the graph cannot run.
 String studioReadyStatus(StudioReadiness? ready) {
   switch (ready?.kind) {
     case StudioReady.unreachable:
@@ -129,31 +117,19 @@ Map<String, DeskLoraCheck> storedLoraFacts(ImageGenSettings settings) {
     final familyName = value['family']?.toString() ?? '';
     final family = ModelFamily.values.asNameMap()[familyName];
     if (family == null) continue;
-    out[entry.key.toString()] = DeskLoraCheck(
-      entry.key.toString(),
-      family,
-      metadataBacked: value['meta'] == true,
-    );
+    out[entry.key.toString()] = DeskLoraCheck(entry.key.toString(), family, metadataBacked: value['meta'] == true);
   }
   return out;
 }
 
-Future<void> saveLoraFacts(
-  ImageGenSettings settings,
-  List<DeskLoraCheck> checks,
-) async {
+Future<void> saveLoraFacts(ImageGenSettings settings, List<DeskLoraCheck> checks) async {
   final body = {
-    for (final row in checks)
-      row.file: {'family': row.family.name, 'meta': row.metadataBacked},
+    for (final row in checks) row.file: {'family': row.family.name, 'meta': row.metadataBacked},
   };
-  await settings.prefs?.setString(
-    settings.k(kStudioLoraFactsKey),
-    jsonEncode(body),
-  );
+  await settings.prefs?.setString(settings.k(kStudioLoraFactsKey), jsonEncode(body));
   settings.notify();
 }
 
-/// A text encoder or VAE the graph loads besides the diffusion file.
 class StudioSupportRow {
   final String role;
   final String token;
@@ -162,13 +138,6 @@ class StudioSupportRow {
   const StudioSupportRow(this.role, this.token, this.file);
 }
 
-/// Every model file the graph loads besides the primary diffusion or
-/// checkpoint file, with what is stored for it. [slots] are the graph's own
-/// slots (a saved or template graph has no bundled preset); until the graph
-/// has been read, a bundled preset's slots stand in. A stored choice is shown
-/// as it is, whatever its name: it is the person's pick. An empty list with
-/// [checkpointOnly] is a checkpoint graph, which has no text-encoder or VAE
-/// slot.
 ({bool checkpointOnly, List<StudioSupportRow> rows}) studioSupport({
   required bool edit,
   required String workflowId,
@@ -177,34 +146,23 @@ class StudioSupportRow {
 }) {
   final known = slots.isNotEmpty
       ? slots
-      : (edit
-                ? comfyEditPresetById(workflowId)?.modelSlots
-                : comfyCreatePresetById(workflowId)?.modelSlots) ??
+      : (edit ? comfyEditPresetById(workflowId)?.modelSlots : comfyCreatePresetById(workflowId)?.modelSlots) ??
             const <ComfyModelSlot>[];
   if (known.isEmpty) {
     return (checkpointOnly: false, rows: const <StudioSupportRow>[]);
   }
   final rows = <StudioSupportRow>[
     for (final slot in known)
-      if (slot.token != '%MODEL_DIFFUSION%' &&
-          slot.token != kComfyCheckpointToken)
-        StudioSupportRow(
-          slot.label,
-          slot.token,
-          (choices['$workflowId/${slot.token}'] ?? '').trim(),
-        ),
+      if (slot.token != '%MODEL_DIFFUSION%' && slot.token != kComfyCheckpointToken)
+        StudioSupportRow(slot.label, slot.token, (choices['$workflowId/${slot.token}'] ?? '').trim()),
   ];
   return (checkpointOnly: rows.isEmpty, rows: rows);
 }
 
-/// Short quant mark for a model row. Empty when the name has none.
 String studioQuantBadge(String file) {
   final lower = file.toLowerCase();
   if (lower.endsWith('.gguf')) {
-    final mark = RegExp(
-      r'q\d[a-z0-9_]*',
-      caseSensitive: false,
-    ).firstMatch(file);
+    final mark = RegExp(r'q\d[a-z0-9_]*', caseSensitive: false).firstMatch(file);
     return mark?.group(0) ?? 'gguf';
   }
   for (final tag in ['bf16', 'fp16', 'fp8', 'int8', 'int4', 'nf4']) {

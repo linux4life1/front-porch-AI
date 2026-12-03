@@ -22,19 +22,18 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-final Directory _root = Directory.systemTemp.createTempSync(
-  'fpai_forkpockets_',
-);
+final Directory _root = Directory.systemTemp.createTempSync('fpai_forkpockets_');
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return _root.path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return _root.path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -46,21 +45,12 @@ void main() {
   late ChatService chat;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'pockets_enabled': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'pockets_enabled': true});
     db = await AppDatabase.instance();
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
   });
 
@@ -74,37 +64,29 @@ void main() {
     firstMessage: 'The screen door bangs shut behind you.',
   )..dbId = id;
 
-  test(
-    'forking a 1:1 into a group carries the host pockets onto the member',
-    () async {
-      final host = card('Nia', 'char-pockets-host');
-      await chat.setActiveCharacter(host);
-      chat.setPocketsFor(
-        host.stableGroupId,
-        Pockets(
-          worn: [const PocketItem('flour-dusted apron')],
-          carrying: [const PocketItem('car keys')],
-        ),
-      );
+  test('forking a 1:1 into a group carries the host pockets onto the member', () async {
+    final host = card('Nia', 'char-pockets-host');
+    await chat.setActiveCharacter(host);
+    chat.setPocketsFor(
+      host.stableGroupId,
+      Pockets(worn: [const PocketItem('flour-dusted apron')], carrying: [const PocketItem('car keys')]),
+    );
 
-      final group = await chat.forkToGroupChat([
-        card('Marisol', 'char-pockets-arrival'),
-      ], GroupChatRepository(storage, db));
-      expect(group, isNotNull, reason: 'the conversion itself must succeed');
+    final group = await chat.forkToGroupChat([
+      card('Marisol', 'char-pockets-arrival'),
+    ], GroupChatRepository(storage, db));
+    expect(group, isNotNull, reason: 'the conversion itself must succeed');
 
-      final hostMember = chat.groupCharacters.firstWhere(
-        (c) => c.name == 'Nia',
-      );
-      final carried = chat.pocketsFor(hostMember.stableGroupId);
-      expect(
-        carried,
-        isNotNull,
-        reason:
-            'THE BUG: setActiveGroup cleared the 1:1 scalar and the fork '
-            'never planted it on the host member',
-      );
-      expect(carried!.carrying.map((i) => i.name), contains('car keys'));
-      expect(carried.worn.map((i) => i.name), contains('flour-dusted apron'));
-    },
-  );
+    final hostMember = chat.groupCharacters.firstWhere((c) => c.name == 'Nia');
+    final carried = chat.pocketsFor(hostMember.stableGroupId);
+    expect(
+      carried,
+      isNotNull,
+      reason:
+          'THE BUG: setActiveGroup cleared the 1:1 scalar and the fork '
+          'never planted it on the host member',
+    );
+    expect(carried!.carrying.map((i) => i.name), contains('car keys'));
+    expect(carried.worn.map((i) => i.name), contains('flour-dusted apron'));
+  });
 }

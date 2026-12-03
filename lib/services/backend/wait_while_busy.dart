@@ -20,8 +20,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-/// Waits until [busy] turns false, listening on [notifier]; returns at once
-/// when it already is.
 Future<void> waitWhileBusy(Listenable notifier, bool Function() busy) async {
   if (!busy()) return;
   final done = Completer<void>();

@@ -16,27 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Behavior-pinning net for the parts of ImageGenService the existing suite
-// (test/services/image_gen_service_test.dart) never touches: the 434-line
-// generateImage() orchestration (Cluster A of the split map), the A1111/
-// local-HTTP generator + payload wiring it drives (Cluster F), disk saves
-// (Cluster B), local-server discovery/admin (Cluster E), and the remote
-// model catalog (Cluster C). The existing suite pins types, buildA1111Payload
-// in isolation, and the prompt thins — nothing exercises generateImage
-// end-to-end, so a split that dropped a stub parameter, broke the
-// _lastLoadedCheckpoint cross-part caching, or mis-routed a backend branch
-// would go green everywhere else.
-//
-// Everything below talks to an in-process loopback HttpServer standing in
-// for an AUTOMATIC1111-style local server (and, for the catalog group, an
-// OpenRouter-shaped remote). No real network, no fixtures resembling real
-// chat/character content — every prompt/name here is a neutral placeholder.
-//
-// NOT covered here (see the task's limitations writeup): the Draw Things
-// gRPC generator, the ComfyUI HTTP+WS generator, and the remote OpenRouter /
-// OpenAI-compatible *generation* endpoints (as opposed to the OpenRouter
-// *catalog* endpoint, which IS covered below).
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,10 +23,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:front_porch_ai/services/capability/capability.dart'
-    show StudioIntent;
-import 'package:front_porch_ai/services/image/model_family.dart'
-    show ModelFamily;
+import 'package:front_porch_ai/services/capability/capability.dart' show StudioIntent;
+import 'package:front_porch_ai/services/image/model_family.dart' show ModelFamily;
 import 'package:front_porch_ai/services/image/image_source.dart';
 import 'package:front_porch_ai/services/image/studio_recent_store.dart';
 import 'package:front_porch_ai/services/image_gen_service.dart';
@@ -55,28 +32,11 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/storage/settings/backend_settings.dart';
 import 'package:front_porch_ai/services/storage/settings/image_gen_settings.dart';
 
-/// flutter_test's binding replaces every HttpClient with a mock that always
-/// returns 400 (see flutter_test's `_MockHttpOverrides`); an un-overridden
-/// HttpOverrides restores the real client so the test can talk to its own
-/// loopback server. Same pattern as test/services/model_fetch_test.dart.
 class _RealHttpOverrides extends HttpOverrides {}
 
-Future<T> _withRealHttp<T>(Future<T> Function() body) =>
-    HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
+Future<T> _withRealHttp<T>(Future<T> Function() body) => HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
 
-/// Deterministic, non-image fixture bytes — the service never decodes them
-/// as an actual picture, only base64-round-trips and writes them to disk.
-final Uint8List _fixtureBytes = Uint8List.fromList(<int>[
-  0x10,
-  0x20,
-  0x30,
-  0x40,
-  0x50,
-  0x60,
-  0x70,
-  0x80,
-  0x90,
-]);
+final Uint8List _fixtureBytes = Uint8List.fromList(<int>[0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0x90]);
 final String _fixtureB64 = base64Encode(_fixtureBytes);
 
 void main() {
@@ -105,10 +65,7 @@ void main() {
       'routes prompt + settings into the exact txt2img payload and decodes '
       'the base64 response',
       () => _withRealHttp(() async {
-        final bytes = await service.generateImage(
-          prompt: 'a porch at dusk',
-          negativePrompt: 'grainy',
-        );
+        final bytes = await service.generateImage(prompt: 'a porch at dusk', negativePrompt: 'grainy');
         expect(bytes, _fixtureBytes);
         expect(fake.txt2imgCount, 1);
         expect(fake.img2imgCount, 0);
@@ -137,11 +94,7 @@ void main() {
       'denoising_strength at the requested denoise',
       () => _withRealHttp(() async {
         final ref = Uint8List.fromList([9, 9, 9, 9]);
-        final bytes = await service.generateImage(
-          prompt: 'a porch at dusk',
-          referenceImage: ref,
-          denoise: 0.33,
-        );
+        final bytes = await service.generateImage(prompt: 'a porch at dusk', referenceImage: ref, denoise: 0.33);
         expect(bytes, isNotNull);
         expect(fake.img2imgCount, 1);
         expect(fake.txt2imgCount, 0);
@@ -149,7 +102,6 @@ void main() {
         final sent = fake.lastImg2ImgBody!;
         expect(sent['init_images'], [base64Encode(ref)]);
         expect(sent['denoising_strength'], 0.33);
-        // Shared params still ride along on the img2img request too.
         expect(sent['steps'], storage.imageGenSettings.imageGenSteps);
       }),
     );
@@ -157,10 +109,7 @@ void main() {
     test(
       'an empty reference image (non-null, zero bytes) still txt2imgs',
       () => _withRealHttp(() async {
-        final bytes = await service.generateImage(
-          prompt: 'a porch at dusk',
-          referenceImage: Uint8List(0),
-        );
+        final bytes = await service.generateImage(prompt: 'a porch at dusk', referenceImage: Uint8List(0));
         expect(bytes, isNotNull);
         expect(fake.txt2imgCount, 1);
         expect(fake.img2imgCount, 0);
@@ -194,11 +143,7 @@ void main() {
     test(
       'an explicit size overrides the portrait auto-orientation',
       () => _withRealHttp(() async {
-        await service.generateImage(
-          prompt: 'p',
-          isPortrait: true,
-          size: '640x480',
-        );
+        await service.generateImage(prompt: 'p', isPortrait: true, size: '640x480');
         final sent = fake.lastTxt2ImgBody!;
         expect(sent['width'], 640);
         expect(sent['height'], 480);
@@ -217,8 +162,6 @@ void main() {
         expect(service.statusMessage, contains('CUDA out of memory'));
         expect(service.lastGeneratedImage, isNull);
 
-        // The reentrancy guard must have been released by the finally block —
-        // prove it by succeeding right after.
         fake.genStatusCode = 200;
         final retry = await service.generateImage(prompt: 'p again');
         expect(retry, isNotNull);
@@ -239,11 +182,7 @@ void main() {
 
         final r1 = await f1;
         expect(r1, isNotNull);
-        expect(
-          fake.txt2imgCount,
-          1,
-          reason: 'only the first call reached the server',
-        );
+        expect(fake.txt2imgCount, 1, reason: 'only the first call reached the server');
       }),
     );
 
@@ -251,10 +190,7 @@ void main() {
       'an edit intent the backend cannot honor bails out before any '
       'network call',
       () => _withRealHttp(() async {
-        final bytes = await service.generateImage(
-          prompt: 'edit please',
-          intent: StudioIntent.edit,
-        );
+        final bytes = await service.generateImage(prompt: 'edit please', intent: StudioIntent.edit);
         expect(bytes, isNull);
         expect(fake.requestLog, isEmpty);
         expect(service.statusMessage, isNotEmpty);
@@ -276,25 +212,13 @@ void main() {
         expect(fake.txt2imgCount, 1);
 
         await service.generateImage(prompt: 'p2'); // same checkpoint again
-        expect(
-          fake.unloadCount,
-          1,
-          reason: 'no redundant unload for the same checkpoint',
-        );
-        expect(
-          fake.optionsPostCount,
-          1,
-          reason: 'no redundant switch for the same checkpoint',
-        );
+        expect(fake.unloadCount, 1, reason: 'no redundant unload for the same checkpoint');
+        expect(fake.optionsPostCount, 1, reason: 'no redundant switch for the same checkpoint');
         expect(fake.txt2imgCount, 2);
 
         await storage.imageGenSettings.setImageGenModel('checkpointB');
         await service.generateImage(prompt: 'p3');
-        expect(
-          fake.optionsPostCount,
-          2,
-          reason: 'a different checkpoint must re-trigger the switch',
-        );
+        expect(fake.optionsPostCount, 2, reason: 'a different checkpoint must re-trigger the switch');
         expect(fake.unloadCount, 2);
         expect(fake.txt2imgCount, 3);
       }),
@@ -332,9 +256,7 @@ void main() {
         'null and creates no directory', () async {
       final result = await service.saveImageToDisk();
       expect(result, isNull);
-      final imagesDir = Directory(
-        p.join(tempDir.path, 'KoboldManager', 'images'),
-      );
+      final imagesDir = Directory(p.join(tempDir.path, 'KoboldManager', 'images'));
       expect(await imagesDir.exists(), isFalse);
     });
 
@@ -347,10 +269,7 @@ void main() {
       final file = File(savedPath!);
       expect(await file.exists(), isTrue);
       expect(await file.readAsBytes(), bytes);
-      expect(
-        p.dirname(savedPath),
-        p.join(tempDir.path, 'KoboldManager', 'images'),
-      );
+      expect(p.dirname(savedPath), p.join(tempDir.path, 'KoboldManager', 'images'));
       expect(p.basename(savedPath), matches(RegExp(r'^img_\d+\.png$')));
       expect(service.lastSavedPath, savedPath);
     });
@@ -359,9 +278,6 @@ void main() {
       'saveImageToDisk falls back to the last generated image when no '
       'explicit bytes are given',
       () => _withRealHttp(() async {
-        // Populate _lastGeneratedImage the same way a real caller would —
-        // through a genuine generateImage() call against a disposable local
-        // fake server — rather than reaching into private state.
         final fake = await _FakeLocalImageServer.start();
         final fallback = Uint8List.fromList([7, 7, 7]);
         fake.genImages = [base64Encode(fallback)];
@@ -380,20 +296,14 @@ void main() {
     test('saveAvatarToDisk sanitizes the character name and writes under '
         'charactersDir', () async {
       final bytes = Uint8List.fromList([9, 8, 7]);
-      final savedPath = await service.saveAvatarToDisk(
-        bytes,
-        characterName: "Wren O'Malley!!",
-      );
+      final savedPath = await service.saveAvatarToDisk(bytes, characterName: "Wren O'Malley!!");
       expect(savedPath, isNotNull);
 
       final file = File(savedPath!);
       expect(await file.exists(), isTrue);
       expect(await file.readAsBytes(), bytes);
       expect(p.dirname(savedPath), storage.charactersDir.path);
-      expect(
-        p.basename(savedPath),
-        matches(RegExp(r'^Wren_OMalley_\d+\.png$')),
-      );
+      expect(p.basename(savedPath), matches(RegExp(r'^Wren_OMalley_\d+\.png$')));
     });
 
     test('saveAvatarToDisk with no bytes at all returns null', () async {
@@ -452,10 +362,7 @@ void main() {
           {'title': 'anotherCheckpoint.ckpt'},
         ];
         final models = await service.fetchA1111Models(fake.baseUrl);
-        expect(models, [
-          'porchCheckpoint_v1.safetensors',
-          'anotherCheckpoint.ckpt',
-        ]);
+        expect(models, ['porchCheckpoint_v1.safetensors', 'anotherCheckpoint.ckpt']);
       }),
     );
 
@@ -496,10 +403,7 @@ void main() {
           {'name': 'Euler a'},
           {'name': 'DPM++ 2M Karras'},
         ];
-        expect(await service.fetchA1111Samplers(fake.baseUrl), [
-          'Euler a',
-          'DPM++ 2M Karras',
-        ]);
+        expect(await service.fetchA1111Samplers(fake.baseUrl), ['Euler a', 'DPM++ 2M Karras']);
       }),
     );
 
@@ -518,20 +422,9 @@ void main() {
       'lists NOTHING (and makes zero network calls) when no API key is '
       'configured',
       () => _withRealHttp(() async {
-        // CONTRACT REVERSED 2026-08-13 (maintainer-directed). This test
-        // used to pin "no key -> the curated catalog", and that behavior is
-        // exactly how a user with no account saw a real-looking model menu,
-        // concluded Remote API images were free, and hit "No API key
-        // configured." on Generate. No account = no models now (the studio
-        // panel explains where the key lives). A configured Nano host fetches
-        // /image-models and falls back to the bundled snapshot when that
-        // fetch fails. An unconfigured install must never probe.
         final fake = await _FakeLocalImageServer.start();
         final storage = _FakeStorageForGenerate('/does/not/matter');
-        // remoteApiKey stays '' (the BackendSettings default).
-        await storage.backendSettings.setRemoteApiUrl(
-          '${fake.baseUrl}/openrouter.ai',
-        );
+        await storage.backendSettings.setRemoteApiUrl('${fake.baseUrl}/openrouter.ai');
         final service = ImageGenService(storage);
         final models = await service.fetchImageModels();
         expect(models, isEmpty);
@@ -546,11 +439,7 @@ void main() {
       () => _withRealHttp(() async {
         final fake = await _FakeLocalImageServer.start();
         final storage = _FakeStorageForGenerate('/does/not/matter');
-        // Vault is per-URL. Bind the host first or the key parks on the
-        // default OpenRouter slot and this catalog sees empty.
-        await storage.backendSettings.setRemoteApiUrl(
-          '${fake.baseUrl}/nano-gpt',
-        );
+        await storage.backendSettings.setRemoteApiUrl('${fake.baseUrl}/nano-gpt');
         await storage.backendSettings.setRemoteApiKey('key-123');
         final service = ImageGenService(storage);
         final models = await service.fetchImageModels();
@@ -577,18 +466,13 @@ void main() {
           ],
         };
         final storage = _FakeStorageForGenerate('/does/not/matter');
-        await storage.backendSettings.setRemoteApiUrl(
-          '${fake.baseUrl}/openrouter.ai',
-        );
+        await storage.backendSettings.setRemoteApiUrl('${fake.baseUrl}/openrouter.ai');
         await storage.backendSettings.setRemoteApiKey('key-123');
         final service = ImageGenService(storage);
         final models = await service.fetchImageModels();
 
         expect(fake.openRouterModelsCount, 1);
         expect(models, hasLength(2));
-        // Sorted by displayName with Dart's default (ordinal/case-sensitive)
-        // String.compareTo: 'Zeta Image One' (capital Z, codepoint 90) sorts
-        // before 'alpha-image-2' (lowercase a, codepoint 97).
         expect(models[0].id, 'zeta-image-1');
         expect(models[0].pricingInfo, r'$0.001 / $0.002');
         expect(models[0].isPaid, isTrue);
@@ -606,9 +490,7 @@ void main() {
         final fake = await _FakeLocalImageServer.start();
         fake.openRouterStatusCode = 500;
         final storage = _FakeStorageForGenerate('/does/not/matter');
-        await storage.backendSettings.setRemoteApiUrl(
-          '${fake.baseUrl}/openrouter.ai',
-        );
+        await storage.backendSettings.setRemoteApiUrl('${fake.baseUrl}/openrouter.ai');
         await storage.backendSettings.setRemoteApiKey('key-123');
         final service = ImageGenService(storage);
         final models = await service.fetchImageModels();
@@ -618,8 +500,6 @@ void main() {
     );
   });
 
-  // Issue #775: Image Studio's Recent shelf keeps every single picture the
-  // generator makes, whichever screen asked; pack and batch frames stay off.
   group('ImageGenService.generateImage — Image Studio Recent', () {
     late Directory tempDir;
     late _FakeLocalImageServer fake;
@@ -644,25 +524,12 @@ void main() {
     test(
       'character creator drafts land on Recent, and pack frames do not',
       () => _withRealHttp(() async {
-        // The creator's call: a portrait from its prompt, once per draft.
-        final first = await service.generateImage(
-          prompt: 'first draft',
-          isPortrait: true,
-        );
-        final second = await service.generateImage(
-          prompt: 'second draft',
-          isPortrait: true,
-        );
+        final first = await service.generateImage(prompt: 'first draft', isPortrait: true);
+        final second = await service.generateImage(prompt: 'second draft', isPortrait: true);
         expect(first, isNotNull);
         expect(second, isNotNull);
-        await ImageGenService.startExpressionPackOn(service, ['happy'], (
-          emotions,
-        ) async {
-          await ImageGenService.expressionFrameOn(
-            service,
-            prompt: 'pack frame',
-            referenceImage: first,
-          );
+        await ImageGenService.startExpressionPackOn(service, ['happy'], (emotions) async {
+          await ImageGenService.expressionFrameOn(service, prompt: 'pack frame', referenceImage: first);
           return emotions;
         });
 
@@ -682,20 +549,13 @@ void main() {
         final kept = await store.list();
         expect(kept, hasLength(1));
 
-        final claimed = await claimStudioResult(
-          storage,
-          bytes!,
-          prompt: 'from the Studio',
-          edit: false,
-        );
+        final claimed = await claimStudioResult(storage, bytes!, prompt: 'from the Studio', edit: false);
         expect(claimed?.name, kept.single.name);
         expect(await store.list(), hasLength(1));
       }),
     );
   });
 
-  // Recent sorted by source: a screen's withImageSource reaches the shelf's
-  // notes, so the chips and the line on the picture can say where it came from.
   group('ImageGenService.generateImage — Recent sources', () {
     late Directory tempDir;
     late _FakeLocalImageServer fake;
@@ -725,15 +585,10 @@ void main() {
           () => service.generateImage(prompt: 'a draft', isPortrait: true),
         );
         await service.generateImage(prompt: 'from the Studio');
-        // The shelf's own list waits for the writes still under way.
         expect(await StudioRecentStore.of(storage).list(), hasLength(2));
 
-        // A fresh read from disk, as after a restart.
         final entries = await StudioRecentStore(
-          folder: () => StudioRecentStore.folderFor(
-            storage.rootPath,
-            storage.imageGenSettings,
-          ),
+          folder: () => StudioRecentStore.folderFor(storage.rootPath, storage.imageGenSettings),
           limit: () => 50,
         ).list();
         final draft = entries.firstWhere((e) => e.prompt == 'a draft');
@@ -749,17 +604,10 @@ void main() {
   });
 }
 
-/// Storage double: real, mutable [ImageGenSettings]/[BackendSettings] (the
-/// exact concrete subtypes generateImage()'s typed `_storage.imageGenSettings
-/// .imageGen*` / `_storage.backendSettings.remoteApi*` access needs), plus a
-/// fixed rootPath/charactersDir. `noSuchMethod` covers the large remainder of
-/// StorageService that these paths never touch.
 class _FakeStorageForGenerate extends ChangeNotifier implements StorageService {
   _FakeStorageForGenerate(String rootPathValue)
     : rootPath = rootPathValue,
-      charactersDir = Directory(
-        p.join(rootPathValue, 'KoboldManager', 'Characters'),
-      );
+      charactersDir = Directory(p.join(rootPathValue, 'KoboldManager', 'Characters'));
 
   @override
   final String? rootPath;
@@ -777,23 +625,15 @@ class _FakeStorageForGenerate extends ChangeNotifier implements StorageService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// In-process stand-in for an AUTOMATIC1111-style local image server, plus
-/// (for the catalog group) an OpenRouter-shaped `/models` endpoint mounted
-/// under a synthetic `/openrouter.ai/...` path — `_isOpenRouterStyle` only
-/// checks the URL for the substring "openrouter.ai", so this keeps the
-/// OpenRouter catalog branch reachable over loopback with zero real network.
 class _FakeLocalImageServer {
   _FakeLocalImageServer._(this._server);
 
   final HttpServer _server;
   String get baseUrl => 'http://127.0.0.1:${_server.port}';
 
-  /// Every request seen, as `"METHOD /path"` — asserted empty by tests that
-  /// expect an early bail (no backend call should have happened at all).
   final List<String> requestLog = [];
   final List<String> unexpectedPaths = [];
 
-  // ── txt2img / img2img ────────────────────────────────────────────────
   int txt2imgCount = 0;
   int img2imgCount = 0;
   Map<String, dynamic>? lastTxt2ImgBody;
@@ -802,13 +642,11 @@ class _FakeLocalImageServer {
   List<String> genImages = const [];
   String? genErrorDetail;
 
-  // ── checkpoint switch ───────────────────────────────────────────────
   int unloadCount = 0;
   int optionsPostCount = 0;
   int optionsGetCount = 0;
   String currentCheckpoint = '';
 
-  // ── discovery/admin ─────────────────────────────────────────────────
   int sdModelsStatusCode = 200;
   List<Map<String, dynamic>> sdModelsResponse = const [];
   int lorasStatusCode = 200;
@@ -818,7 +656,6 @@ class _FakeLocalImageServer {
   int schedulersStatusCode = 200;
   List<Map<String, dynamic>> schedulersResponse = const [];
 
-  // ── OpenRouter-shaped catalog ────────────────────────────────────────
   int openRouterModelsCount = 0;
   int openRouterStatusCode = 200;
   Map<String, dynamic> openRouterModelsResponse = const {'data': []};
@@ -838,9 +675,7 @@ class _FakeLocalImageServer {
     String rawBody = '';
     try {
       rawBody = await utf8.decodeStream(req);
-    } catch (_) {
-      // Nothing to read (typical for GET) — proceed with an empty body.
-    }
+    } catch (_) { /* no-op */ }
     requestLog.add('$method $path');
     try {
       if (path.startsWith('/openrouter.ai/models')) {
@@ -855,15 +690,11 @@ class _FakeLocalImageServer {
       switch ('$method $path') {
         case 'POST /sdapi/v1/txt2img':
           txt2imgCount++;
-          lastTxt2ImgBody = rawBody.isEmpty
-              ? const {}
-              : jsonDecode(rawBody) as Map<String, dynamic>;
+          lastTxt2ImgBody = rawBody.isEmpty ? const {} : jsonDecode(rawBody) as Map<String, dynamic>;
           _writeGenResponse(req);
         case 'POST /sdapi/v1/img2img':
           img2imgCount++;
-          lastImg2ImgBody = rawBody.isEmpty
-              ? const {}
-              : jsonDecode(rawBody) as Map<String, dynamic>;
+          lastImg2ImgBody = rawBody.isEmpty ? const {} : jsonDecode(rawBody) as Map<String, dynamic>;
           _writeGenResponse(req);
         case 'GET /sdapi/v1/progress':
           req.response.headers.contentType = ContentType.json;
@@ -873,18 +704,13 @@ class _FakeLocalImageServer {
           req.response.statusCode = 200;
         case 'POST /sdapi/v1/options':
           optionsPostCount++;
-          final decoded = rawBody.isEmpty
-              ? const <String, dynamic>{}
-              : jsonDecode(rawBody) as Map<String, dynamic>;
-          currentCheckpoint =
-              decoded['sd_model_checkpoint']?.toString() ?? currentCheckpoint;
+          final decoded = rawBody.isEmpty ? const <String, dynamic>{} : jsonDecode(rawBody) as Map<String, dynamic>;
+          currentCheckpoint = decoded['sd_model_checkpoint']?.toString() ?? currentCheckpoint;
           req.response.statusCode = 200;
         case 'GET /sdapi/v1/options':
           optionsGetCount++;
           req.response.headers.contentType = ContentType.json;
-          req.response.write(
-            jsonEncode({'sd_model_checkpoint': currentCheckpoint}),
-          );
+          req.response.write(jsonEncode({'sd_model_checkpoint': currentCheckpoint}));
         case 'GET /sdapi/v1/sd-models':
           req.response.statusCode = sdModelsStatusCode;
           if (sdModelsStatusCode == 200) {
@@ -916,7 +742,7 @@ class _FakeLocalImageServer {
     } finally {
       try {
         await req.response.close();
-      } catch (_) {}
+      } catch (_) { /* no-op */ }
     }
   }
 

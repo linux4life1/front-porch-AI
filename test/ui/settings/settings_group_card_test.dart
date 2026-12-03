@@ -9,15 +9,7 @@ void main() {
   testWidgets('SettingsGroupCard renders children with hairline dividers', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: SettingsGroupCard(
-            children: [
-              Text('Item 1'),
-              Text('Item 2'),
-              Text('Item 3'),
-            ],
-          ),
-        ),
+        home: Scaffold(body: SettingsGroupCard(children: [Text('Item 1'), Text('Item 2'), Text('Item 3')])),
       ),
     );
 
@@ -30,15 +22,7 @@ void main() {
   testWidgets('SettingsGroupCard omits dividers when showDividers is false', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: SettingsGroupCard(
-            showDividers: false,
-            children: [
-              Text('Item A'),
-              Text('Item B'),
-            ],
-          ),
-        ),
+        home: Scaffold(body: SettingsGroupCard(showDividers: false, children: [Text('Item A'), Text('Item B')])),
       ),
     );
 
@@ -52,13 +36,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SettingsGroupCard(
-            children: [
-              SwitchListTile(
-                value: true,
-                onChanged: (_) {},
-                title: const Text('Test Switch'),
-              ),
-            ],
+            children: [SwitchListTile(value: true, onChanged: (_) {}, title: const Text('Test Switch'))],
           ),
         ),
       ),

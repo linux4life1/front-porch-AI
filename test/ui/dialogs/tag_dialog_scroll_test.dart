@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A card imported with dozens of tags used to push the tag dialog's input
-// and buttons off the bottom of the screen. The chips now scroll inside a
-// dialog capped at most of the screen, so Save stays reachable.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,9 +23,7 @@ import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/ui/dialogs/tag_dialog.dart';
 
 void main() {
-  testWidgets('eighty tags: Save stays on screen and nothing overflows', (
-    tester,
-  ) async {
+  testWidgets('eighty tags: Save stays on screen and nothing overflows', (tester) async {
     tester.view.physicalSize = const Size(520, 700);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -52,25 +46,19 @@ void main() {
     expect(find.text('Save Tags').hitTestable(), findsOneWidget);
     expect(find.byType(TextField).hitTestable(), findsOneWidget);
 
-    // The first chip is on screen, the last one is reachable by scrolling.
     expect(find.text('tag number 0').hitTestable(), findsOneWidget);
     expect(find.text('tag number 79').hitTestable(), findsNothing);
     await tester.scrollUntilVisible(
       find.text('tag number 79'),
       200,
-      scrollable: find.descendant(
-        of: find.byType(SingleChildScrollView),
-        matching: find.byType(Scrollable),
-      ),
+      scrollable: find.descendant(of: find.byType(SingleChildScrollView), matching: find.byType(Scrollable)),
     );
     await tester.pumpAndSettle();
     expect(find.text('tag number 79').hitTestable(), findsOneWidget);
     expect(find.text('Save Tags').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('a 420 px tall window still shows the input and Save', (
-    tester,
-  ) async {
+  testWidgets('a 420 px tall window still shows the input and Save', (tester) async {
     tester.view.physicalSize = const Size(520, 420);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

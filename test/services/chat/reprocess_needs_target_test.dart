@@ -24,9 +24,7 @@ void main() {
 
   test('1:1 with Hygiene+Fun off: speaker is the active card, 5 enabled in '
       'canonical order', () async {
-    final i = await h.oneToOneWithStampedReply(
-      needsCard('Mara', needsOff: ['hygiene', 'fun']),
-    );
+    final i = await h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun']));
     final t = h.chat.reprocessNeedsTargetFor(i);
     expect(t, isNotNull);
     expect(t!.speaker, 'Mara');
@@ -38,18 +36,13 @@ void main() {
     expect(h.chat.reprocessNeedsTargetFor(i)?.enabled, kAllNeeds);
   });
 
-  test(
-    'zero enabled -> null (and reprocess returns false, no LLM call)',
-    () async {
-      final i = await h.oneToOneWithStampedReply(needsCard('Mara'));
-      h.chat.activeCharacter!.frontPorchExtensions!.needsOff = List<String>.of(
-        kAllNeeds,
-      );
-      expect(h.chat.reprocessNeedsTargetFor(i), isNull);
-      expect(await h.chat.manualReprocessNeeds(i, 'crit'), isFalse);
-      expect(h.llm.reprocessPrompts, isEmpty);
-    },
-  );
+  test('zero enabled -> null (and reprocess returns false, no LLM call)', () async {
+    final i = await h.oneToOneWithStampedReply(needsCard('Mara'));
+    h.chat.activeCharacter!.frontPorchExtensions!.needsOff = List<String>.of(kAllNeeds);
+    expect(h.chat.reprocessNeedsTargetFor(i), isNull);
+    expect(await h.chat.manualReprocessNeeds(i, 'crit'), isFalse);
+    expect(h.llm.reprocessPrompts, isEmpty);
+  });
 
   test('Needs switched off for the chat -> null', () async {
     final i = await h.oneToOneWithStampedReply(needsCard('Mara'));
@@ -57,30 +50,20 @@ void main() {
     expect(h.chat.reprocessNeedsTargetFor(i), isNull);
   });
 
-  test(
-    'not reprocessable today (user message, out of range) -> null',
-    () async {
-      final i = await h.oneToOneWithStampedReply(needsCard('Mara'));
-      final userIdx = h.chat.messages.lastIndexWhere((m) => m.isUser);
-      expect(h.chat.reprocessNeedsTargetFor(userIdx), isNull);
-      expect(h.chat.reprocessNeedsTargetFor(i + 1), isNull);
-      expect(h.chat.reprocessNeedsTargetFor(-1), isNull);
-    },
-  );
+  test('not reprocessable today (user message, out of range) -> null', () async {
+    final i = await h.oneToOneWithStampedReply(needsCard('Mara'));
+    final userIdx = h.chat.messages.lastIndexWhere((m) => m.isUser);
+    expect(h.chat.reprocessNeedsTargetFor(userIdx), isNull);
+    expect(h.chat.reprocessNeedsTargetFor(i + 1), isNull);
+    expect(h.chat.reprocessNeedsTargetFor(-1), isNull);
+  });
 
   test('group: each reply resolves to its own sender\'s card', () async {
     final (a, b) = await h.groupWithTwoReplies();
     final ta = h.chat.reprocessNeedsTargetFor(a);
     final tb = h.chat.reprocessNeedsTargetFor(b);
     expect(ta?.speaker, 'Ayla');
-    expect(ta?.enabled, [
-      'hunger',
-      'bladder',
-      'energy',
-      'fun',
-      'hygiene',
-      'comfort',
-    ]);
+    expect(ta?.enabled, ['hunger', 'bladder', 'energy', 'fun', 'hygiene', 'comfort']);
     expect(tb?.speaker, 'Bram');
     expect(tb?.enabled, kAllNeeds);
   });

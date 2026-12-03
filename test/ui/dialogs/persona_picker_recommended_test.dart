@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A Backyard import's persona pick: the name-matched persona is badged.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -46,11 +44,8 @@ void main() {
         child: MaterialApp(
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () async => picked = await showPersonaPickerDialog(
-                context,
-                subject: 'Juniper',
-                recommendedId: rowan,
-              ),
+              onPressed: () async =>
+                  picked = await showPersonaPickerDialog(context, subject: 'Juniper', recommendedId: rowan),
               child: const Text('open'),
             ),
           ),
@@ -63,10 +58,7 @@ void main() {
     final badge = find.text('Recommended');
     expect(badge, findsOneWidget);
     final row = find.ancestor(of: badge, matching: find.byType(ListTile));
-    expect(
-      find.descendant(of: row, matching: find.text('Rowan')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: row, matching: find.text('Rowan')), findsOneWidget);
     expect(find.text('Default'), findsOneWidget);
 
     await tester.tap(row);

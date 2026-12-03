@@ -32,11 +32,7 @@ void main() {
 
     test('female Sex still maps to she/her', () {
       for (final sex in ['Female', 'woman', 'girl', 'she/her', 'she']) {
-        expect(
-          resolveNarrativePronouns(sex).subject,
-          'she',
-          reason: 'sex="$sex" must keep she/her',
-        );
+        expect(resolveNarrativePronouns(sex).subject, 'she', reason: 'sex="$sex" must keep she/her');
       }
     });
 
@@ -50,10 +46,7 @@ void main() {
     test('remote system prompt examples use they, not she', () {
       expect(defaultApiSystemPrompt, contains('they clenched their jaw'));
       expect(defaultApiSystemPrompt, contains('"Like this," they said.'));
-      expect(
-        defaultApiSystemPrompt,
-        contains('*They leaned against the doorframe'),
-      );
+      expect(defaultApiSystemPrompt, contains('*They leaned against the doorframe'));
       expect(
         _she.hasMatch(defaultApiSystemPrompt),
         isFalse,
@@ -88,26 +81,20 @@ void main() {
     });
 
     test('standing-mood chip says not at their best', () {
-      final m = deriveMoodBaseline(
-        needs: const {'energy': 10},
-        timeOfDay: 'afternoon',
-      );
+      final m = deriveMoodBaseline(needs: const {'energy': 10}, timeOfDay: 'afternoon');
       expect(m.summary, 'not at their best — they are exhausted');
       expect(m.summary, isNot(contains('her')));
     });
   });
 
   group('Waifu Coder copy is they/them, not she/her', () {
-    test(
-      'honesty, MCP, empty-prompt, and coworker preamble stay they/them',
-      () {
-        for (final mode in WaifuPathMode.values) {
-          expect(_she.hasMatch(waifuHonestyBody(mode)), isFalse);
-          expect(_she.hasMatch(waifuPathModeBlurb(mode)), isFalse);
-          expect(_she.hasMatch(waifuEmptyPrompt(mode, 'Mira')), isFalse);
-        }
-        expect(_she.hasMatch(kWaifuOpenCodePreamble), isFalse);
-      },
-    );
+    test('honesty, MCP, empty-prompt, and coworker preamble stay they/them', () {
+      for (final mode in WaifuPathMode.values) {
+        expect(_she.hasMatch(waifuHonestyBody(mode)), isFalse);
+        expect(_she.hasMatch(waifuPathModeBlurb(mode)), isFalse);
+        expect(_she.hasMatch(waifuEmptyPrompt(mode, 'Mira')), isFalse);
+      }
+      expect(_she.hasMatch(kWaifuOpenCodePreamble), isFalse);
+    });
   });
 }

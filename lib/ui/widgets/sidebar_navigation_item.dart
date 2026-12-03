@@ -52,9 +52,7 @@ class SidebarNavigationItem extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                color: isSelected
-                    ? AppColors.textPrimary(context)
-                    : AppColors.textSecondary(context),
+                color: isSelected ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
                 size: 22,
               ),
               const SizedBox(width: 12),
@@ -62,12 +60,8 @@ class SidebarNavigationItem extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: isSelected
-                        ? AppColors.textPrimary(context)
-                        : AppColors.textSecondary(context),
-                    fontWeight: isSelected
-                        ? FontWeight.w600
-                        : FontWeight.normal,
+                    color: isSelected ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),

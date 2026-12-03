@@ -20,11 +20,6 @@ import 'dart:convert';
 import 'package:front_porch_ai/models/output_sanitizer_rule.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// Per-session generation parameter overrides.
-///
-/// Every field is nullable: `null` means "inherit from global defaults"
-/// stored in [StorageService].  Only non-null values are serialised to
-/// JSON so the DB payload stays minimal.
 class ChatGenerationSettings {
   double? temperature;
   double? minP;
@@ -47,16 +42,10 @@ class ChatGenerationSettings {
   bool? outputSanitizerEnabled;
   List<OutputSanitizerRule>? outputSanitizerRules;
 
-  /// Which base system prompt wins: `'card'` or `'user'` (the global
-  /// fallback). `null` = inherit = the card-first hierarchy as today.
   String? systemPromptSource;
 
-  /// Whether the global prompt additions (#546) append. `null`/`true`
-  /// append; `false` sends the base with nothing added.
   bool? promptAmendmentsEnabled;
 
-  /// The generation preset last loaded into this chat's own values, for the
-  /// Chat Settings label. The values themselves live in the fields above.
   String? genPresetName;
 
   ChatGenerationSettings({
@@ -85,7 +74,6 @@ class ChatGenerationSettings {
     this.genPresetName,
   });
 
-  /// Whether any field has a non-null override.
   bool get hasOverrides =>
       temperature != null ||
       minP != null ||
@@ -110,52 +98,30 @@ class ChatGenerationSettings {
       systemPromptSource != null ||
       promptAmendmentsEnabled != null;
 
-  // ── Resolved getters ────────────────────────────────────────────────────
-  // Each returns the per-session override if set, otherwise the global value.
-
-  double resolveTemperature(StorageService s) =>
-      temperature ?? s.generationSettings.temperature;
+  double resolveTemperature(StorageService s) => temperature ?? s.generationSettings.temperature;
   double resolveMinP(StorageService s) => minP ?? s.generationSettings.minP;
   double resolveTopP(StorageService s) => topP ?? s.generationSettings.topP;
   int resolveTopK(StorageService s) => topK ?? s.generationSettings.topK;
-  double resolveDryMultiplier(StorageService s) =>
-      dryMultiplier ?? s.generationSettings.dryMultiplier;
-  double resolveRepeatPenalty(StorageService s) =>
-      repeatPenalty ?? s.generationSettings.repeatPenalty;
-  int resolveRepeatPenaltyTokens(StorageService s) =>
-      repeatPenaltyTokens ?? s.generationSettings.repeatPenaltyTokens;
-  double resolveXtcThreshold(StorageService s) =>
-      xtcThreshold ?? s.generationSettings.xtcThreshold;
-  double resolveXtcProbability(StorageService s) =>
-      xtcProbability ?? s.generationSettings.xtcProbability;
-  bool resolveDynamicTempEnabled(StorageService s) =>
-      dynamicTempEnabled ?? s.generationSettings.dynamicTempEnabled;
-  double resolveDynamicTempRange(StorageService s) =>
-      dynamicTempRange ?? s.generationSettings.dynamicTempRange;
-  int resolveMaxLength(StorageService s) =>
-      maxLength ?? s.generationSettings.maxLength;
-  int resolveMinLength(StorageService s) =>
-      minLength ?? s.generationSettings.minLength;
-  int resolveContextSize(StorageService s) => s.backendSettings.promptContext(
-    contextSize ?? s.backendSettings.contextSize,
-  );
-  List<String> resolveStopSequences(StorageService s) =>
-      stopSequences ?? s.generationSettings.stopSequences.toList();
-  List<String> resolveBannedPhrases(StorageService s) =>
-      bannedPhrases ?? s.realismSettings.bannedPhrases.toList();
-  bool resolveReasoningEnabled(StorageService s) =>
-      reasoningEnabled ?? s.backendSettings.reasoningEnabled;
-  String resolveReasoningEffort(StorageService s) =>
-      reasoningEffort ?? s.backendSettings.reasoningEffort;
+  double resolveDryMultiplier(StorageService s) => dryMultiplier ?? s.generationSettings.dryMultiplier;
+  double resolveRepeatPenalty(StorageService s) => repeatPenalty ?? s.generationSettings.repeatPenalty;
+  int resolveRepeatPenaltyTokens(StorageService s) => repeatPenaltyTokens ?? s.generationSettings.repeatPenaltyTokens;
+  double resolveXtcThreshold(StorageService s) => xtcThreshold ?? s.generationSettings.xtcThreshold;
+  double resolveXtcProbability(StorageService s) => xtcProbability ?? s.generationSettings.xtcProbability;
+  bool resolveDynamicTempEnabled(StorageService s) => dynamicTempEnabled ?? s.generationSettings.dynamicTempEnabled;
+  double resolveDynamicTempRange(StorageService s) => dynamicTempRange ?? s.generationSettings.dynamicTempRange;
+  int resolveMaxLength(StorageService s) => maxLength ?? s.generationSettings.maxLength;
+  int resolveMinLength(StorageService s) => minLength ?? s.generationSettings.minLength;
+  int resolveContextSize(StorageService s) =>
+      s.backendSettings.promptContext(contextSize ?? s.backendSettings.contextSize);
+  List<String> resolveStopSequences(StorageService s) => stopSequences ?? s.generationSettings.stopSequences.toList();
+  List<String> resolveBannedPhrases(StorageService s) => bannedPhrases ?? s.realismSettings.bannedPhrases.toList();
+  bool resolveReasoningEnabled(StorageService s) => reasoningEnabled ?? s.backendSettings.reasoningEnabled;
+  String resolveReasoningEffort(StorageService s) => reasoningEffort ?? s.backendSettings.reasoningEffort;
   bool resolveOutputSanitizerEnabled(StorageService s) =>
       outputSanitizerEnabled ?? s.generationSettings.outputSanitizerEnabled;
   List<OutputSanitizerRule> resolveOutputSanitizerRules(StorageService s) =>
-      outputSanitizerRules ??
-      s.generationSettings.outputSanitizerRules.toList();
+      outputSanitizerRules ?? s.generationSettings.outputSanitizerRules.toList();
 
-  // ── JSON serialisation ──────────────────────────────────────────────────
-
-  /// Only writes non-null keys so the stored payload is compact.
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
     if (temperature != null) map['temperature'] = temperature;
@@ -184,9 +150,7 @@ class ChatGenerationSettings {
       map['output_sanitizer_enabled'] = outputSanitizerEnabled;
     }
     if (outputSanitizerRules != null) {
-      map['output_sanitizer_rules'] = outputSanitizerRules!
-          .map((r) => r.toJson())
-          .toList();
+      map['output_sanitizer_rules'] = outputSanitizerRules!.map((r) => r.toJson()).toList();
     }
     if (systemPromptSource != null) {
       map['system_prompt_source'] = systemPromptSource;
@@ -198,13 +162,11 @@ class ChatGenerationSettings {
     return map;
   }
 
-  /// Returns the JSON string, or `null` if there are no overrides.
   String? toJsonString() {
     if (!hasOverrides) return null;
     return jsonEncode(toJson());
   }
 
-  /// Parse from a JSON map. Missing keys stay `null` (inherit global).
   factory ChatGenerationSettings.fromJson(Map<String, dynamic> json) {
     return ChatGenerationSettings(
       temperature: (json['temperature'] as num?)?.toDouble(),
@@ -235,27 +197,20 @@ class ChatGenerationSettings {
         _ => null,
       },
       promptAmendmentsEnabled: json['prompt_amendments_enabled'] as bool?,
-      genPresetName: json['gen_preset'] is String
-          ? json['gen_preset'] as String
-          : null,
+      genPresetName: json['gen_preset'] is String ? json['gen_preset'] as String : null,
     );
   }
 
-  /// Parse from a nullable JSON string (the raw DB column value).
-  /// Returns an empty (all-null) instance if the string is null or empty.
   factory ChatGenerationSettings.fromJsonString(String? jsonString) {
     if (jsonString == null || jsonString.isEmpty) {
       return ChatGenerationSettings();
     }
     try {
-      return ChatGenerationSettings.fromJson(
-        jsonDecode(jsonString) as Map<String, dynamic>,
-      );
+      return ChatGenerationSettings.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
     } catch (_) {
       return ChatGenerationSettings();
     }
   }
 
-  /// Create a deep copy.
   ChatGenerationSettings copy() => ChatGenerationSettings.fromJson(toJson());
 }

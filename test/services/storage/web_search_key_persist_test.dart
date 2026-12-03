@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Tavily must survive a restart when the macOS keychain comes back empty.
-// MCP tokens and OpenRouter keys already live in SharedPreferences for that
-// reason. The old keychain-only save deleted the prefs copy, so a keychain
-// miss on the next launch left Wikipedia as the only search backend.
-
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -82,21 +77,18 @@ void main() {
     expect(second.worldWikiContextSize, 65536);
   });
 
-  test(
-    'the World from Wiki depth pick survives a restart and refuses junk',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      FlutterSecureStorage.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final first = WebSearchSettings()..initializeBase(prefs, () {});
-      await first.load();
-      expect(first.worldWikiDepth, 1, reason: 'full is the default');
-      await first.setWorldWikiDepth(2);
-      await first.setWorldWikiDepth(9);
-      expect(first.worldWikiDepth, 2);
-      final second = WebSearchSettings()..initializeBase(prefs, () {});
-      await second.load();
-      expect(second.worldWikiDepth, 2);
-    },
-  );
+  test('the World from Wiki depth pick survives a restart and refuses junk', () async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final first = WebSearchSettings()..initializeBase(prefs, () {});
+    await first.load();
+    expect(first.worldWikiDepth, 1, reason: 'full is the default');
+    await first.setWorldWikiDepth(2);
+    await first.setWorldWikiDepth(9);
+    expect(first.worldWikiDepth, 2);
+    final second = WebSearchSettings()..initializeBase(prefs, () {});
+    await second.load();
+    expect(second.worldWikiDepth, 2);
+  });
 }

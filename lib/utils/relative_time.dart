@@ -16,35 +16,16 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// "just now", "12m ago", "3h ago", "yesterday", "4 days ago", "Aug 12".
-/// Same wording the web shelf uses (web_ui/src/pages/story/relativeTime.ts).
 String formatRelativeTime(DateTime at, {DateTime? now}) {
   final n = now ?? DateTime.now();
   final diff = n.difference(at);
   if (diff.inMinutes < 1) return 'just now';
   if (diff.inHours < 1) return '${diff.inMinutes}m ago';
   if (diff.inHours < 24 && at.day == n.day) return '${diff.inHours}h ago';
-  final days = DateTime(
-    n.year,
-    n.month,
-    n.day,
-  ).difference(DateTime(at.year, at.month, at.day)).inDays;
+  final days = DateTime(n.year, n.month, n.day).difference(DateTime(at.year, at.month, at.day)).inDays;
   if (days <= 1) return 'yesterday';
   if (days < 7) return '$days days ago';
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   final year = at.year == n.year ? '' : ' ${at.year}';
   return '${months[at.month - 1]} ${at.day}$year';
 }

@@ -12,11 +12,6 @@ import 'package:front_porch_ai/services/world_chain.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Pick a target among roots/depth-1 places valid for EVERY world in
-/// [selected], then re-parent them all. The repository check still runs
-/// per save — a refusal stops the batch and names the world. [repaint]
-/// rebuilds the library after a mid-batch restore (the moved card may
-/// have been painted under the target before the refusal arrived).
 Future<void> movePlacesInto(
   BuildContext context,
   WorldRepository repo,
@@ -26,28 +21,21 @@ Future<void> movePlacesInto(
   final selectedWorlds = [for (final id in selected) ?repo.worldById(id)];
   if (selectedWorlds.isEmpty) return;
   final all = repo.placeWorlds;
-  // A target qualifies only if it is a candidate for every selection.
   final common = all.where((t) {
     if (selected.contains(t.id)) return false;
-    return selectedWorlds.every(
-      (s) =>
-          parentPickCandidates(s, all, repo.worldById).any((c) => c.id == t.id),
-    );
+    return selectedWorlds.every((s) => parentPickCandidates(s, all, repo.worldById).any((c) => c.id == t.id));
   }).toList();
   if (common.isEmpty) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No place can take all of these (depth cap).'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No place can take all of these (depth cap).')));
     }
     return;
   }
   final targetId = await showWarmDialog<String>(
     context,
-    title:
-        'Move ${selectedWorlds.length} place${selectedWorlds.length == 1 ? '' : 's'} into…',
+    title: 'Move ${selectedWorlds.length} place${selectedWorlds.length == 1 ? '' : 's'} into…',
     width: 380,
     content: ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: 320),
@@ -57,10 +45,7 @@ Future<void> movePlacesInto(
           for (final t in common)
             ListTile(
               dense: true,
-              title: Text(
-                t.name,
-                style: TextStyle(color: AppColors.textPrimary(context)),
-              ),
+              title: Text(t.name, style: TextStyle(color: AppColors.textPrimary(context))),
               onTap: () => Navigator.pop(context, t.id),
             ),
         ],
@@ -76,20 +61,12 @@ Future<void> movePlacesInto(
       await repo.saveWorld(w);
       committed++;
     } catch (e) {
-      // saveWorld re-seats the cache only on success. Anything it throws
-      // — the StateError of the depth/cycle law, or a DB failure — must
-      // put the parent back AND repaint, so no card keeps sitting under
-      // the target while the DB says otherwise (hostile review #592).
       w.parentWorldId = priorParent;
       if (context.mounted) {
         repaint();
         final why = e is StateError ? e.message : '$e';
-        final head = committed == 0
-            ? ''
-            : 'Moved $committed of ${selectedWorlds.length} — ';
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$head${w.name}: $why')));
+        final head = committed == 0 ? '' : 'Moved $committed of ${selectedWorlds.length} — ';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$head${w.name}: $why')));
       }
       return;
     }
@@ -97,11 +74,7 @@ Future<void> movePlacesInto(
   if (context.mounted) {
     final target = repo.worldById(targetId);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Moved ${selectedWorlds.length} places into ${target?.name ?? 'the parent'}.',
-        ),
-      ),
+      SnackBar(content: Text('Moved ${selectedWorlds.length} places into ${target?.name ?? 'the parent'}.')),
     );
   }
   selected.clear();

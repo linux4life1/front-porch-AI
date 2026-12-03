@@ -32,38 +32,27 @@ void main() {
   });
   tearDown(() => h.dispose());
 
-  Future<shelf.Response> post(int index, List<String> needs) async =>
-      await router.call(
-        shelf.Request(
-          'POST',
-          Uri.parse('http://localhost/api/chat/reprocess-needs'),
-          headers: {'content-type': 'application/json'},
-          body: jsonEncode({
-            'index': index,
-            'critique': 'She washed up; hygiene should rise.',
-            'needs': needs,
-          }),
-        ),
-      );
+  Future<shelf.Response> post(int index, List<String> needs) async => await router.call(
+    shelf.Request(
+      'POST',
+      Uri.parse('http://localhost/api/chat/reprocess-needs'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({'index': index, 'critique': 'She washed up; hygiene should rise.', 'needs': needs}),
+    ),
+  );
 
   test('an off key alone: 409, no LLM call, no write', () async {
-    final i = await h.oneToOneWithStampedReply(
-      needsCard('Mara', needsOff: ['hygiene', 'fun']),
-    );
+    final i = await h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun']));
     final before = h.storedNeedsFingerprint(i);
     final res = await post(i, ['hygiene']);
     expect(h.llm.reprocessPrompts, isEmpty);
     expect(res.statusCode, 409);
-    expect(jsonDecode(await res.readAsString()), {
-      'error': 'Message cannot be reprocessed',
-    });
+    expect(jsonDecode(await res.readAsString()), {'error': 'Message cannot be reprocessed'});
     expect(h.storedNeedsFingerprint(i), before);
   });
 
   test('off + on keys: only the on key is asked', () async {
-    final i = await h.oneToOneWithStampedReply(
-      needsCard('Mara', needsOff: ['hygiene', 'fun']),
-    );
+    final i = await h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun']));
     final res = await post(i, ['hygiene', 'energy']);
     expect(res.statusCode, 200);
     expect(askedDeltaKeys(h.llm.reprocessPrompts.single), {'energy'});

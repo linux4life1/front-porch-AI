@@ -7,25 +7,15 @@
 // Pure and tolerant: a preamble before the object, escapes, a stray
 // unescaped quote inside a value, and a half-received escape are all fine.
 
-/// The three profile fields a rewrite writes, and `none` before any.
 enum ProfileField { none, description, personality, scenario }
 
-/// What a partial rewrite shows so far.
 class ProfileStreamView {
-  const ProfileStreamView({
-    this.writing = ProfileField.none,
-    this.texts = const {},
-    this.finished = const {},
-  });
+  const ProfileStreamView({this.writing = ProfileField.none, this.texts = const {}, this.finished = const {}});
 
-  /// The field whose key arrived last: the one being written, or the one
-  /// just finished until the next key appears. `none` before any.
   final ProfileField writing;
 
-  /// Each started field's text so far, unescaped.
   final Map<ProfileField, String> texts;
 
-  /// Fields whose value has closed.
   final Set<ProfileField> finished;
 
   String get description => texts[ProfileField.description] ?? '';
@@ -41,7 +31,6 @@ const _keys = {
   'scenario': ProfileField.scenario,
 };
 
-/// [partialJson] read as far as it goes (see [ProfileStreamView]).
 ProfileStreamView parseProfileStream(String partialJson) {
   final s = partialJson;
   var i = s.indexOf('{');
@@ -64,7 +53,6 @@ ProfileStreamView parseProfileStream(String partialJson) {
       i = skipWs(i + 1);
     }
     if (i >= s.length || s[i] != '"') break;
-    // The key.
     final keyEnd = s.indexOf('"', i + 1);
     if (keyEnd < 0) break;
     final field = _keys[s.substring(i + 1, keyEnd)];
@@ -79,7 +67,6 @@ ProfileStreamView parseProfileStream(String partialJson) {
       break;
     }
     if (s[i] != '"') {
-      // A non-string value (number, list): skip to the next key.
       final next = s.indexOf(RegExp(r',\s*"'), i);
       if (next < 0) break;
       i = next;
@@ -130,9 +117,6 @@ ProfileStreamView parseProfileStream(String partialJson) {
   return ProfileStreamView(writing: writing, texts: texts, finished: finished);
 }
 
-/// Whether a quote before [at] ends its value: what follows is the end of
-/// what has arrived, `}`, or a comma and then a key. Anything else means
-/// the model left a quote unescaped inside the text.
 bool _closes(String s, int at, int Function(int) skipWs) {
   final j = skipWs(at);
   if (j >= s.length || s[j] == '}') return true;

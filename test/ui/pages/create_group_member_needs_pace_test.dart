@@ -21,22 +21,12 @@ import '../../golden/support/fakes_storage.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('create-group member card Pace and per-need switches are live', (
-    tester,
-  ) async {
+  testWidgets('create-group member card Pace and per-need switches are live', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final aerin = CharacterCard(
-      name: 'Aerin',
-      description: 'First roster member.',
-      firstMessage: 'Hello.',
-    );
-    final bo = CharacterCard(
-      name: 'Bo',
-      description: 'Second roster member.',
-      firstMessage: 'Hi.',
-    );
+    final aerin = CharacterCard(name: 'Aerin', description: 'First roster member.', firstMessage: 'Hello.');
+    final bo = CharacterCard(name: 'Bo', description: 'Second roster member.', firstMessage: 'Hi.');
 
     final repo = FakeCharacterRepository([aerin, bo]);
     final chat = FakeChatService();
@@ -82,17 +72,10 @@ void main() {
     await next('Group Name');
     await tester.enterText(find.byType(TextField).first, 'Pace Probe');
     await tester.pumpAndSettle();
-    // Changed with the seven-step flow: Setting, then Realism.
     await next('Where does the group meet?');
     await next('Day Number');
 
-    // Changed with the seven-step flow: Group Dynamics now shares the
-    // Realism page and names every member too, so the tap is scoped to
-    // Aerin's realism card instead of the last "Aerin" on the page.
-    final aerinCard = find.descendant(
-      of: find.byType(GroupMemberRealismCard),
-      matching: find.text('Aerin'),
-    );
+    final aerinCard = find.descendant(of: find.byType(GroupMemberRealismCard), matching: find.text('Aerin'));
     await tester.ensureVisible(aerinCard.first);
     await tester.tap(aerinCard.first);
     await tester.pumpAndSettle();

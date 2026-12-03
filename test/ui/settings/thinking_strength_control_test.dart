@@ -24,25 +24,15 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ThinkingStrengthControl(
-            value: value,
-            modelId: modelId,
-            onChanged: taps.add,
-          ),
+          body: ThinkingStrengthControl(value: value, modelId: modelId, onChanged: taps.add),
         ),
       ),
     );
   }
 
-  testWidgets(':thinking model shows High and Max, not Low or Medium',
-      (tester) async {
+  testWidgets(':thinking model shows High and Max, not Low or Medium', (tester) async {
     final taps = <String>[];
-    await pumpChips(
-      tester,
-      value: 'medium',
-      modelId: thinking,
-      taps: taps,
-    );
+    await pumpChips(tester, value: 'medium', modelId: thinking, taps: taps);
 
     expect(find.text('Low'), findsNothing);
     expect(find.text('Medium'), findsNothing);
@@ -56,12 +46,7 @@ void main() {
 
   testWidgets('plain model keeps Low / Medium / High', (tester) async {
     final taps = <String>[];
-    await pumpChips(
-      tester,
-      value: 'medium',
-      modelId: 'acme/gpt-lite',
-      taps: taps,
-    );
+    await pumpChips(tester, value: 'medium', modelId: 'acme/gpt-lite', taps: taps);
 
     expect(find.text('Low'), findsOneWidget);
     expect(find.text('Medium'), findsOneWidget);
@@ -93,7 +78,6 @@ void main() {
       ),
     );
 
-    // Off lives in the level row now; a mandatory model cannot pick it.
     expect(find.byType(Switch), findsNothing);
     expect(find.text('Off'), findsOneWidget);
     expect(find.textContaining('always thinks'), findsWidgets);

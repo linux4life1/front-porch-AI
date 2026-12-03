@@ -28,13 +28,8 @@ import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_services.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// A chat double that answers the scene resolver's surface: a Setting slot
-/// (via the realism graph's `places`) and a world repository holding the
-/// Setting and Lore worlds. Weather is seeded deterministically like the
-/// golden fakes; the doors and services behind the graph throw (never read).
 class _PlaceIdentityChat extends FakeChatService {
-  _PlaceIdentityChat(List<World> worlds, {bool group = false})
-    : super(timeOfDay: 'morning', dayCount: 3) {
+  _PlaceIdentityChat(List<World> worlds, {bool group = false}) : super(timeOfDay: 'morning', dayCount: 3) {
     _appearance = AppearanceSettings();
     unawaited(_appearance.setAmbientScene(AmbientScene.effects));
     unawaited(_appearance.setSceneSound(true));
@@ -128,25 +123,13 @@ void main() {
   }
 
   test('injection: setting prose only from Primary', () {
-    final primary = place(
-      name: 'Earth',
-      climate: true,
-      description: 'Blue marble.',
-      atmosphere: WorldAtmosphere.thin,
-    );
-    final lore = place(
-      name: 'Mars',
-      climate: true,
-      description: 'Red planet.',
-      atmosphere: WorldAtmosphere.hostile,
-    );
+    final primary = place(name: 'Earth', climate: true, description: 'Blue marble.', atmosphere: WorldAtmosphere.thin);
+    final lore = place(name: 'Mars', climate: true, description: 'Red planet.', atmosphere: WorldAtmosphere.hostile);
     final text = buildWorldInjection([primary]);
     expect(text, contains('Blue marble'));
     expect(text, isNot(contains('Red planet')));
-    // Lore must not be passed into buildWorldInjection by callers.
     final both = buildWorldInjection([primary, lore]);
     expect(both, contains('Red planet')); // function itself is list-based
-    // Contract is enforced at the call site (Primary-only list).
   });
 
   test('multi-climate: only Primary drives climate options', () {
@@ -155,19 +138,11 @@ void main() {
     final primary = earth;
     final lore = [mars];
     expect(primaryWorldAllowsClimate(primary), isTrue);
-    // Lore Mars must not appear as a climate author.
-    final customFromPrimary =
-        primary.climateEnabled && primary.biomeJson != null;
-    final customFromLore = lore.any(
-      (w) => w.climateEnabled && w.biomeJson != null,
-    );
+    final customFromPrimary = primary.climateEnabled && primary.biomeJson != null;
+    final customFromLore = lore.any((w) => w.climateEnabled && w.biomeJson != null);
     expect(customFromPrimary, isTrue);
     expect(customFromLore, isTrue); // file has climate — role still lore
-    // Picker filter: Primary only.
-    final pickerCustoms = [
-      if (primaryWorldAllowsClimate(primary) && primary.biomeJson != null)
-        primary,
-    ];
+    final pickerCustoms = [if (primaryWorldAllowsClimate(primary) && primary.biomeJson != null) primary];
     expect(pickerCustoms.map((w) => w.name), ['Earth']);
     expect(pickerCustoms.any((w) => w.name == 'Mars'), isFalse);
   });
@@ -175,36 +150,24 @@ void main() {
   test('primary empty → weather off even with lore present', () {
     final mars = place(name: 'Mars', climate: true);
     expect(primaryWorldAllowsClimate(null), isFalse);
-    // Presence of lore climate-on does not matter for the Primary gate.
     expect(mars.climateEnabled, isTrue);
   });
 
   test('lore Mars climate-on → no weather, not in climate dropdown', () {
     final soul = place(name: 'Soul Society', climate: false);
     final mars = place(name: 'Mars', climate: true, biomeJson: '{"id":"m"}');
-    // Primary empty, Mars in lore.
     expect(primaryWorldAllowsClimate(null), isFalse);
-    final climateOptions = <World>[
-      // Primary-only filter
-    ];
+    final climateOptions = <World>[];
     expect(climateOptions, isEmpty);
-    // If Soul Society is Primary (climate-off), still no weather / no customs.
     expect(primaryWorldAllowsClimate(soul), isFalse);
-    final customs = [
-      if (primaryWorldAllowsClimate(soul) && soul.biomeJson != null) soul,
-      // Mars is lore — excluded
-    ];
+    final customs = [if (primaryWorldAllowsClimate(soul) && soul.biomeJson != null) soul];
     expect(customs, isEmpty);
     expect(mars.biomeJson, isNotNull);
   });
 
   test('demote-on-replace puts old Setting at lore top', () {
     final slots = ChatPlaceSlots(primaryId: 'earth', loreIds: const ['soul']);
-    // Replace with mars: demote earth to lore top.
-    final next = ChatPlaceSlots(
-      primaryId: 'mars',
-      loreIds: [slots.primaryId!, ...slots.loreIds],
-    );
+    final next = ChatPlaceSlots(primaryId: 'mars', loreIds: [slots.primaryId!, ...slots.loreIds]);
     expect(next.primaryId, 'mars');
     expect(next.loreIds, ['earth', 'soul']);
   });
@@ -217,12 +180,7 @@ void main() {
   });
 
   group('Location chain authoring (slice 2)', () {
-    World home(
-      String name, {
-      required bool climate,
-      String? parent,
-      List<LorebookEntry> entries = const [],
-    }) => World(
+    World home(String name, {required bool climate, String? parent, List<LorebookEntry> entries = const []}) => World(
       id: name.toLowerCase().replaceAll(' ', '-'),
       name: name,
       lorebook: Lorebook(
@@ -278,18 +236,8 @@ void main() {
         expect(chainAllowsClimate(chain), isFalse, reason: leaf.name);
         expect(weatherOffRootOf(chain)?.id, earth.id, reason: leaf.name);
       }
-      // The root itself says it with its own switch — no "off above" note.
       expect(weatherOffRootOf(worldChain(earth, all)), isNull);
-      // Owned climates are kept, only paused: the switch lists them.
-      expect(
-        climateOwnersInside(earth.id, [
-          earth,
-          europe,
-          oslo,
-          sahel,
-        ], all).map((w) => w.id),
-        [europe.id, sahel.id],
-      );
+      expect(climateOwnersInside(earth.id, [earth, europe, oslo, sahel], all).map((w) => w.id), [europe.id, sahel.id]);
     });
 
     test('an all-lore-only chain keeps weather off', () {
@@ -306,20 +254,14 @@ void main() {
       final lookup = index([town, cafe]);
       final refs = collectLoreEntryRefs(
         characters: const [],
-        // Town attached BOTH as the cafe's ancestor (walked from the leaf)
-        // and as an explicit Lore place — it must still enumerate once.
         chatWorldIds: [cafe.id, town.id],
         resolveWorld: lookup,
         settingChain: worldChain(cafe, lookup),
       );
       expect(refs.where((r) => r.sourceLabel == 'world:Tea Rooms').length, 1);
       expect(refs.where((r) => r.sourceLabel == 'world:Bletchfield').length, 1);
-      final cafeRef = refs.firstWhere(
-        (r) => r.sourceLabel == 'world:Tea Rooms',
-      );
-      final townRef = refs.firstWhere(
-        (r) => r.sourceLabel == 'world:Bletchfield',
-      );
+      final cafeRef = refs.firstWhere((r) => r.sourceLabel == 'world:Tea Rooms');
+      final townRef = refs.firstWhere((r) => r.sourceLabel == 'world:Bletchfield');
       expect(cafeRef.placeRank, 0);
       expect(townRef.placeRank, 1);
       expect(cafeRef.chainId, cafe.id);
@@ -355,10 +297,7 @@ void main() {
     )..ambience = 'cave';
 
     SceneTokens? tokensFor(_PlaceIdentityChat chat) {
-      chat.realism.places.slots = ChatPlaceSlots(
-        primaryId: setting.id,
-        loreIds: [lore.id],
-      );
+      chat.realism.places.slots = ChatPlaceSlots(primaryId: setting.id, loreIds: [lore.id]);
       return sceneTokensFor(chat);
     }
 

@@ -25,16 +25,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'studio_widgets.dart';
 
-/// The re-roll editor: with img2img, same seed + same prompt + same strength
-/// reproduces the SAME image — so a re-roll is always a chance to steer.
-/// Prompt and strength are the levers; the pack's shared seed is kept by
-/// default (consistency), with an explicit "new random seed" option when the
-/// user wants different noise (that seed then sticks to the slot).
-Future<void> showPackRerollEditor(
-  BuildContext context,
-  ExpressionPackSession session,
-  int index,
-) async {
+Future<void> showPackRerollEditor(BuildContext context, ExpressionPackSession session, int index) async {
   final imageGen = context.read<ImageGenService?>();
   if (imageGen?.isGenerating ?? false) return;
   final initialPrompt = session.effectivePromptFor(index);
@@ -53,10 +44,7 @@ Future<void> showPackRerollEditor(
       builder: (context, setState) => AlertDialog(
         backgroundColor: AppColors.surfaceOf(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: Text(
-          'Re-roll «$emotion»',
-          style: TextStyle(fontSize: 15, color: AppColors.textPrimary(context)),
-        ),
+        title: Text('Re-roll «$emotion»', style: TextStyle(fontSize: 15, color: AppColors.textPrimary(context))),
         content: SingleChildScrollView(
           child: SizedBox(
             width: 460,
@@ -72,10 +60,7 @@ Future<void> showPackRerollEditor(
                     intensityChanged = true;
                     intensity = session.intensity;
                     if (!promptEdited) {
-                      controller.text = session.intensityPromptFor(
-                        index,
-                        intensity,
-                      );
+                      controller.text = session.intensityPromptFor(index, intensity);
                       useIntensityPrompt = true;
                     }
                   }),
@@ -84,10 +69,7 @@ Future<void> showPackRerollEditor(
                     followsPack = false;
                     intensityChanged = true;
                     if (!promptEdited) {
-                      controller.text = session.intensityPromptFor(
-                        index,
-                        intensity,
-                      );
+                      controller.text = session.intensityPromptFor(index, intensity);
                       useIntensityPrompt = true;
                       promptEdited = false;
                     }
@@ -95,17 +77,12 @@ Future<void> showPackRerollEditor(
                 ),
                 TextButton(
                   onPressed: () => setState(() {
-                    controller.text = session.intensityPromptFor(
-                      index,
-                      intensity,
-                    );
+                    controller.text = session.intensityPromptFor(index, intensity);
                     useIntensityPrompt = true;
                     promptEdited = false;
                   }),
                   child: Text(
-                    promptEdited
-                        ? 'Use intensity wording (replaces custom prompt)'
-                        : 'Use intensity wording',
+                    promptEdited ? 'Use intensity wording (replaces custom prompt)' : 'Use intensity wording',
                   ),
                 ),
                 SizedBox(
@@ -113,10 +90,7 @@ Future<void> showPackRerollEditor(
                   child: promptEdited && !useIntensityPrompt
                       ? Text(
                           'A custom prompt overrides intensity until you replace its wording.',
-                          style: TextStyle(
-                            color: AppColors.textSecondary(context),
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
                         )
                       : null,
                 ),
@@ -129,31 +103,19 @@ Future<void> showPackRerollEditor(
                   autofocus: true,
                   maxLines: 6,
                   minLines: 3,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textPrimary(context),
-                    height: 1.4,
-                  ),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary(context), height: 1.4),
                   decoration: InputDecoration(
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(
-                        color: AppColors.borderOf(context),
-                      ),
+                      borderSide: BorderSide(color: AppColors.borderOf(context)),
                     ),
-                    helperText: promptEdited
-                        ? 'Your wording sticks to this slot for future re-rolls.'
-                        : ' ',
+                    helperText: promptEdited ? 'Your wording sticks to this slot for future re-rolls.' : ' ',
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Variation strength',
-                  style: TextStyle(
-                    color: AppColors.textSecondary(context),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, fontWeight: FontWeight.w600),
                 ),
                 Row(
                   children: [
@@ -172,10 +134,7 @@ Future<void> showPackRerollEditor(
                       width: 36,
                       child: Text(
                         denoise.toStringAsFixed(2),
-                        style: TextStyle(
-                          color: AppColors.textPrimary(context),
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
                       ),
                     ),
                   ],
@@ -189,19 +148,13 @@ Future<void> showPackRerollEditor(
                   activeColor: AppColors.formAccentOf(context),
                   title: Text(
                     'New random seed',
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontSize: 12.5,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12.5),
                   ),
                   subtitle: Text(
                     'Off keeps the pack-consistent noise — the same seed with '
                     'unchanged prompt and strength reproduces the same image, '
                     'so tweak something above or roll new noise here.',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                   ),
                 ),
               ],
@@ -211,10 +164,7 @@ Future<void> showPackRerollEditor(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textSecondary(context)),
-            ),
+            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
           ),
           ElevatedButton.icon(
             onPressed: () => Navigator.of(context).pop(true),
@@ -229,10 +179,7 @@ Future<void> showPackRerollEditor(
       ),
     ),
   );
-  final confirmed = await Navigator.of(
-    context,
-    rootNavigator: true,
-  ).push(route);
+  final confirmed = await Navigator.of(context, rootNavigator: true).push(route);
   final prompt = controller.text;
   await route.completed;
   controller.dispose();

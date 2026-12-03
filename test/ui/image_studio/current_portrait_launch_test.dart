@@ -41,12 +41,7 @@ void main() {
       await source.writeAsBytes(picture(80));
       card = CharacterCard(name: 'Portrait test', imagePath: source.path);
       await repository.addCharacter(card);
-      await repository.addAvatar(
-        card.dbId!,
-        card.name,
-        picture(230),
-        'neutral',
-      );
+      await repository.addAvatar(card.dbId!, card.name, picture(230), 'neutral');
       await source.writeAsBytes(picture(160));
       image = ImageGenService(storage);
     });
@@ -68,27 +63,17 @@ void main() {
           ChangeNotifierProvider<CharacterRepository>.value(value: repository),
         ],
         child: MaterialApp(
-          home: Scaffold(
-            body: StudioExpressionTab(initialCharacterId: card.dbId),
-          ),
+          home: Scaffold(body: StudioExpressionTab(initialCharacterId: card.dbId)),
         ),
       ),
     );
 
-    for (
-      var i = 0;
-      i < 30 && find.byType(ExpressionPackSetup).evaluate().isEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+    for (var i = 0; i < 30 && find.byType(ExpressionPackSetup).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
     await tester.pumpAndSettle();
-    final setup = tester.widget<ExpressionPackSetup>(
-      find.byType(ExpressionPackSetup),
-    );
+    final setup = tester.widget<ExpressionPackSetup>(find.byType(ExpressionPackSetup));
     expect(img.decodePng(setup.baseImage)!.getPixel(0, 0).r, 160);
   });
 }

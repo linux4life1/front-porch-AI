@@ -13,16 +13,12 @@ import 'civitai_fetch.dart';
 
 enum CivitaiJobState { running, done, failed, cancelled }
 
-/// One download the phone started. The request that started it returns at
-/// once; the phone asks how far along it is and can stop it.
 class CivitaiJob {
-  CivitaiJob({required this.id, required this.account, required this.name})
-    : cancel = CivitaiCancel();
+  CivitaiJob({required this.id, required this.account, required this.name}) : cancel = CivitaiCancel();
 
   final String id;
   final String account;
 
-  /// The file's name only. The folder it lands in never leaves the desktop.
   final String name;
   final CivitaiCancel cancel;
 
@@ -67,16 +63,9 @@ Future<String> _realRunner(
   CivitaiCancel? cancel,
   VoidCallback? onStarted,
 }) {
-  return downloadCivitaiPlan(
-    plan,
-    onProgress: onProgress,
-    cancel: cancel,
-    onStarted: onStarted,
-  );
+  return downloadCivitaiPlan(plan, onProgress: onProgress, cancel: cancel, onStarted: onStarted);
 }
 
-/// Downloads started from the phone, kept for a while after they end so the
-/// phone can read the result.
 class CivitaiDownloads {
   CivitaiDownloads({
     CivitaiRunner? run,
@@ -97,16 +86,9 @@ class CivitaiDownloads {
     return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 
-  /// Starts [plan] and returns once it is underway. Throws the
-  /// [CivitaiDownloadException] when it was refused before any request:
-  /// already there, already running, too many, no room.
   Future<CivitaiJob> start(String account, CivitaiDownloadPlan plan) {
     _purge();
-    final job = CivitaiJob(
-      id: _newId(),
-      account: account,
-      name: p.basename(plan.path ?? ''),
-    );
+    final job = CivitaiJob(id: _newId(), account: account, name: p.basename(plan.path ?? ''));
     final ready = Completer<CivitaiJob>();
     _jobs[job.id] = job;
     unawaited(
@@ -126,13 +108,9 @@ class CivitaiDownloads {
           job.finishedAt = DateTime.now();
         },
         onError: (Object error) {
-          final kind = error is CivitaiDownloadException
-              ? error.kind
-              : CivitaiFailure.network;
+          final kind = error is CivitaiDownloadException ? error.kind : CivitaiFailure.network;
           job.failure = kind;
-          job.state = kind == CivitaiFailure.cancelled
-              ? CivitaiJobState.cancelled
-              : CivitaiJobState.failed;
+          job.state = kind == CivitaiFailure.cancelled ? CivitaiJobState.cancelled : CivitaiJobState.failed;
           job.finishedAt = DateTime.now();
           if (!ready.isCompleted) {
             _jobs.remove(job.id);
@@ -144,7 +122,6 @@ class CivitaiDownloads {
     return ready.future;
   }
 
-  /// The job, only for the account that started it.
   CivitaiJob? job(String id, String account) {
     _purge();
     final found = _jobs[id];
@@ -152,7 +129,6 @@ class CivitaiDownloads {
     return found;
   }
 
-  /// Stops a running job. False when there is no such job for [account].
   bool cancel(String id, String account) {
     final found = job(id, account);
     if (found == null) return false;
@@ -167,9 +143,7 @@ class CivitaiDownloads {
       return done != null && now.difference(done) > keepFinished;
     });
     while (_jobs.length > maxKept) {
-      final finished = _jobs.entries
-          .where((e) => e.value.finishedAt != null)
-          .map((e) => e.key);
+      final finished = _jobs.entries.where((e) => e.value.finishedAt != null).map((e) => e.key);
       if (finished.isEmpty) break;
       _jobs.remove(finished.first);
     }

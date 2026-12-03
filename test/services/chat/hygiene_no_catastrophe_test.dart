@@ -32,10 +32,7 @@ void main() {
     expect(sim.pendingCatastrophe, contains('smell themselves'));
     expect(sim.pendingCatastrophe, contains('embarrassed'));
     expect(sim.vector['hygiene'], 0);
-    expect(
-      NeedsSimulation.needPostCatastropheFloor.containsKey('hygiene'),
-      isFalse,
-    );
+    expect(NeedsSimulation.needPostCatastropheFloor.containsKey('hygiene'), isFalse);
   });
 
   test('still filthy next tick does not re-fire the wash-now event', () {

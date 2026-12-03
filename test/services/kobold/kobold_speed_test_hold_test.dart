@@ -37,24 +37,17 @@ Future<void> _until(bool Function() done) async {
   }
 }
 
-/// What KoboldCpp prints after a timing prompt: the editor's timing reads it
-/// (since 2026-10-06 it shares the speed test's loop, which measures the
-/// engine's own speed line, not the wall clock).
 const _speedLine =
     '\n[10:49:15] CtxLimit:2300/16384, Init:0.01s, Processed:2100 in 1.05s '
     '(2000.00T/s), Generated:200/200 in 5.00s (40.00T/s), Total:6.06s';
 
-/// Long enough for a request sent too early to reach the socket.
-Future<void> _aWhile() =>
-    Future<void>.delayed(const Duration(milliseconds: 250));
+Future<void> _aWhile() => Future<void>.delayed(const Duration(milliseconds: 250));
 
 void main() {
   late KoboldChatHarness h;
 
-  /// The model the engine runs: chat's, or the speed test's preset.
   late String model;
 
-  /// Which model answered each request the engine served.
   late Map<FakeEngineRequest, String> servedBy;
   late int trialLoads;
   late DateTime? firstTrialLoad;
@@ -71,8 +64,6 @@ void main() {
     };
   });
 
-  /// The editor, timing the preset it has open on the engine the chat uses.
-  /// Loading the preset and putting chat back only switch the model here.
   Future<KcppsEditorController> editor() async {
     final bin = await Directory.systemTemp.createTemp('fpai speed test hold');
     addTearDown(() => bin.delete(recursive: true));
@@ -116,7 +107,6 @@ void main() {
     return c;
   }
 
-  /// Chat replies the engine was sent: the chat's rules come first.
   List<FakeEngineRequest> replies() => [
     for (final r in h.engine.arrived)
       if (r.kind == 'chat' && r.prompt.first == '<system>') r,
@@ -149,11 +139,7 @@ void main() {
     await h.settle();
     expect(speedTest.mmqStatus, contains('faster here'));
     expect(replies(), hasLength(1));
-    expect(
-      servedBy[replies().single],
-      'chat',
-      reason: 'the speed test\'s preset answered the chat',
-    );
+    expect(servedBy[replies().single], 'chat', reason: 'the speed test\'s preset answered the chat');
   });
 
   test('the speed test waits for a reply that is running, and its save, '
@@ -173,11 +159,7 @@ void main() {
 
     final timing = speedTest.timeMmq();
     await _aWhile();
-    expect(
-      trialLoads,
-      0,
-      reason: 'the preset was loaded under a reply that was being written',
-    );
+    expect(trialLoads, 0, reason: 'the preset was loaded under a reply that was being written');
 
     writing.complete();
     await sending;
@@ -186,32 +168,20 @@ void main() {
     expect(trialLoads, 2);
     expect(servedBy[replies().single], 'chat');
     final saved = h.engine.of('save').first.endedAt!;
-    expect(
-      firstTrialLoad!.isAfter(saved),
-      isTrue,
-      reason: 'the preset was loaded before the reply had been saved',
-    );
+    expect(firstTrialLoad!.isAfter(saved), isTrue, reason: 'the preset was loaded before the reply had been saved');
   });
 
   test('the turn\'s other work waits too: a judge and a tool call asked '
       'meanwhile are answered by chat\'s model', () async {
     final letChatGo = await h.kobold.holdForSpeedTest();
     model = 'trial';
-    final judge = h.kobold
-        .generateStream(
-          const GenerationParams(prompt: 'a judge of the turn', maxLength: 8),
-        )
-        .toList();
+    final judge = h.kobold.generateStream(const GenerationParams(prompt: 'a judge of the turn', maxLength: 8)).toList();
     final tool = h.kobold.generateWithTools(
       const GenerationParams(prompt: 'a check of the turn', maxLength: 8),
       _tools,
     );
     await _aWhile();
-    expect(
-      h.engine.arrived,
-      isEmpty,
-      reason: 'the turn\'s work went to the speed test\'s preset',
-    );
+    expect(h.engine.arrived, isEmpty, reason: 'the turn\'s work went to the speed test\'s preset');
 
     model = 'chat';
     letChatGo();
@@ -224,16 +194,8 @@ void main() {
       'the app\'s requests wait', () async {
     final letChatGo = await h.kobold.holdForSpeedTest();
     model = 'trial';
-    final judge = h.kobold
-        .generateStream(
-          const GenerationParams(prompt: 'a judge of the turn', maxLength: 8),
-        )
-        .toList();
-    // The speed test's preset is up: the check of its model is made now.
-    h.kobold.noteAdminLoadedPair(
-      modelPath: '/models/Trial.gguf',
-      kcppsPath: '',
-    );
+    final judge = h.kobold.generateStream(const GenerationParams(prompt: 'a judge of the turn', maxLength: 8)).toList();
+    h.kobold.noteAdminLoadedPair(modelPath: '/models/Trial.gguf', kcppsPath: '');
     await h.kobold.debugMarkModelReady().timeout(const Duration(seconds: 10));
     expect(h.engine.arrived, isNotEmpty, reason: 'the check was not made');
     expect({for (final r in h.engine.arrived) servedBy[r]}, {'trial'});
@@ -246,7 +208,6 @@ void main() {
 
   test('Stop takes a reply held for the speed test out at once: nothing is '
       'sent, and the test\'s own prompt is not stopped', () async {
-    // No clock check before the reply: the reply is what waits.
     await h.base.storage.realismSettings.setPassageOfTimeDefault(false);
     final letChatGo = await h.kobold.holdForSpeedTest();
     model = 'trial';

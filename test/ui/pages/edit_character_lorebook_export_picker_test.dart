@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Export file asks which lore entries to write. All start ticked.
-// Cancel and an empty selection write nothing.
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -60,11 +57,7 @@ void main() {
                     keys: const ['harbor', 'bell'],
                     content: 'The bell rings at dusk.',
                   ),
-                  LorebookEntry(
-                    name: 'Salt lamp',
-                    keys: const ['salt', 'lamp'],
-                    content: 'A lamp of salt.',
-                  ),
+                  LorebookEntry(name: 'Salt lamp', keys: const ['salt', 'lamp'], content: 'A lamp of salt.'),
                 ],
               ),
             ),
@@ -113,9 +106,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(savedName, 'Pier_Lantern_lorebook.json');
-    final restored = Lorebook.fromJson(
-      jsonDecode(utf8.decode(savedBytes!)) as Map<String, dynamic>,
-    );
+    final restored = Lorebook.fromJson(jsonDecode(utf8.decode(savedBytes!)) as Map<String, dynamic>);
     expect(restored.entries.map((e) => e.name), ['Harbor bell', 'Salt lamp']);
     expect(find.text('Exported 2 entries.'), findsOneWidget);
   });
@@ -144,9 +135,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Export'));
     await tester.pumpAndSettle();
 
-    final restored = Lorebook.fromJson(
-      jsonDecode(utf8.decode(savedBytes!)) as Map<String, dynamic>,
-    );
+    final restored = Lorebook.fromJson(jsonDecode(utf8.decode(savedBytes!)) as Map<String, dynamic>);
     expect(restored.entries.map((e) => e.name), ['Harbor bell']);
     expect(find.text('Exported 1 entry.'), findsOneWidget);
   });
@@ -173,9 +162,7 @@ void main() {
     await tester.tap(find.text('Select none'));
     await tester.pumpAndSettle();
 
-    final export = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Export'),
-    );
+    final export = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Export'));
     expect(export.onPressed, isNull);
     expect(find.text('Select all'), findsOneWidget);
     expect(saved, isFalse);

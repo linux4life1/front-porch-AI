@@ -34,13 +34,14 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -53,23 +54,15 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
     db = AppDatabase.forTesting();
-    backend = await FakeBackendServer.start(
-      replyPieces: ['A reply worth keeping, ', 'swipes and all.'],
-    );
+    backend = await FakeBackendServer.start(replyPieces: ['A reply worth keeping, ', 'swipes and all.']);
     final storage = StorageService();
     final personas = UserPersonaService(db);
     final worlds = WorldRepository(storage, db);
     chat = ChatService(KoboldService(storage), personas, storage, worlds)
       ..setDatabase(db)
-      ..testLlmServiceOverride = OpenRouterService(
-        apiUrl: '${backend.baseUrl}/v1',
-        modelName: 'smoke-model',
-      );
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     await chat.setActiveCharacter(
       CharacterCard(
         name: 'Keeper',
@@ -90,40 +83,34 @@ void main() {
     await db.close();
   });
 
-  test('a regen whose generation fails restores the popped reply intact',
-      () async {
+  test('a regen whose generation fails restores the popped reply intact', () async {
     await chat.sendMessage('The lanterns sway in the evening wind.');
     final original = chat.messages.last;
     expect(original.isUser, isFalse);
     final originalText = original.text;
-    final replyCountBefore =
-        chat.messages.where((m) => !m.isUser && m.sender == 'Keeper').length;
+    final replyCountBefore = chat.messages.where((m) => !m.isUser && m.sender == 'Keeper').length;
 
-    // Fail ONLY the regen's conversation call (the marker rides the user
-    // prompt, which the regen re-sends; evals are exempt by the fake).
     backend.failChatCompletionContaining = 'lanterns sway';
     await chat.regenerateLastMessage();
 
-    final survivors =
-        chat.messages.where((m) => !m.isUser && m.sender == 'Keeper').toList();
+    final survivors = chat.messages.where((m) => !m.isUser && m.sender == 'Keeper').toList();
     expect(
       survivors.length,
       replyCountBefore,
-      reason: 'the popped reply must be restored when no new reply arrived — '
+      reason:
+          'the popped reply must be restored when no new reply arrived — '
           'dropping it (old behavior) loses the message and all its swipes',
     );
     final restored = survivors.last;
-    expect(restored.text, originalText,
-        reason: 'the restored reply keeps its accepted swipe text');
-    expect(restored.swipes.length, original.swipes.length,
-        reason: 'no swipe may be lost or grafted by a failed regen');
+    expect(restored.text, originalText, reason: 'the restored reply keeps its accepted swipe text');
+    expect(restored.swipes.length, original.swipes.length, reason: 'no swipe may be lost or grafted by a failed regen');
 
-    // And the restore must be durable: reload the session from the DB.
     final rows = await db.getMessagesForSession(chat.currentSessionId!);
     expect(
       rows.where((r) => r.sender == 'Keeper').length,
       greaterThanOrEqualTo(replyCountBefore),
-      reason: 'the force-save must heal the shortened transcript the '
+      reason:
+          'the force-save must heal the shortened transcript the '
           'in-generation abort already persisted',
     );
   });

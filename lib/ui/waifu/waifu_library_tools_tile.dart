@@ -24,7 +24,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Honest library-tools opt-in. Not Docker, not extra MCP servers.
 class WaifuLibraryToolsTile extends StatelessWidget {
   const WaifuLibraryToolsTile({
     super.key,
@@ -47,7 +46,7 @@ class WaifuLibraryToolsTile extends StatelessWidget {
         skillsPath = p.join(root, 'skills');
       }
     } on ProviderNotFoundException {
-      // No storage in this tree: show the folder names alone.
+      /* no-op */
     }
     return Padding(
       padding: const EdgeInsets.only(top: 8),

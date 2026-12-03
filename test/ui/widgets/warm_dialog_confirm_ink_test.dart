@@ -13,29 +13,18 @@ import 'package:front_porch_ai/ui/theme/app_theme.dart';
 import 'package:front_porch_ai/ui/theme/themes/app_theme_id.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
-Future<Color?> _ink(
-  WidgetTester tester,
-  Brightness brightness, {
-  bool destructive = false,
-}) async {
+Future<Color?> _ink(WidgetTester tester, Brightness brightness, {bool destructive = false}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(brightness: brightness),
       home: Scaffold(
         body: Builder(
-          builder: (context) => warmDialogConfirm(
-            context,
-            label: 'OK',
-            onPressed: () {},
-            destructive: destructive,
-          ),
+          builder: (context) => warmDialogConfirm(context, label: 'OK', onPressed: () {}, destructive: destructive),
         ),
       ),
     ),
   );
-  final style = tester
-      .widget<ElevatedButton>(find.byType(ElevatedButton))
-      .style;
+  final style = tester.widget<ElevatedButton>(find.byType(ElevatedButton)).style;
   return style?.foregroundColor?.resolve(const {});
 }
 
@@ -48,23 +37,12 @@ void main() {
     expect(await _ink(tester, Brightness.light), Colors.white);
   });
 
-  testWidgets('a destructive confirm keeps white in both modes', (
-    tester,
-  ) async {
-    expect(
-      await _ink(tester, Brightness.dark, destructive: true),
-      Colors.white,
-    );
-    expect(
-      await _ink(tester, Brightness.light, destructive: true),
-      Colors.white,
-    );
+  testWidgets('a destructive confirm keeps white in both modes', (tester) async {
+    expect(await _ink(tester, Brightness.dark, destructive: true), Colors.white);
+    expect(await _ink(tester, Brightness.light, destructive: true), Colors.white);
   });
 
-  testWidgets('a custom accent confirm reads in every theme and mode', (
-    tester,
-  ) async {
-    // A pale violet once drew white on the dark fill at 2.7:1.
+  testWidgets('a custom accent confirm reads in every theme and mode', (tester) async {
     const picks = [Color(0xFFA78BFA), Color(0xFFFFFF00), Color(0xFF1E3A8A)];
     for (final theme in AppThemeId.values) {
       for (final pick in picks) {
@@ -75,15 +53,12 @@ void main() {
               theme: AppTheme.build(palettes: palettes, brightness: brightness),
               home: Scaffold(
                 body: Builder(
-                  builder: (context) =>
-                      warmDialogConfirm(context, label: 'OK', onPressed: () {}),
+                  builder: (context) => warmDialogConfirm(context, label: 'OK', onPressed: () {}),
                 ),
               ),
             ),
           );
-          final style = tester
-              .widget<ElevatedButton>(find.byType(ElevatedButton))
-              .style!;
+          final style = tester.widget<ElevatedButton>(find.byType(ElevatedButton)).style!;
           final fill = style.backgroundColor!.resolve(const {})!;
           final ink = style.foregroundColor!.resolve(const {})!;
           expect(

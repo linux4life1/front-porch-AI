@@ -16,27 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A PER-CHARACTER GROUP SYSTEM PROMPT MUST SURVIVE OPENING THE GROUP.
-//
-// The prompt is authored in the create-group wizard (and in Edit Group) and
-// stored in the group row's own v32 column, keyed by the member's UUID — which
-// is exactly the id the member card resolves to at runtime, because the
-// member's avatar file is named after that UUID.
-//
-// setActiveGroup seeded that map from the group row and then, a hundred lines
-// later, called `_loadGroupRealismStateFromSession(null)`, whose first act is
-// to zero every per-character config map. Its only refill source in that call
-// is `defaultMemberRealismState`, which is perChar-only and cannot carry
-// system prompts — so the authored prompt was gone before the first turn was
-// ever built, and the greeting's `_saveChat()` then wrote the empty map into
-// `sessions.group_realism_state`, making the loss permanent for that chat.
-// (startNewChat's group branch documents the same trap in a comment and dodges
-// it by never calling that loader.)
-//
-// These two guards were proven to fail: moving the seed back above the
-// fresh-entry block turns both of them red (getSystemPromptForGroupCharacter
-// returns '' and the persisted blob's characterSystemPrompts is {}).
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -52,13 +31,14 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_grpsys_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_grpsys_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -75,33 +55,18 @@ void main() {
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          // setActiveGroup returns early without one and would resolve zero
-          // members, so the assertions below would pass vacuously.
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
 
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'grp-1', name: 'The Porch'),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-1', name: 'The Porch'));
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-1',
         groupId: 'grp-1',
         name: 'Evelyn',
-        // A greeting, so the fresh chat actually mints and SAVES a session —
-        // an empty transcript makes _saveChat bail and the persistence half of
-        // this guard would prove nothing.
         firstMessage: const Value('The screen door bangs shut behind you.'),
-        // The member's stable key IS the avatar basename, i.e. the member UUID
-        // — the same key the wizard writes its prompt under.
         avatarFilename: const Value('mem-1.png'),
       ),
     );
@@ -110,13 +75,7 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> enter() => chat.setActiveGroup(
-    GroupChat(
-      id: 'grp-1',
-      name: 'The Porch',
-      characterSystemPrompts: {'mem-1': prompt},
-    ),
-    // The no-repo fallback reads the AppDatabase singleton, not this test's
-    // in-memory database, and would resolve no members at all.
+    GroupChat(id: 'grp-1', name: 'The Porch', characterSystemPrompts: {'mem-1': prompt}),
     groupRepo: GroupChatRepository(storage, db),
   );
 
@@ -134,26 +93,19 @@ void main() {
     );
   });
 
-  test(
-    'and the first save writes it into the session, not an empty map',
-    () async {
-      await enter();
+  test('and the first save writes it into the session, not an empty map', () async {
+    await enter();
 
-      final sessions = await db.getSessionsForGroup('grp-1');
-      expect(
-        sessions,
-        hasLength(1),
-        reason: 'the greeting branch mints and saves the first session',
-      );
-      final blob = jsonDecode(sessions.single.groupRealismState);
-      expect(
-        (blob as Map)['characterSystemPrompts'],
-        {'mem-1': prompt},
-        reason:
-            'the wipe was persisted, which is why re-opening the chat (or '
-            'restarting the app) never recovered the prompt — the session blob '
-            'is what later loads read.',
-      );
-    },
-  );
+    final sessions = await db.getSessionsForGroup('grp-1');
+    expect(sessions, hasLength(1), reason: 'the greeting branch mints and saves the first session');
+    final blob = jsonDecode(sessions.single.groupRealismState);
+    expect(
+      (blob as Map)['characterSystemPrompts'],
+      {'mem-1': prompt},
+      reason:
+          'the wipe was persisted, which is why re-opening the chat (or '
+          'restarting the app) never recovered the prompt — the session blob '
+          'is what later loads read.',
+    );
+  });
 }

@@ -27,11 +27,6 @@ import 'package:front_porch_ai/utils/utils.dart';
 import 'expression_pack_widgets.dart';
 import 'expression_intensity_picker.dart';
 
-/// Step 2 of the Expression-pack dialog: the live generation grid. One cell
-/// per emotion, generated sequentially by the [ExpressionPackSession]; this
-/// widget just listens and renders (progress header, per-cell keep/re-roll/
-/// retry, QC badges, and the cancel/resume/vision-check/import footer
-/// supplied by the dialog).
 class ExpressionPackGrid extends StatelessWidget {
   const ExpressionPackGrid({
     super.key,
@@ -56,7 +51,6 @@ class ExpressionPackGrid extends StatelessWidget {
   final bool importing;
   final bool imported;
 
-  /// The dialog-owned Vision QC controller (null until the first check).
   final ExpressionPackQc? qc;
   final bool resolvingVision;
   final VoidCallback onVisionCheck;
@@ -68,8 +62,6 @@ class ExpressionPackGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final qc = this.qc;
     return ListenableBuilder(
-      // QC verdicts land on the slots via the controller's own notifications,
-      // so the grid re-renders on either source.
       listenable: Listenable.merge([session, imageGen, ?qc]),
       builder: (context, _) {
         final total = session.slots.length;
@@ -79,8 +71,7 @@ class ExpressionPackGrid extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: ExpressionIntensityPicker(
                 value: session.intensity,
-                onChanged:
-                    session.isRunning || importing || imageGen.isGenerating
+                onChanged: session.isRunning || importing || imageGen.isGenerating
                     ? null
                     : (level) => session.updateIntensity(level),
               ),
@@ -122,12 +113,8 @@ class ExpressionPackGrid extends StatelessWidget {
                   childAspectRatio: 0.74,
                 ),
                 itemCount: total,
-                itemBuilder: (context, i) => _PackCell(
-                  session: session,
-                  index: i,
-                  imageGen: imageGen,
-                  locked: importing || imported,
-                ),
+                itemBuilder: (context, i) =>
+                    _PackCell(session: session, index: i, imageGen: imageGen, locked: importing || imported),
               ),
             ),
             _footer(context),
@@ -143,21 +130,12 @@ class ExpressionPackGrid extends StatelessWidget {
       buttons.add(
         OutlinedButton.icon(
           onPressed: cancelRequested ? null : onCancel,
-          icon: Icon(
-            Icons.stop_circle_outlined,
-            size: 16,
-            color: AppColors.iconSecondary(context),
-          ),
+          icon: Icon(Icons.stop_circle_outlined, size: 16, color: AppColors.iconSecondary(context)),
           label: Text(
             cancelRequested ? 'Stopping after current…' : 'Cancel',
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 12,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
           ),
-          style: OutlinedButton.styleFrom(
-            side: BorderSide(color: AppColors.borderOf(context)),
-          ),
+          style: OutlinedButton.styleFrom(side: BorderSide(color: AppColors.borderOf(context))),
         ),
       );
     } else {
@@ -172,19 +150,12 @@ class ExpressionPackGrid extends StatelessWidget {
                       context,
                       rules: session.promptRules,
                       previewPrompt: (emotion, rules) =>
-                          session.previewPromptFor(
-                            session.slots.indexWhere(
-                              (s) => s.emotion == emotion,
-                            ),
-                            rules,
-                          ),
+                          session.previewPromptFor(session.slots.indexWhere((s) => s.emotion == emotion), rules),
                       globalDefaults: () => settings.expressionPromptRules,
                       saveDefaults: settings.setExpressionPromptRules,
                       originals: {
                         for (var i = 0; i < session.slots.length; i++)
-                          session.slots[i].emotion: session.originalPromptFor(
-                            i,
-                          ),
+                          session.slots[i].emotion: session.originalPromptFor(i),
                       },
                     );
                     if (rules != null) session.updatePromptRules(rules);
@@ -193,8 +164,6 @@ class ExpressionPackGrid extends StatelessWidget {
           ),
         );
       }
-      // Vision QC (advisory): only offered once there are images to check and
-      // no import is writing them out.
       if (session.doneCount > 0 && !importing) {
         buttons.add(
           PackQcFooterControls(
@@ -210,21 +179,12 @@ class ExpressionPackGrid extends StatelessWidget {
         buttons.add(
           OutlinedButton.icon(
             onPressed: imported || imageGen.isGenerating ? null : onResume,
-            icon: Icon(
-              Icons.play_arrow,
-              size: 16,
-              color: AppColors.iconSecondary(context),
-            ),
+            icon: Icon(Icons.play_arrow, size: 16, color: AppColors.iconSecondary(context)),
             label: Text(
               'Generate remaining (${session.pendingCount})',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
             ),
-            style: OutlinedButton.styleFrom(
-              side: BorderSide(color: AppColors.borderOf(context)),
-            ),
+            style: OutlinedButton.styleFrom(side: BorderSide(color: AppColors.borderOf(context))),
           ),
         );
       }
@@ -232,21 +192,11 @@ class ExpressionPackGrid extends StatelessWidget {
         if (buttons.isNotEmpty) buttons.add(const SizedBox(width: 10));
         buttons.add(
           ElevatedButton.icon(
-            onPressed: (session.keptCount == 0 || importing || imported)
-                ? null
-                : onImport,
+            onPressed: (session.keptCount == 0 || importing || imported) ? null : onImport,
             icon: importing
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.download_done, size: 16),
-            label: Text(
-              imported
-                  ? 'Expressions imported'
-                  : 'Import ${session.keptCount} expressions',
-            ),
+            label: Text(imported ? 'Expressions imported' : 'Import ${session.keptCount} expressions'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.formAccentOf(context),
               foregroundColor: AppColors.onAccentOf(context),
@@ -261,26 +211,13 @@ class ExpressionPackGrid extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.borderOf(context))),
       ),
-      child: Wrap(
-        alignment: WrapAlignment.end,
-        spacing: 8,
-        runSpacing: 8,
-        children: buttons,
-      ),
+      child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons),
     );
   }
 }
 
-/// One emotion cell: emoji + label header, then the slot's body — dimmed
-/// placeholder (pending), spinner or the backend's live preview (generating),
-/// the image with keep-checkbox + re-roll (done), or error + retry (failed).
 class _PackCell extends StatelessWidget {
-  const _PackCell({
-    required this.session,
-    required this.index,
-    required this.imageGen,
-    required this.locked,
-  });
+  const _PackCell({required this.session, required this.index, required this.imageGen, required this.locked});
 
   final ExpressionPackSession session;
   final int index;
@@ -295,18 +232,12 @@ class _PackCell extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(
-              EmotionLabels.emoji[slot.emotion] ?? '🎭',
-              style: const TextStyle(fontSize: 12),
-            ),
+            Text(EmotionLabels.emoji[slot.emotion] ?? '🎭', style: const TextStyle(fontSize: 12)),
             const SizedBox(width: 4),
             Expanded(
               child: Text(
                 slot.emotion,
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 10.5,
-                ),
+                style: TextStyle(color: AppColors.textSecondary(context), fontSize: 10.5),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -321,9 +252,7 @@ class _PackCell extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerOf(context),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: AppColors.borderOf(context).withValues(alpha: 0.6),
-                ),
+                border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.6)),
               ),
               child: _body(context, slot),
             ),
@@ -337,34 +266,21 @@ class _PackCell extends StatelessWidget {
     switch (slot.state) {
       case ExpressionSlotState.pending:
         return Center(
-          child: Icon(
-            Icons.hourglass_empty,
-            size: 18,
-            color: AppColors.iconSecondary(context).withValues(alpha: 0.5),
-          ),
+          child: Icon(Icons.hourglass_empty, size: 18, color: AppColors.iconSecondary(context).withValues(alpha: 0.5)),
         );
       case ExpressionSlotState.generating:
-        // The backend's in-progress preview when available (A1111/ComfyUI
-        // stream frames); otherwise a plain spinner.
         return ListenableBuilder(
           listenable: imageGen,
           builder: (context, _) {
             final preview = imageGen.genPreview;
             if (preview != null) {
-              return Image.memory(
-                preview,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-              );
+              return Image.memory(preview, fit: BoxFit.cover, gaplessPlayback: true);
             }
             return Center(
               child: SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.formAccentOf(context),
-                ),
+                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context)),
               ),
             );
           },
@@ -374,9 +290,6 @@ class _PackCell extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             Image.memory(slot.bytes!, fit: BoxFit.cover),
-            // Vision QC verdict (advisory) — top-left, clear of the keep
-            // checkbox (bottom-left) and re-roll (bottom-right). Re-rolling
-            // resets slot.qc, so stale badges vanish on their own.
             if (slot.qc != null)
               Positioned(
                 left: 2,
@@ -398,9 +311,7 @@ class _PackCell extends StatelessWidget {
                       child: Checkbox(
                         value: slot.keep,
                         activeColor: AppColors.formAccentOf(context),
-                        onChanged: locked
-                            ? null
-                            : (v) => session.setKeep(index, v ?? false),
+                        onChanged: locked ? null : (v) => session.setKeep(index, v ?? false),
                       ),
                     ),
                   ),
@@ -408,25 +319,13 @@ class _PackCell extends StatelessWidget {
                     context,
                     child: IconButton(
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 24,
-                        minHeight: 24,
-                      ),
+                      constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                       iconSize: 14,
                       tooltip: 'Re-roll (edit prompt, strength, seed)',
-                      icon: Icon(
-                        Icons.casino_outlined,
-                        color: AppColors.iconPrimary(context),
-                      ),
-                      // Same seed + same settings = the same image, so a
-                      // re-roll is ALWAYS the editor: tweak prompt/strength
-                      // (pack-consistent seed) or opt into fresh noise.
-                      onPressed:
-                          locked || session.isRunning || imageGen.isGenerating
+                      icon: Icon(Icons.casino_outlined, color: AppColors.iconPrimary(context)),
+                      onPressed: locked || session.isRunning || imageGen.isGenerating
                           ? null
-                          : () => unawaited(
-                              showPackRerollEditor(context, session, index),
-                            ),
+                          : () => unawaited(showPackRerollEditor(context, session, index)),
                     ),
                   ),
                 ],
@@ -441,24 +340,15 @@ class _PackCell extends StatelessWidget {
             children: [
               Tooltip(
                 message: slot.error ?? 'Generation failed',
-                child: Icon(
-                  Icons.error_outline,
-                  size: 18,
-                  color: AppColors.negativeAccentOf(context),
-                ),
+                child: Icon(Icons.error_outline, size: 18, color: AppColors.negativeAccentOf(context)),
               ),
               const SizedBox(height: 4),
               IconButton(
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 iconSize: 16,
-                // A failed slot produced NO image, so a same-settings retry
-                // is meaningful (errors are usually transient).
                 tooltip: 'Retry',
-                icon: Icon(
-                  Icons.refresh,
-                  color: AppColors.iconSecondary(context),
-                ),
+                icon: Icon(Icons.refresh, color: AppColors.iconSecondary(context)),
                 onPressed: locked || session.isRunning || imageGen.isGenerating
                     ? null
                     : () {

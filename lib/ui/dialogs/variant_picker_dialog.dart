@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Shared greet / regenerated-swipe picker. Tapping a card pops with that
-/// variant's index (commit-once — the caller applies it).
 Future<int?> showVariantPickerDialog(
   BuildContext context, {
   required String title,
@@ -64,9 +62,7 @@ class _VariantPickerBodyState extends State<_VariantPickerBody> {
   void initState() {
     super.initState();
     final current = widget.variants.where((v) => v.isCurrent);
-    _jump = TextEditingController(
-      text: current.isEmpty ? '1' : '${current.first.index + 1}',
-    );
+    _jump = TextEditingController(text: current.isEmpty ? '1' : '${current.first.index + 1}');
   }
 
   @override
@@ -89,10 +85,7 @@ class _VariantPickerBodyState extends State<_VariantPickerBody> {
     final variants = widget.variants;
     if (variants.isEmpty) {
       return Center(
-        child: Text(
-          'No variants.',
-          style: TextStyle(color: AppColors.textTertiary(context)),
-        ),
+        child: Text('No variants.', style: TextStyle(color: AppColors.textTertiary(context))),
       );
     }
     final greet = variants.first.kind == VariantKind.greet;
@@ -119,10 +112,7 @@ class _VariantPickerBodyState extends State<_VariantPickerBody> {
           children: [
             Text(
               greet ? 'Greet #' : 'Swipe #',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary(context),
-              ),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
             ),
             const SizedBox(width: 8),
             SizedBox(
@@ -134,16 +124,10 @@ class _VariantPickerBodyState extends State<_VariantPickerBody> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 onSubmitted: (_) => _go(),
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 14, color: AppColors.textPrimary(context)),
                 decoration: InputDecoration(
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(color: AppColors.borderOf(context)),
@@ -154,9 +138,7 @@ class _VariantPickerBodyState extends State<_VariantPickerBody> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(
-                      color: AppColors.porchAmberOf(context),
-                    ),
+                    borderSide: BorderSide(color: AppColors.porchAmberOf(context)),
                   ),
                 ),
               ),
@@ -181,11 +163,7 @@ class _VariantPickerBodyState extends State<_VariantPickerBody> {
 }
 
 class _VariantCard extends StatelessWidget {
-  const _VariantCard({
-    required this.variant,
-    required this.expanded,
-    required this.onToggleExpand,
-  });
+  const _VariantCard({required this.variant, required this.expanded, required this.onToggleExpand});
 
   final VariantOption variant;
   final bool expanded;
@@ -199,9 +177,7 @@ class _VariantCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.porchAmberOf(context);
-    final preview = variant.text.isEmpty
-        ? (variant.snippet.isEmpty ? '(empty)' : variant.snippet)
-        : variant.text;
+    final preview = variant.text.isEmpty ? (variant.snippet.isEmpty ? '(empty)' : variant.snippet) : variant.text;
     return Material(
       key: Key('variant-card-${variant.index}'),
       color: variant.isCurrent
@@ -227,23 +203,13 @@ class _VariantCard extends StatelessWidget {
                 children: [
                   Text(
                     '#${variant.index + 1}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary(context)),
                   ),
                   if (variant.isCurrent) ...[
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: accent,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(10)),
                       child: Text(
                         'Current',
                         style: TextStyle(
@@ -262,18 +228,13 @@ class _VariantCard extends StatelessWidget {
                       '${variant.tokenCount}t',
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.right,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textTertiary(context),
-                      ),
+                      style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
                     ),
                   ),
                   IconButton(
                     key: Key('variant-expand-${variant.index}'),
                     tooltip: expanded ? 'Collapse' : 'Expand',
-                    icon: Icon(
-                      expanded ? Icons.expand_less : Icons.expand_more,
-                    ),
+                    icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
                     iconSize: 20,
                     visualDensity: VisualDensity.compact,
                     color: AppColors.iconSecondary(context),
@@ -294,14 +255,8 @@ class _VariantCard extends StatelessWidget {
               Text(
                 preview,
                 maxLines: expanded ? null : 3,
-                overflow: expanded
-                    ? TextOverflow.visible
-                    : TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.45,
-                  color: AppColors.textPrimary(context),
-                ),
+                overflow: expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13.5, height: 1.45, color: AppColors.textPrimary(context)),
               ),
             ],
           ),

@@ -21,24 +21,14 @@ import 'dart:convert';
 import 'package:front_porch_ai/services/chat/eval_lane_params.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
 
-/// Hard cap on advertised tool dispatches per character turn (doorbell
-/// included). Extra `generateWithTools` trips after a ring are the clerk;
-/// they never become the bubble.
 const int kClerkMaxDispatchRounds = 3;
 
-/// Joined scrap ceiling. Three wiki clips at [kWikiInjectCharCap] would
-/// drown the mouth prompt; keep the collated block in the same neighborhood
-/// as two full wiki pages.
 const int kClerkCollateCharCap = 7000;
 
-/// Prefix on tool-result rows so a follow-up `generateWithTools` fetches
-/// another page instead of writing in character. Discarded if she speaks.
 const String kClerkToolResultHint =
     'Library clip — not the spoken reply. Call another tool if this is too '
     'thin or you need another page. Do not write the character\'s line.';
 
-/// Join unique mouth fragments. Wiki scraps keep their wiki wrapper;
-/// web_search keeps UNTRUSTED. Empty list → null.
 String? collateCatalogInjections(Iterable<String> parts) {
   final unique = <String>[];
   for (final raw in parts) {
@@ -53,9 +43,6 @@ String? collateCatalogInjections(Iterable<String> parts) {
   return joined.substring(0, kClerkCollateCharCap).trim();
 }
 
-/// Doorbell + clerk: the [evalLaneParams] block, never user samplers.
-/// Prompt / system / messages / images stay so tools still see the turn.
-/// [salvageReasoning] is off — tool picks are not the Thought chip.
 GenerationParams clerkSideLaneParams(
   GenerationParams mouth, {
   List<Map<String, Object>>? messages,
@@ -73,12 +60,8 @@ GenerationParams clerkSideLaneParams(
   );
 }
 
-/// Follow-up after a ring: same eval lane, messages carry the tool
-/// transcript.
-GenerationParams clerkFollowupParams(
-  GenerationParams base,
-  List<Map<String, Object>> messages,
-) => clerkSideLaneParams(base, messages: messages);
+GenerationParams clerkFollowupParams(GenerationParams base, List<Map<String, Object>> messages) =>
+    clerkSideLaneParams(base, messages: messages);
 
 Map<String, Object> clerkAssistantToolCallMessage({
   required LlmToolCall call,
@@ -92,26 +75,18 @@ Map<String, Object> clerkAssistantToolCallMessage({
       {
         'id': callId,
         'type': 'function',
-        'function': {
-          'name': call.name,
-          'arguments': jsonEncode(call.arguments),
-        },
+        'function': {'name': call.name, 'arguments': jsonEncode(call.arguments)},
       },
     ],
   };
 }
 
-Map<String, Object> clerkToolResultMessage({
-  required String callId,
-  required String clip,
-}) {
+Map<String, Object> clerkToolResultMessage({required String callId, required String clip}) {
   final body = clip.trim();
   return {
     'role': 'tool',
     'tool_call_id': callId,
-    'content': body.isEmpty
-        ? kClerkToolResultHint
-        : '$kClerkToolResultHint\n\n$body',
+    'content': body.isEmpty ? kClerkToolResultHint : '$kClerkToolResultHint\n\n$body',
   };
 }
 

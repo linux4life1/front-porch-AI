@@ -9,30 +9,19 @@ import 'image_batch_candidate_picture.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 class ImageBatchResults extends StatelessWidget {
-  const ImageBatchResults({
-    super.key,
-    required this.queue,
-    required this.review,
-    required this.onAction,
-  });
+  const ImageBatchResults({super.key, required this.queue, required this.review, required this.onAction});
   final ImageBatchService queue;
   final bool review;
   final Future<void> Function(Future<void> Function()) onAction;
   @override
   Widget build(BuildContext context) {
     final rows = queue.jobs
-        .where(
-          (j) => review
-              ? ['review', 'saved', 'failed', 'interrupted'].contains(j.state)
-              : j.state != 'discarded',
-        )
+        .where((j) => review ? ['review', 'saved', 'failed', 'interrupted'].contains(j.state) : j.state != 'discarded')
         .toList();
     if (rows.isEmpty) {
       return Center(
         child: Text(
-          review
-              ? 'Finished images will appear here for review.'
-              : 'Prepare a batch to add images to the queue.',
+          review ? 'Finished images will appear here for review.' : 'Prepare a batch to add images to the queue.',
         ),
       );
     }
@@ -51,12 +40,9 @@ class ImageBatchResults extends StatelessWidget {
                   '${job.characterName} · ${job.label} · ${job.state}',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                if (review && job.data['candidate'] != null)
-                  ImageBatchCandidatePicture(queue: queue, job: job),
+                if (review && job.data['candidate'] != null) ImageBatchCandidatePicture(queue: queue, job: job),
                 SelectableText(job.prompt),
-                Text(
-                  'Seed ${job.data['seed']} · ${job.edit ? 'Edit' : 'Create'} · ${job.data['size']}',
-                ),
+                Text('Seed ${job.data['seed']} · ${job.edit ? 'Edit' : 'Create'} · ${job.data['size']}'),
                 if (job.data['error'] != null) Text('${job.data['error']}'),
                 Wrap(
                   spacing: 8,
@@ -65,23 +51,15 @@ class ImageBatchResults extends StatelessWidget {
                       TextButton(
                         onPressed: queue.working || queue.running
                             ? null
-                            : () =>
-                                  onAction(() => queue.decide(job.id, 'keep')),
+                            : () => onAction(() => queue.decide(job.id, 'keep')),
                         child: Text(job.kept ? 'Kept ✓' : 'Keep'),
                       ),
-                    if ([
-                      'review',
-                      'saved',
-                      'failed',
-                      'interrupted',
-                    ].contains(job.state))
+                    if (['review', 'saved', 'failed', 'interrupted'].contains(job.state))
                       TextButton(
                         onPressed: queue.working || queue.running
                             ? null
                             : () async {
-                                final controller = TextEditingController(
-                                  text: job.prompt,
-                                );
+                                final controller = TextEditingController(text: job.prompt);
                                 bool newSeed = true;
                                 final chosen = await showWarmDialogOf<bool>(
                                   context,
@@ -98,30 +76,23 @@ class ImageBatchResults extends StatelessWidget {
                                               controller: controller,
                                               minLines: 3,
                                               maxLines: 6,
-                                              decoration: const InputDecoration(
-                                                labelText: 'Prompt',
-                                              ),
+                                              decoration: const InputDecoration(labelText: 'Prompt'),
                                             ),
                                             CheckboxListTile(
                                               value: newSeed,
-                                              onChanged: (v) =>
-                                                  update(() => newSeed = v!),
-                                              title: const Text(
-                                                'Use a new seed',
-                                              ),
+                                              onChanged: (v) => update(() => newSeed = v!),
+                                              title: const Text('Use a new seed'),
                                             ),
                                           ],
                                         ),
                                       ),
                                       actions: [
                                         TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(context, false),
+                                          onPressed: () => Navigator.pop(context, false),
                                           child: const Text('Cancel'),
                                         ),
                                         FilledButton(
-                                          onPressed: () =>
-                                              Navigator.pop(context, true),
+                                          onPressed: () => Navigator.pop(context, true),
                                           child: const Text('Add to queue'),
                                         ),
                                       ],
@@ -135,8 +106,7 @@ class ImageBatchResults extends StatelessWidget {
                                       'redo',
                                       prompt: controller.text,
                                       newSeed: newSeed,
-                                      repository: context
-                                          .read<CharacterRepository>(),
+                                      repository: context.read<CharacterRepository>(),
                                     ),
                                   );
                                 }
@@ -144,18 +114,11 @@ class ImageBatchResults extends StatelessWidget {
                               },
                         child: const Text('Redo…'),
                       ),
-                    if ([
-                      'waiting',
-                      'review',
-                      'failed',
-                      'interrupted',
-                    ].contains(job.state))
+                    if (['waiting', 'review', 'failed', 'interrupted'].contains(job.state))
                       TextButton(
                         onPressed: queue.working || queue.running
                             ? null
-                            : () => onAction(
-                                () => queue.decide(job.id, 'discard'),
-                              ),
+                            : () => onAction(() => queue.decide(job.id, 'discard')),
                         child: const Text('Discard'),
                       ),
                   ],

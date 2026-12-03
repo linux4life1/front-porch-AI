@@ -21,7 +21,6 @@ import 'package:flutter/material.dart';
 import '../app_palette.dart';
 import '../chat_default_colors.dart';
 
-/// Harbor: deep sea teal with a coral accent, a cool feel with a warm accent.
 const AppThemePalettes harborTheme = AppThemePalettes(
   dark: AppPalette(
     background: Color(0xFF0E1A1F),

@@ -24,7 +24,6 @@ class WorldPlacesPanel extends StatelessWidget {
   final String title;
   final List<Widget> rows;
 
-  /// "Chats start at X", or the ask for a star when [startMissing].
   final String? startLine;
   final bool startMissing;
   final String? weatherLine;
@@ -57,21 +56,11 @@ class WorldPlacesPanel extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary(context)),
                   ),
                   if (startLine != null) _startLine(context, accent),
                   if (weatherLine != null)
-                    Text(
-                      weatherLine!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textTertiary(context),
-                      ),
-                    ),
+                    Text(weatherLine!, style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
                 ],
               ),
               Row(
@@ -81,10 +70,7 @@ class WorldPlacesPanel extends StatelessWidget {
                     TextButton.icon(
                       key: const Key('place-add-inside'),
                       style: TextButton.styleFrom(foregroundColor: accent),
-                      icon: const Icon(
-                        Icons.add_location_alt_outlined,
-                        size: 16,
-                      ),
+                      icon: const Icon(Icons.add_location_alt_outlined, size: 16),
                       label: const Text('Add a place inside'),
                       onPressed: onAddInside,
                     ),
@@ -93,10 +79,7 @@ class WorldPlacesPanel extends StatelessWidget {
                       key: const Key('places-panel-close'),
                       tooltip: 'Hide places',
                       onPressed: onClose,
-                      icon: Icon(
-                        Icons.expand_less,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      icon: Icon(Icons.expand_less, color: AppColors.textSecondary(context)),
                     ),
                 ],
               ),
@@ -121,12 +104,7 @@ class WorldPlacesPanel extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           startLine!,
-          style: TextStyle(
-            fontSize: 12,
-            color: startMissing
-                ? AppColors.logError
-                : AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 12, color: startMissing ? AppColors.logError : AppColors.textSecondary(context)),
         ),
       ],
     );

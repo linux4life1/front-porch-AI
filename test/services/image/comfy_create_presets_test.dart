@@ -30,20 +30,13 @@ void main() {
     });
 
     test('ZIT and Qwen read diffusion_models, not checkpoints', () {
-      for (final p in [
-        kZitCreatePreset,
-        kQwenCreatePreset,
-        kFluxCreatePreset,
-      ]) {
+      for (final p in [kZitCreatePreset, kQwenCreatePreset, kFluxCreatePreset]) {
         expect(
           p.modelSlots.any((s) => s.folderHint == 'diffusion_models'),
           isTrue,
           reason: '${p.id} must list a diffusion_models slot',
         );
-        expect(
-          p.modelSlots.any((s) => s.loaderClass == 'CheckpointLoaderSimple'),
-          isFalse,
-        );
+        expect(p.modelSlots.any((s) => s.loaderClass == 'CheckpointLoaderSimple'), isFalse);
       }
     });
 
@@ -73,9 +66,7 @@ void main() {
       expect(viaSlot!.useCheckpointBuilder, isFalse);
       final filled = substituteComfyWorkflow(viaSlot.template, viaSlot.values);
       expect(unresolvedComfyTokens(filled), isEmpty);
-      final ckpt = filled.values.cast<Map>().firstWhere(
-        (n) => n['class_type'] == 'CheckpointLoaderSimple',
-      );
+      final ckpt = filled.values.cast<Map>().firstWhere((n) => n['class_type'] == 'CheckpointLoaderSimple');
       expect(ckpt['inputs']['ckpt_name'], 'pony.safetensors');
 
       final viaFallback = resolveComfyCreateRequest(
@@ -94,10 +85,7 @@ void main() {
         checkpointFallback: 'sdxl.safetensors',
       );
       expect(viaFallback!.useCheckpointBuilder, isFalse);
-      final fallbackFilled = substituteComfyWorkflow(
-        viaFallback.template,
-        viaFallback.values,
-      );
+      final fallbackFilled = substituteComfyWorkflow(viaFallback.template, viaFallback.values);
       final fallbackCkpt = fallbackFilled.values.cast<Map>().firstWhere(
         (n) => n['class_type'] == 'CheckpointLoaderSimple',
       );
@@ -127,18 +115,12 @@ void main() {
       expect(r!.useCheckpointBuilder, isFalse);
       final filled = substituteComfyWorkflow(r.template, r.values);
       expect(unresolvedComfyTokens(filled), isEmpty);
-      final unet = filled.values.cast<Map>().firstWhere(
-        (n) => n['class_type'] == 'UNETLoader',
-      );
+      final unet = filled.values.cast<Map>().firstWhere((n) => n['class_type'] == 'UNETLoader');
       expect(unet['inputs']['unet_name'], 'z_image_turbo_bf16.safetensors');
-      final clip = filled.values.cast<Map>().firstWhere(
-        (n) => n['class_type'] == 'CLIPLoader',
-      );
+      final clip = filled.values.cast<Map>().firstWhere((n) => n['class_type'] == 'CLIPLoader');
       expect(clip['inputs']['type'], 'lumina2');
       expect(clip['inputs']['clip_name'], 'qwen_3_4b.safetensors');
-      final latent = filled.values.cast<Map>().firstWhere(
-        (n) => n['class_type'] == 'EmptySD3LatentImage',
-      );
+      final latent = filled.values.cast<Map>().firstWhere((n) => n['class_type'] == 'EmptySD3LatentImage');
       expect(latent['inputs']['width'], 1104);
     });
 
@@ -159,14 +141,7 @@ void main() {
       );
       final filled = substituteComfyWorkflow(r!.template, r.values);
       expect(unresolvedComfyTokens(filled), contains('%MODEL_DIFFUSION%'));
-      expect(
-        comfyCreateReady(
-          workflowId: 'z_image_turbo',
-          uploadedWorkflowJson: '',
-          modelChoices: const {},
-        ),
-        isFalse,
-      );
+      expect(comfyCreateReady(workflowId: 'z_image_turbo', uploadedWorkflowJson: '', modelChoices: const {}), isFalse);
     });
 
     test('unknown id / empty upload → null', () {
@@ -210,10 +185,7 @@ void main() {
       final live = {
         '1': {
           'class_type': 'UNETLoader',
-          'inputs': {
-            'unet_name': 'from-comfy.safetensors',
-            'weight_dtype': 'default',
-          },
+          'inputs': {'unet_name': 'from-comfy.safetensors', 'weight_dtype': 'default'},
         },
         '2': {
           'class_type': 'CLIPTextEncode',
@@ -241,9 +213,7 @@ void main() {
       final r = resolveComfyCreateRequest(
         workflowId: 'z_image_turbo',
         uploadedWorkflowJson: '',
-        modelChoices: const {
-          'z_image_turbo/%MODEL_DIFFUSION%': 'user-pick.safetensors',
-        },
+        modelChoices: const {'z_image_turbo/%MODEL_DIFFUSION%': 'user-pick.safetensors'},
         prompt: 'p',
         negative: '',
         seed: 1,
@@ -257,16 +227,12 @@ void main() {
       );
       expect(r, isNotNull);
       expect(
-        r!.template.values.whereType<Map>().any(
-          (n) => n['class_type'] == 'CLIPLoader',
-        ),
+        r!.template.values.whereType<Map>().any((n) => n['class_type'] == 'CLIPLoader'),
         isFalse,
         reason: 'live template must replace the ZIT starter, not merge',
       );
       final filled = substituteComfyWorkflow(r.template, r.values);
-      final unet = filled.values.cast<Map>().firstWhere(
-        (n) => n['class_type'] == 'UNETLoader',
-      );
+      final unet = filled.values.cast<Map>().firstWhere((n) => n['class_type'] == 'UNETLoader');
       expect(unet['inputs']['unet_name'], 'user-pick.safetensors');
     });
   });
@@ -295,15 +261,9 @@ void main() {
   group('img2img + LoRA knobs on adapted stock graphs', () {
     test('Flux img2img replaces EmptyLatent with VAEEncode', () {
       final adapted = adaptComfyApiWorkflow(kComfyStarterFlux);
-      final img = applyCreateImg2Img(
-        adapted.template,
-        vaeNodeId: adapted.vaeNodeId,
-      );
+      final img = applyCreateImg2Img(adapted.template, vaeNodeId: adapted.vaeNodeId);
       expect(img['init_image']['class_type'], 'LoadImage');
-      expect(
-        img.values.whereType<Map>().any((n) => n['class_type'] == 'VAEEncode'),
-        isTrue,
-      );
+      expect(img.values.whereType<Map>().any((n) => n['class_type'] == 'VAEEncode'), isTrue);
     });
 
     test('ZIT LoRA splices between UNET/CLIP and consumers', () {
@@ -322,10 +282,7 @@ void main() {
 
   group('edit presets did not regress', () {
     test('Qwen-Image-Edit and Flux Kontext still resolve', () {
-      expect(kComfyEditPresets.map((p) => p.id), [
-        'qwen_image_edit',
-        'flux_kontext',
-      ]);
+      expect(kComfyEditPresets.map((p) => p.id), ['qwen_image_edit', 'flux_kontext']);
       final r = resolveComfyEditRequest(
         workflowId: 'qwen_image_edit',
         uploadedWorkflowJson: '',
@@ -343,10 +300,7 @@ void main() {
         shift: 3,
       );
       expect(r, isNotNull);
-      final filled = substituteComfyWorkflow(r!.template, {
-        ...r.values,
-        ComfyEditTokens.image: 'ref.png',
-      });
+      final filled = substituteComfyWorkflow(r!.template, {...r.values, ComfyEditTokens.image: 'ref.png'});
       expect(unresolvedComfyTokens(filled), isEmpty);
     });
   });

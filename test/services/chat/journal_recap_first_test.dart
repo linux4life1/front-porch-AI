@@ -16,41 +16,22 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// THE RECAP COMES FIRST (2026-08-10). The journal pass instructed memories
-// first and the recap LAST, so whenever a busy pass hit its response budget
-// the truncation decapitated exactly the recap — ops landed, "Where we are"
-// stayed stale, and the maintenance warning fired, live in the maintainer's
-// own log. Truncation must cost something; ordering picks the cheaper
-// casualty: a lost trailing memory is one one-sentence beat, the lost recap
-// is the per-turn context block the prompt and the growth pass read.
-//
-// Both parsers were already order-independent (pinned below with a
-// recap-first reply), so only the instructions moved — in BOTH transports,
-// which must never drift (the prompt file's own contract).
-//
-// Guards proven to fail before passing: reverting either transport's
-// instruction to the old memories-first wording sends its ordering test
-// red; restored, green.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/llm_service.dart' show LlmToolCall;
 
-String _prompt({required bool toolsMode, bool includeRecap = true}) =>
-    buildJournalPrompt(
-      ownerName: 'Nia',
-      userName: 'User',
-      recap: 'Things stand well.',
-      cards: const [],
-      window: [
-        ChatMessage(text: 'a recent turn', sender: 'User', isUser: true),
-      ],
-      windowStart: 0,
-      includeRecap: includeRecap,
-      toolsMode: toolsMode,
-    );
+String _prompt({required bool toolsMode, bool includeRecap = true}) => buildJournalPrompt(
+  ownerName: 'Nia',
+  userName: 'User',
+  recap: 'Things stand well.',
+  cards: const [],
+  window: [ChatMessage(text: 'a recent turn', sender: 'User', isUser: true)],
+  windowStart: 0,
+  includeRecap: includeRecap,
+  toolsMode: toolsMode,
+);
 
 void main() {
   group('recap-first instruction ordering', () {
@@ -71,21 +52,12 @@ void main() {
       final p = _prompt(toolsMode: true);
       expect(p, contains('Start with exactly one write_recap call'));
       expect(p, contains('Then add your memories with add_memory'));
-      expect(
-        p.indexOf('Start with exactly one write_recap call'),
-        lessThan(p.indexOf('Then add your memories')),
-      );
+      expect(p.indexOf('Start with exactly one write_recap call'), lessThan(p.indexOf('Then add your memories')));
     });
 
     test('recap-less passes still forbid the recap in both transports', () {
-      expect(
-        _prompt(toolsMode: false, includeRecap: false),
-        contains('Do not write a <recap> tag'),
-      );
-      expect(
-        _prompt(toolsMode: true, includeRecap: false),
-        contains('Do not call write_recap'),
-      );
+      expect(_prompt(toolsMode: false, includeRecap: false), contains('Do not write a <recap> tag'));
+      expect(_prompt(toolsMode: true, includeRecap: false), contains('Do not call write_recap'));
     });
   });
 
@@ -103,17 +75,10 @@ void main() {
 
     test('tools: a call sequence that leads with write_recap parses fully', () {
       final (ops, recap) = parseJournalToolCalls([
-        const LlmToolCall(
-          name: 'write_recap',
-          arguments: {'text': 'We grew closer tonight.'},
-        ),
+        const LlmToolCall(name: 'write_recap', arguments: {'text': 'We grew closer tonight.'}),
         const LlmToolCall(
           name: 'add_memory',
-          arguments: {
-            'category': 'moment',
-            'content': 'the porch swing creaked while we talked',
-            'msgs': '3',
-          },
+          arguments: {'category': 'moment', 'content': 'the porch swing creaked while we talked', 'msgs': '3'},
         ),
       ]);
       expect(recap, 'We grew closer tonight.');

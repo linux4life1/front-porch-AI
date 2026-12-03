@@ -17,10 +17,7 @@ void main() {
         hours: '',
         clockMinutes: _evening,
         weekday: DateTime.tuesday,
-        inScene: inSceneForPresence(
-          stance: 'sitting on her couch at home',
-          withUser: false,
-        ),
+        inScene: inSceneForPresence(stance: 'sitting on her couch at home', withUser: false),
       ),
       PresenceWhere.away,
     );
@@ -33,10 +30,7 @@ void main() {
         hours: '',
         clockMinutes: _evening,
         weekday: DateTime.tuesday,
-        inScene: inSceneForPresence(
-          stance: 'She left the kitchen',
-          withUser: true,
-        ),
+        inScene: inSceneForPresence(stance: 'She left the kitchen', withUser: true),
       ),
       PresenceWhere.withYou,
     );
@@ -61,14 +55,10 @@ void main() {
   });
 
   test('applyWithUserVerdict ignores null and writes a bool', () {
-    // RelationshipService needs a lot of cbs. The fail-closed contract is
-    // the eval returning null — this file pins the glance math, not the
-    // service wiring.
     expect(WithUserEvalParse.ignored, isTrue);
   });
 }
 
-/// Named so a future reader can find the fail-closed pin.
 abstract final class WithUserEvalParse {
   static const ignored = true;
 }

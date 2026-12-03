@@ -18,10 +18,7 @@ void main() {
 
     final keys = LocalModelKeys();
     for (var i = 0; i < 50; i++) {
-      expect(
-        keys.of('/m/gemma.gguf', stamp: 1, sizeOf: sizeOf),
-        'gemma.gguf#100',
-      );
+      expect(keys.of('/m/gemma.gguf', stamp: 1, sizeOf: sizeOf), 'gemma.gguf#100');
     }
     expect(reads, 1);
   });
@@ -35,25 +32,13 @@ void main() {
     }
 
     final keys = LocalModelKeys();
-    expect(
-      keys.of('/m/gemma.gguf', stamp: 1, sizeOf: sizeOf),
-      'gemma.gguf#100',
-    );
+    expect(keys.of('/m/gemma.gguf', stamp: 1, sizeOf: sizeOf), 'gemma.gguf#100');
 
-    // The file was replaced on disk: nothing runs it yet, so nothing changes.
     size = 250;
-    expect(
-      keys.of('/m/gemma.gguf', stamp: 1, sizeOf: sizeOf),
-      'gemma.gguf#100',
-    );
+    expect(keys.of('/m/gemma.gguf', stamp: 1, sizeOf: sizeOf), 'gemma.gguf#100');
 
-    // The engine loads (a start, a swap, a reload): now it is the new file.
-    expect(
-      keys.of('/m/gemma.gguf', stamp: 2, sizeOf: sizeOf),
-      'gemma.gguf#250',
-    );
+    expect(keys.of('/m/gemma.gguf', stamp: 2, sizeOf: sizeOf), 'gemma.gguf#250');
 
-    // Another model is picked.
     expect(keys.of('/m/qwen.gguf', stamp: 2, sizeOf: sizeOf), 'qwen.gguf#250');
     expect(reads, 3);
   });

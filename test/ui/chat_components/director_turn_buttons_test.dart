@@ -1,20 +1,12 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Director Mode's Play/Pause must not move when auto-chat starts. The input
-// row is right-aligned behind an expanding text field, so when Next Character
-// vanished during auto-chat everything to its left slid one slot right and
-// Impersonate landed under the spot where Play had been: the click meant to
-// pause fired Impersonate instead.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 
 void main() {
-  testWidgets('Pause sits exactly where Play was and the same click pauses', (
-    tester,
-  ) async {
+  testWidgets('Pause sits exactly where Play was and the same click pauses', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1100, 200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -30,7 +22,6 @@ void main() {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 const Expanded(child: TextField()),
-                // Same shape as the chat input row: wand, turn buttons, send.
                 IconButton(
                   tooltip: 'Impersonate',
                   icon: const Icon(Icons.auto_fix_high),
@@ -46,10 +37,7 @@ void main() {
                   pauseColor: Colors.orange,
                   nextColor: Colors.purple,
                 ),
-                IconButton(
-                  icon: const Icon(Icons.movie_creation),
-                  onPressed: () {},
-                ),
+                IconButton(icon: const Icon(Icons.movie_creation), onPressed: () {}),
               ],
             ),
           ),
@@ -67,23 +55,13 @@ void main() {
 
     final pause = find.byIcon(Icons.pause_circle_filled);
     expect(pause, findsOneWidget);
-    expect(
-      tester.getRect(pause),
-      playRect,
-      reason: 'Pause must occupy exactly the slot Play had',
-    );
-    expect(
-      find.byIcon(Icons.group),
-      findsOneWidget,
-      reason: 'Next Character keeps its slot while auto-chat runs',
-    );
+    expect(tester.getRect(pause), playRect, reason: 'Pause must occupy exactly the slot Play had');
+    expect(find.byIcon(Icons.group), findsOneWidget, reason: 'Next Character keeps its slot while auto-chat runs');
 
-    // Greyed out while auto-chat picks the speaker.
     await tester.tap(find.byIcon(Icons.group));
     await tester.pump();
     expect(nextTurns, 0);
 
-    // The same spot now pauses; it must not reach Impersonate.
     await tester.tapAt(playRect.center);
     await tester.pump();
     expect(autoPlay, isFalse, reason: 'the second click must pause');
@@ -142,9 +120,7 @@ void main() {
     await tester.tap(find.text('Step back in'));
     await tester.pump();
     expect(ins, 1);
-    final button = tester.widget<OutlinedButton>(
-      find.byKey(const ValueKey('director-step')),
-    );
+    final button = tester.widget<OutlinedButton>(find.byKey(const ValueKey('director-step')));
     expect(button.onPressed, isNull, reason: 'busy: wait for the turn');
   });
 
@@ -189,9 +165,7 @@ void main() {
     expect(stops, 1);
   });
 
-  testWidgets('a running run offers Stop too, as the web strip does', (
-    tester,
-  ) async {
+  testWidgets('a running run offers Stop too, as the web strip does', (tester) async {
     var stops = 0;
     await tester.pumpWidget(
       MaterialApp(

@@ -39,9 +39,7 @@ void main() {
     final dir = toolsDir();
     await dir.create(recursive: true);
     final file = File('${dir.path}/$filename');
-    await file.writeAsString(
-      json is String ? json : const JsonEncoder.withIndent('  ').convert(json),
-    );
+    await file.writeAsString(json is String ? json : const JsonEncoder.withIndent('  ').convert(json));
     return file;
   }
 
@@ -70,11 +68,7 @@ void main() {
 
   test('loadUserToolCards creates tools/ and reads a valid card', () async {
     final cards = loadUserToolCards(toolsDir());
-    expect(
-      toolsDir().existsSync(),
-      isTrue,
-      reason: 'create the dir if missing',
-    );
+    expect(toolsDir().existsSync(), isTrue, reason: 'create the dir if missing');
     expect(cards, isEmpty);
 
     await writeCard('neokosmos.json', validCard());
@@ -100,131 +94,84 @@ void main() {
   });
 
   test('catalog advertises card names; web_search still wins when enabled', () {
-    final cards = [
-      UserToolCard.parse(validCard())!,
-      UserToolCard.parse(validCard(name: 'web_search'))!,
-    ];
+    final cards = [UserToolCard.parse(validCard())!, UserToolCard.parse(validCard(name: 'web_search'))!];
     final withSearch = buildToolCatalog(
       inProcess: [inProcessWebSearchTool()],
       userCards: [for (final c in cards) c.toCatalogTool()],
     );
     expect(withSearch.hasSearch, isTrue);
     expect(
-      [
-        for (final t in withSearch.toOpenAiTools())
-          (t['function'] as Map)['name'],
-      ],
+      [for (final t in withSearch.toOpenAiTools()) (t['function'] as Map)['name']],
       ['web_search', 'search_neokosmos'],
     );
     expect(withSearch.lookup('web_search')!.source, ToolSource.inProcess);
     expect(withSearch.exclusions.single.toolName, 'web_search');
 
-    final cardsOnly = buildToolCatalog(
-      inProcess: const [],
-      userCards: [cards.first.toCatalogTool()],
-    );
+    final cardsOnly = buildToolCatalog(inProcess: const [], userCards: [cards.first.toCatalogTool()]);
     expect(cardsOnly.lookup('search_neokosmos'), isNotNull);
     expect(cardsOnly.hasSearch, isFalse);
   });
 
-  test(
-    'HTTP seam posts tool+arguments JSON and does not hit the network',
-    () async {
-      final card = UserToolCard.parse(validCard())!;
-      String? postedBody;
-      Uri? postedUrl;
-      final result = await executeUserToolCard(
-        card,
-        {'query': 'Rhea'},
-        send:
-            ({
-              required method,
-              required url,
-              required headers,
-              required body,
-            }) async {
-              postedUrl = url;
-              postedBody = body;
-              expect(method, 'POST');
-              expect(headers['Content-Type'], contains('json'));
-              return const UserToolHttpResult(
-                ok: true,
-                text: 'Rhea is a priestess.',
-              );
-            },
-      );
-      expect(postedUrl.toString(), 'https://example.invalid/search');
-      expect(jsonDecode(postedBody!), {
-        'tool': 'search_neokosmos',
-        'arguments': {'query': 'Rhea'},
-      });
-      expect(result.ok, isTrue);
-      expect(result.text, contains('priestess'));
-    },
-  );
+  test('HTTP seam posts tool+arguments JSON and does not hit the network', () async {
+    final card = UserToolCard.parse(validCard())!;
+    String? postedBody;
+    Uri? postedUrl;
+    final result = await executeUserToolCard(
+      card,
+      {'query': 'Rhea'},
+      send: ({required method, required url, required headers, required body}) async {
+        postedUrl = url;
+        postedBody = body;
+        expect(method, 'POST');
+        expect(headers['Content-Type'], contains('json'));
+        return const UserToolHttpResult(ok: true, text: 'Rhea is a priestess.');
+      },
+    );
+    expect(postedUrl.toString(), 'https://example.invalid/search');
+    expect(jsonDecode(postedBody!), {
+      'tool': 'search_neokosmos',
+      'arguments': {'query': 'Rhea'},
+    });
+    expect(result.ok, isTrue);
+    expect(result.text, contains('priestess'));
+  });
 
   test('inject sits before the speaker suffix', () {
-    final injection = UserToolInjection.resultFragment(
-      'Rhea keeps the lantern.',
-    );
+    final injection = UserToolInjection.resultFragment('Rhea keeps the lantern.');
     final plan = PromptPlan()
       ..add(id: 'history', text: 'Sam: who is Rhea\n')
       ..add(id: 'web_search', text: '$injection\n')
       ..add(id: 'suffix', text: '\nMara:');
     expect(plan.userText.trimRight(), endsWith('Mara:'));
-    expect(
-      plan.userText.indexOf('lantern'),
-      lessThan(plan.userText.lastIndexOf('Mara:')),
-    );
+    expect(plan.userText.indexOf('lantern'), lessThan(plan.userText.lastIndexOf('Mara:')));
     expect(injection, contains('UNTRUSTED EXTERNAL TOOL DATA'));
   });
 
-  test(
-    'catalog round dispatches the user card through the HTTP seam',
-    () async {
-      final card = UserToolCard.parse(validCard())!;
-      final catalog = buildToolCatalog(
-        inProcess: [inProcessWebSearchTool()],
-        userCards: [card.toCatalogTool()],
-      );
-      final llm = _ScriptedLlm(
-        toolName: 'search_neokosmos',
-        args: {'query': 'Rhea'},
-      );
-      final round = await runCatalogRound(
-        llm: llm,
-        params: const GenerationParams(prompt: 'Sam: who is Rhea\nMara:'),
-        catalog: catalog,
-        search: WebSearchService(
-          getApiKey: () => '',
-          getGlobalDefault: () => true,
-        ),
-        executeUserTool: (entry, args) async {
-          expect(entry.name, 'search_neokosmos');
-          expect(args['query'], 'Rhea');
-          return const UserToolHttpResult(
-            ok: true,
-            text: 'Rhea keeps the lantern.',
-          );
-        },
-      );
-      expect(round.injection, contains('lantern'));
-      expect(round.toolReceipt?['tool'], 'search_neokosmos');
-      expect(round.toolReceipt?['ok'], isTrue);
-      expect(round.searchReceipt, isNull);
-    },
-  );
+  test('catalog round dispatches the user card through the HTTP seam', () async {
+    final card = UserToolCard.parse(validCard())!;
+    final catalog = buildToolCatalog(inProcess: [inProcessWebSearchTool()], userCards: [card.toCatalogTool()]);
+    final llm = _ScriptedLlm(toolName: 'search_neokosmos', args: {'query': 'Rhea'});
+    final round = await runCatalogRound(
+      llm: llm,
+      params: const GenerationParams(prompt: 'Sam: who is Rhea\nMara:'),
+      catalog: catalog,
+      search: WebSearchService(getApiKey: () => '', getGlobalDefault: () => true),
+      executeUserTool: (entry, args) async {
+        expect(entry.name, 'search_neokosmos');
+        expect(args['query'], 'Rhea');
+        return const UserToolHttpResult(ok: true, text: 'Rhea keeps the lantern.');
+      },
+    );
+    expect(round.injection, contains('lantern'));
+    expect(round.toolReceipt?['tool'], 'search_neokosmos');
+    expect(round.toolReceipt?['ok'], isTrue);
+    expect(round.searchReceipt, isNull);
+  });
 
   test('web_search is still advertised and dispatched when enabled', () async {
-    final catalog = buildToolCatalog(
-      inProcess: [inProcessWebSearchTool()],
-      userCards: const [],
-    );
+    final catalog = buildToolCatalog(inProcess: [inProcessWebSearchTool()], userCards: const []);
     expect(catalog.hasSearch, isTrue);
-    final llm = _ScriptedLlm(
-      toolName: kWebSearchToolName,
-      args: {'query': 'Rhea'},
-    );
+    final llm = _ScriptedLlm(toolName: kWebSearchToolName, args: {'query': 'Rhea'});
     final search = WebSearchService(
       getApiKey: () => '',
       getGlobalDefault: () => true,
@@ -250,39 +197,19 @@ void main() {
 
   test('user tools advertise only on a first user send', () {
     expect(
-      shouldAdvertiseUserTools(
-        hasCards: true,
-        directUserSend: true,
-        continueMode: false,
-        toolsUnsupported: false,
-      ),
+      shouldAdvertiseUserTools(hasCards: true, directUserSend: true, continueMode: false, toolsUnsupported: false),
       isTrue,
     );
     expect(
-      shouldAdvertiseUserTools(
-        hasCards: true,
-        directUserSend: true,
-        continueMode: true,
-        toolsUnsupported: false,
-      ),
+      shouldAdvertiseUserTools(hasCards: true, directUserSend: true, continueMode: true, toolsUnsupported: false),
       isFalse,
     );
     expect(
-      shouldAdvertiseUserTools(
-        hasCards: true,
-        directUserSend: false,
-        continueMode: false,
-        toolsUnsupported: false,
-      ),
+      shouldAdvertiseUserTools(hasCards: true, directUserSend: false, continueMode: false, toolsUnsupported: false),
       isFalse,
     );
     expect(
-      shouldAdvertiseUserTools(
-        hasCards: false,
-        directUserSend: true,
-        continueMode: false,
-        toolsUnsupported: false,
-      ),
+      shouldAdvertiseUserTools(hasCards: false, directUserSend: true, continueMode: false, toolsUnsupported: false),
       isFalse,
     );
   });
@@ -300,13 +227,8 @@ class _ScriptedLlm extends LLMService {
   }
 
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) async {
-    final names = [
-      for (final t in tools) (t['function'] as Map?)?['name'] as String?,
-    ];
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
+    final names = [for (final t in tools) (t['function'] as Map?)?['name'] as String?];
     final wanted = toolName;
     if (wanted == null || !names.contains(wanted)) {
       return const LlmToolResponse(calls: [], text: 'I already know.');

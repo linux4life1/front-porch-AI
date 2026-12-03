@@ -12,7 +12,6 @@ import 'kcpps_editor_controller.dart';
 import 'kcpps_editor_style.dart';
 import 'kcpps_number_field.dart';
 
-/// Chat length: the context, the chat memory's size, sliding window.
 class KcppsChatLengthSection extends StatelessWidget {
   const KcppsChatLengthSection({super.key, required this.c});
 
@@ -25,12 +24,10 @@ class KcppsChatLengthSection extends StatelessWidget {
     final d = c.draft;
     final max = c.maxContext;
     final low = d.contextSize < kKoboldContextFloor;
-    // A compressed size turns flash attention on, where it can run.
     final compressible = c.flashAttentionRuns;
     final sizes = [
       for (final q in [KvQuant.f16, KvQuant.q8_0, KvQuant.q4_0])
-        if (c.cacheMbFor(q) case final mb?)
-          '${kvQuantWords(q)} ${(mb / 1024).toStringAsFixed(1)} GB',
+        if (c.cacheMbFor(q) case final mb?) '${kvQuantWords(q)} ${(mb / 1024).toStringAsFixed(1)} GB',
     ];
     final swa = c.hasSlidingWindow;
     final faint = AppColors.slateFaintOf(context);
@@ -55,22 +52,11 @@ class KcppsChatLengthSection extends StatelessWidget {
                       key: const ValueKey('kcpps-context'),
                       min: kKcppsContextMin.toDouble(),
                       max: max.toDouble(),
-                      divisions: ((max - kKcppsContextMin) ~/ 2048).clamp(
-                        1,
-                        1 << 20,
-                      ),
-                      value: d.contextSize
-                          .clamp(kKcppsContextMin, max)
-                          .toDouble(),
-                      semanticFormatterCallback: (v) =>
-                          '${koboldTokens(v.round())} tokens',
+                      divisions: ((max - kKcppsContextMin) ~/ 2048).clamp(1, 1 << 20),
+                      value: d.contextSize.clamp(kKcppsContextMin, max).toDouble(),
+                      semanticFormatterCallback: (v) => '${koboldTokens(v.round())} tokens',
                       onChanged: (v) => c.edit(
-                        (d) => d.copyWith(
-                          contextSize: ((v / 2048).round() * 2048).clamp(
-                            kKcppsContextMin,
-                            max,
-                          ),
-                        ),
+                        (d) => d.copyWith(contextSize: ((v / 2048).round() * 2048).clamp(kKcppsContextMin, max)),
                       ),
                     ),
                   ),
@@ -94,18 +80,12 @@ class KcppsChatLengthSection extends StatelessWidget {
                 weight: low ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
-            if (koboldShortModelWarning(c.info?.contextLength)
-                case final short?) ...[
+            if (koboldShortModelWarning(c.info?.contextLength) case final short?) ...[
               const SizedBox(height: 6),
               Text(
                 short,
                 key: const ValueKey('kcpps-short-model'),
-                style: keText(
-                  context,
-                  size: 12,
-                  color: AppColors.porchHoneyOf(context),
-                  weight: FontWeight.w600,
-                ),
+                style: keText(context, size: 12, color: AppColors.porchHoneyOf(context), weight: FontWeight.w600),
               ),
             ],
           ],
@@ -150,12 +130,7 @@ class KcppsChatLengthSection extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   kSwaLeftToKoboldNote,
-                  style: keText(
-                    context,
-                    size: 12,
-                    color: AppColors.porchHoneyOf(context),
-                    weight: FontWeight.w600,
-                  ),
+                  style: keText(context, size: 12, color: AppColors.porchHoneyOf(context), weight: FontWeight.w600),
                 ),
               ],
             ],
@@ -171,7 +146,6 @@ class KcppsChatLengthSection extends StatelessWidget {
   }
 }
 
-/// Speed: the batch, flash attention, MMQ, and the spare memory kept.
 class KcppsSpeedSection extends StatelessWidget {
   const KcppsSpeedSection({super.key, required this.c});
 
@@ -199,12 +173,9 @@ class KcppsSpeedSection extends StatelessWidget {
               semanticLabel: 'Batch: tokens read at a time',
               check: (text) {
                 final n = int.tryParse(text);
-                return n == null || n < 16 || n > 8192
-                    ? 'A batch is 16 to 8,192 tokens.'
-                    : null;
+                return n == null || n < 16 || n > 8192 ? 'A batch is 16 to 8,192 tokens.' : null;
               },
-              onValid: (text) =>
-                  c.edit((d) => d.copyWith(batchSize: int.parse(text))),
+              onValid: (text) => c.edit((d) => d.copyWith(batchSize: int.parse(text))),
               builder: (context, box, problem) => Wrap(
                 spacing: 10,
                 runSpacing: 6,
@@ -214,13 +185,7 @@ class KcppsSpeedSection extends StatelessWidget {
                   if (problem != null || hint != null)
                     Text(
                       problem ?? 'Suggested ${hint!.batch}: ${hint.what}',
-                      style: keText(
-                        context,
-                        size: 12,
-                        color: problem != null
-                            ? AppColors.alertRedOf(context)
-                            : faint,
-                      ),
+                      style: keText(context, size: 12, color: problem != null ? AppColors.alertRedOf(context) : faint),
                     ),
                 ],
               ),
@@ -238,16 +203,11 @@ class KcppsSpeedSection extends StatelessWidget {
               : null,
         ),
         if (c.flashAttentionRisky)
-          const FlashAttentionCrashWarning(
-            key: ValueKey('kcpps-flash-attention-crash-warning'),
-          ),
+          const FlashAttentionCrashWarning(key: ValueKey('kcpps-flash-attention-crash-warning')),
         if (note != null)
           Text(note, style: keText(context, size: 12, color: faint))
         else if (compressed)
-          Text(
-            kKoboldCompressedTurnsFlashOn,
-            style: keText(context, size: 12, color: faint),
-          ),
+          Text(kKoboldCompressedTurnsFlashOn, style: keText(context, size: 12, color: faint)),
         if (c.mmqApplies)
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,16 +230,9 @@ class KcppsSpeedSection extends StatelessWidget {
                     height: 36,
                     padding: 12,
                     fontSize: 13,
-                    onPressed:
-                        c.mmqTiming || c.draft.modelPath.isEmpty || !c.canWrite
-                        ? null
-                        : c.timeMmq,
+                    onPressed: c.mmqTiming || c.draft.modelPath.isEmpty || !c.canWrite ? null : c.timeMmq,
                   ),
-                  if (c.mmqStatus case final status?)
-                    Text(
-                      status,
-                      style: keText(context, size: 12, color: faint),
-                    ),
+                  if (c.mmqStatus case final status?) Text(status, style: keText(context, size: 12, color: faint)),
                 ],
               ),
             ],
@@ -289,10 +242,7 @@ class KcppsSpeedSection extends StatelessWidget {
           label:
               'Greedy: keep ${koboldMemoryWords(kKoboldGreedyPaddingMb)} spare '
               'instead of ${koboldMemoryWords(kKoboldFitPaddingMb)}',
-          // Only KoboldCpp's own fit keeps memory spare.
-          onChanged: d.manual
-              ? null
-              : (v) => c.edit((d) => d.copyWith(greedy: v)),
+          onChanged: d.manual ? null : (v) => c.edit((d) => d.copyWith(greedy: v)),
         ),
       ],
     );

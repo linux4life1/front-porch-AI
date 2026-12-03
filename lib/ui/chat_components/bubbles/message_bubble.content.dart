@@ -33,17 +33,6 @@ import 'selectable_bubble_body.dart';
 import 'styled_chat_message.dart';
 import 'theme_border_resolver.dart';
 
-/// The thought chip / expanded-thinking / live-timer / message-body /
-/// inline-image / realism-indicator run of sibling widgets that sits
-/// beneath the header row. Speech + visible thought share one
-/// [SelectableBubbleBody]; the thought chip stays [Unselectable].
-/// The thought-only-hint vs. `StyledChatMessage` if/else pair still
-/// moves as one selectable child.
-///
-/// Returned as a list because the bubble splices it into its own column.
-/// [widget] is the bubble's configuration; [thoughtOpen] and
-/// [onToggleThought] are the bubble's Thought expand state, and
-/// [onReprocess] opens Manual Reprocess from the realism chips.
 List<Widget> messageBubbleContentChildren(
   BuildContext context, {
   required MessageBubble widget,
@@ -72,18 +61,11 @@ List<Widget> messageBubbleContentChildren(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   'Thought for ${(message.thinkingDurationMs / 1000).toStringAsFixed(1)}s',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: ChatColors.thoughtInkOf(context),
-                    fontStyle: FontStyle.italic,
-                  ),
+                  style: TextStyle(fontSize: 11, color: ChatColors.thoughtInkOf(context), fontStyle: FontStyle.italic),
                 ),
               ),
             if (message.thinkingContent != null)
-              LiveThoughtBody(
-                text: message.thinkingContent!,
-                followLatest: widget.followStreamingReplies,
-              ),
+              LiveThoughtBody(text: message.thinkingContent!, followLatest: widget.followStreamingReplies),
           ],
         ),
       ),
@@ -96,17 +78,10 @@ List<Widget> messageBubbleContentChildren(
       Text(
         '💭 Only thoughts this turn — Continue or '
         'Regenerate for a spoken reply.',
-        style: TextStyle(
-          fontSize: 12,
-          fontStyle: FontStyle.italic,
-          color: AppColors.textTertiary(context),
-        ),
+        style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: AppColors.textTertiary(context)),
       )
     else if (!hasStorage)
-      Text(
-        message.displayText,
-        style: TextStyle(color: AppColors.textPrimary(context)),
-      )
+      Text(message.displayText, style: TextStyle(color: AppColors.textPrimary(context)))
     else
       StyledChatMessage(
         text: message.displayText,
@@ -139,10 +114,7 @@ List<Widget> messageBubbleContentChildren(
                   color: AppColors.textSecondary(context),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                   decoration: BoxDecoration(
                     color: ChatColors.thoughtChipOf(context),
                     borderRadius: BorderRadius.circular(12),
@@ -157,11 +129,7 @@ List<Widget> messageBubbleContentChildren(
                   ),
                 ),
                 const SizedBox(width: 6),
-                Icon(
-                  Icons.lightbulb_outline,
-                  size: 16,
-                  color: AppColors.porchAmberOf(context),
-                ),
+                Icon(Icons.lightbulb_outline, size: 16, color: AppColors.porchAmberOf(context)),
               ],
             ),
           ),
@@ -175,10 +143,7 @@ List<Widget> messageBubbleContentChildren(
     SelectableBubbleBody(
       child: selectable.length == 1
           ? selectable.first
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: selectable,
-            ),
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: selectable),
     ),
     if (message.activeMetadata?['image_path'] is String)
       InlineChatImage(
@@ -196,11 +161,6 @@ List<Widget> messageBubbleContentChildren(
   ];
 }
 
-/// Live "Thinking…" belongs to the bubble that is streaming. A later
-/// group speaker keeps [ChatService.isGenerating] true, and an earlier
-/// think that never recorded a duration would otherwise count the
-/// whole time that next reply takes. Impersonate writes into the input
-/// box, so no bubble is streaming while it runs.
 bool _liveThinkHere(MessageBubble widget) {
   if (widget.isGenerating != null) return widget.isGenerating!;
   final chat = widget.chatService;

@@ -12,7 +12,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/pages/worlds/world_place_tags.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Below this width the description drops under the name.
 const double _kStackBelow = 560;
 
 class WorldPlaceRow extends StatelessWidget {
@@ -35,24 +34,18 @@ class WorldPlaceRow extends StatelessWidget {
 
   final World place;
 
-  /// 1 for a place in the world, 2 for a room in a building.
   final int depth;
   final bool hasWeatherToInherit;
   final VoidCallback onEdit;
   final VoidCallback onMove;
   final VoidCallback onDelete;
 
-  /// Porch Stories: open New Story starting at this place. No menu item
-  /// without it.
   final VoidCallback? onWriteStory;
 
-  /// Shown as an "inside X" tag where the tree is not on screen (the
-  /// model-made list).
   final String? insideName;
   final bool starred;
   final VoidCallback? onStar;
 
-  /// Null at the depth cap: a room takes no places inside it.
   final VoidCallback? onNewInside;
   final bool? selected;
   final ValueChanged<bool>? onSelected;
@@ -60,18 +53,9 @@ class WorldPlaceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.formAccentOf(context);
-    final weather = placeWeatherTag(
-      place,
-      isPlace: true,
-      hasWeatherToInherit: hasWeatherToInherit,
-    );
+    final weather = placeWeatherTag(place, isPlace: true, hasWeatherToInherit: hasWeatherToInherit);
     final tags = <Widget>[
-      if (weather != null)
-        _tag(
-          context,
-          weather,
-          active: place.climateEnabled && hasWeatherToInherit,
-        ),
+      if (weather != null) _tag(context, weather, active: place.climateEnabled && hasWeatherToInherit),
       if (insideName != null) _tag(context, 'inside $insideName'),
       if (place.isModelMade) _tag(context, 'model-made', active: true),
       _tag(context, entriesLabel(place)),
@@ -80,11 +64,7 @@ class WorldPlaceRow extends StatelessWidget {
       place.name,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary(context),
-      ),
+      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
     );
     final description = Text(
       place.description.isEmpty ? 'No description' : place.description,
@@ -92,9 +72,7 @@ class WorldPlaceRow extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: 12.5,
-        color: place.description.isEmpty
-            ? AppColors.textTertiary(context)
-            : AppColors.textSecondary(context),
+        color: place.description.isEmpty ? AppColors.textTertiary(context) : AppColors.textSecondary(context),
       ),
     );
 
@@ -112,12 +90,7 @@ class WorldPlaceRow extends StatelessWidget {
               final narrow = box.maxWidth < _kStackBelow;
               return Row(
                 children: [
-                  if (depth > 1)
-                    Icon(
-                      Icons.subdirectory_arrow_right,
-                      size: 16,
-                      color: AppColors.textTertiary(context),
-                    ),
+                  if (depth > 1) Icon(Icons.subdirectory_arrow_right, size: 16, color: AppColors.textTertiary(context)),
                   _lead(context, accent),
                   const SizedBox(width: 6),
                   if (narrow)
@@ -155,7 +128,6 @@ class WorldPlaceRow extends StatelessWidget {
     );
   }
 
-  /// The star, or the selection badge while the row is selected.
   Widget _lead(BuildContext context, Color accent) {
     if (selected == true) {
       return IconButton(
@@ -167,18 +139,12 @@ class WorldPlaceRow extends StatelessWidget {
     if (onStar == null) {
       return Padding(
         padding: const EdgeInsets.all(12),
-        child: Icon(
-          Icons.place_outlined,
-          size: 18,
-          color: AppColors.textTertiary(context),
-        ),
+        child: Icon(Icons.place_outlined, size: 18, color: AppColors.textTertiary(context)),
       );
     }
     return IconButton(
       key: Key('place-star-${place.id}'),
-      tooltip: starred
-          ? 'Chats in this world start here'
-          : 'Start chats in this world here',
+      tooltip: starred ? 'Chats in this world start here' : 'Start chats in this world here',
       onPressed: onStar,
       icon: Icon(
         starred ? Icons.star_rounded : Icons.star_border_rounded,
@@ -202,11 +168,7 @@ class WorldPlaceRow extends StatelessWidget {
   Widget _menu(BuildContext context) {
     return PopupMenuButton<String>(
       tooltip: 'Place actions',
-      icon: Icon(
-        Icons.more_vert,
-        size: 18,
-        color: AppColors.textSecondary(context),
-      ),
+      icon: Icon(Icons.more_vert, size: 18, color: AppColors.textSecondary(context)),
       color: AppColors.surfaceContainerOf(context),
       onSelected: (action) {
         switch (action) {
@@ -223,26 +185,17 @@ class WorldPlaceRow extends StatelessWidget {
       itemBuilder: (_) => [
         PopupMenuItem(
           value: 'edit',
-          child: Text(
-            'Edit',
-            style: TextStyle(color: AppColors.textPrimary(context)),
-          ),
+          child: Text('Edit', style: TextStyle(color: AppColors.textPrimary(context))),
         ),
         if (onWriteStory != null)
           PopupMenuItem(
             value: 'story',
             key: Key('place-write-story-${place.id}'),
-            child: Text(
-              'Write a story here',
-              style: TextStyle(color: AppColors.textPrimary(context)),
-            ),
+            child: Text('Write a story here', style: TextStyle(color: AppColors.textPrimary(context))),
           ),
         PopupMenuItem(
           value: 'move',
-          child: Text(
-            'Move to…',
-            style: TextStyle(color: AppColors.textPrimary(context)),
-          ),
+          child: Text('Move to…', style: TextStyle(color: AppColors.textPrimary(context))),
         ),
         PopupMenuItem(
           value: 'delete',
@@ -256,18 +209,14 @@ class WorldPlaceRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: active
-            ? AppColors.formAccentOf(context).withValues(alpha: 0.10)
-            : AppColors.surfaceContainerOf(context),
+        color: active ? AppColors.formAccentOf(context).withValues(alpha: 0.10) : AppColors.surfaceContainerOf(context),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 10.5,
-          color: active
-              ? AppColors.formAccentOf(context)
-              : AppColors.textTertiary(context),
+          color: active ? AppColors.formAccentOf(context) : AppColors.textTertiary(context),
         ),
       ),
     );

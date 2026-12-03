@@ -16,10 +16,7 @@ void main() {
         '"files":[{"name":"soft.safetensors"}]}]}]}';
     final row = parseCivitaiModels(body, includeAdult: false).single;
     expect(row.previewUrl, 'https://image.civitai.com/x/hero.jpeg');
-    expect(row.imageUrls, [
-      'https://image.civitai.com/x/hero.jpeg',
-      'https://image.civitai.com/x/side.jpeg',
-    ]);
+    expect(row.imageUrls, ['https://image.civitai.com/x/hero.jpeg', 'https://image.civitai.com/x/side.jpeg']);
     expect(row.downloads, 4321);
     expect(row.description, 'Warm window light.');
     expect(row.filename, 'soft.safetensors');

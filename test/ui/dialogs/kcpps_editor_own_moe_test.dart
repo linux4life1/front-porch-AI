@@ -1,24 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Two settings a preset can carry that the editor's form does not hold
-// (maintainer, 2026-10-05):
-//
-// A MoE setting of its own (`moecpu`, experts kept in system memory) beside
-// automatic layers. The form writes placement as one group and its
-// automatic placement never writes `moecpu`, so editing the placement
-// (greedy, automatic or by hand, the layers) dropped the user's own tuning
-// without a word. Now the editor says so once, before that save, and Cancel
-// keeps the file as it was.
-//
-// A split over several cards (`tensor_split`). Switching a CUDA preset from
-// every card to one kept the split, and KoboldCpp pins the named card only
-// when there is no split, so the preset still ran over all of them. Now the
-// split goes with the switch, and stays while the preset uses every card.
-//
-// Used as a person would: the whole dialog, taps, Save, and the file read
-// back. Real model headers: Qwen3 30B A3B (a MoE model), Llama 3.2.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -66,18 +48,8 @@ void main() {
     moe = p.join(bin.path, 'Qwen3-30B-A3B-Q4_K_M.gguf');
     llama = p.join(bin.path, 'Llama-3.2-3B-Instruct-Q4_K_M.gguf');
     models = {
-      moe: (
-        info: await GGUFParser.getModelArchitectureInfo(
-          '$headers/Qwen3-30B-A3B.gguf',
-        ),
-        bytes: 18556686912,
-      ),
-      llama: (
-        info: await GGUFParser.getModelArchitectureInfo(
-          '$headers/Llama-3.2-3B.gguf',
-        ),
-        bytes: 2019373184,
-      ),
+      moe: (info: await GGUFParser.getModelArchitectureInfo('$headers/Qwen3-30B-A3B.gguf'), bytes: 18556686912),
+      llama: (info: await GGUFParser.getModelArchitectureInfo('$headers/Llama-3.2-3B.gguf'), bytes: 2019373184),
     };
     file = File(p.join(bin.path, 'Mine.kcpps'));
   });
@@ -88,8 +60,6 @@ void main() {
     await bin.delete(recursive: true);
   });
 
-  /// The preset [written] on [model], opened in the whole dialog, on a
-  /// computer with [cards] NVIDIA cards.
   Future<KcppsEditorController> open(
     WidgetTester tester,
     String model,
@@ -118,9 +88,7 @@ void main() {
     );
     c = editor;
     await tester.runAsync(() async {
-      await file.writeAsString(
-        jsonEncode({'model_param': model, 'contextsize': 16384, ...written}),
-      );
+      await file.writeAsString(jsonEncode({'model_param': model, 'contextsize': 16384, ...written}));
       await editor.init();
     });
     expect(editor.path, file.path, reason: 'the preset was opened');
@@ -136,33 +104,18 @@ void main() {
     return editor;
   }
 
-  /// The preset file (or [other]) as it is on disk now.
-  Future<Map<String, dynamic>> onDisk(
-    WidgetTester tester, [
-    File? other,
-  ]) async =>
-      (jsonDecode(await tester.runAsync((other ?? file).readAsString) as String)
-              as Map)
-          .cast<String, dynamic>();
+  Future<Map<String, dynamic>> onDisk(WidgetTester tester, [File? other]) async =>
+      (jsonDecode(await tester.runAsync((other ?? file).readAsString) as String) as Map).cast<String, dynamic>();
 
-  /// Taps Save and lets a question, if one comes, appear.
   Future<void> tapSave(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(KeButton, 'Save'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  /// Waits for the save to be written, then reads the file (or [other])
-  /// back.
-  Future<Map<String, dynamic>> saved(
-    WidgetTester tester,
-    KcppsEditorController editor, [
-    File? other,
-  ]) async {
+  Future<Map<String, dynamic>> saved(WidgetTester tester, KcppsEditorController editor, [File? other]) async {
     for (var i = 0; i < 500 && editor.dirty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     }
     await tester.pump();
     expect(editor.dirty, isFalse, reason: 'it was saved');
@@ -171,11 +124,7 @@ void main() {
 
   testWidgets('a placement edit beside the preset\'s own MoE setting asks '
       'once: Cancel keeps the file, the answer saves', (tester) async {
-    final editor = await open(tester, moe, {
-      'gpulayers': -1,
-      'moecpu': 20,
-      ...cuda,
-    });
+    final editor = await open(tester, moe, {'gpulayers': -1, 'moecpu': 20, ...cuda});
     final before = await onDisk(tester);
 
     await tester.tap(find.text(greedy));
@@ -184,7 +133,6 @@ void main() {
     expect(find.text(ask), findsOneWidget);
     expect(find.textContaining('MoE (experts on CPU)'), findsOneWidget);
 
-    // The question's own Cancel, over the editor's.
     await tester.tap(find.widgetWithText(KeButton, 'Cancel').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -200,7 +148,6 @@ void main() {
     expect(file.containsKey('moecpu'), isFalse);
     expect(file['autofitpadding'], 32);
 
-    // Placement changed again: the file has no setting of its own left.
     await tester.tap(find.text(greedy));
     await tester.pump();
     await tapSave(tester);
@@ -210,14 +157,8 @@ void main() {
 
   testWidgets('agreed once, a save that stops at the name does not ask about '
       'the MoE setting again', (tester) async {
-    await tester.runAsync(
-      () => File(p.join(bin.path, 'Other.kcpps')).writeAsString('{}'),
-    );
-    final editor = await open(tester, moe, {
-      'gpulayers': -1,
-      'moecpu': 20,
-      ...cuda,
-    });
+    await tester.runAsync(() => File(p.join(bin.path, 'Other.kcpps')).writeAsString('{}'));
+    final editor = await open(tester, moe, {'gpulayers': -1, 'moecpu': 20, ...cuda});
     await tester.tap(find.text(greedy));
     await tester.enterText(find.byKey(const ValueKey('kcpps-name')), 'Other');
     await tester.pump();
@@ -227,9 +168,7 @@ void main() {
     await tester.tap(find.widgetWithText(KeButton, 'Replace and save'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Replace "Other"?'), findsOneWidget);
@@ -238,9 +177,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     await tapSave(tester);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text(ask), findsNothing, reason: 'agreed already');
@@ -255,11 +192,7 @@ void main() {
 
   testWidgets('an edit that leaves placement alone does not ask, and keeps '
       'the preset\'s own MoE setting', (tester) async {
-    final editor = await open(tester, moe, {
-      'gpulayers': -1,
-      'moecpu': 20,
-      ...cuda,
-    });
+    final editor = await open(tester, moe, {'gpulayers': -1, 'moecpu': 20, ...cuda});
 
     editor.edit((d) => d.copyWith(contextSize: 32768));
     await tester.pump();
@@ -272,9 +205,7 @@ void main() {
     expect(file['gpulayers'], -1);
   });
 
-  testWidgets('a preset without a MoE setting of its own never asks', (
-    tester,
-  ) async {
+  testWidgets('a preset without a MoE setting of its own never asks', (tester) async {
     final editor = await open(tester, moe, {'gpulayers': -1, ...cuda});
 
     await tester.tap(find.text(greedy));
@@ -287,12 +218,7 @@ void main() {
 
   testWidgets('placed by hand, the form shows the MoE setting: editing the '
       'layers and the experts there does not ask', (tester) async {
-    final editor = await open(tester, moe, {
-      'gpulayers': 49,
-      'moecpu': 20,
-      'autofit': false,
-      ...cuda,
-    });
+    final editor = await open(tester, moe, {'gpulayers': 49, 'moecpu': 20, 'autofit': false, ...cuda});
     expect(editor.draft.manual, isTrue);
     expect(editor.draft.moeCpuLayers, 20);
 

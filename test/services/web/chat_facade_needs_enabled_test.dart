@@ -34,47 +34,27 @@ void main() {
 
   test('E1 1:1 with Hygiene+Fun off: chips carry enabledNeeds (5, canonical) '
       'and needsSpeaker', () async {
-    final i = await h.oneToOneWithStampedReply(
-      needsCard('Mara', needsOff: ['hygiene', 'fun']),
-    );
+    final i = await h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun']));
     final c = _chips(facade, i);
     expect(c['needsReprocessable'], isTrue);
-    expect(c['enabledNeeds'], [
-      'hunger',
-      'bladder',
-      'energy',
-      'social',
-      'comfort',
-    ]);
+    expect(c['enabledNeeds'], ['hunger', 'bladder', 'energy', 'social', 'comfort']);
     expect(c['needsSpeaker'], 'Mara');
   });
 
-  test(
-    'E2 group: enabledNeeds/needsSpeaker follow each message\'s sender',
-    () async {
-      final (a, b) = await h.groupWithTwoReplies();
-      final ca = _chips(facade, a);
-      final cb = _chips(facade, b);
-      expect(ca['needsSpeaker'], 'Ayla');
-      expect(ca['enabledNeeds'], [
-        'hunger',
-        'bladder',
-        'energy',
-        'fun',
-        'hygiene',
-        'comfort',
-      ]);
-      expect(cb['needsSpeaker'], 'Bram');
-      expect(cb['enabledNeeds'], kAllNeeds);
-    },
-  );
+  test('E2 group: enabledNeeds/needsSpeaker follow each message\'s sender', () async {
+    final (a, b) = await h.groupWithTwoReplies();
+    final ca = _chips(facade, a);
+    final cb = _chips(facade, b);
+    expect(ca['needsSpeaker'], 'Ayla');
+    expect(ca['enabledNeeds'], ['hunger', 'bladder', 'energy', 'fun', 'hygiene', 'comfort']);
+    expect(cb['needsSpeaker'], 'Bram');
+    expect(cb['enabledNeeds'], kAllNeeds);
+  });
 
   test('E3 every need off on the card: no needsReprocessable, no '
       'enabledNeeds', () async {
     final i = await h.oneToOneWithStampedReply(needsCard('Mara'));
-    h.chat.activeCharacter!.frontPorchExtensions!.needsOff = List<String>.of(
-      kAllNeeds,
-    );
+    h.chat.activeCharacter!.frontPorchExtensions!.needsOff = List<String>.of(kAllNeeds);
     final c = _chips(facade, i);
     expect(c['needsReprocessable'], isNot(true));
     expect(c['enabledNeeds'], isNull);

@@ -12,18 +12,12 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 
-/// The hub's uppercase amber eyebrow (.hub-pick-eyebrow) heading a section.
 class StoopBrowseSectionHead extends StatelessWidget {
   final String glyph;
   final String label;
   final double topPad;
 
-  const StoopBrowseSectionHead(
-    this.glyph,
-    this.label, {
-    super.key,
-    this.topPad = 18,
-  });
+  const StoopBrowseSectionHead(this.glyph, this.label, {super.key, this.topPad = 18});
 
   @override
   Widget build(BuildContext context) {

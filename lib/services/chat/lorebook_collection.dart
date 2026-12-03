@@ -19,26 +19,14 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/world_chain.dart';
 
-/// One lorebook entry plus the book it came from — the book carries the
-/// V2 book-level overrides (scanDepth / tokenBudget / recursiveScanning)
-/// the engine needs when evaluating the entry.
 class LoreEntryRef {
   final LorebookEntry entry;
   final Lorebook book;
 
-  /// Where the entry lives ("group", "world:name", "char:name") — used
-  /// for debug/overflow reporting, never for logic. (The place-rank pair
-  /// below is the one structured field injection logic reads.)
   final String sourceLabel;
 
-  /// Location chain the entry's world sits in, keyed by the Setting leaf's
-  /// id — set only for worlds inside the current Setting's ancestor chain.
-  /// Inclusion-group winners break ties by [placeRank] within one chain
-  /// (docs/design/locations-within-worlds.md §3: the nearest place wins);
-  /// members of unrelated worlds keep today's ladder.
   final String? chainId;
 
-  /// Depth inside [chainId]: Setting leaf is 0, its parent 1, and so on.
   final int? placeRank;
 
   const LoreEntryRef({
@@ -50,60 +38,28 @@ class LoreEntryRef {
   });
 }
 
-/// The ONE enumerator of every lorebook entry in play for the current
-/// context. Replaces the five near-identical collection loops that used to
-/// live in generation, impersonation, the sidebar getter, the pre-AI
-/// snapshot, and the scanner.
-///
-/// Enumeration order (stable): chat book → group book → chat worlds →
-/// per-character inline book + attached worlds (members only when [inherit]
-/// is true). Group injection passes [speaker] so only that card's book
-/// enumerates; the scanner leaves [speaker] null so every member still
-/// updates trigger state. Callers apply their own active/enabled
-/// predicates so scanner and injector share one source.
-///
-/// [groupLorebook] must be the LIVE cached instance owned by ChatService —
-/// never a fresh parse — or trigger state written by the scanner would be
-/// lost between scan and injection (the pre-Phase-2 group lorebook bug).
 List<LoreEntryRef> collectLoreEntryRefs({
   required List<CharacterCard> characters,
   Lorebook? chatLorebook,
   Lorebook? groupLorebook,
 
-  /// Per-chat attached worlds (UUID preferred; name still accepted).
   List<String> chatWorldIds = const [],
 
-  /// @Deprecated Prefer [chatWorldIds]. Group template names/ids used as
-  /// fallback when the chat has no chat_worlds rows yet.
   List<String> groupWorldNames = const [],
 
-  /// Resolve by UUID or display name.
   required World? Function(String idOrName) resolveWorld,
   bool inherit = true,
 
-  /// When set with [inherit], only this character's book (and their
-  /// attached worlds) enumerate. Scanner leaves this null so every
-  /// member still updates trigger state.
   CharacterCard? speaker,
 
-  /// The Setting's ancestor chain, leaf-first (WorldRepository.chainFor).
-  /// Worlds in it carry a [LoreEntryRef.placeRank] for inclusion-group
-  /// nearest-wins; everything else keeps today's group ladder. Empty ⇒ no
-  /// ranks — pre-locations enumeration, byte-identical for every chat
-  /// without a parent (docs/design/locations-within-worlds.md §3).
   List<World> settingChain = const [],
 }) {
   final refs = <LoreEntryRef>[];
   final seenWorldIds = <String>{};
 
-  // Place-rank context (slice 2): the chain is keyed by its leaf, so two
-  // members share a chain iff both are ancestors of the current Setting.
   final settingChainKey = settingChain.isEmpty ? null : settingChain.first.id;
-  final rankOf = {
-    for (var i = 0; i < settingChain.length; i++) settingChain[i].id: i,
-  };
+  final rankOf = {for (var i = 0; i < settingChain.length; i++) settingChain[i].id: i};
 
-  // Chat-scoped book scans and enumerates FIRST (ST order: chat book first).
   if (chatLorebook != null) {
     for (final e in chatLorebook.entries) {
       refs.add(LoreEntryRef(entry: e, book: chatLorebook, sourceLabel: 'chat'));
@@ -112,18 +68,13 @@ List<LoreEntryRef> collectLoreEntryRefs({
 
   if (groupLorebook != null) {
     for (final e in groupLorebook.entries) {
-      refs.add(
-        LoreEntryRef(entry: e, book: groupLorebook, sourceLabel: 'group'),
-      );
+      refs.add(LoreEntryRef(entry: e, book: groupLorebook, sourceLabel: 'group'));
     }
   }
 
   void addWorld(String ref) {
     final world = resolveWorld(ref);
     if (world == null) return;
-    // A place brings its parents' books too, leaf first. Dedupe by id
-    // keeps a town attached both as an ancestor and as an explicit Lore
-    // place enumerating exactly once (Living Worlds contract).
     for (final w in worldChain(world, resolveWorld)) {
       final key = w.id.isNotEmpty ? w.id : w.name;
       if (!seenWorldIds.add(key)) continue;
@@ -142,9 +93,6 @@ List<LoreEntryRef> collectLoreEntryRefs({
     }
   }
 
-  // Chat attachments only (Living Worlds). Decided empty must stay empty —
-  // never ghost to group.worldIds after the chat has its own place slots.
-  // [groupWorldNames] is ignored (deprecated); callers should pass chat ids.
   for (final ref in chatWorldIds) {
     addWorld(ref);
   }
@@ -154,9 +102,7 @@ List<LoreEntryRef> collectLoreEntryRefs({
       final book = ch.lorebook;
       if (book != null) {
         for (final e in book.entries) {
-          refs.add(
-            LoreEntryRef(entry: e, book: book, sourceLabel: 'char:${ch.name}'),
-          );
+          refs.add(LoreEntryRef(entry: e, book: book, sourceLabel: 'char:${ch.name}'));
         }
       }
       for (final worldName in ch.allWorldNames) {
@@ -168,11 +114,7 @@ List<LoreEntryRef> collectLoreEntryRefs({
   return refs;
 }
 
-/// Inherit-all (scanner / 1:1) vs speaker-only character books on a group turn.
-List<CharacterCard> _characterLoreSources(
-  List<CharacterCard> characters,
-  CharacterCard? speaker,
-) {
+List<CharacterCard> _characterLoreSources(List<CharacterCard> characters, CharacterCard? speaker) {
   if (speaker == null) return characters;
   for (final ch in characters) {
     if (identical(ch, speaker)) return [ch];

@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Timeline-integrity invalidation (smoke-test bug 2026-07-21): regenerating,
-// swiping, editing, or deleting a message must remove journal cards that
-// cite the rewritten region — otherwise the diary remembers events that
-// never happened.
-
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
@@ -40,30 +35,21 @@ void main() {
   });
   tearDown(() async => db.close());
 
-  Future<void> card({
-    required String owner,
-    required String content,
-    List<int>? positions,
-    bool pinned = false,
-  }) => db.insertJournalCard(
-    JournalMemoriesCompanion(
-      sessionId: const Value(sid),
-      characterId: Value(owner),
-      content: Value(content),
-      category: const Value('moment'),
-      pinned: Value(pinned),
-      sourceMessageIds: Value(
-        positions == null ? null : jsonEncode(positions),
-      ),
-    ),
-  );
+  Future<void> card({required String owner, required String content, List<int>? positions, bool pinned = false}) =>
+      db.insertJournalCard(
+        JournalMemoriesCompanion(
+          sessionId: const Value(sid),
+          characterId: Value(owner),
+          content: Value(content),
+          category: const Value('moment'),
+          pinned: Value(pinned),
+          sourceMessageIds: Value(positions == null ? null : jsonEncode(positions)),
+        ),
+      );
 
-  Future<List<String>> contentsFor(String owner) async => [
-    for (final c in await store.cardsFor(sid, owner)) c.content,
-  ];
+  Future<List<String>> contentsFor(String owner) async => [for (final c in await store.cardsFor(sid, owner)) c.content];
 
-  test('cards citing at/after the rewrite point die; earlier ones survive',
-      () async {
+  test('cards citing at/after the rewrite point die; earlier ones survive', () async {
     await card(owner: 'a', content: 'early', positions: [2, 4]);
     await card(owner: 'a', content: 'straddles', positions: [4, 10]);
     await card(owner: 'a', content: 'late', positions: [12]);
@@ -78,8 +64,7 @@ void main() {
     expect(await contentsFor('a'), isEmpty);
   });
 
-  test('receipt-less cards (plants/dreams/ambitions) are never touched',
-      () async {
+  test('receipt-less cards (plants/dreams/ambitions) are never touched', () async {
     await card(owner: 'a', content: 'manual plant');
     expect(await store.invalidateCardsCitingFrom(sid, 0), 0);
     expect(await contentsFor('a'), ['manual plant']);
@@ -95,11 +80,6 @@ void main() {
   });
 
   test('item-memory cards past the pass cursor still die on rewrite', () async {
-    // Item cards are written with sourcePositions on the live reply without
-    // advancing summaryLastIndex. invalidateCardsCitingFrom must still run
-    // even when the ChatService cursor gate would have early-returned
-    // (release audit 2026-08-11). The store layer has no cursor — this pins
-    // that a cite-at-end card is purgeable.
     await card(owner: 'a', content: 'I set my keys on the table.', positions: [50]);
     expect(await store.invalidateCardsCitingFrom(sid, 50), 1);
     expect(await contentsFor('a'), isEmpty);

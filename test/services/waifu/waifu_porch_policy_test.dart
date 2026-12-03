@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 
-/// The 18+ rule is one block every agent gets, apart from how to code.
 void main() {
   final card = CharacterCard(name: 'Mira', personality: 'dry');
 

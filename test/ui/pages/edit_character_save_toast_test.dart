@@ -26,7 +26,6 @@ class _RepoWithCover extends FakeCharacterRepository {
   File? coverImageFileFor(CharacterCard card) => null;
 }
 
-/// WCAG contrast ratio between two opaque colours.
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance();
   final lb = b.computeLuminance();
@@ -39,9 +38,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   for (final brightness in Brightness.values) {
-    testWidgets('the save toast can be read in ${brightness.name} mode', (
-      tester,
-    ) async {
+    testWidgets('the save toast can be read in ${brightness.name} mode', (tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -87,12 +84,7 @@ void main() {
       const message = 'Character updated successfully!';
       final snack = tester.widget<SnackBar>(find.byType(SnackBar));
       final words = tester
-          .widgetList<RichText>(
-            find.descendant(
-              of: find.byType(SnackBar),
-              matching: find.byType(RichText),
-            ),
-          )
+          .widgetList<RichText>(find.descendant(of: find.byType(SnackBar), matching: find.byType(RichText)))
           .singleWhere((r) => r.text.toPlainText() == message);
       final ink = words.text.style?.color;
       final ground = snack.backgroundColor;

@@ -30,13 +30,6 @@ import 'porch_life_groups.dart';
 import 'porch_life_mcp_web_card.dart';
 import 'porch_life_memory_group.dart';
 
-/// **Porch Life** — every "what makes characters feel alive" switch in one
-/// place, grouped by what it is, nested by subgroup dependencies.
-///
-/// Groups and detailed row descriptions start expanded and can be collapsed
-/// individually (group header / row title or subtitle) or via the top-bar
-/// Collapse/Expand all details button. On wide windows (`>= 960px`), cards
-/// arrange into two balanced columns to keep reading widths comfortable.
 class PorchLifeTab extends StatefulWidget {
   const PorchLifeTab({super.key});
 
@@ -53,8 +46,7 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
   String? _highlightedId;
   Timer? _highlightTimer;
 
-  GlobalKey _rowKeyFor(String id) =>
-      _rowKeys.putIfAbsent(id, () => GlobalKey());
+  GlobalKey _rowKeyFor(String id) => _rowKeys.putIfAbsent(id, () => GlobalKey());
 
   static const _targetGroup = {
     'realism': 'engine',
@@ -111,10 +103,7 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
     final engineOn = storage.realismSettings.realismAllowed;
     final adultOn = storage.realismSettings.adultThemesEnabled;
 
-    final detailsSignal = (
-      version: _detailsVersion,
-      expanded: _detailsAllExpanded,
-    );
+    final detailsSignal = (version: _detailsVersion, expanded: _detailsAllExpanded);
 
     final engineCard = PorchLifeEngineCard(
       engineOn: engineOn,
@@ -145,10 +134,7 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
       onJumpTo: _jumpTo,
     );
 
-    final presenceCard = PorchLifePresenceGroup(
-      storage: storage,
-      expandDetailsSignal: detailsSignal,
-    );
+    final presenceCard = PorchLifePresenceGroup(storage: storage, expandDetailsSignal: detailsSignal);
 
     final toolsCard = PorchLifeMcpWebCard(expandDetailsSignal: detailsSignal);
 
@@ -167,10 +153,7 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _PorchLifeHeaderBar(
-              detailsExpanded: _detailsAllExpanded,
-              onToggleDetails: _toggleAllDetails,
-            ),
+            _PorchLifeHeaderBar(detailsExpanded: _detailsAllExpanded, onToggleDetails: _toggleAllDetails),
             const SizedBox(height: 16),
             if (twoColumns)
               Row(
@@ -208,10 +191,7 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
 }
 
 class _PorchLifeHeaderBar extends StatelessWidget {
-  const _PorchLifeHeaderBar({
-    required this.detailsExpanded,
-    required this.onToggleDetails,
-  });
+  const _PorchLifeHeaderBar({required this.detailsExpanded, required this.onToggleDetails});
 
   final bool detailsExpanded;
   final VoidCallback onToggleDetails;
@@ -230,31 +210,19 @@ class _PorchLifeHeaderBar extends StatelessWidget {
             'Everything that makes a character feel like they live somewhere. '
             'Click any group to collapse it, or click an item title to toggle '
             'its explanation.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.4,
-              color: AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textSecondary(context)),
           ),
         ),
         OutlinedButton.icon(
           onPressed: onToggleDetails,
-          icon: Icon(
-            detailsExpanded ? Icons.notes_outlined : Icons.subject_outlined,
-            size: 16,
-          ),
-          label: Text(
-            detailsExpanded ? 'Collapse all details' : 'Expand all details',
-          ),
+          icon: Icon(detailsExpanded ? Icons.notes_outlined : Icons.subject_outlined, size: 16),
+          label: Text(detailsExpanded ? 'Collapse all details' : 'Expand all details'),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.textPrimary(context),
             side: BorderSide(color: AppColors.borderOf(context)),
             backgroundColor: AppColors.cardOf(context),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+            textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ),
       ],

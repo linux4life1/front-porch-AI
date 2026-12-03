@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A streaming reply rebuilds the transcript per token batch, not the whole
-// chat page: the composer and the sidebar sit out the streamed-text ticks.
-// Each wasted rebuild is UI work competing with a local model for the machine.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,10 +18,7 @@ void main() {
       'the sidebar', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1440, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final rig = await HomeRig.build(
-      tester,
-      seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'),
-    );
+    final rig = await HomeRig.build(tester, seed: (db) => seedCharacter(db, 'Ada', 'Ada.png'));
     late FakeBackendServer backend;
     await tester.runAsync(() async {
       backend = await FakeBackendServer.start(
@@ -34,15 +27,10 @@ void main() {
       );
     });
     addTearDown(() => tester.runAsync(backend.close));
-    rig.chat.testLlmServiceOverride = OpenRouterService(
-      apiUrl: '${backend.baseUrl}/v1',
-      modelName: 'smoke-model',
-    );
+    rig.chat.testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
 
     Future<void> realWait(int ms) async {
-      await tester.runAsync(
-        () => Future<void>.delayed(Duration(milliseconds: ms)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
       await tester.pump();
     }
 
@@ -62,7 +50,6 @@ void main() {
     await tester.runAsync(() async {
       sending = rig.chat.sendMessage('Tell me a long story.');
     });
-    // Count only while reply text is streaming in.
     for (var i = 0; i < 500 && !_streaming(rig.chat); i++) {
       await realWait(10);
     }
@@ -82,11 +69,7 @@ void main() {
     await tester.pump();
 
     final transcript = rebuilds[ChatMessageList] ?? 0;
-    expect(
-      transcript,
-      greaterThanOrEqualTo(10),
-      reason: 'the transcript follows the stream ($rebuilds)',
-    );
+    expect(transcript, greaterThanOrEqualTo(10), reason: 'the transcript follows the stream ($rebuilds)');
     for (final chrome in [ChatInputArea, ChatRightSidebar]) {
       expect(
         rebuilds[chrome] ?? 0,

@@ -133,52 +133,40 @@ void main() {
     expect(lora.accept, isFalse);
   });
 
-  test(
-    'a LoRA fills the first empty slot and leaves the model alone',
-    () async {
-      final dir = Directory.systemTemp.createTempSync('installed-lora');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final settings = StorageService.sandbox(dir.path).imageGenSettings;
-      await settings.setImageGenBackend('comfyui');
-      await settings.setImageGenModel('z_image_turbo_bf16.safetensors');
-      await settings.setComfyCreateModelChoice(
-        'z_image_turbo',
-        '%MODEL_DIFFUSION%',
-        'z_image_turbo_bf16.safetensors',
-      );
-      await settings.setImageGenLoraSlot(0, file: 'kept.safetensors');
+  test('a LoRA fills the first empty slot and leaves the model alone', () async {
+    final dir = Directory.systemTemp.createTempSync('installed-lora');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final settings = StorageService.sandbox(dir.path).imageGenSettings;
+    await settings.setImageGenBackend('comfyui');
+    await settings.setImageGenModel('z_image_turbo_bf16.safetensors');
+    await settings.setComfyCreateModelChoice('z_image_turbo', '%MODEL_DIFFUSION%', 'z_image_turbo_bf16.safetensors');
+    await settings.setImageGenLoraSlot(0, file: 'kept.safetensors');
 
-      final choice = installedDeskChoice(
-        backend: 'comfyui',
-        workflowId: 'z_image_turbo',
-        file: 'detail.safetensors',
-        lora: true,
-        checkpoints: checkpoints,
-        diffusionModels: diffusion,
-        ggufUnets: gguf,
-        loras: const ['detail.safetensors', 'kept.safetensors'],
-        loraSlotFiles: [
-          for (final slot in settings.imageGenLoraSlots) slot.file,
-        ],
-      );
-      expect(choice.slot, 1);
-      await applyInstalledDeskChoice(
-        settings: settings,
-        choice: choice,
-        workflowId: 'z_image_turbo',
-        file: 'detail.safetensors',
-        edit: false,
-      );
+    final choice = installedDeskChoice(
+      backend: 'comfyui',
+      workflowId: 'z_image_turbo',
+      file: 'detail.safetensors',
+      lora: true,
+      checkpoints: checkpoints,
+      diffusionModels: diffusion,
+      ggufUnets: gguf,
+      loras: const ['detail.safetensors', 'kept.safetensors'],
+      loraSlotFiles: [for (final slot in settings.imageGenLoraSlots) slot.file],
+    );
+    expect(choice.slot, 1);
+    await applyInstalledDeskChoice(
+      settings: settings,
+      choice: choice,
+      workflowId: 'z_image_turbo',
+      file: 'detail.safetensors',
+      edit: false,
+    );
 
-      expect(settings.imageGenModel, 'z_image_turbo_bf16.safetensors');
-      expect(
-        settings.comfyCreateModelChoices['z_image_turbo/%MODEL_DIFFUSION%'],
-        'z_image_turbo_bf16.safetensors',
-      );
-      expect(settings.imageGenLoraSlots[0].file, 'kept.safetensors');
-      expect(settings.imageGenLoraSlots[1].file, 'detail.safetensors');
-    },
-  );
+    expect(settings.imageGenModel, 'z_image_turbo_bf16.safetensors');
+    expect(settings.comfyCreateModelChoices['z_image_turbo/%MODEL_DIFFUSION%'], 'z_image_turbo_bf16.safetensors');
+    expect(settings.imageGenLoraSlots[0].file, 'kept.safetensors');
+    expect(settings.imageGenLoraSlots[1].file, 'detail.safetensors');
+  });
 
   test('a full LoRA board is not selected', () {
     final choice = installedDeskChoice(

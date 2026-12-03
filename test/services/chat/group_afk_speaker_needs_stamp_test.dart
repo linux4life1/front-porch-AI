@@ -28,47 +28,35 @@ void main() {
     return Map<String, int>.from((needs as Map)['vector'] as Map);
   }
 
-  test(
-    'group AFK stamps the idle speaker\'s bars, not the last speaker\'s',
-    () async {
-      await h.groupWithTwoReplies(aOff: const []);
-      CharacterCard member(String n) =>
-          h.chat.groupCharacters.firstWhere((c) => c.name == n);
+  test('group AFK stamps the idle speaker\'s bars, not the last speaker\'s', () async {
+    await h.groupWithTwoReplies(aOff: const []);
+    CharacterCard member(String n) => h.chat.groupCharacters.firstWhere((c) => c.name == n);
 
-      // Bram speaks again on a harder day, so the live scalars are his and
-      // differ from Ayla's.
-      h.llm.liveNeedsReply =
-          '{"hunger_delta": -20, "bladder_delta": -20, "energy_delta": -20, '
-          '"social_delta": -20, "fun_delta": -20, "hygiene_delta": -20, '
-          '"comfort_delta": -20, "reason": "a double shift"}';
-      h.chat.setNextCharacter(member('Bram'));
-      await h.chat.sendMessage('Bram, rough one?');
-      await h.settleTurn();
-      final aylaBars = barsOf(
-        h.chat.messages.lastWhere((m) => m.sender == 'Ayla'),
-      );
-      final bramBars = barsOf(
-        h.chat.messages.lastWhere((m) => m.sender == 'Bram'),
-      );
-      expect(h.chat.needsSimulation.vector, bramBars);
-      expect(aylaBars, isNot(bramBars));
+    h.llm.liveNeedsReply =
+        '{"hunger_delta": -20, "bladder_delta": -20, "energy_delta": -20, '
+        '"social_delta": -20, "fun_delta": -20, "hygiene_delta": -20, '
+        '"comfort_delta": -20, "reason": "a double shift"}';
+    h.chat.setNextCharacter(member('Bram'));
+    await h.chat.sendMessage('Bram, rough one?');
+    await h.settleTurn();
+    final aylaBars = barsOf(h.chat.messages.lastWhere((m) => m.sender == 'Ayla'));
+    final bramBars = barsOf(h.chat.messages.lastWhere((m) => m.sender == 'Bram'));
+    expect(h.chat.needsSimulation.vector, bramBars);
+    expect(aylaBars, isNot(bramBars));
 
-      await h.storage.generationSettings.setDynamicResponses(true);
-      h.chat.setNextCharacter(member('Ayla'));
-      final before = h.chat.messages.length;
-      h.chat.debugFireIdleTimerForTest();
-      await h.settleTurn();
+    await h.storage.generationSettings.setDynamicResponses(true);
+    h.chat.setNextCharacter(member('Ayla'));
+    final before = h.chat.messages.length;
+    h.chat.debugFireIdleTimerForTest();
+    await h.settleTurn();
 
-      expect(h.chat.messages.length, before + 1);
-      final afk = h.chat.messages.last;
-      expect(afk.sender, 'Ayla');
-      expect(
-        Map<String, int>.from(
-          afk.activeMetadata?['needs_pre_turn_vector'] as Map,
-        ),
-        aylaBars,
-        reason: 'the AFK baseline must be the AFK speaker\'s own bars',
-      );
-    },
-  );
+    expect(h.chat.messages.length, before + 1);
+    final afk = h.chat.messages.last;
+    expect(afk.sender, 'Ayla');
+    expect(
+      Map<String, int>.from(afk.activeMetadata?['needs_pre_turn_vector'] as Map),
+      aylaBars,
+      reason: 'the AFK baseline must be the AFK speaker\'s own bars',
+    );
+  });
 }

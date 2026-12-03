@@ -16,26 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// U7's wire-format contract: the typed wrapper must be INVISIBLE on disk.
-//
-// GroupMemberRealism replaced the untyped per-member map, and it ships with
-// NO data migration on purpose: three persistence paths (the sessions
-// column's perChar, the group's defaultMemberRealismState, Group Card
-// exports) all keep the exact legacy JSON, so old builds read new data and a
-// rollback reads it too. That promise only holds while three properties do:
-//
-//   1. fromJson → toJson is IDENTITY on a full live slot — including the
-//      ~22 config/seed keys the wrapper has no typed accessor for. (The
-//      wiring E2E captured a real 41-key slot; the fixture below is that
-//      shape.)
-//   2. ABSENT keys stay absent. Key presence is meaning in this format —
-//      a `needs` map appearing in a slot is precisely what flags Needs
-//      enabled for the whole group on the next load. A wrapper that emitted
-//      defaults would silently switch features on.
-//   3. Legacy-tolerant coercion matches the old call sites: JSON numbers
-//      (always doubles off some encoders) still read as ints, nested maps
-//      re-type cleanly, and garbage shapes read as null rather than throw.
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +23,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/group_member_realism.dart';
 import 'package:front_porch_ai/services/chat/refractory.dart';
 
-/// The shape the wiring E2E observed on a real scored slot (values varied).
 const _fullSlot = <String, dynamic>{
   'affection': 26,
   'longTermScore': 4,
@@ -62,17 +41,8 @@ const _fullSlot = <String, dynamic>{
   'cooldownTurnsTotal': 0,
   'emotion': 'happy',
   'emotionIntensity': 'moderate',
-  'needs': {
-    'hunger': 72,
-    'bladder': 74,
-    'energy': 76,
-    'social': 90,
-    'fun': 91,
-    'hygiene': 80,
-    'comfort': 84,
-  },
+  'needs': {'hunger': 72, 'bladder': 74, 'energy': 76, 'social': 90, 'fun': 91, 'hygiene': 80, 'comfort': 84},
   'relationships': {'member_1': 0},
-  // The config/seed keys the wrapper has no accessors for — pass-through.
   'timeOfDay': 'morning',
   'dayCount': 1,
   'enjoysLowHygiene': false,
@@ -93,11 +63,8 @@ const _fullSlot = <String, dynamic>{
 void main() {
   group('the typed wrapper is invisible on disk', () {
     test('fromJson -> toJson is identity on a full 41-key live slot', () {
-      // Through a REAL encode/decode cycle, not object equality games.
       final decoded = jsonDecode(jsonEncode(_fullSlot)) as Map;
-      final roundTripped = jsonDecode(
-        jsonEncode(GroupMemberRealism.fromJson(decoded)),
-      );
+      final roundTripped = jsonDecode(jsonEncode(GroupMemberRealism.fromJson(decoded)));
       expect(
         roundTripped,
         jsonDecode(jsonEncode(_fullSlot)),
@@ -119,7 +86,6 @@ void main() {
             'enabled for the whole group on the next load',
       );
 
-      // And writing through a typed setter creates exactly that one key.
       sparse.trust = 5;
       expect(sparse.toJson().keys.toSet(), {'affection', 'trust'});
     });
@@ -167,10 +133,7 @@ void main() {
         ..emotionIntensity = 'strong'
         ..emotionCause = 'he lied about the money'
         ..emotionHeldTurns = 3;
-      expect(
-        m.valueFor(GroupRealismKeys.emotionCause),
-        'he lied about the money',
-      );
+      expect(m.valueFor(GroupRealismKeys.emotionCause), 'he lied about the money');
       expect(m.valueFor(GroupRealismKeys.emotionHeldTurns), 3);
       m.setValue(GroupRealismKeys.emotionHeldTurns, 4);
       expect(m.emotionHeldTurns, 4);
@@ -181,20 +144,14 @@ void main() {
     });
 
     test('a member saved before cause and hold reads them as absent', () {
-      final m = GroupMemberRealism.fromJson({
-        'emotion': 'joy',
-        'emotionIntensity': 'mild',
-      });
+      final m = GroupMemberRealism.fromJson({'emotion': 'joy', 'emotionIntensity': 'mild'});
       expect(m.emotionCause, isNull);
       expect(m.emotionHeldTurns, isNull);
       expect(jsonDecode(jsonEncode(m)), isNot(contains('emotionCause')));
     });
 
     test('the REAL encode site shape: jsonEncode sees through the wrapper', () {
-      // The sessions save writes jsonEncode({'perChar': _groupRealism, ...})
-      // and relies on jsonEncode calling toJson() implicitly — a path the
       // analyzer cannot type-check. Grok's review flagged that the round-trip
-      // test above never exercised it; this does, wrapper-in-map and all.
       final wrapped = {
         'perChar': {'member_0': GroupMemberRealism.fromJson(_fullSlot)},
       };
@@ -207,11 +164,7 @@ void main() {
     });
 
     test('deep unknown maps do not alias the decoder output either', () {
-      // Known slots nest one level (needs/relationships), but pass-through
-      // keys from imports may nest deeper. Grok's review proved the old
-      // one-level copy left depth>=2 aliased; fromJson now copies recursively.
-      final source =
-          jsonDecode('{"importedConfig": {"outer": {"inner": 1}}}') as Map;
+      final source = jsonDecode('{"importedConfig": {"outer": {"inner": 1}}}') as Map;
       final m = GroupMemberRealism.fromJson(source);
       ((m.toJson()['importedConfig'] as Map)['outer'] as Map)['inner'] = 999;
       expect(
@@ -236,24 +189,11 @@ void main() {
     });
 
     test('the warmth tail (PR 4) round-trips nested, deep-copied', () {
-      final tail = {
-        RefractoryKeys.minutes: 22,
-        RefractoryKeys.total: 45,
-        RefractoryKeys.opened: false,
-      };
-      final source =
-          jsonDecode(jsonEncode({'arousal': 10, RefractoryKeys.tail: tail}))
-              as Map;
+      final tail = {RefractoryKeys.minutes: 22, RefractoryKeys.total: 45, RefractoryKeys.opened: false};
+      final source = jsonDecode(jsonEncode({'arousal': 10, RefractoryKeys.tail: tail})) as Map;
       final m = GroupMemberRealism.fromJson(source);
-      final nested =
-          m.valueFor(GroupRealismKeys.refractoryTail) as Map<String, dynamic>;
-      expect(
-        Refractory.read(nested)?.minutes,
-        22,
-        reason: 'the tail reads back as a nested body off the member map',
-      );
-      // Deep copy: mutating the wrapper's nested tail must not leak back
-      // into the decoded JSON the sibling readers share.
+      final nested = m.valueFor(GroupRealismKeys.refractoryTail) as Map<String, dynamic>;
+      expect(Refractory.read(nested)?.minutes, 22, reason: 'the tail reads back as a nested body off the member map');
       nested[RefractoryKeys.minutes] = 999;
       expect(
         (source[RefractoryKeys.tail] as Map)[RefractoryKeys.minutes],
@@ -263,19 +203,14 @@ void main() {
     });
 
     test('an absent tail reads as none, so pre-PR-4 members are unchanged', () {
-      final m = GroupMemberRealism.fromJson(
-        jsonDecode('{"arousal": 10}') as Map,
-      );
+      final m = GroupMemberRealism.fromJson(jsonDecode('{"arousal": 10}') as Map);
       expect(m.valueFor(GroupRealismKeys.refractoryTail), isNull);
     });
 
     test('setValue clears on null so the bridge can erase a finished body '
         '(PR 4)', () {
       final m = GroupMemberRealism()
-        ..setValue(GroupRealismKeys.refractoryTail, {
-          RefractoryKeys.minutes: 22,
-          RefractoryKeys.total: 45,
-        });
+        ..setValue(GroupRealismKeys.refractoryTail, {RefractoryKeys.minutes: 22, RefractoryKeys.total: 45});
       m.setValue(GroupRealismKeys.refractoryTail, null);
       expect(
         m.valueFor(GroupRealismKeys.refractoryTail),
@@ -307,10 +242,7 @@ void main() {
             'stale tail/soft/peaks keys in the slot and the warmth prose '
             'spoke forever ("a ghost tail never ends")',
       );
-      // And through JSON — the ghost rode groupRealismState across saves.
-      final back = GroupMemberRealism.fromJson(
-        jsonDecode(jsonEncode(m.toJson())) as Map<String, dynamic>,
-      );
+      final back = GroupMemberRealism.fromJson(jsonDecode(jsonEncode(m.toJson())) as Map<String, dynamic>);
       expect(back.refractory, Refractory.none);
     });
   });

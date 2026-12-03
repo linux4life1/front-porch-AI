@@ -27,13 +27,14 @@ import 'package:front_porch_ai/services/web/util/request_body.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_docs_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    MethodCall call,
+  ) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_docs_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -55,9 +56,7 @@ void main() {
     db = AppDatabase.forTesting();
     await db.select(db.characters).get();
     storage = StorageService();
-    await storage.setRootPath(
-      Directory.systemTemp.createTempSync('fpai_root_').path,
-    );
+    await storage.setRootPath(Directory.systemTemp.createTempSync('fpai_root_').path);
     final repo = CharacterRepository(db, storage);
     final chars = CharacterFacade(db, storage, null, null, repo);
     auth = CharacterAuthoringFacade(repo, storage);
@@ -69,15 +68,11 @@ void main() {
 
   tearDown(() => db.close());
 
-  Future<shelf.Response> post(String path, {Object? body}) => router.call(
-    shelf.Request('POST', Uri.parse('http://localhost$path'), body: body),
-  );
+  Future<shelf.Response> post(String path, {Object? body}) =>
+      router.call(shelf.Request('POST', Uri.parse('http://localhost$path'), body: body));
 
   test('portrait: raw bytes land, an empty upload is a 400', () async {
-    final res = await post(
-      '/api/characters/$id/portrait',
-      body: base64Decode(pngBase64),
-    );
+    final res = await post('/api/characters/$id/portrait', body: base64Decode(pngBase64));
     expect(res.statusCode, 200);
 
     final empty = await post('/api/characters/$id/portrait', body: <int>[]);
@@ -85,10 +80,7 @@ void main() {
   });
 
   test('portrait: an unknown character is a 404', () async {
-    final res = await post(
-      '/api/characters/nope/portrait',
-      body: base64Decode(pngBase64),
-    );
+    final res = await post('/api/characters/nope/portrait', body: base64Decode(pngBase64));
     expect(res.statusCode, 404);
   });
 
@@ -108,25 +100,16 @@ void main() {
     await auth.addAvatar(id, [1, 2, 3, 4], 'joy');
     final avatarId = (await auth.avatars(id)).first['id'] as String;
 
-    final ok = await post(
-      '/api/characters/$id/avatars/$avatarId/label',
-      body: jsonEncode({'label': 'anger'}),
-    );
+    final ok = await post('/api/characters/$id/avatars/$avatarId/label', body: jsonEncode({'label': 'anger'}));
     expect(ok.statusCode, 200);
     expect((await auth.avatars(id)).first['label'], 'anger');
 
-    final bad = await post(
-      '/api/characters/$id/avatars/$avatarId/label',
-      body: jsonEncode({'label': 'not-a-label'}),
-    );
+    final bad = await post('/api/characters/$id/avatars/$avatarId/label', body: jsonEncode({'label': 'not-a-label'}));
     expect(bad.statusCode, 400);
   });
 
   test('label: a missing avatar is a 404', () async {
-    final res = await post(
-      '/api/characters/$id/avatars/nope/label',
-      body: jsonEncode({'label': 'joy'}),
-    );
+    final res = await post('/api/characters/$id/avatars/nope/label', body: jsonEncode({'label': 'joy'}));
     expect(res.statusCode, 404);
   });
 
@@ -136,10 +119,7 @@ void main() {
         ..addFile(ArchiveFile('joy.png', 4, [1, 2, 3, 4]))
         ..addFile(ArchiveFile('sunset.png', 4, [5, 6, 7, 8])),
     );
-    final res = await post(
-      '/api/characters/$id/expressions/import-zip',
-      body: zip,
-    );
+    final res = await post('/api/characters/$id/expressions/import-zip', body: zip);
     expect(res.statusCode, 200);
     final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
     expect(body['added'], 1);
@@ -148,13 +128,8 @@ void main() {
   });
 
   test('import-zip: an unknown character is a 404', () async {
-    final zip = ZipEncoder().encode(
-      Archive()..addFile(ArchiveFile('joy.png', 4, [1, 2, 3, 4])),
-    );
-    final res = await post(
-      '/api/characters/nope/expressions/import-zip',
-      body: zip,
-    );
+    final zip = ZipEncoder().encode(Archive()..addFile(ArchiveFile('joy.png', 4, [1, 2, 3, 4])));
+    final res = await post('/api/characters/nope/expressions/import-zip', body: zip);
     expect(res.statusCode, 404);
   });
 
@@ -171,14 +146,8 @@ void main() {
   });
 
   test('import-zip: a pack that unpacks past the cap is a 413', () async {
-    // The header declares 65 MiB; the cap refuses it before decompression.
-    final zip = ZipEncoder().encode(
-      Archive()..addFile(ArchiveFile('joy.png', 65 * 1024 * 1024, [1, 2, 3])),
-    );
-    final res = await post(
-      '/api/characters/$id/expressions/import-zip',
-      body: zip,
-    );
+    final zip = ZipEncoder().encode(Archive()..addFile(ArchiveFile('joy.png', 65 * 1024 * 1024, [1, 2, 3])));
+    final res = await post('/api/characters/$id/expressions/import-zip', body: zip);
     expect(res.statusCode, 413);
   });
 }

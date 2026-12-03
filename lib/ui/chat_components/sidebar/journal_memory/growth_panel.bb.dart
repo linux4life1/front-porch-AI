@@ -29,10 +29,6 @@ import '../sidebar_tokens.dart';
 import 'bogey_link_line.dart';
 import 'growth_panel.actions.dart';
 
-/// One Boons or Bogies section in the Growth panel — a header naming the
-/// focused member (group parity with the Chaos card) and a row per ring.
-/// Boons show strength; bogies show roll pressure and cooldown
-/// (docs/design/boons-and-bogies.md §7 mockup 2).
 class BoonBogeySection extends StatelessWidget {
   final String title;
   final String? trailing;
@@ -72,13 +68,7 @@ class BoonBogeySection extends StatelessWidget {
               ),
               const Spacer(),
               if (trailing != null)
-                Text(
-                  trailing!,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    color: AppColors.textTertiary(context),
-                  ),
-                ),
+                Text(trailing!, style: TextStyle(fontSize: 9.5, color: AppColors.textTertiary(context))),
             ],
           ),
           const SizedBox(height: 4),
@@ -98,9 +88,6 @@ class BoonBogeySection extends StatelessWidget {
   }
 }
 
-/// One boon or bogey row: kind tag, tier, meter (strength or roll pressure),
-/// kit/pin/cooldown meta, receipts, the Undo affordance for the stored
-/// one-step snapshot, and the pin / edit / retire menu.
 class BoonBogeyCard extends StatelessWidget {
   final GrowthRingData ring;
   final ChatService chatService;
@@ -118,9 +105,7 @@ class BoonBogeyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bogey = BoonsBogies.isBogey(ring);
-    final color = bogey
-        ? ChatColors.bogeyOf(context)
-        : AppColors.porchHoneyOf(context);
+    final color = bogey ? ChatColors.bogeyOf(context) : AppColors.porchHoneyOf(context);
     final tier = BoonsBogies.tierOf(ring);
     final undo = BoonsBogies.undoOf(ring);
     final seeded = BoonsBogies.bbOf(ring)[BoonsBogies.kSeededKey] == true;
@@ -148,18 +133,10 @@ class BoonBogeyCard extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(4),
-                ),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(4)),
                 child: Text(
                   bogey ? 'BOGEY' : 'BOON',
-                  style: TextStyle(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: color,
-                  ),
+                  style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: color),
                 ),
               ),
               const SizedBox(width: 5),
@@ -169,10 +146,7 @@ class BoonBogeyCard extends StatelessWidget {
                     meta.join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    style: TextStyle(fontSize: 9, color: AppColors.textTertiary(context)),
                   ),
                 )
               else
@@ -198,20 +172,8 @@ class BoonBogeyCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            ring.content,
-            style: TextStyle(
-              fontSize: 11.5,
-              height: 1.3,
-              color: AppColors.textPrimary(context),
-            ),
-          ),
-          if (bogey)
-            BogeyLinkLine(
-              ring: ring,
-              chatService: chatService,
-              characterId: characterId,
-            ),
+          Text(ring.content, style: TextStyle(fontSize: 11.5, height: 1.3, color: AppColors.textPrimary(context))),
+          if (bogey) BogeyLinkLine(ring: ring, chatService: chatService, characterId: characterId),
           const SizedBox(height: 5),
           Row(
             children: [
@@ -219,13 +181,9 @@ class BoonBogeyCard extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(2),
                   child: LinearProgressIndicator(
-                    value: bogey
-                        ? (ring.bogeyPressure / 100).clamp(0.0, 1.0)
-                        : ring.strength.clamp(0.0, 1.0),
+                    value: bogey ? (ring.bogeyPressure / 100).clamp(0.0, 1.0) : ring.strength.clamp(0.0, 1.0),
                     minHeight: 3,
-                    backgroundColor: AppColors.borderOf(
-                      context,
-                    ).withValues(alpha: 0.4),
+                    backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.4),
                     valueColor: AlwaysStoppedAnimation(color),
                   ),
                 ),
@@ -236,25 +194,16 @@ class BoonBogeyCard extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 3),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(4),
-                    onTap: onJumpToMessage == null
-                        ? null
-                        : () => onJumpToMessage!(pos),
+                    onTap: onJumpToMessage == null ? null : () => onJumpToMessage!(pos),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 1.5,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
                       decoration: BoxDecoration(
                         color: color.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         '#${pos + 1}',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w600,
-                          color: color,
-                        ),
+                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: color),
                       ),
                     ),
                   ),
@@ -264,10 +213,7 @@ class BoonBogeyCard extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 3),
                   child: Text(
                     '+${receipts.length - 3}',
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    style: TextStyle(fontSize: 9, color: AppColors.textTertiary(context)),
                   ),
                 ),
             ],
@@ -286,8 +232,6 @@ class BoonBogeyCard extends StatelessWidget {
   Future<void> _undo(BuildContext context) async {
     final sessionId = chatService.currentSessionId;
     if (sessionId == null) return;
-    // Guard (maintainer, 2026-11-23): undo reverts a story-earned fact in
-    // one tap with no redo behind it, so it asks first. House dialog.
     final ok = await showWarmDialog<bool>(
       context,
       title: 'Undo the last change?',
@@ -297,31 +241,17 @@ class BoonBogeyCard extends StatelessWidget {
         style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Keep it'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Undo'),
-        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Keep it')),
+        FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Undo')),
       ],
     );
     if (ok != true) return;
-    await chatService.growthReview.undoBoonBogey(
-      sessionId,
-      characterId,
-      ring.id,
-    );
+    await chatService.growthReview.undoBoonBogey(sessionId, characterId, ring.id);
   }
 
   Widget _menu(BuildContext context) {
     return PopupMenuButton<String>(
-      icon: Icon(
-        Icons.more_horiz,
-        size: 14,
-        color: AppColors.iconSecondary(context),
-      ),
+      icon: Icon(Icons.more_horiz, size: 14, color: AppColors.iconSecondary(context)),
       padding: EdgeInsets.zero,
       iconSize: 14,
       color: AppColors.surfaceContainerOf(context),
@@ -339,12 +269,7 @@ class BoonBogeyCard extends StatelessWidget {
         }
       },
       itemBuilder: (_) => [
-        PopupMenuItem(
-          value: 'pin',
-          child: Text(
-            ring.pinned ? 'Unpin' : 'Pin (never fades on its own)',
-          ),
-        ),
+        PopupMenuItem(value: 'pin', child: Text(ring.pinned ? 'Unpin' : 'Pin (never fades on its own)')),
         const PopupMenuItem(value: 'edit', child: Text('Edit wording')),
         const PopupMenuItem(value: 'retire', child: Text('Retire to past')),
       ],
@@ -352,26 +277,16 @@ class BoonBogeyCard extends StatelessWidget {
   }
 }
 
-/// Retroactive kit offer banner (docs/design/boons-and-bogies.md §4,
-/// ruling 13): a chat that already has earned rings is offered its cast's
-/// card kits once, naming every member that carries one. Accept seeds the
-/// copies in; decline writes nothing but the settle itself.
 class GrowthKitOfferBanner extends StatelessWidget {
   final ChatService chatService;
   final KitOffer offer;
 
-  const GrowthKitOfferBanner({
-    super.key,
-    required this.chatService,
-    required this.offer,
-  });
+  const GrowthKitOfferBanner({super.key, required this.chatService, required this.offer});
 
   @override
   Widget build(BuildContext context) {
     final honey = AppColors.porchHoneyOf(context);
-    final who = offer.names.length == 1
-        ? offer.names.first
-        : offer.names.join(', ');
+    final who = offer.names.length == 1 ? offer.names.first : offer.names.join(', ');
     return Padding(
       padding: const EdgeInsets.only(left: 20, right: 12, bottom: 6),
       child: Container(
@@ -394,11 +309,7 @@ class GrowthKitOfferBanner extends StatelessWidget {
                     '$who (${offer.entryCount} '
                     '${offer.entryCount == 1 ? 'entry' : 'entries'}). '
                     'Seed it into this chat?',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: honey,
-                    ),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: honey),
                   ),
                 ),
               ],
@@ -414,13 +325,7 @@ class GrowthKitOfferBanner extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   onPressed: chatService.declineGrowthKit,
-                  child: Text(
-                    'Not now',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ),
+                  child: Text('Not now', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                 ),
                 TextButton(
                   style: TextButton.styleFrom(
@@ -431,11 +336,7 @@ class GrowthKitOfferBanner extends StatelessWidget {
                   onPressed: chatService.acceptGrowthKit,
                   child: Text(
                     'Seed kit',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: honey,
-                    ),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: honey),
                   ),
                 ),
               ],

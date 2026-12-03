@@ -16,21 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The "After Dark" group and the Growth Rings row — both restored to match the
-// approved Porch Life sketch (artifact 3bee9e58).
-//
-// The sketch is explicit that the adult group is "shown only when 18+ themes
-// are enabled". We had shipped that row inside "The Engine", visible to
-// everyone, so a user who had never asked for adult content still saw an 18+
-// switch. Absent is the requirement here, not dimmed — the tab's gating idiom
-// (dead switch + dim) is for an unmet DEPENDENCY, which is a different thing
-// from content someone has not opted into.
-//
-// The seed is the subtle part and is tested below: adultThemesEnabled has no
-// stored value until someone chooses one, and until then it tracks
-// nsfwCooldownDefault. Without that, shipping this group would have hidden the
-// Afterglow switch from every existing user who was already running it.
-
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,9 +32,6 @@ import 'package:front_porch_ai/ui/settings/widgets/feature_row.dart';
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
 
-/// Real [RealismSettings] behind the storage fake so the seed logic under test
-/// is the production one. SharedPreferences null ⇒ writes are no-ops and
-/// nothing is ever "explicitly chosen" unless this test chooses it.
 class _AdultStorage extends FakeStorageService {
   _AdultStorage() {
     _realism.initializeBase(null, notifyListeners);
@@ -94,9 +76,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('with 18+ off, the adult group is absent — not merely dimmed', (
-    tester,
-  ) async {
+  testWidgets('with 18+ off, the adult group is absent — not merely dimmed', (tester) async {
     final storage = await pump(tester);
     expect(
       storage.realismSettings.adultThemesEnabled,
@@ -133,29 +113,23 @@ void main() {
     expect(find.text('Afterglow'), findsOneWidget);
   });
 
-  testWidgets(
-    'an existing Afterglow user keeps their switch without opting in again',
-    (tester) async {
-      // The regression this guards: shipping the group with a plain `false`
-      // default would have hidden Afterglow from everyone already running it,
-      // stripping a setting they had deliberately turned on.
-      final storage = await pump(tester);
-      await storage.realismSettings.setNsfwCooldownDefault(true);
-      await settle(tester);
+  testWidgets('an existing Afterglow user keeps their switch without opting in again', (tester) async {
+    final storage = await pump(tester);
+    await storage.realismSettings.setNsfwCooldownDefault(true);
+    await settle(tester);
 
-      expect(
-        storage.realismSettings.adultThemesEnabled,
-        isTrue,
-        reason:
-            'with no explicit choice stored, 18+ visibility tracks whether '
-            'an adult feature is actually in use',
-      );
-      final scrollable = find.byType(Scrollable).first;
-      final row = find.text('Afterglow');
-      await tester.scrollUntilVisible(row, 300, scrollable: scrollable);
-      expect(row, findsOneWidget);
-    },
-  );
+    expect(
+      storage.realismSettings.adultThemesEnabled,
+      isTrue,
+      reason:
+          'with no explicit choice stored, 18+ visibility tracks whether '
+          'an adult feature is actually in use',
+    );
+    final scrollable = find.byType(Scrollable).first;
+    final row = find.text('Afterglow');
+    await tester.scrollUntilVisible(row, 300, scrollable: scrollable);
+    expect(row, findsOneWidget);
+  });
 
   testWidgets('an explicit choice overrides the seed', (tester) async {
     final storage = await pump(tester);
@@ -171,14 +145,6 @@ void main() {
     expect(find.text('After Dark'), findsNothing);
   });
 
-  // 2026-10-24: the chat sidebar gear carried an old per-chat "NSFW
-  // Enhancements" switch that overrode Porch Life, so Afterglow turned on
-  // here did nothing for an existing chat. Porch Life is the one switch.
-  // 2026-10-25: the gear itself is gone, and One-Shot Eval moved above the
-  // tool-calling pill. Each chat's Needs and Afterglow switches are back,
-  // each on the line it controls, so those are the only switches here.
-  // The gear sat in the header code both modes share; the fake cannot build
-  // group mode, so 1:1 pins it.
   testWidgets("Character State's switches are the Realism master, Needs, "
       'Afterglow and Boons & Bogies lines', (tester) async {
     final storage = _AdultStorage();
@@ -201,11 +167,7 @@ void main() {
               child: Column(
                 children: [
                   OneShotEvalRow(chat: chat),
-                  CharacterStateGroup(
-                    chat: chat,
-                    isGroup: false,
-                    initiallyExpanded: true,
-                  ),
+                  CharacterStateGroup(chat: chat, isGroup: false, initiallyExpanded: true),
                 ],
               ),
             ),
@@ -216,11 +178,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('One-Shot Eval'), findsOneWidget, reason: 'baseline');
-    expect(
-      find.text('Afterglow'),
-      findsOneWidget,
-      reason: "Porch Life allows it: this chat's own switch, on its line",
-    );
+    expect(find.text('Afterglow'), findsOneWidget, reason: "Porch Life allows it: this chat's own switch, on its line");
     expect(
       find.byType(Switch),
       findsNWidgets(4),
@@ -232,9 +190,7 @@ void main() {
     );
   });
 
-  testWidgets('Growth Rings is a row on the tab, per the sketch', (
-    tester,
-  ) async {
+  testWidgets('Growth Rings is a row on the tab, per the sketch', (tester) async {
     await pump(tester);
     final scrollable = find.byType(Scrollable).first;
     final row = find.text('Growth Rings');
@@ -247,19 +203,11 @@ void main() {
           'missing because its global (characterEvolutionEnabled) already '
           'existed but had never been surfaced here',
     );
-    expect(
-      find.textContaining('rings, not rewrites'),
-      findsOneWidget,
-      reason: "the sketch's own copy for this row",
-    );
+    expect(find.textContaining('rings, not rewrites'), findsOneWidget, reason: "the sketch's own copy for this row");
   });
 
   group("Character State's Afterglow line", () {
-    Future<_SwitchChat> mount(
-      WidgetTester tester, {
-      required bool allowed,
-      required bool on,
-    }) async {
+    Future<_SwitchChat> mount(WidgetTester tester, {required bool allowed, required bool on}) async {
       final storage = _AdultStorage();
       final chat = _SwitchChat();
       addTearDown(() {
@@ -277,11 +225,7 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
-                child: CharacterStateGroup(
-                  chat: chat,
-                  isGroup: false,
-                  initiallyExpanded: true,
-                ),
+                child: CharacterStateGroup(chat: chat, isGroup: false, initiallyExpanded: true),
               ),
             ),
           ),
@@ -292,15 +236,11 @@ void main() {
     }
 
     Finder afterglowSwitch() => find.descendant(
-      of: find
-          .ancestor(of: find.text('Afterglow'), matching: find.byType(Row))
-          .first,
+      of: find.ancestor(of: find.text('Afterglow'), matching: find.byType(Row)).first,
       matching: find.byType(Switch),
     );
 
-    testWidgets('Porch Life Afterglow off: no line and no switch', (
-      tester,
-    ) async {
+    testWidgets('Porch Life Afterglow off: no line and no switch', (tester) async {
       await mount(tester, allowed: false, on: true);
       expect(find.text('Afterglow'), findsNothing);
       expect(
@@ -316,11 +256,7 @@ void main() {
         'asks the chat', (tester) async {
       final chat = await mount(tester, allowed: true, on: false);
       expect(tester.widget<Switch>(afterglowSwitch()).value, isFalse);
-      expect(
-        find.textContaining('Lust:'),
-        findsNothing,
-        reason: 'off: no Lust',
-      );
+      expect(find.textContaining('Lust:'), findsNothing, reason: 'off: no Lust');
 
       await tester.tap(afterglowSwitch());
       await tester.pump();
@@ -328,9 +264,7 @@ void main() {
     });
   });
   testWidgets('turning Porch Life Afterglow on asks about the chats that '
-      'have it off, and Done with its switch on turns it on in them', (
-    tester,
-  ) async {
+      'have it off, and Done with its switch on turns it on in them', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final db = AppDatabase.forTesting(sameIsolate: true);
@@ -347,7 +281,6 @@ void main() {
           ),
     );
     final storage = _AdultStorage();
-    // The open chat has its switch off too (this fake's stored flag).
     final chat = _SwitchChat();
     addTearDown(() {
       storage.dispose();
@@ -366,44 +299,28 @@ void main() {
     );
     await settle(tester);
 
-    // The count and the switch-on run against the database: real I/O the
-    // test clock does not drive. A read issued after the switch-on lands only
-    // once it has.
     Future<void> until(bool Function() done) async {
       for (var i = 0; i < 300 && !done(); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
         await tester.pump(const Duration(milliseconds: 10));
       }
     }
 
-    await tester.scrollUntilVisible(
-      find.text('Afterglow'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    // As its switch does (the row is greyed while this fake's engine is off).
-    tester
-        .widget<FeatureRow>(find.widgetWithText(FeatureRow, 'Afterglow'))
-        .onChanged(true);
+    await tester.scrollUntilVisible(find.text('Afterglow'), 300, scrollable: find.byType(Scrollable).first);
+    tester.widget<FeatureRow>(find.widgetWithText(FeatureRow, 'Afterglow')).onChanged(true);
     final question = find.text('Turn it on in those 2 chats too');
     await until(() => question.evaluate().isNotEmpty);
     expect(question, findsOneWidget);
     expect(find.text('Afterglow is on'), findsOneWidget);
 
-    await tester.tap(
-      find.widgetWithText(SwitchListTile, 'Turn it on in those 2 chats too'),
-    );
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Turn it on in those 2 chats too'));
     await tester.pump();
     await tester.tap(find.text('Done'));
     bool? stored;
     for (var i = 0; i < 100 && stored != true; i++) {
       bool? read;
       db
-          .customSelect(
-            "SELECT nsfw_cooldown_enabled AS n FROM sessions WHERE id = 'one-off'",
-          )
+          .customSelect("SELECT nsfw_cooldown_enabled AS n FROM sessions WHERE id = 'one-off'")
           .getSingle()
           .then((r) => read = r.read<bool>('n'));
       await until(() => read != null);
@@ -413,10 +330,7 @@ void main() {
     expect(chat.asked, [true], reason: 'the open chat is switched live');
   });
   group("Character State's Needs line", () {
-    Future<_NeedsChat> mount(
-      WidgetTester tester, {
-      required bool allowed,
-    }) async {
+    Future<_NeedsChat> mount(WidgetTester tester, {required bool allowed}) async {
       final storage = _AdultStorage();
       final chat = _NeedsChat();
       addTearDown(() {
@@ -433,11 +347,7 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
-                child: CharacterStateGroup(
-                  chat: chat,
-                  isGroup: false,
-                  initiallyExpanded: true,
-                ),
+                child: CharacterStateGroup(chat: chat, isGroup: false, initiallyExpanded: true),
               ),
             ),
           ),
@@ -447,12 +357,8 @@ void main() {
       return chat;
     }
 
-    Switch needsSwitch(WidgetTester tester) => tester.widget<Switch>(
-      find.descendant(
-        of: find.byType(NeedsLine),
-        matching: find.byType(Switch),
-      ),
-    );
+    Switch needsSwitch(WidgetTester tester) =>
+        tester.widget<Switch>(find.descendant(of: find.byType(NeedsLine), matching: find.byType(Switch)));
 
     testWidgets("its switch shows this chat's own choice, and flipping it asks "
         'the chat', (tester) async {
@@ -466,19 +372,10 @@ void main() {
     testWidgets('Porch Life Needs off: it greys out and says where to look, '
         "keeping the chat's choice", (tester) async {
       await mount(tester, allowed: false);
-      expect(
-        find.byType(NeedsLine),
-        findsOneWidget,
-        reason: 'greyed, not hidden',
-      );
+      expect(find.byType(NeedsLine), findsOneWidget, reason: 'greyed, not hidden');
       expect(needsSwitch(tester).onChanged, isNull);
       expect(needsSwitch(tester).value, isTrue, reason: "the chat's choice");
-      expect(
-        find.text(
-          "Off in Porch Life, so no chat runs Needs. This chat's choice is kept.",
-        ),
-        findsOneWidget,
-      );
+      expect(find.text("Off in Porch Life, so no chat runs Needs. This chat's choice is kept."), findsOneWidget);
     });
   });
 
@@ -520,32 +417,23 @@ void main() {
     await settle(tester);
     Future<void> until(bool Function() done) async {
       for (var i = 0; i < 300 && !done(); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
         await tester.pump(const Duration(milliseconds: 10));
       }
     }
 
-    // As its switch does (the row is greyed while this fake's engine is off).
-    tester
-        .widget<FeatureRow>(find.widgetWithText(FeatureRow, 'Needs'))
-        .onChanged(true);
+    tester.widget<FeatureRow>(find.widgetWithText(FeatureRow, 'Needs')).onChanged(true);
     final question = find.text('Turn it on in that chat too');
     await until(() => question.evaluate().isNotEmpty);
     expect(find.text('Needs is on'), findsOneWidget);
-    await tester.tap(
-      find.widgetWithText(SwitchListTile, 'Turn it on in that chat too'),
-    );
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Turn it on in that chat too'));
     await tester.pump();
     await tester.tap(find.text('Done'));
     bool? stored;
     for (var i = 0; i < 100 && stored != true; i++) {
       bool? read;
       db
-          .customSelect(
-            "SELECT needs_sim_enabled AS n FROM sessions WHERE id = 'lived-in'",
-          )
+          .customSelect("SELECT needs_sim_enabled AS n FROM sessions WHERE id = 'lived-in'")
           .getSingle()
           .then((r) => read = r.read<bool>('n'));
       await until(() => read != null);
@@ -554,8 +442,6 @@ void main() {
     expect(stored, isTrue, reason: 'the chat that had it off has it on');
   });
 
-  // The feature is the Realism Engine everywhere else; this line still said
-  // "Realism Mode".
   testWidgets("a 1:1 chat with its own Realism switch off names the Realism "
       'Engine', (tester) async {
     final storage = _AdultStorage();
@@ -573,11 +459,7 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: CharacterStateGroup(
-                chat: chat,
-                isGroup: false,
-                initiallyExpanded: true,
-              ),
+              child: CharacterStateGroup(chat: chat, isGroup: false, initiallyExpanded: true),
             ),
           ),
         ),
@@ -595,9 +477,7 @@ void main() {
   });
 
   testWidgets('Needs and Afterglow grey out under the Realism Engine '
-      'permission, not under "Start every new chat with Realism"', (
-    tester,
-  ) async {
+      'permission, not under "Start every new chat with Realism"', (tester) async {
     final storage = await pump(tester);
     await storage.realismSettings.setAdultThemesEnabled(true);
     await settle(tester);
@@ -605,14 +485,8 @@ void main() {
     Future<bool> live(String label) async {
       tester.state<ScrollableState>(scrollable).position.jumpTo(0);
       await tester.pump();
-      await tester.scrollUntilVisible(
-        find.text(label),
-        300,
-        scrollable: scrollable,
-      );
-      return tester
-          .widget<FeatureRow>(find.widgetWithText(FeatureRow, label))
-          .satisfied;
+      await tester.scrollUntilVisible(find.text(label), 300, scrollable: scrollable);
+      return tester.widget<FeatureRow>(find.widgetWithText(FeatureRow, label)).satisfied;
     }
 
     expect(storage.realismSettings.realismDefault, isFalse);
@@ -633,7 +507,6 @@ void main() {
   });
 }
 
-/// A 1:1 chat whose own Realism switch is off while Porch Life allows it.
 class _RealismOffChat extends FakeChatService {
   _RealismOffChat() : super(realismEnabled: false);
 
@@ -641,7 +514,6 @@ class _RealismOffChat extends FakeChatService {
   bool get realismChatSwitch => false;
 }
 
-/// Records what the Afterglow line asks of the chat.
 class _SwitchChat extends FakeChatService {
   final asked = <bool>[];
 

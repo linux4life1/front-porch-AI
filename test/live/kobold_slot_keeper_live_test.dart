@@ -1,21 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The slot keeper against a real KoboldCpp: ten chat turns with helper
-// prompts (a judge, a needs check, a tool call) between them, then one
-// regenerated reply, with the keeper off and on. What the engine says it
-// read ("Processed:N" in its own log) is the measure: with the keeper off
-// every reply after a helper reads the whole chat again, with it on a reply
-// reads only what is new. Run with:
-//   KOBOLD_LIVE_BIN=… KOBOLD_LIVE_MODEL=… flutter test --concurrency=1 \
-//     --tags kobold_live test/live/kobold_slot_keeper_live_test.dart
-// KOBOLD_LIVE_BACKEND (vulkan or rocm) picks the graphics path; the AMD card
-// is run once for each, with the Linux build that goes with it.
-// KOBOLD_LIVE_REPORT names a file the tables are also written to: tokens read,
-// time to the first token, and how long the save after each reply held the
-// line. The hybrid test needs KOBOLD_LIVE_HYBRID_MODEL, a small model with
-// recurrent layers.
-
 @Tags(['kobold_live'])
 library;
 
@@ -78,21 +63,10 @@ const _words = [
   'story',
 ];
 
-/// Text that is the same on every run, so what a turn adds can be told
-/// apart from what a run does to it.
-String _text(Random r, int words) => [
-  for (var i = 0; i < words; i++) _words[r.nextInt(_words.length)],
-].join(' ');
+String _text(Random r, int words) => [for (var i = 0; i < words; i++) _words[r.nextInt(_words.length)]].join(' ');
 
 class _Rig {
-  _Rig(
-    this.root,
-    this.storage,
-    this.kobold,
-    this.hardware,
-    this.exe,
-    this.port,
-  );
+  _Rig(this.root, this.storage, this.kobold, this.hardware, this.exe, this.port);
 
   final Directory root;
   final StorageService storage;
@@ -102,21 +76,13 @@ class _Rig {
   final int port;
 }
 
-/// One request the script made, as the engine reported it.
 class _Seen {
-  _Seen(
-    this.reply,
-    this.promptTokens,
-    this.processed,
-    this.firstTokenMs,
-    this.saveMs,
-  );
+  _Seen(this.reply, this.promptTokens, this.processed, this.firstTokenMs, this.saveMs);
   final String reply;
   final int promptTokens;
   final int processed;
   final int firstTokenMs;
 
-  /// How long the line was held after the reply, for the keeper's save.
   final int saveMs;
 }
 
@@ -150,8 +116,6 @@ void main() {
     }
   });
 
-  /// What KoboldCpp printed about the graphics it took, so a table says
-  /// which card and path its numbers are from.
   String engineSaid(KoboldService kobold) {
     final lines = [
       for (final l in kobold.logs)
@@ -169,13 +133,10 @@ void main() {
     final root = Directory(temp.resolveSymbolicLinksSync());
     roots.add(root);
     TestWidgetsFlutterBinding.ensureInitialized();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (call) async => call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null,
-        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? root.path : null,
+    );
     SharedPreferences.setMockInitialValues({});
     final storage = StorageService();
     await storage.initialized;
@@ -183,16 +144,12 @@ void main() {
     await b.setBackendType('kobold');
     await b.setContextSize(16384);
     await b.setLastUsedModelPath(model);
-    // The graphics path a run asks for: on the AMD card, Vulkan with the
-    // plain Linux build and ROCm with the ROCm build. Left to the app when
-    // not named.
     switch (Platform.environment['KOBOLD_LIVE_BACKEND']) {
       case 'vulkan':
         await b.setUseVulkan(true);
       case 'rocm':
         await b.setUseRocm(true);
     }
-    // Detection waits for the app's first frame, which a test never has.
     final hardware = HardwareService();
     await hardware.detectHardware();
     final kobold = KoboldService(storage)
@@ -207,8 +164,6 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 500));
     }
     expect(kobold.modelReady, isTrue);
-    // The system-role check sends its three requests as soon as the model
-    // is up; let them finish, so none is taken for the script's.
     var seen = -1;
     while (seen != _processed(kobold).length) {
       seen = _processed(kobold).length;
@@ -223,16 +178,8 @@ void main() {
   }
 
   Map<String, dynamic> stagedChat(_Rig rig) =>
-      (readKcpps(
-                File(
-                  p.join(koboldAdminDirFor(rig.storage), kStagedChatConfig),
-                ).readAsStringSync(),
-              )
-              as KcppsOk)
-          .raw;
+      (readKcpps(File(p.join(koboldAdminDirFor(rig.storage), kStagedChatConfig)).readAsStringSync()) as KcppsOk).raw;
 
-  /// Runs [start], waits for the save that follows a chat reply, and reads
-  /// the engine's own account of the request from its log.
   Future<({String reply, int processed, int firstTokenMs, int saveMs})> ask(
     _Rig rig,
     Stream<String> Function() start,
@@ -247,7 +194,6 @@ void main() {
       reply.write(chunk);
     }
     final firstTokenMs = first ?? sw.elapsedMilliseconds;
-    // The line is held until the keeper's save is done: that wait is the save.
     final saving = Stopwatch()..start();
     await kobold.waitForIdle();
     final saveMs = saving.elapsedMilliseconds;
@@ -256,21 +202,12 @@ void main() {
     }
     final now = _processed(kobold);
     expect(now.length, before + 1, reason: 'one request, one line in the log');
-    return (
-      reply: reply.toString().trim(),
-      processed: now.last,
-      firstTokenMs: firstTokenMs,
-      saveMs: saveMs,
-    );
+    return (reply: reply.toString().trim(), processed: now.last, firstTokenMs: firstTokenMs, saveMs: saveMs);
   }
 
-  /// Ten chat turns with three helpers after each, then a regenerated reply.
   Future<_Run> script(_Rig rig, {required int turns}) async {
     final kobold = rig.kobold;
     final r = Random(7);
-    // Long enough that what keeping the chat spares shows on a small model
-    // on an idle machine too: the 0.5B model reads about 13,000 tokens a
-    // second there. About 11,000 here.
     final rules = _text(r, 10000);
     final run = _Run()
       ..staged = stagedChat(rig)
@@ -278,13 +215,8 @@ void main() {
     var history = '';
     String? lastPrompt;
 
-    GenerationParams chat(String userContent) => GenerationParams(
-      prompt: userContent,
-      systemPrompt: rules,
-      maxLength: 60,
-      temperature: 0.2,
-      kvChat: 'A',
-    );
+    GenerationParams chat(String userContent) =>
+        GenerationParams(prompt: userContent, systemPrompt: rules, maxLength: 60, temperature: 0.2, kvChat: 'A');
 
     for (var t = 1; t <= turns; t++) {
       final line = 'You: ${_text(r, 100)}\n';
@@ -292,29 +224,16 @@ void main() {
       final prompt = '$history$line\n$tail';
       lastPrompt = prompt;
       final promptTokens = await kobold.countTokens('$rules $prompt');
-      final added = await kobold.countTokens(
-        t == 1 ? line : 'Char: ${run.chats.last.reply}\n$line',
-      );
+      final added = await kobold.countTokens(t == 1 ? line : 'Char: ${run.chats.last.reply}\n$line');
       final seen = await ask(rig, () => kobold.generateStream(chat(prompt)));
-      run.chats.add(
-        _Seen(
-          seen.reply,
-          promptTokens,
-          seen.processed,
-          seen.firstTokenMs,
-          seen.saveMs,
-        ),
-      );
+      run.chats.add(_Seen(seen.reply, promptTokens, seen.processed, seen.firstTokenMs, seen.saveMs));
       run.newTokens.add(added);
       run.tailTokens.add(await kobold.countTokens(tail));
       history = '$history${line}Char: ${seen.reply}\n';
 
-      // Three helpers with prompts of their own, none starting like the chat.
       for (final (i, size) in [(0, 600), (1, 900), (2, 1200)]) {
         final words = '$history ${_text(r, size)}'.split(' ');
-        final excerpt = words
-            .sublist(max(0, words.length - size * 3 ~/ 4))
-            .join(' ');
+        final excerpt = words.sublist(max(0, words.length - size * 3 ~/ 4)).join(' ');
         if (i < 2) {
           await ask(
             rig,
@@ -329,11 +248,7 @@ void main() {
         } else {
           final before = _processed(kobold).length;
           await kobold.generateWithTools(
-            GenerationParams(
-              prompt: 'Helper $i of turn $t. Note one fact.\n$excerpt',
-              maxLength: 24,
-              temperature: 0.0,
-            ),
+            GenerationParams(prompt: 'Helper $i of turn $t. Note one fact.\n$excerpt', maxLength: 24, temperature: 0.0),
             [
               {
                 'type': 'function',
@@ -358,18 +273,9 @@ void main() {
       }
     }
 
-    // The regenerated reply: the same prompt as the last turn, after helpers.
     final promptTokens = await kobold.countTokens('$rules $lastPrompt');
     final seen = await ask(rig, () => kobold.generateStream(chat(lastPrompt!)));
-    run.chats.add(
-      _Seen(
-        'regen',
-        promptTokens,
-        seen.processed,
-        seen.firstTokenMs,
-        seen.saveMs,
-      ),
-    );
+    run.chats.add(_Seen('regen', promptTokens, seen.processed, seen.firstTokenMs, seen.saveMs));
     run.log = kobold.logs.join('\n');
     return run;
   }
@@ -391,9 +297,7 @@ void main() {
               '${'${run.chats[i].firstTokenMs} ms'.padLeft(11)}   '
               '${'${run.chats[i].saveMs} ms'.padLeft(7)}',
       ];
-      b.writeln(
-        '${label.padRight(6)} ${'$prompt'.padLeft(6)}  ${cells.join('   ')}',
-      );
+      b.writeln('${label.padRight(6)} ${'$prompt'.padLeft(6)}  ${cells.join('   ')}');
     }
     return b.toString();
   }
@@ -414,8 +318,7 @@ void main() {
       final runs = <String, _Run>{};
 
       final off = await startRig(liveEngineModel);
-      off.kobold.debugKeeperPlan = () async =>
-          const KoboldKeeperPlan.off('Switched off for this run.');
+      off.kobold.debugKeeperPlan = () async => const KoboldKeeperPlan.off('Switched off for this run.');
       runs['keeper off'] = await script(off, turns: 10);
       await stopRig(off);
 
@@ -426,27 +329,19 @@ void main() {
       await stopRig(on);
 
       final engine = p.basename(liveEngineBin);
-      report(
-        '\n$engine with ${p.basename(liveEngineModel)}\n$said${table(runs)}',
-      );
+      report('\n$engine with ${p.basename(liveEngineModel)}\n$said${table(runs)}');
 
       final a = runs['keeper off']!;
       final b = runs['keeper on']!;
       expect(a.staged.containsKey('smartcache'), isFalse);
       expect(b.staged.containsKey('smartcache'), isFalse);
       expect(keptChats, greaterThanOrEqualTo(1));
-      expect(
-        a.log,
-        isNot(contains('KV Load SaveState')),
-        reason: 'with the keeper off nothing is loaded back',
-      );
+      expect(a.log, isNot(contains('KV Load SaveState')), reason: 'with the keeper off nothing is loaded back');
       expect(b.log, contains('KV Save State 0'));
       expect(b.log, contains('KV Load SaveState 0'));
       for (var t = 1; t < 10; t++) {
         final off = a.chats[t];
         final on = b.chats[t];
-        // The turn's own new text, its changing tail, and some slack for how
-        // the join of old and new text tokenizes.
         expect(
           on.processed,
           lessThanOrEqualTo(b.newTokens[t] + b.tailTokens[t] + 64),
@@ -459,10 +354,7 @@ void main() {
         );
       }
       expect(b.chats.last.processed, lessThanOrEqualTo(16));
-      expect(
-        a.chats.last.processed,
-        greaterThan(a.chats.last.promptTokens * 8 ~/ 10),
-      );
+      expect(a.chats.last.processed, greaterThan(a.chats.last.promptTokens * 8 ~/ 10));
     },
     timeout: _slow,
     skip: liveEngineSkip,
@@ -473,8 +365,6 @@ void main() {
     'saves and loads cost',
     () async {
       final rig = await startRig(liveEngineModel);
-      // The long chat stays kept while the second one is used: a recent
-      // chat, kept only when Settings → Advanced asks for one.
       await rig.storage.backendSettings.setKeepRecentChats(1);
       final kobold = rig.kobold;
       final api = KoboldHttpSlotApi(() => kobold.baseUrl);
@@ -482,26 +372,11 @@ void main() {
       final rules = _text(r, 800);
       final rows = <String>[];
 
-      /// One reply of [chat], which the keeper saves into [slot]; its tokens.
-      /// The save is timed as the line it holds after the reply. The load is
-      /// asked of the engine directly, for that slot while the line is idle,
-      /// and brings the same cache back.
-      Future<int> step(
-        String chat,
-        String prompt,
-        int slot, {
-        String note = '',
-      }) async {
+      Future<int> step(String chat, String prompt, int slot, {String note = ''}) async {
         final reply = Stopwatch()..start();
         await kobold
             .generateStream(
-              GenerationParams(
-                prompt: prompt,
-                systemPrompt: rules,
-                maxLength: 8,
-                temperature: 0.2,
-                kvChat: chat,
-              ),
+              GenerationParams(prompt: prompt, systemPrompt: rules, maxLength: 8, temperature: 0.2, kvChat: chat),
             )
             .drain<void>();
         final replyMs = reply.elapsedMilliseconds;
@@ -509,9 +384,7 @@ void main() {
         await kobold.waitForIdle();
         final saveMs = saving.elapsedMilliseconds;
         final tokens = await kobold.countTokens('$rules $prompt');
-        final states = await livePost(rig.port, '/api/admin/check_state', {
-          'slot': 0,
-        });
+        final states = await livePost(rig.port, '/api/admin/check_state', {'slot': 0});
         final size = ((states as Map)['old_states'] as List)[slot]['size'];
         final loading = Stopwatch()..start();
         final loaded = await api.load(slot);
@@ -528,20 +401,12 @@ void main() {
         return tokens;
       }
 
-      // Long from the start, so the saves and loads are of a big cache.
       var history = _text(r, 7000);
       for (var tokens = 0; tokens < 13000 && rows.length < 10;) {
         history = '$history\n${_text(r, 1300)}';
         tokens = await step('long', history, 0);
       }
-      // A second chat that is already long when it starts: its first save
-      // goes into a slot nothing has been written to.
-      await step(
-        'fresh',
-        _text(r, 6500),
-        1,
-        note: '  (a new chat, a slot not used before)',
-      );
+      await step('fresh', _text(r, 6500), 1, note: '  (a new chat, a slot not used before)');
       final kept = kobold.debugKeeper.kept;
       final said = engineSaid(kobold);
       await stopRig(rig);
@@ -569,9 +434,7 @@ void main() {
       final out = table({'hybrid': run});
       await stopRig(rig);
 
-      report(
-        '\nhybrid ${p.basename(hybrid)} on ${p.basename(liveEngineBin)}\n$out',
-      );
+      report('\nhybrid ${p.basename(hybrid)} on ${p.basename(liveEngineBin)}\n$out');
       expect(run.staged.containsKey('smartcache'), isTrue);
       expect(run.staged['noshift'], isFalse);
       expect(kobold.debugKeeper.chats, 0);
@@ -585,9 +448,7 @@ void main() {
     timeout: _slow,
     skip:
         liveEngineSkip ??
-        (File(hybrid).existsSync()
-            ? null
-            : 'set KOBOLD_LIVE_HYBRID_MODEL to a small model with recurrent layers'),
+        (File(hybrid).existsSync() ? null : 'set KOBOLD_LIVE_HYBRID_MODEL to a small model with recurrent layers'),
   );
 
   test(
@@ -596,26 +457,16 @@ void main() {
     () async {
       final rig = await startRig(liveEngineModel);
       final db = AppDatabase.forTesting();
-      final chat =
-          ChatService(
-              rig.kobold,
-              UserPersonaService(db),
-              rig.storage,
-              WorldRepository(rig.storage, db),
-            )
-            ..setDatabase(db)
-            ..setCharacterRepository(CharacterRepository(db, rig.storage));
+      final chat = ChatService(rig.kobold, UserPersonaService(db), rig.storage, WorldRepository(rig.storage, db))
+        ..setDatabase(db)
+        ..setCharacterRepository(CharacterRepository(db, rig.storage));
       addTearDown(() => disposeChatThenCloseDb(chat, db));
       final ada = CharacterCard(
         name: 'Ada',
-        // A long card, so what the keeper spares shows.
         description: 'Keeps the porch. ' * 2600,
         firstMessage: 'Evening.',
         imagePath: '/tmp/ada-keeper-live.png',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: true,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
       );
       await CharacterRepository(db, rig.storage).addCharacter(ada);
       await chat.setActiveCharacter(ada);
@@ -627,20 +478,13 @@ void main() {
         'Tell me about the orchard.',
       ]) {
         await chat.sendMessage(line);
-        for (
-          var i = 0;
-          i < 3000 && (chat.isGenerating || chat.isSettlingTurn);
-          i++
-        ) {
+        for (var i = 0; i < 3000 && (chat.isGenerating || chat.isSettlingTurn); i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
         }
         await rig.kobold.waitForIdle();
       }
 
-      // What each load restored, and what the reply after it read.
-      final loaded = RegExp(
-        r'KV Load SaveState \d+: Restored KV with (\d+) tokens',
-      );
+      final loaded = RegExp(r'KV Load SaveState \d+: Restored KV with (\d+) tokens');
       final restored = <int>[];
       final read = <int>[];
       var waiting = false;
@@ -657,30 +501,14 @@ void main() {
           }
         }
       }
-      final said = [
-        for (var i = 0; i < restored.length; i++)
-          '${restored[i]} restored, ${read[i]} read',
-      ];
-      report(
-        '\nreal chat with Realism on, ${p.basename(liveEngineBin)}\n${said.join('\n')}\n',
-      );
-      expect(
-        restored.length,
-        greaterThanOrEqualTo(3),
-        reason: 'a load for each reply after the first',
-      );
+      final said = [for (var i = 0; i < restored.length; i++) '${restored[i]} restored, ${read[i]} read'];
+      report('\nreal chat with Realism on, ${p.basename(liveEngineBin)}\n${said.join('\n')}\n');
+      expect(restored.length, greaterThanOrEqualTo(3), reason: 'a load for each reply after the first');
       expect(read.length, restored.length);
       for (var i = 0; i < restored.length; i++) {
-        expect(
-          read[i],
-          lessThan(restored[i]),
-          reason: 'reply ${i + 2} read ${read[i]} of ${restored[i]}',
-        );
+        expect(read[i], lessThan(restored[i]), reason: 'reply ${i + 2} read ${read[i]} of ${restored[i]}');
       }
-      expect(
-        chat.messages.where((m) => !m.isUser).length,
-        greaterThanOrEqualTo(4),
-      );
+      expect(chat.messages.where((m) => !m.isUser).length, greaterThanOrEqualTo(4));
     },
     timeout: _slow,
     skip: liveEngineSkip,

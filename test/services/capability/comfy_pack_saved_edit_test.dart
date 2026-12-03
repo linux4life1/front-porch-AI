@@ -13,27 +13,14 @@ void main() {
     final settings = ImageGenSettings();
     SharedPreferences.setMockInitialValues({
       settings.k('image_gen_backend'): 'comfyui',
-      settings.k('comfy_edit_workflow_id'):
-          'comfy:userdata:image_qwen_image_2_1_image_edit',
+      settings.k('comfy_edit_workflow_id'): 'comfy:userdata:image_qwen_image_2_1_image_edit',
     });
     settings.initializeBase(await SharedPreferences.getInstance(), () {});
     settings.load();
     const workflowId = 'comfy:userdata:image_qwen_image_2_1_image_edit';
-    await settings.setComfyEditModelChoice(
-      workflowId,
-      '%MODEL_DIFFUSION%',
-      'edit.gguf',
-    );
-    await settings.setComfyEditModelChoice(
-      workflowId,
-      '%MODEL_CLIP%',
-      'encoder.gguf',
-    );
-    await settings.setComfyEditModelChoice(
-      workflowId,
-      '%MODEL_VAE%',
-      'vae.safetensors',
-    );
+    await settings.setComfyEditModelChoice(workflowId, '%MODEL_DIFFUSION%', 'edit.gguf');
+    await settings.setComfyEditModelChoice(workflowId, '%MODEL_CLIP%', 'encoder.gguf');
+    await settings.setComfyEditModelChoice(workflowId, '%MODEL_VAE%', 'vae.safetensors');
     final live = <String, dynamic>{
       'diffusion': {
         'class_type': 'UnetLoaderGGUFAdvanced',
@@ -65,10 +52,7 @@ void main() {
     };
 
     expect(ImageReferenceResolver.packEditMode(settings), isFalse);
-    expect(
-      ImageReferenceResolver.packEditMode(settings, liveTemplate: live),
-      isTrue,
-    );
+    expect(ImageReferenceResolver.packEditMode(settings, liveTemplate: live), isTrue);
     final request = resolveComfyEditRequest(
       workflowId: workflowId,
       uploadedWorkflowJson: '',
@@ -90,13 +74,8 @@ void main() {
     });
     expect(unresolvedComfyTokens(graph), isEmpty);
     expect((graph['canvas'] as Map)['inputs'], {'width': 768, 'height': 1024});
-    expect((graph['image'] as Map)['inputs'], {
-      'image': 'uploaded-portrait.png',
-    });
+    expect((graph['image'] as Map)['inputs'], {'image': 'uploaded-portrait.png'});
     await settings.setComfyEditModelChoice(workflowId, '%MODEL_CLIP%', '');
-    expect(
-      ImageReferenceResolver.packEditMode(settings, liveTemplate: live),
-      isFalse,
-    );
+    expect(ImageReferenceResolver.packEditMode(settings, liveTemplate: live), isFalse);
   });
 }

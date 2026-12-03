@@ -23,7 +23,6 @@ import '../image/city96_test_loader.dart';
 import '../image/city96_test_probe.dart';
 import '../../helpers/real_temp_dir.dart';
 
-/// The scripted model, noting whether each call ran as a phone caller.
 class _ZoneSpyLlm extends RecordingLlm {
   final List<bool> phone = [];
 
@@ -34,9 +33,6 @@ class _ZoneSpyLlm extends RecordingLlm {
   }
 }
 
-/// Waits in real time (not a count of event-loop turns, which a slower disk
-/// outruns) until the model has been asked, then for the turn to end. Say what
-/// the chat looked like if it never was.
 Future<void> _turn(ReprocessHarness h, _ZoneSpyLlm spy) async {
   final deadline = DateTime.now().add(const Duration(seconds: 20));
   while (spy.phone.isEmpty && DateTime.now().isBefore(deadline)) {
@@ -125,8 +121,6 @@ void main() {
       expect(spy.phone, everyElement(isTrue));
     });
 
-    // The buried-host dispatch rides the same web caller zone before its
-    // tail can pop — the no-ask must reach the model it asks.
     test('regenerated as the main character from the phone is', () async {
       facade.regenerate(mainCharacter: true);
       await _turn(h, spy);
@@ -149,64 +143,58 @@ void main() {
     });
   });
 
-  test(
-    'an image asked for from phone chat never asks, and writes nothing',
-    () async {
-      final h = ReprocessHarness();
-      await h.boot();
-      addTearDown(h.dispose);
-      await h.oneToOneWithStampedReply(needsCard('Mara'));
-      h.llm.mouth = 'a woman on a porch at dusk, warm light';
-      final server = await _comfy();
-      addTearDown(() => server.close(force: true));
-      final dir = realTempDir('chat-image-city96');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final loader = File('${dir.path}/loader.py')
-        ..writeAsStringSync(kStockCity96Loader);
-      var asked = 0;
-      final saved = City96Gate.instance;
-      City96Gate.instance = City96Gate(
-        locate: (_) async => loader,
-        probe: const FakeProbe(),
-        pidFor: (_) async => 100,
-        // The desktop window: a question that nobody answers.
-        ask: (_) {
-          asked++;
-          return Completer<bool>().future;
-        },
-      );
-      addTearDown(() => City96Gate.instance = saved);
-      final s = h.storage.imageGenSettings;
-      await s.setImageGenEnabled(true);
-      await s.setImageGenPromptReview(false);
-      await s.setImageGenBackend('comfyui');
-      await s.setComfyUiUrl('http://127.0.0.1:${server.port}');
-      await s.setComfyCreateWorkflowId('qwen_image_21');
-      for (final e in {
-        '%MODEL_DIFFUSION%': 'qwen-image-2.1-Q2_K.gguf',
-        '%MODEL_CLIP%': 'Qwen3-VL-8B-Instruct-Q4_K_M.gguf',
-        '%MODEL_VAE%': 'qwen_image_2.1_vae_bf16.safetensors',
-      }.entries) {
-        await s.setComfyCreateModelChoice('qwen_image_21', e.key, e.value);
-      }
-      final image = ImageGenService(h.storage);
-      h.chat.setImageGenService(image);
-      final facade = ChatFacade(h.chat, h.repo, null, null, null);
+  test('an image asked for from phone chat never asks, and writes nothing', () async {
+    final h = ReprocessHarness();
+    await h.boot();
+    addTearDown(h.dispose);
+    await h.oneToOneWithStampedReply(needsCard('Mara'));
+    h.llm.mouth = 'a woman on a porch at dusk, warm light';
+    final server = await _comfy();
+    addTearDown(() => server.close(force: true));
+    final dir = realTempDir('chat-image-city96');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final loader = File('${dir.path}/loader.py')..writeAsStringSync(kStockCity96Loader);
+    var asked = 0;
+    final saved = City96Gate.instance;
+    City96Gate.instance = City96Gate(
+      locate: (_) async => loader,
+      probe: const FakeProbe(),
+      pidFor: (_) async => 100,
+      ask: (_) {
+        asked++;
+        return Completer<bool>().future;
+      },
+    );
+    addTearDown(() => City96Gate.instance = saved);
+    final s = h.storage.imageGenSettings;
+    await s.setImageGenEnabled(true);
+    await s.setImageGenPromptReview(false);
+    await s.setImageGenBackend('comfyui');
+    await s.setComfyUiUrl('http://127.0.0.1:${server.port}');
+    await s.setComfyCreateWorkflowId('qwen_image_21');
+    for (final e in {
+      '%MODEL_DIFFUSION%': 'qwen-image-2.1-Q2_K.gguf',
+      '%MODEL_CLIP%': 'Qwen3-VL-8B-Instruct-Q4_K_M.gguf',
+      '%MODEL_VAE%': 'qwen_image_2.1_vae_bf16.safetensors',
+    }.entries) {
+      await s.setComfyCreateModelChoice('qwen_image_21', e.key, e.value);
+    }
+    final image = ImageGenService(h.storage);
+    h.chat.setImageGenService(image);
+    final facade = ChatFacade(h.chat, h.repo, null, null, null);
 
-      facade.send('/image a quiet porch');
-      // The turn ends with the refusal, however busy the machine is.
-      for (var i = 0; i < 1200; i++) {
-        if (image.statusMessage.contains(kCity96ConfirmOnDesktop)) break;
-        await Future<void>.delayed(const Duration(milliseconds: 25));
-      }
-      await h.settleTurn();
+    facade.send('/image a quiet porch');
+    for (var i = 0; i < 1200; i++) {
+      if (image.statusMessage.contains(kCity96ConfirmOnDesktop)) break;
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    await h.settleTurn();
 
-      expect(image.statusMessage, contains(kCity96ConfirmOnDesktop));
-      expect(asked, 0);
-      expect(loader.readAsStringSync(), kStockCity96Loader);
-      expect(File('${loader.path}.bak').existsSync(), isFalse);
-    },
-  );
+    expect(image.statusMessage, contains(kCity96ConfirmOnDesktop));
+    expect(asked, 0);
+    expect(loader.readAsStringSync(), kStockCity96Loader);
+    expect(File('${loader.path}.bak').existsSync(), isFalse);
+  });
 
   test('the character creator\'s portrait is answered at once', () async {
     HttpOverrides.global = null;
@@ -214,15 +202,13 @@ void main() {
     addTearDown(() => server.close(force: true));
     final dir = realTempDir('chargen-city96');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final loader = File('${dir.path}/loader.py')
-      ..writeAsStringSync(kStockCity96Loader);
+    final loader = File('${dir.path}/loader.py')..writeAsStringSync(kStockCity96Loader);
     var asked = 0;
     final saved = City96Gate.instance;
     City96Gate.instance = City96Gate(
       locate: (_) async => loader,
       probe: const FakeProbe(),
       pidFor: (_) async => 100,
-      // The desktop window: a question that nobody answers.
       ask: (_) {
         asked++;
         return Completer<bool>().future;
@@ -245,27 +231,14 @@ void main() {
     addTearDown(db.close);
     final image = ImageGenService(storage);
     final facade = ChargenFacade(
-      LLMProvider(
-        KoboldService(storage),
-        OpenRouterService(),
-        storage,
-        BackendManager(storage),
-      ),
-      CharacterFacade(
-        db,
-        storage,
-        null,
-        null,
-        CharacterRepository(db, storage),
-      ),
+      LLMProvider(KoboldService(storage), OpenRouterService(), storage, BackendManager(storage)),
+      CharacterFacade(db, storage, null, null, CharacterRepository(db, storage)),
       null,
       image,
       storage,
     );
 
-    final bytes = await facade
-        .renderPortrait('Mara', 'a woman on a porch')
-        .timeout(const Duration(seconds: 10));
+    final bytes = await facade.renderPortrait('Mara', 'a woman on a porch').timeout(const Duration(seconds: 10));
 
     expect(bytes, isNull);
     expect(asked, 0);

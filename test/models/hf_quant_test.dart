@@ -24,25 +24,18 @@ import 'package:path/path.dart' as p;
 const _repo = 'bartowski/Llama-3.3-70B-Instruct-GGUF';
 const _gb = 1024 * 1024 * 1024;
 
-HFModelFile _f(String path, int bytes, {String? oid, String repo = _repo}) =>
-    HFModelFile.fromApiMap({
-      'type': 'file',
-      'path': path,
-      'size': bytes,
-      'lfs': ?(oid == null ? null : {'oid': oid, 'size': bytes}),
-    }, repo);
+HFModelFile _f(String path, int bytes, {String? oid, String repo = _repo}) => HFModelFile.fromApiMap({
+  'type': 'file',
+  'path': path,
+  'size': bytes,
+  'lfs': ?(oid == null ? null : {'oid': oid, 'size': bytes}),
+}, repo);
 
 final _tree = [
   _f('Llama-3.3-70B-Instruct-IQ2_M.gguf', (24.1 * _gb).round()),
   _f('Llama-3.3-70B-Instruct-Q4_K_M.gguf', (42.5 * _gb).round(), oid: 'a' * 64),
-  _f(
-    'Llama-3.3-70B-Instruct-Q8_0/Llama-3.3-70B-Instruct-Q8_0-00002-of-00002.gguf',
-    (35.0 * _gb).round(),
-  ),
-  _f(
-    'Llama-3.3-70B-Instruct-Q8_0/Llama-3.3-70B-Instruct-Q8_0-00001-of-00002.gguf',
-    (39.9 * _gb).round(),
-  ),
+  _f('Llama-3.3-70B-Instruct-Q8_0/Llama-3.3-70B-Instruct-Q8_0-00002-of-00002.gguf', (35.0 * _gb).round()),
+  _f('Llama-3.3-70B-Instruct-Q8_0/Llama-3.3-70B-Instruct-Q8_0-00001-of-00002.gguf', (39.9 * _gb).round()),
 ];
 
 void main() {
@@ -85,11 +78,7 @@ void main() {
 
     test('a projector is saved under its repo name so two repos never '
         'collide', () {
-      final proj = _f(
-        'mmproj-F16.gguf',
-        800 << 20,
-        repo: 'bartowski/google_gemma-3-27b-it-GGUF',
-      );
+      final proj = _f('mmproj-F16.gguf', 800 << 20, repo: 'bartowski/google_gemma-3-27b-it-GGUF');
       expect(proj.isProjector, isTrue);
       expect(proj.localFilename, 'google_gemma-3-27b-it-GGUF.mmproj-F16.gguf');
       expect(_tree.first.localFilename, 'Llama-3.3-70B-Instruct-IQ2_M.gguf');
@@ -99,10 +88,7 @@ void main() {
   group('QuantType.fromFilename', () {
     test('reads the basename and needs integer quants to stand alone', () {
       expect(QuantType.fromFilename('Phi4-mini-Q8_0.gguf'), QuantType.q8_0);
-      expect(
-        QuantType.fromFilename('Phi-4-Q8_0/Phi-4-Q8_0-00001-of-00002.gguf'),
-        QuantType.q8_0,
-      );
+      expect(QuantType.fromFilename('Phi-4-Q8_0/Phi-4-Q8_0-00001-of-00002.gguf'), QuantType.q8_0);
       expect(QuantType.fromFilename('model-I4.gguf'), QuantType.i4);
     });
   });
@@ -111,19 +97,12 @@ void main() {
     final quants = HfQuant.group(_tree);
 
     test('picks the largest quant that fits with headroom', () {
-      final best = HfQuant.bestFit(
-        quants,
-        vramMb: 48 * 1024,
-        contextSize: 8192,
-      );
+      final best = HfQuant.bestFit(quants, vramMb: 48 * 1024, contextSize: 8192);
       expect(best?.title, 'Llama-3.3-70B-Instruct-Q4_K_M.gguf');
     });
 
     test('nothing when nothing fits, or the VRAM is unknown', () {
-      expect(
-        HfQuant.bestFit(quants, vramMb: 8 * 1024, contextSize: 8192),
-        isNull,
-      );
+      expect(HfQuant.bestFit(quants, vramMb: 8 * 1024, contextSize: 8192), isNull);
       expect(HfQuant.bestFit(quants, vramMb: 0, contextSize: 8192), isNull);
     });
   });
@@ -138,8 +117,7 @@ void main() {
       root = await Directory.systemTemp.createTemp('fpai_split_local_');
       storage = StorageService.sandbox(root.path);
       final dir = storage.modelsDir..createSync(recursive: true);
-      void write(String name, int bytes) =>
-          File(p.join(dir.path, name)).writeAsBytesSync(List.filled(bytes, 1));
+      void write(String name, int bytes) => File(p.join(dir.path, name)).writeAsBytesSync(List.filled(bytes, 1));
       write('Big-Q8_0-00001-of-00002.gguf', 10);
       write('Big-Q8_0-00002-of-00002.gguf', 20);
       write('gemma-GGUF.mmproj-F16.gguf', 5);
@@ -157,13 +135,8 @@ void main() {
 
     test('a split model is listed once, at its full size, without its '
         'projector', () {
-      final listed = {
-        for (final m in models.localModels) m.filename: m.sizeBytes,
-      };
-      expect(listed, {
-        'Big-Q8_0-00001-of-00002.gguf': 30,
-        'Solo-Q4_K_M.gguf': 7,
-      });
+      final listed = {for (final m in models.localModels) m.filename: m.sizeBytes};
+      expect(listed, {'Big-Q8_0-00001-of-00002.gguf': 30, 'Solo-Q4_K_M.gguf': 7});
       expect(models.downloadedFilenames, {
         'Big-Q8_0-00001-of-00002.gguf',
         'Big-Q8_0-00002-of-00002.gguf',
@@ -191,18 +164,12 @@ void main() {
         ],
         existing: const {'/models/gemma-Q8_0.gguf': '/models/mine.gguf'},
       );
-      expect(pairs, {
-        '/models/gemma-Q4_K_M.gguf': '/models/gemma-GGUF.mmproj-F16.gguf',
-      });
+      expect(pairs, {'/models/gemma-Q4_K_M.gguf': '/models/gemma-GGUF.mmproj-F16.gguf'});
     });
   });
 
   group('HFModelCard file list', () {
-    Future<void> pump(
-      WidgetTester tester,
-      HFModel model, {
-      ValueChanged<HfQuant>? onQuant,
-    }) async {
+    Future<void> pump(WidgetTester tester, HFModel model, {ValueChanged<HfQuant>? onQuant}) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -224,20 +191,14 @@ void main() {
 
     final model = HFModel(id: _repo, author: 'bartowski');
 
-    testWidgets('a split quant is one row and one download of every part', (
-      tester,
-    ) async {
+    testWidgets('a split quant is one row and one download of every part', (tester) async {
       HfQuant? queued;
       await pump(tester, model.withFiles(_tree), onQuant: (q) => queued = q);
 
-      expect(
-        find.text('Llama-3.3-70B-Instruct-Q8_0.gguf · 2 parts'),
-        findsOneWidget,
-      );
+      expect(find.text('Llama-3.3-70B-Instruct-Q8_0.gguf · 2 parts'), findsOneWidget);
       expect(find.text('Best fit'), findsOneWidget);
       expect(find.textContaining('00002-of-00002'), findsNothing);
 
-      // Rows run smallest first; the split Q8_0 is last and over 48 GB.
       await tester.tap(find.widgetWithText(ElevatedButton, 'Download').last);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ElevatedButton, 'Download Anyway'));
@@ -245,13 +206,8 @@ void main() {
       expect(queued?.parts, hasLength(2));
     });
 
-    testWidgets('a gated repo says what to do instead of "no files"', (
-      tester,
-    ) async {
-      await pump(
-        tester,
-        model.withFiles(const [], problem: HfFilesProblem.gated),
-      );
+    testWidgets('a gated repo says what to do instead of "no files"', (tester) async {
+      await pump(tester, model.withFiles(const [], problem: HfFilesProblem.gated));
       expect(find.textContaining('Gated repo'), findsOneWidget);
       expect(find.text('No GGUF files available'), findsNothing);
     });
@@ -262,25 +218,17 @@ void main() {
     // flutter_test answers every HttpClient call with a 400.
     setUpAll(() => HttpOverrides.global = null);
 
-    test(
-      'the 70B repo lists its subfolder Q8_0 as one two-part quant',
-      () async {
-        final listed = await HfRepoFiles.list('https://huggingface.co', _repo);
-        expect(listed.problem, isNull);
-        final q8 = HfQuant.group(
-          listed.files,
-        ).firstWhere((q) => q.title == 'Llama-3.3-70B-Instruct-Q8_0.gguf');
-        expect(q8.parts, hasLength(2));
-        expect(q8.isComplete, isTrue);
-        expect(q8.parts.every((f) => f.sha256 != null), isTrue);
-      },
-      skip: live ? false : 'set FPAI_HF_LIVE to ask huggingface.co',
-    );
+    test('the 70B repo lists its subfolder Q8_0 as one two-part quant', () async {
+      final listed = await HfRepoFiles.list('https://huggingface.co', _repo);
+      expect(listed.problem, isNull);
+      final q8 = HfQuant.group(listed.files).firstWhere((q) => q.title == 'Llama-3.3-70B-Instruct-Q8_0.gguf');
+      expect(q8.parts, hasLength(2));
+      expect(q8.isComplete, isTrue);
+      expect(q8.parts.every((f) => f.sha256 != null), isTrue);
+    }, skip: live ? false : 'set FPAI_HF_LIVE to ask huggingface.co');
   });
 
   group('live gated repo', () {
-    // Never printed. FPAI_HF_GATED_REPO is a repo whose licence the token's
-    // account has accepted, e.g. a meta-llama or google GGUF repo.
     final token = Platform.environment['FPAI_HF_TOKEN'];
     final repo = Platform.environment['FPAI_HF_GATED_REPO'];
     final skip = token == null || repo == null

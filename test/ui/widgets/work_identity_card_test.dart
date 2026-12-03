@@ -39,9 +39,7 @@ void main() {
     );
   }
 
-  testWidgets('Work uses Ambitions chrome, not a grey WORK stub', (
-    tester,
-  ) async {
+  testWidgets('Work uses Ambitions chrome, not a grey WORK stub', (tester) async {
     await pumpCard(tester);
 
     expect(find.text('Work'), findsOneWidget);
@@ -57,26 +55,17 @@ void main() {
 
   testWidgets('What the job is binds occupationBrief', (tester) async {
     String? written;
-    await pumpCard(
-      tester,
-      occupationBrief: 'shelves returns',
-      onBrief: (v) => written = v,
-    );
+    await pumpCard(tester, occupationBrief: 'shelves returns', onBrief: (v) => written = v);
 
     expect(find.text('What the job is'), findsOneWidget);
     expect(find.byKey(const ValueKey('work-brief')), findsOneWidget);
     expect(find.text('shelves returns'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const ValueKey('work-brief')),
-      'Keeps the lamp and logs the ships',
-    );
+    await tester.enterText(find.byKey(const ValueKey('work-brief')), 'Keeps the lamp and logs the ships');
     expect(written, 'Keeps the lamp and logs the ships');
   });
 
-  testWidgets('Work card keeps title, brief, and hours together', (
-    tester,
-  ) async {
+  testWidgets('Work card keeps title, brief, and hours together', (tester) async {
     await pumpCard(
       tester,
       occupation: 'lighthouse keeper',

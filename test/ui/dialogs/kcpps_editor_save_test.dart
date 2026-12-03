@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Saving in the preset editor writes only what was edited, over the file as
-// written. A save used to rebuild the whole file from the form, which cannot
-// hold a second graphics card, a smart cache over 20, the sliding-window
-// padding or an expert count beside automatic placement: opening a
-// hand-written preset and pressing Save lost them.
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -61,7 +55,6 @@ void main() {
     await bin.delete(recursive: true);
   });
 
-  /// [text] written by hand as `<name>.kcpps`, then opened in the editor.
   Future<File> open(String name, String text) async {
     final file = File(p.join(bin.path, '$name.kcpps'));
     await file.writeAsString(text);
@@ -113,36 +106,27 @@ void main() {
     expect(await save(file), map);
   });
 
-  test(
-    'KoboldCpp\'s own export, saved with no edits, is the same JSON',
-    () async {
-      final text = await File(
-        'test/fixtures/kcpps/koboldcpp_1_117_1_export.kcpps',
-      ).readAsString();
-      final file = await open('Exported', text);
-      expect(await save(file), jsonDecode(text));
-    },
-  );
+  test('KoboldCpp\'s own export, saved with no edits, is the same JSON', () async {
+    final text = await File('test/fixtures/kcpps/koboldcpp_1_117_1_export.kcpps').readAsString();
+    final file = await open('Exported', text);
+    expect(await save(file), jsonDecode(text));
+  });
 
-  test(
-    'a batch change keeps the expert count and adds no forced fit',
-    () async {
-      final file = await openMap('Experts', {
-        'gpulayers': -1,
-        'moecpu': 20,
-        'usecuda': ['normal'],
-      });
-      c.edit((d) => d.copyWith(batchSize: 1024));
-      final saved = await save(file) as Map;
-      expect(saved['moecpu'], 20);
-      expect(saved['gpulayers'], -1);
-      expect(saved.containsKey('autofit'), isFalse);
-      expect(saved['batchsize'], 1024);
-    },
-  );
+  test('a batch change keeps the expert count and adds no forced fit', () async {
+    final file = await openMap('Experts', {
+      'gpulayers': -1,
+      'moecpu': 20,
+      'usecuda': ['normal'],
+    });
+    c.edit((d) => d.copyWith(batchSize: 1024));
+    final saved = await save(file) as Map;
+    expect(saved['moecpu'], 20);
+    expect(saved['gpulayers'], -1);
+    expect(saved.containsKey('autofit'), isFalse);
+    expect(saved['batchsize'], 1024);
+  });
 
   test('switching CUDA to Vulkan leaves no CUDA keys behind', () async {
-    // The ROCm build's key: read as the card, never written by the form.
     final file = await openMap('Switch', {
       'model_param': model,
       'usehipblas': ['normal', '0'],

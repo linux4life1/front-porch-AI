@@ -20,9 +20,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-/// Where a generated picture came from, as Image Studio's Recent shelf sorts
-/// and labels it. The [key] is what the shelf's notes file and the phone
-/// carry; [label] is what a person reads.
 enum ImageSourceKind {
   studio('studio', 'Studio'),
   edit('edit', 'Edits'),
@@ -35,10 +32,8 @@ enum ImageSourceKind {
 
   final String key;
 
-  /// The chip's words.
   final String label;
 
-  /// The kind stored as [key], or null for a key this build has no word for.
   static ImageSourceKind? fromKey(String? key) {
     for (final kind in values) {
       if (kind.key == key) return kind;
@@ -47,8 +42,6 @@ enum ImageSourceKind {
   }
 }
 
-/// A picture's source and the name that goes with it (the character being
-/// created, the chat, the guest, the story). [subject] may be empty.
 @immutable
 class ImageSource {
   const ImageSource(this.kind, [this.subject = '']);
@@ -56,7 +49,6 @@ class ImageSource {
   final ImageSourceKind kind;
   final String subject;
 
-  /// The line on the picture on show: "Character creator · Ada".
   String get line => switch (kind) {
     ImageSourceKind.studio => 'Image Studio · Create',
     ImageSourceKind.edit => 'Image Studio · Edit',
@@ -71,13 +63,7 @@ class ImageSource {
 
 const Symbol _zoneKey = #fpai_image_source;
 
-/// Run [body] with every picture it generates marked as coming from
-/// [source]. The generator reads the mark when it keeps a picture on the
-/// Recent shelf, so a screen tags its pictures without the generator's
-/// signature changing.
 Future<T> withImageSource<T>(ImageSource source, Future<T> Function() body) =>
     runZoned(body, zoneValues: {_zoneKey: source});
 
-/// The source the running code was given by [withImageSource], or null for
-/// a picture made in the Studio itself.
 ImageSource? get currentImageSource => Zone.current[_zoneKey] as ImageSource?;

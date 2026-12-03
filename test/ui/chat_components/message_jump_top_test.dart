@@ -10,15 +10,10 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/chat_components/widgets/message_jump.dart';
 
 void main() {
-  testWidgets('a tall cited message lands with its top in view', (
-    tester,
-  ) async {
+  testWidgets('a tall cited message lands with its top in view', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final messages = [
-      for (var i = 0; i < 40; i++)
-        ChatMessage(text: 'line $i', sender: 'Iris', isUser: false),
-    ];
+    final messages = [for (var i = 0; i < 40; i++) ChatMessage(text: 'line $i', sender: 'Iris', isUser: false)];
     final keys = <ChatMessage, GlobalKey>{};
     final controller = ScrollController();
     addTearDown(controller.dispose);
@@ -30,12 +25,8 @@ void main() {
             itemCount: messages.length,
             itemBuilder: (context, i) => SizedBox(
               key: keys.putIfAbsent(messages[i], GlobalKey.new),
-              // The cited one is taller than the whole view.
               height: i == 12 ? 1500 : 80.0 + (i % 5) * 25,
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: Text(messages[i].text),
-              ),
+              child: Align(alignment: Alignment.topLeft, child: Text(messages[i].text)),
             ),
           ),
         ),

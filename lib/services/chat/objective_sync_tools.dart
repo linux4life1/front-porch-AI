@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// The goal sync's tool and prompt (docs/design/objectives-that-keep-up.md
-/// part 1): one batched call asks, per open goal, where it stands, which
-/// steps the exchange shows done in any order, and what the next step is
-/// now. Same tools-vs-text fork every eval uses; the text floor is a line
-/// per goal.
 library;
 
 import 'dart:convert';
@@ -29,13 +24,7 @@ import 'package:front_porch_ai/services/services.dart' show LlmToolCall;
 
 const String kObjectiveSyncTool = 'report_objective_sync';
 
-/// The four answers a goal can get.
-const List<String> kObjectiveSyncStatuses = [
-  'on_track',
-  'done',
-  'overtaken',
-  'dormant',
-];
+const List<String> kObjectiveSyncStatuses = ['on_track', 'done', 'overtaken', 'dormant'];
 
 final List<Map<String, dynamic>> kObjectiveSyncEvalTools = [
   {
@@ -71,8 +60,6 @@ final List<Map<String, dynamic>> kObjectiveSyncEvalTools = [
   },
 ];
 
-/// A matching tool call as flat JSON the parser reads. Tolerates the
-/// parallel-array shape small local models flatten nested arguments into.
 String? objectiveSyncCallToJson(List<LlmToolCall> calls) {
   for (final call in calls) {
     if (call.name != kObjectiveSyncTool) continue;
@@ -90,23 +77,14 @@ String? objectiveSyncCallToJson(List<LlmToolCall> calls) {
   return null;
 }
 
-/// One goal as the sync sees it.
 class ObjectiveSyncItem {
-  const ObjectiveSyncItem({
-    required this.goal,
-    required this.steps,
-    this.dormant = false,
-    this.stepsFixed = false,
-  });
+  const ObjectiveSyncItem({required this.goal, required this.steps, this.dormant = false, this.stepsFixed = false});
 
   final String goal;
 
-  /// Each step's description and state: 'done', 'open', 'stuck' (open, with
-  /// no progress for several checks) or 'skipped'.
   final List<(String, String)> steps;
   final bool dormant;
 
-  /// The user or the card wrote the steps: answer "none" for next_step.
   final bool stepsFixed;
 }
 
@@ -146,9 +124,7 @@ String buildObjectiveSyncPrompt({
   required bool toolsMode,
   String elapsedSpan = '',
 }) {
-  final goals = [
-    for (var i = 0; i < items.length; i++) _itemBlock(i + 1, items[i]),
-  ].join('\n');
+  final goals = [for (var i = 0; i < items.length; i++) _itemBlock(i + 1, items[i])].join('\n');
   const rules =
       'For each goal give:\n'
       '- status: "on_track" if it is still being pursued or simply not '

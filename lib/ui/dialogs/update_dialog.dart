@@ -25,9 +25,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Dialog shown when a new version is available.
-/// Three stages: prompt → downloading → ready to install.
-/// User can always dismiss — never forced.
 class UpdateDialog extends StatelessWidget {
   const UpdateDialog({super.key});
 
@@ -57,23 +54,15 @@ class UpdateDialog extends StatelessWidget {
     );
   }
 
-  /// Stage 1: "A new version is available, would you like to download?"
   Widget _buildPromptDialog(BuildContext context, UpdateService service) {
     return AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Row(
         children: [
-          Icon(
-            Icons.system_update,
-            color: StatusColors.successOf(context),
-            size: 28,
-          ),
+          Icon(Icons.system_update, color: StatusColors.successOf(context), size: 28),
           const SizedBox(width: 12),
-          Text(
-            'Update Available',
-            style: TextStyle(color: AppColors.textPrimary(context)),
-          ),
+          Text('Update Available', style: TextStyle(color: AppColors.textPrimary(context))),
         ],
       ),
       content: Column(
@@ -82,28 +71,17 @@ class UpdateDialog extends StatelessWidget {
         children: [
           RichText(
             text: TextSpan(
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 14,
-              ),
+              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14),
               children: [
-                const TextSpan(
-                  text: 'A new version of Front Porch AI is available.\n\n',
-                ),
+                const TextSpan(text: 'A new version of Front Porch AI is available.\n\n'),
                 TextSpan(
                   text: 'Current: ',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textTertiary(context),
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textTertiary(context)),
                 ),
                 TextSpan(text: '${service.displayCurrentVersion}\n'),
                 TextSpan(
                   text: 'Latest: ',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: StatusColors.successOf(context),
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: StatusColors.successOf(context)),
                 ),
                 TextSpan(text: '${service.displayLatestVersion}\n'),
               ],
@@ -114,37 +92,25 @@ class UpdateDialog extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'Would you like to download the update?',
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 14,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
           ),
           const SizedBox(height: 16),
           Divider(color: AppColors.borderOf(context)),
           const SizedBox(height: 12),
           Text(
             '☕ Enjoying Front Porch AI?',
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           Text(
             'This project is free, open source, and built with love. If you enjoy this program please consider buying me a coffee. It helps keep development going!',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 13,
-              height: 1.4,
-            ),
+            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: () =>
-                  launchUrl(Uri.parse('https://ko-fi.com/sosukeaizen37411')),
+              onPressed: () => launchUrl(Uri.parse('https://ko-fi.com/sosukeaizen37411')),
               icon: const Icon(Icons.coffee_outlined, size: 18),
               label: Text('Support on Ko-fi'),
               style: OutlinedButton.styleFrom(
@@ -159,10 +125,7 @@ class UpdateDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(
-            'Not Now',
-            style: TextStyle(color: AppColors.textTertiary(context)),
-          ),
+          child: Text('Not Now', style: TextStyle(color: AppColors.textTertiary(context))),
         ),
         ElevatedButton.icon(
           onPressed: () => service.downloadUpdate(),
@@ -177,11 +140,6 @@ class UpdateDialog extends StatelessWidget {
     );
   }
 
-  /// Renders the non-technical "What's New" changelog from the GitHub release body.
-  /// Uses flutter_markdown_plus inside a constrained scroll area so long release
-  /// notes do not blow out the AlertDialog.
-  /// Empty state gracefully falls back to a GitHub link (covers the case where
-  /// the release body has not yet been populated with friendly text).
   Widget _buildChangelogSection(BuildContext context, UpdateService service) {
     final notes = service.releaseNotes.trim();
     if (notes.isEmpty) {
@@ -190,10 +148,7 @@ class UpdateDialog extends StatelessWidget {
         children: [
           Text(
             'Full release notes are available on GitHub.',
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 13,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -221,11 +176,7 @@ class UpdateDialog extends StatelessWidget {
       children: [
         Text(
           "What's New in ${service.displayLatestVersion}",
-          style: TextStyle(
-            color: AppColors.textPrimary(context),
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-          ),
+          style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 14),
         ),
         const SizedBox(height: 6),
         Container(
@@ -242,44 +193,17 @@ class UpdateDialog extends StatelessWidget {
               selectable: true,
               onTapLink: (text, href, title) async {
                 if (href != null) {
-                  await launchUrl(
-                    Uri.parse(href),
-                    mode: LaunchMode.externalApplication,
-                  );
+                  await launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
                 }
               },
               styleSheet: MarkdownStyleSheet(
-                p: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 13,
-                  height: 1.35,
-                ),
-                h1: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                ),
-                h2: TextStyle(
-                  color: StatusColors.successOf(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-                listBullet: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 13,
-                ),
-                a: TextStyle(
-                  color: AppColors.porchAmberOf(context),
-                  decoration: TextDecoration.underline,
-                ),
-                em: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontStyle: FontStyle.italic,
-                ),
-                strong: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontWeight: FontWeight.w600,
-                ),
+                p: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, height: 1.35),
+                h1: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.bold),
+                h2: TextStyle(color: StatusColors.successOf(context), fontSize: 14, fontWeight: FontWeight.w600),
+                listBullet: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
+                a: TextStyle(color: AppColors.porchAmberOf(context), decoration: TextDecoration.underline),
+                em: TextStyle(color: AppColors.textSecondary(context), fontStyle: FontStyle.italic),
+                strong: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -288,60 +212,38 @@ class UpdateDialog extends StatelessWidget {
     );
   }
 
-  /// Stage 2: Download in progress
   Widget _buildDownloadingDialog(BuildContext context, UpdateService service) {
     return AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(
-        'Downloading Update...',
-        style: TextStyle(color: AppColors.textPrimary(context)),
-      ),
+      title: Text('Downloading Update...', style: TextStyle(color: AppColors.textPrimary(context))),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           LinearProgressIndicator(
-            value: service.downloadProgress > 0
-                ? service.downloadProgress
-                : null,
+            value: service.downloadProgress > 0 ? service.downloadProgress : null,
             backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.2),
-            valueColor: AlwaysStoppedAnimation<Color>(
-              StatusColors.successOf(context),
-            ),
+            valueColor: AlwaysStoppedAnimation<Color>(StatusColors.successOf(context)),
           ),
           const SizedBox(height: 16),
           Text(
             '${(service.downloadProgress * 100).toStringAsFixed(0)}%',
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 16,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 16),
           ),
         ],
       ),
     );
   }
 
-  /// Stage 3: Download complete — "Ready to install now?"
-  Widget _buildReadyToInstallDialog(
-    BuildContext context,
-    UpdateService service,
-  ) {
+  Widget _buildReadyToInstallDialog(BuildContext context, UpdateService service) {
     return AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Row(
         children: [
-          Icon(
-            Icons.check_circle,
-            color: StatusColors.successOf(context),
-            size: 28,
-          ),
+          Icon(Icons.check_circle, color: StatusColors.successOf(context), size: 28),
           const SizedBox(width: 12),
-          Text(
-            'Ready to Install',
-            style: TextStyle(color: AppColors.textPrimary(context)),
-          ),
+          Text('Ready to Install', style: TextStyle(color: AppColors.textPrimary(context))),
         ],
       ),
       content: Column(
@@ -350,47 +252,33 @@ class UpdateDialog extends StatelessWidget {
         children: [
           Text(
             'The update has been downloaded. Would you like to install it now?',
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 14,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14),
           ),
           const SizedBox(height: 12),
           Text(
             Platform.isLinux
                 ? 'If you choose "Later", the update will be applied when you close the app.'
                 : 'If you choose "Later", the update will install automatically when you close the app.',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 12,
-            ),
+            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
           ),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(
-            'Later',
-            style: TextStyle(color: AppColors.textTertiary(context)),
-          ),
+          child: Text('Later', style: TextStyle(color: AppColors.textTertiary(context))),
         ),
         ElevatedButton.icon(
           onPressed: () async {
-            // Installing quits the app, so unsaved edits are asked about
-            // first, as on the window close.
             if (!await UnsavedChanges.instance.confirmLeave(context)) return;
             try {
               await service.installNow();
             } catch (e) {
               if (context.mounted) {
                 Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Update failed: $e'),
-                    backgroundColor: StatusColors.errorFill,
-                  ),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text('Update failed: $e'), backgroundColor: StatusColors.errorFill));
               }
             }
           },

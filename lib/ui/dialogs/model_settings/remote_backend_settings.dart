@@ -25,9 +25,6 @@ import 'package:front_porch_ai/ui/settings/tabs/backend/backend.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'model_settings_text_field.dart';
 
-/// Remote-API (OpenRouter / oMLX / other provider) settings: URL and key
-/// boxes, the SuperGrok card for xAI, the model field, and the ready /
-/// connection-test line.
 class RemoteBackendSettings extends StatelessWidget {
   const RemoteBackendSettings({
     super.key,
@@ -52,18 +49,14 @@ class RemoteBackendSettings extends StatelessWidget {
   final TextEditingController apiKeyController;
   final String modelName;
 
-  /// The key box is open over a saved key.
   final bool showKeyEditor;
 
-  /// xAI: the user asked for the key box instead of the SuperGrok sign-in.
   final bool xaiKeyOpen;
   final String? connectionStatus;
   final bool isTesting;
 
-  /// The API URL box was submitted.
   final VoidCallback onSave;
 
-  /// The API key box was submitted.
   final VoidCallback onKeySubmitted;
   final VoidCallback onOpenXaiKey;
   final VoidCallback onEditKey;
@@ -87,7 +80,6 @@ class RemoteBackendSettings extends StatelessWidget {
     final viaSuperGrok = isXai && llm.superGrok.isSignedIn;
     final needsKey = remoteProviderNeedsApiKey(kind) && !viaSuperGrok;
     final hasKey = storage.backendSettings.remoteApiKey.isNotEmpty;
-    // xAI: sign-in first; the key box only once asked for or already saved.
     final showKey = needsKey && (!isXai || hasKey || xaiKeyOpen);
     final model = modelName.trim();
     final ready = model.isNotEmpty && (!needsKey || hasKey);
@@ -102,25 +94,15 @@ class RemoteBackendSettings extends StatelessWidget {
             child: Text(
               'Apple Silicon via oMLX. URL is http://localhost:8000/v1. '
               'oMLX must be running (`omlx serve`).',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
             ),
           ),
         if (showUrl) ...[
-          ModelSettingsTextField(
-            label: 'API URL',
-            controller: apiUrlController,
-            onEditingComplete: onSave,
-          ),
+          ModelSettingsTextField(label: 'API URL', controller: apiUrlController, onEditingComplete: onSave),
           const SizedBox(height: 12),
         ],
         if (isXai) ...[
-          SuperGrokCard(
-            auth: llm.superGrok,
-            onUseApiKey: showKey ? null : onOpenXaiKey,
-          ),
+          SuperGrokCard(auth: llm.superGrok, onUseApiKey: showKey ? null : onOpenXaiKey),
           const SizedBox(height: 12),
         ],
         if (showKey) ...[
@@ -151,20 +133,12 @@ class RemoteBackendSettings extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Model',
-                        style: TextStyle(
-                          color: AppColors.textTertiary(context),
-                          fontSize: 11,
-                        ),
-                      ),
+                      Text('Model', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                       const SizedBox(height: 2),
                       Text(
                         model.isEmpty ? 'Tap to select a model...' : model,
                         style: TextStyle(
-                          color: model.isEmpty
-                              ? AppColors.textTertiary(context)
-                              : AppColors.textPrimary(context),
+                          color: model.isEmpty ? AppColors.textTertiary(context) : AppColors.textPrimary(context),
                           fontSize: 14,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -172,10 +146,7 @@ class RemoteBackendSettings extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.arrow_drop_down,
-                  color: AppColors.iconSecondary(context),
-                ),
+                Icon(Icons.arrow_drop_down, color: AppColors.iconSecondary(context)),
               ],
             ),
           ),
@@ -202,9 +173,7 @@ class RemoteBackendSettings extends StatelessWidget {
                 height: 8,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: ready
-                      ? StatusColors.successOf(context)
-                      : AccentColors.goldOf(context),
+                  color: ready ? StatusColors.successOf(context) : AccentColors.goldOf(context),
                 ),
               ),
               const SizedBox(width: 8),
@@ -212,20 +181,12 @@ class RemoteBackendSettings extends StatelessWidget {
                 ready
                     ? 'Ready'
                     : needsKey && !hasKey
-                    ? (isXai
-                          ? 'Sign in with SuperGrok or add a key'
-                          : 'Needs an API key')
+                    ? (isXai ? 'Sign in with SuperGrok or add a key' : 'Needs an API key')
                     : 'Needs a model',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
               ),
               const Spacer(),
-              TextButton(
-                onPressed: isTesting ? null : onTest,
-                child: Text(isTesting ? 'Testing…' : 'Test'),
-              ),
+              TextButton(onPressed: isTesting ? null : onTest, child: Text(isTesting ? 'Testing…' : 'Test')),
             ],
           ),
       ],
@@ -233,7 +194,6 @@ class RemoteBackendSettings extends StatelessWidget {
   }
 }
 
-/// Stands in for the API key box once a key is saved.
 class SavedApiKeyRow extends StatelessWidget {
   const SavedApiKeyRow({super.key, required this.onChange});
 
@@ -244,31 +204,16 @@ class SavedApiKeyRow extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(context),
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'API key',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 11,
-                  ),
-                ),
+                Text('API key', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                 const SizedBox(height: 2),
-                Text(
-                  'Key saved',
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontSize: 14,
-                  ),
-                ),
+                Text('Key saved', style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14)),
               ],
             ),
           ),

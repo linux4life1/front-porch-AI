@@ -18,11 +18,6 @@
 
 import 'package:front_porch_ai/services/chat/doors/turn/gen_turn.dart';
 
-/// Stamps what this turn's lookups did onto the reply: the RAG receipt
-/// (rag_injection.dart), web / wiki search and tool receipts. Called from the
-/// stream phase, the single funnel Standing Mood also uses, so
-/// continue/regen/group/guest turns all carry what retrieval did for THIS
-/// text. Persisted by the postgen _saveChat with everything else.
 void stampTurnReceipts(GenTurn t) {
   final target = t.streamTarget;
   if (t.ragReceipt != null) {

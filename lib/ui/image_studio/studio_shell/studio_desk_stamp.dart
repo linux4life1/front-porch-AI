@@ -18,17 +18,12 @@
 
 import 'package:front_porch_ai/services/storage/storage.dart';
 
-/// Remembers which desk graph + model files the last generate ran against, so
-/// a refusal can be dropped once either has changed.
 class StudioDeskStamp {
   String _graph = '';
   String _model = '';
 
-  /// Records the current desk choice. True when it changed since a previous
-  /// recording (the very first recording never counts as a change).
   bool changed(ImageGenSettings settings) {
-    final graph =
-        '${settings.comfyCreateWorkflowId}|${settings.comfyEditWorkflowId}';
+    final graph = '${settings.comfyCreateWorkflowId}|${settings.comfyEditWorkflowId}';
     final model =
         '${settings.imageGenModel}|${settings.imageGenEditModel}|${settings.comfyCreateModelChoices}|${settings.comfyEditModelChoices}';
     final first = _graph.isEmpty && _model.isEmpty;

@@ -7,9 +7,6 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 class LoreExtractionService {
-  /// Extracts text from a list of URLs and a list of local files.
-  /// Combines them into a single massively concatenated string.
-  /// Reports status via [onProgress] if provided.
   static Future<String> extractAll({
     required List<String> urls,
     required List<PlatformFile> files,
@@ -17,11 +14,9 @@ class LoreExtractionService {
   }) async {
     final buffer = StringBuffer();
 
-    // 1. Process valid URLs
     for (int i = 0; i < urls.length; i++) {
       final url = urls[i].trim();
-      if (url.isEmpty ||
-          (!url.startsWith('http://') && !url.startsWith('https://'))) {
+      if (url.isEmpty || (!url.startsWith('http://') && !url.startsWith('https://'))) {
         continue;
       }
       onProgress?.call('Fetching URL ${i + 1}/${urls.length}...');
@@ -37,7 +32,6 @@ class LoreExtractionService {
       }
     }
 
-    // 2. Process Local Files
     for (int i = 0; i < files.length; i++) {
       final file = files[i];
       onProgress?.call('Reading file ${file.name}...');
@@ -56,8 +50,6 @@ class LoreExtractionService {
     return buffer.toString().trim();
   }
 
-  /// Fetches a URL, decodes the HTML, and aggressively strips garbage using CSS selectors
-  /// to retain only reading content (P, H1-H6, LI).
   static Future<String?> _scrapeUrl(String urlString) async {
     try {
       final uri = Uri.tryParse(urlString);
@@ -68,7 +60,6 @@ class LoreExtractionService {
 
       final document = html_parser.parse(response.body);
 
-      // Remove structural non-content tags
       final extraneousTags = [
         'script',
         'style',
@@ -85,15 +76,11 @@ class LoreExtractionService {
         document.querySelectorAll(tag).forEach((el) => el.remove());
       }
 
-      // Collect pure texts from readable elements
-      final readableNodes = document.querySelectorAll(
-        'p, h1, h2, h3, h4, h5, h6, li',
-      );
+      final readableNodes = document.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li');
       final textBuffer = StringBuffer();
 
       for (final node in readableNodes) {
         final t = node.text.trim();
-        // Skip tiny navigation elements or empty lines that survived the purge
         if (t.length > 5) {
           textBuffer.writeln(t);
         }
@@ -106,7 +93,6 @@ class LoreExtractionService {
     }
   }
 
-  /// Reads a PlatformFile either as a PDF using syncfusion or plain UTF-8 for everything else.
   static Future<String?> _extractFromFile(PlatformFile file) async {
     try {
       final bytes = await file.readAsBytes();
@@ -121,7 +107,6 @@ class LoreExtractionService {
         document.dispose();
         return text;
       } else {
-        // Assume UTF-8 readable text (.txt, .md, .json, .csv)
         return utf8.decode(bytes, allowMalformed: true);
       }
     } catch (e) {

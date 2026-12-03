@@ -20,22 +20,6 @@
 @TestOn('linux')
 library;
 
-// Widget pixel goldens for the home-screen character grid — the primary
-// visible surface of home_page.dart. The full ~3400-line HomePage widget reads
-// 10 providers and is too heavy to pump as a monolith, so we cover the reusable
-// CharacterCardGrid component directly (it receives all data as constructor
-// parameters and only reads StorageService + CharacterRepository via
-// Provider.of in its async folder-preview helper, which never fires during a
-// static golden).
-//
-// Two cases:
-//   home_grid_empty  — no characters: shows the "empty library" prompt
-//   home_grid_cards  — 3 seeded characters: shows the grid with name labels,
-//                      tag chips, action buttons, and the grid header
-//
-// Both light + dark.  FakeCharacterRepository / FakeFolderService /
-// FakeGroupChatRepository supply the three repo dependencies the widget holds.
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -46,11 +30,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/services/character_repository.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
-import 'package:front_porch_ai/ui/widgets/widgets.dart'
-    show
-        CharacterCardGrid,
-        FolderDialogAction,
-        SearchScope;
+import 'package:front_porch_ai/ui/widgets/widgets.dart' show CharacterCardGrid, FolderDialogAction, SearchScope;
 
 import '../support/creator_test_support.dart';
 import '../support/fakes.dart';
@@ -61,8 +41,6 @@ StorageService _storage() {
   return StorageService();
 }
 
-/// Build a [CharacterCardGrid] with all no-op callbacks — callers only need to
-/// supply repo, folderService, groupRepo, and the character list.
 Widget _grid({
   required FakeCharacterRepository repo,
   required FakeFolderService folderService,
@@ -74,8 +52,6 @@ Widget _grid({
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<StorageService>.value(value: storage),
-      // CharacterCardGrid's async _folderPreviewImages reads CharacterRepository
-      // from the provider tree; supply the same fake.
       ChangeNotifierProvider<CharacterRepository>.value(value: repo),
     ],
     child: CharacterCardGrid(
@@ -114,7 +90,6 @@ Widget _grid({
       onGridScaleChanged: (_) {},
       onSearchScopeChanged: (_) {},
       onSearchQueryChanged: (_) {},
-      // No characters have imagePath set → this callback is never invoked.
       onResolveCharImage: (c) => File(c.imagePath ?? ''),
       onDeleteGroup: (_) {},
       onAfterNavigateBack: () {},
@@ -137,12 +112,7 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: _grid(
-        repo: repo,
-        folderService: folders,
-        groupRepo: groups,
-        storage: storage,
-      ),
+      child: _grid(repo: repo, folderService: folders, groupRepo: groups, storage: storage),
       group: 'home',
       name: 'grid_empty',
       surface: const Size(1000, 700),
@@ -161,11 +131,7 @@ void main() {
         description: 'A retired detective with sharp eyes and old debts.',
         tags: ['detective', 'noir'],
       ),
-      CharacterCard(
-        name: 'Lyra Sun',
-        description: 'A cartographer who maps the unmappable.',
-        tags: ['explorer'],
-      ),
+      CharacterCard(name: 'Lyra Sun', description: 'A cartographer who maps the unmappable.', tags: ['explorer']),
     ];
     final repo = FakeCharacterRepository(characters);
     addTearDown(repo.dispose);
@@ -178,12 +144,7 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: _grid(
-        repo: repo,
-        folderService: folders,
-        groupRepo: groups,
-        storage: storage,
-      ),
+      child: _grid(repo: repo, folderService: folders, groupRepo: groups, storage: storage),
       group: 'home',
       name: 'grid_cards',
       surface: const Size(1000, 700),

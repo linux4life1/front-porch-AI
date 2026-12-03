@@ -22,12 +22,9 @@ import 'package:front_porch_ai/services/story/story_continuity.dart';
 import 'package:front_porch_ai/services/story/story_json.dart';
 import 'package:front_porch_ai/services/story/story_xml.dart';
 
-/// Turns Studio beat, prose and archivist replies into project state. Pure.
 abstract final class StudioParseProse {
-  static String _dash(String v) =>
-      (v == '—' || v == '-' || v.toLowerCase() == 'none') ? '' : v;
+  static String _dash(String v) => (v == '—' || v == '-' || v.toLowerCase() == 'none') ? '' : v;
 
-  /// "ACTION/KINETIC" → "Action"; anything unknown → "Action".
   static String beatType(String raw) {
     final t = raw.toLowerCase();
     for (final type in StudioProsePrompts.beatTypes) {
@@ -52,11 +49,7 @@ abstract final class StudioParseProse {
     return bad == -1 ? null : 'Beat ${bad + 1} is missing its <action>.';
   }
 
-  static List<StoryBeat> beats(
-    String text, {
-    required int max,
-    int tension = 0,
-  }) {
+  static List<StoryBeat> beats(String text, {required int max, int tension = 0}) {
     final out = <StoryBeat>[];
     for (final b in StoryXml.all(text, 'beat').take(max)) {
       final type = beatType(StoryXml.tag(b, 'beat_type'));
@@ -65,10 +58,7 @@ abstract final class StudioParseProse {
         StoryBeat(
           number: out.length + 1,
           type: type,
-          description: [
-            StoryXml.tag(b, 'action'),
-            reaction,
-          ].where((s) => s.isNotEmpty).join(' '),
+          description: [StoryXml.tag(b, 'action'), reaction].where((s) => s.isNotEmpty).join(' '),
           emotionalShift: StoryXml.tag(b, 'tactic'),
           initiator: _dash(StoryXml.tag(b, 'initiator')),
           reactor: _dash(StoryXml.tag(b, 'reactor')),
@@ -82,23 +72,15 @@ abstract final class StudioParseProse {
     return out;
   }
 
-  /// The prose inside `<prose_text>`, or the whole cleaned reply when the
-  /// model skipped the wrapper. Reasoning blocks never survive.
   static String prose(String raw) {
     final cleaned = StoryXml.clean(raw);
     final inner = StoryXml.all(cleaned, 'prose_text', limit: 1);
     if (inner.isNotEmpty) return StoryXml.decode(inner.first).trim();
-    final open = RegExp(
-      '<prose_text>',
-      caseSensitive: false,
-    ).firstMatch(cleaned);
+    final open = RegExp('<prose_text>', caseSensitive: false).firstMatch(cleaned);
     final body = open == null ? cleaned : cleaned.substring(open.end);
-    return StoryJson.stripThinkTags(
-      body,
-    ).replaceAll(RegExp('</?prose_text>', caseSensitive: false), '').trim();
+    return StoryJson.stripThinkTags(body).replaceAll(RegExp('</?prose_text>', caseSensitive: false), '').trim();
   }
 
-  /// Apply the archivist's reading of a finished scene.
   static void applyArchive(StoryProject p, int act, int index, String text) {
     final scene = p.scenes[act]![index];
     final summary = StoryXml.tag(text, 'scene_summary');
@@ -117,8 +99,7 @@ abstract final class StudioParseProse {
       );
     }
 
-    String section(String name) =>
-        StoryXml.all(text, name, limit: 1).firstOrNull ?? '';
+    String section(String name) => StoryXml.all(text, name, limit: 1).firstOrNull ?? '';
 
     for (final u in StoryXml.all(section('relationship_updates'), 'update')) {
       StoryContinuity.shift(
@@ -140,9 +121,7 @@ abstract final class StudioParseProse {
       final events = StoryXml.tag(u, 'story_events');
       if (events.isNotEmpty) {
         final old = member.details['story_events'] ?? '';
-        member.details['story_events'] = old.isEmpty
-            ? '- $events'
-            : '$old\n- $events';
+        member.details['story_events'] = old.isEmpty ? '- $events' : '$old\n- $events';
       }
       final goals = StoryXml.tag(u, 'goals');
       if (goals.isNotEmpty) member.details['goals'] = goals;
@@ -154,11 +133,7 @@ abstract final class StudioParseProse {
         continue;
       }
       p.cast.add(
-        StoryCastMember(
-          name: name,
-          role: StoryXml.tag(c, 'role'),
-          description: StoryXml.tag(c, 'description'),
-        ),
+        StoryCastMember(name: name, role: StoryXml.tag(c, 'role'), description: StoryXml.tag(c, 'description')),
       );
     }
 
@@ -169,14 +144,7 @@ abstract final class StudioParseProse {
       if (p.lore.any((l) => l.topic.toLowerCase() == topic.toLowerCase())) {
         continue;
       }
-      p.lore.add(
-        StoryLoreEntry(
-          topic: topic,
-          detail: detail,
-          validFromAct: act + 1,
-          validFromScene: index + 1,
-        ),
-      );
+      p.lore.add(StoryLoreEntry(topic: topic, detail: detail, validFromAct: act + 1, validFromScene: index + 1));
     }
   }
 }

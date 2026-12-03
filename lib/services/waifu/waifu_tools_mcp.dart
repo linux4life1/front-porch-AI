@@ -25,19 +25,14 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-/// Isolated OpenCode `mcp` key. Loopback only — not user-added servers.
 const kPorchToolsMcpName = 'porch-tools';
 
 const _kMcpProtocol = '2025-03-26';
 
-/// Process-wide host so sit-down and later list/call share one port.
 final porchToolsMcpHost = PorchToolsMcpHost();
 
-/// Production stop — page dispose, tools opt-out, empty/no-mcp reseat.
-Future<void> releasePorchToolsMcp({PorchToolsMcpHost? host}) =>
-    (host ?? porchToolsMcpHost).stop();
+Future<void> releasePorchToolsMcp({PorchToolsMcpHost? host}) => (host ?? porchToolsMcpHost).stop();
 
-/// Sit-down MCP block. Opt-out, missing builder, or empty map releases.
 Future<Map<String, dynamic>?> porchToolsMcpForSitDown({
   required bool optIn,
   FutureOr<Map<String, dynamic>> Function()? mcpConfigOf,
@@ -51,11 +46,7 @@ Future<Map<String, dynamic>?> porchToolsMcpForSitDown({
   return null;
 }
 
-/// OpenCode remote MCP block (flat map: name → {type, url, …}).
-Map<String, dynamic> porchToolsOpenCodeMcpEntry({
-  required Uri url,
-  required String token,
-}) {
+Map<String, dynamic> porchToolsOpenCodeMcpEntry({required Uri url, required String token}) {
   return {
     kPorchToolsMcpName: {
       'type': 'remote',
@@ -67,7 +58,6 @@ Map<String, dynamic> porchToolsOpenCodeMcpEntry({
   };
 }
 
-/// Empty unless opt-in and `<library>/tools/` has at least one live card.
 Future<Map<String, dynamic>> buildPorchToolsMcpMap({
   required bool optIn,
   required Directory toolsDir,
@@ -82,11 +72,7 @@ Future<Map<String, dynamic>> buildPorchToolsMcpMap({
   return porchToolsOpenCodeMcpEntry(url: started.url, token: started.token);
 }
 
-/// Sync JSON-RPC (list / initialize / ping). Call uses [handlePorchToolsMcpRpcAsync].
-Map<String, dynamic> handlePorchToolsMcpRpc(
-  Map<String, dynamic> message, {
-  required Directory toolsDir,
-}) {
+Map<String, dynamic> handlePorchToolsMcpRpc(Map<String, dynamic> message, {required Directory toolsDir}) {
   final id = message['id'];
   final method = message['method']?.toString() ?? '';
   if (id == null) return const {};
@@ -105,9 +91,7 @@ Future<Map<String, dynamic>> handlePorchToolsMcpRpcAsync(
     return handlePorchToolsMcpRpc(message, toolsDir: toolsDir);
   }
   final params = message['params'];
-  final map = params is Map
-      ? Map<String, dynamic>.from(params)
-      : <String, dynamic>{};
+  final map = params is Map ? Map<String, dynamic>.from(params) : <String, dynamic>{};
   final result = await _callTool(map, toolsDir, send);
   return {'jsonrpc': '2.0', 'id': id, 'result': result};
 }
@@ -128,11 +112,7 @@ Object _syncResult(String method, Directory toolsDir) {
       return {
         'tools': [
           for (final card in loadUserToolCards(toolsDir))
-            {
-              'name': card.name,
-              'description': card.description,
-              'inputSchema': card.parameters,
-            },
+            {'name': card.name, 'description': card.description, 'inputSchema': card.parameters},
         ],
       };
     default:
@@ -145,16 +125,10 @@ Object _syncResult(String method, Directory toolsDir) {
   }
 }
 
-Future<Map<String, dynamic>> _callTool(
-  Map<String, dynamic> params,
-  Directory toolsDir,
-  UserToolHttpSend? send,
-) async {
+Future<Map<String, dynamic>> _callTool(Map<String, dynamic> params, Directory toolsDir, UserToolHttpSend? send) async {
   final name = params['name']?.toString() ?? '';
   final rawArgs = params['arguments'];
-  final args = rawArgs is Map
-      ? Map<String, dynamic>.from(rawArgs)
-      : <String, dynamic>{};
+  final args = rawArgs is Map ? Map<String, dynamic>.from(rawArgs) : <String, dynamic>{};
   UserToolCard? card;
   for (final c in loadUserToolCards(toolsDir)) {
     if (c.name == name) {
@@ -179,7 +153,6 @@ Future<Map<String, dynamic>> _callTool(
   };
 }
 
-/// Loopback Streamable-HTTP MCP server. OpenCode connects with type=remote.
 class PorchToolsMcpHost {
   HttpServer? _server;
   String? _token;
@@ -201,10 +174,7 @@ class PorchToolsMcpHost {
     _toolsDir = toolsDir;
     final existing = _server;
     if (existing != null && _token != null) {
-      return (
-        url: Uri.parse('http://127.0.0.1:${existing.port}/mcp'),
-        token: _token!,
-      );
+      return (url: Uri.parse('http://127.0.0.1:${existing.port}/mcp'), token: _token!);
     }
     _token = _randomToken();
     _sessionId = _randomToken();
@@ -216,10 +186,7 @@ class PorchToolsMcpHost {
         debugPrint('[PorchToolsMcp] listen error: $e');
       },
     );
-    return (
-      url: Uri.parse('http://127.0.0.1:${server.port}/mcp'),
-      token: _token!,
-    );
+    return (url: Uri.parse('http://127.0.0.1:${server.port}/mcp'), token: _token!);
   }
 
   Future<void> stop() async {
@@ -288,11 +255,7 @@ class PorchToolsMcpHost {
       await response.close();
       return;
     }
-    final body = await handlePorchToolsMcpRpcAsync(
-      message,
-      toolsDir: toolsDir,
-      send: send,
-    );
+    final body = await handlePorchToolsMcpRpcAsync(message, toolsDir: toolsDir, send: send);
     response.statusCode = HttpStatus.ok;
     response.headers.contentType = ContentType.json;
     if (_sessionId != null) {

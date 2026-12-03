@@ -19,26 +19,17 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/ui/pages/create_group_chat_page/group_cast_steps.dart'
-    show groupMemberAvatar;
+import 'package:front_porch_ai/ui/pages/create_group_chat_page/group_cast_steps.dart' show groupMemberAvatar;
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_form_kit.dart';
 import 'package:front_porch_ai/ui/pages/edit_group/edit_group_draft.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/greyed_out.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Said on "Bring back a removed member" when nobody has been removed.
 const kNoRemovedMembersTooltip = 'No removed members to bring back.';
 
-/// What the cast buttons do. "Bring back" greys out (with
-/// [kNoRemovedMembersTooltip]) while [canBringBack] is false.
 class CastActions {
-  const CastActions({
-    required this.onAdd,
-    required this.onRemove,
-    required this.onBringBack,
-    this.canBringBack = true,
-  });
+  const CastActions({required this.onAdd, required this.onRemove, required this.onBringBack, this.canBringBack = true});
 
   final VoidCallback onAdd;
   final void Function(CharacterCard member) onRemove;
@@ -46,9 +37,6 @@ class CastActions {
   final bool canBringBack;
 }
 
-/// Details 1: Identity. The group name, and the cast: a row per member with
-/// "Edit Ana's card" and "Remove…", then "+ Add a character" and "Bring back
-/// a removed member".
 class EditGroupIdentityCard extends StatelessWidget {
   const EditGroupIdentityCard({
     super.key,
@@ -90,9 +78,7 @@ class EditGroupIdentityCard extends StatelessWidget {
       ),
       child: Text(label),
     );
-    return onPressed == null
-        ? GreyedOut(tooltip: greyedTooltip ?? '', child: button)
-        : button;
+    return onPressed == null ? GreyedOut(tooltip: greyedTooltip ?? '', child: button) : button;
   }
 
   @override
@@ -108,10 +94,7 @@ class EditGroupIdentityCard extends StatelessWidget {
         kit.fieldLabel('Cast'),
         const SizedBox(height: 8),
         if (members.isEmpty)
-          Text(
-            'No members in this group.',
-            style: TextStyle(color: AppColors.textTertiary(context)),
-          ),
+          Text('No members in this group.', style: TextStyle(color: AppColors.textTertiary(context))),
         for (final m in members)
           Container(
             key: Key('cast-row-${m.dbId}'),
@@ -128,26 +111,13 @@ class EditGroupIdentityCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     m.name,
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                _button(
-                  context,
-                  label: "Edit ${m.name}'s card",
-                  accent: true,
-                  onPressed: () => onEditMember(m),
-                ),
+                _button(context, label: "Edit ${m.name}'s card", accent: true, onPressed: () => onEditMember(m)),
                 const SizedBox(width: 8),
-                _button(
-                  context,
-                  label: 'Remove…',
-                  danger: true,
-                  onPressed: () => cast.onRemove(m),
-                ),
+                _button(context, label: 'Remove…', danger: true, onPressed: () => cast.onRemove(m)),
               ],
             ),
           ),
@@ -156,12 +126,7 @@ class EditGroupIdentityCard extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _button(
-              context,
-              label: '+ Add a character',
-              accent: true,
-              onPressed: cast.onAdd,
-            ),
+            _button(context, label: '+ Add a character', accent: true, onPressed: cast.onAdd),
             _button(
               context,
               label: 'Bring back a removed member',
@@ -175,14 +140,8 @@ class EditGroupIdentityCard extends StatelessWidget {
   }
 }
 
-/// Details 2: Turns (group-only): turn order, auto-advance and whether the
-/// group starts in Director Mode.
 class EditGroupTurnsCard extends StatelessWidget {
-  const EditGroupTurnsCard({
-    super.key,
-    required this.draft,
-    required this.onChanged,
-  });
+  const EditGroupTurnsCard({super.key, required this.draft, required this.onChanged});
 
   final EditGroupDraft draft;
   final VoidCallback onChanged;
@@ -200,10 +159,7 @@ class EditGroupTurnsCard extends StatelessWidget {
         SegmentedButton<TurnOrder>(
           key: const Key('group-turn-order'),
           showSelectedIcon: false,
-          segments: [
-            for (final t in TurnOrder.values)
-              ButtonSegment(value: t, label: Text(t.label)),
-          ],
+          segments: [for (final t in TurnOrder.values) ButtonSegment(value: t, label: Text(t.label))],
           selected: {draft.turnOrder},
           onSelectionChanged: (s) {
             draft.turnOrder = s.first;
@@ -244,8 +200,6 @@ class EditGroupTurnsCard extends StatelessWidget {
   }
 }
 
-/// Details 3: Voice. One line and no control: each member speaks in the
-/// voice set in their card.
 class EditGroupVoiceCard extends StatelessWidget {
   const EditGroupVoiceCard({super.key, required this.members});
 
@@ -255,10 +209,7 @@ class EditGroupVoiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final kit = EditCharacterFormKit(context);
     final voices = members
-        .map(
-          (m) =>
-              '${m.name} · ${(m.ttsVoice ?? '').isEmpty ? 'Global voice' : m.ttsVoice}',
-        )
+        .map((m) => '${m.name} · ${(m.ttsVoice ?? '').isEmpty ? 'Global voice' : m.ttsVoice}')
         .join(', ');
     return kit.sectionCard(
       icon: Icons.record_voice_over_outlined,
@@ -269,10 +220,7 @@ class EditGroupVoiceCard extends StatelessWidget {
           'Each member speaks in their own text-to-speech voice, set in their '
           'card: $voices',
           key: const Key('group-voice-line'),
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
         ),
       ],
     );
