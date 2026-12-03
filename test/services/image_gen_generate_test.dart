@@ -580,17 +580,11 @@ void main() {
     test(
       'a tagged picture keeps its source and name; an untagged one is Studio',
       () => _withRealHttp(() async {
-        await withImageSource(
-          const ImageSource(ImageSourceKind.creator, 'Ada'),
-          () => service.generateImage(prompt: 'a draft', isPortrait: true),
-        );
+        await withImageSource(const ImageSource(ImageSourceKind.creator, 'Ada'), () => service.generateImage(prompt: 'a draft', isPortrait: true));
         await service.generateImage(prompt: 'from the Studio');
         expect(await StudioRecentStore.of(storage).list(), hasLength(2));
 
-        final entries = await StudioRecentStore(
-          folder: () => StudioRecentStore.folderFor(storage.rootPath, storage.imageGenSettings),
-          limit: () => 50,
-        ).list();
+        final entries = await StudioRecentStore(folder: () => StudioRecentStore.folderFor(storage.rootPath, storage.imageGenSettings), limit: () => 50).list();
         final draft = entries.firstWhere((e) => e.prompt == 'a draft');
         expect(draft.source, ImageSourceKind.creator);
         expect(draft.subject, 'Ada');
@@ -605,9 +599,7 @@ void main() {
 }
 
 class _FakeStorageForGenerate extends ChangeNotifier implements StorageService {
-  _FakeStorageForGenerate(String rootPathValue)
-    : rootPath = rootPathValue,
-      charactersDir = Directory(p.join(rootPathValue, 'KoboldManager', 'Characters'));
+  _FakeStorageForGenerate(String rootPathValue) : rootPath = rootPathValue, charactersDir = Directory(p.join(rootPathValue, 'KoboldManager', 'Characters'));
 
   @override
   final String? rootPath;
@@ -675,7 +667,9 @@ class _FakeLocalImageServer {
     String rawBody = '';
     try {
       rawBody = await utf8.decodeStream(req);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     requestLog.add('$method $path');
     try {
       if (path.startsWith('/openrouter.ai/models')) {
@@ -742,7 +736,9 @@ class _FakeLocalImageServer {
     } finally {
       try {
         await req.response.close();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 

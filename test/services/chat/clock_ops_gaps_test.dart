@@ -22,9 +22,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_clk_gaps_').path;
     }
@@ -119,12 +117,7 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
@@ -158,13 +151,7 @@ void main() {
     await drain();
   }
 
-  Future<void> plant({
-    required List<Map<String, Object?>> rows,
-    required String clock,
-    required String start,
-    int day = 2,
-    String tod = 'afternoon',
-  }) async {
+  Future<void> plant({required List<Map<String, Object?>> rows, required String clock, required String start, int day = 2, String tod = 'afternoon'}) async {
     await chat!.flushPendingSaves();
     final sid = chat!.currentSessionId!;
     await db!.deleteMessagesForSession(sid);
@@ -201,38 +188,13 @@ void main() {
 
   Future<void> enterGroup() async {
     const groupId = 'grp-gaps';
-    final blobs = buildGroupRealismBlobs(
-      seeds: {'mem-nia': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()},
-      needsEnabled: true,
-      timeOfDay: 'afternoon',
-      dayCount: 3,
-    );
-    await db!.insertGroup(
-      GroupsCompanion.insert(
-        id: groupId,
-        name: 'The Porch',
-        defaultMemberRealismState: Value(blobs.defaultMemberJson),
-        baselineRealismState: Value(blobs.baselineJson),
-      ),
-    );
+    final blobs = buildGroupRealismBlobs(seeds: {'mem-nia': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()}, needsEnabled: true, timeOfDay: 'afternoon', dayCount: 3);
+    await db!.insertGroup(GroupsCompanion.insert(id: groupId, name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
     for (final m in [(id: 'mem-nia', name: 'Nia'), (id: 'mem-bea', name: 'Bea')]) {
-      await db!.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: m.id,
-          groupId: groupId,
-          name: m.name,
-          firstMessage: const Value('Evening.'),
-          avatarFilename: Value('${m.id}.png'),
-        ),
-      );
+      await db!.insertGroupMember(GroupMembersCompanion.insert(id: m.id, groupId: groupId, name: m.name, firstMessage: const Value('Evening.'), avatarFilename: Value('${m.id}.png')));
     }
     await chat!.setActiveGroup(
-      GroupChat(
-        id: groupId,
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: groupId, name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage!, db!),
     );
     await drain();
@@ -308,11 +270,7 @@ void main() {
     llm.cancelOnMinutes = true;
     await chat!.regenerateLastMessage();
     await drain();
-    expect(
-      chat!.timeService.clock,
-      DateTime.utc(2026, 6, 28, 23, 10),
-      reason: 'cancelled regen abort-writes after=before (23:10), not 23:40',
-    );
+    expect(chat!.timeService.clock, DateTime.utc(2026, 6, 28, 23, 10), reason: 'cancelled regen abort-writes after=before (23:10), not 23:40');
     expect(chat!.timeService.dayCount, 1);
     expect(chat!.timeService.startDate, start);
     final tip = tipBot();
@@ -395,11 +353,7 @@ void main() {
     llm.throwOnGeneration = true;
     await chat!.regenerateLastMessage();
     await drain();
-    expect(
-      chat!.timeService.clock,
-      DateTime.utc(2026, 6, 28, 23, 40),
-      reason: 'generation-stream throw must not cross into Day 2',
-    );
+    expect(chat!.timeService.clock, DateTime.utc(2026, 6, 28, 23, 40), reason: 'generation-stream throw must not cross into Day 2');
     expect(chat!.timeService.dayCount, 1);
     expect(chat!.timeService.startDate, start);
     expect(spoken().length, beforeCount);
@@ -412,11 +366,7 @@ void main() {
     llm.nextMinutes = 60;
     await chat!.regenerateLastMessage();
     await drain();
-    expect(
-      chat!.timeService.clock,
-      DateTime.utc(2026, 6, 29, 0, 10),
-      reason: 'control: 23:40 + 30 is a real midnight crossing',
-    );
+    expect(chat!.timeService.clock, DateTime.utc(2026, 6, 29, 0, 10), reason: 'control: 23:40 + 30 is a real midnight crossing');
     expect(chat!.timeService.dayCount, 2);
   });
 
@@ -426,11 +376,7 @@ void main() {
     llm.throwOnMinutes = true;
     await chat!.regenerateLastMessage();
     await drain();
-    expect(
-      chat!.timeService.clock,
-      DateTime.utc(2026, 6, 28, 23, 12),
-      reason: 'null time eval uses conversationalFloorMinutes = 2',
-    );
+    expect(chat!.timeService.clock, DateTime.utc(2026, 6, 28, 23, 12), reason: 'null time eval uses conversationalFloorMinutes = 2');
     expect(chat!.timeService.dayCount, 1);
     final tip = chat!.messages.lastWhere((m) => !m.isUser && m.sender != 'System');
     expect(tip.activeMetadata?['time_passed'], '2 min');
@@ -469,11 +415,7 @@ void main() {
     expect(chat!.messages[2].isUser, isFalse);
     chat!.deleteMessage(2);
     await drain();
-    expect(
-      chat!.timeService.clock,
-      DateTime.utc(2026, 6, 30, 16, 0),
-      reason: 'deleting a real mid-chat bot, not the greeting, keeps the tip',
-    );
+    expect(chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 0), reason: 'deleting a real mid-chat bot, not the greeting, keeps the tip');
   });
 
   test('group mid-chat bot delete leaves the clock unchanged', () async {
@@ -510,11 +452,7 @@ void main() {
     expect(chat!.messages[1].text, 'Mid.');
     chat!.deleteMessage(1);
     await drain();
-    expect(
-      chat!.timeService.clock,
-      DateTime.utc(2026, 6, 30, 16, 0),
-      reason: 'group non-tail delete must not move the chat clock',
-    );
+    expect(chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 0), reason: 'group non-tail delete must not move the chat clock');
   });
 
   test('guest swipe round trip pins per-slot before and after', () async {

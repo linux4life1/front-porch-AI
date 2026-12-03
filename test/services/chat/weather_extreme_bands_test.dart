@@ -77,12 +77,7 @@ void main() {
       var cryoDays = 0;
       var snowDays = 0;
       for (int day = 1; day <= 120; day++) {
-        final w = WeatherEngine.weatherFor(
-          sessionSeed: 'mars-session',
-          dayCount: day,
-          date: DateTime(2026, 1, 30),
-          biome: _mars,
-        );
+        final w = WeatherEngine.weatherFor(sessionSeed: 'mars-session', dayCount: day, date: DateTime(2026, 1, 30), biome: _mars);
         if (w.temp == TempBand.cryogenic) cryoDays++;
         if (w.condition == WeatherCondition.snow) snowDays++;
         expect(w.condition, isNot(WeatherCondition.rain));
@@ -103,19 +98,9 @@ void main() {
         'baseTemp': {'winter': -3, 'spring': -3, 'summer': -3, 'autumn': -3},
       });
       for (int day = 1; day <= 120; day++) {
-        final h = WeatherEngine.weatherFor(
-          sessionSeed: 'legacy-session',
-          dayCount: day,
-          date: DateTime(2026, 7, 10),
-          biome: hotBiome,
-        );
+        final h = WeatherEngine.weatherFor(sessionSeed: 'legacy-session', dayCount: day, date: DateTime(2026, 7, 10), biome: hotBiome);
         expect(h.temp, TempBand.hot, reason: 'day $day');
-        final c = WeatherEngine.weatherFor(
-          sessionSeed: 'legacy-session',
-          dayCount: day,
-          date: DateTime(2026, 7, 10),
-          biome: coldBiome,
-        );
+        final c = WeatherEngine.weatherFor(sessionSeed: 'legacy-session', dayCount: day, date: DateTime(2026, 7, 10), biome: coldBiome);
         expect(c.temp, TempBand.cold, reason: 'day $day');
       }
     });
@@ -140,10 +125,7 @@ void main() {
 
     test('extreme→extreme season flips still warn (no generic warm-front)', () {
       DailyWeather d(TempBand t) => DailyWeather(condition: WeatherCondition.clear, temp: t, season: 'winter');
-      expect(
-        WeatherEngine.foreshadow(d(TempBand.cryogenic), d(TempBand.furnace)),
-        contains('beyond anything survivable'),
-      );
+      expect(WeatherEngine.foreshadow(d(TempBand.cryogenic), d(TempBand.furnace)), contains('beyond anything survivable'));
       expect(WeatherEngine.foreshadow(d(TempBand.furnace), d(TempBand.cryogenic)), contains('killing kind'));
       expect(WeatherEngine.foreshadow(d(TempBand.inferno), d(TempBand.inferno)), '');
     });
@@ -175,12 +157,7 @@ void main() {
       );
       var snow = 0;
       for (int day = 1; day <= 60; day++) {
-        final w = WeatherEngine.weatherFor(
-          sessionSeed: 'rain-cryo',
-          dayCount: day,
-          date: DateTime(2026, 7, 1),
-          biome: rainyCryo,
-        );
+        final w = WeatherEngine.weatherFor(sessionSeed: 'rain-cryo', dayCount: day, date: DateTime(2026, 7, 1), biome: rainyCryo);
         expect(w.condition, isNot(WeatherCondition.rain), reason: 'day $day: liquid rain at cryogenic');
         if (w.condition == WeatherCondition.snow) snow++;
       }
@@ -190,12 +167,7 @@ void main() {
     test('classic biomes can never wobble into an extreme (clamp guard)', () {
       for (final biome in Biome.builtIns) {
         for (int day = 1; day <= 400; day++) {
-          final w = WeatherEngine.weatherFor(
-            sessionSeed: 'clamp-guard',
-            dayCount: day,
-            date: DateTime(2026, 6, 1),
-            biome: biome,
-          );
+          final w = WeatherEngine.weatherFor(sessionSeed: 'clamp-guard', dayCount: day, date: DateTime(2026, 6, 1), biome: biome);
           expect(w.temp.isExtreme, isFalse, reason: '${biome.id} day $day reached ${w.temp.name}');
         }
       }
@@ -203,12 +175,7 @@ void main() {
 
     test('volcano days sit in the furnace..inferno span', () {
       for (int day = 1; day <= 60; day++) {
-        final w = WeatherEngine.weatherFor(
-          sessionSeed: 'volcano-session',
-          dayCount: day,
-          date: DateTime(2026, 7, 1),
-          biome: _volcano,
-        );
+        final w = WeatherEngine.weatherFor(sessionSeed: 'volcano-session', dayCount: day, date: DateTime(2026, 7, 1), biome: _volcano);
         expect(w.temp.rank, inInclusiveRange(5, 6));
       }
     });
@@ -228,25 +195,13 @@ void main() {
     });
 
     test('volcano chip reads ~600°C, and °F conversion holds', () {
-      final w = WeatherSegments.segmentWeatherFor(
-        sessionSeed: 'volcano-session',
-        dayCount: 3,
-        date: DateTime(2026, 7, 1),
-        hour: 12,
-        biome: _volcano,
-      );
+      final w = WeatherSegments.segmentWeatherFor(sessionSeed: 'volcano-session', dayCount: 3, date: DateTime(2026, 7, 1), hour: 12, biome: _volcano);
       expect(w.tempC, inInclusiveRange(594, 606));
       expect(WeatherSegments.tempF(600), 1112);
     });
 
     test('anchors are ignored while the day is classic-banded', () {
-      final w = WeatherSegments.segmentWeatherFor(
-        sessionSeed: 'mars-session',
-        dayCount: 200,
-        date: DateTime(2026, 7, 15),
-        hour: 12,
-        biome: _mars,
-      );
+      final w = WeatherSegments.segmentWeatherFor(sessionSeed: 'mars-session', dayCount: 200, date: DateTime(2026, 7, 15), hour: 12, biome: _mars);
       expect(w.day.temp.isExtreme, isFalse);
       expect(w.tempC, inInclusiveRange(-8 - 8, 2 + 5)); // band ± diurnal(amp)
     });

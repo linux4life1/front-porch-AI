@@ -39,27 +39,10 @@ void main() {
 
   tearDown(() async => db.close());
 
-  Future<GrowthRingData> ring(String content) async =>
-      (await store.ringsFor('s1', 'mira')).firstWhere((r) => r.content == content);
+  Future<GrowthRingData> ring(String content) async => (await store.ringsFor('s1', 'mira')).firstWhere((r) => r.content == content);
 
-  Future<GrowthRingData> seed(
-    String content, {
-    required String category,
-    String? metadata,
-    double strength = 0.5,
-    int advance = 0,
-    bool pinned = false,
-  }) async {
-    await store.addRing(
-      sessionId: 's1',
-      characterId: 'mira',
-      content: content,
-      category: category,
-      strength: strength,
-      pinned: pinned,
-      metadata: metadata,
-      advanceCount: advance,
-    );
+  Future<GrowthRingData> seed(String content, {required String category, String? metadata, double strength = 0.5, int advance = 0, bool pinned = false}) async {
+    await store.addRing(sessionId: 's1', characterId: 'mira', content: content, category: category, strength: strength, pinned: pinned, metadata: metadata, advanceCount: advance);
     return ring(content);
   }
 
@@ -104,32 +87,10 @@ void main() {
 
     test('Master accepted: the trait is crowned; rejected: the latch is '
         'set and the ring stays below Master', () async {
-      final boon = await seed(
-        'Steady hands',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.86,
-        advance: 7,
-      );
-      final bogey = await seed(
-        'Bad temper',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: 0.85,
-        advance: 11,
-      );
-      final yes = (await milestones.propose(
-        sessionId: 's1',
-        characterId: 'mira',
-        kind: MilestoneKind.masterBoon,
-        ringId: boon.id,
-      ))!;
-      final no = (await milestones.propose(
-        sessionId: 's1',
-        characterId: 'mira',
-        kind: MilestoneKind.masterBogey,
-        ringId: bogey.id,
-      ))!;
+      final boon = await seed('Steady hands', category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 0.86, advance: 7);
+      final bogey = await seed('Bad temper', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: 0.85, advance: 11);
+      final yes = (await milestones.propose(sessionId: 's1', characterId: 'mira', kind: MilestoneKind.masterBoon, ringId: boon.id))!;
+      final no = (await milestones.propose(sessionId: 's1', characterId: 'mira', kind: MilestoneKind.masterBogey, ringId: bogey.id))!;
       await milestones.decide(yes, accept: true);
       await milestones.decide(no, accept: false);
 
@@ -143,30 +104,15 @@ void main() {
 
     test('an accepted overcome retires the bogey even when pinned — the one '
         'exception', () async {
-      final b = await seed(
-        'Freezes on ladders',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        pinned: true,
-      );
-      final id = (await milestones.propose(
-        sessionId: 's1',
-        characterId: 'mira',
-        kind: MilestoneKind.overcome,
-        ringId: b.id,
-      ))!;
+      final b = await seed('Freezes on ladders', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), pinned: true);
+      final id = (await milestones.propose(sessionId: 's1', characterId: 'mira', kind: MilestoneKind.overcome, ringId: b.id))!;
       await milestones.decide(id, accept: true);
       expect((await ring('Freezes on ladders')).retired, isTrue);
     });
 
     test('a moment about a ring that is gone closes as rejected', () async {
       final b = await seed('Gone soon', category: 'bogey');
-      final id = (await milestones.propose(
-        sessionId: 's1',
-        characterId: 'mira',
-        kind: MilestoneKind.overcome,
-        ringId: b.id,
-      ))!;
+      final id = (await milestones.propose(sessionId: 's1', characterId: 'mira', kind: MilestoneKind.overcome, ringId: b.id))!;
       await store.deleteRing(b.id, caller: 'test-delete');
       expect(await milestones.decide(id, accept: true), MilestoneOutcome.ringGone);
       expect((await moment(id)).status, 'rejected');
@@ -191,18 +137,8 @@ void main() {
 
     test('the same crossing is never queued twice', () async {
       final b = await seed('Bad temper', category: 'bogey');
-      final a = await milestones.propose(
-        sessionId: 's1',
-        characterId: 'mira',
-        kind: MilestoneKind.masterBogey,
-        ringId: b.id,
-      );
-      final again = await milestones.propose(
-        sessionId: 's1',
-        characterId: 'mira',
-        kind: MilestoneKind.masterBogey,
-        ringId: b.id,
-      );
+      final a = await milestones.propose(sessionId: 's1', characterId: 'mira', kind: MilestoneKind.masterBogey, ringId: b.id);
+      final again = await milestones.propose(sessionId: 's1', characterId: 'mira', kind: MilestoneKind.masterBogey, ringId: b.id);
       expect(again, a);
       final add1 = await proposeAdd('Hums when nervous');
       expect(await proposeAdd('Hums when nervous'), add1);
@@ -220,11 +156,7 @@ void main() {
       expect(shown?.id, first);
       await milestones.markShown(first, 3);
 
-      expect(
-        await milestones.nextToShow('s1', userMessages: 10, popupsOn: true),
-        isNull,
-        reason: '7 user messages since the last popup',
-      );
+      expect(await milestones.nextToShow('s1', userMessages: 10, popupsOn: true), isNull, reason: '7 user messages since the last popup');
       expect((await milestones.nextToShow('s1', userMessages: 11, popupsOn: true))?.id, second);
       expect((await moment(second)).seen, isFalse, reason: 'still unread');
     });
@@ -245,20 +177,14 @@ void main() {
       );
     });
 
-    Future<void> apply(List<GrowthProposedOp> ops) =>
-        review.applyOwnerProposals('s1', GrowthOwnerProposals(ownerId: 'mira', ownerName: 'Mira', ops: ops));
+    Future<void> apply(List<GrowthProposedOp> ops) => review.applyOwnerProposals('s1', GrowthOwnerProposals(ownerId: 'mira', ownerName: 'Mira', ops: ops));
 
     Future<List<String>> kinds() async => [for (final m in await milestones.momentsFor('s1')) m.kind];
 
     test('a new boon or bogey becomes a moment; a plain trait still lands '
         '(ruling 1)', () async {
       await apply([
-        GrowthProposedOp(
-          action: GrowthOpAction.add,
-          text: 'Hums when nervous',
-          category: 'bogey',
-          sourcePositions: const [3],
-        ),
+        GrowthProposedOp(action: GrowthOpAction.add, text: 'Hums when nervous', category: 'bogey', sourcePositions: const [3]),
         GrowthProposedOp(action: GrowthOpAction.add, text: 'Reads a room in one breath', category: 'skill'),
       ]);
       await apply([GrowthProposedOp(action: GrowthOpAction.add, text: 'Trusts slowly', category: 'trait')]);
@@ -272,56 +198,21 @@ void main() {
 
     test('a boon already on the card does not ask again; a plain trait with '
         'the same words still lands', () async {
-      await seed(
-        'Pours a perfect glass of lemonade every time.',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(),
-      );
-      await apply([
-        GrowthProposedOp(
-          action: GrowthOpAction.add,
-          text: 'pours a perfect glass of lemonade  every time',
-          category: 'skill',
-        ),
-      ]);
+      await seed('Pours a perfect glass of lemonade every time.', category: 'skill', metadata: BoonsBogies.boonMetadata());
+      await apply([GrowthProposedOp(action: GrowthOpAction.add, text: 'pours a perfect glass of lemonade  every time', category: 'skill')]);
       expect(await kinds(), isEmpty, reason: 'nothing new to ask about');
-      await apply([
-        GrowthProposedOp(
-          action: GrowthOpAction.add,
-          text: 'Pours a perfect glass of lemonade every time.',
-          category: 'trait',
-        ),
-      ]);
+      await apply([GrowthProposedOp(action: GrowthOpAction.add, text: 'Pours a perfect glass of lemonade every time.', category: 'trait')]);
       expect((await store.ringsFor('s1', 'mira')).length, 2);
     });
 
     test('crossing into Master asks and the silent step stays one short; a '
         'declined ring never asks', () async {
-      final boon = await seed(
-        'Steady hands',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.75,
-        advance: 7,
-      );
-      final bogey = await seed(
-        'Bad temper',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: 0.85,
-        advance: 11,
-      );
-      final declined = await seed(
-        'Picks any lock',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.85,
-        advance: 7,
-      );
+      final boon = await seed('Steady hands', category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 0.75, advance: 7);
+      final bogey = await seed('Bad temper', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: 0.85, advance: 11);
+      final declined = await seed('Picks any lock', category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 0.85, advance: 7);
       await store.bb.setMasterDeclined(declined, true);
       await apply([
-        for (final r in [boon, bogey, declined])
-          GrowthProposedOp(action: GrowthOpAction.reinforce, ringId: r.id, sourcePositions: const [9]),
+        for (final r in [boon, bogey, declined]) GrowthProposedOp(action: GrowthOpAction.reinforce, ringId: r.id, sourcePositions: const [9]),
       ]);
       final moments = await milestones.momentsFor('s1');
       expect({for (final m in moments) m.ringId: m.kind}, {boon.id: 'master_boon'});
@@ -474,19 +365,13 @@ void main() {
 
     test('deleting the message a pending boon cites drops it and its card', () async {
       await raiseCard(
-        CharacterCard(
-          name: 'Mira Vale',
-          description: 'Keeps the porch bar.',
-          firstMessage: 'Evening.',
-          frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false),
-        )..dbId = 'mira-rewrite',
+        CharacterCard(name: 'Mira Vale', description: 'Keeps the porch bar.', firstMessage: 'Evening.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false))
+          ..dbId = 'mira-rewrite',
       );
       expect(chat.milestoneShowing?.kind, 'new_boon');
       final session = chat.currentSessionId!;
       final shown = chat.milestoneShowing!;
-      expect(MilestoneProposal.decode(shown.payload)?.sourcePositions, [
-        1,
-      ], reason: 'the boon cites the user message (#2)');
+      expect(MilestoneProposal.decode(shown.payload)?.sourcePositions, [1], reason: 'the boon cites the user message (#2)');
       await chat.deleteMessage(1);
       Future<List<GrowthMomentData>> moments() => chat.realism.growthMilestones.momentsFor(session);
       for (var i = 0; i < 100 && (await moments()).isNotEmpty; i++) {
@@ -511,19 +396,9 @@ void main() {
       final decided = await add('Pours lemonade', [7]);
       await milestones.decide(decided, accept: false);
       final boon = await seed('Steady hands', category: 'skill', metadata: BoonsBogies.boonMetadata());
-      final master = (await milestones.propose(
-        sessionId: 's1',
-        characterId: 'mira',
-        kind: MilestoneKind.masterBoon,
-        ringId: boon.id,
-      ))!;
+      final master = (await milestones.propose(sessionId: 's1', characterId: 'mira', kind: MilestoneKind.masterBoon, ringId: boon.id))!;
       final liveMaster = await seed('Bad temper', category: 'bogey', metadata: BoonsBogies.bogeyMetadata());
-      final kept = (await milestones.propose(
-        sessionId: 's1',
-        characterId: 'mira',
-        kind: MilestoneKind.masterBogey,
-        ringId: liveMaster.id,
-      ))!;
+      final kept = (await milestones.propose(sessionId: 's1', characterId: 'mira', kind: MilestoneKind.masterBogey, ringId: liveMaster.id))!;
       await store.deleteRing(boon.id, caller: 'test-sweep');
 
       final dropped = await milestones.invalidatePendingFrom('s1', 6);
@@ -536,14 +411,7 @@ void main() {
   group('a boon or bogey asks before it leaves', () {
     test('Accept moves it to Past, even when pinned; Reject puts a boon '
         'back at Novice and leaves a bogey quiet', () async {
-      final boon = await seed(
-        'Keeps a spare key',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.05,
-        advance: 4,
-        pinned: true,
-      );
+      final boon = await seed('Keeps a spare key', category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 0.05, advance: 4, pinned: true);
       await GrowthBbExpiry.offer(milestones, boon, reason: GrowthBbExpiry.wear);
       final boonAsk = (await milestones.momentsFor('s1')).singleWhere((m) => m.kind == MilestoneKind.boonFaded.wire);
       final wear = MilestoneView.of(boonAsk, ring: boon, ownerName: 'Mira', inGroup: false);
@@ -555,31 +423,17 @@ void main() {
       expect(kept.strength, closeTo(GrowthPhysics.kNewRingStrength, 1e-9));
       expect(kept.advanceCount, 4);
 
-      final requested = await seed(
-        'Reads the room',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.6,
-      );
+      final requested = await seed('Reads the room', category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 0.6);
       await GrowthBbExpiry.offer(milestones, requested, reason: GrowthBbExpiry.request);
       final move = (await milestones.momentsFor('s1')).singleWhere((m) => m.ringId == requested.id);
       expect(MilestoneView.of(move, ring: requested, ownerName: 'Mira', inGroup: false).ask, 'Move this boon to Past?');
       expect(await milestones.decide(move.id, accept: true), MilestoneOutcome.done);
       expect((await ring('Reads the room')).retired, isTrue);
 
-      final bogey = await seed(
-        'Drops the glass',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: BoonsBogies.bogeyStrength(0),
-        advance: 0,
-      );
+      final bogey = await seed('Drops the glass', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: BoonsBogies.bogeyStrength(0), advance: 0);
       await GrowthBbExpiry.offer(milestones, bogey, reason: GrowthBbExpiry.wear);
       final bogeyAsk = (await milestones.momentsFor('s1')).singleWhere((m) => m.kind == MilestoneKind.bogeyFaded.wire);
-      expect(
-        MilestoneView.of(bogeyAsk, ring: bogey, ownerName: 'Mira', inGroup: false).ask,
-        'This flaw has worn away. Let it expire?',
-      );
+      expect(MilestoneView.of(bogeyAsk, ring: bogey, ownerName: 'Mira', inGroup: false).ask, 'This flaw has worn away. Let it expire?');
       expect(await milestones.decide(bogeyAsk.id, accept: false), MilestoneOutcome.done);
       final quiet = await ring('Drops the glass');
       expect(quiet.retired, isFalse);
@@ -588,21 +442,8 @@ void main() {
     });
 
     test('a rewrite that deletes a boon leaves one noted Moments row', () async {
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'Keeps a spare key',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(),
-        sourcePositions: const [4],
-      );
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'Locks the door',
-        category: 'habit',
-        sourcePositions: const [4],
-      );
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'Keeps a spare key', category: 'skill', metadata: BoonsBogies.boonMetadata(), sourcePositions: const [4]);
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'Locks the door', category: 'habit', sourcePositions: const [4]);
       final removed = await store.invalidateRingsCitingFrom('s1', 4, caller: 'rewrite');
       expect(removed, 2);
       expect(await store.ringsFor('s1', 'mira'), isEmpty);

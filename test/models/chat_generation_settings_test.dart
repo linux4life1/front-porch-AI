@@ -199,14 +199,7 @@ void main() {
     });
 
     test('fromJson handles numeric values as double', () {
-      final json = {
-        'temperature': 0.7,
-        'min_p': 0.0,
-        'repeat_penalty': 1.0,
-        'xtc_threshold': 0.1,
-        'xtc_probability': 0.5,
-        'dynatemp_range': 0.0,
-      };
+      final json = {'temperature': 0.7, 'min_p': 0.0, 'repeat_penalty': 1.0, 'xtc_threshold': 0.1, 'xtc_probability': 0.5, 'dynatemp_range': 0.0};
 
       final settings = ChatGenerationSettings.fromJson(json);
 

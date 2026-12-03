@@ -30,10 +30,7 @@ import '../golden/support/fakes_storage.dart';
 
 void _mockAudioChannels() {
   for (final name in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      MethodChannel(name),
-      (MethodCall call) async => null,
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(name), (MethodCall call) async => null);
   }
 }
 
@@ -73,12 +70,7 @@ Uint8List _silentWav({int samples = 400, int rate = 8000}) {
   return bytes;
 }
 
-Set<String> _generatedWavPaths() => Directory.systemTemp
-    .listSync()
-    .whereType<File>()
-    .map((f) => f.path)
-    .where((p) => p.split(Platform.pathSeparator).last.startsWith('openai_tts_'))
-    .toSet();
+Set<String> _generatedWavPaths() => Directory.systemTemp.listSync().whereType<File>().map((f) => f.path).where((p) => p.split(Platform.pathSeparator).last.startsWith('openai_tts_')).toSet();
 
 Future<void> _pumpUntil(bool Function() done, {Duration timeout = const Duration(seconds: 10)}) async {
   final deadline = DateTime.now().add(timeout);

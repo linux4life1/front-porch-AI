@@ -77,12 +77,7 @@ void main() {
     exe = await copyEngineInto(storage.binDir);
     port = await freePort();
     kobold.setBaseUrl('http://127.0.0.1:$port');
-    provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      _Engine(storage, exe),
-    );
+    provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, _Engine(storage, exe));
   });
 
   tearDown(() async {
@@ -140,10 +135,7 @@ void main() {
     () async {
       await start();
 
-      final ran = await provider.loadKoboldTrial('fpai-trial.kcpps', {
-        'model_param': liveEngineModel,
-        'contextsize': 8192,
-      });
+      final ran = await provider.loadKoboldTrial('fpai-trial.kcpps', {'model_param': liveEngineModel, 'contextsize': 8192});
       expect(ran, isTrue);
       expect(await liveContextSize(port), 8192, reason: 'it was reloaded');
       await expectThisComputerOnly();

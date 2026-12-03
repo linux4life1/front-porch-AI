@@ -32,9 +32,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_posture_seed_').path;
     }
@@ -165,18 +163,10 @@ void main() {
         name: 'Nia',
         description: 'Authored in Front Porch AI — carries realism setup.',
         firstMessage: 'She is rocking on the porch swing when you walk up.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-seed-ext',
     );
-    expect(
-      chat.activeCharacter!.frontPorchExtensions,
-      isNotNull,
-      reason: 'this guard is specifically about the authored-card shape',
-    );
+    expect(chat.activeCharacter!.frontPorchExtensions, isNotNull, reason: 'this guard is specifically about the authored-card shape');
 
     await chat.sendMessage('Morning.');
 
@@ -199,11 +189,7 @@ void main() {
 
     await chat.sendMessage('Stay a while.');
 
-    expect(
-      llm.chatPrompts[1],
-      contains('Position: standing at the window'),
-      reason: 'turn two is grounded in where the REPLY left her, not in the seed',
-    );
+    expect(llm.chatPrompts[1], contains('Position: standing at the window'), reason: 'turn two is grounded in where the REPLY left her, not in the seed');
     expect(
       (await row()).spatialStance,
       'curled in the armchair',
@@ -235,11 +221,7 @@ void main() {
       },
     );
     await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Rue',
-        description: 'A plain PNG — no Front Porch extensions at all.',
-        firstMessage: 'She is rocking in the armchair when you walk in.',
-      )..dbId = 'char-seed-plain',
+      CharacterCard(name: 'Rue', description: 'A plain PNG — no Front Porch extensions at all.', firstMessage: 'She is rocking in the armchair when you walk in.')..dbId = 'char-seed-plain',
     );
     expect(chat.activeCharacter!.frontPorchExtensions, isNull);
     expect(chat.realismEnabled, isTrue, reason: 'the global Realism default turns a plain card on');
@@ -256,11 +238,7 @@ void main() {
 
     await chat.sendMessage('Comfortable?');
 
-    expect(
-      llm.chatPrompts[1],
-      contains('Position: still in the armchair'),
-      reason: 'post-reply re-evaluation still drives every later turn',
-    );
+    expect(llm.chatPrompts[1], contains('Position: still in the armchair'), reason: 'post-reply re-evaluation still drives every later turn');
     expect((await row()).spatialStance, 'standing by the door');
     expect(llm.postureCallsFor('Rue'), 3, reason: 'one seed for the conversation, one pass per reply');
   }, timeout: const Timeout(Duration(minutes: 2)));
@@ -280,22 +258,9 @@ void main() {
         ],
       },
     );
-    await db.insertGroup(
-      GroupsCompanion.insert(
-        id: 'grp-seed',
-        name: 'The Porch',
-        firstMessage: const Value('Nia is perched on the porch rail; Rue is sprawled on the rug.'),
-      ),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-seed', name: 'The Porch', firstMessage: const Value('Nia is perched on the porch rail; Rue is sprawled on the rug.')));
     for (final m in const [('mem-nia', 'Nia'), ('mem-rue', 'Rue')]) {
-      await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: m.$1,
-          groupId: 'grp-seed',
-          name: m.$2,
-          frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}'),
-        ),
-      );
+      await db.insertGroupMember(GroupMembersCompanion.insert(id: m.$1, groupId: 'grp-seed', name: m.$2, frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}')));
     }
     await chat.setActiveGroup(
       GroupChat(id: 'grp-seed', name: 'The Porch'),
@@ -346,11 +311,7 @@ void main() {
     String? liveStance(CharacterCard c) => chat.getRealismStateForGroupCharacter(c)?['spatialStance'] as String?;
 
     expect(liveStance(nia), 'standing at the window');
-    expect(
-      liveStance(rue),
-      'leaning against the doorframe',
-      reason: 'one slot per member, and the post-reply pass still owns both',
-    );
+    expect(liveStance(rue), 'leaning against the doorframe', reason: 'one slot per member, and the post-reply pass still owns both');
 
     await chat.triggerNextCharacter();
     expect(chat.messages.last.sender, 'Nia');
@@ -365,8 +326,7 @@ void main() {
 
     final blob = jsonDecode((await row()).groupRealismState) as Map<String, dynamic>;
     final perChar = blob['perChar'] as Map<String, dynamic>;
-    String? storedStance(CharacterCard c) =>
-        (perChar[groupMemberStoreId(c)] as Map<String, dynamic>?)?['spatialStance'] as String?;
+    String? storedStance(CharacterCard c) => (perChar[groupMemberStoreId(c)] as Map<String, dynamic>?)?['spatialStance'] as String?;
 
     expect(storedStance(nia), 'back on the porch rail');
     expect(

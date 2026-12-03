@@ -21,9 +21,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_named_time_').path;
     }
@@ -84,12 +82,7 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
@@ -99,12 +92,7 @@ void main() {
       ..setCharacterRepository(repo)
       ..testLlmServiceOverride = llm;
     await storage.initialized;
-    final nia = CharacterCard(
-      name: 'Nia',
-      firstMessage: 'Morning.',
-      imagePath: '/tmp/nia-named-time.png',
-      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
-    );
+    final nia = CharacterCard(name: 'Nia', firstMessage: 'Morning.', imagePath: '/tmp/nia-named-time.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true));
     await repo.addCharacter(nia);
     await chat!.setActiveCharacter(nia);
     await drain();
@@ -117,10 +105,7 @@ void main() {
   void expectSevenThirty({required String reason}) {
     expect(chat!.timeService.clock, _at0730, reason: reason);
     expect(chat!.timeService.displayClock, '7:30 AM', reason: reason);
-    expect(
-      SceneTimeEvaluator.postureQuestion(charName: 'Nia', displayClock: '7:30 AM'),
-      contains('Current time: 7:30 AM'),
-    );
+    expect(SceneTimeEvaluator.postureQuestion(charName: 'Nia', displayClock: '7:30 AM'), contains('Current time: 7:30 AM'));
     final before = slotClockBefore(lastBot().activeMetadata);
     final after = slotClockAfter(lastBot().activeMetadata);
     expect(before, _at0730, reason: '$reason — stored before == 07:30');
@@ -149,11 +134,7 @@ void main() {
     llm.prompts.clear();
     await chat!.sendMessage('Still morning?');
     await drain();
-    expect(
-      llm.prompts.any((p) => p.contains('7:30 AM') || p.contains('7:30')),
-      isTrue,
-      reason: 'the next prompt clock line reads 07:30',
-    );
+    expect(llm.prompts.any((p) => p.contains('7:30 AM') || p.contains('7:30')), isTrue, reason: 'the next prompt clock line reads 07:30');
 
     final sid = chat!.currentSessionId!;
     await chat!.loadSession(sid);
@@ -190,10 +171,6 @@ void main() {
     llm.prompts.clear();
     await chat!.sendMessage('Still morning?');
     await drain();
-    expect(
-      llm.prompts.any((p) => p.contains('7:30 AM') || p.contains('7:30')),
-      isTrue,
-      reason: 'the next prompt after Continue reopen reads 07:30',
-    );
+    expect(llm.prompts.any((p) => p.contains('7:30 AM') || p.contains('7:30')), isTrue, reason: 'the next prompt after Continue reopen reads 07:30');
   });
 }

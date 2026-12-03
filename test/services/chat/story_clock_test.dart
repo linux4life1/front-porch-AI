@@ -99,12 +99,7 @@ void main() {
     });
 
     test('set anchor: the legacy displayed weekday is preserved', () {
-      final r = StoryClock.fromLegacy(
-        timeOfDay: 'morning',
-        dayCount: 5,
-        startDayOfWeek: 1,
-        today: DateTime.utc(2026, 3, 3),
-      );
+      final r = StoryClock.fromLegacy(timeOfDay: 'morning', dayCount: 5, startDayOfWeek: 1, today: DateTime.utc(2026, 3, 3));
       expect(StoryClock.weekdayName(r.clock), 'Friday');
       expect(r.clock, DateTime.utc(2026, 2, 27, 9, 0));
       expect(r.startDate.weekday, 1);
@@ -112,23 +107,13 @@ void main() {
     });
 
     test('anchor agreeing with today needs no slide', () {
-      final r = StoryClock.fromLegacy(
-        timeOfDay: 'night',
-        dayCount: 1,
-        startDayOfWeek: 2,
-        today: DateTime.utc(2026, 3, 3),
-      );
+      final r = StoryClock.fromLegacy(timeOfDay: 'night', dayCount: 1, startDayOfWeek: 2, today: DateTime.utc(2026, 3, 3));
       expect(r.clock, DateTime.utc(2026, 3, 3, 22, 30));
       expect(r.startDate, DateTime.utc(2026, 3, 3));
     });
 
     test('dayCount below 1 is clamped', () {
-      final r = StoryClock.fromLegacy(
-        timeOfDay: 'morning',
-        dayCount: 0,
-        startDayOfWeek: 0,
-        today: DateTime.utc(2026, 3, 3),
-      );
+      final r = StoryClock.fromLegacy(timeOfDay: 'morning', dayCount: 0, startDayOfWeek: 0, today: DateTime.utc(2026, 3, 3));
       expect(StoryClock.dayCountFor(r.clock, r.startDate), 1);
     });
   });
@@ -183,22 +168,12 @@ void main() {
     });
 
     test('resolvedElapsedMinutes fail-closes bare 0 and missing', () {
-      expect(
-        StoryClock.resolvedElapsedMinutes(minutes: 0, newDay: false, continuousInstant: false),
-        StoryClock.conversationalFloorMinutes,
-      );
-      expect(
-        StoryClock.resolvedElapsedMinutes(minutes: null, newDay: false, continuousInstant: false),
-        StoryClock.conversationalFloorMinutes,
-      );
+      expect(StoryClock.resolvedElapsedMinutes(minutes: 0, newDay: false, continuousInstant: false), StoryClock.conversationalFloorMinutes);
+      expect(StoryClock.resolvedElapsedMinutes(minutes: null, newDay: false, continuousInstant: false), StoryClock.conversationalFloorMinutes);
       expect(StoryClock.resolvedElapsedMinutes(minutes: 0, newDay: false, continuousInstant: true), 0);
       expect(StoryClock.resolvedElapsedMinutes(minutes: 30, newDay: false, continuousInstant: false), 30);
       expect(StoryClock.resolvedElapsedMinutes(minutes: 0, newDay: true, continuousInstant: false), 0);
-      expect(
-        StoryClock.resolvedElapsedMinutes(minutes: -8, newDay: false, continuousInstant: false),
-        StoryClock.conversationalFloorMinutes,
-        reason: 'a negative is a failed verdict, not a rewind',
-      );
+      expect(StoryClock.resolvedElapsedMinutes(minutes: -8, newDay: false, continuousInstant: false), StoryClock.conversationalFloorMinutes, reason: 'a negative is a failed verdict, not a rewind');
     });
   });
 }

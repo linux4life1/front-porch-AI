@@ -10,14 +10,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
 void main() {
-  final angry = GreetingRealismSeed(
-    characterEmotion: 'furious',
-    emotionIntensity: 'strong',
-    shortTermBond: -40,
-    trustLevel: -20,
-    timeOfDay: 'night',
-    needsBaselineHunger: 30,
-  );
+  final angry = GreetingRealismSeed(characterEmotion: 'furious', emotionIntensity: 'strong', shortTermBond: -40, trustLevel: -20, timeOfDay: 'night', needsBaselineHunger: 30);
 
   test('overlay index 0 is always the card (first_mes), not greeting_seeds[0]', () {
     expect(greetingOverlayAt([angry], 0), isNull, reason: 'first_mes keeps using card-level realism_engine fields');
@@ -26,20 +19,11 @@ void main() {
 
   test('a missing alt slot is unauthored (read-the-room); {} is authored inherit', () {
     expect(greetingHasAuthoredSeed(hasCardExtensions: true, seeds: const [null], greetingIndex: 1), isFalse);
-    expect(
-      greetingHasAuthoredSeed(hasCardExtensions: true, seeds: [const GreetingRealismSeed()], greetingIndex: 1),
-      isTrue,
-    );
+    expect(greetingHasAuthoredSeed(hasCardExtensions: true, seeds: [const GreetingRealismSeed()], greetingIndex: 1), isTrue);
   });
 
   test('merge overlays sparse fields onto the card base', () {
-    const base = GreetingOpeningBase(
-      shortTermBond: 20,
-      characterEmotion: 'warm',
-      emotionIntensity: 'mild',
-      timeOfDay: 'morning',
-      needsBaselineHunger: 80,
-    );
+    const base = GreetingOpeningBase(shortTermBond: 20, characterEmotion: 'warm', emotionIntensity: 'mild', timeOfDay: 'morning', needsBaselineHunger: 80);
     final resolved = resolveGreetingOpening(base, angry);
     expect(resolved.characterEmotion, 'furious');
     expect(resolved.emotionIntensity, 'strong');
@@ -59,10 +43,7 @@ void main() {
   });
 
   test('card JSON round-trips greeting_seeds including a null hole', () {
-    final ext = FrontPorchExtensions(
-      characterEmotion: 'warm',
-      greetingSeeds: [angry, null, const GreetingRealismSeed()],
-    );
+    final ext = FrontPorchExtensions(characterEmotion: 'warm', greetingSeeds: [angry, null, const GreetingRealismSeed()]);
     final restored = FrontPorchExtensions.fromJson(ext.toJson());
     expect(restored.greetingSeeds, hasLength(3));
     expect(restored.greetingSeeds[0]!.characterEmotion, 'furious');
@@ -121,11 +102,7 @@ void main() {
     final paired = compactGreetingPairs(['', 'Get out.'], [null, furious]);
     expect(paired.greetings, ['Get out.']);
     expect(paired.seeds, hasLength(1));
-    expect(
-      paired.seeds.first!.characterEmotion,
-      'furious',
-      reason: 'furious must stay on Get out., not shift onto the blank row',
-    );
+    expect(paired.seeds.first!.characterEmotion, 'furious', reason: 'furious must stay on Get out., not shift onto the blank row');
   });
 
   test('leftover furious on a blank greet row does not land on Get out', () {
@@ -148,18 +125,11 @@ void main() {
 
   test('a blank middle row does not pair its seed with neighboring Get out', () {
     final furious = GreetingRealismSeed(characterEmotion: 'furious');
-    final paired = compactGreetingPairs(
-      ['Come in.', '', 'Get out.'],
-      [null, GreetingRealismSeed(characterEmotion: 'stolen'), furious],
-    );
+    final paired = compactGreetingPairs(['Come in.', '', 'Get out.'], [null, GreetingRealismSeed(characterEmotion: 'stolen'), furious]);
     expect(paired.greetings, ['Come in.', 'Get out.']);
     expect(paired.seeds, hasLength(2));
     expect(paired.seeds[0], isNull);
-    expect(
-      paired.seeds[1]!.characterEmotion,
-      'furious',
-      reason: 'blank row must drop with its slot; furious stays on Get out.',
-    );
+    expect(paired.seeds[1]!.characterEmotion, 'furious', reason: 'blank row must drop with its slot; furious stays on Get out.');
   });
 
   test('FrontPorchExtensions.fromJson pairs empty-greet drop with compactGreetingPairs', () {
@@ -240,11 +210,7 @@ void main() {
     final dirty = frontPorchFromFields({
       'alternateGreetings': ['', 'Get out.'],
     }, base: seeded);
-    expect(
-      dirty.greetingSeeds,
-      isEmpty,
-      reason: 'alts-only POST must compact against empty seeds, not keep unpaired [furious]',
-    );
+    expect(dirty.greetingSeeds, isEmpty, reason: 'alts-only POST must compact against empty seeds, not keep unpaired [furious]');
     expect(greetingOverlayAt(dirty.greetingSeeds, 1), isNull, reason: 'Get out overlay must not be leftover furious');
 
     final clean = frontPorchFromFields({
@@ -257,11 +223,7 @@ void main() {
       'alternateGreetings': ['', 'Get out.'],
       'greetingSeeds': [],
     }, base: seeded);
-    expect(
-      authoredEmpty.greetingSeeds,
-      isEmpty,
-      reason: 'explicit empty greetingSeeds is authored-empty, not keep base',
-    );
+    expect(authoredEmpty.greetingSeeds, isEmpty, reason: 'explicit empty greetingSeeds is authored-empty, not keep base');
   });
 
   test('frontPorchFromFields explicit empty greetingSeeds stays authored-empty', () {
@@ -270,11 +232,7 @@ void main() {
       'alternateGreetings': ['', 'Get out.'],
       'greetingSeeds': [],
     }, base: seeded);
-    expect(
-      withAlts.greetingSeeds,
-      isEmpty,
-      reason: 'explicit empty greetingSeeds is authored-empty, not leftover furious',
-    );
+    expect(withAlts.greetingSeeds, isEmpty, reason: 'explicit empty greetingSeeds is authored-empty, not leftover furious');
     expect(greetingOverlayAt(withAlts.greetingSeeds, 1), isNull);
 
     final noAlts = frontPorchFromFields({'greetingSeeds': [], 'trustLevel': 3}, base: seeded);
@@ -286,11 +244,7 @@ void main() {
     final seeded = FrontPorchExtensions(greetingSeeds: [angry]);
     final back = frontPorchFromFields({'trustLevel': 5, 'realismEnabled': true}, base: seeded);
     expect(back.greetingSeeds, hasLength(1));
-    expect(
-      back.greetingSeeds.first!.characterEmotion,
-      'furious',
-      reason: 'omitted alts must not wipe leftover base seeds',
-    );
+    expect(back.greetingSeeds.first!.characterEmotion, 'furious', reason: 'omitted alts must not wipe leftover base seeds');
     expect(back.trustLevel, 5);
   });
 
@@ -305,11 +259,7 @@ void main() {
       ]),
     );
     expect(paired.greetings, ['Get out.']);
-    expect(
-      paired.seeds.single!.characterEmotion,
-      'furious',
-      reason: 'null greet dropped with its null seed; Get out keeps furious',
-    );
+    expect(paired.seeds.single!.characterEmotion, 'furious', reason: 'null greet dropped with its null seed; Get out keeps furious');
 
     final web = frontPorchFromFields({
       'alternateGreetings': [null, 'Get out.'],
@@ -328,11 +278,7 @@ void main() {
     expect(omitted.greetings, ['Get out.']);
     expect(omitted.seeds, isEmpty, reason: "['Get out.'] omit seeds must not reuse unpaired [furious]");
     expect(greetingOverlayAt(omitted.seeds, 1), isNull, reason: 'Get out overlay is not leftover furious');
-    expect(
-      leftover.single.characterEmotion,
-      'furious',
-      reason: 'source leftover stays on the source list, not the compact',
-    );
+    expect(leftover.single.characterEmotion, 'furious', reason: 'source leftover stays on the source list, not the compact');
   });
 
   test('compactRewrittenGreetingAlts pairs a seed the enhance step authored', () {
@@ -351,16 +297,8 @@ void main() {
     );
     card.assignRewrittenAlternateGreetings(['Get out.']);
     expect(card.alternateGreetings, ['Get out.']);
-    expect(
-      card.frontPorchExtensions!.greetingSeeds,
-      isEmpty,
-      reason: "['Get out.'] omit seeds must not reuse unpaired source [furious]",
-    );
-    expect(
-      greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1),
-      isNull,
-      reason: 'Get out overlay is not leftover furious',
-    );
+    expect(card.frontPorchExtensions!.greetingSeeds, isEmpty, reason: "['Get out.'] omit seeds must not reuse unpaired source [furious]");
+    expect(greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1), isNull, reason: 'Get out overlay is not leftover furious');
   });
 
   test('assignRewrittenAlternateGreetings keeps a seed authored with the new alts', () {
@@ -369,10 +307,7 @@ void main() {
       alternateGreetings: ['Stay.'],
       frontPorchExtensions: FrontPorchExtensions(greetingSeeds: [angry]),
     );
-    card.assignRewrittenAlternateGreetings(
-      ['Get out.'],
-      authoredSeeds: [GreetingRealismSeed(characterEmotion: 'cold')],
-    );
+    card.assignRewrittenAlternateGreetings(['Get out.'], authoredSeeds: [GreetingRealismSeed(characterEmotion: 'cold')]);
     expect(card.alternateGreetings, ['Get out.']);
     expect(card.frontPorchExtensions!.greetingSeeds.single!.characterEmotion, 'cold');
   });
@@ -382,20 +317,9 @@ void main() {
     final furious = GreetingRealismSeed(characterEmotion: 'furious');
     expect(greetingOverlayAt([warm, furious], 0), isNull, reason: 'first_mes-with-text still uses the card seed');
     expect(greetingOverlayAt([warm, furious], 1), warm);
-    expect(
-      greetingOverlayAt([warm, furious], 0, firstMesEmpty: true),
-      warm,
-      reason: 'empty first_mes: Stay. is displayed 0 and reads seeds[0]',
-    );
-    expect(
-      greetingOverlayAt([warm, furious], 1, firstMesEmpty: true),
-      furious,
-      reason: 'empty first_mes: Get out. reads seeds[1], not leftover warm',
-    );
-    expect(
-      greetingHasAuthoredSeed(hasCardExtensions: true, seeds: [warm, furious], greetingIndex: 0, firstMesEmpty: true),
-      isTrue,
-    );
+    expect(greetingOverlayAt([warm, furious], 0, firstMesEmpty: true), warm, reason: 'empty first_mes: Stay. is displayed 0 and reads seeds[0]');
+    expect(greetingOverlayAt([warm, furious], 1, firstMesEmpty: true), furious, reason: 'empty first_mes: Get out. reads seeds[1], not leftover warm');
+    expect(greetingHasAuthoredSeed(hasCardExtensions: true, seeds: [warm, furious], greetingIndex: 0, firstMesEmpty: true), isTrue);
   });
 
   test('whitespace-only first_mes pairs like empty: displayed 0 is seeds[0]', () {
@@ -407,42 +331,24 @@ void main() {
     expect(greetingFirstMesEmpty('  \n'), isTrue);
     expect(greetingFirstMesEmpty('Hello'), isFalse);
     expect(greetingFirstMesEmpty(' Hello '), isFalse);
-    expect(
-      greetingOverlayAt([warm, furious], 0, firstMesEmpty: greetingFirstMesEmpty('   ')),
-      warm,
-      reason: "first_mes '   ': Stay. is displayed 0 and reads seeds[0]",
-    );
-    expect(
-      greetingOverlayAt([warm, furious], 1, firstMesEmpty: greetingFirstMesEmpty('   ')),
-      furious,
-      reason: "first_mes '   ': Get out. reads seeds[1], not leftover warm",
-    );
+    expect(greetingOverlayAt([warm, furious], 0, firstMesEmpty: greetingFirstMesEmpty('   ')), warm, reason: "first_mes '   ': Stay. is displayed 0 and reads seeds[0]");
+    expect(greetingOverlayAt([warm, furious], 1, firstMesEmpty: greetingFirstMesEmpty('   ')), furious, reason: "first_mes '   ': Get out. reads seeds[1], not leftover warm");
   });
 
   test('CharacterCard.allGreetings drops whitespace-only first_mes', () {
     final card = CharacterCard(name: 'Nemu', firstMessage: '   ', alternateGreetings: const ['Stay.', 'Get out.']);
     expect(card.allGreetings, ['Stay.', 'Get out.']);
-    expect(
-      CharacterCard(name: 'Nemu', firstMessage: 'Hello, friend.', alternateGreetings: const ['Get out.']).allGreetings,
-      ['Hello, friend.', 'Get out.'],
-      reason: 'real non-whitespace first_mes stays displayed 0',
-    );
+    expect(CharacterCard(name: 'Nemu', firstMessage: 'Hello, friend.', alternateGreetings: const ['Get out.']).allGreetings, [
+      'Hello, friend.',
+      'Get out.',
+    ], reason: 'real non-whitespace first_mes stays displayed 0');
   });
 
   test('GroupChat.allGreetings drops whitespace-only first_mes', () {
-    expect(
-      GroupChat(
-        id: 'g',
-        name: 'House',
-        firstMessage: '   ',
-        alternateGreetings: const ['Stay.', 'Get out.'],
-      ).allGreetings,
-      ['Stay.', 'Get out.'],
-    );
-    expect(
-      GroupChat(id: 'g2', name: 'House', firstMessage: 'Come in.', alternateGreetings: const ['Get out.']).allGreetings,
-      ['Come in.', 'Get out.'],
-      reason: 'real non-whitespace group first_mes stays displayed 0',
-    );
+    expect(GroupChat(id: 'g', name: 'House', firstMessage: '   ', alternateGreetings: const ['Stay.', 'Get out.']).allGreetings, ['Stay.', 'Get out.']);
+    expect(GroupChat(id: 'g2', name: 'House', firstMessage: 'Come in.', alternateGreetings: const ['Get out.']).allGreetings, [
+      'Come in.',
+      'Get out.',
+    ], reason: 'real non-whitespace group first_mes stays displayed 0');
   });
 }

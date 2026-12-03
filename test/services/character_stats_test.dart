@@ -18,22 +18,10 @@ void main() {
   tearDown(() async => db.close());
 
   Future<void> chat(String id, String charId, {DateTime? at}) => db.insertSession(
-    SessionsCompanion.insert(
-      id: id,
-      characterId: Value(charId),
-      createdAt: at == null ? const Value.absent() : Value(at),
-      updatedAt: at == null ? const Value.absent() : Value(at),
-    ),
+    SessionsCompanion.insert(id: id, characterId: Value(charId), createdAt: at == null ? const Value.absent() : Value(at), updatedAt: at == null ? const Value.absent() : Value(at)),
   );
 
-  Future<void> say(
-    String sessionId,
-    bool isUser,
-    List<String> swipes, {
-    int swipeIndex = 0,
-    String? characterId,
-    bool deleted = false,
-  }) => db
+  Future<void> say(String sessionId, bool isUser, List<String> swipes, {int swipeIndex = 0, String? characterId, bool deleted = false}) => db
       .into(db.messages)
       .insert(
         MessagesCompanion.insert(
@@ -78,9 +66,7 @@ void main() {
   });
 
   test('a deleted chat does not count', () async {
-    await db.insertSession(
-      SessionsCompanion.insert(id: 'old', characterId: const Value('mira'), deletedAt: Value(DateTime(2026))),
-    );
+    await db.insertSession(SessionsCompanion.insert(id: 'old', characterId: const Value('mira'), deletedAt: Value(DateTime(2026))));
     await say('old', true, ['Hello']);
 
     final stats = await loadCharacterStats(db, 'mira');

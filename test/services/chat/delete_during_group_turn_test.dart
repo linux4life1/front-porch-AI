@@ -21,9 +21,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_grp_del_').path;
     }
@@ -74,13 +72,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'needs_sim_default': false,
-      'journal_enabled': false,
-      'passage_of_time_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'needs_sim_default': false, 'journal_enabled': false, 'passage_of_time_default': false});
     db = AppDatabase.forTesting();
     final storage = StorageService();
     llm = _HangSecondMouth();
@@ -90,12 +82,8 @@ void main() {
       ..testLlmServiceOverride = llm;
     await storage.initialized;
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-del', name: 'Sophia & Iris'));
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(id: 'mem-iris', groupId: 'grp-del', name: 'Iris', firstMessage: const Value('')),
-    );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(id: 'mem-sophia', groupId: 'grp-del', name: 'Sophia', firstMessage: const Value('')),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-iris', groupId: 'grp-del', name: 'Iris', firstMessage: const Value('')));
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-sophia', groupId: 'grp-del', name: 'Sophia', firstMessage: const Value('')));
     await chat.setActiveGroup(
       GroupChat(id: 'grp-del', name: 'Sophia & Iris'),
       groupRepo: GroupChatRepository(storage, db),
@@ -134,11 +122,7 @@ void main() {
     chat.deleteMessage(irisAt);
     await waitUntil(() => !chat.messages.any((m) => m.text.contains('Iris answers')));
 
-    expect(
-      chat.messages.any((m) => m.text.contains('Iris answers')),
-      isFalse,
-      reason: 'the finished speaker must leave while the next one generates',
-    );
+    expect(chat.messages.any((m) => m.text.contains('Iris answers')), isFalse, reason: 'the finished speaker must leave while the next one generates');
     expect(identical(chat.messages.last, tailBefore), isTrue);
 
     final tailIndex = chat.messages.length - 1;

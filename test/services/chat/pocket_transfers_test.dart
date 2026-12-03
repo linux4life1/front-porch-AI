@@ -74,11 +74,7 @@ void main() {
     });
 
     test('an empty roster resolves nothing at all', () {
-      expect(
-        resolveRecipient('Alice', const []),
-        isNull,
-        reason: 'a 1:1 chat has no other record to put anything into',
-      );
+      expect(resolveRecipient('Alice', const []), isNull, reason: 'a 1:1 chat has no other record to put anything into');
     });
   });
 
@@ -163,9 +159,7 @@ void main() {
       final p = alice();
       var fired = false;
 
-      applyPocketOps(p, [
-        const PocketOpReport(kind: PocketOpKind.drop, item: 'car keys', to: 'Bob'),
-      ], onTransfer: (_, _) => fired = true);
+      applyPocketOps(p, [const PocketOpReport(kind: PocketOpKind.drop, item: 'car keys', to: 'Bob')], onTransfer: (_, _) => fired = true);
 
       expect(p.carrying, isEmpty);
       expect(fired, isFalse, reason: 'dropping a thing in front of someone is not handing it to them');
@@ -175,9 +169,7 @@ void main() {
       final p = alice();
       var fired = false;
 
-      applyPocketOps(p, [
-        const PocketOpReport(kind: PocketOpKind.give, item: 'a horse', to: 'Alice'),
-      ], onTransfer: (_, _) => fired = true);
+      applyPocketOps(p, [const PocketOpReport(kind: PocketOpKind.give, item: 'a horse', to: 'Alice')], onTransfer: (_, _) => fired = true);
 
       expect(
         fired,
@@ -191,14 +183,7 @@ void main() {
 
   group('the model is only asked for a name it can actually use', () {
     test('with a roster, it is told the exact spellings', () {
-      final p = PocketsEval.buildPrompt(
-        charName: 'Alice',
-        current: Pockets(),
-        reply: 'she handed him the keys',
-        recentExchange: '',
-        toolsMode: false,
-        others: const ['Bob Vance', 'Samantha'],
-      );
+      final p = PocketsEval.buildPrompt(charName: 'Alice', current: Pockets(), reply: 'she handed him the keys', recentExchange: '', toolsMode: false, others: const ['Bob Vance', 'Samantha']);
 
       expect(p, contains('Bob Vance, Samantha'));
       expect(
@@ -211,13 +196,7 @@ void main() {
     });
 
     test('without one, it is never invited to name anybody', () {
-      final p = PocketsEval.buildPrompt(
-        charName: 'Alice',
-        current: Pockets(),
-        reply: 'she handed him the keys',
-        recentExchange: '',
-        toolsMode: false,
-      );
+      final p = PocketsEval.buildPrompt(charName: 'Alice', current: Pockets(), reply: 'she handed him the keys', recentExchange: '', toolsMode: false);
 
       expect(
         p,

@@ -50,12 +50,7 @@ Future<HttpServer> _startProvider(List<_SseReply> replies, List<_SeenPost> seen)
       return;
     }
     final body = jsonDecode(await utf8.decoder.bind(req).join()) as Map;
-    seen.add(
-      _SeenPost(
-        maxTokens: body['max_tokens'] as int?,
-        reasoning: ((body['reasoning'] as Map?) ?? {}).cast<String, dynamic>(),
-      ),
-    );
+    seen.add(_SeenPost(maxTokens: body['max_tokens'] as int?, reasoning: ((body['reasoning'] as Map?) ?? {}).cast<String, dynamic>()));
     final reply = replies[i++];
     if (reply.status != 200) {
       req.response
@@ -83,23 +78,12 @@ Future<HttpServer> _startProvider(List<_SseReply> replies, List<_SeenPost> seen)
   return server;
 }
 
-OpenRouterService _svc(int port) =>
-    OpenRouterService(apiUrl: 'http://127.0.0.1:$port', apiKey: 'test-key', modelName: _model);
+OpenRouterService _svc(int port) => OpenRouterService(apiUrl: 'http://127.0.0.1:$port', apiKey: 'test-key', modelName: _model);
 
-GenerationParams _chargenParams() => const GenerationParams(
-  prompt: 'Write the character name as JSON.',
-  maxLength: _chargenCap,
-  reasoningEnabled: false,
-  reasoningMaxTokens: 0,
-  mandatoryReasoningHeadroom: true,
-);
+GenerationParams _chargenParams() =>
+    const GenerationParams(prompt: 'Write the character name as JSON.', maxLength: _chargenCap, reasoningEnabled: false, reasoningMaxTokens: 0, mandatoryReasoningHeadroom: true);
 
-GenerationParams _chatParams() => const GenerationParams(
-  prompt: 'Say hello.',
-  maxLength: _chargenCap,
-  reasoningEnabled: false,
-  reasoningMaxTokens: 0,
-);
+GenerationParams _chatParams() => const GenerationParams(prompt: 'Say hello.', maxLength: _chargenCap, reasoningEnabled: false, reasoningMaxTokens: 0);
 
 const _starve = _SseReply(finishReason: 'length');
 const _ok = _SseReply(finishReason: 'stop', content: '{"name":"Mara"}');
@@ -120,25 +104,10 @@ void main() {
   tearDown(clearReasoningEffortCatalog);
 
   test('predicate is the strict conjunction only', () {
-    expect(
-      isSilentMandatoryReasoningStarve(finishReasonLength: true, emittedContent: false, askedToDisableThinking: true),
-      isTrue,
-    );
-    expect(
-      isSilentMandatoryReasoningStarve(finishReasonLength: true, emittedContent: true, askedToDisableThinking: true),
-      isFalse,
-      reason: 'length + any content must not learn',
-    );
-    expect(
-      isSilentMandatoryReasoningStarve(finishReasonLength: false, emittedContent: false, askedToDisableThinking: true),
-      isFalse,
-      reason: 'no finish_reason:length must not learn',
-    );
-    expect(
-      isSilentMandatoryReasoningStarve(finishReasonLength: true, emittedContent: false, askedToDisableThinking: false),
-      isFalse,
-      reason: 'thinking requested on is not this signal',
-    );
+    expect(isSilentMandatoryReasoningStarve(finishReasonLength: true, emittedContent: false, askedToDisableThinking: true), isTrue);
+    expect(isSilentMandatoryReasoningStarve(finishReasonLength: true, emittedContent: true, askedToDisableThinking: true), isFalse, reason: 'length + any content must not learn');
+    expect(isSilentMandatoryReasoningStarve(finishReasonLength: false, emittedContent: false, askedToDisableThinking: true), isFalse, reason: 'no finish_reason:length must not learn');
+    expect(isSilentMandatoryReasoningStarve(finishReasonLength: true, emittedContent: false, askedToDisableThinking: false), isFalse, reason: 'thinking requested on is not this signal');
   });
 
   test('headroom-opted caller learns, retries with larger max_tokens, succeeds', () async {
@@ -217,13 +186,7 @@ void main() {
     final server = await _startProvider([_starve, _ok], seen);
     addTearDown(() => server.close(force: true));
 
-    const guided = GenerationParams(
-      prompt: 'Generate ONE unique name as JSON.',
-      maxLength: 128,
-      reasoningEnabled: false,
-      reasoningMaxTokens: 0,
-      mandatoryReasoningHeadroom: true,
-    );
+    const guided = GenerationParams(prompt: 'Generate ONE unique name as JSON.', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0, mandatoryReasoningHeadroom: true);
     final out = await _collect(_svc(server.port), guided);
     expect(out, contains('Mara'));
     expect(seen.length, 2);
@@ -280,10 +243,7 @@ void main() {
     final server = await _startProvider([_starve, _starve, _starve], seen);
     addTearDown(() => server.close(force: true));
 
-    await expectLater(
-      _collect(_svc(server.port), _chargenParams()),
-      throwsA(isA<SilentMandatoryReasoningStarveException>()),
-    );
+    await expectLater(_collect(_svc(server.port), _chargenParams()), throwsA(isA<SilentMandatoryReasoningStarveException>()));
     expect(seen.length, 2, reason: 'one retry, not a learn↔retry loop');
     expect(seen.first.maxTokens, _chargenCap + kMandatoryReasoningThinkHeadroomTokens);
     expect(seen.last.maxTokens, seen.first.maxTokens);
@@ -295,10 +255,7 @@ void main() {
     final server = await _startProvider([_starve, _starve, _starve], seen);
     addTearDown(() => server.close(force: true));
 
-    await expectLater(
-      _collect(_svc(server.port), _chargenParams()),
-      throwsA(isA<SilentMandatoryReasoningStarveException>()),
-    );
+    await expectLater(_collect(_svc(server.port), _chargenParams()), throwsA(isA<SilentMandatoryReasoningStarveException>()));
     expect(seen.length, 2);
     expect(seen.first.maxTokens, _chargenCap);
     expect(seen.last.maxTokens, _chargenCap + kMandatoryReasoningThinkHeadroomTokens);

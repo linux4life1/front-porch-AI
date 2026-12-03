@@ -53,11 +53,7 @@ void main() {
       expect(koboldCapabilitiesFromVersionBody('{"result":"llama.cpp","vision":1}'), isNull);
       expect(koboldCapabilitiesFromVersionBody('<html>404</html>'), isNull);
       expect(koboldCapabilitiesFromVersionBody('[]'), isNull);
-      expect(
-        koboldCapabilitiesFromVersionBody('{"result":"KoboldCpp"}'),
-        isNull,
-        reason: 'no vision field says nothing',
-      );
+      expect(koboldCapabilitiesFromVersionBody('{"result":"KoboldCpp"}'), isNull, reason: 'no vision field says nothing');
     });
   });
 
@@ -68,11 +64,7 @@ void main() {
     Future<(VisionSupport, List<String>)> check(String? versionBody) async {
       final (server, paths) = await _serve(versionBody);
       addTearDown(() => server.close(force: true));
-      final support = await VisionSupportResolver.instance.resolveRemote(
-        apiUrl: 'http://127.0.0.1:${server.port}/v1',
-        apiKey: '',
-        modelName: 'koboldcpp/Qwen3-30B-A3B',
-      );
+      final support = await VisionSupportResolver.instance.resolveRemote(apiUrl: 'http://127.0.0.1:${server.port}/v1', apiKey: '', modelName: 'koboldcpp/Qwen3-30B-A3B');
       return (support, paths);
     }
 

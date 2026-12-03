@@ -22,17 +22,9 @@ import 'package:front_porch_ai/ui/pages/model_manager/model_manager.dart';
 import 'package:front_porch_ai/ui/widgets/hf_model_card.dart';
 import 'package:http/http.dart' as http;
 
-HFModel _hit(String id, List<String> tags, {String? pipeline}) =>
-    HFModel.fromSearchResult({'id': id, 'downloads': 100, 'tags': tags, 'pipeline_tag': ?pipeline});
+HFModel _hit(String id, List<String> tags, {String? pipeline}) => HFModel.fromSearchResult({'id': id, 'downloads': 100, 'tags': tags, 'pipeline_tag': ?pipeline});
 
-final _scarlett = _hit('ReadyArt/Dark-Scarlett-27B-v3.0-GGUF', [
-  'gguf',
-  'roleplay',
-  'conversational',
-  'nsfw',
-  'erp',
-  'not-for-all-audiences',
-]);
+final _scarlett = _hit('ReadyArt/Dark-Scarlett-27B-v3.0-GGUF', ['gguf', 'roleplay', 'conversational', 'nsfw', 'erp', 'not-for-all-audiences']);
 final _instruct = _hit('bartowski/gemma-3-27b-it-GGUF', ['gguf', 'text-generation'], pipeline: 'text-generation');
 final _flux = _hit('city96/FLUX.1-dev-gguf', ['gguf', 'text-to-image', 'image-generation'], pipeline: 'text-to-image');
 final _ltxBare = _hit('darksidewalker/DaSiWa-LTX2.3', ['gguf', 'base_model:Lightricks/LTX-2.3']);
@@ -105,9 +97,7 @@ void main() {
       test('"$query" finds roleplay tunes', () async {
         final res = await http.get(HfSearch.searchUri('https://huggingface.co', query));
         expect(res.statusCode, 200);
-        final hits = HfSearch.rank([
-          for (final m in jsonDecode(res.body) as List) HFModel.fromSearchResult(m as Map<String, dynamic>),
-        ]);
+        final hits = HfSearch.rank([for (final m in jsonDecode(res.body) as List) HFModel.fromSearchResult(m as Map<String, dynamic>)]);
         expect(hits, isNotEmpty);
         expect(hits.first.isRoleplay, isTrue, reason: hits.first.id);
       }, skip: live ? false : 'set FPAI_HF_LIVE to ask huggingface.co');
@@ -205,11 +195,7 @@ class _ScriptedModels implements ModelManager {
   Future<List<HFModel>> searchHFModels(String query, {int limit = HfSearch.shown}) => searchHFModelsFiltered(query);
 
   @override
-  Future<List<HFModel>> searchHFModelsFiltered(
-    String query, {
-    int limit = HfSearch.shown,
-    HfSearchOptions options = const HfSearchOptions(),
-  }) {
+  Future<List<HFModel>> searchHFModelsFiltered(String query, {int limit = HfSearch.shown, HfSearchOptions options = const HfSearchOptions()}) {
     asked.add((query, options));
     return (_pending[query] = Completer<List<HFModel>>()).future;
   }

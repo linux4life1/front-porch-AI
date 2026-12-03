@@ -28,9 +28,7 @@ void main() {
 
   setUpAll(() {
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      MethodCall call,
-    ) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
       if (call.method == 'getApplicationDocumentsDirectory') {
         return Directory.systemTemp.createTempSync('fpai_kobold_gate_').path;
       }
@@ -59,11 +57,7 @@ void main() {
 
     await kobold.reconnectIfAlive();
 
-    expect(
-      kobold.logs.any((l) => l.contains('Killed orphaned KoboldCPP')),
-      isFalse,
-      reason: 'a machine-wide pkill must not fire while on a remote backend',
-    );
+    expect(kobold.logs.any((l) => l.contains('Killed orphaned KoboldCPP')), isFalse, reason: 'a machine-wide pkill must not fire while on a remote backend');
     expect(kobold.isProcessRunning, isFalse);
   });
 }

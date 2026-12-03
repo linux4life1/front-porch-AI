@@ -81,15 +81,7 @@ void main() {
     });
 
     test('two images → multimodal array; system + samplers untouched', () async {
-      final params = GenerationParams(
-        prompt: 'look at this',
-        systemPrompt: 'be brief',
-        temperature: 0.85,
-        repeatPenalty: 1.25,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-        images: twoImages,
-      );
+      final params = GenerationParams(prompt: 'look at this', systemPrompt: 'be brief', temperature: 0.85, repeatPenalty: 1.25, reasoningEnabled: false, reasoningMaxTokens: 0, images: twoImages);
       await streamOpenAiChat('http://127.0.0.1:${server.port}', params).drain<void>();
 
       final r = lastRequest!;
@@ -116,12 +108,7 @@ void main() {
     });
 
     test('reasoning enabled → Kobold-native thinking fields', () async {
-      final params = GenerationParams(
-        prompt: 'think about this',
-        systemPrompt: 'be brief',
-        reasoningEnabled: true,
-        reasoningEffort: 'high',
-      );
+      final params = GenerationParams(prompt: 'think about this', systemPrompt: 'be brief', reasoningEnabled: true, reasoningEffort: 'high');
       await streamOpenAiChat('http://127.0.0.1:${server.port}', params).drain<void>();
 
       final r = lastRequest!;
@@ -168,15 +155,7 @@ void main() {
     });
 
     test('two images → multimodal array; system + samplers untouched', () async {
-      final params = GenerationParams(
-        prompt: 'look at this',
-        systemPrompt: 'be brief',
-        temperature: 0.85,
-        repeatPenalty: 1.25,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-        images: twoImages,
-      );
+      final params = GenerationParams(prompt: 'look at this', systemPrompt: 'be brief', temperature: 0.85, repeatPenalty: 1.25, reasoningEnabled: false, reasoningMaxTokens: 0, images: twoImages);
       await service().generateWithTools(params, tools);
 
       final r = lastRequest!;

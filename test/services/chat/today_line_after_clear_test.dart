@@ -57,9 +57,7 @@ Future<void> _until(Future<bool> Function() done, String what) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
-    call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_today_clear_').path;
     }
@@ -72,12 +70,7 @@ void main() {
   ChatService? chat;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     llm = _PorchScene();
@@ -88,14 +81,7 @@ void main() {
     await storage.realismSettings.setPassageOfTimeDefault(true);
     await db.insertGroup(GroupsCompanion.insert(id: 'grp', name: 'Porch'));
     for (final name in ['Nia', 'Rue']) {
-      await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: 'mem-$name',
-          groupId: 'grp',
-          name: name,
-          frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}'),
-        ),
-      );
+      await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-$name', groupId: 'grp', name: name, frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}')));
     }
   });
 
@@ -159,17 +145,9 @@ void main() {
     expect(again.id, isNot(firstId), reason: 'a fresh row, not the cleared one');
   }
 
-  test(
-    '1:1: a cleared today quest comes back when the line is said again',
-    () async => clearQuestThenRepeat(await openOneToOne()),
-    timeout: const Timeout(Duration(minutes: 2)),
-  );
+  test('1:1: a cleared today quest comes back when the line is said again', () async => clearQuestThenRepeat(await openOneToOne()), timeout: const Timeout(Duration(minutes: 2)));
 
-  test(
-    'group: a cleared today quest comes back when the line is said again',
-    () async => clearQuestThenRepeat(await openGroup()),
-    timeout: const Timeout(Duration(minutes: 2)),
-  );
+  test('group: a cleared today quest comes back when the line is said again', () async => clearQuestThenRepeat(await openGroup()), timeout: const Timeout(Duration(minutes: 2)));
 
   test('the X on the today line, then a regenerate that says it again, holds a quest', () async {
     final c = await openOneToOne();
@@ -205,8 +183,7 @@ void main() {
     expect(c.messages.last.sender, 'Rue');
     expect(c.todaySentence, _mailbox);
 
-    Future<List<JournalMemoryData>> swingCards() async =>
-        (await db.getJournalCardsForSession(c.currentSessionId!)).where((j) => j.content == _swing).toList();
+    Future<List<JournalMemoryData>> swingCards() async => (await db.getJournalCardsForSession(c.currentSessionId!)).where((j) => j.content == _swing).toList();
     await _until(() async => (await swingCards()).isNotEmpty, 'the done card for the swing line');
     final cards = await swingCards();
     expect(cards, hasLength(1));

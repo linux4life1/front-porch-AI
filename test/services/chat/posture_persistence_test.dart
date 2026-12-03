@@ -32,9 +32,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_posture_db_').path;
     }
@@ -42,11 +40,7 @@ void _setupPathProviderMock() {
   });
 }
 
-const _rooms = <String, String>{
-  'windowsill': 'sitting on the windowsill',
-  'porch': 'leaning on the porch rail',
-  'armchair': 'curled in the armchair',
-};
+const _rooms = <String, String>{'windowsill': 'sitting on the windowsill', 'porch': 'leaning on the porch rail', 'armchair': 'curled in the armchair'};
 
 class _ScriptedLlm extends LLMService {
   _ScriptedLlm(this.chatReplies);
@@ -163,11 +157,7 @@ void main() {
 
     await chat.sendMessage('Where did you get to?');
 
-    expect(
-      chat.relationshipService.spatialStance,
-      'sitting on the windowsill',
-      reason: 'sanity: the live scalar was already right before the fix',
-    );
+    expect(chat.relationshipService.spatialStance, 'sitting on the windowsill', reason: 'sanity: the live scalar was already right before the fix');
     expect(
       (await row()).spatialStance,
       'sitting on the windowsill',
@@ -230,22 +220,8 @@ void main() {
   test('group: the persisted per-member blob carries each speaker\'s own posture', () async {
     await boot(['*Nia settles on the windowsill.*', '*Rue leans on the porch rail.*']);
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-pp', name: 'The Porch'));
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-nia',
-        groupId: 'grp-pp',
-        name: 'Nia',
-        frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}'),
-      ),
-    );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-rue',
-        groupId: 'grp-pp',
-        name: 'Rue',
-        frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}'),
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-nia', groupId: 'grp-pp', name: 'Nia', frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}')));
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-rue', groupId: 'grp-pp', name: 'Rue', frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}')));
     await chat.setActiveGroup(
       GroupChat(id: 'grp-pp', name: 'The Porch'),
       groupRepo: GroupChatRepository(storage, db),
@@ -304,11 +280,8 @@ void main() {
 
   test('turn one has a position: the greeting baseline seeds it', () async {
     await boot(['*She keeps rocking.*']);
-    final plain = CharacterCard(
-      name: 'Nia',
-      description: 'No Front Porch extensions — the imported-card shape.',
-      firstMessage: 'She is rocking in the armchair when you walk in.',
-    )..dbId = 'char-pp-greet';
+    final plain = CharacterCard(name: 'Nia', description: 'No Front Porch extensions — the imported-card shape.', firstMessage: 'She is rocking in the armchair when you walk in.')
+      ..dbId = 'char-pp-greet';
     await chat.setActiveCharacter(plain);
     await chat.setRealismEnabled(true);
     await chat.startNewChat();
@@ -328,20 +301,12 @@ void main() {
     );
 
     await chat.sendMessage('Morning.');
-    expect(
-      llm.chatPrompts.first,
-      contains('Position: curled in the armchair'),
-      reason: 'and the very first reply must be grounded in it',
-    );
+    expect(llm.chatPrompts.first, contains('Position: curled in the armchair'), reason: 'and the very first reply must be grounded in it');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('switching Realism on mid-chat seeds a position too', () async {
     await boot(['*She keeps rocking.*', '*Still rocking.*']);
-    final plain = CharacterCard(
-      name: 'Nia',
-      description: 'No Front Porch extensions.',
-      firstMessage: 'She is rocking in the armchair when you walk in.',
-    )..dbId = 'char-pp-retro';
+    final plain = CharacterCard(name: 'Nia', description: 'No Front Porch extensions.', firstMessage: 'She is rocking in the armchair when you walk in.')..dbId = 'char-pp-retro';
     await chat.setActiveCharacter(plain);
     await chat.setRealismEnabled(false);
     await chat.sendMessage('Morning.');

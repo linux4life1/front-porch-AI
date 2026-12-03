@@ -31,11 +31,7 @@ List<String> _referenceVisible(List<String> files, Map<String, String> versions,
   final wanted = modelVersion.trim();
   if (wanted.isEmpty) return List<String>.from(files);
   const sizes = {'flux2_4b', 'flux2_9b'};
-  bool fits(String tag) =>
-      tag.isEmpty ||
-      tag == wanted ||
-      (tag == 'flux2' && sizes.contains(wanted)) ||
-      (wanted == 'flux2' && sizes.contains(tag));
+  bool fits(String tag) => tag.isEmpty || tag == wanted || (tag == 'flux2' && sizes.contains(wanted)) || (wanted == 'flux2' && sizes.contains(tag));
   return [
     for (final file in files)
       if (fits(_referenceVersion(file, versions))) file,
@@ -57,11 +53,7 @@ void main() {
         final names = [for (var i = 0; i < 40; i++) 'n${random.nextInt(25)}.ckpt'];
         final files = [for (final n in names) random.nextBool() ? n : p.join('lora', n)];
         final catalog = <String, String>{
-          for (var i = 0; i < 30; i++)
-            (random.nextBool()
-                    ? names[random.nextInt(names.length)]
-                    : p.join('lora', names[random.nextInt(names.length)])):
-                versions[random.nextInt(versions.length)],
+          for (var i = 0; i < 30; i++) (random.nextBool() ? names[random.nextInt(names.length)] : p.join('lora', names[random.nextInt(names.length)])): versions[random.nextInt(versions.length)],
         };
         for (final model in ['flux2_9b', 'flux2', 'flux2_4b', 'ltx2.3', '', 'sd3']) {
           expect(
@@ -74,11 +66,7 @@ void main() {
     });
 
     test('the first non-empty version for a base name wins', () {
-      final visible = drawThingsVisibleLoras(
-        files: const ['a.ckpt'],
-        loraVersions: const {'x/a.ckpt': '', 'y/a.ckpt': 'flux2_9b', 'z/a.ckpt': 'ltx2.3'},
-        modelVersion: 'flux2_9b',
-      );
+      final visible = drawThingsVisibleLoras(files: const ['a.ckpt'], loraVersions: const {'x/a.ckpt': '', 'y/a.ckpt': 'flux2_9b', 'z/a.ckpt': 'ltx2.3'}, modelVersion: 'flux2_9b');
       expect(visible, ['a.ckpt']);
     });
   });
@@ -91,11 +79,7 @@ void main() {
       watch.stop();
       expect(visible, hasLength(5000));
       expect(visible.first, 'lora_0.safetensors');
-      expect(
-        watch.elapsedMilliseconds,
-        lessThan(2000),
-        reason: 'was ${watch.elapsedMilliseconds} ms; the old scan took ~15 s',
-      );
+      expect(watch.elapsedMilliseconds, lessThan(2000), reason: 'was ${watch.elapsedMilliseconds} ms; the old scan took ~15 s');
     });
   });
 
@@ -138,32 +122,16 @@ void main() {
         return work();
       }
 
-      await drawThingsVisibleLorasOffThread(
-        files: List.filled(5, 'a.ckpt'),
-        loraVersions: const {},
-        modelVersion: 'x',
-        inlineMax: 5,
-        run: count,
-      );
+      await drawThingsVisibleLorasOffThread(files: List.filled(5, 'a.ckpt'), loraVersions: const {}, modelVersion: 'x', inlineMax: 5, run: count);
       expect(handedOff, 0);
-      await drawThingsVisibleLorasOffThread(
-        files: List.filled(6, 'a.ckpt'),
-        loraVersions: const {},
-        modelVersion: 'x',
-        inlineMax: 5,
-        run: count,
-      );
+      await drawThingsVisibleLorasOffThread(files: List.filled(6, 'a.ckpt'), loraVersions: const {}, modelVersion: 'x', inlineMax: 5, run: count);
       expect(handedOff, 1);
       expect(kDrawThingsFilterInlineMax, 2000);
     });
 
     test('on a real isolate the answer still comes back the same', () async {
       final big = _bigFolder(4000);
-      final visible = await drawThingsVisibleLorasOffThread(
-        files: big.files,
-        loraVersions: big.catalog,
-        modelVersion: 'ltx2.3',
-      );
+      final visible = await drawThingsVisibleLorasOffThread(files: big.files, loraVersions: big.catalog, modelVersion: 'ltx2.3');
       expect(visible, hasLength(2000));
       expect(visible.first, 'lora_1.safetensors');
     });
@@ -205,10 +173,7 @@ void main() {
     });
 
     test('LoRA options are handed off the same way', () async {
-      final options = [
-        for (var i = 0; i < 3000; i++)
-          LoraOption('l$i.ckpt', ModelFamily.unknown, dtVersion: i.isEven ? 'flux2_9b' : 'ltx2.3'),
-      ];
+      final options = [for (var i = 0; i < 3000; i++) LoraOption('l$i.ckpt', ModelFamily.unknown, dtVersion: i.isEven ? 'flux2_9b' : 'ltx2.3')];
       var handedOff = 0;
       final kept = await drawThingsLorasForModelOffThread(
         options,

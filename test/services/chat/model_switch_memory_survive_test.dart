@@ -21,9 +21,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_model_switch_mem_').path;
     }
@@ -64,12 +62,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'journal_enabled': true,
-      'character_evolution_enabled': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'journal_enabled': true, 'character_evolution_enabled': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
@@ -82,11 +75,7 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<CharacterCard> openChat() async {
-    final card = CharacterCard(
-      name: 'Mara',
-      description: 'Exists only for the model-switch memory test.',
-      firstMessage: 'The porch light hums.',
-    )..dbId = 'char-model-switch-1';
+    final card = CharacterCard(name: 'Mara', description: 'Exists only for the model-switch memory test.', firstMessage: 'The porch light hums.')..dbId = 'char-model-switch-1';
     await chat.setActiveCharacter(card);
     return card;
   }
@@ -113,11 +102,7 @@ void main() {
           'the last reply is past the journal cursor, so the recap does '
           'not describe it — regen must not blank "Where we are"',
     );
-    expect(
-      chat.growthRingsForOwner(card.stableGroupId).map((r) => r.content),
-      contains('Has started trusting the quiet between us.'),
-      reason: 'a planted ring with no receipts is not discarded-plot',
-    );
+    expect(chat.growthRingsForOwner(card.stableGroupId).map((r) => r.content), contains('Has started trusting the quiet between us.'), reason: 'a planted ring with no receipts is not discarded-plot');
   });
 
   test('rewrite inside the journaled window still clears the recap', () async {
@@ -126,9 +111,7 @@ void main() {
     await _awaitQuiet(chat);
     final sid = chat.currentSessionId!;
     const recap = 'We never left the living room.';
-    await db.patchSession(
-      SessionsCompanion(id: Value(sid), summary: const Value(recap), summaryLastIndex: Value(chat.messages.length)),
-    );
+    await db.patchSession(SessionsCompanion(id: Value(sid), summary: const Value(recap), summaryLastIndex: Value(chat.messages.length)));
     await chat.reloadCurrentSession();
     expect(chat.summary, recap);
     expect(chat.summaryLastIndex, chat.messages.length);

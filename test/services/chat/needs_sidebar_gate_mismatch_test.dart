@@ -77,9 +77,7 @@ class _ScriptedLlm extends LLMService {
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_needs_gate_').path;
     }
@@ -118,11 +116,7 @@ void main() {
   _setupPathProviderMock();
 
   test('needsSimAfterHydrate promotes stale 1:1 off, not user-off or groups', () {
-    expect(
-      needsSimAfterHydrate(sessionEnabled: false, cardEnabled: true, hasSavedVector: false, isGroup: false),
-      isTrue,
-      reason: 'never-seeded column default + empty vector still promotes',
-    );
+    expect(needsSimAfterHydrate(sessionEnabled: false, cardEnabled: true, hasSavedVector: false, isGroup: false), isTrue, reason: 'never-seeded column default + empty vector still promotes');
     expect(
       needsSimAfterHydrate(sessionEnabled: false, cardEnabled: true, hasSavedVector: true, isGroup: false),
       isFalse,
@@ -130,19 +124,9 @@ void main() {
           'false + a saved vector is chat-gear OFF — do not promote '
           'just because card + Porch Life stay ON',
     );
-    expect(
-      needsSimAfterHydrate(sessionEnabled: true, cardEnabled: false, hasSavedVector: true, isGroup: false),
-      isTrue,
-      reason: 'an explicit session ON stays ON',
-    );
-    expect(
-      needsSimAfterHydrate(sessionEnabled: false, cardEnabled: false, hasSavedVector: false, isGroup: false),
-      isFalse,
-    );
-    expect(
-      needsSimAfterHydrate(sessionEnabled: false, cardEnabled: true, hasSavedVector: false, isGroup: true),
-      isFalse,
-    );
+    expect(needsSimAfterHydrate(sessionEnabled: true, cardEnabled: false, hasSavedVector: true, isGroup: false), isTrue, reason: 'an explicit session ON stays ON');
+    expect(needsSimAfterHydrate(sessionEnabled: false, cardEnabled: false, hasSavedVector: false, isGroup: false), isFalse);
+    expect(needsSimAfterHydrate(sessionEnabled: false, cardEnabled: true, hasSavedVector: false, isGroup: true), isFalse);
   });
 
   test('empty needsOff does not empty the strip', () {
@@ -162,12 +146,7 @@ void main() {
   });
 
   Future<void> boot({bool needsGlobal = true, bool realismGlobal = true}) async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'needs_sim_default': needsGlobal,
-      'realism_default': realismGlobal,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'needs_sim_default': needsGlobal, 'realism_default': realismGlobal, 'passage_of_time_default': true});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
@@ -189,26 +168,8 @@ void main() {
         needsVector: Value(needsVector),
       ),
     );
-    await db!.insertMessage(
-      MessagesCompanion.insert(
-        id: 'carmen-m0',
-        sessionId: 'carmen-sess',
-        position: 0,
-        sender: 'Carmen',
-        isUser: false,
-        swipes: Value(jsonEncode(['Evening.'])),
-      ),
-    );
-    await db!.insertMessage(
-      MessagesCompanion.insert(
-        id: 'carmen-m1',
-        sessionId: 'carmen-sess',
-        position: 1,
-        sender: 'You',
-        isUser: true,
-        swipes: Value(jsonEncode(['How are you?'])),
-      ),
-    );
+    await db!.insertMessage(MessagesCompanion.insert(id: 'carmen-m0', sessionId: 'carmen-sess', position: 0, sender: 'Carmen', isUser: false, swipes: Value(jsonEncode(['Evening.']))));
+    await db!.insertMessage(MessagesCompanion.insert(id: 'carmen-m1', sessionId: 'carmen-sess', position: 1, sender: 'You', isUser: true, swipes: Value(jsonEncode(['How are you?']))));
   }
 
   bool sidebarWouldShowBars() {
@@ -243,11 +204,7 @@ void main() {
     );
     expect(c.needsSimulation.vector, isNotEmpty, reason: 'sidebar bars also require a live vector');
     expect(sidebarWouldShowBars(), isTrue);
-    expect(
-      visibleNeeds(c.needsSimulation.vector, carmen.frontPorchExtensions?.needsOff ?? const []),
-      isNotEmpty,
-      reason: 'empty needsOff must not empty the strip',
-    );
+    expect(visibleNeeds(c.needsSimulation.vector, carmen.frontPorchExtensions?.needsOff ?? const []), isNotEmpty, reason: 'empty needsOff must not empty the strip');
     expect(c.needsSimulation.vector['hunger'], 80);
 
     await c.sendMessage('Still here?');
@@ -267,16 +224,8 @@ void main() {
       'hygiene': 80,
       'comfort': 80,
     }, reason: 'the clock wears hunger, bladder and energy; nothing else');
-    expect(
-      c.messages.lastWhere((m) => !m.isUser).activeMetadata?['time_passed'],
-      '30 min',
-      reason: 'live fail: no time_passed chip on a normal 1:1 send',
-    );
-    expect(
-      c.messages.lastWhere((m) => !m.isUser).activeMetadata?[kNeedsUnaffectedMeta],
-      isNull,
-      reason: 'the clock moved the bars, so this is not a quiet turn',
-    );
+    expect(c.messages.lastWhere((m) => !m.isUser).activeMetadata?['time_passed'], '30 min', reason: 'live fail: no time_passed chip on a normal 1:1 send');
+    expect(c.messages.lastWhere((m) => !m.isUser).activeMetadata?[kNeedsUnaffectedMeta], isNull, reason: 'the clock moved the bars, so this is not a quiet turn');
   });
 
   test('1:1 does not invent Needs when the card is still off', () async {
@@ -422,11 +371,7 @@ void main() {
           'seed a vector, not leave {}',
     );
     expect(sidebarWouldShowBars(), isTrue);
-    expect(
-      () => (carmen.frontPorchExtensions!.needsOff).add('fun'),
-      returnsNormally,
-      reason: 're-enable Save must not hit an unmodifiable needsOff',
-    );
+    expect(() => (carmen.frontPorchExtensions!.needsOff).add('fun'), returnsNormally, reason: 're-enable Save must not hit an unmodifiable needsOff');
   });
 
   test('chat Needs toggle seeds bars even when the card never asked', () async {

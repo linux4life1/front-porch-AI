@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_greet_rung4_').path;
     }
@@ -76,12 +74,7 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting(sameIsolate: true);
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
@@ -90,24 +83,13 @@ void main() {
       ..setCharacterRepository(repo)
       ..testLlmServiceOverride = _SilentLlm();
     await storage.initialized;
-    final nia = CharacterCard(
-      name: 'Nia',
-      firstMessage: 'Morning.',
-      imagePath: '/tmp/nia-greet-rung4.png',
-      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
-    );
+    final nia = CharacterCard(name: 'Nia', firstMessage: 'Morning.', imagePath: '/tmp/nia-greet-rung4.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true));
     await repo.addCharacter(nia);
     await chat!.setActiveCharacter(nia);
     await drain();
   }
 
-  Future<void> plant({
-    required Map<String, dynamic>? greetingMeta,
-    required String clock,
-    String start = _startIso,
-    int day = 3,
-    String tod = 'afternoon',
-  }) async {
+  Future<void> plant({required Map<String, dynamic>? greetingMeta, required String clock, String start = _startIso, int day = 3, String tod = 'afternoon'}) async {
     await chat!.flushPendingSaves();
     final sid = chat!.currentSessionId!;
     await db!.deleteMessagesForSession(sid);
@@ -156,14 +138,7 @@ void main() {
   });
 
   test('resolver: greeting-as-tip with nothing takes live', () {
-    final hit = resolveSlotAfter(
-      {},
-      isTip: true,
-      greetingIsTip: true,
-      isGreeting: true,
-      liveClock: _liveLate,
-      startDate: _june28,
-    );
+    final hit = resolveSlotAfter({}, isTip: true, greetingIsTip: true, isGreeting: true, liveClock: _liveLate, startDate: _june28);
     expect(hit, _liveLate);
   });
 
@@ -195,13 +170,7 @@ void main() {
     await boot();
     await plant(
       greetingMeta: {
-        'realism_state': {
-          'affectionScore': 0,
-          'trustLevel': 0,
-          'dayCount': 5,
-          'timeOfDay': 'night',
-          'storyStartDate': _startIso,
-        },
+        'realism_state': {'affectionScore': 0, 'trustLevel': 0, 'dayCount': 5, 'timeOfDay': 'night', 'storyStartDate': _startIso},
         'clock_backfill_done': true,
       },
       clock: StoryClock.serializeClock(_liveLate),

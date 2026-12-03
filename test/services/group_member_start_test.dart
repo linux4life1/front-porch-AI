@@ -37,8 +37,7 @@ final _blob = buildGroupRealismBlobs(
   dayCount: 1,
 );
 
-FrontPorchExtensions _ext(String? json) =>
-    json == null ? FrontPorchExtensions() : FrontPorchExtensions.fromJson(jsonDecode(json) as Map<String, dynamic>);
+FrontPorchExtensions _ext(String? json) => json == null ? FrontPorchExtensions() : FrontPorchExtensions.fromJson(jsonDecode(json) as Map<String, dynamic>);
 
 void main() {
   group('the upgrade moves a stored start onto the member copy', () {
@@ -75,11 +74,7 @@ void main() {
 
     test('the group-wide Afterglow and Pockets defaults, when off, land on '
         'the copy', () {
-      final json = jsonEncode({
-        ...jsonDecode(_blob.defaultMemberJson) as Map,
-        kGroupAfterglowKey: false,
-        kGroupPocketsKey: false,
-      });
+      final json = jsonEncode({...jsonDecode(_blob.defaultMemberJson) as Map, kGroupAfterglowKey: false, kGroupPocketsKey: false});
       final ana = memberCopyFromGroupSeed(FrontPorchExtensions(), json, 'ana');
       expect((ana.afterglowEnabled, ana.pocketsEnabled), (false, false));
     });
@@ -88,18 +83,9 @@ void main() {
         'nothing', () async {
       final db = AppDatabase.forTesting(sameIsolate: true);
       addTearDown(db.close);
-      await db.insertGroup(
-        GroupsCompanion.insert(id: 'g', name: 'Pair', defaultMemberRealismState: Value(_blob.defaultMemberJson)),
-      );
+      await db.insertGroup(GroupsCompanion.insert(id: 'g', name: 'Pair', defaultMemberRealismState: Value(_blob.defaultMemberJson)));
       for (final id in ['ana', 'bo']) {
-        await db.insertGroupMember(
-          GroupMembersCompanion.insert(
-            id: id,
-            groupId: 'g',
-            name: id,
-            frontPorchExtensions: Value(jsonEncode(FrontPorchExtensions(realismEnabled: true).toJson())),
-          ),
-        );
+        await db.insertGroupMember(GroupMembersCompanion.insert(id: id, groupId: 'g', name: id, frontPorchExtensions: Value(jsonEncode(FrontPorchExtensions(realismEnabled: true).toJson()))));
       }
       Future<List<String?>> read() async => [for (final r in await db.getGroupMembers('g')) r.frontPorchExtensions];
       await migrateGroupSeedsToMemberCopies(db);
@@ -131,9 +117,7 @@ void main() {
 
     test('a member edited back to the defaults stays at the defaults, '
         'whatever the old stored seed says', () {
-      final seeds = groupStartSeeds(group(), [
-        card('ana', FrontPorchExtensions(realismEnabled: true)),
-      ], groupMemberStoreId);
+      final seeds = groupStartSeeds(group(), [card('ana', FrontPorchExtensions(realismEnabled: true))], groupMemberStoreId);
       expect(seeds['ana']!['affection'], FrontPorchExtensions().shortTermBond);
       expect(seeds['ana']!['emotion'], isNot('joyful'));
     });
@@ -146,11 +130,7 @@ void main() {
         'lib/services/chat/doors/session/walk_back.dart',
         'lib/services/chat/doors/cast/greeting_picker.dart',
       ]) {
-        expect(
-          File(f).readAsStringSync(),
-          anyOf(contains('groupStartMembers('), contains('groupStartSeeds(')),
-          reason: '$f seeds a group chat',
-        );
+        expect(File(f).readAsStringSync(), anyOf(contains('groupStartMembers('), contains('groupStartSeeds(')), reason: '$f seeds a group chat');
       }
     });
   });

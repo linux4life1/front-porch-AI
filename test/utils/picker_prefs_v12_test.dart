@@ -30,9 +30,7 @@ void main() {
 
   test('package_info_plus is constraint-only (no Dart import)', () {
     final needle = 'package:package_info_plus/';
-    final dartFiles = Directory(
-      'lib',
-    ).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'));
+    final dartFiles = Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'));
     for (final f in dartFiles) {
       for (final line in f.readAsLinesSync()) {
         final trimmed = line.trimLeft();
@@ -64,9 +62,7 @@ void main() {
     PickerPrefs.testPickFilesOverride = ({required String category, List<String>? allowedExtensions}) async {
       expect(category, PickerPrefs.catImport);
       expect(allowedExtensions, ['json']);
-      return FilePickerResult([
-        MemoryPlatformFile(name: 'card.json', bytes: Uint8List.fromList(utf8.encode('{"ok":true}'))),
-      ]);
+      return FilePickerResult([MemoryPlatformFile(name: 'card.json', bytes: Uint8List.fromList(utf8.encode('{"ok":true}')))]);
     };
     addTearDown(() => PickerPrefs.testPickFilesOverride = null);
 
@@ -94,10 +90,7 @@ void main() {
   });
 
   test('saveFile rejects empty bytes so it cannot wipe the chosen file', () {
-    expect(
-      PickerPrefs.saveFile(category: PickerPrefs.catExport, bytes: Uint8List(0), fileName: 'wipe-me.txt'),
-      throwsA(isA<ArgumentError>()),
-    );
+    expect(PickerPrefs.saveFile(category: PickerPrefs.catExport, bytes: Uint8List(0), fileName: 'wipe-me.txt'), throwsA(isA<ArgumentError>()));
   });
 
   test('localPathOrTemp materializes a path-null pick', () async {

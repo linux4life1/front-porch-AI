@@ -100,13 +100,7 @@ void main() {
       child: SizedBox(
         width: 600,
         height: 180,
-        child: LogView(
-          logs: const [
-            '[12:01:42] KoboldCpp v1.72 loaded',
-            '[12:01:43] Model: llama-3-8B-Q4_K_M.gguf',
-            '[12:01:44] Context: 8192 tokens — ready',
-          ],
-        ),
+        child: LogView(logs: const ['[12:01:42] KoboldCpp v1.72 loaded', '[12:01:43] Model: llama-3-8B-Q4_K_M.gguf', '[12:01:44] Context: 8192 tokens — ready']),
       ),
       group: 'leaf_animated',
       name: 'log_view',

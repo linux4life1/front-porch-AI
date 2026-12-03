@@ -9,8 +9,7 @@ import 'package:front_porch_ai/models/lorebook.dart';
 import 'package:front_porch_ai/models/lorebook_analysis.dart';
 import 'package:front_porch_ai/models/lorebook_codec.dart';
 
-Map<String, dynamic> _fixture(String name) =>
-    jsonDecode(File('test/fixtures/lorebooks/$name').readAsStringSync()) as Map<String, dynamic>;
+Map<String, dynamic> _fixture(String name) => jsonDecode(File('test/fixtures/lorebooks/$name').readAsStringSync()) as Map<String, dynamic>;
 
 LorebookImportSummary _analyze(String name) {
   final raw = _fixture(name);

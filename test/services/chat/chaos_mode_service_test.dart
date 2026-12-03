@@ -165,8 +165,7 @@ void main() {
   });
 
   group('PressureRoll golden vectors (Chaos Mode bit-for-bit)', () {
-    final fixture =
-        jsonDecode(File('test/fixtures/chaos/pressure_roll_vectors.json').readAsStringSync()) as Map<String, dynamic>;
+    final fixture = jsonDecode(File('test/fixtures/chaos/pressure_roll_vectors.json').readAsStringSync()) as Map<String, dynamic>;
     final scenarios = (fixture['scenarios'] as List).cast<Map<String, dynamic>>();
 
     test('fixture covers every frequency with several seeds', () {
@@ -178,13 +177,8 @@ void main() {
       test('${scenario['name']} seed ${scenario['seed']} replays exactly', () async {
         final freq = ChaosFrequency.fromName(scenario['name'] as String);
         final turns = (scenario['turns'] as List).cast<Map<String, dynamic>>();
-        final svc = ChaosModeService(
-          onNotify: () {},
-          onSaveChat: () async {},
-          onSetPendingRealismMetadata: (_, _) {},
-          getFrequency: () => freq,
-          random: Random(scenario['seed'] as int),
-        )..setModeEnabled(true);
+        final svc = ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, getFrequency: () => freq, random: Random(scenario['seed'] as int))
+          ..setModeEnabled(true);
 
         for (var i = 0; i < turns.length; i++) {
           final fired = svc.checkAndTickChaosPressure();
@@ -201,31 +195,13 @@ void main() {
     test('a fixed growth range consumes exactly the roll draw', () {
       final twin = Random(4242);
       final expected = twin.nextInt(PressureRoll.rollScale);
-      final tick = PressureRoll.tick(
-        base: 5,
-        growthMin: 5,
-        growthMax: 5,
-        pressureCap: 100,
-        chanceCap: 100,
-        pressure: 0,
-        cooldown: 0,
-        random: Random(4242),
-      );
+      final tick = PressureRoll.tick(base: 5, growthMin: 5, growthMax: 5, pressureCap: 100, chanceCap: 100, pressure: 0, cooldown: 0, random: Random(4242));
       expect(tick.roll, expected);
       expect(tick.pressure, 5);
     });
 
     test('a cooldown turn draws nothing and holds pressure', () {
-      final tick = PressureRoll.tick(
-        base: 5,
-        growthMin: 5,
-        growthMax: 5,
-        pressureCap: 100,
-        chanceCap: 100,
-        pressure: 40,
-        cooldown: 3,
-        random: Random(1),
-      );
+      final tick = PressureRoll.tick(base: 5, growthMin: 5, growthMax: 5, pressureCap: 100, chanceCap: 100, pressure: 40, cooldown: 3, random: Random(1));
       expect(tick.fired, isFalse);
       expect(tick.pressure, 40);
       expect(tick.cooldown, 2);
@@ -235,44 +211,20 @@ void main() {
     test('jittered growth and cooldown stay inside their ranges', () {
       final rnd = Random(11);
       for (var i = 0; i < 500; i++) {
-        final t = PressureRoll.tick(
-          base: 3,
-          growthMin: 2,
-          growthMax: 6,
-          pressureCap: 100,
-          chanceCap: 45,
-          pressure: 0,
-          cooldown: 0,
-          random: rnd,
-        );
+        final t = PressureRoll.tick(base: 3, growthMin: 2, growthMax: 6, pressureCap: 100, chanceCap: 45, pressure: 0, cooldown: 0, random: rnd);
         expect(t.pressure, inInclusiveRange(2, 6));
         expect(PressureRoll.cooldownAfterFire(min: 1, max: 3, random: rnd), inInclusiveRange(1, 3));
       }
     });
 
     test('the chance ceiling clamps without shrinking the roll scale', () {
-      final tick = PressureRoll.tick(
-        base: 3,
-        growthMin: 4,
-        growthMax: 4,
-        pressureCap: 100,
-        chanceCap: 45,
-        pressure: 99,
-        cooldown: 0,
-        random: Random(0),
-      );
+      final tick = PressureRoll.tick(base: 3, growthMin: 4, growthMax: 4, pressureCap: 100, chanceCap: 45, pressure: 99, cooldown: 0, random: Random(0));
       expect(tick.pressure, 100);
       expect(tick.fired, tick.roll! < 45);
     });
 
     test('the group member twin replays the scalar sequence', () async {
-      ChaosModeService build() => ChaosModeService(
-        onNotify: () {},
-        onSaveChat: () async {},
-        onSetPendingRealismMetadata: (_, _) {},
-        getFrequency: () => ChaosFrequency.normal,
-        random: Random(777),
-      );
+      ChaosModeService build() => ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, getFrequency: () => ChaosFrequency.normal, random: Random(777));
 
       final scalar = build()..setModeEnabled(true);
       final memberSvc = build();

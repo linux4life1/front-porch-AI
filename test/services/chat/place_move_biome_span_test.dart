@@ -29,9 +29,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_move_span_').path;
     }
@@ -55,12 +53,8 @@ void main() {
     await storage.initialized;
     worlds = WorldRepository(storage, db);
     chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, worlds)..setDatabase(db);
-    await db.insertCharacter(
-      CharactersCompanion.insert(id: 'c-move', name: 'Marta', imagePath: const Value('/tmp/marta.png')),
-    );
-    await db.insertSession(
-      SessionsCompanion.insert(id: 'sess-move', characterId: const Value('c-move'), name: const Value('Move chat')),
-    );
+    await db.insertCharacter(CharactersCompanion.insert(id: 'c-move', name: 'Marta', imagePath: const Value('/tmp/marta.png')));
+    await db.insertSession(SessionsCompanion.insert(id: 'sess-move', characterId: const Value('c-move'), name: const Value('Move chat')));
     await chat.loadSession('sess-move');
     marta = CharacterCard(name: 'Marta', imagePath: '/tmp/marta.png')..dbId = 'c-move';
     await chat.setActiveCharacter(marta);

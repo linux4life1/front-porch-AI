@@ -120,16 +120,7 @@ void main() {
       moment: moment,
       onProgress: (m) => stdout.writeln('[live] ${worldElapsedLabel(clock.elapsed)} $m'),
     );
-    final report = <String, dynamic>{
-      'provider': apiUrl,
-      'model': model,
-      'wiki': wiki,
-      'context': context,
-      'name': name,
-      'premise': premise,
-      'moment': moment,
-      'depth': depth.name,
-    };
+    final report = <String, dynamic>{'provider': apiUrl, 'model': model, 'wiki': wiki, 'context': context, 'name': name, 'premise': premise, 'moment': moment, 'depth': depth.name};
     void save() => File(out).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
 
     clock.start();
@@ -141,9 +132,7 @@ void main() {
       save();
       stdout.writeln('[live] book done: ${p.name} (${p.entries.length} cards)');
     };
-    final scout = shelfPath != null
-        ? _shelfFrom(shelfPath, maxCards: maxCards)
-        : await engine.scout(worldName: name, premise: premise);
+    final scout = shelfPath != null ? _shelfFrom(shelfPath, maxCards: maxCards) : await engine.scout(worldName: name, premise: premise);
     report['catalog'] = {
       'titles': scout.catalog.titles.length,
       'articles': scout.catalog.articleCount,

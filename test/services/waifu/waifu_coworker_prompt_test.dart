@@ -75,11 +75,7 @@ void main() {
   });
 
   test('empty personality keeps a clipped Vibe and fenced author rules', () {
-    final card = CharacterCard(
-      name: 'Ada',
-      description: 'calm, precise, hates wasted motion',
-      systemPrompt: 'Keep every sentence exact.',
-    );
+    final card = CharacterCard(name: 'Ada', description: 'calm, precise, hates wasted motion', systemPrompt: 'Keep every sentence exact.');
     final prompt = buildWaifuOpenCodeAgentPrompt(card);
     expect(prompt, isNot(contains('Persona:')));
     expect(prompt, contains('Vibe: calm, precise, hates wasted motion'));
@@ -101,9 +97,7 @@ void main() {
   });
 
   test('Vibe is capped at 400 characters even beside a Persona', () {
-    final prompt = buildWaifuOpenCodeAgentPrompt(
-      CharacterCard(name: 'Ada', personality: 'precise', description: 'v' * 450),
-    );
+    final prompt = buildWaifuOpenCodeAgentPrompt(CharacterCard(name: 'Ada', personality: 'precise', description: 'v' * 450));
     expect(prompt, contains('Persona: precise'));
     expect(prompt, contains('Vibe: ${'v' * kWaifuVibeMaxChars}…'));
     expect(prompt, isNot(contains('v' * 401)));

@@ -39,15 +39,15 @@ void main() {
     await db.close();
     try {
       root.deleteSync(recursive: true);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   test('an old group without the key inherits; a saved false stays', () async {
     final dir = Directory('${root.path}/chats/groups')..createSync(recursive: true);
     File('${dir.path}/old.json').writeAsStringSync('{"id":"g-old","name":"Old Porch"}');
-    File(
-      '${dir.path}/off.json',
-    ).writeAsStringSync('{"id":"g-off","name":"Quiet Porch","inherit_character_lorebooks":false}');
+    File('${dir.path}/off.json').writeAsStringSync('{"id":"g-off","name":"Quiet Porch","inherit_character_lorebooks":false}');
     SharedPreferences.setMockInitialValues({'root_path': root.path});
 
     await DataMigrationService(db).migrate();

@@ -54,16 +54,7 @@ void main() {
   testWidgets('milestone card — new boon', (tester) async {
     await expectThemedGoldens(
       tester,
-      child: _card(
-        _view(
-          kind: 'new_boon',
-          pill: 'BOON',
-          title: 'New boon',
-          tierLine: 'Novice · new',
-          text: 'catches what falls before it lands',
-          receipt: 'Seen in #14 and #18',
-        ),
-      ),
+      child: _card(_view(kind: 'new_boon', pill: 'BOON', title: 'New boon', tierLine: 'Novice · new', text: 'catches what falls before it lands', receipt: 'Seen in #14 and #18')),
       group: 'milestone_card',
       name: 'new_boon',
       surface: const Size(380, 410),

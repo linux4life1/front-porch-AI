@@ -50,12 +50,7 @@ Future<Object?> liveGet(int port, String path) async {
   }
 }
 
-Future<Object?> livePost(
-  int port,
-  String path,
-  Map<String, Object?> body, {
-  Duration timeout = const Duration(minutes: 2),
-}) async {
+Future<Object?> livePost(int port, String path, Map<String, Object?> body, {Duration timeout = const Duration(minutes: 2)}) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
   try {
     final request = await client.postUrl(Uri.parse('http://127.0.0.1:$port$path'));
@@ -79,15 +74,13 @@ class LiveEngine {
 
   static Future<LiveEngine> start(String exe, List<String> args) async {
     final engine = LiveEngine._(await Process.start(exe, args));
-    void keep(Stream<List<int>> stream) =>
-        stream.transform(const Utf8Decoder(allowMalformed: true)).listen(engine._log.write);
+    void keep(Stream<List<int>> stream) => stream.transform(const Utf8Decoder(allowMalformed: true)).listen(engine._log.write);
     keep(engine.process.stdout);
     keep(engine.process.stderr);
     return engine;
   }
 
-  List<String> printed(String name) =>
-      RegExp('${RegExp.escape(name)}\\s*=\\s*(\\S+)').allMatches(log).map((m) => m.group(1)!).toList();
+  List<String> printed(String name) => RegExp('${RegExp.escape(name)}\\s*=\\s*(\\S+)').allMatches(log).map((m) => m.group(1)!).toList();
 
   Future<void> waitForPrinted(String name, int times, {Duration timeout = const Duration(minutes: 3)}) async {
     final deadline = DateTime.now().add(timeout);

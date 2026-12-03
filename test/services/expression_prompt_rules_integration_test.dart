@@ -20,10 +20,7 @@ class _RefusingPreferences implements SharedPreferences {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('pack submits ordered rules, keeps overrides, preserves images and rejects edits during flight', () async {
-    final rows = [
-      ExpressionPromptReplacement(find: 'portrait', replace: 'painting'),
-      ExpressionPromptReplacement(find: 'painting', replace: r'$literal'),
-    ];
+    final rows = [ExpressionPromptReplacement(find: 'portrait', replace: 'painting'), ExpressionPromptReplacement(find: 'painting', replace: r'$literal')];
     final defaults = ExpressionPromptRules(prefix: 'before', suffix: 'after', replacements: rows);
     rows.clear();
     final submitted = <String>[];
@@ -35,12 +32,11 @@ void main() {
       negativePrompt: 'portrait',
       denoise: 0.7,
       promptRules: defaults,
-      generate:
-          ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
-            submitted.add(prompt);
-            negative.add(negativePrompt);
-            return held?.future ?? Uint8List.fromList([1]);
-          },
+      generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
+        submitted.add(prompt);
+        negative.add(negativePrompt);
+        return held?.future ?? Uint8List.fromList([1]);
+      },
     );
     expect(defaults.replacements, hasLength(2));
     expect(() => defaults.replacements.clear(), throwsUnsupportedError);

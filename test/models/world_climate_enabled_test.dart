@@ -95,13 +95,7 @@ void main() {
     });
 
     test('mixed attachments still run weather from the climate world', () {
-      expect(
-        attachedWorldsAllowClimate([
-          place(name: 'Soul Society', climate: false),
-          place(name: 'Karakura', climate: true),
-        ]),
-        isTrue,
-      );
+      expect(attachedWorldsAllowClimate([place(name: 'Soul Society', climate: false), place(name: 'Karakura', climate: true)]), isTrue);
     });
   });
 }

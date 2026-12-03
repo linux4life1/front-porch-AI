@@ -21,9 +21,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_lite_wu_').path;
     }
@@ -102,11 +100,7 @@ void main() {
 
   Future<void> boot({required bool softWithUser}) async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm(softWithUser: softWithUser);
@@ -153,10 +147,7 @@ void main() {
     hours: '',
     clockMinutes: 0,
     weekday: DateTime.tuesday,
-    inScene: inSceneForPresence(
-      stance: chat!.spatialStanceForGroupCharacter(card),
-      withUser: chat!.withUserForGroupCharacter(card),
-    ),
+    inScene: inSceneForPresence(stance: chat!.spatialStanceForGroupCharacter(card), withUser: chat!.withUserForGroupCharacter(card)),
   );
 
   void expectNoRealismDance() {
@@ -176,11 +167,7 @@ void main() {
       frontPorchExtensions: FrontPorchExtensions(tier: 'lite'),
     );
     final flora = CharacterCard(name: 'Flora');
-    final targets = AwayPulse.quietPulseTargets(
-      roster: [flora, misty],
-      userText: 'anyone there?',
-      presenceOf: (c) => c.name == 'Misty' ? PresenceWhere.away : PresenceWhere.withYou,
-    );
+    final targets = AwayPulse.quietPulseTargets(roster: [flora, misty], userText: 'anyone there?', presenceOf: (c) => c.name == 'Misty' ? PresenceWhere.away : PresenceWhere.withYou);
     expect(targets.map((c) => c.name), ['Misty']);
   });
 
@@ -193,11 +180,7 @@ void main() {
 
     expect(chat!.withUserForGroupCharacter(named('Misty')), isFalse);
     expect(glance(named('Misty')), PresenceWhere.away);
-    expect(
-      chat!.withUserForGroupCharacter(named('Flora')),
-      isTrue,
-      reason: 'full-member glance must not move on a soft turn',
-    );
+    expect(chat!.withUserForGroupCharacter(named('Flora')), isTrue, reason: 'full-member glance must not move on a soft turn');
     expectNoRealismDance();
   });
 

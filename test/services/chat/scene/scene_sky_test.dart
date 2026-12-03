@@ -28,8 +28,7 @@ import 'package:front_porch_ai/services/chat/weather_engine.dart';
 import 'package:front_porch_ai/ui/theme/appearance_options.dart';
 import 'package:front_porch_ai/ui/theme/scene_palette.dart';
 
-final Map<String, dynamic> _vectors =
-    jsonDecode(File('test/fixtures/ambient/scene_sky_vectors.json').readAsStringSync()) as Map<String, dynamic>;
+final Map<String, dynamic> _vectors = jsonDecode(File('test/fixtures/ambient/scene_sky_vectors.json').readAsStringSync()) as Map<String, dynamic>;
 
 Matcher _near(num v) => closeTo(v, 1e-9);
 
@@ -124,10 +123,7 @@ void main() {
         expect(sky.stars, greaterThanOrEqualTo(0), reason: c.name);
       }
       expect(SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'clear').veil, 0);
-      expect(
-        SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'storm').veil,
-        greaterThan(SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'cloudy').veil),
-      );
+      expect(SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'storm').veil, greaterThan(SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'cloudy').veil));
     });
   });
 
@@ -169,21 +165,9 @@ void main() {
   group('tokens and gate', () {
     test('SceneSim places the sky at the period\'s representative minute '
         'without a clock, and at the clock\'s minute with one', () {
-      final noClock = SceneSim.resolve(
-        daypart: 'evening',
-        condition: WeatherCondition.clear,
-        temp: TempBand.mild,
-        dark: true,
-      );
+      final noClock = SceneSim.resolve(daypart: 'evening', condition: WeatherCondition.clear, temp: TempBand.mild, dark: true);
       expect(noClock.sky?.minute, 1110);
-      final clock = SceneSim.resolve(
-        daypart: 'evening',
-        condition: WeatherCondition.clear,
-        temp: TempBand.mild,
-        dark: true,
-        minute: 1234,
-        moonPhase: 0.25,
-      );
+      final clock = SceneSim.resolve(daypart: 'evening', condition: WeatherCondition.clear, temp: TempBand.mild, dark: true, minute: 1234, moonPhase: 0.25);
       expect(clock.sky?.minute, 1234);
       expect(clock.sky?.moonPhase, 0.25);
       expect(clock, isNot(equals(noClock)));
@@ -191,14 +175,7 @@ void main() {
 
     test('the gate hands the clock through', () {
       final day = DailyWeather(condition: WeatherCondition.cloudy, temp: TempBand.cool, season: 'autumn');
-      final tokens = SceneGate.resolve(
-        level: AmbientScene.tint,
-        day: day,
-        daypart: 'night',
-        dark: true,
-        minute: 1400,
-        moonPhase: 0.9,
-      )!;
+      final tokens = SceneGate.resolve(level: AmbientScene.tint, day: day, daypart: 'night', dark: true, minute: 1400, moonPhase: 0.9)!;
       expect(tokens.sky, isNotNull);
       expect(tokens.sky!.minute, 1400);
       expect(tokens.sky!.moonPhase, 0.9);
@@ -206,33 +183,15 @@ void main() {
     });
 
     test('a scene with a sky moves at Tint and effects even when clear', () {
-      final clear = SceneSim.resolve(
-        daypart: 'night',
-        condition: WeatherCondition.clear,
-        temp: TempBand.mild,
-        dark: true,
-        level: SceneLevel.effects,
-      );
+      final clear = SceneSim.resolve(daypart: 'night', condition: WeatherCondition.clear, temp: TempBand.mild, dark: true, level: SceneLevel.effects);
       expect(clear.hasEffects, isFalse);
       expect(clear.hasMotion, isTrue);
-      final tint = SceneSim.resolve(
-        daypart: 'night',
-        condition: WeatherCondition.clear,
-        temp: TempBand.mild,
-        dark: true,
-      );
+      final tint = SceneSim.resolve(daypart: 'night', condition: WeatherCondition.clear, temp: TempBand.mild, dark: true);
       expect(tint.hasMotion, isFalse);
     });
 
     test('the wire carries the sky and each mode\'s sky paints', () {
-      SceneTokens at(bool dark) => SceneSim.resolve(
-        daypart: 'dawn',
-        condition: WeatherCondition.rain,
-        temp: TempBand.mild,
-        dark: dark,
-        minute: 380,
-        moonPhase: 0.1,
-      );
+      SceneTokens at(bool dark) => SceneSim.resolve(daypart: 'dawn', condition: WeatherCondition.rain, temp: TempBand.mild, dark: dark, minute: 380, moonPhase: 0.1);
       final wire = SceneTokens.wireOf(dark: at(true), light: at(false));
       final sky = wire['sky'] as Map;
       expect(sky['minute'], 380);
@@ -261,10 +220,7 @@ void main() {
         expect(wash.color.g * 255, closeTo(expected['g'] as num, 1e-6));
         expect(wash.color.b * 255, closeTo(expected['b'] as num, 1e-6));
         expect(wash.alpha, closeTo(expected['alpha'] as num, 1e-9));
-        for (final (name, rise, set) in [
-          ('sun', kSceneSunrise, kSceneSunset),
-          ('moon', kSceneMoonrise, kSceneMoonset),
-        ]) {
+        for (final (name, rise, set) in [('sun', kSceneSunrise, kSceneSunset), ('moon', kSceneMoonrise, kSceneMoonset)]) {
           final arc = skyArcAt(m, rise: rise, set: set);
           final want = cell[name] as Map?;
           if (want == null) {

@@ -13,14 +13,7 @@ import 'package:front_porch_ai/services/chat/presence_derive.dart';
 
 DateTime t(int day, int hour, [int minute = 0]) => DateTime.utc(2026, 6, day, hour, minute); // June 2026: 1=Mon
 
-JournalMemoryData card({
-  String content = 'c',
-  double heat = 1.0,
-  String? kind,
-  String? episode,
-  String? occupation,
-  int? storyDay,
-}) {
+JournalMemoryData card({String content = 'c', double heat = 1.0, String? kind, String? episode, String? occupation, int? storyDay}) {
   final meta = <String, dynamic>{'kind': ?kind, 'episode': ?episode, 'occupation': ?occupation, 'storyDay': ?storyDay};
   return JournalMemoryData(
     id: content,
@@ -101,10 +94,7 @@ void main() {
 
     test('same seed writes the same line', () {
       const seed = 0;
-      expect(
-        workCrumbContent(occupation: 'librarian', occupationBrief: 'shelves returns', seed: seed),
-        workCrumbContent(occupation: 'librarian', occupationBrief: 'shelves returns', seed: seed),
-      );
+      expect(workCrumbContent(occupation: 'librarian', occupationBrief: 'shelves returns', seed: seed), workCrumbContent(occupation: 'librarian', occupationBrief: 'shelves returns', seed: seed));
     });
 
     test('brief template is skipped when the brief is empty', () {
@@ -124,24 +114,14 @@ void main() {
     });
 
     test('workCrumbSeed is stable', () {
-      expect(
-        workCrumbSeed(sessionId: 's', characterId: 'c', storyDay: 3, shiftEndMinutes: 17 * 60),
-        workCrumbSeed(sessionId: 's', characterId: 'c', storyDay: 3, shiftEndMinutes: 17 * 60),
-      );
+      expect(workCrumbSeed(sessionId: 's', characterId: 'c', storyDay: 3, shiftEndMinutes: 17 * 60), workCrumbSeed(sessionId: 's', characterId: 'c', storyDay: 3, shiftEndMinutes: 17 * 60));
     });
   });
 
   group('speechImpulse', () {
     test('fresh episode at full heat may be spoken', () {
       final line = speechImpulse(
-        injected: [
-          card(
-            content: 'I clocked out with a small argument from librarian still in my teeth.',
-            heat: 1.0,
-            kind: 'episode',
-            episode: 'work',
-          ),
-        ],
+        injected: [card(content: 'I clocked out with a small argument from librarian still in my teeth.', heat: 1.0, kind: 'episode', episode: 'work')],
         lastWords: '(OOC: six hours later)',
         seed: 1,
       );

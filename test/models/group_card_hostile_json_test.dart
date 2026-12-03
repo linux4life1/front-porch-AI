@@ -61,15 +61,7 @@ void main() {
     });
 
     test('wrong-typed switches fall back to their defaults', () {
-      final g = GroupCard.fromJson(
-        card(const {
-          'auto_advance': 'yes',
-          'director_mode': 1,
-          'inherit_character_lorebooks': 'no',
-          'chaos_mode_enabled': [],
-          'chaos_nsfw_enabled': 'true',
-        }),
-      );
+      final g = GroupCard.fromJson(card(const {'auto_advance': 'yes', 'director_mode': 1, 'inherit_character_lorebooks': 'no', 'chaos_mode_enabled': [], 'chaos_nsfw_enabled': 'true'}));
       expect(g.autoAdvance, isFalse);
       expect(g.directorMode, isFalse);
       expect(g.inheritCharacterLorebooks, isFalse, reason: 'default is off');

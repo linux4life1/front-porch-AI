@@ -20,9 +20,7 @@ import 'package:front_porch_ai/services/services.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -35,11 +33,7 @@ void main() {
     });
     final storage = StorageService();
     await storage.initialized;
-    expect(
-      storage.uiSettings.displayBufferEnabled,
-      isFalse,
-      reason: 'the one-time reset must still fire for legacy users',
-    );
+    expect(storage.uiSettings.displayBufferEnabled, isFalse, reason: 'the one-time reset must still fire for legacy users');
   });
 
   test('a value the user sets AFTER the reset survives the next load', () async {

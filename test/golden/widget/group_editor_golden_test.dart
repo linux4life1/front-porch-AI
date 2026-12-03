@@ -61,12 +61,7 @@ void main() {
 
   final themes = <(String, AppThemePalettes)>[('porch', AppThemePalettes.porch), ('midnight', midnightTheme)];
 
-  Future<void> shoot(
-    WidgetTester tester,
-    String name,
-    Widget Function(AppDatabase db, Directory root) page, {
-    double scrollTo = 0,
-  }) async {
+  Future<void> shoot(WidgetTester tester, String name, Widget Function(AppDatabase db, Directory root) page, {double scrollTo = 0}) async {
     tester.view.physicalSize = const Size(900, 1500);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -77,13 +72,7 @@ void main() {
         final db = AppDatabase.forTesting(sameIsolate: true);
         final root = Directory.systemTemp.createTempSync('fpai_gold');
         final storage = _Storage(root);
-        await db.insertGroup(
-          GroupsCompanion.insert(
-            id: 'g',
-            name: 'The Porch Trio',
-            personality: const Value('Close, teasing and loyal.'),
-          ),
-        );
+        await db.insertGroup(GroupsCompanion.insert(id: 'g', name: 'The Porch Trio', personality: const Value('Close, teasing and loyal.')));
         for (final n in ['Ana', 'Bea']) {
           await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-$n', groupId: 'g', name: n));
         }
@@ -155,11 +144,6 @@ void main() {
   });
 
   testWidgets('member editor, bottom (greyed controls, the group section)', (tester) async {
-    await shoot(
-      tester,
-      'member_bottom',
-      (db, root) => EditCharacterPage(character: ana(), member: mode()),
-      scrollTo: 6000,
-    );
+    await shoot(tester, 'member_bottom', (db, root) => EditCharacterPage(character: ana(), member: mode()), scrollTo: 6000);
   });
 }

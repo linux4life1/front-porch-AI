@@ -25,9 +25,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_cast_rt_').path;
     }
@@ -38,8 +36,7 @@ void _setupPathProviderMock() {
 const _off = '{"realism_engine":{"realism_enabled":false}}';
 const _lite = '{"version":"2.5","realism_engine":{"tier":"lite"}}';
 
-CharacterCard _lib(String name) =>
-    CharacterCard(name: name, firstMessage: 'Hello from $name.', personality: '$name personality');
+CharacterCard _lib(String name) => CharacterCard(name: name, firstMessage: 'Hello from $name.', personality: '$name personality');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -67,15 +64,7 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> insertMember({required String id, required String name, String ext = _off}) async {
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: id,
-        groupId: 'grp-cast',
-        name: name,
-        avatarFilename: Value('$id.png'),
-        frontPorchExtensions: Value(ext),
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: id, groupId: 'grp-cast', name: name, avatarFilename: Value('$id.png'), frontPorchExtensions: Value(ext)));
   }
 
   Future<void> bootGroup() async {
@@ -101,10 +90,7 @@ void main() {
     await bootGroup();
     expect(named('Soft0').isLite, isTrue);
     final softId = named('Soft0').stableGroupId;
-    chat.debugSeedTranscriptForFpchat([
-      ChatMessage(text: 'hey', sender: 'User', isUser: true),
-      ChatMessage(text: 'soft wave', sender: 'Soft0', isUser: false, characterId: softId),
-    ]);
+    chat.debugSeedTranscriptForFpchat([ChatMessage(text: 'hey', sender: 'User', isUser: true), ChatMessage(text: 'soft wave', sender: 'Soft0', isUser: false, characterId: softId)]);
 
     final zip = await chat.exportToFpchat();
     expect(zip, isNotNull);

@@ -76,28 +76,14 @@ Future<StoryProject> _storyOnALocalLane(AppDatabase db, StoryRepository repo, {i
   await db.insertCharacter(CharactersCompanion.insert(id: 'c1', name: 'Mira'));
   await db.insertSession(SessionsCompanion.insert(id: 's1', characterId: const Value('c1')));
   for (var i = 0; i < messages; i++) {
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: 'm$i',
-        sessionId: 's1',
-        position: i,
-        sender: i.isEven ? 'Sam' : 'Mira',
-        isUser: i.isEven,
-        swipes: Value('["line $i"]'),
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: 'm$i', sessionId: 's1', position: i, sender: i.isEven ? 'Sam' : 'Mira', isUser: i.isEven, swipes: Value('["line $i"]')));
   }
   final project = await repo.createProject(title: 'Porch');
   return project
     ..useChatHistory = true
     ..chatHistoryCharacterIds = ['c1']
     ..chatHistorySessionIds = ['s1']
-    ..planningLane = StoryLaneChoice(
-      lane: StoryModelLane.host,
-      backendType: 'kobold',
-      model: 'lane.gguf',
-      kcpps: 'lane.kcpps',
-    );
+    ..planningLane = StoryLaneChoice(lane: StoryModelLane.host, backendType: 'kobold', model: 'lane.gguf', kcpps: 'lane.kcpps');
 }
 
 void main() {
@@ -160,11 +146,7 @@ void main() {
     final engine = _Engine();
     final servedBy = <String>[];
 
-    final occupancy = GpuSwapOccupancy(
-      mouth: _EngineHost(engine, 'chat'),
-      worker: _EngineHost(engine, 'lane'),
-      residentGeneration: () => engine.generation,
-    );
+    final occupancy = GpuSwapOccupancy(mouth: _EngineHost(engine, 'chat'), worker: _EngineHost(engine, 'lane'), residentGeneration: () => engine.generation);
     final laneModel = _RecordingLlm(
       onCall: (call) {
         servedBy.add(engine.resident);
@@ -180,13 +162,7 @@ void main() {
       lanes: StoryLanes(
         worker: () => null,
         hold: <T>(work) => work(),
-        host: (c) => LaneHost(
-          id: '${c.backendType}|${c.apiUrl}|${c.model}|${c.kcpps}',
-          service: laneModel,
-          hold: occupancy.hold,
-          restore: occupancy.ensureMouth,
-          label: 'KoboldCpp · lane',
-        ),
+        host: (c) => LaneHost(id: '${c.backendType}|${c.apiUrl}|${c.model}|${c.kcpps}', service: laneModel, hold: occupancy.hold, restore: occupancy.ensureMouth, label: 'KoboldCpp · lane'),
       ),
     );
 
@@ -196,11 +172,7 @@ void main() {
     }
 
     expect(servedBy, ['lane', 'lane', 'lane']);
-    expect(
-      occupancy.steps.where((s) => s.startsWith('stale-worker')),
-      hasLength(1),
-      reason: 'one reload to recover, not one per call',
-    );
+    expect(occupancy.steps.where((s) => s.startsWith('stale-worker')), hasLength(1), reason: 'one reload to recover, not one per call');
     expect(engine.resident, 'chat', reason: 'the run hands the engine back');
   });
 }

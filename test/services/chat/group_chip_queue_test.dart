@@ -31,9 +31,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -78,13 +76,7 @@ void main() {
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-queue', name: 'Trio'));
     for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea'), ('mem-cy', 'Cy')]) {
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: id,
-          groupId: 'grp-queue',
-          name: name,
-          personality: Value('$name keeps the porch.'),
-          avatarFilename: Value('${name.toLowerCase()}.png'),
-        ),
+        GroupMembersCompanion.insert(id: id, groupId: 'grp-queue', name: name, personality: Value('$name keeps the porch.'), avatarFilename: Value('${name.toLowerCase()}.png')),
       );
     }
   });

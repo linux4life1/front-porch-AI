@@ -37,17 +37,11 @@ void main() {
   }
 
   Future<void> addObjective(String characterId, String goal) async {
-    await db
-        .into(db.objectives)
-        .insert(ObjectivesCompanion.insert(id: 'obj_${goal.hashCode}', characterId: characterId, objective: goal));
+    await db.into(db.objectives).insert(ObjectivesCompanion.insert(id: 'obj_${goal.hashCode}', characterId: characterId, objective: goal));
   }
 
   test('an objective keyed by stableGroupId is NOT reported as an orphan', () async {
-    final sgid = await addCharacter(
-      id: 'bbf6ed62-f64c-4b6e-a724-257cefca03b8',
-      name: 'Aerin',
-      imagePath: '/library/Aerin_1782587668376.png',
-    );
+    final sgid = await addCharacter(id: 'bbf6ed62-f64c-4b6e-a724-257cefca03b8', name: 'Aerin', imagePath: '/library/Aerin_1782587668376.png');
     expect(sgid, 'Aerin_1782587668376', reason: 'the id space under test is the image filename, not the UUID');
     await addObjective(sgid, 'Share porch lemonade');
 
@@ -56,11 +50,7 @@ void main() {
   });
 
   test('cleanup keeps that objective and removes only the truly dead one', () async {
-    final sgid = await addCharacter(
-      id: 'bbf6ed62-f64c-4b6e-a724-257cefca03b8',
-      name: 'Aerin',
-      imagePath: '/library/Aerin_1782587668376.png',
-    );
+    final sgid = await addCharacter(id: 'bbf6ed62-f64c-4b6e-a724-257cefca03b8', name: 'Aerin', imagePath: '/library/Aerin_1782587668376.png');
     await addObjective(sgid, 'Share porch lemonade');
     await addObjective('Violet_1785491322208', 'Belongs to a deleted character');
 
@@ -80,9 +70,7 @@ void main() {
   test('a soft-deleted character\'s objectives ARE orphans', () async {
     final sgid = await addCharacter(id: 'dead-uuid', name: 'Violet', imagePath: '/library/Violet_1785491322208.png');
     await addObjective(sgid, 'Left behind');
-    await (db.update(
-      db.characters,
-    )..where((c) => c.id.equals('dead-uuid'))).write(CharactersCompanion(deletedAt: Value(DateTime.now())));
+    await (db.update(db.characters)..where((c) => c.id.equals('dead-uuid'))).write(CharactersCompanion(deletedAt: Value(DateTime.now())));
 
     final report = await DatabaseCleanup.checkOrphans(db);
     expect(report.orphanCounts['objectives'], 1, reason: 'cleanup must still do its actual job');
@@ -91,15 +79,7 @@ void main() {
   test('growth rings for a missing session are orphans and get cleaned', () async {
     await db
         .into(db.growthRings)
-        .insert(
-          GrowthRingsCompanion.insert(
-            id: 'ring-orphan',
-            sessionId: 'gone-session',
-            characterId: 'someone',
-            content: 'Started humming under stress',
-            category: const Value('habit'),
-          ),
-        );
+        .insert(GrowthRingsCompanion.insert(id: 'ring-orphan', sessionId: 'gone-session', characterId: 'someone', content: 'Started humming under stress', category: const Value('habit')));
 
     final report = await DatabaseCleanup.checkOrphans(db);
     expect(report.orphanCounts['growth_rings'], 1);
@@ -111,16 +91,7 @@ void main() {
 
   test('objectives whose chat_id points at a missing session are cleaned', () async {
     final sgid = await addCharacter(id: 'live-uuid', name: 'Nora', imagePath: '/library/Nora_1780304424982.png');
-    await db
-        .into(db.objectives)
-        .insert(
-          ObjectivesCompanion.insert(
-            id: 'obj-dead-chat',
-            characterId: sgid,
-            objective: 'Quest for a deleted chat',
-            chatId: const Value('deleted-chat-id'),
-          ),
-        );
+    await db.into(db.objectives).insert(ObjectivesCompanion.insert(id: 'obj-dead-chat', characterId: sgid, objective: 'Quest for a deleted chat', chatId: const Value('deleted-chat-id')));
 
     final report = await DatabaseCleanup.checkOrphans(db);
     expect(report.orphanCounts['dead_chat_objectives'], 1);

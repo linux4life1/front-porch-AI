@@ -31,11 +31,7 @@ void main() {
 
   Directory toolsDir() => Directory('${root.path}/tools');
 
-  Future<void> writeCard({
-    String name = 'search_neokosmos',
-    String filename = 'neokosmos.json',
-    bool enabled = true,
-  }) async {
+  Future<void> writeCard({String name = 'search_neokosmos', String filename = 'neokosmos.json', bool enabled = true}) async {
     final dir = toolsDir();
     await dir.create(recursive: true);
     await File('${dir.path}/$filename').writeAsString(

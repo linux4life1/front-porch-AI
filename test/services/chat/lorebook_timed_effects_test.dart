@@ -11,9 +11,7 @@ import 'package:front_porch_ai/services/chat/lorebook_matcher.dart';
 import 'package:front_porch_ai/services/chat/lorebook_scanner.dart';
 import 'package:front_porch_ai/services/chat/lorebook_timed_effects.dart';
 
-({LorebookScanner scanner, LorebookTimedEffects timers, List<String> chat}) timedScannerFor(
-  List<LorebookEntry> entries,
-) {
+({LorebookScanner scanner, LorebookTimedEffects timers, List<String> chat}) timedScannerFor(List<LorebookEntry> entries) {
   final timers = LorebookTimedEffects();
   final chat = <String>[];
   final ch = CharacterCard(

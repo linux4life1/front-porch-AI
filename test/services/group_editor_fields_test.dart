@@ -98,17 +98,10 @@ void main() {
 
   test("a member's Author's Note switched off is kept and starts the chat "
       'without it; a note left on is still sent', () async {
-    const notes = {
-      'mem-ada': MemberAuthorNote('ADAOFFMARK', 5, enabled: false),
-      'mem-bea': MemberAuthorNote('BEAONMARK', 5),
-    };
+    const notes = {'mem-ada': MemberAuthorNote('ADAOFFMARK', 5, enabled: false), 'mem-bea': MemberAuthorNote('BEAONMARK', 5)};
     final stored = jsonDecode(jsonEncode({for (final e in notes.entries) e.key: e.value.toJson()}));
     expect(MemberAuthorNote.parseAll(stored), notes, reason: 'off is stored');
-    expect(
-      (stored as Map)['mem-bea'],
-      isNot(contains('enabled')),
-      reason: 'a note left on stores exactly as before the switch',
-    );
+    expect((stored as Map)['mem-bea'], isNot(contains('enabled')), reason: 'a note left on stores exactly as before the switch');
 
     final h = await GroupMemoryHarness.open();
     addTearDown(h.close);

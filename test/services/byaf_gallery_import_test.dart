@@ -24,11 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/byaf_import_ops.dart';
 import 'package:front_porch_ai/services/byaf_service.dart';
 
-Future<String> _writeByaf(
-  Directory dir, {
-  List<Map<String, String>> images = const [],
-  Set<int> skipByteIndexes = const {},
-}) async {
+Future<String> _writeByaf(Directory dir, {List<Map<String, String>> images = const [], Set<int> skipByteIndexes = const {}}) async {
   final archive = Archive()
     ..addFile(
       ArchiveFile.string(
@@ -39,12 +35,7 @@ Future<String> _writeByaf(
         }),
       ),
     )
-    ..addFile(
-      ArchiveFile.string(
-        'characters/char1/character.json',
-        jsonEncode({'displayName': 'Aria', 'persona': '{character} is a lighthouse keeper.', 'images': images}),
-      ),
-    )
+    ..addFile(ArchiveFile.string('characters/char1/character.json', jsonEncode({'displayName': 'Aria', 'persona': '{character} is a lighthouse keeper.', 'images': images})))
     ..addFile(
       ArchiveFile.string(
         'scenarios/scenario1.json',
@@ -97,11 +88,7 @@ void main() {
     expect(preview.extractedImagePath, preview.galleryImagePaths.first);
     expect(preview.galleryImagePaths.every((p) => File(p).existsSync()), isTrue);
     for (var i = 0; i < 3; i++) {
-      expect(
-        await File(preview.galleryImagePaths[i]).readAsBytes(),
-        equals([i]),
-        reason: 'gallery index $i should carry byte $i',
-      );
+      expect(await File(preview.galleryImagePaths[i]).readAsBytes(), equals([i]), reason: 'gallery index $i should carry byte $i');
     }
 
     final card = service.toCharacterCard(preview);

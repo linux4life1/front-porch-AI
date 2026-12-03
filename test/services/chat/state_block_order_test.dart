@@ -28,65 +28,45 @@ void main() {
   String fullBlock() {
     final card = CharacterCard(
       name: 'Alice',
-      frontPorchExtensions: FrontPorchExtensions(
-        ambitions: ['open her own bakery'],
-        likes: ['thunderstorms'],
-        dislikes: ['being interrupted'],
-      ),
+      frontPorchExtensions: FrontPorchExtensions(ambitions: ['open her own bakery'], likes: ['thunderstorms'], dislikes: ['being interrupted']),
     );
 
-    final rel =
-        RelationshipService(
-          onNotify: () {},
-          onSaveChat: () async {},
-          getIsGroupActive: () => false,
-          getObserverMode: () => true,
-          getGroupCharacterCount: () => 0,
-          getShouldTrackInterCharacterRelationships: () => false,
-          getCurrentSpeakerIdForRealism: () => '',
-          getCurrentGroupMemberIds: () => const {},
-          getOtherGroupMemberIds: (_) => const [],
-          getOtherGroupMemberIdToLowerName: (_) => const {},
-          getRecentExchangeLowerText: () => '',
-          getMessageCount: () => 0,
-          getIsGroupRealismActive: () => false,
-          getGroupAffectionScore: (id, {defaultValue = 0}) => defaultValue,
-          getGroupRelationshipTier: (id, {defaultValue = 0}) => defaultValue,
-          setGroupRelationshipTier: (id, v) {},
-          getGroupLongTermTier: (id, {defaultValue = 0}) => defaultValue,
-          setGroupLongTermTier: (id, v) {},
-          getGroupSpatialStance: (id, {defaultValue = ''}) => defaultValue,
-          setGroupSpatialStance: (id, v) {},
-          getGroupInterCharacterRelationships: (id) => const {},
-          setGroupInterCharacterRelationships: (id, m) {},
-          setGroupAffectionScore: (id, v) {},
-          getGroupLongTermScore: (id, {defaultValue = 0}) => defaultValue,
-          setGroupLongTermScore: (id, v) {},
-          getGroupTrustLevel: (id, {defaultValue = 0}) => defaultValue,
-          setGroupTrustLevel: (id, v) {},
-          getGroupFixation: (id, {defaultValue = ''}) => defaultValue,
-          setGroupFixation: (id, v) {},
-          getGroupFixationLifespan: (id, {defaultValue = 0}) => defaultValue,
-          setGroupFixationLifespan: (id, v) {},
-        )..loadScalars(
-          affectionScore: 60,
-          longTermScore: 60,
-          trustLevel: 60,
-          activeFixation: 'the letter she never sent',
-          fixationLifespan: 5,
-          spatialStance: 'leaning against the counter',
-        );
+    final rel = RelationshipService(
+      onNotify: () {},
+      onSaveChat: () async {},
+      getIsGroupActive: () => false,
+      getObserverMode: () => true,
+      getGroupCharacterCount: () => 0,
+      getShouldTrackInterCharacterRelationships: () => false,
+      getCurrentSpeakerIdForRealism: () => '',
+      getCurrentGroupMemberIds: () => const {},
+      getOtherGroupMemberIds: (_) => const [],
+      getOtherGroupMemberIdToLowerName: (_) => const {},
+      getRecentExchangeLowerText: () => '',
+      getMessageCount: () => 0,
+      getIsGroupRealismActive: () => false,
+      getGroupAffectionScore: (id, {defaultValue = 0}) => defaultValue,
+      getGroupRelationshipTier: (id, {defaultValue = 0}) => defaultValue,
+      setGroupRelationshipTier: (id, v) {},
+      getGroupLongTermTier: (id, {defaultValue = 0}) => defaultValue,
+      setGroupLongTermTier: (id, v) {},
+      getGroupSpatialStance: (id, {defaultValue = ''}) => defaultValue,
+      setGroupSpatialStance: (id, v) {},
+      getGroupInterCharacterRelationships: (id) => const {},
+      setGroupInterCharacterRelationships: (id, m) {},
+      setGroupAffectionScore: (id, v) {},
+      getGroupLongTermScore: (id, {defaultValue = 0}) => defaultValue,
+      setGroupLongTermScore: (id, v) {},
+      getGroupTrustLevel: (id, {defaultValue = 0}) => defaultValue,
+      setGroupTrustLevel: (id, v) {},
+      getGroupFixation: (id, {defaultValue = ''}) => defaultValue,
+      setGroupFixation: (id, v) {},
+      getGroupFixationLifespan: (id, {defaultValue = 0}) => defaultValue,
+      setGroupFixationLifespan: (id, v) {},
+    )..loadScalars(affectionScore: 60, longTermScore: 60, trustLevel: 60, activeFixation: 'the letter she never sent', fixationLifespan: 5, spatialStance: 'leaning against the counter');
 
-    final nsfw =
-        NsfwService(
-          getGroupInt: (id, key, {defaultValue = 0}) => defaultValue,
-          getGroupValue: (id, key) => null,
-          setGroupValue: (id, key, v) {},
-        )..loadNsfwScalars(
-          nsfwCooldownEnabled: true,
-          arousalLevel: 0,
-          refractory: const Refractory(minutes: 30, total: 60, opened: true),
-        );
+    final nsfw = NsfwService(getGroupInt: (id, key, {defaultValue = 0}) => defaultValue, getGroupValue: (id, key) => null, setGroupValue: (id, key, v) {})
+      ..loadNsfwScalars(nsfwCooldownEnabled: true, arousalLevel: 0, refractory: const Refractory(minutes: 30, total: 60, opened: true));
 
     final sim =
         NeedsSimulation(
@@ -120,22 +100,12 @@ void main() {
         getCharacterIdFromCard: (c) => c.name,
         getInterCharacterRelationships: (_) => const {},
       ),
-      emotionInjection: EmotionInjection(
-        getRealismEnabled: () => true,
-        getCharacterEmotion: () => 'wistful',
-        getEmotionIntensity: () => 'moderate',
-      ),
+      emotionInjection: EmotionInjection(getRealismEnabled: () => true, getCharacterEmotion: () => 'wistful', getEmotionIntensity: () => 'moderate'),
       timeInjection: TimeInjection(
-        timeService: TimeService(
-          onNotify: () {},
-          onSaveChat: () async {},
-          onSetPendingRealismMetadata: (_, _) {},
-          onPatchLastMessageRealismState: (_, _, _) {},
-        ),
+        timeService: TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {}),
       ),
       weatherInjection: WeatherInjection(
-        getWeather: () =>
-            const SegmentWeather(day: day, segment: DaySegment.evening, condition: WeatherCondition.rain, tempC: 9),
+        getWeather: () => const SegmentWeather(day: day, segment: DaySegment.evening, condition: WeatherCondition.rain, tempC: 9),
         getPreviousSegment: () => null,
         getUpcoming: () => null,
       ),
@@ -288,11 +258,7 @@ void main() {
 
     test('the background thought sits with the mood it says it colours', () {
       expect(at('On the mind lately'), greaterThan(at('Mood: Wistful')));
-      expect(
-        at('On the mind lately'),
-        lessThan(at('Hunger:')),
-        reason: 'it belongs in the mental-state run, not adrift below needs',
-      );
+      expect(at('On the mind lately'), lessThan(at('Hunger:')), reason: 'it belongs in the mental-state run, not adrift below needs');
     });
 
     test('the join is the last thing before the closing instruction', () {

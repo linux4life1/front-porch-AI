@@ -30,9 +30,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_promise_').path;
     }
@@ -82,12 +80,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'promise_ledger_enabled': true,
-      'journal_enabled': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'promise_ledger_enabled': true, 'journal_enabled': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -106,11 +99,7 @@ void main() {
       name: 'Nia',
       description: 'Exists only inside the promise-window test.',
       firstMessage: 'The porch light hums in the dusk.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
     )..dbId = 'char-promise-1';
     await chat.setActiveCharacter(card);
 
@@ -136,11 +125,7 @@ void main() {
           'novella — 38.3k chars of prompt for a 59-char verdict in the '
           'maintainer\'s own log.',
     );
-    expect(
-      prompt.length,
-      lessThan(2 * kEvalMessageCharCap + 4000),
-      reason: 'window ≈ one clamped reply + the short user turn + rubric',
-    );
+    expect(prompt.length, lessThan(2 * kEvalMessageCharCap + 4000), reason: 'window ≈ one clamped reply + the short user turn + rubric');
     expect(
       prompt,
       contains('I promise to call you at noon tomorrow'),

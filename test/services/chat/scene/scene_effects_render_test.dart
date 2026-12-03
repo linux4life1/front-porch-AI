@@ -31,14 +31,7 @@ void main() {
   });
 
   test('the flash strikes, goes dark, strikes again, then fades', () {
-    expect([1.0, 0.8, 0.65, 0.5, 0.3, 0.1].map(flashShape), [
-      1,
-      1,
-      0.15,
-      0.85,
-      0.42857142857142855,
-      0.14285714285714285,
-    ]);
+    expect([1.0, 0.8, 0.65, 0.5, 0.3, 0.1].map(flashShape), [1, 1, 0.15, 0.85, 0.42857142857142855, 0.14285714285714285]);
     expect(flashShape(0), 0);
     expect(flashShape(-1), 0);
   });
@@ -94,8 +87,7 @@ void main() {
     expect(sceneMist(99, 0), isNot(far));
     final row = 50 * kSceneMistWidth;
     expect((near[row] - near[row + kSceneMistWidth - 1]).abs(), lessThan(0.05));
-    double rowSum(List<double> m, int y) =>
-        [for (var x = 0; x < kSceneMistWidth; x++) m[y * kSceneMistWidth + x]].fold(0, (a, v) => a + v);
+    double rowSum(List<double> m, int y) => [for (var x = 0; x < kSceneMistWidth; x++) m[y * kSceneMistWidth + x]].fold(0, (a, v) => a + v);
     expect(rowSum(near, kSceneMistHeight - 1), greaterThan(rowSum(near, 0)));
 
     expect(mistBreath(1, 7.5), closeTo(0.698305943, 1e-9));

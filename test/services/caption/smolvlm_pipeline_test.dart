@@ -51,9 +51,7 @@ void main() {
         'bell — it costs \$12.50 (50% off).';
 
     test('decodes the reference token stream byte-for-byte', () {
-      final decoder = SmolVlmVocabDecoder.fromTokenizerJson(
-        File('test/services/caption/tokenizer_mini_fixture.json').readAsStringSync(),
-      );
+      final decoder = SmolVlmVocabDecoder.fromTokenizerJson(File('test/services/caption/tokenizer_mini_fixture.json').readAsStringSync());
       expect(decoder.decode(goldenIds), goldenText);
       expect(decoder.decode([kSmolVlmEndOfUtterance, ...goldenIds.take(2)]), 'Two tab');
     });

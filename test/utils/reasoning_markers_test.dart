@@ -158,11 +158,7 @@ void main() {
 
   group('ChatMessage + strip floor', () {
     test('stored Gemma dump: Thought chip, spoken body, history-safe', () {
-      final msg = ChatMessage(
-        text: '<|channel>thought\nThe user resisted.\n<channel|>"You declined."',
-        sender: 'Nemu',
-        isUser: false,
-      );
+      final msg = ChatMessage(text: '<|channel>thought\nThe user resisted.\n<channel|>"You declined."', sender: 'Nemu', isUser: false);
       expect(msg.hasThinking, isTrue);
       expect(msg.thinkingContent, contains('resisted'));
       expect(msg.displayText, '"You declined."');

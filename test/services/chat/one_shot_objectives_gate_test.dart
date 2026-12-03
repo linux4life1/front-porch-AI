@@ -62,12 +62,7 @@ class _Rig {
       setGroupInterCharacterRelationships: (_, _) {},
     );
     nsfw = NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
-    time = TimeService(
-      onNotify: () {},
-      onSaveChat: () async {},
-      onSetPendingRealismMetadata: (k, v) {},
-      onPatchLastMessageRealismState: (tod, dc, iso) {},
-    );
+    time = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (k, v) {}, onPatchLastMessageRealismState: (tod, dc, iso) {});
 
     evals = RealismEvals(
       fireLLMEval: (p, {onChunk}) async => reply,
@@ -101,11 +96,7 @@ class _Rig {
       nsfwService: nsfw,
       timeService: time,
       getExpressionEnabled: () => false,
-      getCharacterDossier: (card) => RealismPromptBuilder.characterDossier(
-        name: card.name,
-        personality: card.personality,
-        description: card.description,
-      ),
+      getCharacterDossier: (card) => RealismPromptBuilder.characterDossier(name: card.name, personality: card.personality, description: card.description),
       getObjectivesEnabled: () => objectivesOn,
       getPrimaryObjective: () => active.where((o) => o.isPrimary).firstOrNull,
       getActiveObjectives: () => active,
@@ -129,10 +120,7 @@ class _Rig {
   Map<String, dynamic> _pending = {};
 
   final _char = CharacterCard(name: 'Aerin', personality: 'warm');
-  final _messages = <ChatMessage>[
-    ChatMessage(text: 'want to help me find the key?', isUser: true, sender: 'User'),
-    ChatMessage(text: 'maybe.', isUser: false, sender: 'Aerin'),
-  ];
+  final _messages = <ChatMessage>[ChatMessage(text: 'want to help me find the key?', isUser: true, sender: 'User'), ChatMessage(text: 'maybe.', isUser: false, sender: 'Aerin')];
 }
 
 void main() {
@@ -179,17 +167,8 @@ void main() {
   });
 
   group('a proposed goal the character already has is not filed again', () {
-    Objective open(String text, {bool primary = true}) => Objective(
-      id: text,
-      characterId: 'aerin',
-      objective: text,
-      tasks: '[]',
-      active: true,
-      isPrimary: primary,
-      checkFrequency: 3,
-      injectionDepth: 4,
-      createdAt: DateTime(2026),
-    );
+    Objective open(String text, {bool primary = true}) =>
+        Objective(id: text, characterId: 'aerin', objective: text, tasks: '[]', active: true, isPrimary: primary, checkFrequency: 3, injectionDepth: 4, createdAt: DateTime(2026));
 
     test('a rewording of an open goal is refused on both paths', () async {
       for (final oneShot in [true, false]) {
@@ -207,12 +186,7 @@ void main() {
 
     test('at the side-quest cap nothing new is filed or evicted', () async {
       for (final oneShot in [true, false]) {
-        final rig = _Rig(
-          reply: reply,
-          objectivesOn: true,
-          sideQuestCap: 1,
-          active: [open('Win the harvest fair'), open('Mend the porch steps', primary: false)],
-        );
+        final rig = _Rig(reply: reply, objectivesOn: true, sideQuestCap: 1, active: [open('Win the harvest fair'), open('Mend the porch steps', primary: false)]);
         oneShot ? await rig.evals.evaluateOneShotCall() : await rig.evals.evaluateNarrativeCall();
         expect(rig.created, isEmpty, reason: oneShot ? 'one-shot' : 'four-call');
       }

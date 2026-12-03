@@ -28,9 +28,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
     const MethodChannel('plugins.flutter.io/path_provider'),
-    (call) async => call.method == 'getApplicationDocumentsDirectory'
-        ? Directory.systemTemp.createTempSync('fpai_guest_left_').path
-        : null,
+    (call) async => call.method == 'getApplicationDocumentsDirectory' ? Directory.systemTemp.createTempSync('fpai_guest_left_').path : null,
   );
 
   late AppDatabase db;
@@ -50,13 +48,7 @@ void main() {
     previousPrint = debugPrint;
     debugPrint = (String? message, {int? wrapWidth}) {};
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'needs_sim_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'needs_sim_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     final storage = StorageService();
     final repo = CharacterRepository(db, storage);
@@ -106,13 +98,7 @@ void main() {
     await db
         .into(db.journalMemories)
         .insert(
-          JournalMemoriesCompanion.insert(
-            id: 'jrnl-riley',
-            sessionId: sid,
-            characterId: 'Flora',
-            content: 'Riley told me about the county fair.',
-            sourceMessageIds: Value(jsonEncode([rileyIndex])),
-          ),
+          JournalMemoriesCompanion.insert(id: 'jrnl-riley', sessionId: sid, characterId: 'Flora', content: 'Riley told me about the county fair.', sourceMessageIds: Value(jsonEncode([rileyIndex]))),
         );
 
     await chat.regenerateLastMessage();
@@ -121,9 +107,7 @@ void main() {
     expect(chat.messages.length, rileyIndex + 1);
     expect(chat.messages.last.sender, 'Riley');
     expect(chat.messages.last.text, riley.text);
-    expect((await db.getJournalCardsForSession(sid)).map((c) => c.content), [
-      'Riley told me about the county fair.',
-    ], reason: 'the refused bubble is still on screen; its cites must stay');
+    expect((await db.getJournalCardsForSession(sid)).map((c) => c.content), ['Riley told me about the county fair.'], reason: 'the refused bubble is still on screen; its cites must stay');
   });
 
   test('an @ of a guest who is not the routed speaker still chimes her in, '

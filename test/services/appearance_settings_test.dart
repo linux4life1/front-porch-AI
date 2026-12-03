@@ -162,11 +162,7 @@ void main() {
       await a.setTheme(theme);
       for (final mode in [AppThemeMode.dark, AppThemeMode.light]) {
         await a.setMode(mode);
-        expect(
-          contrastRatio(ui.userBubbleActionColorFor(null), ui.globalUserBubbleColor),
-          greaterThanOrEqualTo(3.0),
-          reason: '${theme.label} ${mode.label}',
-        );
+        expect(contrastRatio(ui.userBubbleActionColorFor(null), ui.globalUserBubbleColor), greaterThanOrEqualTo(3.0), reason: '${theme.label} ${mode.label}');
       }
     }
     const mine = Color(0xFF90CAF9);

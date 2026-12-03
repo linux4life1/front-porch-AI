@@ -41,15 +41,7 @@ void main() {
     },
   ];
 
-  const named = GenerationParams(
-    prompt: 'score this',
-    maxLength: 512,
-    temperature: 0.1,
-    toolChoice: 'report_relationship',
-    salvageReasoning: true,
-    reasoningEnabled: false,
-    reasoningMaxTokens: 0,
-  );
+  const named = GenerationParams(prompt: 'score this', maxLength: 512, temperature: 0.1, toolChoice: 'report_relationship', salvageReasoning: true, reasoningEnabled: false, reasoningMaxTokens: 0);
 
   const toolOk = {
     'choices': [
@@ -71,10 +63,7 @@ void main() {
     ToolChoiceStyleProbe.instance.resetForTest();
   });
 
-  OpenRouterService orService({
-    required Future<http.Response> Function(http.Request request) onRequest,
-    String modelName = 'x-ai/grok-4.6',
-  }) {
+  OpenRouterService orService({required Future<http.Response> Function(http.Request request) onRequest, String modelName = 'x-ai/grok-4.6'}) {
     final remote = OpenRouterService(apiUrl: 'https://openrouter.ai/api/v1', apiKey: 'test-key', modelName: modelName);
     remote.httpClientFactory = () => MockClient(onRequest);
     return remote;
@@ -265,11 +254,7 @@ void main() {
     test('Nano-GPT named eval still uses the old soup, not require_parameters', () async {
       Map<String, dynamic>? payload;
       var posts = 0;
-      final remote = OpenRouterService(
-        apiUrl: 'https://nano-gpt.com/api/v1',
-        apiKey: 'test-key',
-        modelName: 'same-model',
-      );
+      final remote = OpenRouterService(apiUrl: 'https://nano-gpt.com/api/v1', apiKey: 'test-key', modelName: 'same-model');
       remote.httpClientFactory = () => MockClient((request) async {
         posts++;
         payload = jsonDecode(request.body) as Map<String, dynamic>;
@@ -292,16 +277,7 @@ void main() {
         },
       );
 
-      await remote.generateWithTools(
-        const GenerationParams(
-          prompt: 'sit down',
-          maxLength: 800,
-          reasoningEnabled: true,
-          reasoningEffort: 'low',
-          toolChoice: 'required',
-        ),
-        tools,
-      );
+      await remote.generateWithTools(const GenerationParams(prompt: 'sit down', maxLength: 800, reasoningEnabled: true, reasoningEffort: 'low', toolChoice: 'required'), tools);
       expect(payload!['reasoning'], isA<Map>());
       expect((payload!['reasoning'] as Map)['enabled'], isTrue);
       expect(payload!['max_tokens'], 800);

@@ -69,12 +69,7 @@ void main() {
     exe = await copyEngineInto(storage.binDir);
     port = await freePort();
     kobold.setBaseUrl('http://127.0.0.1:$port');
-    provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      _Engine(storage, exe),
-    );
+    provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, _Engine(storage, exe));
     facade = BackendFacade(provider, storage, _Models(), hardware);
   });
 
@@ -107,24 +102,17 @@ void main() {
     'a preset picked on the phone is loaded in place, and the card names it',
     () async {
       await start();
-      final preset = File(p.join(storage.binDir.path, 'Long chats.kcpps'))
-        ..writeAsStringSync(jsonEncode({'model_param': liveEngineModel, 'contextsize': 8192}));
+      final preset = File(p.join(storage.binDir.path, 'Long chats.kcpps'))..writeAsStringSync(jsonEncode({'model_param': liveEngineModel, 'contextsize': 8192}));
 
       expect(await facade.setChatPreset(preset.path), isTrue);
       final card = await facade.localModel();
       expect((card['preset'] as Map)['name'], 'Long chats');
       expect(card['auto'], isNull);
-      await until(
-        () async => await liveContextSize(port) == 8192 && storage.backendSettings.engineContextSize == 8192,
-        'KoboldCpp running the preset, and the app knowing it',
-      );
+      await until(() async => await liveContextSize(port) == 8192 && storage.backendSettings.engineContextSize == 8192, 'KoboldCpp running the preset, and the app knowing it');
 
       expect(await facade.setChatPreset(null), isTrue);
       expect((await facade.localModel())['preset'], isNull);
-      await until(
-        () async => await liveContextSize(port) == storage.backendSettings.contextSize,
-        'KoboldCpp running the app\'s own settings again',
-      );
+      await until(() async => await liveContextSize(port) == storage.backendSettings.contextSize, 'KoboldCpp running the app\'s own settings again');
     },
     timeout: _slow,
     skip: liveEngineSkip,

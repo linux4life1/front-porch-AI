@@ -48,11 +48,7 @@ const _alt2 =
 
 CreatorState _seed() {
   final state = CreatorState();
-  state.generatedCard = CharacterCard(
-    name: 'Aria Vale',
-    firstMessage: _first,
-    alternateGreetings: const [_alt1, _alt2],
-  );
+  state.generatedCard = CharacterCard(name: 'Aria Vale', firstMessage: _first, alternateGreetings: const [_alt1, _alt2]);
   state.firstMessageController = state.newGreetingBox(_first);
   state.altGreetingControllers = [state.newGreetingBox(_alt1), state.newGreetingBox(_alt2)];
   state.greetings.steerFor(state.altGreetingControllers[0]).text = 'make it a calm morning instead';
@@ -67,14 +63,7 @@ void main() {
   testWidgets('GreetingsStep — at rest, a steer typed', (tester) async {
     final state = _seed();
     addTearDown(state.dispose);
-    await expectThemedGoldens(
-      tester,
-      child: _step(state),
-      group: 'creator_greetings',
-      name: 'step',
-      surface: const Size(940, 1200),
-      settle: false,
-    );
+    await expectThemedGoldens(tester, child: _step(state), group: 'creator_greetings', name: 'step', surface: const Size(940, 1200), settle: false);
   });
 
   testWidgets('GreetingsStep — alternate 1 being written', (tester) async {
@@ -86,14 +75,7 @@ void main() {
           '*Morning light spills across the market square. {{char}} is '
           'haggling over a crate of lamp oil and waves you over without '
           'looking.* "You there. Tell this man';
-    await expectThemedGoldens(
-      tester,
-      child: _step(state),
-      group: 'creator_greetings',
-      name: 'writing',
-      surface: const Size(940, 1200),
-      settle: false,
-    );
+    await expectThemedGoldens(tester, child: _step(state), group: 'creator_greetings', name: 'writing', surface: const Size(940, 1200), settle: false);
   });
 
   testWidgets('OutfitHint — the first message changed', (tester) async {

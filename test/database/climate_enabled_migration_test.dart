@@ -19,9 +19,7 @@ void main() {
   tearDown(() async => db.close());
 
   Future<int> readFlag(String id) async {
-    final row = await db
-        .customSelect('SELECT climate_enabled FROM worlds WHERE id = ?', variables: [Variable(id)])
-        .getSingle();
+    final row = await db.customSelect('SELECT climate_enabled FROM worlds WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<int>('climate_enabled');
   }
 
@@ -38,14 +36,10 @@ void main() {
     });
 
     test('the flag round-trips when set explicitly off', () async {
-      await db.insertWorld(
-        WorldsCompanion.insert(id: 'w-off', name: 'Soul Society', climateEnabled: const Value(false)),
-      );
+      await db.insertWorld(WorldsCompanion.insert(id: 'w-off', name: 'Soul Society', climateEnabled: const Value(false)));
       expect(await readFlag('w-off'), 0);
 
-      await db.updateWorld(
-        const WorldsCompanion(id: Value('w-off'), name: Value('Soul Society'), climateEnabled: Value(true)),
-      );
+      await db.updateWorld(const WorldsCompanion(id: Value('w-off'), name: Value('Soul Society'), climateEnabled: Value(true)));
       expect(await readFlag('w-off'), 1);
     });
   });

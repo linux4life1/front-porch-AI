@@ -70,14 +70,7 @@ void main() {
     });
 
     test('real non-edit catalog ids never match (no suffix false positives)', () {
-      for (final id in const [
-        'ideogram-v3-remove-text',
-        'seedream-v5.0-lite-sequential',
-        'qwen-image-max',
-        'bria-fibo',
-        'hunyuan-image-3-instruct',
-        'ideogram-v3-generate-transparent',
-      ]) {
+      for (final id in const ['ideogram-v3-remove-text', 'seedream-v5.0-lite-sequential', 'qwen-image-max', 'bria-fibo', 'hunyuan-image-3-instruct', 'ideogram-v3-generate-transparent']) {
         expect(remoteEditSpec(id), isNull, reason: id);
       }
     });
@@ -85,11 +78,7 @@ void main() {
 
   group('resolveCapability (pure matrix)', () {
     test('Draw-Things-like: qwen edit, backend cap 1 → edit x1', () {
-      final cap = resolveCapability(
-        modelName: 'qwen_image_edit_2509.ckpt',
-        backendSupportsImg2img: true,
-        backendEditMaxImages: kDrawThingsEditMaxImages,
-      );
+      final cap = resolveCapability(modelName: 'qwen_image_edit_2509.ckpt', backendSupportsImg2img: true, backendEditMaxImages: kDrawThingsEditMaxImages);
       expect(cap.supportsEdit, isTrue);
       expect(cap.editKind, EditModelKind.qwenEdit);
       expect(cap.editMaxImages, 1); // min(model 3, backend 1)
@@ -98,25 +87,13 @@ void main() {
     });
 
     test('ComfyUI-like: qwen edit + nodes present → edit x3', () {
-      final cap = resolveCapability(
-        modelName: 'qwen-image-edit-2509',
-        backendSupportsImg2img: true,
-        backendEditMaxImages: 64,
-        requireComfyEditNodes: true,
-        comfyEditNodesAvailable: true,
-      );
+      final cap = resolveCapability(modelName: 'qwen-image-edit-2509', backendSupportsImg2img: true, backendEditMaxImages: 64, requireComfyEditNodes: true, comfyEditNodesAvailable: true);
       expect(cap.supportsEdit, isTrue);
       expect(cap.editMaxImages, kQwenEditMaxImages); // 3
     });
 
     test('ComfyUI-like: edit model but nodes missing → unsupported, reason', () {
-      final cap = resolveCapability(
-        modelName: 'qwen-image-edit-2509',
-        backendSupportsImg2img: true,
-        backendEditMaxImages: 64,
-        requireComfyEditNodes: true,
-        comfyEditNodesAvailable: false,
-      );
+      final cap = resolveCapability(modelName: 'qwen-image-edit-2509', backendSupportsImg2img: true, backendEditMaxImages: 64, requireComfyEditNodes: true, comfyEditNodesAvailable: false);
       expect(cap.supportsEdit, isFalse);
       expect(cap.editMaxImages, 0);
       expect(cap.editKind, EditModelKind.qwenEdit); // still detected
@@ -124,21 +101,13 @@ void main() {
     });
 
     test('Kontext caps at a single reference even on a wide backend', () {
-      final cap = resolveCapability(
-        modelName: 'flux1-kontext-dev',
-        backendSupportsImg2img: true,
-        backendEditMaxImages: 64,
-      );
+      final cap = resolveCapability(modelName: 'flux1-kontext-dev', backendSupportsImg2img: true, backendEditMaxImages: 64);
       expect(cap.supportsEdit, isTrue);
       expect(cap.editMaxImages, kKontextEditMaxImages); // 1
     });
 
     test('non-edit model → no edit, "switch to" reason, img2img intact', () {
-      final cap = resolveCapability(
-        modelName: 'juggernautXL_v9',
-        backendSupportsImg2img: true,
-        backendEditMaxImages: 64,
-      );
+      final cap = resolveCapability(modelName: 'juggernautXL_v9', backendSupportsImg2img: true, backendEditMaxImages: 64);
       expect(cap.supportsEdit, isFalse);
       expect(cap.editKind, EditModelKind.none);
       expect(cap.supportsImg2img, isTrue);
@@ -158,12 +127,7 @@ void main() {
     });
 
     test('remote allowlist path: qwen edit id → edit x3, no img2img', () {
-      final cap = resolveCapability(
-        modelName: 'qwen-image-max-edit',
-        backendSupportsImg2img: false,
-        backendEditMaxImages: 64,
-        useRemoteAllowlist: true,
-      );
+      final cap = resolveCapability(modelName: 'qwen-image-max-edit', backendSupportsImg2img: false, backendEditMaxImages: 64, useRemoteAllowlist: true);
       expect(cap.supportsEdit, isTrue);
       expect(cap.editKind, EditModelKind.qwenEdit);
       expect(cap.editMaxImages, kQwenEditMaxImages);
@@ -171,12 +135,7 @@ void main() {
     });
 
     test('remote non-edit id → no edit', () {
-      final cap = resolveCapability(
-        modelName: 'flux-1-dev',
-        backendSupportsImg2img: false,
-        backendEditMaxImages: 64,
-        useRemoteAllowlist: true,
-      );
+      final cap = resolveCapability(modelName: 'flux-1-dev', backendSupportsImg2img: false, backendEditMaxImages: 64, useRemoteAllowlist: true);
       expect(cap.supportsEdit, isFalse);
       expect(cap.editKind, EditModelKind.none);
     });
@@ -186,13 +145,7 @@ void main() {
         resolveCapability(modelName: 'qwen-image-edit-2509', backendSupportsImg2img: true, backendEditMaxImages: 64),
         resolveCapability(modelName: 'sd_xl_base', backendSupportsImg2img: true, backendEditMaxImages: 64),
         resolveCapability(modelName: 'qwen-image-edit-2509', backendSupportsImg2img: true, backendEditMaxImages: 0),
-        resolveCapability(
-          modelName: 'qwen-image-edit-2509',
-          backendSupportsImg2img: true,
-          backendEditMaxImages: 64,
-          requireComfyEditNodes: true,
-          comfyEditNodesAvailable: false,
-        ),
+        resolveCapability(modelName: 'qwen-image-edit-2509', backendSupportsImg2img: true, backendEditMaxImages: 64, requireComfyEditNodes: true, comfyEditNodesAvailable: false),
       ];
       for (final c in caps) {
         expect(c.supportsEdit, c.editMaxImages > 0, reason: c.toString());
@@ -202,31 +155,12 @@ void main() {
   });
 
   group('routeReference (fail-closed contract)', () {
-    const editable = ImageReferenceCapability(
-      supportsEdit: true,
-      editMaxImages: 3,
-      supportsImg2img: true,
-      editKind: EditModelKind.qwenEdit,
-    );
-    const noEdit = ImageReferenceCapability(
-      supportsEdit: false,
-      editMaxImages: 0,
-      supportsImg2img: true,
-      editKind: EditModelKind.none,
-      degradeReason: 'nope',
-    );
-    const remoteNoImg2img = ImageReferenceCapability(
-      supportsEdit: false,
-      editMaxImages: 0,
-      supportsImg2img: false,
-      editKind: EditModelKind.none,
-    );
+    const editable = ImageReferenceCapability(supportsEdit: true, editMaxImages: 3, supportsImg2img: true, editKind: EditModelKind.qwenEdit);
+    const noEdit = ImageReferenceCapability(supportsEdit: false, editMaxImages: 0, supportsImg2img: true, editKind: EditModelKind.none, degradeReason: 'nope');
+    const remoteNoImg2img = ImageReferenceCapability(supportsEdit: false, editMaxImages: 0, supportsImg2img: false, editKind: EditModelKind.none);
 
     test('edit + capable + a reference → editConditioning', () {
-      expect(
-        routeReference(intent: StudioIntent.edit, attachedRefCount: 1, cap: editable),
-        ImageReferenceRole.editConditioning,
-      );
+      expect(routeReference(intent: StudioIntent.edit, attachedRefCount: 1, cap: editable), ImageReferenceRole.editConditioning);
     });
 
     test('edit + capable + no reference → inert none (UI-guarded)', () {
@@ -234,24 +168,15 @@ void main() {
     });
 
     test('edit + NOT capable → unsupported, NEVER img2img (even with a ref)', () {
-      expect(
-        routeReference(intent: StudioIntent.edit, attachedRefCount: 1, cap: noEdit),
-        ImageReferenceRole.unsupported,
-      );
+      expect(routeReference(intent: StudioIntent.edit, attachedRefCount: 1, cap: noEdit), ImageReferenceRole.unsupported);
     });
 
     test('create + a reference + img2img → img2imgDenoise', () {
-      expect(
-        routeReference(intent: StudioIntent.create, attachedRefCount: 1, cap: editable),
-        ImageReferenceRole.img2imgDenoise,
-      );
+      expect(routeReference(intent: StudioIntent.create, attachedRefCount: 1, cap: editable), ImageReferenceRole.img2imgDenoise);
     });
 
     test('create + a reference but no img2img (remote) → none', () {
-      expect(
-        routeReference(intent: StudioIntent.create, attachedRefCount: 1, cap: remoteNoImg2img),
-        ImageReferenceRole.none,
-      );
+      expect(routeReference(intent: StudioIntent.create, attachedRefCount: 1, cap: remoteNoImg2img), ImageReferenceRole.none);
     });
 
     test('create + no reference → none (txt2img)', () {
@@ -259,52 +184,32 @@ void main() {
     });
 
     test('over-count (UI failed to clamp) still routes editConditioning', () {
-      const cap1 = ImageReferenceCapability(
-        supportsEdit: true,
-        editMaxImages: 1,
-        supportsImg2img: true,
-        editKind: EditModelKind.kontext,
-      );
-      expect(
-        routeReference(intent: StudioIntent.edit, attachedRefCount: 5, cap: cap1),
-        ImageReferenceRole.editConditioning,
-      );
+      const cap1 = ImageReferenceCapability(supportsEdit: true, editMaxImages: 1, supportsImg2img: true, editKind: EditModelKind.kontext);
+      expect(routeReference(intent: StudioIntent.edit, attachedRefCount: 5, cap: cap1), ImageReferenceRole.editConditioning);
     });
   });
 
   group('ImageReferenceResolver adapter (current rollout)', () {
     test('A1111: img2img on, edit off', () {
-      final cap = ImageReferenceResolver.resolveForBackend(
-        backend: ImageGenBackend.a1111,
-        modelName: 'qwen_image_edit_2509',
-      );
+      final cap = ImageReferenceResolver.resolveForBackend(backend: ImageGenBackend.a1111, modelName: 'qwen_image_edit_2509');
       expect(cap.supportsEdit, isFalse);
       expect(cap.supportsImg2img, isTrue);
     });
 
     test('Draw Things + qwen edit: edit on, capped at 1 today', () {
-      final cap = ImageReferenceResolver.resolveForBackend(
-        backend: ImageGenBackend.drawThings,
-        modelName: 'qwen_image_edit_2509.ckpt',
-      );
+      final cap = ImageReferenceResolver.resolveForBackend(backend: ImageGenBackend.drawThings, modelName: 'qwen_image_edit_2509.ckpt');
       expect(cap.supportsEdit, isTrue);
       expect(cap.editMaxImages, 1);
     });
 
     test('Draw Things + plain checkpoint: img2img only', () {
-      final cap = ImageReferenceResolver.resolveForBackend(
-        backend: ImageGenBackend.drawThings,
-        modelName: 'juggernautXL_v9',
-      );
+      final cap = ImageReferenceResolver.resolveForBackend(backend: ImageGenBackend.drawThings, modelName: 'juggernautXL_v9');
       expect(cap.supportsEdit, isFalse);
       expect(cap.supportsImg2img, isTrue);
     });
 
     test('ComfyUI edit is ON (preset-driven, any model)', () {
-      final comfy = ImageReferenceResolver.resolveForBackend(
-        backend: ImageGenBackend.comfyUi,
-        modelName: 'anything-at-all',
-      );
+      final comfy = ImageReferenceResolver.resolveForBackend(backend: ImageGenBackend.comfyUi, modelName: 'anything-at-all');
       expect(comfy.supportsEdit, isTrue);
       expect(comfy.editMaxImages, 1);
       expect(comfy.editKind, EditModelKind.generic);
@@ -314,10 +219,7 @@ void main() {
 
     test('remote edit is ON for an allowlisted edit model (single image, no '
         'img2img); a non-edit remote model degrades', () {
-      final edit = ImageReferenceResolver.resolveForBackend(
-        backend: ImageGenBackend.remote,
-        modelName: 'qwen-image-max-edit',
-      );
+      final edit = ImageReferenceResolver.resolveForBackend(backend: ImageGenBackend.remote, modelName: 'qwen-image-max-edit');
       expect(edit.supportsEdit, isTrue);
       expect(edit.editMaxImages, 1); // capped at one reference
       expect(edit.supportsImg2img, isFalse); // remote never does classic img2img
@@ -334,18 +236,8 @@ void main() {
 
   group('ImageReferenceCapability value semantics', () {
     test('equality + hashCode', () {
-      const a = ImageReferenceCapability(
-        supportsEdit: true,
-        editMaxImages: 3,
-        supportsImg2img: true,
-        editKind: EditModelKind.qwenEdit,
-      );
-      const b = ImageReferenceCapability(
-        supportsEdit: true,
-        editMaxImages: 3,
-        supportsImg2img: true,
-        editKind: EditModelKind.qwenEdit,
-      );
+      const a = ImageReferenceCapability(supportsEdit: true, editMaxImages: 3, supportsImg2img: true, editKind: EditModelKind.qwenEdit);
+      const b = ImageReferenceCapability(supportsEdit: true, editMaxImages: 3, supportsImg2img: true, editKind: EditModelKind.qwenEdit);
       expect(a, b);
       expect(a.hashCode, b.hashCode);
     });

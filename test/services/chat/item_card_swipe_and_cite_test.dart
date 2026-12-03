@@ -24,9 +24,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_itemswipe_').path;
     }
@@ -62,9 +60,7 @@ void main() {
   _setupPathProviderMock();
 
   test('persistTipCite uses the full-transcript index, not 0..23', () {
-    expect(persistTipCite(base: 9976, length: 24), [
-      9999,
-    ], reason: 'last of a 24-row tail on a 10000-line chat is 9999');
+    expect(persistTipCite(base: 9976, length: 24), [9999], reason: 'last of a 24-row tail on a 10000-line chat is 9999');
     expect(persistTipCite(base: 0, length: 5), [4]);
     expect(persistTipCite(base: 10, length: 0), isEmpty);
   });
@@ -76,12 +72,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': true,
-      'journal_enabled': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -147,10 +138,6 @@ void main() {
       }
       await Future<void>.delayed(Duration.zero);
     }
-    expect(
-      await itemContents(),
-      anyElement(contains('hallway table')),
-      reason: 'swipe-back to the setdown must restore the diary with the kit',
-    );
+    expect(await itemContents(), anyElement(contains('hallway table')), reason: 'swipe-back to the setdown must restore the diary with the kit');
   });
 }

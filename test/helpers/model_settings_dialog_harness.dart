@@ -13,11 +13,7 @@ import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 
 import 'settings_page_harness.dart';
 
-Future<SettingsPageRig> openModelSettings(
-  WidgetTester tester, {
-  required bool lastUsedIsB,
-  Future<void> Function(SettingsPageRig rig)? before,
-}) async {
+Future<SettingsPageRig> openModelSettings(WidgetTester tester, {required bool lastUsedIsB, Future<void> Function(SettingsPageRig rig)? before}) async {
   await tester.binding.setSurfaceSize(const Size(1400, 2600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final rig = await buildRig(tester, lastUsedIsB: lastUsedIsB, before: before);

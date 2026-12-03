@@ -61,9 +61,7 @@ class _RoutingLlm extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
-    call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_web_search_routing_').path;
     }
@@ -78,12 +76,7 @@ void main() {
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _RoutingLlm();
@@ -122,14 +115,7 @@ void main() {
     llm.lookupOnRounds.add(2);
     await db.insertGroup(GroupsCompanion.insert(id: 'web-search-group', name: 'Search Group'));
     for (final (id, name) in [('member-a', 'Nia'), ('member-b', 'Rue')]) {
-      await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: id,
-          groupId: 'web-search-group',
-          name: name,
-          frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":false}}'),
-        ),
-      );
+      await db.insertGroupMember(GroupMembersCompanion.insert(id: id, groupId: 'web-search-group', name: name, frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":false}}')));
     }
     await chat.setActiveGroup(
       GroupChat(id: 'web-search-group', name: 'Search Group'),
@@ -143,11 +129,7 @@ void main() {
     expect(llm.streams.where((s) => s.systemPrompt != null).single.prompt, contains(kWebSearchCharacterLine));
     expect(llm.streams.where((s) => s.prompt.contains(kWebSearchCharacterLine)), hasLength(1));
     for (final extra in llm.streams.skip(1)) {
-      expect(
-        extra.prompt,
-        contains('minutes_elapsed'),
-        reason: 'extra streams after the user send are the time-only clock',
-      );
+      expect(extra.prompt, contains('minutes_elapsed'), reason: 'extra streams after the user send are the time-only clock');
     }
 
     await chat.triggerNextCharacter();

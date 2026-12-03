@@ -13,16 +13,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show StoryClock, resolveSlotAfter, slotClockAfter, slotClockBefore;
+import 'package:front_porch_ai/services/chat/chat.dart' show StoryClock, resolveSlotAfter, slotClockAfter, slotClockBefore;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_writer_pair_').path;
     }
@@ -84,12 +81,7 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting(sameIsolate: true);
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
@@ -99,12 +91,7 @@ void main() {
       ..setCharacterRepository(repo)
       ..testLlmServiceOverride = llm;
     await storage.initialized;
-    final nia = CharacterCard(
-      name: 'Nia',
-      firstMessage: 'Morning.',
-      imagePath: '/tmp/nia-writer-pair.png',
-      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
-    );
+    final nia = CharacterCard(name: 'Nia', firstMessage: 'Morning.', imagePath: '/tmp/nia-writer-pair.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true));
     await repo.addCharacter(nia);
     await chat!.setActiveCharacter(nia);
     await drain();
@@ -120,11 +107,7 @@ void main() {
     expect(meta['story_clock_after'], iso, reason: '$reason — stored after key == $iso');
     expect(slotClockBefore(meta), clock, reason: '$reason — parsed before');
     expect(slotClockAfter(meta), clock, reason: '$reason — parsed after');
-    expect(
-      resolveSlotAfter(meta, isTip: true, liveClock: chat!.timeService.clock),
-      clock,
-      reason: '$reason — resolved stays $clock, not clamped back up',
-    );
+    expect(resolveSlotAfter(meta, isTip: true, liveClock: chat!.timeService.clock), clock, reason: '$reason — resolved stays $clock, not clamped back up');
   }
 
   tearDown(() => disposeChatThenCloseDb(chat, db));

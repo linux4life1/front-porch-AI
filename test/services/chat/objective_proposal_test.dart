@@ -75,18 +75,8 @@ class _FakeLlmForObjective extends LLMService {
   void dispose() {}
 }
 
-Objective _mkObj(String id, String o, {bool primary = false}) => Objective(
-  id: id,
-  characterId: 'c1',
-  objective: o,
-  chatId: null,
-  active: true,
-  isPrimary: primary,
-  injectionDepth: 3,
-  checkFrequency: 1,
-  tasks: '[]',
-  createdAt: DateTime.now(),
-);
+Objective _mkObj(String id, String o, {bool primary = false}) =>
+    Objective(id: id, characterId: 'c1', objective: o, chatId: null, active: true, isPrimary: primary, injectionDepth: 3, checkFrequency: 1, tasks: '[]', createdAt: DateTime.now());
 
 ObjectiveProposal createTestObjectiveProposal({
   CharacterCard? activeChar,
@@ -159,10 +149,7 @@ ObjectiveProposal createTestObjectiveProposal({
       for (var i = 0; i < tasks.length; i++) {
         final was = i < before.length && before[i]['completed'] == true;
         if (tasks[i]['completed'] == true && !was) {
-          await (markTaskCompletedCb ?? (o, d) async => marks.add('${o.id}:$d'))(
-            obj,
-            tasks[i]['description'] as String,
-          );
+          await (markTaskCompletedCb ?? (o, d) async => marks.add('${o.id}:$d'))(obj, tasks[i]['description'] as String);
         }
       }
       await (loadObjs ?? () async => loads.add('load'))();
@@ -424,12 +411,7 @@ void main() {
 
     test('gen with nsfw preamble when flag (specific assert on prompt)', () async {
       final prompts = <String?>[];
-      final p = createTestObjectiveProposal(
-        getLlmJson: () => '1. t',
-        saveTasks: (i, j) async {},
-        loadObjs: () async {},
-        prompts: prompts,
-      );
+      final p = createTestObjectiveProposal(getLlmJson: () => '1. t', saveTasks: (i, j) async {}, loadObjs: () async {}, prompts: prompts);
       final obj = _mkObj('oN', 'g');
       await p.generateObjectiveTasks(obj, nsfw: true);
       expect(prompts.last, contains('uncensored'));
@@ -473,12 +455,7 @@ void main() {
 
     test('a dormant answer keeps the goal', () async {
       final deacts = <String>[];
-      final p = createTestObjectiveProposal(
-        getLlmJson: () => '1: dormant | none | none',
-        actives: [_mkObj('oOne', 'g')],
-        deactObj: (id) async => deacts.add(id),
-        tasksFor: (o) => const [],
-      );
+      final p = createTestObjectiveProposal(getLlmJson: () => '1: dormant | none | none', actives: [_mkObj('oOne', 'g')], deactObj: (id) async => deacts.add(id), tasksFor: (o) => const []);
       await p.checkTaskCompletionInBackground();
       expect(deacts, isEmpty);
     });

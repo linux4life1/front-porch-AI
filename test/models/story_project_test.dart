@@ -7,28 +7,14 @@ import 'package:front_porch_ai/models/story_project.dart';
 void main() {
   group('StoryBeat.fromJson', () {
     test('parses integer fields from int values', () {
-      final beat = StoryBeat.fromJson({
-        'number': 1,
-        'type': 'Action',
-        'description': 'A test beat',
-        'emotional_shift': 'calm',
-        'valence': -2,
-        'pacing': 2,
-      });
+      final beat = StoryBeat.fromJson({'number': 1, 'type': 'Action', 'description': 'A test beat', 'emotional_shift': 'calm', 'valence': -2, 'pacing': 2});
       expect(beat.number, 1);
       expect(beat.valence, -2);
       expect(beat.pacing, 2);
     });
 
     test('parses integer fields from double values (LLM output)', () {
-      final beat = StoryBeat.fromJson({
-        'number': 1.0,
-        'type': 'Action',
-        'description': 'A test beat',
-        'emotional_shift': 'calm',
-        'valence': -2.0,
-        'pacing': 2.0,
-      });
+      final beat = StoryBeat.fromJson({'number': 1.0, 'type': 'Action', 'description': 'A test beat', 'emotional_shift': 'calm', 'valence': -2.0, 'pacing': 2.0});
       expect(beat.number, 1);
       expect(beat.valence, -2);
       expect(beat.pacing, 2);
@@ -81,23 +67,13 @@ void main() {
 
   group('StoryLoreEntry.fromJson', () {
     test('parses integer fields from int values', () {
-      final entry = StoryLoreEntry.fromJson({
-        'topic': 'Magic',
-        'detail': 'It exists',
-        'valid_from_act': 2,
-        'valid_from_scene': 3,
-      });
+      final entry = StoryLoreEntry.fromJson({'topic': 'Magic', 'detail': 'It exists', 'valid_from_act': 2, 'valid_from_scene': 3});
       expect(entry.validFromAct, 2);
       expect(entry.validFromScene, 3);
     });
 
     test('parses integer fields from double values (LLM output)', () {
-      final entry = StoryLoreEntry.fromJson({
-        'topic': 'Magic',
-        'detail': 'It exists',
-        'valid_from_act': 2.0,
-        'valid_from_scene': 3.0,
-      });
+      final entry = StoryLoreEntry.fromJson({'topic': 'Magic', 'detail': 'It exists', 'valid_from_act': 2.0, 'valid_from_scene': 3.0});
       expect(entry.validFromAct, 2);
       expect(entry.validFromScene, 3);
     });

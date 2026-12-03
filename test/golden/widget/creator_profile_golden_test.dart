@@ -46,13 +46,7 @@ const _transcript =
 
 CreatorState _seed() {
   final state = CreatorState();
-  final card = CharacterCard(
-    name: 'Aria Vale',
-    description: _desc,
-    personality: _pers,
-    scenario: _scen,
-    creatorNotes: 'A keeper who outlasts every storm.',
-  );
+  final card = CharacterCard(name: 'Aria Vale', description: _desc, personality: _pers, scenario: _scen, creatorNotes: 'A keeper who outlasts every storm.');
   state.generatedCard = card;
   state.ageController.text = '34';
   state.profile
@@ -152,15 +146,7 @@ void main() {
       child: _themed(
         SizedBox(
           width: 852,
-          child: ReviewRewriteRow(
-            id: 'review-dialogue',
-            steer: steer,
-            hint: 'Steer it (optional), e.g. shorter lines, more bite',
-            action: 'Regenerate',
-            writing: false,
-            onRun: () {},
-            onStop: () {},
-          ),
+          child: ReviewRewriteRow(id: 'review-dialogue', steer: steer, hint: 'Steer it (optional), e.g. shorter lines, more bite', action: 'Regenerate', writing: false, onRun: () {}, onStop: () {}),
         ),
       ),
       group: 'creator_profile',

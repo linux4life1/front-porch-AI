@@ -47,17 +47,16 @@ void main() {
     final dir = Directory.systemTemp.createTempSync('fp_model_retry');
     final dest = File('${dir.path}/model.bin');
     try {
-      await HttpOverrides.runWithHttpOverrides(
-        () => ModelFetch.fetch('http://${server.address.address}:${server.port}/model.bin', dest),
-        _RealHttpOverrides(),
-      );
+      await HttpOverrides.runWithHttpOverrides(() => ModelFetch.fetch('http://${server.address.address}:${server.port}/model.bin', dest), _RealHttpOverrides());
       expect(hits, 2);
       expect(dest.readAsBytesSync(), [7, 7, 7]);
     } finally {
       await server.close(force: true);
       try {
         dir.deleteSync(recursive: true);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   });
 
@@ -104,7 +103,9 @@ void main() {
       await server.close(force: true);
       try {
         destDir.deleteSync(recursive: true);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   });
 }

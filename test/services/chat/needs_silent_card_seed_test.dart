@@ -29,9 +29,7 @@ import '../../helpers/chat_db_teardown.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_silent_needs_').path;
     }
@@ -44,12 +42,7 @@ void main() {
   ChatService? chat;
 
   Future<void> boot({bool needsGlobal = true, bool realismGlobal = true}) async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': realismGlobal,
-      'needs_sim_default': needsGlobal,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': realismGlobal, 'needs_sim_default': needsGlobal, 'passage_of_time_default': true});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
@@ -61,8 +54,7 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  CharacterCard card(String name, FrontPorchExtensions? ext) =>
-      CharacterCard(name: name, firstMessage: 'Evening, neighbor.', frontPorchExtensions: ext);
+  CharacterCard card(String name, FrontPorchExtensions? ext) => CharacterCard(name: name, firstMessage: 'Evening, neighbor.', frontPorchExtensions: ext);
 
   void expectNeedsOn(String why) {
     expect(chat!.needsSimEnabled, isTrue, reason: why);
@@ -129,11 +121,7 @@ void main() {
   });
 
   group('reopening a chat saved with Needs off and no bars', () {
-    Future<CharacterCard> savedOffThenReopen(
-      FrontPorchExtensions ext, {
-      bool realismGlobal = true,
-      bool legacyRow = true,
-    }) async {
+    Future<CharacterCard> savedOffThenReopen(FrontPorchExtensions ext, {bool realismGlobal = true, bool legacyRow = true}) async {
       await boot(needsGlobal: false, realismGlobal: realismGlobal);
       final c = card('Carmen', ext);
       final other = card('Other', FrontPorchExtensions());
@@ -169,10 +157,7 @@ void main() {
     });
 
     test('a card that chose on is promoted as before, Realism or not', () async {
-      await savedOffThenReopen(
-        FrontPorchExtensions(realismEnabled: false, needsSimEnabled: true),
-        realismGlobal: false,
-      );
+      await savedOffThenReopen(FrontPorchExtensions(realismEnabled: false, needsSimEnabled: true), realismGlobal: false);
       expect(chat!.needsSimEnabled, isTrue, reason: 'old rule unchanged');
     });
 
@@ -235,11 +220,7 @@ void main() {
     expect(imported!.frontPorchExtensions?.needsSimChoice, isNull);
 
     final onDisk = await V2CardService().readCard(imported.imagePath!);
-    expect(
-      onDisk!.frontPorchExtensions?.needsSimChoice,
-      isNull,
-      reason: 'the import wrote an explicit Needs choice the card never had',
-    );
+    expect(onDisk!.frontPorchExtensions?.needsSimChoice, isNull, reason: 'the import wrote an explicit Needs choice the card never had');
 
     await chat!.setActiveCharacter(imported);
     expectNeedsOn('an imported plain card follows the Porch Life switch');
@@ -247,32 +228,13 @@ void main() {
 
   test('New Chat in a group honours the global Needs switch', () async {
     await boot();
-    final blobs = buildGroupRealismBlobs(
-      seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()},
-      needsEnabled: true,
-      timeOfDay: 'morning',
-      dayCount: 1,
-    );
-    await db!.insertGroup(
-      GroupsCompanion.insert(
-        id: 'grp-needs',
-        name: 'The Porch',
-        defaultMemberRealismState: Value(blobs.defaultMemberJson),
-        baselineRealismState: Value(blobs.baselineJson),
-      ),
-    );
+    final blobs = buildGroupRealismBlobs(seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()}, needsEnabled: true, timeOfDay: 'morning', dayCount: 1);
+    await db!.insertGroup(GroupsCompanion.insert(id: 'grp-needs', name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
     for (final m in [('mem-ana', 'Ana'), ('mem-bea', 'Bea')]) {
-      await db!.insertGroupMember(
-        GroupMembersCompanion.insert(id: m.$1, groupId: 'grp-needs', name: m.$2, firstMessage: const Value('Evening.')),
-      );
+      await db!.insertGroupMember(GroupMembersCompanion.insert(id: m.$1, groupId: 'grp-needs', name: m.$2, firstMessage: const Value('Evening.')));
     }
     await chat!.setActiveGroup(
-      GroupChat(
-        id: 'grp-needs',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-needs', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage!, db!),
     );
     expect(chat!.needsSimEnabled, isTrue);

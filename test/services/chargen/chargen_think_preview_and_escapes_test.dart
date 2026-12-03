@@ -45,13 +45,7 @@ void main() {
       'ending in a backslash survives the newline repair', () async {
     final previews = <String>[];
     final result = await CharacterGenService(_ThinkingLlm()).enhanceCharacter(
-      source: CharacterCard(
-        name: 'Nina',
-        description: 'Original description.',
-        personality: 'Original personality.',
-        scenario: 'Original scenario.',
-        firstMessage: 'Original first message.',
-      ),
+      source: CharacterCard(name: 'Nina', description: 'Original description.', personality: 'Original personality.', scenario: 'Original scenario.', firstMessage: 'Original first message.'),
       selection: const EnhanceSelection(description: true, personality: true, exampleDialogue: false),
       chatGrounding: 'User: hello Nina\nNina: well well',
       onProgress: previews.add,

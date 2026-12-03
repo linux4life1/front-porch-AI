@@ -48,32 +48,14 @@ void main() {
   setupPathProviderMock();
 
   testWidgets('Sidebar — Home selected (index 0)', (tester) async {
-    await expectThemedGoldens(
-      tester,
-      child: _sidebarTree(),
-      group: 'sidebar_nav',
-      name: 'sidebar_home',
-      surface: const Size(290, 740),
-    );
+    await expectThemedGoldens(tester, child: _sidebarTree(), group: 'sidebar_nav', name: 'sidebar_home', surface: const Size(290, 740));
   });
 
   testWidgets('Sidebar — Settings selected (index 3)', (tester) async {
-    await expectThemedGoldens(
-      tester,
-      child: _sidebarTree(selectedIndex: 3),
-      group: 'sidebar_nav',
-      name: 'sidebar_settings',
-      surface: const Size(290, 740),
-    );
+    await expectThemedGoldens(tester, child: _sidebarTree(selectedIndex: 3), group: 'sidebar_nav', name: 'sidebar_settings', surface: const Size(290, 740));
   });
 
   testWidgets('Sidebar — update available badge', (tester) async {
-    await expectThemedGoldens(
-      tester,
-      child: _sidebarTree(updateAvailable: true),
-      group: 'sidebar_nav',
-      name: 'sidebar_update_badge',
-      surface: const Size(290, 740),
-    );
+    await expectThemedGoldens(tester, child: _sidebarTree(updateAvailable: true), group: 'sidebar_nav', name: 'sidebar_update_badge', surface: const Size(290, 740));
   });
 }

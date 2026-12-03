@@ -37,8 +37,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ChaosModeService per-member math', () {
-    ChaosModeService svc() =>
-        ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {});
+    ChaosModeService svc() => ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {});
 
     test('a member with no switch seeded is off: no tick, no growth', () {
       final s = svc();
@@ -83,12 +82,7 @@ void main() {
 
     test('the 18+ gate reads the member\'s own spicy switch and the app '
         'themes switch', () {
-      final s = ChaosModeService(
-        onNotify: () {},
-        onSaveChat: () async {},
-        onSetPendingRealismMetadata: (_, _) {},
-        isAdultAllowed: () => true,
-      );
+      final s = ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, isAdultAllowed: () => true);
       final bag = GroupMemberRealism()
         ..chaosSwitch = true
         ..chaosNsfw = true;
@@ -100,9 +94,7 @@ void main() {
 
   group('a group rolls per member', () {
     const castChannel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(castChannel, (
-      call,
-    ) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(castChannel, (call) async {
       if (call.method == 'getApplicationDocumentsDirectory' || call.method == 'getApplicationServicesDirectory') {
         return Directory.systemTemp.createTempSync('fpai_chaosmem_').path;
       }
@@ -127,14 +119,7 @@ void main() {
       await storage.initialized;
       await db.insertGroup(GroupsCompanion.insert(id: 'grp-pm', name: 'Trio'));
       for (final name in ['Ada', 'Bea', 'Cy']) {
-        await db.insertGroupMember(
-          GroupMembersCompanion.insert(
-            id: 'mem-${name.toLowerCase()}',
-            groupId: 'grp-pm',
-            name: name,
-            avatarFilename: Value('${name.toLowerCase()}.png'),
-          ),
-        );
+        await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-${name.toLowerCase()}', groupId: 'grp-pm', name: name, avatarFilename: Value('${name.toLowerCase()}.png')));
       }
     });
 
@@ -200,11 +185,7 @@ void main() {
       await chat.sendMessage('Nothing for you two.');
       await settle();
       expect(chat.messages.last.sender, 'Ada');
-      expect(
-        backend.lastChatBody,
-        isNot(contains('SCENE EVENT')),
-        reason: "Bea's parked event never speaks through Ada",
-      );
+      expect(backend.lastChatBody, isNot(contains('SCENE EVENT')), reason: "Bea's parked event never speaks through Ada");
 
       chat.acceptPendingChanceTime();
       expect(chat.chaosPendingFor(idOf('Bea')), shown);

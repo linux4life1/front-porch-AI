@@ -20,8 +20,7 @@ final _infos = <String, ({GGUFModelInfo info, int bytes})>{};
 });
 
 void main() {
-  final loads =
-      (jsonDecode(File('test/fixtures/kobold_loads/metal-1.122.1.json').readAsStringSync()) as Map)['loads'] as List;
+  final loads = (jsonDecode(File('test/fixtures/kobold_loads/metal-1.122.1.json').readAsStringSync()) as Map)['loads'] as List;
 
   for (final load in loads.cast<Map<String, dynamic>>()) {
     final model = load['model'] as String;
@@ -48,11 +47,7 @@ void main() {
         backend: KoboldMemoryBackend.metal,
       );
       expect(e.cacheMb, kv.ceil(), reason: 'the cache');
-      expect(
-        e.computeMb,
-        allOf(greaterThanOrEqualTo(compute.ceil()), lessThanOrEqualTo((compute * 1.20).ceil())),
-        reason: 'the working memory',
-      );
+      expect(e.computeMb, allOf(greaterThanOrEqualTo(compute.ceil()), lessThanOrEqualTo((compute * 1.20).ceil())), reason: 'the working memory');
     });
   }
 }

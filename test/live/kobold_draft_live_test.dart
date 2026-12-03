@@ -76,17 +76,12 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 500));
     }
     expect(kobold.modelReady, isTrue);
-    final reply = await livePost(port, '/api/v1/generate', {
-      'prompt': 'The porch light hums. Count from one to ten: one, two,',
-      'max_length': 24,
-      'temperature': 0.1,
-    });
+    final reply = await livePost(port, '/api/v1/generate', {'prompt': 'The porch light hums. Count from one to ten: one, two,', 'max_length': 24, 'temperature': 0.1});
     final text = ((reply as Map?)?['results'] as List?)?.first['text'];
     return text?.toString() ?? '';
   }
 
-  Map<String, dynamic> stagedChat() =>
-      (readKcpps(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as KcppsOk).raw;
+  Map<String, dynamic> stagedChat() => (readKcpps(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as KcppsOk).raw;
 
   test(
     'a draft model with 3 tokens guessed each step: launched, and it writes',

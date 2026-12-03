@@ -19,16 +19,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show StoryClock, backfillSlotClocks, resolveSlotAfter, slotClockAfter, slotClockBefore;
+import 'package:front_porch_ai/services/chat/chat.dart' show StoryClock, backfillSlotClocks, resolveSlotAfter, slotClockAfter, slotClockBefore;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_bf_inverted_').path;
     }
@@ -86,12 +83,7 @@ void main() {
 
   Future<void> boot({String? storyStartTime}) async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
@@ -126,13 +118,7 @@ void main() {
     await drain();
   }
 
-  Future<void> plant({
-    required List<Map<String, Object?>> rows,
-    required String clock,
-    String start = _startIso,
-    int day = 1,
-    String tod = 'night',
-  }) async {
+  Future<void> plant({required List<Map<String, Object?>> rows, required String clock, String start = _startIso, int day = 1, String tod = 'night'}) async {
     await chat!.flushPendingSaves();
     final sid = chat!.currentSessionId!;
     await db!.deleteMessagesForSession(sid);
@@ -186,12 +172,7 @@ void main() {
     );
   }
 
-  void expectLiftedWriterPair(
-    Map<String, dynamic>? slot, {
-    required String iso,
-    required DateTime served,
-    required String site,
-  }) {
+  void expectLiftedWriterPair(Map<String, dynamic>? slot, {required String iso, required DateTime served, required String site}) {
     expect(slot?['story_clock_before'], iso, reason: '$site stored story_clock_before');
     expect(slot?['story_clock_after'], iso, reason: '$site stored story_clock_after (lift after to before)');
     expect(
@@ -242,11 +223,7 @@ void main() {
     );
     final tip = botAt(1);
     expectPairNotInverted(tip.metadata, site: 'guess write :438 (chip time_passed, :844 shape)', which: 'metadata');
-    expectPairNotInverted(
-      tip.swipeMetadata.first,
-      site: 'guess write :380 (chip time_passed, :844 shape)',
-      which: 'swipe[0]',
-    );
+    expectPairNotInverted(tip.swipeMetadata.first, site: 'guess write :380 (chip time_passed, :844 shape)', which: 'swipe[0]');
   });
 
   test('repairInvertedPair :310 collapses a non-writer inverted pair', () async {
@@ -300,12 +277,7 @@ void main() {
       clock: _d1_1600,
       tod: 'afternoon',
     );
-    expectLiftedWriterPair(
-      botAt(2).metadata,
-      iso: _d1_1600,
-      served: DateTime.utc(2026, 6, 28, 16, 0),
-      site: 'repairInvertedPair lift (time_passed writer)',
-    );
+    expectLiftedWriterPair(botAt(2).metadata, iso: _d1_1600, served: DateTime.utc(2026, 6, 28, 16, 0), site: 'repairInvertedPair lift (time_passed writer)');
   });
 
   test('chip time_nudged inverted pair is not stored inverted', () async {
@@ -324,12 +296,7 @@ void main() {
       clock: _d1_1600,
       tod: 'afternoon',
     );
-    expectLiftedWriterPair(
-      botAt(2).metadata,
-      iso: _d1_1600,
-      served: DateTime.utc(2026, 6, 28, 16, 0),
-      site: 'repairInvertedPair lift (time_nudged writer)',
-    );
+    expectLiftedWriterPair(botAt(2).metadata, iso: _d1_1600, served: DateTime.utc(2026, 6, 28, 16, 0), site: 'repairInvertedPair lift (time_nudged writer)');
   });
 
   test('chip time_skip_to inverted pair is not stored inverted', () async {
@@ -348,12 +315,7 @@ void main() {
       clock: _d1_1600,
       tod: 'afternoon',
     );
-    expectLiftedWriterPair(
-      botAt(2).metadata,
-      iso: _d1_1600,
-      served: DateTime.utc(2026, 6, 28, 16, 0),
-      site: 'repairInvertedPair lift (time_skip_to writer)',
-    );
+    expectLiftedWriterPair(botAt(2).metadata, iso: _d1_1600, served: DateTime.utc(2026, 6, 28, 16, 0), site: 'repairInvertedPair lift (time_skip_to writer)');
   });
 
   test('named-time writer pair is not stored inverted', () async {
@@ -372,12 +334,7 @@ void main() {
       clock: _named0800,
       tod: 'morning',
     );
-    expectLiftedWriterPair(
-      botAt(2).metadata,
-      iso: _named0800,
-      served: DateTime.utc(2026, 6, 28, 8, 0),
-      site: 'repairInvertedPair lift (named clock_from_writer)',
-    );
+    expectLiftedWriterPair(botAt(2).metadata, iso: _named0800, served: DateTime.utc(2026, 6, 28, 8, 0), site: 'repairInvertedPair lift (named clock_from_writer)');
   });
 
   test('guess-write lifts after to a later stored before (Day 2, not the tip)', () {
@@ -392,20 +349,9 @@ void main() {
     final messages = [
       ChatMessage(text: 'Hi.', sender: 'Nia', isUser: false, metadata: Map<String, dynamic>.from(_validPair)),
       ChatMessage(text: 'Hey.', sender: 'You', isUser: true),
-      ChatMessage(
-        text: 'Later before, earlier snap.',
-        sender: 'Nia',
-        isUser: false,
-        metadata: Map<String, dynamic>.from(_validPair),
-        swipeMetadata: [swipe],
-      ),
+      ChatMessage(text: 'Later before, earlier snap.', sender: 'Nia', isUser: false, metadata: Map<String, dynamic>.from(_validPair), swipeMetadata: [swipe]),
       ChatMessage(text: 'And.', sender: 'You', isUser: true),
-      ChatMessage(
-        text: 'Tip.',
-        sender: 'Nia',
-        isUser: false,
-        metadata: {'story_clock_before': _d2_1700, 'story_clock_after': _d2_1700},
-      ),
+      ChatMessage(text: 'Tip.', sender: 'Nia', isUser: false, metadata: {'story_clock_before': _d2_1700, 'story_clock_after': _d2_1700}),
     ];
     backfillSlotClocks(messages, liveClock: live, startDate: start);
     expect(swipe['story_clock_before'], _d2_1600, reason: 'guess-write keeps the stored before');
@@ -459,12 +405,7 @@ void main() {
             {
               'story_clock_before': _d1_2000,
               'story_clock_after': _d1_1600,
-              'realism_state': {
-                'storyClock': _d1_0900,
-                'storyStartDate': _startIso,
-                'timeOfDay': 'morning',
-                'dayCount': 1,
-              },
+              'realism_state': {'storyClock': _d1_0900, 'storyStartDate': _startIso, 'timeOfDay': 'morning', 'dayCount': 1},
             },
           ],
         },
@@ -476,12 +417,7 @@ void main() {
           'meta': {
             'story_clock_before': _d1_2000,
             'story_clock_after': _d1_1600,
-            'realism_state': {
-              'storyClock': _d1_0900,
-              'storyStartDate': _startIso,
-              'timeOfDay': 'morning',
-              'dayCount': 1,
-            },
+            'realism_state': {'storyClock': _d1_0900, 'storyStartDate': _startIso, 'timeOfDay': 'morning', 'dayCount': 1},
           },
           'swipes': [Map<String, dynamic>.from(_validPair)],
         },
@@ -525,12 +461,7 @@ void main() {
           'meta': {
             'story_clock_before': _d1_2000,
             'story_clock_after': _d1_1600,
-            'realism_state': {
-              'storyClock': _d1_0900,
-              'storyStartDate': _startIso,
-              'timeOfDay': 'morning',
-              'dayCount': 1,
-            },
+            'realism_state': {'storyClock': _d1_0900, 'storyStartDate': _startIso, 'timeOfDay': 'morning', 'dayCount': 1},
           },
           'swipes': [Map<String, dynamic>.from(_validPair)],
         },
@@ -619,12 +550,7 @@ void main() {
           'swipes': [
             {
               'time_passed': '30 min',
-              'realism_state': {
-                'storyClock': _d2_1400,
-                'storyStartDate': _startIso,
-                'timeOfDay': 'afternoon',
-                'dayCount': 2,
-              },
+              'realism_state': {'storyClock': _d2_1400, 'storyStartDate': _startIso, 'timeOfDay': 'afternoon', 'dayCount': 2},
             },
           ],
         },
@@ -635,12 +561,7 @@ void main() {
           'text': 'Meta guess.',
           'meta': {
             'time_nudged': true,
-            'realism_state': {
-              'storyClock': _d2_1400,
-              'storyStartDate': _startIso,
-              'timeOfDay': 'afternoon',
-              'dayCount': 2,
-            },
+            'realism_state': {'storyClock': _d2_1400, 'storyStartDate': _startIso, 'timeOfDay': 'afternoon', 'dayCount': 2},
           },
           'swipes': [Map<String, dynamic>.from(_validPair)],
         },
@@ -651,12 +572,7 @@ void main() {
           'text': 'Skip guess.',
           'meta': {
             'time_skip_to': '14:00',
-            'realism_state': {
-              'storyClock': _d2_1400,
-              'storyStartDate': _startIso,
-              'timeOfDay': 'afternoon',
-              'dayCount': 2,
-            },
+            'realism_state': {'storyClock': _d2_1400, 'storyStartDate': _startIso, 'timeOfDay': 'afternoon', 'dayCount': 2},
           },
         },
         {'sender': 'You', 'user': true, 'text': 'Tip user.'},

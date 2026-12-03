@@ -61,12 +61,7 @@ void main() {
   });
 
   Future<void> startEarlierPass() async {
-    unawaited(
-      h.kobold
-          .generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16))
-          .toList()
-          .then((_) {}, onError: (_) {}),
-    );
+    unawaited(h.kobold.generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16)).toList().then((_) {}, onError: (_) {}));
     await _until(() => h.engine.arrived.length == 1);
   }
 
@@ -97,9 +92,7 @@ void main() {
 
   test('after a Stop for a waiting reply the chat ends as it does after a '
       'Stop before the first token', () async {
-    List<(String, String)> tail(int from) => [
-      for (final m in h.chat.messages.skip(from)) (m.isUser ? 'user' : m.sender, m.text),
-    ];
+    List<(String, String)> tail(int from) => [for (final m in h.chat.messages.skip(from)) (m.isUser ? 'user' : m.sender, m.text)];
     final onTheWire = Completer<void>();
     h.engine.beforeReply = (r) => r.promptText.contains('EARLIER')
         ? hold.future
@@ -128,10 +121,7 @@ void main() {
     await waitingReply.timeout(const Duration(seconds: 5));
     final afterWaiting = tail(from);
 
-    expect(afterTokenless, [
-      ('user', 'Did the rain stop?'),
-      ('Ada', ''),
-    ], reason: 'the existing shape: the message, then an empty reply');
+    expect(afterTokenless, [('user', 'Did the rain stop?'), ('Ada', '')], reason: 'the existing shape: the message, then an empty reply');
     expect(afterWaiting, afterTokenless, reason: 'giving up on a waiting reply left the chat in another shape');
   });
 
@@ -156,9 +146,7 @@ void main() {
 
   test('Stop leaves the earlier turn\'s pass alone, and the chat is free at '
       'once', () async {
-    final earlier = h.kobold
-        .generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16))
-        .toList();
+    final earlier = h.kobold.generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16)).toList();
     await _until(() => h.engine.arrived.length == 1);
     final sending = h.chat.sendMessage('Did the rain stop?');
     await _until(() => h.kobold.debugRepliesWaiting == 1);
@@ -179,9 +167,7 @@ void main() {
   test('Stop leaves the request ahead alone through a second lane over the '
       'same engine too', () async {
     h.chat.testWorkerLlmServiceOverride = _SameEngine(h.kobold);
-    final earlier = h.kobold
-        .generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16))
-        .toList();
+    final earlier = h.kobold.generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16)).toList();
     await _until(() => h.engine.arrived.length == 1);
     final sending = h.chat.sendMessage('Did the rain stop?');
     await _until(() => h.kobold.debugRepliesWaiting == 1);
@@ -215,10 +201,7 @@ void main() {
 
   test('a character switch while a reply waits does not wait for the pass '
       'ahead of it', () async {
-    final earlier = h.kobold
-        .generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16))
-        .toList()
-        .then((_) => 'ended', onError: (_) => 'ended');
+    final earlier = h.kobold.generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16)).toList().then((_) => 'ended', onError: (_) => 'ended');
     await _until(() => h.engine.arrived.length == 1);
     final sending = h.chat.sendMessage('Did the rain stop?');
     await _until(() => h.kobold.debugRepliesWaiting == 1);
@@ -231,9 +214,7 @@ void main() {
     );
     await CharacterRepository(h.db, h.base.storage).addCharacter(bea);
 
-    await h.chat
-        .setActiveCharacter(bea)
-        .timeout(const Duration(seconds: 5), onTimeout: () => fail('the switch waited for the pass ahead'));
+    await h.chat.setActiveCharacter(bea).timeout(const Duration(seconds: 5), onTimeout: () => fail('the switch waited for the pass ahead'));
 
     expect(h.chat.activeCharacter?.name, 'Bea');
     expect(h.kobold.debugRepliesWaiting, 0);
@@ -245,16 +226,12 @@ void main() {
 
   test('opening the same chat again while a reply waits leaves the pass '
       'ahead alone', () async {
-    final earlier = h.kobold
-        .generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16))
-        .toList();
+    final earlier = h.kobold.generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16)).toList();
     await _until(() => h.engine.arrived.length == 1);
     final sending = h.chat.sendMessage('Did the rain stop?');
     await _until(() => h.kobold.debugRepliesWaiting == 1);
 
-    await h.chat
-        .setActiveCharacter(h.chat.activeCharacter)
-        .timeout(const Duration(seconds: 5), onTimeout: () => fail('opening the chat waited for the pass ahead'));
+    await h.chat.setActiveCharacter(h.chat.activeCharacter).timeout(const Duration(seconds: 5), onTimeout: () => fail('opening the chat waited for the pass ahead'));
 
     expect(hold.isCompleted, isFalse, reason: 'the pass still holds the engine');
     expect(h.kobold.debugRepliesWaiting, 0);
@@ -268,27 +245,16 @@ void main() {
 
   test('an abort that is not the Stop button cuts the wire even when a reply '
       'behind it has been given up on', () async {
-    final earlier = h.kobold
-        .generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16))
-        .toList()
-        .then((_) => 'finished', onError: (_) => 'cut');
+    final earlier = h.kobold.generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16)).toList().then((_) => 'finished', onError: (_) => 'cut');
     await _until(() => h.engine.arrived.length == 1);
     var wanted = true;
-    final reply = h.kobold
-        .generateStream(
-          GenerationParams(prompt: 'the reply words', maxLength: 16, kvChat: 'A', stillWant: () => wanted),
-        )
-        .toList();
+    final reply = h.kobold.generateStream(GenerationParams(prompt: 'the reply words', maxLength: 16, kvChat: 'A', stillWant: () => wanted)).toList();
     await _until(() => h.kobold.debugRepliesWaiting == 1);
     wanted = false;
 
     h.kobold.abortGeneration(); // the pass ends itself
 
-    expect(
-      await earlier.timeout(const Duration(seconds: 5), onTimeout: () => 'still running'),
-      'cut',
-      reason: 'the abort was taken for the reply behind and the pass went on',
-    );
+    expect(await earlier.timeout(const Duration(seconds: 5), onTimeout: () => 'still running'), 'cut', reason: 'the abort was taken for the reply behind and the pass went on');
     await _aWhile();
     expect(h.engine.aborts, 1, reason: 'the engine is told, as it always was');
     hold.complete();
@@ -298,10 +264,7 @@ void main() {
 
   test('an abort that is not a Stop is as it was: it cuts the wire, and a '
       'reply waiting behind keeps its place', () async {
-    final earlier = h.kobold
-        .generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16))
-        .toList()
-        .then((_) => 'finished', onError: (_) => 'cut');
+    final earlier = h.kobold.generateStream(const GenerationParams(prompt: 'EARLIER pass words', maxLength: 16)).toList().then((_) => 'finished', onError: (_) => 'cut');
     await _until(() => h.engine.arrived.length == 1);
     final sending = h.chat.sendMessage('Did the rain stop?');
     await _until(() => h.kobold.debugRepliesWaiting == 1);

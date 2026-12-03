@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_leave_reenter_').path;
     }
@@ -100,15 +98,10 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  CharacterCard alice({String? dbId = 'char-alice'}) => CharacterCard(
-    name: 'Alice',
-    description: 'Exists only for the leave/re-enter persist test.',
-    firstMessage: 'The porch light hums.',
-  )..dbId = dbId;
+  CharacterCard alice({String? dbId = 'char-alice'}) =>
+      CharacterCard(name: 'Alice', description: 'Exists only for the leave/re-enter persist test.', firstMessage: 'The porch light hums.')..dbId = dbId;
 
-  CharacterCard bob() =>
-      CharacterCard(name: 'Bob', description: 'A second card so the slow path actually runs.', firstMessage: 'Evening.')
-        ..dbId = 'char-bob';
+  CharacterCard bob() => CharacterCard(name: 'Bob', description: 'A second card so the slow path actually runs.', firstMessage: 'Evening.')..dbId = 'char-bob';
 
   Future<void> waitForReply() async {
     for (var i = 0; i < 200 && (chat.isGenerating || chat.isSettlingTurn); i++) {
@@ -165,45 +158,12 @@ void main() {
   test('a shorter upsert cannot erase a turn that already landed', () async {
     const sid = 'sess-tail';
     await db.insertSession(SessionsCompanion.insert(id: sid, characterId: const Value('char-x')));
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: 'm0',
-        sessionId: sid,
-        position: 0,
-        sender: 'Alice',
-        isUser: false,
-        swipes: const Value('["greeting"]'),
-      ),
-    );
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: 'm1',
-        sessionId: sid,
-        position: 1,
-        sender: 'Linus',
-        isUser: true,
-        swipes: const Value('["hello"]'),
-      ),
-    );
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: 'm2',
-        sessionId: sid,
-        position: 2,
-        sender: 'Alice',
-        isUser: false,
-        swipes: const Value('["reply"]'),
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: 'm0', sessionId: sid, position: 0, sender: 'Alice', isUser: false, swipes: const Value('["greeting"]')));
+    await db.insertMessage(MessagesCompanion.insert(id: 'm1', sessionId: sid, position: 1, sender: 'Linus', isUser: true, swipes: const Value('["hello"]')));
+    await db.insertMessage(MessagesCompanion.insert(id: 'm2', sessionId: sid, position: 2, sender: 'Alice', isUser: false, swipes: const Value('["reply"]')));
 
     await db.upsertMessagesPreservingTail(sid, [
-      MessagesCompanion(
-        sessionId: const Value(sid),
-        position: const Value(0),
-        sender: const Value('Alice'),
-        isUser: const Value(false),
-        swipes: const Value('["greeting"]'),
-      ),
+      MessagesCompanion(sessionId: const Value(sid), position: const Value(0), sender: const Value('Alice'), isUser: const Value(false), swipes: const Value('["greeting"]')),
     ]);
 
     expect(
@@ -247,16 +207,7 @@ void main() {
     expect(greeting, isNotEmpty);
     final first = greeting.first;
     await db.deleteMessagesForSession(sid);
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: first.id,
-        sessionId: sid,
-        position: 0,
-        sender: first.sender,
-        isUser: first.isUser,
-        swipes: Value(first.swipes),
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: first.id, sessionId: sid, position: 0, sender: first.sender, isUser: first.isUser, swipes: Value(first.swipes)));
     expect((await db.getMessagesForSession(sid)).length, 1);
 
     await chat.setActiveCharacter(bob());
@@ -283,16 +234,7 @@ void main() {
     final greeting = await db.getMessagesForSession(sid);
     final first = greeting.first;
     await db.deleteMessagesForSession(sid);
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: first.id,
-        sessionId: sid,
-        position: 0,
-        sender: first.sender,
-        isUser: first.isUser,
-        swipes: Value(first.swipes),
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: first.id, sessionId: sid, position: 0, sender: first.sender, isUser: first.isUser, swipes: Value(first.swipes)));
 
     await chat.startNewChat();
 

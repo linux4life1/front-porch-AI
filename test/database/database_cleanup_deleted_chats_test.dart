@@ -21,9 +21,7 @@ void main() {
     db.deletedSessions.listen(told.add);
     await db.into(db.groups).insert(GroupsCompanion.insert(id: 'g-live', name: 'Porch Duo'));
     await db.insertSession(SessionsCompanion.insert(id: 's-live', groupId: const Value('g-live')));
-    await db.insertSession(
-      SessionsCompanion.insert(id: 's-no-character', characterId: const Value('a-character-that-is-gone')),
-    );
+    await db.insertSession(SessionsCompanion.insert(id: 's-no-character', characterId: const Value('a-character-that-is-gone')));
     await db.insertSession(SessionsCompanion.insert(id: 's-no-group', groupId: const Value('a-group-that-is-gone')));
 
     final result = await DatabaseCleanup.cleanOrphans(db);

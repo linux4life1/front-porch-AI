@@ -16,16 +16,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show SessionHistoryWindow, backfillSlotClocks, kSessionOpenWindow, slotClockAfter;
+import 'package:front_porch_ai/services/chat/chat.dart' show SessionHistoryWindow, backfillSlotClocks, kSessionOpenWindow, slotClockAfter;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_held_bf_').path;
     }
@@ -41,14 +38,7 @@ final _at0930 = DateTime.utc(2026, 6, 28, 9, 30);
 final _tailClock = DateTime.utc(2026, 7, 1, 18, 0);
 
 ChatMessage _bot(String text, Map<String, dynamic> meta) {
-  return ChatMessage(
-    text: text,
-    sender: 'Nia',
-    isUser: false,
-    metadata: Map<String, dynamic>.from(meta),
-    swipeIndex: 0,
-    swipes: [text],
-  );
+  return ChatMessage(text: text, sender: 'Nia', isUser: false, metadata: Map<String, dynamic>.from(meta), swipeIndex: 0, swipes: [text]);
 }
 
 List<ChatMessage> _v14Window() {
@@ -59,10 +49,7 @@ List<ChatMessage> _v14Window() {
       'story_clock_before': _nine,
       'realism_state': {'storyClock': _nineThirty, 'storyStartDate': _start},
     }),
-    for (var i = 0; i < 28; i++)
-      i.isEven
-          ? ChatMessage(text: 'pad $i', sender: 'You', isUser: true)
-          : _bot('pad $i', {'story_clock_before': _tail, 'story_clock_after': _tail}),
+    for (var i = 0; i < 28; i++) i.isEven ? ChatMessage(text: 'pad $i', sender: 'You', isUser: true) : _bot('pad $i', {'story_clock_before': _tail, 'story_clock_after': _tail}),
   ];
 }
 
@@ -107,11 +94,7 @@ void main() {
       saves++;
     }
     expect(saves, 1, reason: 'session is saved exactly once after complete');
-    expect(
-      slotClockAfter(messages[2].activeMetadata),
-      _at0930,
-      reason: 'v1.4 pos 2 snap later than own before is 09:30',
-    );
+    expect(slotClockAfter(messages[2].activeMetadata), _at0930, reason: 'v1.4 pos 2 snap later than own before is 09:30');
   });
 
   test('completing the old backfill after a switch does not write the new list', () async {
@@ -134,11 +117,7 @@ void main() {
       backfillSlotClocks(newMessages, liveClock: oldLive, startDate: DateTime.utc(2026, 6, 28));
       oldLive = DateTime.utc(2026, 7, 3, 1, 0);
     }
-    expect(
-      slotClockAfter(newMessages[0].activeMetadata),
-      isNull,
-      reason: 'stale backfill must not stamp the new session',
-    );
+    expect(slotClockAfter(newMessages[0].activeMetadata), isNull, reason: 'stale backfill must not stamp the new session');
     expect(oldLive, _tailClock, reason: 'old live stays where the switch left it');
     expect(oldMessages[2].activeMetadata?['story_clock_after'], isNull);
     expect(newLive, DateTime.utc(2026, 7, 2, 12, 0));
@@ -161,11 +140,7 @@ void main() {
 
     Future<String> bootAndPlant() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': true,
-        'passage_of_time_default': true,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'passage_of_time_default': true});
       db = AppDatabase.forTesting();
       final storage = StorageService();
       final repo = CharacterRepository(db!, storage);
@@ -174,12 +149,7 @@ void main() {
         ..setCharacterRepository(repo)
         ..testLlmServiceOverride = _SilentLlm();
       await storage.initialized;
-      final nia = CharacterCard(
-        name: 'Nia',
-        firstMessage: 'Hi.',
-        imagePath: '/tmp/nia-held-bf.png',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, passageOfTimeEnabled: true),
-      );
+      final nia = CharacterCard(name: 'Nia', firstMessage: 'Hi.', imagePath: '/tmp/nia-held-bf.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, passageOfTimeEnabled: true));
       await repo.addCharacter(nia);
       await chat!.setActiveCharacter(nia);
       await drain();

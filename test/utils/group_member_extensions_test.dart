@@ -15,22 +15,13 @@ CharacterCard cardWithExt(FrontPorchExtensions ext) => CharacterCard(name: 'Alic
 void main() {
   group("the member's Starts Away pick, written as the committer folds it", () {
     test('a card with extensions: the pick wins over the card', () {
-      final ext = groupMemberExtensions(
-        cardWithExt(FrontPorchExtensions(startsAway: true)),
-        const {},
-        realismEnabled: true,
-        startsAway: false,
-      );
+      final ext = groupMemberExtensions(cardWithExt(FrontPorchExtensions(startsAway: true)), const {}, realismEnabled: true, startsAway: false);
       expect(ext?.startsAway, isFalse);
       expect(ext?.afterglowEnabled, isTrue, reason: 'the existing fold is untouched');
     });
 
     test('a card with extensions and no pick: the card carries through', () {
-      final on = groupMemberExtensions(
-        cardWithExt(FrontPorchExtensions(startsAway: true)),
-        const {},
-        realismEnabled: true,
-      );
+      final on = groupMemberExtensions(cardWithExt(FrontPorchExtensions(startsAway: true)), const {}, realismEnabled: true);
       final off = groupMemberExtensions(cardWithExt(FrontPorchExtensions()), const {}, realismEnabled: true);
       expect(on?.startsAway, isTrue);
       expect(off?.startsAway, isFalse);
@@ -46,19 +37,10 @@ void main() {
 
     test('Realism off and no extensions: the touched pick still seeds, the '
         'untouched stays null', () {
-      final touched = groupMemberExtensions(
-        CharacterCard(name: 'Alice'),
-        const {},
-        realismEnabled: false,
-        startsAway: true,
-      );
+      final touched = groupMemberExtensions(CharacterCard(name: 'Alice'), const {}, realismEnabled: false, startsAway: true);
       expect(touched?.startsAway, isTrue);
       expect(touched?.stableId, isNotEmpty);
-      expect(
-        groupMemberStartingSeed(touched),
-        groupMemberStartingSeed(null),
-        reason: 'a door fact carries no Realism seed',
-      );
+      expect(groupMemberStartingSeed(touched), groupMemberStartingSeed(null), reason: 'a door fact carries no Realism seed');
       final untouched = groupMemberExtensions(CharacterCard(name: 'Alice'), const {}, realismEnabled: false);
       expect(untouched, isNull, reason: 'the pick never landed, old contract');
     });

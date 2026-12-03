@@ -80,10 +80,7 @@ void main() {
   Future<void> waitForRequests(int n) async {
     while (received.length < n) {
       arrival = Completer<void>();
-      await arrival!.future.timeout(
-        const Duration(seconds: 30),
-        onTimeout: () => fail('the fake backend only ever saw ${received.length} of $n requests'),
-      );
+      await arrival!.future.timeout(const Duration(seconds: 30), onTimeout: () => fail('the fake backend only ever saw ${received.length} of $n requests'));
     }
   }
 
@@ -120,7 +117,9 @@ void main() {
           }),
         );
         await req.response.close();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     });
     storage = await createStorageService();
     probe = SystemRoleProbe();
@@ -169,11 +168,7 @@ void main() {
     expect(kobold.systemRoleIdentity, identity, reason: 'the key is resolved once at model-ready, not per generation');
 
     final messages = await generate();
-    expect(
-      messages.any((m) => m['role'] == 'system'),
-      isFalse,
-      reason: 'the card must still be folded into the user turn',
-    );
+    expect(messages.any((m) => m['role'] == 'system'), isFalse, reason: 'the card must still be folded into the user turn');
     expect(messages.single['content'], startsWith(kCard));
   });
 
@@ -198,14 +193,8 @@ void main() {
 
     await kobold.stopKobold();
 
-    await kobold.waitForIdle().timeout(
-      const Duration(seconds: 10),
-      onTimeout: () => fail('the killed probe still owns the request slot'),
-    );
-    await settled.timeout(
-      const Duration(seconds: 10),
-      onTimeout: () => fail('the cancelled probe chain never unwound'),
-    );
+    await kobold.waitForIdle().timeout(const Duration(seconds: 10), onTimeout: () => fail('the killed probe still owns the request slot'));
+    await settled.timeout(const Duration(seconds: 10), onTimeout: () => fail('the cancelled probe chain never unwound'));
     expect(probe.verdictFor(identity), isNull);
     expect(received.length, 1, reason: 'no further arms after the stop');
   });

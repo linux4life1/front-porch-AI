@@ -5,17 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/story/story.dart';
 
-StoryRunEntry _e(String role, int seconds, {String model = ''}) =>
-    StoryRunEntry(stage: 'x', role: role, millis: seconds * 1000, model: model);
+StoryRunEntry _e(String role, int seconds, {String model = ''}) => StoryRunEntry(stage: 'x', role: role, millis: seconds * 1000, model: model);
 
 void main() {
   test('time is totalled per job, in planning, prose, review order', () {
-    final jobs = storyJobTimes([
-      _e('review', 80, model: 'slow-thinker'),
-      _e('prose', 6, model: 'quick'),
-      _e('review', 100, model: 'slow-thinker'),
-      _e('planning', 120, model: 'slow-thinker'),
-    ]);
+    final jobs = storyJobTimes([_e('review', 80, model: 'slow-thinker'), _e('prose', 6, model: 'quick'), _e('review', 100, model: 'slow-thinker'), _e('planning', 120, model: 'slow-thinker')]);
     expect(jobs.map((j) => j.role), ['planning', 'prose', 'review']);
     expect(jobs.last.line, 'Review · 2 calls · 3 min · 90s each · slow-thinker');
     expect(jobs[1].line, 'Prose · 1 call · 6s · 6s each · quick');

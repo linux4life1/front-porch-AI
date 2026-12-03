@@ -26,8 +26,7 @@ Map<String, dynamic> _slotVector(ChatMessage m) {
   return Map<String, dynamic>.from((rs['needs'] as Map)['vector'] as Map);
 }
 
-Set<String> _chipKeys(ChatMessage m) =>
-    ((m.activeMetadata?['needs_deltas'] as Map?) ?? const {}).keys.map((k) => k.toString()).toSet();
+Set<String> _chipKeys(ChatMessage m) => ((m.activeMetadata?['needs_deltas'] as Map?) ?? const {}).keys.map((k) => k.toString()).toSet();
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -46,13 +45,7 @@ void main() {
       final i = await h.oneToOneWithStampedReply(needsCard('Mara', needsOff: ['hygiene', 'fun']));
       await h.chat.manualReprocessNeeds(i, _critique);
       expect(h.llm.reprocessPrompts, hasLength(1));
-      expect(askedDeltaKeys(h.llm.reprocessPrompts.single), {
-        'hunger',
-        'bladder',
-        'energy',
-        'social',
-        'comfort',
-      }, reason: 'the prompt must name exactly the enabled keys');
+      expect(askedDeltaKeys(h.llm.reprocessPrompts.single), {'hunger', 'bladder', 'energy', 'social', 'comfort'}, reason: 'the prompt must name exactly the enabled keys');
       expect(h.llm.reprocessPrompts.single, isNot(contains('all seven _delta keys')));
       expect(h.llm.reprocessPrompts.single, contains('Scope: reconsider ONLY these needs'));
     });
@@ -143,11 +136,7 @@ void main() {
           '"comfort_delta": 0, "reason": "rested"}';
       await h.chat.manualReprocessNeeds(i, 'She rested; energy should rise.');
 
-      expect(
-        _slotVector(h.chat.messages[i])['hunger'],
-        56,
-        reason: 'swipe slot: a need switched off must keep its old delta',
-      );
+      expect(_slotVector(h.chat.messages[i])['hunger'], 56, reason: 'swipe slot: a need switched off must keep its old delta');
 
       await h.chat.reloadCurrentSession();
       await h.settleTurn();
@@ -202,11 +191,7 @@ void main() {
       await h.chat.manualReprocessNeeds(a, 'critique for Ayla');
       await h.chat.manualReprocessNeeds(b, 'critique for Bram');
       expect(h.llm.reprocessPrompts, hasLength(2));
-      expect(
-        askedDeltaKeys(h.llm.reprocessPrompts[0]),
-        kAllNeeds.toSet().difference({'social'}),
-        reason: 'Ayla (Social off)',
-      );
+      expect(askedDeltaKeys(h.llm.reprocessPrompts[0]), kAllNeeds.toSet().difference({'social'}), reason: 'Ayla (Social off)');
       expect(askedDeltaKeys(h.llm.reprocessPrompts[1]), contains('social'), reason: 'Bram (Social on)');
     });
 

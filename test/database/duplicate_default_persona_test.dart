@@ -60,11 +60,7 @@ void main() {
 
   Future<List<UserPersona>> secondLaunch() async {
     final personas = await launchPersonas();
-    expect(
-      await db.getAllPersonas(),
-      hasLength(personas.personas.length),
-      reason: 'the page lists every live persona in the library',
-    );
+    expect(await db.getAllPersonas(), hasLength(personas.personas.length), reason: 'the page lists every live persona in the library');
     return personas.personas;
   }
 
@@ -96,10 +92,7 @@ void main() {
   });
 
   group('an old install\'s saved name is still carried', () {
-    setUp(
-      () =>
-          SharedPreferences.setMockInitialValues({'user_name': 'Porch Sitter', 'user_persona': 'Likes long evenings.'}),
-    );
+    setUp(() => SharedPreferences.setMockInitialValues({'user_name': 'Porch Sitter', 'user_persona': 'Likes long evenings.'}));
 
     test('the migration first', () async {
       await migrate();

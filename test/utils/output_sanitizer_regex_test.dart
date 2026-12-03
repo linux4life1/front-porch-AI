@@ -321,17 +321,12 @@ void main() {
 
   group('sanitizeOutput()', () {
     test('single rule application', () {
-      final result = sanitizeOutput('she said \u2014 hello', [
-        OutputSanitizerRule(id: 0, find: '\u2014', replace: ' - '),
-      ]);
+      final result = sanitizeOutput('she said \u2014 hello', [OutputSanitizerRule(id: 0, find: '\u2014', replace: ' - ')]);
       expect(result, 'she said  -  hello');
     });
 
     test('multiple rules applied in order', () {
-      final result = sanitizeOutput('hello world', [
-        OutputSanitizerRule(id: 1, find: 'hello', replace: 'goodbye'),
-        OutputSanitizerRule(id: 2, find: 'world', replace: 'earth'),
-      ]);
+      final result = sanitizeOutput('hello world', [OutputSanitizerRule(id: 1, find: 'hello', replace: 'goodbye'), OutputSanitizerRule(id: 2, find: 'world', replace: 'earth')]);
       expect(result, 'goodbye earth');
     });
 
@@ -365,9 +360,7 @@ void main() {
     });
 
     test('multiple capture groups with backreferences', () {
-      final result = sanitizeOutput('hello 42', [
-        OutputSanitizerRule(id: 8, find: r'\(\w+) \(\d+)', replace: r'\2 \1'),
-      ]);
+      final result = sanitizeOutput('hello 42', [OutputSanitizerRule(id: 8, find: r'\(\w+) \(\d+)', replace: r'\2 \1')]);
       expect(result, '42 hello');
     });
 
@@ -387,9 +380,7 @@ void main() {
     });
 
     test('brackets in find are treated as literals', () {
-      final result = sanitizeOutput('[bold] text [/bold]', [
-        OutputSanitizerRule(id: 12, find: '[bold]', replace: '**'),
-      ]);
+      final result = sanitizeOutput('[bold] text [/bold]', [OutputSanitizerRule(id: 12, find: '[bold]', replace: '**')]);
       expect(result, '** text [/bold]');
     });
 
@@ -457,17 +448,10 @@ void main() {
 
   group('compileSanitizerRules() + sanitizeOutputCompiled()', () {
     test('compiled once, applied to many texts — matches one-shot path', () {
-      final rules = [
-        OutputSanitizerRule(id: 0, find: '—', replace: ' - '),
-        OutputSanitizerRule(id: 1, find: r'foo \(\d+)', replace: r'bar $1'),
-      ];
+      final rules = [OutputSanitizerRule(id: 0, find: '—', replace: ' - '), OutputSanitizerRule(id: 1, find: r'foo \(\d+)', replace: r'bar $1')];
       final compiled = compileSanitizerRules(rules);
       for (final text in ['a—b', 'foo 42', 'plain', 'foo 1—foo 2']) {
-        expect(
-          sanitizeOutputCompiled(text, compiled),
-          sanitizeOutput(text, rules),
-          reason: 'compiled and one-shot paths must agree on "$text"',
-        );
+        expect(sanitizeOutputCompiled(text, compiled), sanitizeOutput(text, rules), reason: 'compiled and one-shot paths must agree on "$text"');
       }
     });
 
@@ -482,10 +466,7 @@ void main() {
     });
 
     test('stopAfterMatch respected through the compiled path', () {
-      final compiled = compileSanitizerRules([
-        OutputSanitizerRule(id: 0, find: 'a', replace: 'b', stopAfterMatch: true),
-        OutputSanitizerRule(id: 1, find: 'b', replace: 'c'),
-      ]);
+      final compiled = compileSanitizerRules([OutputSanitizerRule(id: 0, find: 'a', replace: 'b', stopAfterMatch: true), OutputSanitizerRule(id: 1, find: 'b', replace: 'c')]);
       expect(sanitizeOutputCompiled('a', compiled), 'b');
     });
   });
@@ -525,26 +506,17 @@ void main() {
 
   group('sanitizeOutput with stopAfterMatch', () {
     test('stopAfterMatch=true breaks after first matching rule', () {
-      final rules = [
-        OutputSanitizerRule(id: 0, find: 'foo', replace: 'bar', stopAfterMatch: true),
-        OutputSanitizerRule(id: 1, find: 'bar', replace: 'baz'),
-      ];
+      final rules = [OutputSanitizerRule(id: 0, find: 'foo', replace: 'bar', stopAfterMatch: true), OutputSanitizerRule(id: 1, find: 'bar', replace: 'baz')];
       expect(sanitizeOutput('foo foo', rules), 'bar bar');
     });
 
     test('stopAfterMatch=true does NOT break when rule does not match', () {
-      final rules = [
-        OutputSanitizerRule(id: 0, find: 'zzz', replace: 'YYY', stopAfterMatch: true),
-        OutputSanitizerRule(id: 1, find: 'foo', replace: 'bar'),
-      ];
+      final rules = [OutputSanitizerRule(id: 0, find: 'zzz', replace: 'YYY', stopAfterMatch: true), OutputSanitizerRule(id: 1, find: 'foo', replace: 'bar')];
       expect(sanitizeOutput('foo', rules), 'bar');
     });
 
     test('stopAfterMatch=false allows all rules to run', () {
-      final rules = [
-        OutputSanitizerRule(id: 0, find: 'foo', replace: 'bar'),
-        OutputSanitizerRule(id: 1, find: 'bar', replace: 'baz'),
-      ];
+      final rules = [OutputSanitizerRule(id: 0, find: 'foo', replace: 'bar'), OutputSanitizerRule(id: 1, find: 'bar', replace: 'baz')];
       expect(sanitizeOutput('foo', rules), 'baz');
     });
 
@@ -558,10 +530,7 @@ void main() {
     });
 
     test('stopAfterMatch with no text change does not break early', () {
-      final rules = [
-        OutputSanitizerRule(id: 0, find: 'nomatch', replace: 'nope', stopAfterMatch: true),
-        OutputSanitizerRule(id: 1, find: 'foo', replace: 'bar'),
-      ];
+      final rules = [OutputSanitizerRule(id: 0, find: 'nomatch', replace: 'nope', stopAfterMatch: true), OutputSanitizerRule(id: 1, find: 'foo', replace: 'bar')];
       expect(sanitizeOutput('foo', rules), 'bar');
     });
   });

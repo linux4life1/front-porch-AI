@@ -47,18 +47,10 @@ void main() {
   });
 
   test('every receipt surface reads the column through the shared decoder', () {
-    const surfaces = [
-      'lib/services/chat/growth_store.dart',
-      'lib/services/web/facade/journal_web_surface.dart',
-      'lib/ui/dialogs/journal_dialog.dart',
-    ];
+    const surfaces = ['lib/services/chat/growth_store.dart', 'lib/services/web/facade/journal_web_surface.dart', 'lib/ui/dialogs/journal_dialog.dart'];
     for (final path in surfaces) {
       final source = File(path).readAsStringSync();
-      expect(
-        source.contains('decodeReceiptIds'),
-        isTrue,
-        reason: '$path must decode receipts through decodeReceiptIds',
-      );
+      expect(source.contains('decodeReceiptIds'), isTrue, reason: '$path must decode receipts through decodeReceiptIds');
       expect(source.contains('whereType<int>()'), isFalse, reason: '$path grew its own receipt parser again');
     }
   });

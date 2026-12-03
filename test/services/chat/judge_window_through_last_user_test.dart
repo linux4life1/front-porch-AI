@@ -22,8 +22,7 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 const _lines = ['ZZALPHA', 'ZZBRAVO', 'ZZCHARLIE', 'ZZDELTA', 'ZZECHO', 'ZZFOXTROT', 'ZZGOLF', 'ZZHOTEL'];
 
 List<ChatMessage> _groupFollowUpTail() => [
-  for (var i = 0; i < 7; i++)
-    ChatMessage(text: 'line ${_lines[i]}', sender: i.isEven ? 'User' : 'Alex', isUser: i.isEven),
+  for (var i = 0; i < 7; i++) ChatMessage(text: 'line ${_lines[i]}', sender: i.isEven ? 'User' : 'Alex', isUser: i.isEven),
   ChatMessage(text: 'line ${_lines[7]}', sender: 'Blake', isUser: false),
 ];
 
@@ -61,13 +60,7 @@ RealismEvals _evals(List<String> prompts) {
     getGroupInterCharacterRelationships: (_) => <String, int>{},
     setGroupInterCharacterRelationships: (_, _) {},
   );
-  final time = TimeService(
-    onNotify: () {},
-    onSaveChat: () async {},
-    onSetPendingRealismMetadata: (k, v) {},
-    onPatchLastMessageRealismState: (tod, dc, iso) {},
-    getPorchLifePassageOfTime: () => true,
-  );
+  final time = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (k, v) {}, onPatchLastMessageRealismState: (tod, dc, iso) {}, getPorchLifePassageOfTime: () => true);
   final char = CharacterCard(name: 'Alex', personality: 'steady');
   final messages = _groupFollowUpTail();
   return RealismEvals(
@@ -132,24 +125,10 @@ void main() {
   });
 
   test('one-shot reads six messages through the last user line', () async {
-    expect(await _seen((e) => e.evaluateOneShotCall()), [
-      'ZZBRAVO',
-      'ZZCHARLIE',
-      'ZZDELTA',
-      'ZZECHO',
-      'ZZFOXTROT',
-      'ZZGOLF',
-    ]);
+    expect(await _seen((e) => e.evaluateOneShotCall()), ['ZZBRAVO', 'ZZCHARLIE', 'ZZDELTA', 'ZZECHO', 'ZZFOXTROT', 'ZZGOLF']);
   });
 
   test('scene-time keeps the six-message tail with the reply', () async {
-    expect(await _seen((e) => e.evaluatePhysicalStateCall(timeOnly: true)), [
-      'ZZCHARLIE',
-      'ZZDELTA',
-      'ZZECHO',
-      'ZZFOXTROT',
-      'ZZGOLF',
-      'ZZHOTEL',
-    ]);
+    expect(await _seen((e) => e.evaluatePhysicalStateCall(timeOnly: true)), ['ZZCHARLIE', 'ZZDELTA', 'ZZECHO', 'ZZFOXTROT', 'ZZGOLF', 'ZZHOTEL']);
   });
 }

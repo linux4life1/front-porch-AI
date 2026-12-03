@@ -119,16 +119,8 @@ RealismEvals createTestRealismEvals({
         getGroupInterCharacterRelationships: (_) => <String, int>{},
         setGroupInterCharacterRelationships: (_, _) {},
       );
-  final nsfw_ =
-      nsfw ?? NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
-  final time_ =
-      time ??
-      TimeService(
-        onNotify: () {},
-        onSaveChat: () async {},
-        onSetPendingRealismMetadata: (k, v) {},
-        onPatchLastMessageRealismState: (tod, dc, iso) {},
-      );
+  final nsfw_ = nsfw ?? NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
+  final time_ = time ?? TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (k, v) {}, onPatchLastMessageRealismState: (tod, dc, iso) {});
   final char = activeCharFn?.call() ?? CharacterCard(name: 'TestChar', personality: 'test');
   final grp = activeGroupFn?.call();
   final msgs = messagesFn?.call() ?? <ChatMessage>[];
@@ -164,13 +156,7 @@ RealismEvals createTestRealismEvals({
     nsfwService: nsfw_,
     timeService: time_,
     getExpressionEnabled: expressionFn ?? () => false,
-    getCharacterDossier:
-        dossierFn ??
-        (card) => RealismPromptBuilder.characterDossier(
-          name: card.name,
-          personality: card.personality,
-          description: card.description,
-        ),
+    getCharacterDossier: dossierFn ?? (card) => RealismPromptBuilder.characterDossier(name: card.name, personality: card.personality, description: card.description),
     getPrimaryObjective: primaryFn ?? () => null,
     getActiveObjectives: objectivesFn ?? () => <Objective>[],
     setObjective: setObjFn ?? (text, {isPrimary = false, autoGenerateTasks = false, servedAmbition}) async {},
@@ -289,8 +275,7 @@ void main() {
           lastIsPrimary = isPrimary;
           lastAutoGen = autoGenerateTasks;
         },
-        fireFn: (p, {onChunk}) async =>
-            '{"proposed_objective":"get User to admit their greatest fear","fixation_topic":"none"}',
+        fireFn: (p, {onChunk}) async => '{"proposed_objective":"get User to admit their greatest fear","fixation_topic":"none"}',
       );
       await svc.evaluateNarrativeCall();
       expect(lastIsPrimary, true);
@@ -340,8 +325,7 @@ void main() {
       Map<String, dynamic>? lastPending;
       final svc = createTestRealismEvals(
         setPendingFn: (v) => lastPending = v,
-        fireFn: (p, {onChunk}) async =>
-            '{"relationship_delta":2,"trust_delta":5,"bond_reason":"test","trust_reason":"test2","emotion":"flustered","emotion_intensity":"moderate"}',
+        fireFn: (p, {onChunk}) async => '{"relationship_delta":2,"trust_delta":5,"bond_reason":"test","trust_reason":"test2","emotion":"flustered","emotion_intensity":"moderate"}',
         intFn: (t, k) => k.contains('delta') ? 2 : null,
       );
       await svc.evaluateRelationshipCall();
@@ -351,39 +335,28 @@ void main() {
 
     test('multiple calls accumulate pending (no overwrite loss for reasons)', () async {
       Map<String, dynamic> pend = {};
-      final svc = createTestRealismEvals(
-        setPendingFn: (v) => pend = v ?? {},
-        fireFn: (p, {onChunk}) async => '{"relationship_delta":1,"bond_reason":"r1"}',
-        intFn: (t, k) => 1,
-      );
+      final svc = createTestRealismEvals(setPendingFn: (v) => pend = v ?? {}, fireFn: (p, {onChunk}) async => '{"relationship_delta":1,"bond_reason":"r1"}', intFn: (t, k) => 1);
       await svc.evaluateRelationshipCall();
       expect(pend['bond_reason'], 'r1');
     });
 
-    test(
-      'relationship prompt carries the dossier from description when personality is empty, plus standing context',
-      () async {
-        String? captured;
-        final vera = CharacterCard(
-          name: 'Vera',
-          personality: '',
-          description: 'A dominant, sharp-tongued duelist who despises coddling and unearned familiarity.',
-        );
-        final svc = createTestRealismEvals(
-          activeCharFn: () => vera,
-          fireFn: (p, {onChunk}) async {
-            captured = p;
-            return '{"relationship_delta":0,"trust_delta":0}';
-          },
-          intFn: (t, k) => 0,
-        );
-        await svc.evaluateRelationshipCall();
-        expect(captured, isNotNull);
-        expect(captured!, contains('despises coddling'));
-        expect(captured!, contains('Who Vera is'));
-        expect(captured!, contains('Where things stand'));
-      },
-    );
+    test('relationship prompt carries the dossier from description when personality is empty, plus standing context', () async {
+      String? captured;
+      final vera = CharacterCard(name: 'Vera', personality: '', description: 'A dominant, sharp-tongued duelist who despises coddling and unearned familiarity.');
+      final svc = createTestRealismEvals(
+        activeCharFn: () => vera,
+        fireFn: (p, {onChunk}) async {
+          captured = p;
+          return '{"relationship_delta":0,"trust_delta":0}';
+        },
+        intFn: (t, k) => 0,
+      );
+      await svc.evaluateRelationshipCall();
+      expect(captured, isNotNull);
+      expect(captured!, contains('despises coddling'));
+      expect(captured!, contains('Who Vera is'));
+      expect(captured!, contains('Where things stand'));
+    });
 
     test('judge prompts no longer contain the objective-morality gates or the trust floor', () async {
       final prompts = <String>[];
@@ -483,10 +456,7 @@ void main() {
           expect(prompt, isNot(contains('raw JSON only')));
           return const LlmToolResponse(
             calls: [
-              LlmToolCall(
-                name: 'report_emotional_state',
-                arguments: {'emotion': 'wistful', 'emotion_intensity': 'moderate'},
-              ),
+              LlmToolCall(name: 'report_emotional_state', arguments: {'emotion': 'wistful', 'emotion_intensity': 'moderate'}),
             ],
             text: '',
           );
@@ -569,16 +539,10 @@ void main() {
       expect(needsJson, contains('"energy_delta":-12'));
       expect(needsJson, contains('"reason":"climaxed during sex"'));
 
-      expect(
-        realismToolCallToJson(kCastDetectTool, [const LlmToolCall(name: 'report_detected_character', arguments: {})]),
-        '{"name":null}',
-      );
+      expect(realismToolCallToJson(kCastDetectTool, [const LlmToolCall(name: 'report_detected_character', arguments: {})]), '{"name":null}');
       expect(
         realismToolCallToJson(kCastDetectTool, [
-          const LlmToolCall(
-            name: 'report_detected_character',
-            arguments: {'name': 'Mara', 'descriptor': "the host's sister"},
-          ),
+          const LlmToolCall(name: 'report_detected_character', arguments: {'name': 'Mara', 'descriptor': "the host's sister"}),
         ]),
         allOf(contains('"name":"Mara"'), contains("host's sister")),
       );
@@ -631,9 +595,7 @@ void main() {
     });
 
     group('arousal_reason rides beside arousal_delta', () {
-      NsfwService lustOn() =>
-          NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {})
-            ..setNsfwCooldownEnabled(true);
+      NsfwService lustOn() => NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {})..setNsfwCooldownEnabled(true);
       int? arousalOnly(String t, String k) => k == 'arousal_delta' ? 7 : null;
 
       test('multi-call: the emotional judge files the reason', () async {

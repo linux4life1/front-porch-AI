@@ -31,19 +31,14 @@ import 'package:front_porch_ai/services/chat/weather_segments.dart';
 import 'package:front_porch_ai/services/storage/settings/appearance_settings.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-final Map<String, dynamic> _vectors =
-    jsonDecode(File('test/fixtures/ambient/scene_effects_vectors.json').readAsStringSync()) as Map<String, dynamic>;
+final Map<String, dynamic> _vectors = jsonDecode(File('test/fixtures/ambient/scene_effects_vectors.json').readAsStringSync()) as Map<String, dynamic>;
 
 List<Map<String, dynamic>> get _cases => (_vectors['cases'] as List).cast<Map<String, dynamic>>();
 
 List<double> _nums(Object? list) => (list as List).map((n) => (n as num).toDouble()).toList();
 
-SceneEffectsSim _simFor(Map<String, dynamic> c) => SceneEffectsSim(
-  spec: SceneEffectSpec.forCondition(c['condition'] as String),
-  seed: c['seed'] as int,
-  width: (c['width'] as num).toDouble(),
-  height: (c['height'] as num).toDouble(),
-);
+SceneEffectsSim _simFor(Map<String, dynamic> c) =>
+    SceneEffectsSim(spec: SceneEffectSpec.forCondition(c['condition'] as String), seed: c['seed'] as int, width: (c['width'] as num).toDouble(), height: (c['height'] as num).toDouble());
 
 void main() {
   test('mulberry32 and the seed hash match the prototype bit for bit', () {
@@ -58,10 +53,7 @@ void main() {
     for (final e in fnv.entries) {
       expect(fnv1a32(e.key), e.value, reason: '"${e.key}"');
     }
-    expect(
-      sceneSeed(sessionSeed: 'porch-chat', dayCount: 12, daypart: 'evening', condition: 'rain'),
-      fnv['porch-chat|day-12|evening|rain'],
-    );
+    expect(sceneSeed(sessionSeed: 'porch-chat', dayCount: 12, daypart: 'evening', condition: 'rain'), fnv['porch-chat|day-12|evening|rain']);
   });
 
   test('every condition carries the budgets the web is pinned to', () {
@@ -72,11 +64,7 @@ void main() {
     }
     expect(_vectors['particleCap'], kSceneParticleCap);
     expect(_vectors['fogBlobs'], kSceneFogBlobs);
-    expect(
-      SceneEffectSpec.forCondition('acid_drizzle'),
-      SceneEffectSpec.none,
-      reason: 'a condition this build does not know paints nothing',
-    );
+    expect(SceneEffectSpec.forCondition('acid_drizzle'), SceneEffectSpec.none, reason: 'a condition this build does not know paints nothing');
   });
 
   test('the particle budget scales with the stage and caps at 400', () {
@@ -189,8 +177,7 @@ void main() {
       sim.advance(1 / 30);
     }
     expect(sim.flash, 0, reason: 'gone within a third of a second');
-    final rain = SceneEffectsSim(spec: SceneEffectSpec.forCondition('rain'), seed: 1234, width: 800, height: 600)
-      ..onFlash = fired.add;
+    final rain = SceneEffectsSim(spec: SceneEffectSpec.forCondition('rain'), seed: 1234, width: 800, height: 600)..onFlash = fired.add;
     for (var i = 0; i < 900; i++) {
       rain.advance(1 / 30);
     }
@@ -201,28 +188,15 @@ void main() {
     for (final theme in AppThemeId.values) {
       expect(sceneLevelFor(AmbientScene.off, theme), isNull);
       expect(sceneLevelFor(AmbientScene.tint, theme), SceneLevel.tint);
-      expect(
-        sceneLevelFor(AmbientScene.effects, theme),
-        theme == AppThemeId.highContrast ? SceneLevel.tint : SceneLevel.effects,
-        reason: theme.label,
-      );
+      expect(sceneLevelFor(AmbientScene.effects, theme), theme == AppThemeId.highContrast ? SceneLevel.tint : SceneLevel.effects, reason: theme.label);
     }
   });
 
   test('the gate holds High Contrast to Tint only and seeds from the chat', () {
     const day = DailyWeather(condition: WeatherCondition.rain, temp: TempBand.cold, season: 'autumn');
     const segment = SegmentWeather(day: day, segment: DaySegment.night, condition: WeatherCondition.storm, tempC: 3);
-    SceneTokens? at(AmbientScene scene, AppThemeId theme) => SceneGate.resolve(
-      level: scene,
-      theme: theme,
-      day: day,
-      segment: segment,
-      daypart: 'night',
-      dark: true,
-      sessionSeed: 'chat-1',
-      dayCount: 12,
-      pauseWhileGenerating: false,
-    );
+    SceneTokens? at(AmbientScene scene, AppThemeId theme) =>
+        SceneGate.resolve(level: scene, theme: theme, day: day, segment: segment, daypart: 'night', dark: true, sessionSeed: 'chat-1', dayCount: 12, pauseWhileGenerating: false);
     for (final theme in AppThemeId.values) {
       final hc = theme == AppThemeId.highContrast;
       final effects = at(AmbientScene.effects, theme)!;
@@ -238,15 +212,8 @@ void main() {
   });
 
   test('what moves travels top-level, its paints in each mode', () {
-    SceneTokens at(bool dark, {SceneLevel level = SceneLevel.effects}) => SceneSim.resolve(
-      daypart: 'night',
-      condition: WeatherCondition.storm,
-      temp: TempBand.cold,
-      dark: dark,
-      level: level,
-      seed: 3682408742,
-      pauseWhileGenerating: false,
-    );
+    SceneTokens at(bool dark, {SceneLevel level = SceneLevel.effects}) =>
+        SceneSim.resolve(daypart: 'night', condition: WeatherCondition.storm, temp: TempBand.cold, dark: dark, level: level, seed: 3682408742, pauseWhileGenerating: false);
     final s = at(true);
     expect(s.hasEffects, isTrue);
     final w = SceneTokens.wireOf(dark: s, light: at(false));
@@ -294,10 +261,7 @@ void main() {
               final ground = s.compositeOver(p.background);
               final cloud = s.paints.cloud;
               final fog = s.paints.fog;
-              final peaks = <String, Color>{
-                if (s.effects.clouds > 0) 'cloud': cloud.withValues(alpha: cloud.a * 0.75),
-                if (s.effects.fog) 'fog': fog.withValues(alpha: fog.a * 0.5),
-              };
+              final peaks = <String, Color>{if (s.effects.clouds > 0) 'cloud': cloud.withValues(alpha: cloud.a * 0.75), if (s.effects.fog) 'fog': fog.withValues(alpha: fog.a * 0.5)};
               for (final e in peaks.entries) {
                 final top = Color.alphaBlend(e.value, ground);
                 final ratio = contrastRatio(p.textPrimary, top);
@@ -323,26 +287,10 @@ void main() {
     expect(plain.seed, 0);
     expect(plain.level, SceneLevel.tint);
     for (final theme in AppThemeId.values) {
-      final s = SceneGate.resolve(
-        level: AmbientScene.tint,
-        theme: theme,
-        day: day,
-        daypart: 'evening',
-        dark: true,
-        sessionSeed: 'chat-1',
-        dayCount: 12,
-      )!;
+      final s = SceneGate.resolve(level: AmbientScene.tint, theme: theme, day: day, daypart: 'evening', dark: true, sessionSeed: 'chat-1', dayCount: 12)!;
       expect(s, plain, reason: theme.label);
     }
-    final capped = SceneGate.resolve(
-      level: AmbientScene.effects,
-      theme: AppThemeId.highContrast,
-      day: day,
-      daypart: 'evening',
-      dark: true,
-      sessionSeed: 'chat-1',
-      dayCount: 12,
-    )!;
+    final capped = SceneGate.resolve(level: AmbientScene.effects, theme: AppThemeId.highContrast, day: day, daypart: 'evening', dark: true, sessionSeed: 'chat-1', dayCount: 12)!;
     expect(capped, plain);
     final w = SceneTokens.wireOf(
       dark: plain,

@@ -54,14 +54,7 @@ void main() {
       final blobs = buildGroupRealismBlobs(seeds: sampleSeeds(), needsEnabled: true, timeOfDay: 'evening', dayCount: 3);
       final base = jsonDecode(blobs.baselineJson) as Map<String, dynamic>;
 
-      expect(base['alice'], {
-        'affection': 75,
-        'trust': 60,
-        'emotion': 'affection',
-        'emotionIntensity': 'strong',
-        'timeOfDay': 'evening',
-        'dayCount': 3,
-      });
+      expect(base['alice'], {'affection': 75, 'trust': 60, 'emotion': 'affection', 'emotionIntensity': 'strong', 'timeOfDay': 'evening', 'dayCount': 3});
       expect((base['alice'] as Map).containsKey('needs'), isFalse);
       expect((base['alice'] as Map).containsKey('relationships'), isFalse);
     });
@@ -132,11 +125,7 @@ void main() {
       expect(seeds.first!.characterEmotion, 'furious');
       expect(greetingOverlayAt(seeds, 2), isNull, reason: 'trailing null slots compact; missing = unauthored');
 
-      final patched = withGroupOpeningAlts(
-        blobs.defaultMemberJson,
-        alternateGreetings: ['Only one'],
-        greetingSeeds: [angry],
-      );
+      final patched = withGroupOpeningAlts(blobs.defaultMemberJson, alternateGreetings: ['Only one'], greetingSeeds: [angry]);
       expect(parseGroupAlternateGreetings(patched), ['Only one']);
       expect(parseGroupTimeSeed(patched, blobs.baselineJson)?.timeOfDay, 'night');
     });
@@ -144,20 +133,11 @@ void main() {
     test('dirty blob empty-greet drop is paired; prefix leftover stays off Get out', () {
       const prefixDirty = '{"alternateGreetings":["","Get out."],"greetingSeeds":[{"character_emotion":"furious"}]}';
       expect(parseGroupAlternateGreetings(prefixDirty), ['Get out.']);
-      expect(
-        parseGroupGreetingSeeds(prefixDirty),
-        isEmpty,
-        reason: 'furious sat on the blank row; unpaired drop would load it onto Get out',
-      );
+      expect(parseGroupGreetingSeeds(prefixDirty), isEmpty, reason: 'furious sat on the blank row; unpaired drop would load it onto Get out');
 
-      const pairedDirty =
-          '{"alternateGreetings":["","Get out."],"greetingSeeds":[null,{"character_emotion":"furious"}]}';
+      const pairedDirty = '{"alternateGreetings":["","Get out."],"greetingSeeds":[null,{"character_emotion":"furious"}]}';
       expect(parseGroupAlternateGreetings(pairedDirty), ['Get out.']);
-      expect(
-        parseGroupGreetingSeeds(pairedDirty).first!.characterEmotion,
-        'furious',
-        reason: 'paired slot 1 stays on Get out',
-      );
+      expect(parseGroupGreetingSeeds(pairedDirty).first!.characterEmotion, 'furious', reason: 'paired slot 1 stays on Get out');
     });
 
     test('GroupChat.fromJson pairs empty-greet drop with the seed index', () {
@@ -190,11 +170,7 @@ void main() {
     test('JSON-null greet slots stay aligned then compact keeps furious on Get out', () {
       const blob = '{"alternateGreetings":[null,"Get out."],"greetingSeeds":[null,{"character_emotion":"furious"}]}';
       expect(parseGroupAlternateGreetings(blob), ['Get out.']);
-      expect(
-        parseGroupGreetingSeeds(blob).single!.characterEmotion,
-        'furious',
-        reason: 'dropping the null greet first would lose or mis-zip furious',
-      );
+      expect(parseGroupGreetingSeeds(blob).single!.characterEmotion, 'furious', reason: 'dropping the null greet first would lose or mis-zip furious');
 
       final g = GroupChat.fromJson({
         'id': 'g-null-slot',
@@ -219,11 +195,7 @@ void main() {
         greetingSeeds: [GreetingRealismSeed(characterEmotion: 'furious')],
       );
       final json = original.toJson();
-      expect(
-        json.containsKey('greeting_seeds'),
-        isTrue,
-        reason: 'toJson used to omit greeting_seeds and lose them on reload',
-      );
+      expect(json.containsKey('greeting_seeds'), isTrue, reason: 'toJson used to omit greeting_seeds and lose them on reload');
       final back = GroupChat.fromJson(json);
       expect(back.alternateGreetings, ['Get out.']);
       expect(back.greetingSeeds.single!.characterEmotion, 'furious');
@@ -246,14 +218,7 @@ void main() {
     });
 
     test('reads the canonical top-level keys buildGroupRealismBlobs writes', () {
-      final blobs = buildGroupRealismBlobs(
-        seeds: sampleSeeds(),
-        needsEnabled: true,
-        timeOfDay: 'evening',
-        dayCount: 3,
-        storyStartDate: '1887-06-01',
-        storyStartTime: '23:47',
-      );
+      final blobs = buildGroupRealismBlobs(seeds: sampleSeeds(), needsEnabled: true, timeOfDay: 'evening', dayCount: 3, storyStartDate: '1887-06-01', storyStartTime: '23:47');
       final seed = parseGroupTimeSeed(blobs.defaultMemberJson, blobs.baselineJson);
       expect(seed, isNotNull);
       expect(seed!.timeOfDay, 'evening');
@@ -332,12 +297,7 @@ void main() {
   group('end-to-end reachability (real GroupMember id derivation)', () {
     final sourceCard = CharacterCard(name: 'Alice', imagePath: '/library/characters/alice_library.png');
     const mid = '11111111-2222-3333-4444-555555555555';
-    final memberCard = GroupMember(
-      id: mid,
-      groupId: 'group_1',
-      name: 'Alice',
-      avatarFilename: '$mid.png',
-    ).toCharacterCard(resolvedImagePath: '/data/groups/group_1/avatars/$mid.png');
+    final memberCard = GroupMember(id: mid, groupId: 'group_1', name: 'Alice', avatarFilename: '$mid.png').toCharacterCard(resolvedImagePath: '/data/groups/group_1/avatars/$mid.png');
 
     test('sanity: the id-spaces genuinely differ', () {
       expect(sourceCard.stableGroupId, 'alice_library');
@@ -378,24 +338,15 @@ void main() {
   });
 
   group("the group's Afterglow for new chats", () {
-    GroupRealismBlobs blobs({bool afterglow = true}) => buildGroupRealismBlobs(
-      seeds: {'m1': defaultGroupMemberRealismSeed()},
-      needsEnabled: true,
-      afterglowEnabled: afterglow,
-      timeOfDay: 'morning',
-      dayCount: 1,
-    );
+    GroupRealismBlobs blobs({bool afterglow = true}) =>
+        buildGroupRealismBlobs(seeds: {'m1': defaultGroupMemberRealismSeed()}, needsEnabled: true, afterglowEnabled: afterglow, timeOfDay: 'morning', dayCount: 1);
 
     test('a group that says nothing starts its chats on; off is written '
         'and read back', () {
       expect(groupAfterglowIn(null), isTrue);
       expect(groupAfterglowIn('{}'), isTrue);
       expect(groupAfterglowIn(blobs().defaultMemberJson), isTrue);
-      expect(
-        jsonDecode(blobs().defaultMemberJson),
-        isNot(contains(kGroupAfterglowKey)),
-        reason: 'on is the default, so it is not written',
-      );
+      expect(jsonDecode(blobs().defaultMemberJson), isNot(contains(kGroupAfterglowKey)), reason: 'on is the default, so it is not written');
       expect(groupAfterglowIn(blobs(afterglow: false).defaultMemberJson), isFalse);
     });
 

@@ -25,9 +25,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_synth_').path;
     }
@@ -108,15 +106,7 @@ Uint8List _buildSyntheticFpchat() {
         'story_start_date': '2020-01-01',
         'chaos_mode_enabled': false,
         'chaos_pressure': 0,
-        'needs_vector': {
-          'hunger': 70,
-          'bladder': 80,
-          'energy': 75,
-          'social': 60,
-          'fun': 65,
-          'hygiene': 85,
-          'comfort': 80,
-        },
+        'needs_vector': {'hunger': 70, 'bladder': 80, 'energy': 75, 'social': 60, 'fun': 65, 'hygiene': 85, 'comfort': 80},
       },
       'messages_extra': [messagesExtraEntry(1, bot)],
       'journal': [
@@ -192,19 +182,12 @@ void main() {
     final bytes = await fixture.readAsBytes();
 
     await chat.startFreshChatWith(
-      character: CharacterCard(
-        name: 'Synthetic',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, shortTermBond: 0, trustLevel: 0),
-      )..dbId = 'char-synth',
+      character: CharacterCard(name: 'Synthetic', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, shortTermBond: 0, trustLevel: 0))..dbId = 'char-synth',
       personaId: personaId,
     );
 
     chat.relationshipService.loadScalars(affectionScore: 99, longTermScore: 0, trustLevel: 9);
-    chat.nsfwService.loadNsfwScalars(
-      nsfwCooldownEnabled: true,
-      arousalLevel: 40,
-      refractory: const Refractory(minutes: 15, total: 30, opened: true),
-    );
+    chat.nsfwService.loadNsfwScalars(nsfwCooldownEnabled: true, arousalLevel: 40, refractory: const Refractory(minutes: 15, total: 30, opened: true));
 
     final outcome = await chat.importChatPackage(Uint8List.fromList(bytes));
     expect(outcome.fullRestore, isFalse);
@@ -218,15 +201,7 @@ void main() {
     final bytes = _buildSyntheticFpchat();
 
     await chat.startFreshChatWith(
-      character: CharacterCard(
-        name: 'Synthetic',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: true,
-          shortTermBond: 0,
-          trustLevel: 0,
-        ),
-      )..dbId = 'char-synth',
+      character: CharacterCard(name: 'Synthetic', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true, shortTermBond: 0, trustLevel: 0))..dbId = 'char-synth',
       personaId: personaId,
     );
 
@@ -235,11 +210,7 @@ void main() {
     expect(chat.messages.length, 2);
     expect(chat.relationshipService.affectionScore, 42);
     expect(chat.relationshipService.trustLevel, 11);
-    expect(
-      chat.timeService.clock,
-      DateTime.utc(2020, 1, 2, 15, 0),
-      reason: 'B4: head story_clock survives import, not the card Day 1 seed',
-    );
+    expect(chat.timeService.clock, DateTime.utc(2020, 1, 2, 15, 0), reason: 'B4: head story_clock survives import, not the card Day 1 seed');
     expect(chat.timeService.dayCount, 2);
     expect(chat.timeService.startDate, DateTime.utc(2020, 1, 1));
     expect(chat.summary, contains('Synthetic recap'));

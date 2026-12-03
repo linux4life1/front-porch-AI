@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_dream_').path;
     }
@@ -114,13 +112,7 @@ void main() {
 
     test('take returns the parked dream for the matching session', () async {
       final s = svc();
-      s.parkPrefetch(
-        sessionId: 'a',
-        ownerName: 'Nia',
-        ownerId: 'nia-stable',
-        ownerCharacterId: 'char-1',
-        dream: Future.value('the dream'),
-      );
+      s.parkPrefetch(sessionId: 'a', ownerName: 'Nia', ownerId: 'nia-stable', ownerCharacterId: 'char-1', dream: Future.value('the dream'));
       final taken = s.takePrefetch('a');
       expect(taken, isNotNull);
       expect(taken!.ownerName, 'Nia');
@@ -131,13 +123,7 @@ void main() {
 
     test('single-take: a second take returns null', () {
       final s = svc();
-      s.parkPrefetch(
-        sessionId: 'a',
-        ownerName: 'Nia',
-        ownerId: 'nia-stable',
-        ownerCharacterId: null,
-        dream: Future.value(null),
-      );
+      s.parkPrefetch(sessionId: 'a', ownerName: 'Nia', ownerId: 'nia-stable', ownerCharacterId: null, dream: Future.value(null));
       expect(s.takePrefetch('a'), isNotNull);
       expect(s.takePrefetch('a'), isNull);
     });
@@ -145,26 +131,14 @@ void main() {
     test('session mismatch discards the park — a dream generated for one chat '
         'must never surface in another, not even later in the right one', () {
       final s = svc();
-      s.parkPrefetch(
-        sessionId: 'a',
-        ownerName: 'Nia',
-        ownerId: 'nia-stable',
-        ownerCharacterId: null,
-        dream: Future.value('the dream'),
-      );
+      s.parkPrefetch(sessionId: 'a', ownerName: 'Nia', ownerId: 'nia-stable', ownerCharacterId: null, dream: Future.value('the dream'));
       expect(s.takePrefetch('b'), isNull);
       expect(s.takePrefetch('a'), isNull);
     });
 
     test('null session takes nothing and clears', () {
       final s = svc();
-      s.parkPrefetch(
-        sessionId: 'a',
-        ownerName: 'Nia',
-        ownerId: 'nia-stable',
-        ownerCharacterId: null,
-        dream: Future.value('the dream'),
-      );
+      s.parkPrefetch(sessionId: 'a', ownerName: 'Nia', ownerId: 'nia-stable', ownerCharacterId: null, dream: Future.value('the dream'));
       expect(s.takePrefetch(null), isNull);
       expect(s.takePrefetch('a'), isNull);
     });
@@ -211,11 +185,7 @@ void main() {
         name: 'Nia',
         description: 'Exists only inside the dream-prefetch test.',
         firstMessage: 'The porch light hums in the dusk.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-dream-1';
       await chat.setActiveCharacter(card);
       await chat.setStoryClock(DateTime.utc(2026, 3, 3, 18, 30));
@@ -276,11 +246,7 @@ void main() {
         name: 'Nia',
         description: 'Exists only inside the dream-prefetch test.',
         firstMessage: 'The porch light hums in the dusk.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-dream-2';
       await chat.setActiveCharacter(card);
       await chat.setStoryClock(DateTime.utc(2026, 3, 3, 18, 30));

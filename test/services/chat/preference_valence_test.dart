@@ -24,13 +24,7 @@ String block({List<String> likes = const [], List<String> into = const [], bool 
     RealismPromptBuilder.preferencesBlock(charName: 'Nemu', likes: likes, intimateInto: into, intimateAgency: agency);
 
 ({String relationship, String emotional, String oneShot}) judges(String prefs, {bool arousal = true}) {
-  const common = (
-    charName: 'Nemu',
-    userName: 'Linus',
-    dossier: 'Who Nemu is …\n\n',
-    standing: 'Where things stand …\n\n',
-    recent: 'Linus: I run\nNemu: …',
-  );
+  const common = (charName: 'Nemu', userName: 'Linus', dossier: 'Who Nemu is …\n\n', standing: 'Where things stand …\n\n', recent: 'Linus: I run\nNemu: …');
   return (
     relationship: RealismPromptBuilder.relationshipEvalPrompt(
       charName: common.charName,
@@ -78,10 +72,7 @@ void main() {
   });
 
   group('a listed taste owns the sign', () {
-    final prefs = block(
-      likes: const ['the feeling of someone struggling under her strength'],
-      into: const ['breast smothering — the struggle, the control'],
-    );
+    final prefs = block(likes: const ['the feeling of someone struggling under her strength'], into: const ['breast smothering — the struggle, the control']);
 
     test('the block says SIGN not only size, and names the chase class', () {
       expect(prefs, contains('owns the SIGN'));

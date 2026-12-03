@@ -19,11 +19,7 @@ void main() {
   test('HTTP 200 + success false is a real admin miss', () {
     expect(koboldAdminReloadSucceeded(200, '{"success":false}'), isFalse);
     expect(koboldAdminReloadSucceeded(200, '{"success":"false"}'), isFalse);
-    expect(
-      koboldAdminReloadSucceeded(200, '{"success":false}'),
-      isFalse,
-      reason: 'admin off returns 200 {"success":false} — not a process stop',
-    );
+    expect(koboldAdminReloadSucceeded(200, '{"success":false}'), isFalse, reason: 'admin off returns 200 {"success":false} — not a process stop');
   });
 
   test('non-2xx is never success', () {
@@ -33,10 +29,7 @@ void main() {
 
   test('connection refused is a retryable admin blip', () {
     expect(koboldAdminErrorIsTransient(Exception('Connection refused')), isTrue);
-    expect(
-      koboldAdminErrorIsTransient(StateError('Kobold admin unload_model HTTP 200 body={"success":false}')),
-      isFalse,
-    );
+    expect(koboldAdminErrorIsTransient(StateError('Kobold admin unload_model HTTP 200 body={"success":false}')), isFalse);
   });
 
   test('retry wait doubles then caps; zero base stays instant', () {

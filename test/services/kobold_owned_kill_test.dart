@@ -10,10 +10,7 @@ import 'package:path/path.dart' as p;
 void main() {
   test('an executable\'s pattern is its full path, escaped for pkill and '
       'anchored so it must be the whole first word', () {
-    final patterns = koboldOwnedPatterns(
-      '/Users/me/Documents/FrontPorchAI/koboldcpp_bin/koboldcpp-mac-arm64',
-      isFolder: false,
-    );
+    final patterns = koboldOwnedPatterns('/Users/me/Documents/FrontPorchAI/koboldcpp_bin/koboldcpp-mac-arm64', isFolder: false);
     expect(patterns.single, contains('koboldcpp_bin/koboldcpp-mac-arm64'));
     expect(patterns.single, isNot('koboldcpp'));
     expect(koboldOwnedPatterns('/a/b.c', isFolder: false), [r'^/a/b\.c( |$)']);
@@ -111,11 +108,7 @@ void main() {
       final theirs = await fakeEngine(Directory(p.join(root.path, 'my tools')));
       final sibling = await fakeEngine(Directory(p.join(root.path, 'koboldcpp_bin_old')));
       final model = File(p.join(owned.path, 'model.gguf'))..createSync();
-      final borrower = await fakeEngine(
-        Directory(p.join(root.path, 'their engine')),
-        tool: '/usr/bin/tail',
-        args: ['-f', model.path],
-      );
+      final borrower = await fakeEngine(Directory(p.join(root.path, 'their engine')), tool: '/usr/bin/tail', args: ['-f', model.path]);
       expect(await matching('koboldcpp'), containsAll([mine.pid, theirs.pid, sibling.pid, borrower.pid]));
       final log = <String>[];
 

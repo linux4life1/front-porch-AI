@@ -16,13 +16,8 @@ import 'support/marker_chargen_llm.dart';
 const _first = NarrativeVoice();
 const _thirdPast = NarrativeVoice(perspective: NarrativePerspective.third, tense: NarrativeTense.past);
 
-List<String> _render(
-  List<InterviewQuestion>? qs, {
-  NarrativeVoice voice = _first,
-  NarrativePronouns pronouns = NarrativePronouns.they,
-  String relationship = '',
-  bool nsfw = false,
-}) => renderInterviewQuestions(qs, voice: voice, pronouns: pronouns, relationship: relationship, nsfwEnabled: nsfw);
+List<String> _render(List<InterviewQuestion>? qs, {NarrativeVoice voice = _first, NarrativePronouns pronouns = NarrativePronouns.they, String relationship = '', bool nsfw = false}) =>
+    renderInterviewQuestions(qs, voice: voice, pronouns: pronouns, relationship: relationship, nsfwEnabled: nsfw);
 
 const _sketchShe = [
   "How does {{char}} talk? Give two quick samples of her voice, in her own words: first, how she'd explain something to someone she's trying to impress — then how she'd say the same thing to someone she completely trusts.",
@@ -96,10 +91,7 @@ void main() {
 
     test('tense changes the seed, not the questions', () {
       const present = NarrativeVoice(perspective: NarrativePerspective.third);
-      expect(
-        _render(null, voice: present, pronouns: NarrativePronouns.she),
-        _render(null, voice: _thirdPast, pronouns: NarrativePronouns.she),
-      );
+      expect(_render(null, voice: present, pronouns: NarrativePronouns.she), _render(null, voice: _thirdPast, pronouns: NarrativePronouns.she));
     });
   });
 
@@ -136,16 +128,10 @@ void main() {
     });
 
     test('a blank custom row does not keep the conditional rows alive', () {
-      final rows = [
-        const InterviewQuestion(key: 'voice', text: '   '),
-        ...standardInterviewQuestions().where((q) => q.isConditional),
-      ];
+      final rows = [const InterviewQuestion(key: 'voice', text: '   '), ...standardInterviewQuestions().where((q) => q.isConditional)];
       expect(_render(rows, relationship: 'rival', nsfw: true), isEmpty);
       expect(interviewAsksNothing(rows, voice: _first, pronouns: NarrativePronouns.they), isTrue);
-      expect(
-        interviewAsksNothing(standardInterviewQuestions(), voice: _first, pronouns: NarrativePronouns.they),
-        isFalse,
-      );
+      expect(interviewAsksNothing(standardInterviewQuestions(), voice: _first, pronouns: NarrativePronouns.they), isFalse);
     });
 
     test('no rows, or only the conditional rows, means no interview', () {
@@ -206,13 +192,7 @@ void main() {
 
   group('the seed', () {
     test('first person present is the seed the creator always used', () {
-      final seed = interviewSeed(
-        name: 'Mara',
-        personality: 'Dry.',
-        scenario: 'A storm.',
-        voice: _first,
-        pronouns: NarrativePronouns.she,
-      );
+      final seed = interviewSeed(name: 'Mara', personality: 'Dry.', scenario: 'A storm.', voice: _first, pronouns: NarrativePronouns.she);
       expect(seed, startsWith('You are Mara.\nYour personality: Dry.\n'));
       expect(seed, contains('Answer each question in first person, fully in-character. '));
       expect(seed, endsWith('emotional register.'));
@@ -220,43 +200,25 @@ void main() {
     });
 
     test('third person names the voice, the tense and the quoting rule', () {
-      final seed = interviewSeed(
-        name: 'Mara',
-        personality: 'Dry.',
-        scenario: 'A storm.',
-        voice: _thirdPast,
-        pronouns: NarrativePronouns.she,
-        definesChar: true,
-      );
+      final seed = interviewSeed(name: 'Mara', personality: 'Dry.', scenario: 'A storm.', voice: _thirdPast, pronouns: NarrativePronouns.she, definesChar: true);
       expect(seed, startsWith('You are narrating Mara.\n'));
       expect(seed, contains('third person, past tense, about Mara (she/her/her)'));
       expect(seed, contains("quote Mara's own words when she speaks"));
       expect(seed, endsWith('In the questions, {{char}} is Mara.'));
       expect(interviewAnswerLead('Mara', _thirdPast), 'Answer: ');
-      final they = interviewSeed(
-        name: 'Rook',
-        personality: 'Blunt.',
-        scenario: 'A dock.',
-        voice: _thirdPast,
-        pronouns: NarrativePronouns.they,
-      );
+      final they = interviewSeed(name: 'Rook', personality: 'Blunt.', scenario: 'A dock.', voice: _thirdPast, pronouns: NarrativePronouns.they);
       expect(they, contains("quote Rook's own words when they speak"));
     });
   });
 
   group('the run inputs carry the list', () {
-    GenRunInputs trip(GenRunInputs inputs) =>
-        GenRunInputs.fromJson(jsonDecode(jsonEncode(inputs.toJson())) as Map<String, dynamic>);
+    GenRunInputs trip(GenRunInputs inputs) => GenRunInputs.fromJson(jsonDecode(jsonEncode(inputs.toJson())) as Map<String, dynamic>);
 
     test('a list round-trips, [] stays [], absent stays null', () {
       const custom = [
         InterviewQuestion(key: 'voice'),
         InterviewQuestion(text: 'What does {{char}} keep in her boots?'),
-        InterviewQuestion(
-          key: 'intimacy',
-          text: 'EDITED What does she want at night?',
-          condition: InterviewCondition.nsfw,
-        ),
+        InterviewQuestion(key: 'intimacy', text: 'EDITED What does she want at night?', condition: InterviewCondition.nsfw),
       ];
       final kept = trip(const GenRunInputs(name: 'Mara', concept: 'x', interviewQuestions: custom)).interviewQuestions;
       expect(kept?.map((q) => q.toJson()), custom.map((q) => q.toJson()));
@@ -266,17 +228,12 @@ void main() {
       expect(none, isEmpty);
 
       expect(trip(const GenRunInputs(name: 'Mara', concept: 'x')).interviewQuestions, isNull);
-      expect(
-        GenRunInputs.fromJson(const {'name': 'Mara'}).interviewQuestions,
-        isNull,
-        reason: 'a pending file written before the editor asks the standard set',
-      );
+      expect(GenRunInputs.fromJson(const {'name': 'Mara'}).interviewQuestions, isNull, reason: 'a pending file written before the editor asks the standard set');
     });
   });
 
   group('the creator asks the run\'s questions in its voice', () {
-    String asked(String prompt) =>
-        prompt.substring(prompt.lastIndexOf('Question: ') + 'Question: '.length, prompt.lastIndexOf('\n\n'));
+    String asked(String prompt) => prompt.substring(prompt.lastIndexOf('Question: ') + 'Question: '.length, prompt.lastIndexOf('\n\n'));
     List<String> interviewPrompts(MarkerChargenLlm llm) => [
       for (final p in llm.prompts)
         if (p.contains('Question: ')) p,
@@ -334,11 +291,7 @@ void main() {
         'creator always sent', () async {
       final llm = MarkerChargenLlm();
       await CharacterGenService(llm).generateProfile(
-        inputs: const GenRunInputs(
-          name: 'Mira Holt',
-          concept: 'A cartographer of drowned coasts.',
-          altGreetingCount: 0,
-        ),
+        inputs: const GenRunInputs(name: 'Mira Holt', concept: 'A cartographer of drowned coasts.', altGreetingCount: 0),
       );
       final prompts = interviewPrompts(llm);
       expect(prompts, hasLength(9));
@@ -376,23 +329,13 @@ void main() {
       );
       final gen = CharacterGenService(llm);
       final paused = await gen.generateProfile(
-        inputs: const GenRunInputs(
-          name: 'Mira Holt',
-          concept: 'A cartographer of drowned coasts.',
-          altGreetingCount: 0,
-          generateLorebook: false,
-          interviewQuestions: [],
-        ),
+        inputs: const GenRunInputs(name: 'Mira Holt', concept: 'A cartographer of drowned coasts.', altGreetingCount: 0, generateLorebook: false, interviewQuestions: []),
       );
 
       expect(paused, isNotNull);
       expect(llm.sent('Question: '), isFalse, reason: '[] is not the standard set');
       expect(paused!.interviewTranscript, '');
-      expect(
-        llm.sent('You have just completed an in-character'),
-        isFalse,
-        reason: 'no interview, no interview rewrite',
-      );
+      expect(llm.sent('You have just completed an in-character'), isFalse, reason: 'no interview, no interview rewrite');
       expect(llm.toolChoices, contains(kIdentityFactsToolName));
       expect(paused.facts?.occupation, 'cartographer');
       final facts = llm.promptWith('Read the facts this character profile');
@@ -406,13 +349,7 @@ void main() {
       expect(card!.mesExample, contains('mapped every one of them twice'));
       expect(llm.promptWith('Seed Porch Life identity'), isNot(contains('INTERVIEW (their own words)')));
 
-      await gen.rewriteProfile(
-        paused: paused,
-        description: 'Short and plain.',
-        personality: 'Cheerful.',
-        scenario: paused.card.scenario,
-        direction: 'Make her braver.',
-      );
+      await gen.rewriteProfile(paused: paused, description: 'Short and plain.', personality: 'Cheerful.', scenario: paused.card.scenario, direction: 'Make her braver.');
       final rewrite = llm.promptWith('You have just completed an in-character');
       expect(
         rewrite,

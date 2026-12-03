@@ -14,9 +14,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.path;
     }
@@ -42,7 +40,9 @@ void main() {
           'created_at INTEGER NOT NULL DEFAULT 0, '
           'PRIMARY KEY (id))',
         );
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     });
 
     tearDown(() async {
@@ -54,13 +54,7 @@ void main() {
     });
 
     test('journal_memories table exists and round-trips (v35)', () async {
-      await db.insertJournalCard(
-        const JournalMemoriesCompanion(
-          sessionId: Value('s-test'),
-          characterId: Value('c-test'),
-          content: Value('a memory'),
-        ),
-      );
+      await db.insertJournalCard(const JournalMemoriesCompanion(sessionId: Value('s-test'), characterId: Value('c-test'), content: Value('a memory')));
       final cards = await db.getJournalCards('s-test', 'c-test');
       expect(cards, hasLength(1));
       expect(cards.single.content, 'a memory');
@@ -82,9 +76,7 @@ void main() {
 
     test('characters table has prime_avatar_index column', () async {
       final charId = 'prime-test-${DateTime.now().millisecondsSinceEpoch}';
-      await db.insertCharacter(
-        CharactersCompanion(id: Value(charId), name: Value('Prime Test'), imagePath: Value('test.png')),
-      );
+      await db.insertCharacter(CharactersCompanion(id: Value(charId), name: Value('Prime Test'), imagePath: Value('test.png')));
 
       final character = await db.getCharacterById(charId);
       expect(character.primeAvatarIndex, 1);
@@ -96,21 +88,11 @@ void main() {
 
     test('CRUD operations on avatars', () async {
       final charId = 'crud-test-${DateTime.now().millisecondsSinceEpoch}';
-      await db.insertCharacter(
-        CharactersCompanion(id: Value(charId), name: Value('CRUD Test'), imagePath: Value('test.png')),
-      );
+      await db.insertCharacter(CharactersCompanion(id: Value(charId), name: Value('CRUD Test'), imagePath: Value('test.png')));
 
       final avatarId = 'crud-aid-${DateTime.now().millisecondsSinceEpoch}';
 
-      await db.insertAvatar(
-        AvatarImagesCompanion(
-          id: Value(avatarId),
-          characterId: Value(charId),
-          filename: Value('avatar_1.png'),
-          label: Value('casual'),
-          displayOrder: Value(0),
-        ),
-      );
+      await db.insertAvatar(AvatarImagesCompanion(id: Value(avatarId), characterId: Value(charId), filename: Value('avatar_1.png'), label: Value('casual'), displayOrder: Value(0)));
 
       var avatars = await db.getAvatarImagesByCharacterId(charId);
       expect(avatars.length, 1);
@@ -128,35 +110,12 @@ void main() {
 
     test('avatars ordered by displayOrder', () async {
       final charId = 'order-test-${DateTime.now().millisecondsSinceEpoch}';
-      await db.insertCharacter(
-        CharactersCompanion(id: Value(charId), name: Value('Order Test'), imagePath: Value('test.png')),
-      );
+      await db.insertCharacter(CharactersCompanion(id: Value(charId), name: Value('Order Test'), imagePath: Value('test.png')));
 
       final base = 'ord-${DateTime.now().millisecondsSinceEpoch}';
-      await db.insertAvatar(
-        AvatarImagesCompanion(
-          id: Value('$base-a'),
-          characterId: Value(charId),
-          filename: Value('avatar_z.png'),
-          displayOrder: Value(2),
-        ),
-      );
-      await db.insertAvatar(
-        AvatarImagesCompanion(
-          id: Value('$base-b'),
-          characterId: Value(charId),
-          filename: Value('avatar_a.png'),
-          displayOrder: Value(0),
-        ),
-      );
-      await db.insertAvatar(
-        AvatarImagesCompanion(
-          id: Value('$base-c'),
-          characterId: Value(charId),
-          filename: Value('avatar_m.png'),
-          displayOrder: Value(1),
-        ),
-      );
+      await db.insertAvatar(AvatarImagesCompanion(id: Value('$base-a'), characterId: Value(charId), filename: Value('avatar_z.png'), displayOrder: Value(2)));
+      await db.insertAvatar(AvatarImagesCompanion(id: Value('$base-b'), characterId: Value(charId), filename: Value('avatar_a.png'), displayOrder: Value(0)));
+      await db.insertAvatar(AvatarImagesCompanion(id: Value('$base-c'), characterId: Value(charId), filename: Value('avatar_m.png'), displayOrder: Value(1)));
 
       final avatars = await db.getAvatarImagesByCharacterId(charId);
       expect(avatars.length, 3);

@@ -30,9 +30,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -69,9 +67,7 @@ void main() {
       firstMessage: 'Hi.',
       frontPorchExtensions: FrontPorchExtensions(
         pocketsEnabled: pocketsEnabled ?? true,
-        inventory: dressed
-            ? Pockets.cardJsonFrom(worn: const ['linen shirt'], carrying: const ['house keys'])
-            : const {},
+        inventory: dressed ? Pockets.cardJsonFrom(worn: const ['linen shirt'], carrying: const ['house keys']) : const {},
       ),
     )..dbId = id;
   }
@@ -91,11 +87,7 @@ void main() {
     final c = card('Bea', 'char-off', pocketsEnabled: false);
     await chat.setActiveCharacter(c);
 
-    expect(
-      chat.pocketsEnabledFor(chat.characterIdFor(c)),
-      isFalse,
-      reason: 'global on + card off → this character only',
-    );
+    expect(chat.pocketsEnabledFor(chat.characterIdFor(c)), isFalse, reason: 'global on + card off → this character only');
     expect(sees(c), isNull, reason: 'pocketsFor must hide — same as the global-off read gate');
     await chat.addPocketItem(chat.characterIdFor(c), section: PocketSection.carrying, name: 'lucky coin');
     expect(sees(c), isNull, reason: 'add-by-hand must no-op when this character has Pockets off');

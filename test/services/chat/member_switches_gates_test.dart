@@ -33,9 +33,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_switch_').path;
     }
@@ -71,11 +69,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true});
     backend = await FakeBackendServer.start(replyPieces: const ['She leans on the porch rail.']);
     db = AppDatabase.forTesting();
     storage = StorageService();
@@ -261,12 +255,7 @@ void main() {
       expect(chat.realism.groups.currentSpeakerId(), idOf('Ada'));
 
       final rejected = chat.realism.session.messages.removeLast();
-      chat.realism.regenBaseline.revert(
-        lastMsg: rejected,
-        regenGuest: null,
-        regenSpeakerCard: member('Bea'),
-        regenSpeakerSid: idOf('Bea'),
-      );
+      chat.realism.regenBaseline.revert(lastMsg: rejected, regenGuest: null, regenSpeakerCard: member('Bea'), regenSpeakerSid: idOf('Bea'));
       expect(bond('Bea'), 0, reason: 'her reply is taken back by her switch');
     }, timeout: const Timeout(Duration(minutes: 2)));
 
@@ -294,11 +283,7 @@ void main() {
       await chat.sendMessage('I bring you a cup of tea.');
       await _drain();
       expect(chat.messages.last.sender, 'Ada');
-      expect(
-        chat.messages.last.activeMetadata?['needs_deltas'],
-        isA<Map>(),
-        reason: 'baseline: the reply carries Needs chips to give back',
-      );
+      expect(chat.messages.last.activeMetadata?['needs_deltas'], isA<Map>(), reason: 'baseline: the reply carries Needs chips to give back');
       final held = Map<String, int>.from(chat.debugGroupNeeds(ada));
       expect(held, isNotEmpty);
 
@@ -317,11 +302,7 @@ void main() {
       await chat.setMemberNeedsEnabled(bea, false);
       expect(chat.nextCharacter?.name, 'Bea');
       expect(chat.needsActive, isFalse, reason: 'up next has Needs off');
-      expect(
-        chat.reprocessNeedsTargetFor(chat.messages.length - 1),
-        isNotNull,
-        reason: 'the reply is Ada\'s, and her Needs run',
-      );
+      expect(chat.reprocessNeedsTargetFor(chat.messages.length - 1), isNotNull, reason: 'the reply is Ada\'s, and her Needs run');
     }, timeout: const Timeout(Duration(minutes: 2)));
   });
 

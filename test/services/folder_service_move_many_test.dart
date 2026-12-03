@@ -71,11 +71,7 @@ void main() {
 
   test('unknown cards and groups are skipped and not counted', () async {
     final porch = await folders.createFolder('Porch');
-    final moved = await folders.moveMany(
-      folderId: porch.id,
-      characterPaths: [ann, '/library/Nobody_9.png'],
-      groupIds: ['group_gone'],
-    );
+    final moved = await folders.moveMany(folderId: porch.id, characterPaths: [ann, '/library/Nobody_9.png'], groupIds: ['group_gone']);
     expect(moved, 1);
     expect(folders.getCharactersInFolder(porch.id), ['Ann_1.png']);
   });

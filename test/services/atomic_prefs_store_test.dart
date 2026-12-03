@@ -115,9 +115,7 @@ void main() {
     );
 
     expect(await s.setValue('Int', 'flutter.a', 2), isFalse);
-    expect(jsonDecode(await file.readAsString()), {
-      'flutter.a': 1,
-    }, reason: 'a refused rename never truncates the settings file');
+    expect(jsonDecode(await file.readAsString()), {'flutter.a': 1}, reason: 'a refused rename never truncates the settings file');
     expect(await s.getAll(), {'flutter.a': 2}, reason: 'kept in memory');
 
     held = false;

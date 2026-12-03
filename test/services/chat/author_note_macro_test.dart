@@ -32,17 +32,8 @@ void main() {
   late Directory sandbox;
   setUp(() async {
     sandbox = await Directory.systemTemp.createTemp('fpai_an_macro_');
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-      'passage_of_time_default': false,
-    });
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async => sandbox.path,
-    );
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false, 'passage_of_time_default': false});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (call) async => sandbox.path);
   });
   tearDown(() async {
     await AppDatabase.closeAndReset();
@@ -57,28 +48,15 @@ void main() {
     final storage = StorageService();
     await storage.initialized;
     final personas = UserPersonaService(db);
-    final chat =
-        ChatService(
-            KoboldService(storage)..setBaseUrl(backend.baseUrl),
-            personas,
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+    final chat = ChatService(KoboldService(storage)..setBaseUrl(backend.baseUrl), personas, storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     addTearDown(() async {
       await disposeChatThenCloseDb(chat, db);
       await backend.close();
     });
-    final card = CharacterCard(
-      name: 'Wren',
-      firstMessage: 'Welcome.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
-    )..dbId = 'an-macro-wren';
+    final card = CharacterCard(name: 'Wren', firstMessage: 'Welcome.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false))
+      ..dbId = 'an-macro-wren';
     await chat.setActiveCharacter(card);
     chat.setAuthorNote('{{char}} keeps glancing at {{user}}', strength: 5);
 
@@ -91,11 +69,7 @@ void main() {
       final user = userText();
       final who = personas.persona.name.trim();
       final resolvedUser = who.isEmpty ? 'User' : who;
-      expect(
-        user,
-        contains("[Author's Note: Wren keeps glancing at $resolvedUser]"),
-        reason: '$path: the note names the speaker and the user',
-      );
+      expect(user, contains("[Author's Note: Wren keeps glancing at $resolvedUser]"), reason: '$path: the note names the speaker and the user');
       expect(user, isNot(contains('{{char}}')), reason: path);
       expect(user, isNot(contains('{{user}}')), reason: path);
     }
@@ -115,28 +89,15 @@ void main() {
     final db = AppDatabase.forTesting();
     final storage = StorageService();
     await storage.initialized;
-    final chat =
-        ChatService(
-            KoboldService(storage)..setBaseUrl(backend.baseUrl),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+    final chat = ChatService(KoboldService(storage)..setBaseUrl(backend.baseUrl), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     addTearDown(() async {
       await disposeChatThenCloseDb(chat, db);
       await backend.close();
     });
-    final card = CharacterCard(
-      name: 'Wren',
-      firstMessage: 'Welcome.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
-    )..dbId = 'an-switch-wren';
+    final card = CharacterCard(name: 'Wren', firstMessage: 'Welcome.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false))
+      ..dbId = 'an-switch-wren';
     await chat.setActiveCharacter(card);
     const note = 'ANSWITCHMARK hums on the step';
     chat.setAuthorNote(note, strength: 5);

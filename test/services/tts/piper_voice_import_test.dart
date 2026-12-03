@@ -111,15 +111,7 @@ void main() {
     test('all seven sherpa keys round-trip through the wire encoding', () {
       final meta = piperMetadataFor(_validConfig());
       final decoded = _decodeMetadataProps(encodeOnnxMetadataProps(meta));
-      expect(decoded, {
-        'model_type': 'vits',
-        'comment': 'piper',
-        'language': 'English',
-        'voice': 'en-us',
-        'has_espeak': '1',
-        'n_speakers': '1',
-        'sample_rate': '22050',
-      });
+      expect(decoded, {'model_type': 'vits', 'comment': 'piper', 'language': 'English', 'voice': 'en-us', 'has_espeak': '1', 'n_speakers': '1', 'sample_rate': '22050'});
     });
 
     test('language falls back to code, speakers default to one', () {
@@ -141,9 +133,7 @@ void main() {
       tempRoot = Directory.systemTemp.createTempSync('fpai_piper_root_');
       srcDir = Directory.systemTemp.createTempSync('fpai_piper_src_');
       const channel = MethodChannel('plugins.flutter.io/path_provider');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-        MethodCall call,
-      ) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
         if (call.method == 'getApplicationDocumentsDirectory') {
           return tempRoot.path;
         }
@@ -152,8 +142,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       vm = VoiceManager(_TestStorage(tempRoot.path));
 
-      final seeded = Directory('${tempRoot.path}/system/piper_models/sherpa/seed-voice/espeak-ng-data')
-        ..createSync(recursive: true);
+      final seeded = Directory('${tempRoot.path}/system/piper_models/sherpa/seed-voice/espeak-ng-data')..createSync(recursive: true);
       File('${seeded.path}/phontab').writeAsStringSync('seed');
     });
 
@@ -180,11 +169,7 @@ void main() {
       expect(_decodeMetadataProps(Uint8List.fromList(model.sublist(4)))['comment'], 'piper');
 
       expect(File('$bundle/tokens.txt').readAsStringSync(), tokensFromPiperConfig(_validConfig()));
-      expect(
-        File('$bundle/espeak-ng-data/phontab').readAsStringSync(),
-        'seed',
-        reason: 'espeak data copied from the seeded bundle',
-      );
+      expect(File('$bundle/espeak-ng-data/phontab').readAsStringSync(), 'seed', reason: 'espeak data copied from the seeded bundle');
       expect(await vm.isVoiceInstalled(key), isTrue);
     });
 

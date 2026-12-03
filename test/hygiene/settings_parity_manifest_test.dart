@@ -31,11 +31,7 @@ void main() {
     test('every control pins a known web section', () {
       for (final entry in controls.entries) {
         final control = entry.value as Map<String, dynamic>;
-        expect(
-          sections,
-          contains(control['section']),
-          reason: '${entry.key} pins unknown section ${control['section']}',
-        );
+        expect(sections, contains(control['section']), reason: '${entry.key} pins unknown section ${control['section']}');
       }
     });
 

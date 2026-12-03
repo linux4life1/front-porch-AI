@@ -76,27 +76,12 @@ void main() {
       'mem-a': {'arousal': 0, 'affection': 40},
     },
   });
-  final templateOff = buildGroupRealismBlobs(
-    seeds: {'mem-a': defaultGroupMemberRealismSeed()},
-    needsEnabled: true,
-    afterglowEnabled: false,
-    timeOfDay: 'evening',
-    dayCount: 2,
-  ).defaultMemberJson;
+  final templateOff = buildGroupRealismBlobs(seeds: {'mem-a': defaultGroupMemberRealismSeed()}, needsEnabled: true, afterglowEnabled: false, timeOfDay: 'evening', dayCount: 2).defaultMemberJson;
 
   Future<void> seed() async {
     await db.insertGroup(GroupsCompanion.insert(id: 'g-on', name: 'On'));
-    await db.insertGroup(
-      GroupsCompanion.insert(id: 'g-template-off', name: 'Template off', defaultMemberRealismState: Value(templateOff)),
-    );
-    Future<void> session(
-      String id, {
-      String? character,
-      String? group,
-      bool afterglow = true,
-      String? blob,
-      bool deleted = false,
-    }) => db
+    await db.insertGroup(GroupsCompanion.insert(id: 'g-template-off', name: 'Template off', defaultMemberRealismState: Value(templateOff)));
+    Future<void> session(String id, {String? character, String? group, bool afterglow = true, String? blob, bool deleted = false}) => db
         .into(db.sessions)
         .insert(
           SessionsCompanion.insert(
@@ -117,9 +102,7 @@ void main() {
     await session('group-on', group: 'g-on');
   }
 
-  Future<Map<String, Map<String, Object?>>> rows() async => {
-    for (final r in await db.customSelect('SELECT * FROM sessions').get()) r.read<String>('id'): Map.of(r.data),
-  };
+  Future<Map<String, Map<String, Object?>>> rows() async => {for (final r in await db.customSelect('SELECT * FROM sessions').get()) r.read<String>('id'): Map.of(r.data)};
 
   test('counts the chats with their own Afterglow off: 1:1 and group, a '
       "group chat that still reads its group's choice, never the trash", () async {
@@ -164,18 +147,12 @@ void main() {
       },
     });
     await db.insertGroup(GroupsCompanion.insert(id: 'g-open', name: 'Open'));
-    await db
-        .into(db.sessions)
-        .insert(
-          SessionsCompanion.insert(id: 'group-open', groupId: const Value('g-open'), groupRealismState: Value(saved)),
-        );
+    await db.into(db.sessions).insert(SessionsCompanion.insert(id: 'group-open', groupId: const Value('g-open'), groupRealismState: Value(saved)));
     final chat = _LeavingChat('group-open');
     addTearDown(chat.dispose);
 
     expect(await ExistingChatsOffer(db, chat).turnAfterglowOn(), 0);
-    final row = await db
-        .customSelect("SELECT group_realism_state AS st FROM sessions WHERE id = 'group-open'")
-        .getSingle();
+    final row = await db.customSelect("SELECT group_realism_state AS st FROM sessions WHERE id = 'group-open'").getSingle();
     expect(row.read<String>('st'), saved, reason: 'what it saved on leaving');
   });
 
@@ -192,13 +169,7 @@ void main() {
     await storage.initialized;
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Mara',
-        firstMessage: 'The porch light hums.',
-        frontPorchExtensions: FrontPorchExtensions(afterglowEnabled: false),
-      )..dbId = 'char-offer-mara',
-    );
+    await chat.setActiveCharacter(CharacterCard(name: 'Mara', firstMessage: 'The porch light hums.', frontPorchExtensions: FrontPorchExtensions(afterglowEnabled: false))..dbId = 'char-offer-mara');
     expect(chat.afterglowChatSwitch, isFalse, reason: 'the card starts it off');
     final offer = ExistingChatsOffer(db, chat);
     final open = chat.currentSessionId!;
@@ -207,9 +178,7 @@ void main() {
     await offer.turnAfterglowOn();
     expect(chat.afterglowChatSwitch, isTrue);
     await chat.flushPendingSaves();
-    final stored = await db
-        .customSelect('SELECT nsfw_cooldown_enabled AS n FROM sessions WHERE id = ?', variables: [Variable(open)])
-        .getSingle();
+    final stored = await db.customSelect('SELECT nsfw_cooldown_enabled AS n FROM sessions WHERE id = ?', variables: [Variable(open)]).getSingle();
     expect(stored.read<bool>('n'), isTrue);
   });
   test("the phone's relay counts them, turns them on, and refuses a feature "
@@ -219,23 +188,9 @@ void main() {
     final storage = StorageService();
     await storage.initialized;
     final router = Router();
-    WebSettingsRoutes(
-      WebServerDeps(
-        storage: storage,
-        db: db,
-        auth: AuthService(db),
-        settingsFacade: SettingsFacade(storage, FakeLLMProvider()),
-      ),
-      router,
-    );
-    Future<shelf.Response> call(String method, String path, [Object? body]) => router.call(
-      shelf.Request(
-        method,
-        Uri.parse('http://localhost$path'),
-        headers: {'content-type': 'application/json'},
-        body: body == null ? null : jsonEncode(body),
-      ),
-    );
+    WebSettingsRoutes(WebServerDeps(storage: storage, db: db, auth: AuthService(db), settingsFacade: SettingsFacade(storage, FakeLLMProvider())), router);
+    Future<shelf.Response> call(String method, String path, [Object? body]) =>
+        router.call(shelf.Request(method, Uri.parse('http://localhost$path'), headers: {'content-type': 'application/json'}, body: body == null ? null : jsonEncode(body)));
     Future<Map<String, dynamic>> ok(shelf.Response r) async {
       expect(r.statusCode, 200);
       return jsonDecode(await r.readAsString()) as Map<String, dynamic>;
@@ -246,9 +201,7 @@ void main() {
     expect((await call('GET', '$path?feature=lust')).statusCode, 400);
     expect((await call('POST', path, {'feature': 'lust'})).statusCode, 400, reason: 'and nothing changed');
     expect(await ExistingChatsOffer(db, null).countAfterglowOff(), 3);
-    expect(await ok(await call('POST', path, {'feature': 'afterglow'})), {
-      'changed': 0,
-    }, reason: 'Porch Life does not allow Afterglow here');
+    expect(await ok(await call('POST', path, {'feature': 'afterglow'})), {'changed': 0}, reason: 'Porch Life does not allow Afterglow here');
     expect(await ExistingChatsOffer(db, null).countAfterglowOff(), 3);
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
@@ -257,14 +210,7 @@ void main() {
   });
   test('Needs: counts the chats with their own Needs off that open off, and '
       "turning them on changes only those chats' Needs switch", () async {
-    Future<void> session(
-      String id, {
-      String? character,
-      String? group,
-      String? vector,
-      bool deleted = false,
-      bool realism = false,
-    }) => db
+    Future<void> session(String id, {String? character, String? group, String? vector, bool deleted = false, bool realism = false}) => db
         .into(db.sessions)
         .insert(
           SessionsCompanion.insert(
@@ -284,19 +230,8 @@ void main() {
     await session('card-silent-off', character: 'char-a');
     await session('group-off', group: 'g-n');
     await session('trash', character: 'char-a', vector: '{"hunger":70}', deleted: true);
-    await db
-        .into(db.sessions)
-        .insert(
-          SessionsCompanion.insert(
-            id: 'already-on',
-            characterId: const Value('char-a'),
-            needsSimEnabled: const Value(true),
-          ),
-        );
-    final cards = [
-      CharacterCard(name: 'A')..dbId = 'char-a',
-      CharacterCard(name: 'Off', frontPorchExtensions: FrontPorchExtensions(needsSimEnabled: false))..dbId = 'char-off',
-    ];
+    await db.into(db.sessions).insert(SessionsCompanion.insert(id: 'already-on', characterId: const Value('char-a'), needsSimEnabled: const Value(true)));
+    final cards = [CharacterCard(name: 'A')..dbId = 'char-a', CharacterCard(name: 'Off', frontPorchExtensions: FrontPorchExtensions(needsSimEnabled: false))..dbId = 'char-off'];
     final offer = ExistingChatsOffer(db, null, cards: cards);
     const needs = ExistingChatsFeature.needs;
     expect(await offer.countOff(needs), 4);
@@ -309,39 +244,18 @@ void main() {
         for (final k in before[id]!.keys)
           if (before[id]![k] != after[id]![k]) k,
       };
-      expect(
-        changed,
-        ['lived-in', 'card-off', 'card-silent-off', 'group-off'].contains(id) ? {'needs_sim_enabled'} : isEmpty,
-        reason: id,
-      );
+      expect(changed, ['lived-in', 'card-off', 'card-silent-off', 'group-off'].contains(id) ? {'needs_sim_enabled'} : isEmpty, reason: id);
     }
     expect(await offer.countOff(needs), 0);
   });
   test("the phone's relay asks about Needs too, and turns it on only while "
       'Porch Life allows it', () async {
-    await db
-        .into(db.sessions)
-        .insert(
-          SessionsCompanion.insert(
-            id: 'lived-in',
-            characterId: const Value('char-a'),
-            needsSimEnabled: const Value(false),
-            needsVector: const Value('{"hunger":70}'),
-          ),
-        );
+    await db.into(db.sessions).insert(SessionsCompanion.insert(id: 'lived-in', characterId: const Value('char-a'), needsSimEnabled: const Value(false), needsVector: const Value('{"hunger":70}')));
     FlutterSecureStorage.setMockInitialValues({});
     final storage = StorageService();
     await storage.initialized;
     final router = Router();
-    WebSettingsRoutes(
-      WebServerDeps(
-        storage: storage,
-        db: db,
-        auth: AuthService(db),
-        settingsFacade: SettingsFacade(storage, FakeLLMProvider()),
-      ),
-      router,
-    );
+    WebSettingsRoutes(WebServerDeps(storage: storage, db: db, auth: AuthService(db), settingsFacade: SettingsFacade(storage, FakeLLMProvider())), router);
     Future<Map<String, dynamic>> call(String method, [Object? body]) async {
       final res = await router.call(
         shelf.Request(
@@ -412,10 +326,7 @@ void main() {
     expect(after['solo-off']!['realism_enabled'], 1);
     expect(after['group-off']!['realism_enabled'], 1);
     expect(await offer.countOff(realism), 0);
-    expect(settings.realismStartOwed, {
-      'solo-off',
-      'group-off',
-    }, reason: 'each owed its starting-point scan, in one write');
+    expect(settings.realismStartOwed, {'solo-off', 'group-off'}, reason: 'each owed its starting-point scan, in one write');
   });
 
   test('Realism: the open chat is read and switched live, so its next save '
@@ -429,13 +340,7 @@ void main() {
     debugPrint = (String? m, {int? wrapWidth}) {};
     addTearDown(() => debugPrint = previous);
     await storage.initialized;
-    await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Mara',
-        firstMessage: 'The porch light hums.',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false),
-      )..dbId = 'char-offer-realism',
-    );
+    await chat.setActiveCharacter(CharacterCard(name: 'Mara', firstMessage: 'The porch light hums.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false))..dbId = 'char-offer-realism');
     final open = chat.currentSessionId!;
     final offer = ExistingChatsOffer(db, chat, realism: storage.realismSettings);
     expect(await offer.countOff(ExistingChatsFeature.realism), 1);
@@ -444,9 +349,7 @@ void main() {
     expect(chat.realismChatSwitch, isTrue);
     expect(chat.realismEnabled, isTrue);
     await chat.flushPendingSaves();
-    final stored = await db
-        .customSelect('SELECT realism_enabled AS r FROM sessions WHERE id = ?', variables: [Variable(open)])
-        .getSingle();
+    final stored = await db.customSelect('SELECT realism_enabled AS r FROM sessions WHERE id = ?', variables: [Variable(open)]).getSingle();
     expect(stored.read<bool>('r'), isTrue);
   });
 
@@ -457,15 +360,7 @@ void main() {
     final storage = StorageService();
     await storage.initialized;
     final router = Router();
-    WebSettingsRoutes(
-      WebServerDeps(
-        storage: storage,
-        db: db,
-        auth: AuthService(db),
-        settingsFacade: SettingsFacade(storage, FakeLLMProvider()),
-      ),
-      router,
-    );
+    WebSettingsRoutes(WebServerDeps(storage: storage, db: db, auth: AuthService(db), settingsFacade: SettingsFacade(storage, FakeLLMProvider())), router);
     Future<Map<String, dynamic>> call(String method, [Object? body]) async {
       final res = await router.call(
         shelf.Request(
@@ -495,31 +390,14 @@ void main() {
       'Needs or Afterglow: an older phone gets a count of 0, not an error, '
       'and nothing changes', () async {
     await seed();
-    await db
-        .into(db.sessions)
-        .insert(
-          SessionsCompanion.insert(
-            id: 'needs-off',
-            characterId: const Value('char-n'),
-            needsSimEnabled: const Value(false),
-            needsVector: const Value('{"hunger":70}'),
-          ),
-        );
+    await db.into(db.sessions).insert(SessionsCompanion.insert(id: 'needs-off', characterId: const Value('char-n'), needsSimEnabled: const Value(false), needsVector: const Value('{"hunger":70}')));
     FlutterSecureStorage.setMockInitialValues({});
     final storage = StorageService();
     await storage.initialized;
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
     final router = Router();
-    WebSettingsRoutes(
-      WebServerDeps(
-        storage: storage,
-        db: db,
-        auth: AuthService(db),
-        settingsFacade: SettingsFacade(storage, FakeLLMProvider()),
-      ),
-      router,
-    );
+    WebSettingsRoutes(WebServerDeps(storage: storage, db: db, auth: AuthService(db), settingsFacade: SettingsFacade(storage, FakeLLMProvider())), router);
     Future<Map<String, dynamic>> call(String method, String feature) async {
       final res = await router.call(
         shelf.Request(

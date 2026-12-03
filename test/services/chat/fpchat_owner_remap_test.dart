@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_remap_').path;
     }
@@ -79,11 +77,7 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<CharacterCard> seedCard(String name) async {
-    final card = CharacterCard(
-      name: name,
-      description: 'Exists only inside the fpchat owner-remap test.',
-      firstMessage: 'The screen door bangs.',
-    );
+    final card = CharacterCard(name: name, description: 'Exists only inside the fpchat owner-remap test.', firstMessage: 'The screen door bangs.');
     final tmpDir = Directory.systemTemp.createTempSync('remap_card_');
     final pngPath = '${tmpDir.path}/$name.png';
     await V2CardService().saveCardAsPng(card, pngPath, null);
@@ -98,39 +92,12 @@ void main() {
     const sid = '1700000000101';
     await db.insertSession(SessionsCompanion.insert(id: sid, characterId: Value(base.dbId)));
     for (final (i, line) in ['Hello there.', 'CHAT-MARKER'].indexed) {
-      await db.insertMessage(
-        MessagesCompanion.insert(
-          id: '$sid-m$i',
-          sessionId: sid,
-          position: i,
-          sender: i.isEven ? 'You' : base.name,
-          isUser: i.isEven,
-          swipes: Value('["$line"]'),
-        ),
-      );
+      await db.insertMessage(MessagesCompanion.insert(id: '$sid-m$i', sessionId: sid, position: i, sender: i.isEven ? 'You' : base.name, isUser: i.isEven, swipes: Value('["$line"]')));
     }
 
-    await chat.journalStore.addCard(
-      sessionId: sid,
-      characterId: base.stableGroupId,
-      content: 'She left her keys on the hallway table.',
-      category: 'moment',
-      maxCards: 40,
-    );
-    await db.insertGrowthRing(
-      GrowthRingsCompanion(
-        sessionId: Value(sid),
-        characterId: Value(base.stableGroupId),
-        content: Value('Trusts {{user}} with the porch light.'),
-      ),
-    );
-    await db.insertObjective(
-      ObjectivesCompanion(
-        characterId: Value(base.stableGroupId),
-        chatId: Value(sid),
-        objective: Value('Fix the porch swing.'),
-      ),
-    );
+    await chat.journalStore.addCard(sessionId: sid, characterId: base.stableGroupId, content: 'She left her keys on the hallway table.', category: 'moment', maxCards: 40);
+    await db.insertGrowthRing(GrowthRingsCompanion(sessionId: Value(sid), characterId: Value(base.stableGroupId), content: Value('Trusts {{user}} with the porch light.')));
+    await db.insertObjective(ObjectivesCompanion(characterId: Value(base.stableGroupId), chatId: Value(sid), objective: Value('Fix the porch swing.')));
 
     final enhanced = await repo.duplicateCharacter(base, newNameOverride: 'Odile (Enhanced)');
     expect(enhanced, isNotNull);
@@ -151,11 +118,7 @@ void main() {
     final movedCards = await chat.journalStore.cardsFor(newSid!, enhanced.stableGroupId);
     expect(movedCards, hasLength(1));
     expect(movedCards.first.content, contains('hallway table'));
-    expect(
-      await chat.journalStore.cardsFor(newSid, base.stableGroupId),
-      isEmpty,
-      reason: 'a card left under the exporting id is unreachable forever',
-    );
+    expect(await chat.journalStore.cardsFor(newSid, base.stableGroupId), isEmpty, reason: 'a card left under the exporting id is unreachable forever');
 
     final rings = await db.getGrowthRingsForSession(newSid);
     expect(rings, hasLength(1));
@@ -171,25 +134,10 @@ void main() {
     final card = await seedCard('Perpetua');
     const sid = '1700000000202';
     await db.insertSession(SessionsCompanion.insert(id: sid, characterId: Value(card.dbId)));
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: '$sid-m0',
-        sessionId: sid,
-        position: 0,
-        sender: 'You',
-        isUser: true,
-        swipes: const Value('["Evening."]'),
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: '$sid-m0', sessionId: sid, position: 0, sender: 'You', isUser: true, swipes: const Value('["Evening."]')));
     await chat.setActiveCharacter(card);
     await chat.loadSession(sid);
-    await chat.journalStore.addCard(
-      sessionId: sid,
-      characterId: card.stableGroupId,
-      content: 'The porch swing still squeaks.',
-      category: 'moment',
-      maxCards: 40,
-    );
+    await chat.journalStore.addCard(sessionId: sid, characterId: card.stableGroupId, content: 'The porch swing still squeaks.', category: 'moment', maxCards: 40);
 
     final bytes = await chat.exportToFpchat();
     expect(bytes, isNotNull);
@@ -197,10 +145,6 @@ void main() {
     expect(result.fullRestore, isTrue);
 
     final newSid = chat.currentSessionId!;
-    expect(
-      await chat.journalStore.cardsFor(newSid, card.stableGroupId),
-      hasLength(1),
-      reason: 'same card in, same card out — the remap must be a no-op here',
-    );
+    expect(await chat.journalStore.cardsFor(newSid, card.stableGroupId), hasLength(1), reason: 'same card in, same card out — the remap must be a no-op here');
   });
 }

@@ -32,9 +32,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_gimport_').path;
     }
@@ -74,29 +72,10 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<GroupChat> enterGroup(String id, {bool needsEnabled = true}) async {
-    final blobs = buildGroupRealismBlobs(
-      seeds: {'$id-ana': defaultGroupMemberRealismSeed()},
-      needsEnabled: needsEnabled,
-      timeOfDay: 'evening',
-      dayCount: 1,
-    );
-    await db.insertGroup(
-      GroupsCompanion.insert(
-        id: id,
-        name: 'The Porch',
-        defaultMemberRealismState: Value(blobs.defaultMemberJson),
-        baselineRealismState: Value(blobs.baselineJson),
-      ),
-    );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(id: '$id-ana', groupId: id, name: 'Ana', firstMessage: const Value('Evening.')),
-    );
-    final group = GroupChat(
-      id: id,
-      name: 'The Porch',
-      defaultMemberRealismState: blobs.defaultMemberJson,
-      baselineRealismState: blobs.baselineJson,
-    );
+    final blobs = buildGroupRealismBlobs(seeds: {'$id-ana': defaultGroupMemberRealismSeed()}, needsEnabled: needsEnabled, timeOfDay: 'evening', dayCount: 1);
+    await db.insertGroup(GroupsCompanion.insert(id: id, name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: '$id-ana', groupId: id, name: 'Ana', firstMessage: const Value('Evening.')));
+    final group = GroupChat(id: id, name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson);
     await chat.setActiveGroup(group, groupRepo: GroupChatRepository(storage, db));
     return group;
   }

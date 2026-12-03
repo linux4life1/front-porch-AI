@@ -46,9 +46,7 @@ const _swipeTwo = <String>[
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_dawn_regen_').path;
     }
@@ -107,12 +105,7 @@ void main() {
 
     test('the clock does not go back to 6:00 AM', () async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': false,
-        'needs_sim_default': false,
-        'passage_of_time_default': true,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'needs_sim_default': false, 'passage_of_time_default': true});
       db = AppDatabase.forTesting();
       backend = await FakeBackendServer.start(replyPieces: [_swipeOne]);
       storage = StorageService();
@@ -126,12 +119,7 @@ void main() {
       final card = CharacterCard(
         name: 'Carmen',
         firstMessage: '*Carmen waves from her porch swing.* Evening, neighbor.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-          passageOfTimeEnabled: true,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false, passageOfTimeEnabled: true),
       );
       await repo!.addCharacter(card);
       await chat!.setActiveCharacter(card);

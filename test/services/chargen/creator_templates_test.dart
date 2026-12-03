@@ -9,8 +9,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 
-final Map<String, dynamic> _vectors =
-    jsonDecode(File('test/fixtures/chargen/creator_template_vectors.json').readAsStringSync()) as Map<String, dynamic>;
+final Map<String, dynamic> _vectors = jsonDecode(File('test/fixtures/chargen/creator_template_vectors.json').readAsStringSync()) as Map<String, dynamic>;
 
 List<Map<String, dynamic>> _rows(String key) => [for (final row in _vectors[key] as List) row as Map<String, dynamic>];
 
@@ -63,10 +62,7 @@ void main() {
     expect(renamed.savedAt, DateTime.utc(2026, 10, 2), reason: 'not a save');
     expect(renamed.form.flag('nsfw'), isTrue);
 
-    await expectLater(
-      library.rename('modern-quick', 'Harbor Town  Slow Burn'),
-      throwsA(_refused(409, reason: 'taken', message: kTemplateTakenProblem)),
-    );
+    await expectLater(library.rename('modern-quick', 'Harbor Town  Slow Burn'), throwsA(_refused(409, reason: 'taken', message: kTemplateTakenProblem)));
     await expectLater(library.rename('nowhere', 'Anything'), throwsA(_refused(404)));
 
     await library.delete('modern-quick');
@@ -93,11 +89,7 @@ void main() {
     file('half.json.tmp').writeAsStringSync('{');
 
     final mine = await library.listMine();
-    expect(
-      [for (final t in mine) t.slug],
-      ['good-one', 'array', 'bad', 'nameless', 'x'],
-      reason: 'the built-in owns tsundere; other files are not templates',
-    );
+    expect([for (final t in mine) t.slug], ['good-one', 'array', 'bad', 'nameless', 'x'], reason: 'the built-in owns tsundere; other files are not templates');
     expect(mine.first.broken, isFalse);
     for (final t in mine.skip(1)) {
       expect(t.broken, isTrue, reason: t.slug);
@@ -266,10 +258,7 @@ void main() {
 
     test('saved labels', () {
       for (final v in _rows('savedLabels')) {
-        expect(
-          templateSavedLabel(DateTime.parse(v['savedAt'] as String), now: DateTime.parse(v['now'] as String)),
-          v['label'],
-        );
+        expect(templateSavedLabel(DateTime.parse(v['savedAt'] as String), now: DateTime.parse(v['now'] as String)), v['label']);
       }
     });
 

@@ -10,8 +10,7 @@ import 'package:front_porch_ai/services/services.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  OpenRouterService configured() =>
-      OpenRouterService(apiUrl: 'https://openrouter.ai/api/v1', apiKey: 'sk-test', modelName: 'test-model');
+  OpenRouterService configured() => OpenRouterService(apiUrl: 'https://openrouter.ai/api/v1', apiKey: 'sk-test', modelName: 'test-model');
 
   test('configured without a ping is provisionally ready, not reachable', () {
     final svc = configured();

@@ -25,10 +25,7 @@ void main() {
     });
 
     test('a failed ping is configured but unreachable', () {
-      expect(
-        remoteBackendStatusLabel(configured: true, reachability: RemoteReachability.unreachable),
-        'Configured but unreachable',
-      );
+      expect(remoteBackendStatusLabel(configured: true, reachability: RemoteReachability.unreachable), 'Configured but unreachable');
     });
   });
 

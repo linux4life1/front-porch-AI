@@ -24,9 +24,7 @@ import '../../helpers/skip_reader_answers.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_11_clock_').path;
     }
@@ -36,15 +34,7 @@ void _setupPathProviderMock() {
 
 const _carmenNeeds = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
 
-const _carmenAfter30 = {
-  'hunger': 77,
-  'bladder': 73,
-  'energy': 78,
-  'social': 80,
-  'fun': 80,
-  'hygiene': 80,
-  'comfort': 80,
-};
+const _carmenAfter30 = {'hunger': 77, 'bladder': 73, 'energy': 78, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
 
 class _ZeroMinuteLlm extends _ScriptedLlm {
   @override
@@ -176,12 +166,7 @@ void main() {
     LLMService? llm,
   }) async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': globalRealism,
-      'needs_sim_default': true,
-      'passage_of_time_default': globalPot,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': globalRealism, 'needs_sim_default': true, 'passage_of_time_default': globalPot});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
@@ -244,17 +229,9 @@ void main() {
           'live Mac: bare minutes_elapsed 0 froze the clock. '
           'A normal send must fail-closed to the conversational floor.',
     );
-    expect(
-      lastBot().activeMetadata?['time_passed'],
-      '2 min',
-      reason: 'floor must stamp the swipe-slot chip, not hide it',
-    );
+    expect(lastBot().activeMetadata?['time_passed'], '2 min', reason: 'floor must stamp the swipe-slot chip, not hide it');
     expect(bars(), _carmenNeeds, reason: 'the floor advances the clock only — it never wears Needs');
-    expect(
-      lastBot().activeMetadata?[kNeedsUnaffectedMeta],
-      isTrue,
-      reason: 'short no-action still shows No needs affected',
-    );
+    expect(lastBot().activeMetadata?[kNeedsUnaffectedMeta], isTrue, reason: 'short no-action still shows No needs affected');
   });
 
   test('1:1 explicit continuous_instant leaves the clock and says same moment', () async {
@@ -294,17 +271,9 @@ void main() {
           'scene eval returned zeros — the 30-min clock wears hunger, '
           'bladder and energy at the fixed rates and nothing else',
     );
-    expect(
-      lastBot().activeMetadata?['time_passed'],
-      '30 min',
-      reason: 'live fail: no time_passed chip on a normal 1:1 send',
-    );
+    expect(lastBot().activeMetadata?['time_passed'], '30 min', reason: 'live fail: no time_passed chip on a normal 1:1 send');
     expect(chat!.timeService.clock.difference(before).inMinutes, 30, reason: 'scripted 30 must move storyClockIso');
-    expect(
-      lastBot().activeMetadata?[kNeedsUnaffectedMeta],
-      isNull,
-      reason: 'the bars moved with the clock, so this is not a quiet turn',
-    );
+    expect(lastBot().activeMetadata?[kNeedsUnaffectedMeta], isNull, reason: 'the bars moved with the clock, so this is not a quiet turn');
     final deltas = lastBot().activeMetadata?['needs_deltas'] as Map?;
     expect(deltas?['hunger']?['delta'], -3);
     expect(deltas?['hunger']?['reason'], '30 min', reason: 'the chip names the time part when only time moved the bar');
@@ -346,11 +315,7 @@ void main() {
       'bladder': _carmenNeeds['bladder']! - 3,
       'energy': _carmenNeeds['energy']! - 3,
     }, reason: 'clock off: version 1\'s per-reply tick');
-    expect(
-      lastBot().activeMetadata?['time_passed'],
-      isNull,
-      reason: 'design: no duration chip when the clock did not move',
-    );
+    expect(lastBot().activeMetadata?['time_passed'], isNull, reason: 'design: no duration chip when the clock did not move');
     expect(lastBot().activeMetadata?[kNeedsUnaffectedMeta], isNull);
     final deltas = lastBot().activeMetadata?['needs_deltas'] as Map?;
     expect(deltas?.keys.toSet(), {'hunger', 'bladder', 'energy'});
@@ -379,11 +344,7 @@ void main() {
   test('1:1 card PoT OFF is ignored when Porch Life is ON', () async {
     await boot(explicitChatToggles: false, cardPot: false, globalPot: true);
     expect(storage!.realismSettings.passageOfTimeDefault, isTrue);
-    expect(
-      chat!.timeService.passageOfTimeEnabled,
-      isTrue,
-      reason: 'Porch Life is the only clock gate. Card off is not a veto.',
-    );
+    expect(chat!.timeService.passageOfTimeEnabled, isTrue, reason: 'Porch Life is the only clock gate. Card off is not a veto.');
     final before = chat!.timeService.clock;
 
     await chat!.sendMessage('How are you?');
@@ -410,12 +371,7 @@ void main() {
     const livedIso = '2026-06-30T14:30:00.000Z';
     const startIso = '2026-06-28';
     final lived = DateTime.utc(2026, 6, 30, 14, 30);
-    const day1Morning = {
-      'timeOfDay': 'morning',
-      'dayCount': 1,
-      'characterEmotion': 'neutral',
-      'emotionIntensity': 'mild',
-    };
+    const day1Morning = {'timeOfDay': 'morning', 'dayCount': 1, 'characterEmotion': 'neutral', 'emotionIntensity': 'mild'};
     final greetingMeta = jsonEncode({'realism_state': day1Morning});
     final lastBotMeta = jsonEncode({'realism_state': day1Morning});
 
@@ -432,16 +388,7 @@ void main() {
         swipeMetadata: Value(jsonEncode([jsonDecode(greetingMeta)])),
       ),
     );
-    await db!.insertMessage(
-      MessagesCompanion.insert(
-        id: 'carmen-old-u',
-        sessionId: sid,
-        position: 1,
-        sender: 'You',
-        isUser: true,
-        swipes: Value(jsonEncode(['Hey.'])),
-      ),
-    );
+    await db!.insertMessage(MessagesCompanion.insert(id: 'carmen-old-u', sessionId: sid, position: 1, sender: 'You', isUser: true, swipes: Value(jsonEncode(['Hey.']))));
     await db!.insertMessage(
       MessagesCompanion.insert(
         id: 'carmen-old-b',
@@ -503,11 +450,7 @@ void main() {
 
     await chat!.sendMessage('How are you?');
     await drainTurn();
-    expect(
-      chat!.timeService.clock.difference(lived).inMinutes,
-      60,
-      reason: 'send must keep advancing from the lived-in clock, not 9:00 AM',
-    );
+    expect(chat!.timeService.clock.difference(lived).inMinutes, 60, reason: 'send must keep advancing from the lived-in clock, not 9:00 AM');
     expect(lastBot().activeMetadata?['time_passed'], '30 min');
 
     final rs = lastBot().activeMetadata?['realism_state'];
@@ -608,11 +551,7 @@ void main() {
     await chat!.sendMessage('How are you?');
     await drainTurn();
 
-    expect(
-      chat!.timeService.clock.difference(before).inMinutes,
-      2,
-      reason: 'every send-path failure is conversationalFloorMinutes, not 5',
-    );
+    expect(chat!.timeService.clock.difference(before).inMinutes, 2, reason: 'every send-path failure is conversationalFloorMinutes, not 5');
     expect(lastBot().activeMetadata?['time_passed'], '2 min');
   });
 
@@ -623,11 +562,7 @@ void main() {
     await drainTurn();
     expect(bars(), _carmenAfter30);
     expect(lastBot().activeMetadata?['time_passed'], '30 min');
-    expect(
-      chat!.timeService.clock.difference(origin).inMinutes,
-      30,
-      reason: 'send path must stay the working +30 contract',
-    );
+    expect(chat!.timeService.clock.difference(origin).inMinutes, 30, reason: 'send path must stay the working +30 contract');
     final firstSwipe = lastBot().swipeIndex;
     final firstChip = lastBot().activeMetadata?['time_passed'];
 
@@ -643,11 +578,7 @@ void main() {
           'regen rewinds to the pre-turn bars and carry, then wears the '
           'same 30 minutes once: the same bars, not a second charge',
     );
-    expect(
-      lastBot().activeMetadata?['time_passed'],
-      '30 min',
-      reason: 'regen is GenerationMode.normal — clock→chip must run',
-    );
+    expect(lastBot().activeMetadata?['time_passed'], '30 min', reason: 'regen is GenerationMode.normal — clock→chip must run');
     expect(
       chat!.timeService.clock.difference(origin).inMinutes,
       30,
@@ -660,11 +591,7 @@ void main() {
       await chat!.regenerateLastMessage();
       await drainTurn();
     }
-    expect(
-      chat!.timeService.clock.difference(origin).inMinutes,
-      30,
-      reason: 'three regens must not accumulate minutes',
-    );
+    expect(chat!.timeService.clock.difference(origin).inMinutes, 30, reason: 'three regens must not accumulate minutes');
     expect(bars(), _carmenAfter30, reason: 'three regens must not accumulate wear either');
 
     final regenIndex = chat!.messages.indexOf(lastBot());
@@ -730,11 +657,7 @@ void main() {
 
     await chat!.sendMessage('How are you?');
     await drainTurn();
-    expect(
-      lastBot().activeMetadata?['time_passed'],
-      '30 min',
-      reason: 'PoT alone stamps the chip when the Realism engine is off',
-    );
+    expect(lastBot().activeMetadata?['time_passed'], '30 min', reason: 'PoT alone stamps the chip when the Realism engine is off');
 
     await chat!.regenerateLastMessage();
     await drainTurn();

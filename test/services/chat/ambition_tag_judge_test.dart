@@ -69,14 +69,9 @@ void main() {
 
   group('a tagged quest skips the "which one?" question', () {
     test('the judge is asked only about the tagged ambition', () async {
-      await svc('1 solid').onQuestAchieved(
-        sessionId: sid,
-        characterId: cid,
-        characterName: 'Alice',
-        objectiveText: 'saved enough for the oven',
-        ambitions: const [bakery, sister],
-        servedAmbition: bakery,
-      );
+      await svc(
+        '1 solid',
+      ).onQuestAchieved(sessionId: sid, characterId: cid, characterName: 'Alice', objectiveText: 'saved enough for the oven', ambitions: const [bakery, sister], servedAmbition: bakery);
 
       expect(prompts, hasLength(1));
       expect(
@@ -97,14 +92,7 @@ void main() {
     });
 
     test('a tagged quest can still be judged to have advanced nothing', () async {
-      await svc('NONE').onQuestAchieved(
-        sessionId: sid,
-        characterId: cid,
-        characterName: 'Alice',
-        objectiveText: 'bought a nice apron',
-        ambitions: const [bakery],
-        servedAmbition: bakery,
-      );
+      await svc('NONE').onQuestAchieved(sessionId: sid, characterId: cid, characterName: 'Alice', objectiveText: 'bought a nice apron', ambitions: const [bakery], servedAmbition: bakery);
 
       expect(
         await ambitionMeta(),
@@ -116,14 +104,7 @@ void main() {
     });
 
     test('the tag never advances a different ambition than it names', () async {
-      await svc('1 major').onQuestAchieved(
-        sessionId: sid,
-        characterId: cid,
-        characterName: 'Alice',
-        objectiveText: 'wrote her the letter',
-        ambitions: const [bakery, sister],
-        servedAmbition: sister,
-      );
+      await svc('1 major').onQuestAchieved(sessionId: sid, characterId: cid, characterName: 'Alice', objectiveText: 'wrote her the letter', ambitions: const [bakery, sister], servedAmbition: sister);
 
       expect(await ambitionMeta(named: sister), containsPair('progress', 35));
       expect(
@@ -138,58 +119,29 @@ void main() {
 
   group('a tag that no longer makes sense falls back to the old question', () {
     test('an untagged quest asks which, as it always did', () async {
-      await svc('2 solid').onQuestAchieved(
-        sessionId: sid,
-        characterId: cid,
-        characterName: 'Alice',
-        objectiveText: 'a quest from before the column existed',
-        ambitions: const [bakery, sister],
-      );
+      await svc('2 solid').onQuestAchieved(sessionId: sid, characterId: cid, characterName: 'Alice', objectiveText: 'a quest from before the column existed', ambitions: const [bakery, sister]);
 
       expect(prompts.single, contains('Did completing that meaningfully advance one of these'));
       expect(await ambitionMeta(named: sister), containsPair('progress', 20));
     });
 
     test('a tag naming an ambition the author has since deleted', () async {
-      await svc('1 solid').onQuestAchieved(
-        sessionId: sid,
-        characterId: cid,
-        characterName: 'Alice',
-        objectiveText: 'did the thing',
-        ambitions: const [bakery],
-        servedAmbition: 'a goal that is no longer on the card',
-      );
+      await svc(
+        '1 solid',
+      ).onQuestAchieved(sessionId: sid, characterId: cid, characterName: 'Alice', objectiveText: 'did the thing', ambitions: const [bakery], servedAmbition: 'a goal that is no longer on the card');
 
-      expect(
-        prompts.single,
-        contains('Did completing that meaningfully advance one of these'),
-        reason: 'a stale tag must not narrow the judge to a goal that is gone',
-      );
+      expect(prompts.single, contains('Did completing that meaningfully advance one of these'), reason: 'a stale tag must not narrow the judge to a goal that is gone');
       expect(await ambitionMeta(named: bakery), containsPair('progress', 20));
     });
 
     test('a tag naming an ambition that is already achieved', () async {
       final s = svc('1 major');
       for (var i = 0; i < 3; i++) {
-        await s.onQuestAchieved(
-          sessionId: sid,
-          characterId: cid,
-          characterName: 'Alice',
-          objectiveText: 'step $i',
-          ambitions: const [bakery],
-          servedAmbition: bakery,
-        );
+        await s.onQuestAchieved(sessionId: sid, characterId: cid, characterName: 'Alice', objectiveText: 'step $i', ambitions: const [bakery], servedAmbition: bakery);
       }
       expect((await ambitionMeta(named: bakery))['progress'], 100);
 
-      await svc('1 solid').onQuestAchieved(
-        sessionId: sid,
-        characterId: cid,
-        characterName: 'Alice',
-        objectiveText: 'one more oven',
-        ambitions: const [bakery, sister],
-        servedAmbition: bakery,
-      );
+      await svc('1 solid').onQuestAchieved(sessionId: sid, characterId: cid, characterName: 'Alice', objectiveText: 'one more oven', ambitions: const [bakery, sister], servedAmbition: bakery);
 
       expect(
         prompts.single,
@@ -198,11 +150,7 @@ void main() {
             'an achieved ambition is off the open roster; pointing the '
             'judge at it would tick a goal already finished',
       );
-      expect(
-        (await ambitionMeta(named: bakery))['progress'],
-        100,
-        reason: 'and it must stay at 100, not climb past it',
-      );
+      expect((await ambitionMeta(named: bakery))['progress'], 100, reason: 'and it must stay at 100, not climb past it');
     });
   });
 }

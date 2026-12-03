@@ -11,11 +11,7 @@ import 'grow_model_file.dart';
 
 const String _fixture = 'test/fixtures/gguf_headers/Llama-3.2-3B';
 
-Future<String> writeShortModel(
-  Directory dir, {
-  required int contextLength,
-  String name = 'Old-RP-8k-Q4_K_M.gguf',
-}) async {
+Future<String> writeShortModel(Directory dir, {required int contextLength, String name = 'Old-RP-8k-Q4_K_M.gguf'}) async {
   final side = jsonDecode(File('$_fixture.json').readAsStringSync()) as Map;
   final header = Uint8List.fromList(File('$_fixture.gguf').readAsBytesSync());
   final key = utf8.encode('llama.context_length');

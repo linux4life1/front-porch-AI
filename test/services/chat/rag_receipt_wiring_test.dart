@@ -32,9 +32,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_ragwire_').path;
     }
@@ -113,22 +111,8 @@ class _FakeMemory extends MemoryService {
   }) async {
     lastQuery = queryText;
     return [
-      RetrievedMemory(
-        content: 'Nia: the porch swing creaked all night',
-        characterId: 'c1',
-        sessionId: currentSessionId,
-        positionStart: 2,
-        positionEnd: 2,
-        score: 0.95,
-      ),
-      RetrievedMemory(
-        content: 'You: remember the red kite on the pier',
-        characterId: 'c1',
-        sessionId: 'some-other-session',
-        positionStart: 7,
-        positionEnd: 7,
-        score: 0.9,
-      ),
+      RetrievedMemory(content: 'Nia: the porch swing creaked all night', characterId: 'c1', sessionId: currentSessionId, positionStart: 2, positionEnd: 2, score: 0.95),
+      RetrievedMemory(content: 'You: remember the red kite on the pier', characterId: 'c1', sessionId: 'some-other-session', positionStart: 7, positionEnd: 7, score: 0.9),
     ];
   }
 }
@@ -145,12 +129,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'rag_enabled': true,
-      'context_size': 3072,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'rag_enabled': true, 'context_size': 3072});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();

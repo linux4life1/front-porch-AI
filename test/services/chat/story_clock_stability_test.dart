@@ -30,12 +30,8 @@ void applyOnePathClock(TimeService t, Map<String, dynamic> realism) {
   t.applySlotClock(resolved: slotClockAfter(bot.metadata));
 }
 
-TimeService makeService({void Function(String, dynamic)? onPending}) => TimeService(
-  onNotify: () {},
-  onSaveChat: () async {},
-  onSetPendingRealismMetadata: onPending ?? (_, _) {},
-  onPatchLastMessageRealismState: (_, _, _) {},
-);
+TimeService makeService({void Function(String, dynamic)? onPending}) =>
+    TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: onPending ?? (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {});
 
 void seedFixed(TimeService t) => t.seedFromV2OrExt(dayCount: 3, timeOfDay: 'evening', storyStartDate: '2026-06-30');
 
@@ -60,13 +56,7 @@ void main() {
 
     test('a row that already carries both columns claims nothing', () {
       final t = makeService();
-      t.loadTimeScalars(
-        timeOfDay: 'morning',
-        dayCount: 1,
-        startDayOfWeek: 1,
-        storyClock: '2026-07-02T21:40:00.000Z',
-        storyStartDate: '2026-06-30',
-      );
+      t.loadTimeScalars(timeOfDay: 'morning', dayCount: 1, startDayOfWeek: 1, storyClock: '2026-07-02T21:40:00.000Z', storyStartDate: '2026-06-30');
 
       expect(
         t.canonicalClockWasSynthesised,
@@ -267,21 +257,9 @@ void main() {
     test('two loads of the same legacy row agree with each other', () {
       final a = makeService();
       final b = makeService();
-      const args = (
-        timeOfDay: 'afternoon',
-        dayCount: 6,
-        startDayOfWeek: 3,
-        storyClock: '2026-07-02T14:30:00.000Z',
-        storyStartDate: '2026-06-27',
-      );
+      const args = (timeOfDay: 'afternoon', dayCount: 6, startDayOfWeek: 3, storyClock: '2026-07-02T14:30:00.000Z', storyStartDate: '2026-06-27');
       for (final t in [a, b]) {
-        t.loadTimeScalars(
-          timeOfDay: args.timeOfDay,
-          dayCount: args.dayCount,
-          startDayOfWeek: args.startDayOfWeek,
-          storyClock: args.storyClock,
-          storyStartDate: args.storyStartDate,
-        );
+        t.loadTimeScalars(timeOfDay: args.timeOfDay, dayCount: args.dayCount, startDayOfWeek: args.startDayOfWeek, storyClock: args.storyClock, storyStartDate: args.storyStartDate);
       }
       expect(a.clock, b.clock);
       expect(a.startDate, b.startDate);

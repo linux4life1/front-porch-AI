@@ -26,9 +26,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_no_av_spk_').path;
     }
@@ -38,21 +36,12 @@ void _setupPathProviderMock() {
 
 CharacterCard _noAvatar(String name, String dbId) => CharacterCard(name: name, firstMessage: 'Hi $dbId.')..dbId = dbId;
 
-ChatMessage _stamp(String sender, String characterId) =>
-    ChatMessage(text: 'something they said', isUser: false, sender: sender, characterId: characterId);
+ChatMessage _stamp(String sender, String characterId) => ChatMessage(text: 'something they said', isUser: false, sender: sender, characterId: characterId);
 
 Map<String, dynamic> _seed({required int hunger, required String stance}) {
   final seed = defaultGroupMemberRealismSeed();
   seed['spatialStance'] = stance;
-  seed['needs'] = <String, int>{
-    'hunger': hunger,
-    'bladder': 80,
-    'energy': 80,
-    'social': 80,
-    'fun': 80,
-    'hygiene': 80,
-    'comfort': 80,
-  };
+  seed['needs'] = <String, int>{'hunger': hunger, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
   return seed;
 }
 
@@ -80,21 +69,12 @@ void main() {
           'group_speaker_resolution.dart:51 must match groupMemberStoreId, '
           'not only the name-keyed stableGroupId',
     );
-    expect(
-      resolveGroupSpeakerForMessage(cast, _stamp('NotAMember', 'mem-ana-a'))?.dbId,
-      'mem-ana-a',
-      reason: 'a sender that matches nobody must still resolve by UUID',
-    );
+    expect(resolveGroupSpeakerForMessage(cast, _stamp('NotAMember', 'mem-ana-a'))?.dbId, 'mem-ana-a', reason: 'a sender that matches nobody must still resolve by UUID');
   });
 
   test('no-avatar member greeting variants, Needs and posture key by UUID', () async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
     final storage = StorageService();
@@ -122,24 +102,8 @@ void main() {
         baselineRealismState: Value(blobs.baselineJson),
       ),
     );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-ana-a',
-        groupId: 'grp-no-av',
-        name: 'Ana',
-        firstMessage: const Value('From A.'),
-        alternateGreetings: const Value('["Alt A."]'),
-      ),
-    );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-ana-b',
-        groupId: 'grp-no-av',
-        name: 'Ana',
-        firstMessage: const Value('From B.'),
-        alternateGreetings: const Value('["Alt B."]'),
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-ana-a', groupId: 'grp-no-av', name: 'Ana', firstMessage: const Value('From A.'), alternateGreetings: const Value('["Alt A."]')));
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-ana-b', groupId: 'grp-no-av', name: 'Ana', firstMessage: const Value('From B.'), alternateGreetings: const Value('["Alt B."]')));
     await db.insertSession(
       SessionsCompanion.insert(
         id: 'sess-no-av',
@@ -151,25 +115,11 @@ void main() {
       ),
     );
     await db.insertMessage(
-      MessagesCompanion.insert(
-        id: 'm0',
-        sessionId: 'sess-no-av',
-        position: 0,
-        sender: 'NotAMember',
-        isUser: false,
-        characterId: const Value('mem-ana-b'),
-        swipes: Value(jsonEncode(['From B.'])),
-      ),
+      MessagesCompanion.insert(id: 'm0', sessionId: 'sess-no-av', position: 0, sender: 'NotAMember', isUser: false, characterId: const Value('mem-ana-b'), swipes: Value(jsonEncode(['From B.']))),
     );
 
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-no-av',
-        name: 'No PNG',
-        firstMessage: '',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-no-av', name: 'No PNG', firstMessage: '', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
     for (var i = 0; i < 40 && chat.groupCharacters.length < 2; i++) {
@@ -205,10 +155,7 @@ void main() {
           'chat_service_variants.dart:37 must match groupMemberStoreId, '
           'not only the name-keyed stableGroupId',
     );
-    expect(chat.variantsForMessage(0).map((v) => v.text), [
-      'From B.',
-      'Alt B.',
-    ], reason: 'the greeting picker must cycle B\'s card greets, not A\'s');
+    expect(chat.variantsForMessage(0).map((v) => v.text), ['From B.', 'Alt B.'], reason: 'the greeting picker must cycle B\'s card greets, not A\'s');
 
     expect(chat.getNeedsForGroupCharacter(anaB)['hunger'], 22);
     expect(chat.getNeedsForGroupCharacter(anaA)['hunger'], 11);

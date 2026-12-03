@@ -72,9 +72,7 @@ class FakeKoboldEngine {
   int? Function(List<String> prompt)? chatStatusFor;
 
   List<String> live = [];
-  late final List<FakeEngineSlot> slots = [
-    for (var i = 0; i < slotCount; i++) FakeEngineSlot(),
-  ];
+  late final List<FakeEngineSlot> slots = [for (var i = 0; i < slotCount; i++) FakeEngineSlot()];
   final List<FakeEngineRequest> log = [];
 
   final List<FakeEngineRequest> arrived = [];
@@ -85,8 +83,7 @@ class FakeKoboldEngine {
   int inFlight = 0;
   int maxInFlight = 0;
 
-  Iterable<FakeEngineRequest> of(String kind) =>
-      log.where((r) => r.kind == kind);
+  Iterable<FakeEngineRequest> of(String kind) => log.where((r) => r.kind == kind);
   List<String> get kinds => [for (final r in log) r.kind];
 
   void forgetLog() {
@@ -110,8 +107,7 @@ class FakeKoboldEngine {
     });
   }
 
-  static List<String> words(String text) =>
-      text.trim().isEmpty ? [] : text.trim().split(RegExp(r'\s+'));
+  static List<String> words(String text) => text.trim().isEmpty ? [] : text.trim().split(RegExp(r'\s+'));
 
   static List<String> promptOf(Object? messages) {
     final out = <String>[];
@@ -161,9 +157,7 @@ class FakeKoboldEngine {
         case '/api/extra/version':
           await _reply(req, {'result': 'KoboldCpp', 'version': '1.122.1'});
         case '/api/extra/tokencount':
-          await _reply(req, {
-            'value': words(json['prompt']?.toString() ?? '').length,
-          });
+          await _reply(req, {'value': words(json['prompt']?.toString() ?? '').length});
         default:
           await _reply(req, {'detail': 'not found'}, status: 404);
       }
@@ -183,11 +177,7 @@ class FakeKoboldEngine {
     }
   }
 
-  Future<void> _admin(
-    HttpRequest req,
-    String verb,
-    Map<String, dynamic> json,
-  ) async {
+  Future<void> _admin(HttpRequest req, String verb, Map<String, dynamic> json) async {
     final raw = json['slot'];
     var slot = raw is num ? raw.toInt() : 0;
     if (slot < 0 || slot >= slotCount) slot = 0;
@@ -207,11 +197,7 @@ class FakeKoboldEngine {
     return _reply(req, answer);
   }
 
-  Map<String, Object?> _adminAnswer(
-    String verb,
-    int slot,
-    FakeEngineRequest entry,
-  ) {
+  Map<String, Object?> _adminAnswer(String verb, int slot, FakeEngineRequest entry) {
     Map<String, Object?> no(Map<String, Object?> shape) {
       entry.ok = false;
       return {'success': false, ...shape};
@@ -242,11 +228,7 @@ class FakeKoboldEngine {
         final s = slots[slot];
         s.tokens = List.of(live);
         s.bytes = live.length * bytesPerToken;
-        return {
-          'success': s.bytes > 0,
-          'new_state_size': s.bytes,
-          'new_tokens': live.length,
-        };
+        return {'success': s.bytes > 0, 'new_state_size': s.bytes, 'new_tokens': live.length};
       case 'load':
         final s = slots[slot];
         if (failLoads || s.tokens.isEmpty) {
@@ -281,9 +263,7 @@ class FakeKoboldEngine {
     await _locked(() async {
       log.add(entry);
       var common = 0;
-      while (common < live.length &&
-          common < prompt.length &&
-          live[common] == prompt[common]) {
+      while (common < live.length && common < prompt.length && live[common] == prompt[common]) {
         common++;
       }
       entry.processed = prompt.length - common;
@@ -315,9 +295,7 @@ class FakeKoboldEngine {
     await _locked(() async {
       log.add(entry);
       var common = 0;
-      while (common < live.length &&
-          common < prompt.length &&
-          live[common] == prompt[common]) {
+      while (common < live.length && common < prompt.length && live[common] == prompt[common]) {
         common++;
       }
       entry.processed = prompt.length - common;
@@ -360,10 +338,7 @@ class FakeKoboldEngine {
               'finish_reason': 'stop',
             },
           ],
-          'usage': {
-            'prompt_tokens': prompt.length,
-            'completion_tokens': reply.length,
-          },
+          'usage': {'prompt_tokens': prompt.length, 'completion_tokens': reply.length},
         });
       }
     });

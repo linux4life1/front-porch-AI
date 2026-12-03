@@ -20,8 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/output_sanitizer_rule.dart';
 import 'package:front_porch_ai/utils/output_sanitizer_regex.dart';
 
-String _apply(String find, String replace, String text) =>
-    sanitizeOutput(text, [OutputSanitizerRule(id: 1, find: find, replace: replace)]);
+String _apply(String find, String replace, String text) => sanitizeOutput(text, [OutputSanitizerRule(id: 1, find: find, replace: replace)]);
 
 void main() {
   group('docs/output-sanitizer-syntax.md — worked examples', () {
@@ -64,10 +63,7 @@ void main() {
     });
 
     test('Stop after match skips later rules only on a real change', () {
-      List<OutputSanitizerRule> rules(String replace) => [
-        OutputSanitizerRule(id: 1, find: 'cat', replace: replace, stopAfterMatch: true),
-        OutputSanitizerRule(id: 2, find: 'sky', replace: 'sea'),
-      ];
+      List<OutputSanitizerRule> rules(String replace) => [OutputSanitizerRule(id: 1, find: 'cat', replace: replace, stopAfterMatch: true), OutputSanitizerRule(id: 2, find: 'sky', replace: 'sea')];
       expect(sanitizeOutput('cat sky', rules('dog')), 'dog sky');
       expect(sanitizeOutput('bird sky', rules('dog')), 'bird sea');
       expect(sanitizeOutput('cat sky', rules('cat')), 'cat sea');

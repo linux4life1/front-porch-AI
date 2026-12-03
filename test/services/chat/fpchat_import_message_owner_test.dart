@@ -32,9 +32,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_msgowner_').path;
     }
@@ -98,11 +96,7 @@ void main() {
   }
 
   Future<CharacterCard> seedCard(String name) async {
-    final card = CharacterCard(
-      name: name,
-      description: 'Exists only inside the message-owner import test.',
-      firstMessage: 'The screen door bangs.',
-    );
+    final card = CharacterCard(name: name, description: 'Exists only inside the message-owner import test.', firstMessage: 'The screen door bangs.');
     final tmpDir = Directory.systemTemp.createTempSync('msgowner_card_');
     final pngPath = '${tmpDir.path}/$name.png';
     await V2CardService().saveCardAsPng(card, pngPath, null);
@@ -116,11 +110,7 @@ void main() {
     await chat.sendMessage('Evening.');
     await drainTurn();
     expect(chat.messages.last.isUser, isFalse);
-    expect(
-      chat.messages.last.characterId,
-      card.stableGroupId,
-      reason: 'precondition: a 1:1 reply is stamped with its speaker id',
-    );
+    expect(chat.messages.last.characterId, card.stableGroupId, reason: 'precondition: a 1:1 reply is stamped with its speaker id');
   }
 
   Future<CharacterCard> enhancedCopyOf(CharacterCard base) async {
@@ -151,11 +141,7 @@ void main() {
       final before = llm.replyCalls;
       await act();
       await drainTurn();
-      expect(
-        chat.guestActivityStatus ?? '',
-        isNot(contains(refusal)),
-        reason: 'the host is not a guest who left the scene',
-      );
+      expect(chat.guestActivityStatus ?? '', isNot(contains(refusal)), reason: 'the host is not a guest who left the scene');
       expect(llm.replyCalls, before + 1, reason: '$action must reach the model');
     }
 
@@ -245,11 +231,7 @@ void main() {
       cards = await chat.journalStore.cardsFor(newSid, newId);
     }
     expect(cards.map((c) => c.content), contains('Odile keeps the house keys on the hook.'));
-    expect(
-      await chat.journalStore.cardsFor(newSid, baseId),
-      isEmpty,
-      reason: 'a card put back under the old id is unreachable',
-    );
+    expect(await chat.journalStore.cardsFor(newSid, baseId), isEmpty, reason: 'a card put back under the old id is unreachable');
     expect(ids[1], newId);
     expect(ids[3], wrenId, reason: 'a real guest stays a guest');
     expect(ids[5], newId);

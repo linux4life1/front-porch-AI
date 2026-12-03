@@ -77,22 +77,13 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('fpai tool answering');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      channel,
-      (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null);
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     await storage.initialized;
-    kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))
-      ..setBaseUrl('http://127.0.0.1:1');
-    provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      BackendManager(storage),
-    );
+    kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))..setBaseUrl('http://127.0.0.1:1');
+    provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, BackendManager(storage));
     answering = _Answering();
     chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))
       ..setDatabase(db)

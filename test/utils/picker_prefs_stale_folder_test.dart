@@ -51,16 +51,7 @@ void main() {
         return Completer<Object?>().future;
       };
 
-      await expectLater(
-        c.invoke(),
-        throwsA(
-          isA<PickerDialogTimeout>().having(
-            (e) => e.toString(),
-            'toString',
-            'The file dialog did not open. The remembered folder was cleared; try again.',
-          ),
-        ),
-      );
+      await expectLater(c.invoke(), throwsA(isA<PickerDialogTimeout>().having((e) => e.toString(), 'toString', 'The file dialog did not open. The remembered folder was cleared; try again.')));
       expect(seen, live.path);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(key), isNull);
@@ -83,11 +74,7 @@ void main() {
       return null;
     };
 
-    await PickerPrefs.saveFile(
-      category: PickerPrefs.catExport,
-      bytes: Uint8List.fromList(const [1]),
-      fileName: 'lore.json',
-    );
+    await PickerPrefs.saveFile(category: PickerPrefs.catExport, bytes: Uint8List.fromList(const [1]), fileName: 'lore.json');
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(key), live.path);
   }, skip: Platform.isWindows ? 'guard is always on on Windows' : false);
@@ -125,9 +112,7 @@ Future<void> _expectInitial(_PickerCase c, {required bool exists}) async {
       if (live.existsSync()) await live.delete(recursive: true);
     });
   }
-  final folder = exists
-      ? live!.path
-      : '${Directory.systemTemp.path}${Platform.pathSeparator}fpai_picker_missing_${_missingSeq++}';
+  final folder = exists ? live!.path : '${Directory.systemTemp.path}${Platform.pathSeparator}fpai_picker_missing_${_missingSeq++}';
   if (!exists) {
     expect(Directory(folder).existsSync(), isFalse);
   }

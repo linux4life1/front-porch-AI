@@ -61,12 +61,7 @@ void main() {
     exe = await copyEngineInto(storage.binDir);
     port = await freePort();
     kobold.setBaseUrl('http://127.0.0.1:$port');
-    provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      _Engine(storage, exe),
-    );
+    provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, _Engine(storage, exe));
   });
 
   tearDown(() async {
@@ -86,18 +81,10 @@ void main() {
     expect(kobold.modelReady, isTrue);
   }
 
-  KcppsEditorController editor() => KcppsEditorController(
-    storage: storage,
-    hardware: hardware,
-    kobold: kobold,
-    reloadChat: provider.reloadChatKobold,
-    loadTrial: provider.loadKoboldTrial,
-    models: [liveEngineModel],
-  );
+  KcppsEditorController editor() =>
+      KcppsEditorController(storage: storage, hardware: hardware, kobold: kobold, reloadChat: provider.reloadChatKobold, loadTrial: provider.loadKoboldTrial, models: [liveEngineModel]);
 
-  Map<String, dynamic> stagedChat() => readKcpps(
-    File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync(),
-  ).let((r) => (r as KcppsOk).raw);
+  Map<String, dynamic> stagedChat() => readKcpps(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()).let((r) => (r as KcppsOk).raw);
 
   test(
     'auto mode: the batch it picks for this Mac runs, no smart cache is '
@@ -125,9 +112,7 @@ void main() {
       final c = editor();
       addTearDown(c.dispose);
       await c.init();
-      c.edit(
-        (d) => d.copyWith(name: 'By hand', modelPath: liveEngineModel, contextSize: 4096, manual: true, gpuLayers: 10),
-      );
+      c.edit((d) => d.copyWith(name: 'By hand', modelPath: liveEngineModel, contextSize: 4096, manual: true, gpuLayers: 10));
       expect(await c.saveAndUse(), KcppsSaveResult.saved);
       expect(storage.backendSettings.activeKcppsPath, c.path);
 
@@ -149,11 +134,7 @@ void main() {
       c.edit((d) => d.copyWith(name: 'Short', modelPath: liveEngineModel, contextSize: 2048));
       expect(await c.saveAndUse(), KcppsSaveResult.saved);
       expect(await liveContextSize(port), 2048);
-      expect(
-        await livePidsStartedFrom(root.path),
-        contains(engines.reduce((a, b) => a < b ? a : b)),
-        reason: 'a reload, not a new engine',
-      );
+      expect(await livePidsStartedFrom(root.path), contains(engines.reduce((a, b) => a < b ? a : b)), reason: 'a reload, not a new engine');
       expect(storage.backendSettings.engineContextSize, 2048);
     },
     timeout: _slow,

@@ -31,9 +31,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_continue_').path;
     }
@@ -55,11 +53,7 @@ Future<({AppDatabase db, ChatService chat, StorageService storage})> _buildChat(
       name: 'Mara',
       description: 'Exists only inside the continue-finalize test.',
       firstMessage: 'The porch light hums.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
     )..dbId = 'char-continue-p0',
   );
   return (db: db, chat: chat, storage: storage);
@@ -71,9 +65,7 @@ void main() {
 
   test('Continue + sanitizer keeps the pre-continue body in the saved bubble', () async {
     HttpOverrides.global = null;
-    final backend = await FakeBackendServer.start(
-      replyPieces: ['She set her mug on the rail and looked at the garden. ', 'The evening air was warm.'],
-    );
+    final backend = await FakeBackendServer.start(replyPieces: ['She set her mug on the rail and looked at the garden. ', 'The evening air was warm.']);
     final llm = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     final h = await _buildChat(llm);
     addTearDown(() async {
@@ -83,9 +75,7 @@ void main() {
     });
 
     await h.storage.generationSettings.setOutputSanitizerEnabled(true);
-    await h.storage.generationSettings.setOutputSanitizerRules(const [
-      OutputSanitizerRule(id: 1, find: 'FRAGMENT', replace: 'quiet'),
-    ]);
+    await h.storage.generationSettings.setOutputSanitizerRules(const [OutputSanitizerRule(id: 1, find: 'FRAGMENT', replace: 'quiet')]);
 
     await h.chat.sendMessage('Tell me about the evening.');
     final preBody = h.chat.messages.last.text;
@@ -119,9 +109,7 @@ void main() {
 
   test('Continue suffix is think-stripped (does not re-feed closed plans)', () async {
     HttpOverrides.global = null;
-    final backend = await FakeBackendServer.start(
-      replyPieces: ['<think>\nPrior plan: open with the massage scene again.\n</think>\n', 'She waved from the steps.'],
-    );
+    final backend = await FakeBackendServer.start(replyPieces: ['<think>\nPrior plan: open with the massage scene again.\n</think>\n', 'She waved from the steps.']);
     final llm = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     final h = await _buildChat(llm);
     addTearDown(() async {
@@ -177,15 +165,7 @@ void main() {
     await h.chat.continueGeneration();
 
     final contUser = (jsonDecode(backend.lastChatBody) as Map)['messages'].last['content'] as String;
-    expect(
-      contUser.toLowerCase(),
-      isNot(contains('required opening')),
-      reason: 'Continue must clear porch_night (P0.3)',
-    );
-    expect(
-      contUser.toLowerCase(),
-      isNot(contains('hard required')),
-      reason: 'force-ack table-talk must not ride a pure append',
-    );
+    expect(contUser.toLowerCase(), isNot(contains('required opening')), reason: 'Continue must clear porch_night (P0.3)');
+    expect(contUser.toLowerCase(), isNot(contains('hard required')), reason: 'force-ack table-talk must not ride a pure append');
   }, timeout: const Timeout(Duration(minutes: 1)));
 }

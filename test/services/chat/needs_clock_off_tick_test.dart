@@ -22,9 +22,7 @@ import '../../helpers/reprocess_needs_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_needs_tick_').path;
     }
@@ -97,12 +95,7 @@ void main() {
 
     setUp(() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': true,
-        'needs_sim_default': true,
-        'passage_of_time_default': false,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': false});
       db = AppDatabase.forTesting();
       storage = StorageService();
       final repo = CharacterRepository(db!, storage!);

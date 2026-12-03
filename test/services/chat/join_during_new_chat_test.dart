@@ -29,9 +29,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_join_new_').path;
     }
@@ -91,11 +89,10 @@ void main() {
     db = AppDatabase.forTesting();
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
-    final c = chat =
-        ChatService(KoboldService(storage), UserPersonaService(db!), storage, WorldRepository(storage, db!))
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = llm;
+    final c = chat = ChatService(KoboldService(storage), UserPersonaService(db!), storage, WorldRepository(storage, db!))
+      ..setDatabase(db!)
+      ..setCharacterRepository(repo)
+      ..testLlmServiceOverride = llm;
     await storage.initialized;
     final host = CharacterCard(name: 'Flora', firstMessage: 'Evening.', imagePath: '/tmp/flora-host-jn.png');
     final guest = CharacterCard(name: 'Riley', firstMessage: 'Hi.', imagePath: '/tmp/riley-guest-jn.png');

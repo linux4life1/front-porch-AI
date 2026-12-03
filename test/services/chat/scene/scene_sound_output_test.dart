@@ -49,14 +49,7 @@ class _FakePlayer extends AudioPlayer {
   Duration _pos = Duration.zero;
 
   @override
-  Future<void> play(
-    Source source, {
-    double? volume,
-    double? balance,
-    AudioContext? ctx,
-    Duration? position,
-    PlayerMode? mode,
-  }) async {
+  Future<void> play(Source source, {double? volume, double? balance, AudioContext? ctx, Duration? position, PlayerMode? mode}) async {
     plays++;
     vol = volume ?? 1;
     _pos = position ?? Duration.zero;

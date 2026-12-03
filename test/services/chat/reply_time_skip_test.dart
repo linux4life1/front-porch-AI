@@ -93,15 +93,7 @@ void main() {
   Future<DateTime> hungryOnTheCouch() async {
     await h.oneToOneWithStampedReply(needsCard('Mae'));
     llm.liveNeedsReply = _quietNeeds;
-    h.chat.needsSimulation.initializeFreshWithDefaults({
-      'hunger': 20,
-      'bladder': 30,
-      'energy': 15,
-      'social': 80,
-      'fun': 80,
-      'hygiene': 80,
-      'comfort': 80,
-    });
+    h.chat.needsSimulation.initializeFreshWithDefaults({'hunger': 20, 'bladder': 30, 'energy': 15, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80});
     h.chat.relationshipService.setSpatialStance('curled up on the couch');
     return h.chat.timeService.clock;
   }
@@ -233,11 +225,7 @@ void main() {
       for (final c in cast) {
         expect(h.chat.getEmotionForGroupCharacter(c), isNot('furious'));
         final bars = h.chat.getNeedsForGroupCharacter(c);
-        expect(
-          bars['hunger'],
-          NeedsSimulation.baselinesFromExtensions(c.frontPorchExtensions)['hunger'],
-          reason: '${c.name} ate in those days',
-        );
+        expect(bars['hunger'], NeedsSimulation.baselinesFromExtensions(c.frontPorchExtensions)['hunger'], reason: '${c.name} ate in those days');
         expect(bars['energy'], 80, reason: '${c.name} slept in those days');
       }
     });

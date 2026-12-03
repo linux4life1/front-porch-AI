@@ -62,25 +62,10 @@ void main() {
   });
 
   test('memory_sources keyed by image basename is NOT broken', () async {
+    await db.into(db.characters).insert(CharactersCompanion.insert(id: 'uuid-aerin', name: 'Aerin', imagePath: const Value('/library/Aerin_1782587668376.png')));
     await db
         .into(db.characters)
-        .insert(
-          CharactersCompanion.insert(
-            id: 'uuid-aerin',
-            name: 'Aerin',
-            imagePath: const Value('/library/Aerin_1782587668376.png'),
-          ),
-        );
-    await db
-        .into(db.characters)
-        .insert(
-          CharactersCompanion.insert(
-            id: 'uuid-reader',
-            name: 'Reader',
-            imagePath: const Value('/library/Reader_1.png'),
-            memorySources: Value(jsonEncode(['Aerin_1782587668376'])),
-          ),
-        );
+        .insert(CharactersCompanion.insert(id: 'uuid-reader', name: 'Reader', imagePath: const Value('/library/Reader_1.png'), memorySources: Value(jsonEncode(['Aerin_1782587668376']))));
 
     final report = await DatabaseCleanup.checkOrphans(db);
     expect(report.brokenRefCounts['memory_sources'], 0, reason: 'the picker stores stableGroupId, not the UUID');
@@ -88,25 +73,10 @@ void main() {
   });
 
   test('cleanup does not empty a live basename memory_sources list', () async {
+    await db.into(db.characters).insert(CharactersCompanion.insert(id: 'uuid-aerin', name: 'Aerin', imagePath: const Value('/library/Aerin_1782587668376.png')));
     await db
         .into(db.characters)
-        .insert(
-          CharactersCompanion.insert(
-            id: 'uuid-aerin',
-            name: 'Aerin',
-            imagePath: const Value('/library/Aerin_1782587668376.png'),
-          ),
-        );
-    await db
-        .into(db.characters)
-        .insert(
-          CharactersCompanion.insert(
-            id: 'uuid-reader',
-            name: 'Reader',
-            imagePath: const Value('/library/Reader_1.png'),
-            memorySources: Value(jsonEncode(['Aerin_1782587668376', 'Gone_999'])),
-          ),
-        );
+        .insert(CharactersCompanion.insert(id: 'uuid-reader', name: 'Reader', imagePath: const Value('/library/Reader_1.png'), memorySources: Value(jsonEncode(['Aerin_1782587668376', 'Gone_999']))));
 
     final result = await DatabaseCleanup.cleanOrphans(db);
     expect(result.fixedRefCounts['memory_sources'], 1);

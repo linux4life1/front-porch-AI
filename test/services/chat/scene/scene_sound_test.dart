@@ -28,8 +28,7 @@ import 'package:front_porch_ai/services/chat/weather_engine.dart';
 
 const _dayparts = ['dawn', 'morning', 'late_morning', 'afternoon', 'evening', 'night'];
 
-SceneTokens _scene(WeatherCondition c, {String daypart = 'afternoon'}) =>
-    SceneSim.resolve(daypart: daypart, condition: c, temp: TempBand.mild, dark: true, seed: 7);
+SceneTokens _scene(WeatherCondition c, {String daypart = 'afternoon'}) => SceneSim.resolve(daypart: daypart, condition: c, temp: TempBand.mild, dark: true, seed: 7);
 
 class _FakeOutput implements SceneSoundOutput {
   final List<String> calls = [];
@@ -155,11 +154,7 @@ void main() {
         'storm': (_) => SceneLoop.stormRain,
         'snow': (_) => SceneLoop.wind,
       };
-      expect(
-        expected.keys.toSet(),
-        WeatherCondition.values.map((c) => c.name).toSet(),
-        reason: 'a new condition needs a row here and in sceneLoopFor',
-      );
+      expect(expected.keys.toSet(), WeatherCondition.values.map((c) => c.name).toSet(), reason: 'a new condition needs a row here and in sceneLoopFor');
       for (final c in WeatherCondition.values) {
         for (final d in _dayparts) {
           expect(
@@ -193,17 +188,8 @@ void main() {
       expect(sceneSoundWire(on: true, volume: 0.4), {'on': true, 'volume': 0.4});
       expect(sceneSoundWire(on: false, volume: 3)['volume'], 1.0);
       expect(sceneSoundWire(on: false, volume: double.nan)['volume'], 0.0);
-      expect(sceneSoundWire(on: true, volume: 0.4, base: 'forest', overlay: 'rain'), {
-        'on': true,
-        'volume': 0.4,
-        'base': 'forest',
-        'overlay': 'rain',
-      });
-      expect(sceneSoundWire(on: true, volume: 0.4, baseUrl: '/audio/user/room.mp3'), {
-        'on': true,
-        'volume': 0.4,
-        'baseUrl': '/audio/user/room.mp3',
-      });
+      expect(sceneSoundWire(on: true, volume: 0.4, base: 'forest', overlay: 'rain'), {'on': true, 'volume': 0.4, 'base': 'forest', 'overlay': 'rain'});
+      expect(sceneSoundWire(on: true, volume: 0.4, baseUrl: '/audio/user/room.mp3'), {'on': true, 'volume': 0.4, 'baseUrl': '/audio/user/room.mp3'});
     });
 
     test('the service plays the scene\'s loop and changes with it', () async {
@@ -456,15 +442,8 @@ void main() {
     final base = _FakeOutput();
     final overlay = _FakeOutput();
     final clock = _Clock();
-    final sound = SceneSoundService(
-      output: () => base,
-      overlayOutput: () => overlay,
-      timer: clock.once,
-      ticker: clock.every,
-    );
-    final tokens = _scene(
-      WeatherCondition.rain,
-    ).withAmbience(const SceneSoundSource.bundled('forest'), const SceneSoundSource.bundled('rain'));
+    final sound = SceneSoundService(output: () => base, overlayOutput: () => overlay, timer: clock.once, ticker: clock.every);
+    final tokens = _scene(WeatherCondition.rain).withAmbience(const SceneSoundSource.bundled('forest'), const SceneSoundSource.bundled('rain'));
     sound.update(tokens: tokens, enabled: true, volume: 0.6);
     await _settle(clock);
     expect(base.looping, 'audio/scene/forest.mp3');

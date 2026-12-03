@@ -17,9 +17,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_contcancel_').path;
     }
@@ -87,11 +85,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -141,11 +135,7 @@ void main() {
     await drainTurn();
 
     final after = chat.messages.last.activeMetadata ?? const {};
-    expect(
-      after['realism_state'],
-      accepted['realism_state'],
-      reason: 'Continue must not inherit a cancelled regen\'s pending snapshot',
-    );
+    expect(after['realism_state'], accepted['realism_state'], reason: 'Continue must not inherit a cancelled regen\'s pending snapshot');
     expect(after['needs_deltas'], accepted['needs_deltas']);
     expect(chat.relationshipService.affectionScore, acceptedBond);
   }, timeout: const Timeout(Duration(minutes: 2)));

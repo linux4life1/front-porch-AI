@@ -69,15 +69,7 @@ void main() {
     });
 
     test('initializeFreshWithDefaults seeds custom values', () {
-      sim.initializeFreshWithDefaults({
-        'hunger': 50,
-        'bladder': 90,
-        'energy': 30,
-        'social': 70,
-        'fun': 60,
-        'hygiene': 40,
-        'comfort': 85,
-      });
+      sim.initializeFreshWithDefaults({'hunger': 50, 'bladder': 90, 'energy': 30, 'social': 70, 'fun': 60, 'hygiene': 40, 'comfort': 85});
       expect(sim.vector['hunger'], 50);
       expect(sim.vector['bladder'], 90);
       expect(sim.vector['energy'], 30);

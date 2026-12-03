@@ -37,12 +37,7 @@ final Directory _root = Directory.systemTemp.createTempSync('fpai_heat_');
 
 NsfwService _nsfw({Map<String, Map<String, dynamic>>? group, bool heatOn = true}) {
   final g = group ?? <String, Map<String, dynamic>>{};
-  return NsfwService(
-    getGroupInt: (id, k) => (g[id]?[k] as num?)?.toInt() ?? 0,
-    getGroupValue: (id, k) => g[id]?[k],
-    setGroupValue: (id, k, v) => (g[id] ??= {})[k] = v,
-    heatOn: () => heatOn,
-  );
+  return NsfwService(getGroupInt: (id, k) => (g[id]?[k] as num?)?.toInt() ?? 0, getGroupValue: (id, k) => g[id]?[k], setGroupValue: (id, k, v) => (g[id] ??= {})[k] = v, heatOn: () => heatOn);
 }
 
 String _body(NsfwService n, {String name = 'Mara'}) => NsfwInjection(
@@ -107,8 +102,7 @@ void main() {
     });
 
     test('Lust sets the pace', () {
-      int gain(int lust) =>
-          HeatMeter.next(heat: 0, contact: HeatContact.intimate, lust: lust, lustDelta: 0, hardLock: false);
+      int gain(int lust) => HeatMeter.next(heat: 0, contact: HeatContact.intimate, lust: lust, lustDelta: 0, hardLock: false);
       expect(gain(10), 5); // ×0.5
       expect(gain(30), 10); // ×1
       expect(gain(50), 12); // ×1.25, floored
@@ -116,8 +110,7 @@ void main() {
     });
 
     test('an unwanted touch, a closed-off body or a hard lock add nothing', () {
-      int after({int lust = 60, int lustDelta = 0, bool lock = false}) =>
-          HeatMeter.next(heat: 30, contact: HeatContact.intense, lust: lust, lustDelta: lustDelta, hardLock: lock);
+      int after({int lust = 60, int lustDelta = 0, bool lock = false}) => HeatMeter.next(heat: 30, contact: HeatContact.intense, lust: lust, lustDelta: lustDelta, hardLock: lock);
       expect(after(lustDelta: -3), 30);
       expect(after(lust: -20), 30);
       expect(after(lock: true), 30);
@@ -125,8 +118,7 @@ void main() {
     });
 
     test('no contact halves Heat, and under 5 it is gone', () {
-      int cool(int heat) =>
-          HeatMeter.next(heat: heat, contact: HeatContact.none, lust: 80, lustDelta: 0, hardLock: false);
+      int cool(int heat) => HeatMeter.next(heat: heat, contact: HeatContact.none, lust: 80, lustDelta: 0, hardLock: false);
       expect(cool(60), 30);
       expect(cool(9), 0);
     });
@@ -188,11 +180,7 @@ void main() {
       expect(line, contains('let Mara tip over naturally'));
       expect(line, startsWith('Body: Mara is on the edge'));
       for (var h = 1; h <= 100; h += 11) {
-        expect(
-          RegExp(r'\b(she|her|he|him|his|hers)\b').hasMatch(HeatMeter.bodyLine('Mara', h)),
-          isFalse,
-          reason: 'Heat $h',
-        );
+        expect(RegExp(r'\b(she|her|he|him|his|hers)\b').hasMatch(HeatMeter.bodyLine('Mara', h)), isFalse, reason: 'Heat $h');
       }
     });
   });
@@ -263,24 +251,8 @@ void main() {
     });
 
     test('only while Lust is scored', () {
-      String emotional(bool on) => RealismPromptBuilder.emotionalEvalPrompt(
-        charName: 'Mara',
-        userName: 'Sam',
-        dossier: '',
-        standing: '',
-        recent: 'Sam: hi',
-        arousalEnabled: on,
-        arousalLevel: 40,
-      );
-      String oneShot(bool on) => RealismPromptBuilder.oneShotEvalPrompt(
-        charName: 'Mara',
-        userName: 'Sam',
-        dossier: '',
-        standing: '',
-        recent: 'Sam: hi',
-        arousalEnabled: on,
-        arousalLevel: 40,
-      );
+      String emotional(bool on) => RealismPromptBuilder.emotionalEvalPrompt(charName: 'Mara', userName: 'Sam', dossier: '', standing: '', recent: 'Sam: hi', arousalEnabled: on, arousalLevel: 40);
+      String oneShot(bool on) => RealismPromptBuilder.oneShotEvalPrompt(charName: 'Mara', userName: 'Sam', dossier: '', standing: '', recent: 'Sam: hi', arousalEnabled: on, arousalLevel: 40);
       expect(emotional(true), contains('"contact"'));
       expect(oneShot(true), contains('"contact"'));
       expect(emotional(false), isNot(contains('"contact"')));
@@ -314,13 +286,7 @@ void main() {
       previousPrint = debugPrint;
       debugPrint = (String? message, {int? wrapWidth}) {};
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': false,
-        'needs_sim_default': false,
-        'pockets_enabled': false,
-        'journal_enabled': false,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'needs_sim_default': false, 'pockets_enabled': false, 'journal_enabled': false});
       db = AppDatabase.forTesting(sameIsolate: true);
       storage = StorageService();
       judges = _HeatJudges();
@@ -400,11 +366,7 @@ void main() {
       await settle();
       expect(chat.nsfwService.heatLevel, 30, reason: 'held, never erased');
       expect(chat.messages.last.activeMetadata?['heat_delta'], isNull);
-      expect(
-        judges.judgePrompts.where((p) => p.contains('"contact"')),
-        isEmpty,
-        reason: 'the judge is not asked about contact',
-      );
+      expect(judges.judgePrompts.where((p) => p.contains('"contact"')), isEmpty, reason: 'the judge is not asked about contact');
       expect(judges.replyPrompts.last, contains('tip over into climax'));
       expect(judges.replyPrompts.last, isNot(contains('Do not narrate')));
 

@@ -19,11 +19,7 @@ void main() {
     test('-1 is randomised, never the fixed 0', () {
       final draws = List.generate(40, (_) => DrawThingsGrpcService.effectiveSeed(-1));
       expect(draws.toSet().length, greaterThan(1), reason: 'the random sentinel must vary between generations');
-      expect(
-        draws.where((s) => s == 0).length,
-        lessThan(draws.length),
-        reason: '-1 must not collapse to the constant 0',
-      );
+      expect(draws.where((s) => s == 0).length, lessThan(draws.length), reason: '-1 must not collapse to the constant 0');
       for (final s in draws) {
         expect(s, inInclusiveRange(0, 1 << 31));
       }

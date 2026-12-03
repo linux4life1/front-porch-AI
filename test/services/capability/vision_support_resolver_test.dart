@@ -58,9 +58,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_vsr_docs_').path;
     }
@@ -97,10 +95,7 @@ void main() {
       final storage = await createStorageService();
       await storage.backendSettings.setActiveKcppsPath(kcpps.path);
 
-      final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-        backend: BackendType.kobold,
-        storage: storage,
-      );
+      final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: BackendType.kobold, storage: storage);
       expect(support.supported, isTrue);
       expect(support.source, VisionSource.ggufWithMmproj);
     });
@@ -111,56 +106,38 @@ void main() {
       final storage = await createStorageService();
       await storage.backendSettings.setActiveKcppsPath(kcpps.path);
 
-      final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-        backend: BackendType.kobold,
-        storage: storage,
-      );
+      final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: BackendType.kobold, storage: storage);
       expect(support.supported, isFalse);
     });
 
     test('preset-owned model with embedded projector → supported '
         'without any mmproj', () async {
-      final model = writeGguf(
-        'gemma-vision.gguf',
-        _buildGguf(kv: {'general.architecture': 'gemma3'}, tensorNames: ['v.blk.0.attn_q.weight']),
-      );
+      final model = writeGguf('gemma-vision.gguf', _buildGguf(kv: {'general.architecture': 'gemma3'}, tensorNames: ['v.blk.0.attn_q.weight']));
       final kcpps = writeKcpps({'model': model.path});
       final storage = await createStorageService();
       await storage.backendSettings.setActiveKcppsPath(kcpps.path);
 
-      final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-        backend: BackendType.kobold,
-        storage: storage,
-      );
+      final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: BackendType.kobold, storage: storage);
       expect(support.supported, isTrue);
       expect(support.source, VisionSource.ggufEmbedded);
     });
 
     test('preset model file missing on disk → falls back to '
         'lastUsedModelPath', () async {
-      final pickerModel = writeGguf(
-        'picker-vision.gguf',
-        _buildGguf(kv: {'general.architecture': 'llama'}, tensorNames: ['mm.model.fc.weight']),
-      );
+      final pickerModel = writeGguf('picker-vision.gguf', _buildGguf(kv: {'general.architecture': 'llama'}, tensorNames: ['mm.model.fc.weight']));
       final kcpps = writeKcpps({'model_param': '${dir.path}/deleted-model.gguf'});
       final storage = await createStorageService();
       await storage.backendSettings.setActiveKcppsPath(kcpps.path);
       await storage.backendSettings.setLastUsedModelPath(pickerModel.path);
 
-      final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-        backend: BackendType.kobold,
-        storage: storage,
-      );
+      final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: BackendType.kobold, storage: storage);
       expect(support.supported, isTrue);
       expect(support.source, VisionSource.ggufEmbedded);
     });
 
     test('no preset, no picker model → none', () async {
       final storage = await createStorageService();
-      final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-        backend: BackendType.kobold,
-        storage: storage,
-      );
+      final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: BackendType.kobold, storage: storage);
       expect(support, VisionSupport.none);
     });
 
@@ -172,10 +149,7 @@ void main() {
       await storage.backendSettings.setLastUsedModelPath(model.path);
       await storage.presetSettings.setModelMmproj(model.path, mmproj.path);
 
-      final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-        backend: BackendType.kobold,
-        storage: storage,
-      );
+      final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: BackendType.kobold, storage: storage);
       expect(support.supported, isTrue);
       expect(support.source, VisionSource.ggufWithMmproj);
     });
@@ -188,10 +162,7 @@ void main() {
       await storage.backendSettings.setLastUsedModelPath(model.path);
       await storage.presetSettings.setModelMmproj(model.path, mmproj.path);
 
-      final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-        backend: BackendType.kobold,
-        storage: storage,
-      );
+      final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: BackendType.kobold, storage: storage);
       expect(support.supported, isTrue);
       expect(support.source, VisionSource.ggufWithMmproj);
     });
@@ -289,23 +260,14 @@ void main() {
         onOmlxStatus: (_) => http.Response(
           jsonEncode({
             'data': [
-              {
-                'id': 'mlx-community/Qwen2-VL-7B',
-                'engine_type': 'vlm',
-                'config_model_type': 'qwen2_vl',
-                'loaded': true,
-              },
+              {'id': 'mlx-community/Qwen2-VL-7B', 'engine_type': 'vlm', 'config_model_type': 'qwen2_vl', 'loaded': true},
             ],
           }),
           200,
         ),
         onRequest: paths.add,
       );
-      final support = await VisionSupportResolver.instance.resolveRemote(
-        apiUrl: 'http://localhost:8000/v1',
-        apiKey: '',
-        modelName: 'mlx-community/Qwen2-VL-7B',
-      );
+      final support = await VisionSupportResolver.instance.resolveRemote(apiUrl: 'http://localhost:8000/v1', apiKey: '', modelName: 'mlx-community/Qwen2-VL-7B');
       expect(support.supported, isTrue);
       expect(support.source, VisionSource.apiMetadata);
       expect(paths.any((p) => p.endsWith('/chat/completions')), isFalse);
@@ -326,11 +288,7 @@ void main() {
         onProbe: (_) => http.Response('{"choices":[]}', 200),
         onRequest: paths.add,
       );
-      final support = await VisionSupportResolver.instance.resolveRemote(
-        apiUrl: 'http://localhost:8000/v1',
-        apiKey: '',
-        modelName: 'mlx-community/Llama-3-8B',
-      );
+      final support = await VisionSupportResolver.instance.resolveRemote(apiUrl: 'http://localhost:8000/v1', apiKey: '', modelName: 'mlx-community/Llama-3-8B');
       expect(support.supported, isFalse);
       expect(support.source, VisionSource.none);
       expect(paths.any((p) => p.endsWith('/chat/completions')), isFalse);
@@ -349,33 +307,21 @@ void main() {
         ),
         onProbe: (_) => http.Response('{"error":"model does not support image input"}', 400),
       );
-      final support = await VisionSupportResolver.instance.resolveRemote(
-        apiUrl: 'http://localhost:8000/v1',
-        apiKey: '',
-        modelName: 'some-model',
-      );
+      final support = await VisionSupportResolver.instance.resolveRemote(apiUrl: 'http://localhost:8000/v1', apiKey: '', modelName: 'some-model');
       expect(support.supported, isFalse);
       expect(support.source, VisionSource.none);
     });
 
     test('no REST endpoint (vLLM etc.) + probe 200 → supported via probe', () async {
       mockServer(onProbe: (_) => http.Response('{"choices":[]}', 200));
-      final support = await VisionSupportResolver.instance.resolveRemote(
-        apiUrl: 'http://localhost:8000/v1',
-        apiKey: '',
-        modelName: 'some-model',
-      );
+      final support = await VisionSupportResolver.instance.resolveRemote(apiUrl: 'http://localhost:8000/v1', apiKey: '', modelName: 'some-model');
       expect(support.supported, isTrue);
       expect(support.source, VisionSource.probe);
     });
 
     test('probe 400 naming images → definitive none', () async {
       mockServer(onProbe: (_) => http.Response('{"error":"Model does not support images"}', 400));
-      final support = await VisionSupportResolver.instance.resolveRemote(
-        apiUrl: 'http://localhost:8000/v1',
-        apiKey: '',
-        modelName: 'text-model',
-      );
+      final support = await VisionSupportResolver.instance.resolveRemote(apiUrl: 'http://localhost:8000/v1', apiKey: '', modelName: 'text-model');
       expect(support.supported, isFalse);
       expect(support.source, VisionSource.none);
     });
@@ -383,27 +329,18 @@ void main() {
     test('probe error that says NOTHING about vision (404 model mismatch, '
         '500 engine hiccup) → unknown, NOT cached, retry can succeed', () async {
       mockServer(onProbe: (_) => http.Response('{"error":"No models loaded"}', 404));
-      final first = await VisionSupportResolver.instance.resolveRemote(
-        apiUrl: 'http://localhost:8000/v1',
-        apiKey: '',
-        modelName: 'some-model',
-      );
+      final first = await VisionSupportResolver.instance.resolveRemote(apiUrl: 'http://localhost:8000/v1', apiKey: '', modelName: 'some-model');
       expect(first.supported, isFalse);
       expect(first.source, VisionSource.unknown, reason: 'an inconclusive error must not read as "no vision"');
 
       mockServer(onProbe: (_) => http.Response('{"choices":[]}', 200));
-      final second = await VisionSupportResolver.instance.resolveRemote(
-        apiUrl: 'http://localhost:8000/v1',
-        apiKey: '',
-        modelName: 'some-model',
-      );
+      final second = await VisionSupportResolver.instance.resolveRemote(apiUrl: 'http://localhost:8000/v1', apiKey: '', modelName: 'some-model');
       expect(second.supported, isTrue);
       expect(second.source, VisionSource.probe);
     });
 
     test('server fully unreachable → unknown, not cached', () async {
-      VisionSupportResolver.instance.httpClientFactory = () =>
-          MockClient((_) async => throw const SocketException('refused'));
+      VisionSupportResolver.instance.httpClientFactory = () => MockClient((_) async => throw const SocketException('refused'));
       final support = await VisionSupportResolver.instance.resolveRemote(apiUrl: lmUrl, apiKey: '', modelName: model);
       expect(support.source, VisionSource.unknown);
     });
@@ -427,11 +364,7 @@ void main() {
           200,
         );
       });
-      final support = await VisionSupportResolver.instance.resolveRemote(
-        apiUrl: 'https://openrouter.ai/api/v1',
-        apiKey: 'sk-or-x',
-        modelName: 'anthropic/claude-3.5-sonnet',
-      );
+      final support = await VisionSupportResolver.instance.resolveRemote(apiUrl: 'https://openrouter.ai/api/v1', apiKey: 'sk-or-x', modelName: 'anthropic/claude-3.5-sonnet');
       expect(support.supported, isTrue);
       expect(support.source, VisionSource.apiMetadata);
       expect(paths.any((p) => p.contains('/api/v0/models')), isFalse);

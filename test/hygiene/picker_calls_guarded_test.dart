@@ -25,15 +25,8 @@ class _Rule {
 }
 
 const _rules = [
-  _Rule('raw PickerPrefs window', r'PickerPrefs\.(pickFiles|saveFile|saveFromBuilder|getDirectoryPath)\(', {
-    _guardedPicker,
-    _pickerPrefs,
-  }),
-  _Rule(
-    'raw file_picker window',
-    r'FilePicker\.(pickFile|pickFiles|saveFile|getDirectoryPath|pickFileAndDirectoryPaths)\(',
-    {_pickerPrefs},
-  ),
+  _Rule('raw PickerPrefs window', r'PickerPrefs\.(pickFiles|saveFile|saveFromBuilder|getDirectoryPath)\(', {_guardedPicker, _pickerPrefs}),
+  _Rule('raw file_picker window', r'FilePicker\.(pickFile|pickFiles|saveFile|getDirectoryPath|pickFileAndDirectoryPaths)\(', {_pickerPrefs}),
   _Rule('raw file_picker platform call', r'FilePicker\.platform\.', {_pickerPrefs}),
   _Rule('raw file_picker platform call', r'FilePickerPlatform\.instance\b', {_pickerPrefs}),
 ];
@@ -78,8 +71,7 @@ void main() {
 
   test('the patterns match the calls the allowed files really make', () {
     final hits = _scanLib();
-    bool seenIn(String ruleName, String path) =>
-        _rules.where((r) => r.name == ruleName).any((r) => hits[r]!.any((h) => h.startsWith('$path:')));
+    bool seenIn(String ruleName, String path) => _rules.where((r) => r.name == ruleName).any((r) => hits[r]!.any((h) => h.startsWith('$path:')));
     expect(seenIn('raw PickerPrefs window', _guardedPicker), isTrue);
     expect(seenIn('raw file_picker window', _pickerPrefs), isTrue);
   });

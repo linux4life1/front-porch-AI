@@ -21,15 +21,7 @@ PresenceWhere d({
   bool isGroup = false,
   bool heldAway = false,
   bool inScene = true,
-}) => derivePresence(
-  occupation: occupation,
-  hours: hours,
-  clockMinutes: clockMinutes,
-  weekday: weekday,
-  workDays: workDays,
-  heldAway: heldAway,
-  inScene: inScene,
-);
+}) => derivePresence(occupation: occupation, hours: hours, clockMinutes: clockMinutes, weekday: weekday, workDays: workDays, heldAway: heldAway, inScene: inScene);
 
 void main() {
   test('empty occupation is With you', () {
@@ -112,20 +104,8 @@ void main() {
   });
 
   test('1:1 Away and At work never skip; group Away and At work do', () {
-    final atWork = derivePresence(
-      occupation: 'clerk',
-      hours: '9-5',
-      clockMinutes: _afternoon,
-      weekday: DateTime.tuesday,
-      inScene: true,
-    );
-    final away = derivePresence(
-      occupation: 'clerk',
-      hours: '9-5',
-      clockMinutes: _evening,
-      weekday: DateTime.tuesday,
-      inScene: false,
-    );
+    final atWork = derivePresence(occupation: 'clerk', hours: '9-5', clockMinutes: _afternoon, weekday: DateTime.tuesday, inScene: true);
+    final away = derivePresence(occupation: 'clerk', hours: '9-5', clockMinutes: _evening, weekday: DateTime.tuesday, inScene: false);
     expect(atWork, PresenceWhere.atWork);
     expect(away, PresenceWhere.away);
     expect(groupTurnSkips(atWork), isTrue);
@@ -163,16 +143,7 @@ void main() {
       libraryOccupationBrief: 'Reads the sky from the station roof',
     );
     expect(work.occupationBrief, 'Reads the sky from the station roof');
-    expect(
-      derivePresence(
-        occupation: work.occupation,
-        hours: work.hours,
-        clockMinutes: _morning,
-        weekday: DateTime.tuesday,
-        inScene: false,
-      ),
-      PresenceWhere.atWork,
-    );
+    expect(derivePresence(occupation: work.occupation, hours: work.hours, clockMinutes: _morning, weekday: DateTime.tuesday, inScene: false), PresenceWhere.atWork);
   });
 
   test('missing workDays on Saturday afternoon is With you', () {
@@ -184,10 +155,7 @@ void main() {
   });
 
   test('every-day list is At work on Saturday', () {
-    expect(
-      d(weekday: DateTime.saturday, workDays: const [1, 2, 3, 4, 5, 6, 7], clockMinutes: _afternoon),
-      PresenceWhere.atWork,
-    );
+    expect(d(weekday: DateTime.saturday, workDays: const [1, 2, 3, 4, 5, 6, 7], clockMinutes: _afternoon), PresenceWhere.atWork);
   });
 
   test('written empty workDays is never at work', () {
@@ -195,17 +163,11 @@ void main() {
   });
 
   test('overnight Friday shift is still on Saturday 1am', () {
-    expect(
-      d(hours: '10pm–2am', weekday: DateTime.saturday, clockMinutes: 60, workDays: kDefaultWorkDays),
-      PresenceWhere.atWork,
-    );
+    expect(d(hours: '10pm–2am', weekday: DateTime.saturday, clockMinutes: 60, workDays: kDefaultWorkDays), PresenceWhere.atWork);
   });
 
   test('Saturday-only night shift is not at work Saturday 1am', () {
-    expect(
-      d(hours: '10pm–2am', weekday: DateTime.saturday, clockMinutes: 60, workDays: const [DateTime.saturday]),
-      PresenceWhere.withYou,
-    );
+    expect(d(hours: '10pm–2am', weekday: DateTime.saturday, clockMinutes: 60, workDays: const [DateTime.saturday]), PresenceWhere.withYou);
   });
 
   test('group library fallback copies workDays', () {
@@ -221,12 +183,7 @@ void main() {
   });
 
   test('copy with its own hours keeps missing workDays (Mon–Fri)', () {
-    final work = workFieldsForGroupMember(
-      copyOccupation: 'clerk',
-      copyHours: '9-5',
-      copyWorkDays: null,
-      libraryWorkDays: const [DateTime.saturday],
-    );
+    final work = workFieldsForGroupMember(copyOccupation: 'clerk', copyHours: '9-5', copyWorkDays: null, libraryWorkDays: const [DateTime.saturday]);
     expect(work.workDays, isNull);
     expect(d(hours: work.hours, weekday: DateTime.saturday, workDays: work.workDays), PresenceWhere.withYou);
   });

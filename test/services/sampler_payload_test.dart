@@ -93,14 +93,7 @@ void main() {
   });
 
   group('remote payload (OpenRouterService)', () {
-    final params = GenerationParams(
-      prompt: 'hello',
-      temperature: 0.8,
-      topP: 0.92,
-      minP: 0.05,
-      topK: 40,
-      repeatPenalty: 1.2,
-    );
+    final params = GenerationParams(prompt: 'hello', temperature: 0.8, topP: 0.92, minP: 0.05, topK: 40, repeatPenalty: 1.2);
     const tools = [
       {
         'type': 'function',
@@ -122,11 +115,7 @@ void main() {
     });
 
     test('strict api.openai.com URLs keep the conservative legacy payload', () async {
-      final service = OpenRouterService(
-        apiUrl: 'http://127.0.0.1:${server.port}/openai.com/v1',
-        apiKey: 'k',
-        modelName: 'gpt-x',
-      );
+      final service = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/openai.com/v1', apiKey: 'k', modelName: 'gpt-x');
       await service.generateWithTools(params, tools);
 
       final r = lastRequest!;
@@ -148,20 +137,14 @@ void main() {
     });
 
     test('DRY off sends no repeat block; stronger DRY allows shorter runs', () {
-      final off = OpenRouterService(
-        apiUrl: '$kOmlxApiUrl/',
-        modelName: 'mlx-model',
-      ).chatRequestPayload(GenerationParams(prompt: 'hello'));
+      final off = OpenRouterService(apiUrl: '$kOmlxApiUrl/', modelName: 'mlx-model').chatRequestPayload(GenerationParams(prompt: 'hello'));
       expect(off.containsKey('no_repeat_ngram_size'), isFalse);
       expect(omlxNoRepeatNgramSize(2.0), kOmlxNoRepeatNgramMin);
       expect(omlxNoRepeatNgramSize(0.1), kOmlxNoRepeatNgramMax);
     });
 
     test('every other host keeps the payload it had', () {
-      final r = OpenRouterService(
-        apiUrl: 'http://127.0.0.1:${server.port}/v1',
-        modelName: 'test-model',
-      ).chatRequestPayload(params);
+      final r = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'test-model').chatRequestPayload(params);
       expect(r.containsKey('repetition_context_size'), isFalse);
       expect(r.containsKey('no_repeat_ngram_size'), isFalse);
       expect(r['repetition_penalty'], 1.1);

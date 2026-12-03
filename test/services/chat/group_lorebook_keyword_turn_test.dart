@@ -19,9 +19,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_glore_').path;
     }
@@ -46,11 +44,7 @@ void _expectOakOnItsOwnLine(String wire) {
   expect(wire, contains('\nContext Info:\nOAK_LORE_MARKER'));
   final at = wire.indexOf('Context Info:');
   expect(wire[at - 1], '\n', reason: 'glued to the line above it');
-  expect(
-    wire.indexOf('Context Info:'),
-    lessThan(wire.indexOf('out back?')),
-    reason: 'the question is the newest line, so it renders last',
-  );
+  expect(wire.indexOf('Context Info:'), lessThan(wire.indexOf('out back?')), reason: 'the question is the newest line, so it renders last');
 }
 
 void main() {
@@ -90,14 +84,7 @@ void main() {
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-oak', name: 'Porch Duet'));
     for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: id,
-          groupId: 'grp-oak',
-          name: name,
-          personality: Value('$name keeps the porch.'),
-          avatarFilename: Value('$id.png'),
-          frontPorchExtensions: const Value(_off),
-        ),
+        GroupMembersCompanion.insert(id: id, groupId: 'grp-oak', name: name, personality: Value('$name keeps the porch.'), avatarFilename: Value('$id.png'), frontPorchExtensions: const Value(_off)),
       );
     }
     await chat.setActiveGroup(
@@ -135,11 +122,7 @@ void main() {
         description: 'Keeps the porch.',
         firstMessage: 'The porch light hums.',
         lorebook: Lorebook(entries: [_oakEntry()]),
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-oak',
     );
     await chat.sendMessage('How old is that oak tree out back?');

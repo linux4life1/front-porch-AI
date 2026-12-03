@@ -62,11 +62,7 @@ void main() {
     expect(catalog.backend, WikiBackend.mediawiki);
     expect(catalog.titles, contains('Sosuke Aizen'));
     expect(fetched.any((u) => u.path == '/w/api.php'), isTrue);
-    expect(
-      fetched.where((u) => u.path == '/api.php'),
-      isEmpty,
-      reason: 'path-hosted MW must not only probe origin /api.php',
-    );
+    expect(fetched.where((u) => u.path == '/api.php'), isEmpty, reason: 'path-hosted MW must not only probe origin /api.php');
   });
 
   test('MediaWiki categories reach the catalog as tags (pages is a map)', () async {
@@ -137,10 +133,7 @@ void main() {
     final catalog = await wiki.listStudioTitles();
     expect(catalog.backend, WikiBackend.mediawiki);
     expect(catalog.titles, containsAll(['Reustran Empire', 'Untagged Page']));
-    expect(catalog.tagsByTitle['Reustran Empire'], [
-      'Nations',
-      'Northern Reach',
-    ], reason: 'the scout only sees places through tagsByTitle');
+    expect(catalog.tagsByTitle['Reustran Empire'], ['Nations', 'Northern Reach'], reason: 'the scout only sees places through tagsByTitle');
     expect(catalog.tagsByTitle.containsKey('Untagged Page'), isFalse);
   });
 
@@ -256,12 +249,7 @@ void main() {
       expect(catalog.backend, WikiBackend.mediawiki);
       expect(catalog.ranked, isTrue);
       expect(catalog.articleCount, 3005);
-      expect(catalog.titles, [
-        'Hollow',
-        'Soul Society',
-        'Ichigo Kurosaki',
-        'Gotei 13',
-      ], reason: 'search hits lead, ranked pages follow, templates and galleries drop, no repeats');
+      expect(catalog.titles, ['Hollow', 'Soul Society', 'Ichigo Kurosaki', 'Gotei 13'], reason: 'search hits lead, ranked pages follow, templates and galleries drop, no repeats');
       expect(catalog.tagsByTitle['Ichigo Kurosaki'], ['Characters', 'Kurosaki Family']);
       expect(catalog.tagsByTitle['Soul Society'], ['Locations']);
       expect(catalog.tagsByTitle.containsKey('Hollow'), isFalse);

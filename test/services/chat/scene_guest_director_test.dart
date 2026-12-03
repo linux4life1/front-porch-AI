@@ -187,17 +187,9 @@ void main() {
     test('exclude: a routed direct-address speaker never re-chimes', () async {
       guests = [_guest('Ann'), _guest('Bob')];
       gateReplies = {'Bob': '{"speak": true}'};
-      await build().runChimeIns(
-        userText: 'Ann - what do you think?',
-        primaryResponse: 'ANN_REPLY mentioning Ann herself',
-        exclude: guests.first,
-      );
+      await build().runChimeIns(userText: 'Ann - what do you think?', primaryResponse: 'ANN_REPLY mentioning Ann herself', exclude: guests.first);
       expect(spoke, ['Bob'], reason: 'Ann is excluded, Bob gates in');
-      expect(
-        gatePrompts.where((p) => p.contains('Would Ann')),
-        isEmpty,
-        reason: 'the excluded guest is never even gate-evaluated',
-      );
+      expect(gatePrompts.where((p) => p.contains('Would Ann')), isEmpty, reason: 'the excluded guest is never even gate-evaluated');
     });
 
     group('directlyAddressedGuest', () {
@@ -369,12 +361,8 @@ void main() {
     });
 
     test('routing reads the typed line, photo marker kept', () {
-      ChatMessage line(String shown, String typed, {bool photo = false}) => ChatMessage(
-        text: shown,
-        sender: 'You',
-        isUser: true,
-        metadata: {kAtMentionRawTextMeta: typed, if (photo) 'is_user_image': true},
-      );
+      ChatMessage line(String shown, String typed, {bool photo = false}) =>
+          ChatMessage(text: shown, sender: 'You', isUser: true, metadata: {kAtMentionRawTextMeta: typed, if (photo) 'is_user_image': true});
       expect(AtMentionText.routingText(line('look', '@Sam look')), '@Sam look');
       expect(AtMentionText.routingText(line('look', '@Sam look', photo: true)), '@Sam look [shared a photo]');
       expect(AtMentionText.routingText(line('', '@Sam', photo: true)), '@Sam [shared a photo]');

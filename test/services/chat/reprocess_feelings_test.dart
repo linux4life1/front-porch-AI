@@ -35,9 +35,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -90,11 +88,7 @@ void main() {
         name: 'Rescore Tester',
         description: 'Exists only inside the feelings re-score test.',
         firstMessage: 'Welcome to the porch.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-rescore',
     );
     await _drain();
@@ -155,11 +149,7 @@ void main() {
       expect(await chat.reprocessFeelings(last()), FeelingsRescore.scored);
       await _drain();
       expectScoredOnce('second pass');
-      expect(
-        chat.relationshipService.affectionScore,
-        bond0 + 13,
-        reason: 'a second re-score replaces the first, never stacks on it',
-      );
+      expect(chat.relationshipService.affectionScore, bond0 + 13, reason: 'a second re-score replaces the first, never stacks on it');
       expect(chat.relationshipService.trustLevel, trust0 + 1);
 
       chat.deleteMessage(last());
@@ -168,11 +158,7 @@ void main() {
       await chat.regenerateLastMessage();
       await _drain();
       expect(chat.messages.last.isUser, isFalse);
-      expect(
-        chat.relationshipService.affectionScore,
-        bond0 + 13,
-        reason: 'the deleted reply took its re-scored bond with it',
-      );
+      expect(chat.relationshipService.affectionScore, bond0 + 13, reason: 'the deleted reply took its re-scored bond with it');
       expect(chat.relationshipService.trustLevel, trust0 + 1);
     }, timeout: const Timeout(Duration(minutes: 2)));
 
@@ -189,11 +175,7 @@ void main() {
 
       expect(await chat.reprocessFeelings(last()), FeelingsRescore.scored);
       await _drain();
-      expect(
-        backend.feelingsJudgePrompts.skip(asked.length).first,
-        asked.last,
-        reason: 'same user line, same state before it, same question',
-      );
+      expect(backend.feelingsJudgePrompts.skip(asked.length).first, asked.last, reason: 'same user line, same state before it, same question');
       expectScoredOnce('the re-score');
       expect(chat.relationshipService.affectionScore, bond0 + 13);
     }, timeout: const Timeout(Duration(minutes: 2)));
@@ -234,8 +216,7 @@ void main() {
     final ownerId = chat.activeCharacter!.stableGroupId;
     Future<List<List<dynamic>>> milestoneCites() async => [
       for (final c in await chat.journalStore.cardsFor(chat.currentSessionId!, ownerId))
-        if ((jsonDecode(c.metadata ?? '{}') as Map)['kind'] == 'milestone')
-          jsonDecode(c.sourceMessageIds ?? '[]') as List<dynamic>,
+        if ((jsonDecode(c.metadata ?? '{}') as Map)['kind'] == 'milestone') jsonDecode(c.sourceMessageIds ?? '[]') as List<dynamic>,
     ];
     expect(await milestoneCites(), isEmpty, reason: 'baseline: not scored');
 
@@ -328,11 +309,7 @@ void main() {
     await chat.regenerateLastMessage();
     await _drain();
     expect(chat.messages.last.sender, 'Ada');
-    expect(
-      chat.getAffectionForGroupCharacter(ada()),
-      adaBond0 + 13,
-      reason: 'the deleted reply took its re-scored bond with it',
-    );
+    expect(chat.getAffectionForGroupCharacter(ada()), adaBond0 + 13, reason: 'the deleted reply took its re-scored bond with it');
     expect(chat.getAffectionForGroupCharacter(bea()), beaBond0);
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

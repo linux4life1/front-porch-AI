@@ -48,18 +48,8 @@ void main() {
 
   test('store sticky last-send survives estimate overlay', () {
     final store = ContextBudgetStore();
-    store.recordLastSend(
-      budgetMap: const {'Chat History': 50},
-      sectionMap: const {'Chat History': 'a: b'},
-      contextLimit: 4096,
-    );
-    store.apply(
-      ContextViewerSnapshot(
-        budget: const {'Chat History': 80, 'Persona': 10},
-        sections: const {'Chat History': 'longer', 'Persona': 'me'},
-        source: ContextBudgetSource.estimate,
-      ),
-    );
+    store.recordLastSend(budgetMap: const {'Chat History': 50}, sectionMap: const {'Chat History': 'a: b'}, contextLimit: 4096);
+    store.apply(ContextViewerSnapshot(budget: const {'Chat History': 80, 'Persona': 10}, sections: const {'Chat History': 'longer', 'Persona': 'me'}, source: ContextBudgetSource.estimate));
     expect(store.source, ContextBudgetSource.estimate);
     final json = store.persistJson(contextLimit: 4096);
     expect(json, isNotNull);
@@ -84,15 +74,7 @@ void main() {
 
   test('estimate trims history to the context like a send', () {
     final lines = [for (var i = 0; i < 200; i++) 'User: line $i ${'x' * 200}'];
-    final snap = buildContextBudgetEstimate(
-      ContextBudgetEstimateInput(
-        systemPrompt: 'S' * 4000,
-        historyLines: lines,
-        contextLimit: 8192,
-        reserveTokens: 562,
-        trimChunk: 8,
-      ),
-    );
+    final snap = buildContextBudgetEstimate(ContextBudgetEstimateInput(systemPrompt: 'S' * 4000, historyLines: lines, contextLimit: 8192, reserveTokens: 562, trimChunk: 8));
     final total = snap.budget.values.fold<int>(0, (a, b) => a + b);
     expect(total, lessThanOrEqualTo(8192 - 562));
     expect(snap.droppedMessages, greaterThan(0));
@@ -105,14 +87,7 @@ void main() {
   });
 
   test('estimate keeps a chat that fits whole and unmarked', () {
-    final snap = buildContextBudgetEstimate(
-      const ContextBudgetEstimateInput(
-        historyLines: ['User: hi', '', 'Nia: hello'],
-        contextLimit: 8192,
-        reserveTokens: 562,
-        trimChunk: 8,
-      ),
-    );
+    final snap = buildContextBudgetEstimate(const ContextBudgetEstimateInput(historyLines: ['User: hi', '', 'Nia: hello'], contextLimit: 8192, reserveTokens: 562, trimChunk: 8));
     expect(snap.droppedMessages, 0);
     expect(snap.sections['Chat History'], 'User: hi\nNia: hello\n');
   });
@@ -150,11 +125,7 @@ void main() {
         const MethodChannel('plugins.flutter.io/path_provider'),
         (call) async => Directory.systemTemp.createTempSync('fpai_cb_').path,
       );
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': false,
-        'context_size': 3072,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'context_size': 3072});
       db = AppDatabase.forTesting();
       storage = StorageService();
       chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
@@ -167,25 +138,14 @@ void main() {
     tearDown(() => disposeChatThenCloseDb(chat, db));
 
     test('Refresh on an overflowing chat shows what a send carries', () async {
-      await chat.setActiveCharacter(
-        CharacterCard(name: 'Nia', firstMessage: 'The porch light hums.')..dbId = 'char-cb-1',
-      );
+      await chat.setActiveCharacter(CharacterCard(name: 'Nia', firstMessage: 'The porch light hums.')..dbId = 'char-cb-1');
       const filler =
           'The porch boards creak under the runners as the light moves '
           'through the screen door, unhurried and warm, while the cicadas '
           'start all at once as if someone threw a switch down the street. ';
       await db.insertSession(SessionsCompanion.insert(id: 'sess-cb', characterId: const Value('char-cb-1')));
       for (var i = 0; i < 30; i++) {
-        await db.insertMessage(
-          MessagesCompanion.insert(
-            id: 'cb-$i',
-            sessionId: 'sess-cb',
-            position: i,
-            sender: i.isOdd ? 'You' : 'Nia',
-            isUser: i.isOdd,
-            swipes: Value('["${filler * 3}(turn $i)"]'),
-          ),
-        );
+        await db.insertMessage(MessagesCompanion.insert(id: 'cb-$i', sessionId: 'sess-cb', position: i, sender: i.isOdd ? 'You' : 'Nia', isUser: i.isOdd, swipes: Value('["${filler * 3}(turn $i)"]')));
       }
       await chat.loadSession('sess-cb');
       chat.sessionGenSettings = ChatGenerationSettings()..maxLength = 400;

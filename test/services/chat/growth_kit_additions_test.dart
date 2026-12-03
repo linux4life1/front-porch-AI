@@ -48,10 +48,7 @@ void main() {
   setUp(() async {
     HttpOverrides.global = null;
     root = Directory.systemTemp.createTempSync('fpai_kit_add_');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async => root.path,
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (call) async => root.path);
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting();
     backend = await FakeBackendServer.start(replyPieces: ['Evening.']);
@@ -98,9 +95,7 @@ void main() {
       if (!r.retired) r.content,
   ];
 
-  Future<List<String>> storedRings(String sessionId, String ownerId) async => [
-    for (final r in await db.getGrowthRings(sessionId, ownerId)) r.content,
-  ];
+  Future<List<String>> storedRings(String sessionId, String ownerId) async => [for (final r in await db.getGrowthRings(sessionId, ownerId)) r.content];
 
   Future<void> editorAdds(CharacterCard c, TraitKitEntry entry) async {
     final before = [...c.frontPorchExtensions!.traitKit];
@@ -120,16 +115,12 @@ void main() {
     expect(openRings(mira), ['steady hands'], reason: 'the kit seeded');
     final owner = mira.stableGroupId;
     await db.insertSession(SessionsCompanion.insert(id: 'closed', characterId: Value(mira.dbId)));
-    await db.insertSession(
-      SessionsCompanion.insert(id: 'bb-off', characterId: Value(mira.dbId), bbEnabled: const Value(false)),
-    );
+    await db.insertSession(SessionsCompanion.insert(id: 'bb-off', characterId: Value(mira.dbId), bbEnabled: const Value(false)));
 
     await editorAdds(mira, bogey);
 
     expect(openRings(mira), contains('bad temper when cornered'));
-    final ring = chat
-        .growthRingsForOwner(chat.characterIdFor(mira))
-        .singleWhere((r) => r.content == 'bad temper when cornered');
+    final ring = chat.growthRingsForOwner(chat.characterIdFor(mira)).singleWhere((r) => r.content == 'bad temper when cornered');
     expect(ring.category, 'bogey');
     expect(ring.pinned, isTrue, reason: 'the pin the author set');
     expect(BoonsBogies.isKitSeeded(ring), isTrue);
@@ -153,11 +144,7 @@ void main() {
     await chat.forceGrowthPass();
     await settle();
     expect(chat.growthKitOffer, isNull);
-    expect(
-      openRings(mira).where((t) => t == 'steady hands'),
-      hasLength(1),
-      reason: 'a second save or pass never adds it twice',
-    );
+    expect(openRings(mira).where((t) => t == 'steady hands'), hasLength(1), reason: 'a second save or pass never adds it twice');
   });
 
   group('the chat catches up on refresh (when the save-time step missed)', () {
@@ -175,24 +162,15 @@ void main() {
     test('an entry on the card the chat never took lands on the next '
         'refresh; one the user removes stays removed', () async {
       final mira = await seededChat();
-      mira.frontPorchExtensions!.traitKit = [
-        ...mira.frontPorchExtensions!.traitKit,
-        TraitKitEntry(kind: 'boon', text: 'Able to use elven magical spells', tier: 'developing'),
-      ];
+      mira.frontPorchExtensions!.traitKit = [...mira.frontPorchExtensions!.traitKit, TraitKitEntry(kind: 'boon', text: 'Able to use elven magical spells', tier: 'developing')];
       await refresh();
       expect(openRings(mira), contains('Able to use elven magical spells'));
 
-      final ring = chat
-          .growthRingsForOwner(chat.characterIdFor(mira))
-          .singleWhere((r) => r.content == 'Able to use elven magical spells');
+      final ring = chat.growthRingsForOwner(chat.characterIdFor(mira)).singleWhere((r) => r.content == 'Able to use elven magical spells');
       await chat.deleteGrowthRing(ring.id, caller: 'test-delete');
       await refresh();
       await refresh();
-      expect(
-        openRings(mira),
-        isNot(contains('Able to use elven magical spells')),
-        reason: 'removed from this chat: the catch-up remembers it took it',
-      );
+      expect(openRings(mira), isNot(contains('Able to use elven magical spells')), reason: 'removed from this chat: the catch-up remembers it took it');
     });
 
     test('a chat from before the record counts its own rings as seen; one '
@@ -203,11 +181,7 @@ void main() {
       mira.frontPorchExtensions!.traitKit = [...mira.frontPorchExtensions!.traitKit, bogey];
       await refresh();
       expect(openRings(mira), contains('bad temper when cornered'));
-      expect(
-        openRings(mira).where((t) => t == 'steady hands'),
-        hasLength(1),
-        reason: 'what it already had is not added twice',
-      );
+      expect(openRings(mira).where((t) => t == 'steady hands'), hasLength(1), reason: 'what it already had is not added twice');
 
       await db.customStatement(
         "UPDATE growth_state SET kit_seen = NULL, kit_seed_state = 2 "
@@ -239,9 +213,7 @@ void main() {
     await chat.sendMessage('Hello.');
     await settle();
     final before = [...mira.frontPorchExtensions!.traitKit];
-    mira.frontPorchExtensions!.traitKit = [
-      TraitKitEntry(kind: 'boon', text: 'steady hands, always', tier: 'developing'),
-    ];
+    mira.frontPorchExtensions!.traitKit = [TraitKitEntry(kind: 'boon', text: 'steady hands, always', tier: 'developing')];
     await repo.updateCharacter(mira);
     await spreadNewKitEntries(chat, mira, before);
     expect(openRings(mira), ['steady hands']);
@@ -307,14 +279,7 @@ void main() {
               ),
             ),
             onSaveOverride: (_) async {},
-            member: GroupMemberMode(
-              groupName: 'Porch',
-              memberId: 'm1',
-              others: const [],
-              scene: const GroupSceneTime(),
-              values: const GroupMemberValues(),
-              saveValues: (_) async {},
-            ),
+            member: GroupMemberMode(groupName: 'Porch', memberId: 'm1', others: const [], scene: const GroupSceneTime(), values: const GroupMemberValues(), saveValues: (_) async {}),
           ),
         ),
       ),
@@ -323,10 +288,7 @@ void main() {
     await tester.ensureVisible(find.text('Add trait'));
     await tester.tap(find.text('Add trait'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.descendant(of: find.byType(TraitKitEditor), matching: find.byType(TextField)).last,
-      'bad temper when cornered',
-    );
+    await tester.enterText(find.descendant(of: find.byType(TraitKitEditor), matching: find.byType(TextField)).last, 'bad temper when cornered');
     await tester.ensureVisible(find.text('Save'));
     final logs = <String>[];
     final saved = debugPrint;
@@ -334,15 +296,8 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     debugPrint = saved; // the binding checks it is back before tear-down
-    expect(flora.frontPorchExtensions!.traitKit.map((e) => e.text), [
-      'steady hands',
-      'bad temper when cornered',
-    ], reason: 'the trait was typed into the kit');
-    expect(
-      logs.where((l) => l.contains('new kit entries not added to chats')),
-      isNotEmpty,
-      reason: 'the save sent the new trait on (the fake then refused it): $logs',
-    );
+    expect(flora.frontPorchExtensions!.traitKit.map((e) => e.text), ['steady hands', 'bad temper when cornered'], reason: 'the trait was typed into the kit');
+    expect(logs.where((l) => l.contains('new kit entries not added to chats')), isNotEmpty, reason: 'the save sent the new trait on (the fake then refused it): $logs');
   });
 
   test('the web save route adds it too', () async {

@@ -22,9 +22,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_ragerr_').path;
     }
@@ -114,12 +112,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'rag_enabled': true,
-      'context_size': 3072,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'rag_enabled': true, 'context_size': 3072});
     db = AppDatabase.forTesting();
     storage = StorageService();
     chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
@@ -146,14 +139,7 @@ void main() {
     for (var i = 0; i < 24; i++) {
       final isUser = i.isOdd;
       await db.insertMessage(
-        MessagesCompanion.insert(
-          id: 'seed-$i',
-          sessionId: 'sess-ragerr',
-          position: i,
-          sender: isUser ? 'You' : 'Nia',
-          isUser: isUser,
-          swipes: Value('["${_ScriptedLlm._reply.replaceAll('*', '')}"]'),
-        ),
+        MessagesCompanion.insert(id: 'seed-$i', sessionId: 'sess-ragerr', position: i, sender: isUser ? 'You' : 'Nia', isUser: isUser, swipes: Value('["${_ScriptedLlm._reply.replaceAll('*', '')}"]')),
       );
     }
     await chat.loadSession('sess-ragerr');

@@ -33,9 +33,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -88,11 +86,7 @@ void main() {
         name: 'Unscored Tester',
         description: 'Exists only inside the feelings-unscored test.',
         firstMessage: 'Welcome to the porch.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-unscored',
     );
     await _drain();

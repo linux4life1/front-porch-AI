@@ -73,10 +73,7 @@ void main() {
   });
 
   test('a night is the whole change, and a skip keeps the destination', () {
-    expect(
-      needsSpanForBeat(minutes: 0, nextMorning: true, isSkip: true, skipDestination: 'Sun, Aug 23 · 8:00 AM'),
-      'Next morning',
-    );
+    expect(needsSpanForBeat(minutes: 0, nextMorning: true, isSkip: true, skipDestination: 'Sun, Aug 23 · 8:00 AM'), 'Next morning');
     final night = needsBeatNote('Next morning');
     expect(night, contains('Did they sleep?'));
     expect(night, contains('If they stayed up, leave energy where the time left it'));
@@ -209,19 +206,11 @@ void main() {
       getVerificationMaxReprocesses: () => 1,
       getVerificationStrictness: () => 3,
     );
-    final drop = await verifier.verify(
-      evalKind: 'needs_impact',
-      rawOutput: '{"hunger_delta": -20, "reason": "a long afternoon"}',
-      sceneResponse: 'we sat on the porch and swapped stories',
-    );
+    final drop = await verifier.verify(evalKind: 'needs_impact', rawOutput: '{"hunger_delta": -20, "reason": "a long afternoon"}', sceneResponse: 'we sat on the porch and swapped stories');
     expect(drop.status, 'corrected');
     expect(drop.correctedRaw, contains('"hunger_delta": -2'));
 
-    final gain = await verifier.verify(
-      evalKind: 'needs_impact',
-      rawOutput: '{"hunger_delta": 20, "reason": "just chatting"}',
-      sceneResponse: 'we sat on the porch and swapped stories',
-    );
+    final gain = await verifier.verify(evalKind: 'needs_impact', rawOutput: '{"hunger_delta": 20, "reason": "just chatting"}', sceneResponse: 'we sat on the porch and swapped stories');
     expect(gain.status, 'corrected');
     expect(gain.correctedRaw, contains('"hunger_delta": 2'));
     expect(gain.correctedRaw, isNot(contains('20')));
@@ -237,11 +226,7 @@ void main() {
   });
 
   test('livedSkipBars puts every need that is on at its everyday level', () {
-    final bars = livedSkipBars(
-      current: const {'hunger': 20, 'energy': 5, 'social': 30},
-      everyday: const {'hunger': 80, 'energy': 70, 'social': 60},
-      on: const ['hunger', 'energy'],
-    );
+    final bars = livedSkipBars(current: const {'hunger': 20, 'energy': 5, 'social': 30}, everyday: const {'hunger': 80, 'energy': 70, 'social': 60}, on: const ['hunger', 'energy']);
     expect(bars, {'hunger': 80, 'energy': 70, 'social': 30});
   });
 
@@ -254,12 +239,7 @@ void main() {
       enjoysLowHygiene: true,
     );
     expect(bars, {'hunger': 45, 'bladder': 60, 'hygiene': 20});
-    final dirtier = livedSkipBars(
-      current: const {'hygiene': 90},
-      everyday: const {'hygiene': 30},
-      on: const ['hygiene'],
-      enjoysLowHygiene: true,
-    );
+    final dirtier = livedSkipBars(current: const {'hygiene': 90}, everyday: const {'hygiene': 30}, on: const ['hygiene'], enjoysLowHygiene: true);
     expect(dirtier, {'hygiene': 30});
   });
 }

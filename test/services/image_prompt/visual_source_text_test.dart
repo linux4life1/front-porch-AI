@@ -70,10 +70,7 @@ void main() {
   });
 
   test('every visual surface calls the shared cleaner', () {
-    const callers = {
-      'lib/services/image_prompt/image_prompt_builder.dart': 'stripThinkForVisual',
-      'lib/ui/pages/chat_page.scene_dialogs.dart': 'cleanVisualSourceText',
-    };
+    const callers = {'lib/services/image_prompt/image_prompt_builder.dart': 'stripThinkForVisual', 'lib/ui/pages/chat_page.scene_dialogs.dart': 'cleanVisualSourceText'};
     callers.forEach((path, fn) {
       final source = File(path).readAsStringSync();
       expect(source.contains(fn), isTrue, reason: '$path must clean visual source text through $fn');

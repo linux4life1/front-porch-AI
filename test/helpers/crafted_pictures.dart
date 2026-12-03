@@ -16,8 +16,7 @@ List<int> pngChunk(String type, List<int> data) {
   return [..._u32(data.length), ...body, ..._u32(pngCrc32(body))];
 }
 
-List<int> pngHeader(int width, int height, {int depth = 8, int color = 6, int interlace = 0}) =>
-    pngChunk('IHDR', [..._u32(width), ..._u32(height), depth, color, 0, 0, interlace]);
+List<int> pngHeader(int width, int height, {int depth = 8, int color = 6, int interlace = 0}) => pngChunk('IHDR', [..._u32(width), ..._u32(height), depth, color, 0, 0, interlace]);
 
 Uint8List zeroZlib(int size) {
   final out = BytesBuilder(copy: false);
@@ -45,15 +44,10 @@ class ByteConversionSinkAdapter extends ByteConversionSinkBase {
   void close() {}
 }
 
-Uint8List pngBomb({int width = 64, int height = 64, required int inflated}) => Uint8List.fromList([
-  ..._pngSignature,
-  ...pngHeader(width, height),
-  ...pngChunk('IDAT', zeroZlib(inflated)),
-  ...pngChunk('IEND', const []),
-]);
+Uint8List pngBomb({int width = 64, int height = 64, required int inflated}) =>
+    Uint8List.fromList([..._pngSignature, ...pngHeader(width, height), ...pngChunk('IDAT', zeroZlib(inflated)), ...pngChunk('IEND', const [])]);
 
-Uint8List pngWithExtra(int width, int height, {int extra = 0}) =>
-    pngBomb(width: width, height: height, inflated: height * (1 + width * 4) + extra);
+Uint8List pngWithExtra(int width, int height, {int extra = 0}) => pngBomb(width: width, height: height, inflated: height * (1 + width * 4) + extra);
 
 Uint8List apng({int frames = 1, int frameWidth = 4, int frameHeight = 4, int width = 4, int height = 4}) {
   final out = <int>[
@@ -62,22 +56,7 @@ Uint8List apng({int frames = 1, int frameWidth = 4, int frameHeight = 4, int wid
     ...pngChunk('acTL', [..._u32(frames), ..._u32(0)]),
   ];
   for (var i = 0; i < frames; i++) {
-    out.addAll(
-      pngChunk('fcTL', [
-        ..._u32(i * 2),
-        ..._u32(frameWidth),
-        ..._u32(frameHeight),
-        ..._u32(0),
-        ..._u32(0),
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        0,
-      ]),
-    );
+    out.addAll(pngChunk('fcTL', [..._u32(i * 2), ..._u32(frameWidth), ..._u32(frameHeight), ..._u32(0), ..._u32(0), 0, 0, 0, 0, 1, 0, 0]));
   }
   out
     ..addAll(pngChunk('IDAT', zeroZlib(height * (1 + width * 4))))
@@ -85,12 +64,7 @@ Uint8List apng({int frames = 1, int frameWidth = 4, int frameHeight = 4, int wid
   return Uint8List.fromList(out);
 }
 
-Uint8List pngWithTwoHeaders({
-  int firstWidth = 4,
-  int firstHeight = 4,
-  int secondWidth = 16000,
-  int secondHeight = 16000,
-}) => Uint8List.fromList([
+Uint8List pngWithTwoHeaders({int firstWidth = 4, int firstHeight = 4, int secondWidth = 16000, int secondHeight = 16000}) => Uint8List.fromList([
   ..._pngSignature,
   ...pngHeader(firstWidth, firstHeight),
   ...pngHeader(secondWidth, secondHeight),
@@ -121,15 +95,9 @@ Uint8List jpegWithHiddenFrame(Uint8List jpeg, int width, int height) {
   ]);
 }
 
-List<int> _riffChunk(String type, List<int> data) => [
-  ...type.codeUnits,
-  ..._u32le(data.length),
-  ...data,
-  if (data.length.isOdd) 0,
-];
+List<int> _riffChunk(String type, List<int> data) => [...type.codeUnits, ..._u32le(data.length), ...data, if (data.length.isOdd) 0];
 
-Uint8List _riff(List<int> chunks) =>
-    Uint8List.fromList([...'RIFF'.codeUnits, ..._u32le(4 + chunks.length), ...'WEBP'.codeUnits, ...chunks]);
+Uint8List _riff(List<int> chunks) => Uint8List.fromList([...'RIFF'.codeUnits, ..._u32le(4 + chunks.length), ...'WEBP'.codeUnits, ...chunks]);
 
 List<int> vp8l(int width, int height) => _riffChunk('VP8L', [
   0x2F,

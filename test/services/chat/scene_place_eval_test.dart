@@ -11,10 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/scene_move_state.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 
-TimeService makeService({
-  List<({String id, String label})>? Function()? getScenePlaceOffer,
-  void Function(String id)? onScenePlace,
-}) => TimeService(
+TimeService makeService({List<({String id, String label})>? Function()? getScenePlaceOffer, void Function(String id)? onScenePlace}) => TimeService(
   onNotify: () {},
   onSaveChat: () async {},
   onSetPendingRealismMetadata: (_, _) {},

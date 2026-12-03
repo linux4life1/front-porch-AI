@@ -74,14 +74,7 @@ void main() {
   test('mandatory-reasoning 400 retries with named tool_choice intact', () async {
     final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'kimi-retry-test');
     final resp = await svc.generateWithTools(
-      const GenerationParams(
-        prompt: 'eval',
-        maxLength: 512,
-        salvageReasoning: true,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-        toolChoice: 'report_relationship',
-      ),
+      const GenerationParams(prompt: 'eval', maxLength: 512, salvageReasoning: true, reasoningEnabled: false, reasoningMaxTokens: 0, toolChoice: 'report_relationship'),
       const [
         {
           'type': 'function',

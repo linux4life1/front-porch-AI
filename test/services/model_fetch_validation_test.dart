@@ -22,32 +22,16 @@ class _RealHttpOverrides extends HttpOverrides {}
 
 void main() {
   test('truncated download is rejected', () {
-    expect(
-      ModelFetch.validateDownload(receivedBytes: 10 * 1024, expectedBytes: 90 * 1024 * 1024),
-      contains('truncated'),
-    );
+    expect(ModelFetch.validateDownload(receivedBytes: 10 * 1024, expectedBytes: 90 * 1024 * 1024), contains('truncated'));
   });
 
   test('tiny body is rejected when the floor is a real model', () {
-    expect(
-      ModelFetch.validateDownload(receivedBytes: 5 * 1024, expectedBytes: 5 * 1024, minBytes: 1024 * 1024),
-      contains('implausibly small'),
-    );
+    expect(ModelFetch.validateDownload(receivedBytes: 5 * 1024, expectedBytes: 5 * 1024, minBytes: 1024 * 1024), contains('implausibly small'));
   });
 
   test('a complete body at or above the floor passes', () {
-    expect(
-      ModelFetch.validateDownload(
-        receivedBytes: 90 * 1024 * 1024,
-        expectedBytes: 90 * 1024 * 1024,
-        minBytes: 1024 * 1024,
-      ),
-      isNull,
-    );
-    expect(
-      ModelFetch.validateDownload(receivedBytes: 90 * 1024 * 1024, expectedBytes: 0, minBytes: 1024 * 1024),
-      isNull,
-    );
+    expect(ModelFetch.validateDownload(receivedBytes: 90 * 1024 * 1024, expectedBytes: 90 * 1024 * 1024, minBytes: 1024 * 1024), isNull);
+    expect(ModelFetch.validateDownload(receivedBytes: 90 * 1024 * 1024, expectedBytes: 0, minBytes: 1024 * 1024), isNull);
   });
 
   test('truncated HTTP body is not renamed onto dest', () async {
@@ -71,10 +55,7 @@ void main() {
     final dest = File('${dir.path}/model.bin');
     try {
       await expectLater(
-        HttpOverrides.runWithHttpOverrides(
-          () => ModelFetch.fetch('http://${server.address.address}:${server.port}/model.bin', dest, minBytes: 1),
-          _RealHttpOverrides(),
-        ),
+        HttpOverrides.runWithHttpOverrides(() => ModelFetch.fetch('http://${server.address.address}:${server.port}/model.bin', dest, minBytes: 1), _RealHttpOverrides()),
         throwsA(isA<Exception>()),
       );
       expect(dest.existsSync(), isFalse, reason: 'THE BUG: truncated dest stays');
@@ -83,7 +64,9 @@ void main() {
       await server.close();
       try {
         dir.deleteSync(recursive: true);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   });
 
@@ -102,14 +85,7 @@ void main() {
     final dest = File('${dir.path}/encoder.onnx')..writeAsBytesSync(List<int>.filled(20, 1));
     try {
       await expectLater(
-        HttpOverrides.runWithHttpOverrides(
-          () => ModelFetch.fetch(
-            'http://${server.address.address}:${server.port}/encoder.onnx',
-            dest,
-            minBytes: 1024 * 1024,
-          ),
-          _RealHttpOverrides(),
-        ),
+        HttpOverrides.runWithHttpOverrides(() => ModelFetch.fetch('http://${server.address.address}:${server.port}/encoder.onnx', dest, minBytes: 1024 * 1024), _RealHttpOverrides()),
         throwsA(isA<HttpException>()),
       );
       expect(hits, greaterThan(0), reason: 'must not skip the poisoned dest');
@@ -118,7 +94,9 @@ void main() {
       await server.close(force: true);
       try {
         dir.deleteSync(recursive: true);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   });
 
@@ -127,14 +105,13 @@ void main() {
     addTearDown(() {
       try {
         dir.deleteSync(recursive: true);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     });
-    final modelDir = Directory(p.join(dir.path, 'system', 'whisper_models', 'sherpa', 'tiny.en'))
-      ..createSync(recursive: true);
-    final tinyOnnx = File(p.join(modelDir.path, 'tiny.en-encoder.int8.onnx'))
-      ..writeAsBytesSync(List<int>.filled(200, 1));
-    final okOnnx = File(p.join(modelDir.path, 'tiny.en-decoder.int8.onnx'))
-      ..writeAsBytesSync(List<int>.filled(2 * 1024 * 1024, 1));
+    final modelDir = Directory(p.join(dir.path, 'system', 'whisper_models', 'sherpa', 'tiny.en'))..createSync(recursive: true);
+    final tinyOnnx = File(p.join(modelDir.path, 'tiny.en-encoder.int8.onnx'))..writeAsBytesSync(List<int>.filled(200, 1));
+    final okOnnx = File(p.join(modelDir.path, 'tiny.en-decoder.int8.onnx'))..writeAsBytesSync(List<int>.filled(2 * 1024 * 1024, 1));
     File(p.join(modelDir.path, 'tiny.en-tokens.txt')).writeAsStringSync('a');
 
     expect(SherpaWhisperEngine.isModelPresent(dir.path, 'tiny.en'), isFalse);
@@ -148,7 +125,9 @@ void main() {
     addTearDown(() {
       try {
         dir.deleteSync(recursive: true);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     });
     final caption = LocalCaptionService.instance;
     caption.configure(dir.path);

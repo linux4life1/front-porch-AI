@@ -64,12 +64,7 @@ void main() {
   testWidgets('NeedsGrid — full 7-need set', (tester) async {
     await expectThemedGoldens(
       tester,
-      child: const SizedBox(
-        width: 380,
-        child: NeedsGrid(
-          needs: {'hunger': 75, 'bladder': 10, 'energy': 55, 'social': 40, 'fun': 88, 'hygiene': 62, 'comfort': 30},
-        ),
-      ),
+      child: const SizedBox(width: 380, child: NeedsGrid(needs: {'hunger': 75, 'bladder': 10, 'energy': 55, 'social': 40, 'fun': 88, 'hygiene': 62, 'comfort': 30})),
       group: 'needs_bar',
       name: 'grid_full',
       surface: const Size(440, 420),

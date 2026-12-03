@@ -206,12 +206,7 @@ void main() {
     test(
       'roundtrip serialization + copyWith + ctor for realismNeedsDirectorAuthority (Director authority on needs deltas flag; covers model + all seed/reset/copyWith/json sites in creators/editors/dialogs/creator_state/realism_step/group per-member)',
       () {
-        final original = FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: true,
-          realismVerificationEnabled: true,
-          realismNeedsDirectorAuthority: true,
-        );
+        final original = FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true, realismVerificationEnabled: true, realismNeedsDirectorAuthority: true);
         expect(original.realismNeedsDirectorAuthority, true);
         final json1 = original.toJson();
         final engine = json1['realism_engine'] as Map<String, dynamic>;
@@ -426,11 +421,7 @@ void main() {
     });
 
     test('toJson merges rawExtensions with frontPorch', () {
-      final card = CharacterCard(
-        name: 'Test',
-        rawExtensions: {'third_party': 'data'},
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
-      );
+      final card = CharacterCard(name: 'Test', rawExtensions: {'third_party': 'data'}, frontPorchExtensions: FrontPorchExtensions(realismEnabled: true));
       final json = card.toJson();
       expect(json['extensions']['third_party'], 'data');
       expect(json['extensions']['front_porch']['realism_engine']['enabled'], true);
@@ -470,14 +461,7 @@ void main() {
       });
       final objectives = {
         'char-uuid-1': [
-          {
-            'objective': 'Find the key',
-            'tasks': [],
-            'isPrimary': true,
-            'active': true,
-            'checkFrequency': 3,
-            'injectionDepth': 2,
-          },
+          {'objective': 'Find the key', 'tasks': [], 'isPrimary': true, 'active': true, 'checkFrequency': 3, 'injectionDepth': 2},
         ],
       };
       final prompts = {'char-uuid-1': 'You are Alice only in this group. Speak softly.'};
@@ -547,10 +531,7 @@ void main() {
       );
 
       final service = GroupCardService();
-      final tmpPath = [
-        Directory.systemTemp.path,
-        '_groktmp_groupcard_${DateTime.now().millisecondsSinceEpoch}.png',
-      ].join(Platform.pathSeparator);
+      final tmpPath = [Directory.systemTemp.path, '_groktmp_groupcard_${DateTime.now().millisecondsSinceEpoch}.png'].join(Platform.pathSeparator);
       final tmp = File(tmpPath);
       await service.saveGroupCardAsPng(gc, tmpPath);
 
@@ -618,99 +599,87 @@ void main() {
       expect(restored.defaultMemberRealismState, contains('needs'));
     });
 
-    test(
-      'export path now guarantees 100% membership even for avatar-less members (synthesizes full PNG + avatar_base64 + stable ID)',
-      () async {
-        final v2 = V2CardService();
-        final service = GroupCardService();
+    test('export path now guarantees 100% membership even for avatar-less members (synthesizes full PNG + avatar_base64 + stable ID)', () async {
+      final v2 = V2CardService();
+      final service = GroupCardService();
 
-        final real1 = await v2.encodeCharacterCardToPngBytes(CharacterCard(name: 'RealOne'), null);
-        final real2 = await v2.encodeCharacterCardToPngBytes(CharacterCard(name: 'RealTwo'), null);
+      final real1 = await v2.encodeCharacterCardToPngBytes(CharacterCard(name: 'RealOne'), null);
+      final real2 = await v2.encodeCharacterCardToPngBytes(CharacterCard(name: 'RealTwo'), null);
 
-        final tmpDir = await Directory.systemTemp.createTemp('fp_group_export_fidelity_');
-        final real1Path = path.join(tmpDir.path, 'real1.png');
-        final real2Path = path.join(tmpDir.path, 'real2.png');
-        await File(real1Path).writeAsBytes(real1);
-        await File(real2Path).writeAsBytes(real2);
+      final tmpDir = await Directory.systemTemp.createTemp('fp_group_export_fidelity_');
+      final real1Path = path.join(tmpDir.path, 'real1.png');
+      final real2Path = path.join(tmpDir.path, 'real2.png');
+      await File(real1Path).writeAsBytes(real1);
+      await File(real2Path).writeAsBytes(real2);
 
-        final memberCards = <CharacterCard>[
-          CharacterCard(name: 'RealOne', imagePath: real1Path),
-          CharacterCard(name: 'RealTwo', imagePath: real2Path),
-          CharacterCard(name: 'NoAvatarAtExport', imagePath: ''),
-        ];
-        final fakeMemberIds = ['uuid-real-1', 'uuid-real-2', 'uuid-no-avatar-3'];
+      final memberCards = <CharacterCard>[
+        CharacterCard(name: 'RealOne', imagePath: real1Path),
+        CharacterCard(name: 'RealTwo', imagePath: real2Path),
+        CharacterCard(name: 'NoAvatarAtExport', imagePath: ''),
+      ];
+      final fakeMemberIds = ['uuid-real-1', 'uuid-real-2', 'uuid-no-avatar-3'];
 
-        final rawMembersWithAvatars = <Map<String, dynamic>>[];
-        for (int i = 0; i < memberCards.length; i++) {
-          final card = memberCards[i];
-          final raw = Map<String, dynamic>.from(card.toJson());
-          String? stableId;
-          bool hasReal = false;
+      final rawMembersWithAvatars = <Map<String, dynamic>>[];
+      for (int i = 0; i < memberCards.length; i++) {
+        final card = memberCards[i];
+        final raw = Map<String, dynamic>.from(card.toJson());
+        String? stableId;
+        bool hasReal = false;
 
-          if (card.imagePath != null && card.imagePath!.isNotEmpty) {
-            stableId = path.basenameWithoutExtension(card.imagePath!);
-            final f = File(card.imagePath!);
-            if (await f.exists()) {
-              final b = await f.readAsBytes();
-              raw['avatar_base64'] = base64Encode(b);
-              hasReal = true;
-            }
+        if (card.imagePath != null && card.imagePath!.isNotEmpty) {
+          stableId = path.basenameWithoutExtension(card.imagePath!);
+          final f = File(card.imagePath!);
+          if (await f.exists()) {
+            final b = await f.readAsBytes();
+            raw['avatar_base64'] = base64Encode(b);
+            hasReal = true;
           }
-          if (!hasReal) {
-            final bytes = await v2.encodeCharacterCardToPngBytes(card, null);
-            raw['avatar_base64'] = base64Encode(bytes);
-            stableId = fakeMemberIds[i];
-          }
-          if (stableId != null && stableId.isNotEmpty) {
-            raw['_original_stable_id'] = stableId;
-          }
-          rawMembersWithAvatars.add(raw);
         }
-
-        expect(rawMembersWithAvatars.length, 3);
-        expect(rawMembersWithAvatars[2]['name'], 'NoAvatarAtExport');
-        expect(rawMembersWithAvatars[2]['avatar_base64'], isNotEmpty);
-        expect(rawMembersWithAvatars[2]['_original_stable_id'], 'uuid-no-avatar-3');
-
-        final gc = GroupCard(
-          name: 'Mixed Avatar Group',
-          members: memberCards,
-          turnOrder: 'roundRobin',
-          rawMemberData: rawMembersWithAvatars,
-        );
-
-        final tmpPath = path.join(tmpDir.path, 'mixed_group_${DateTime.now().millisecondsSinceEpoch}.png');
-        await service.saveGroupCardAsPng(gc, tmpPath);
-
-        final loaded = await service.loadGroupCardFromPng(tmpPath);
-        expect(loaded, isNotNull);
-        expect(
-          loaded!.rawMemberData.length,
-          3,
-          reason: 'All 3 members must survive export/import even when one had no avatar at export time',
-        );
-
-        for (int i = 0; i < 3; i++) {
-          final raw = loaded.rawMemberData[i];
-          final b64 = raw['avatar_base64'] as String?;
-          expect(b64, isNotNull, reason: 'member $i must have avatar_base64');
-          expect(b64!.isNotEmpty, true);
-
-          final pngBytes = base64Decode(b64);
-          final decodedImg = img.decodePng(pngBytes) ?? img.decodeImage(pngBytes);
-          expect(decodedImg, isNotNull, reason: 'avatar_base64 for member $i must be valid PNG');
-          final chara = decodedImg?.textData?['chara'];
-          expect(chara, isNotNull, reason: 'PNG for member $i must embed chara metadata');
-          final charaJson = jsonDecode(utf8.decode(base64Decode(chara!)));
-          final data = charaJson['data'] ?? charaJson;
-          expect(data['name'], raw['name']);
+        if (!hasReal) {
+          final bytes = await v2.encodeCharacterCardToPngBytes(card, null);
+          raw['avatar_base64'] = base64Encode(bytes);
+          stableId = fakeMemberIds[i];
         }
-
-        if (await tmpDir.exists()) {
-          await tmpDir.delete(recursive: true);
+        if (stableId != null && stableId.isNotEmpty) {
+          raw['_original_stable_id'] = stableId;
         }
-      },
-    );
+        rawMembersWithAvatars.add(raw);
+      }
+
+      expect(rawMembersWithAvatars.length, 3);
+      expect(rawMembersWithAvatars[2]['name'], 'NoAvatarAtExport');
+      expect(rawMembersWithAvatars[2]['avatar_base64'], isNotEmpty);
+      expect(rawMembersWithAvatars[2]['_original_stable_id'], 'uuid-no-avatar-3');
+
+      final gc = GroupCard(name: 'Mixed Avatar Group', members: memberCards, turnOrder: 'roundRobin', rawMemberData: rawMembersWithAvatars);
+
+      final tmpPath = path.join(tmpDir.path, 'mixed_group_${DateTime.now().millisecondsSinceEpoch}.png');
+      await service.saveGroupCardAsPng(gc, tmpPath);
+
+      final loaded = await service.loadGroupCardFromPng(tmpPath);
+      expect(loaded, isNotNull);
+      expect(loaded!.rawMemberData.length, 3, reason: 'All 3 members must survive export/import even when one had no avatar at export time');
+
+      for (int i = 0; i < 3; i++) {
+        final raw = loaded.rawMemberData[i];
+        final b64 = raw['avatar_base64'] as String?;
+        expect(b64, isNotNull, reason: 'member $i must have avatar_base64');
+        expect(b64!.isNotEmpty, true);
+
+        final pngBytes = base64Decode(b64);
+        final decodedImg = img.decodePng(pngBytes) ?? img.decodeImage(pngBytes);
+        expect(decodedImg, isNotNull, reason: 'avatar_base64 for member $i must be valid PNG');
+        final chara = decodedImg?.textData?['chara'];
+        expect(chara, isNotNull, reason: 'PNG for member $i must embed chara metadata');
+        final charaJson = jsonDecode(utf8.decode(base64Decode(chara!)));
+        final data = charaJson['data'] ?? charaJson;
+        expect(data['name'], raw['name']);
+      }
+
+      if (await tmpDir.exists()) {
+        await tmpDir.delete(recursive: true);
+      }
+    });
 
     test('_origin_library_stable_id round-trips per member (Group Card portable origin)', () async {
       // library origin; members[2] is origin-unknown (only the instance id),
@@ -728,10 +697,7 @@ void main() {
       final gc = GroupCard(name: 'Origin Roundtrip', members: cards, turnOrder: 'roundRobin', rawMemberData: raws);
 
       final service = GroupCardService();
-      final tmpPath = [
-        Directory.systemTemp.path,
-        '_fp_origin_${DateTime.now().millisecondsSinceEpoch}.png',
-      ].join(Platform.pathSeparator);
+      final tmpPath = [Directory.systemTemp.path, '_fp_origin_${DateTime.now().millisecondsSinceEpoch}.png'].join(Platform.pathSeparator);
       final tmp = File(tmpPath);
       await service.saveGroupCardAsPng(gc, tmpPath);
       final loaded = await service.loadGroupCardFromPng(tmpPath);
@@ -744,13 +710,9 @@ void main() {
 
       expect(loaded.rawMemberData[2].containsKey('_origin_library_stable_id'), false);
 
-      final stamped0 = GroupMember.encodeProvenance(
-        originStableId: (loaded.rawMemberData[0]['_origin_library_stable_id'] as String?)?.trim(),
-      );
+      final stamped0 = GroupMember.encodeProvenance(originStableId: (loaded.rawMemberData[0]['_origin_library_stable_id'] as String?)?.trim());
       expect(jsonDecode(stamped0)['originStableId'], 'aria_card');
-      final stamped2 = GroupMember.encodeProvenance(
-        originStableId: (loaded.rawMemberData[2]['_origin_library_stable_id'] as String?)?.trim(),
-      );
+      final stamped2 = GroupMember.encodeProvenance(originStableId: (loaded.rawMemberData[2]['_origin_library_stable_id'] as String?)?.trim());
       expect(stamped2, '{}');
 
       if (await tmp.exists()) await tmp.delete();
@@ -781,11 +743,7 @@ void main() {
       final off = frontPorchFromFields({'afterglowEnabled': false});
       expect(off.afterglowEnabled, isFalse);
       expect(frontPorchToJson(off)['afterglowEnabled'], isFalse);
-      expect(
-        frontPorchFromFields(const {}, base: off).afterglowEnabled,
-        isFalse,
-        reason: 'a save that leaves it out keeps it',
-      );
+      expect(frontPorchFromFields(const {}, base: off).afterglowEnabled, isFalse, reason: 'a save that leaves it out keeps it');
     });
   });
 

@@ -64,12 +64,7 @@ class _Rig {
       setGroupInterCharacterRelationships: (_, _) {},
     );
     nsfw = NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
-    time = TimeService(
-      onNotify: () {},
-      onSaveChat: () async {},
-      onSetPendingRealismMetadata: (k, v) {},
-      onPatchLastMessageRealismState: (tod, dc, iso) {},
-    );
+    time = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (k, v) {}, onPatchLastMessageRealismState: (tod, dc, iso) {});
 
     evals = RealismEvals(
       fireLLMEval: (p, {onChunk}) async {
@@ -106,11 +101,7 @@ class _Rig {
       nsfwService: nsfw,
       timeService: time,
       getExpressionEnabled: () => false,
-      getCharacterDossier: (card) => RealismPromptBuilder.characterDossier(
-        name: card.name,
-        personality: card.personality,
-        description: card.description,
-      ),
+      getCharacterDossier: (card) => RealismPromptBuilder.characterDossier(name: card.name, personality: card.personality, description: card.description),
       getPrimaryObjective: () => null,
       getActiveObjectives: () => const <Objective>[],
       setObjective: (t, {isPrimary = false, autoGenerateTasks = false, servedAmbition}) async {},
@@ -130,10 +121,7 @@ class _Rig {
   Map<String, dynamic> _pending = {};
 
   final _char = CharacterCard(name: 'Aerin', personality: 'warm');
-  final _messages = <ChatMessage>[
-    ChatMessage(text: 'hello there', isUser: true, sender: 'User'),
-    ChatMessage(text: 'hello yourself', isUser: false, sender: 'Aerin'),
-  ];
+  final _messages = <ChatMessage>[ChatMessage(text: 'hello there', isUser: true, sender: 'User'), ChatMessage(text: 'hello yourself', isUser: false, sender: 'Aerin')];
 
   Map<String, Object?> observable() => {
     'bond': rel.affectionScore,

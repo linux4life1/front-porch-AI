@@ -29,9 +29,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_perload_').path;
     }
@@ -84,11 +82,7 @@ void main() {
     final porchy = personas.persona.id;
     await Future<void>.delayed(const Duration(milliseconds: 5));
 
-    final card = CharacterCard(
-      name: 'Sitter',
-      description: 'Persona-reload test card.',
-      firstMessage: 'The porch light hums.',
-    );
+    final card = CharacterCard(name: 'Sitter', description: 'Persona-reload test card.', firstMessage: 'The porch light hums.');
     await repo.addCharacter(card);
     await chat.setActiveCharacter(card);
     await chat.sendMessage('hold my persona');
@@ -127,11 +121,7 @@ void main() {
         name: name,
         description: 'E2E-twin persona card.',
         firstMessage: 'Evening. Pull up a chair.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
       );
       await repo.addCharacter(card);
       return card;
@@ -156,19 +146,11 @@ void main() {
     expect(personas.persona.id, nightowl);
     expect(personas.defaultPersonaId, nightowl);
 
-    expect(
-      (await db.getSessionById(firstSessionId))!.userPersonaId,
-      porchy,
-      reason: 'Nightowl new chat must not have rewritten chat A',
-    );
+    expect((await db.getSessionById(firstSessionId))!.userPersonaId, porchy, reason: 'Nightowl new chat must not have rewritten chat A');
 
     await chat.setActiveCharacter(first);
     await chat.flushPendingSaves();
-    expect(
-      (await db.getSessionById(firstSessionId))!.userPersonaId,
-      porchy,
-      reason: '_loadLastSession hydrate must not stamp live Nightowl onto chat A',
-    );
+    expect((await db.getSessionById(firstSessionId))!.userPersonaId, porchy, reason: '_loadLastSession hydrate must not stamp live Nightowl onto chat A');
 
     await chat.loadSession(firstSessionId);
     expect(personas.persona.id, porchy, reason: 'setActiveCharacter then loadSession must restore chat A\'s Porchy');
@@ -191,11 +173,7 @@ void main() {
         name: name,
         description: 'Exists only inside the persona-default E2E.',
         firstMessage: 'Evening. Pull up a chair.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
       );
       await repo.addCharacter(card);
       return card;

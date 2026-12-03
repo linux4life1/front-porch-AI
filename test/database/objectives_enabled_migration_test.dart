@@ -30,9 +30,7 @@ void main() {
   tearDown(() async => db.close());
 
   Future<int> readFlag(String id) async {
-    final row = await db
-        .customSelect('SELECT objectives_enabled FROM sessions WHERE id = ?', variables: [Variable(id)])
-        .getSingle();
+    final row = await db.customSelect('SELECT objectives_enabled FROM sessions WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<int>('objectives_enabled');
   }
 

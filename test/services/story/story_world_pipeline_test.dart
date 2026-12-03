@@ -34,9 +34,7 @@ import 'package:front_porch_ai/services/story/story.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_story_world_').path;
     }
@@ -139,8 +137,7 @@ String _scene(int i, String place) =>
     '<description>Things happen in scene $i.</description><value_shift><start_state>order</start_state><end_state>unease</end_state></value_shift>'
     '<plot_commitments>None</plot_commitments><entrance_conditions>E$i</entrance_conditions><exit_conditions>X$i</exit_conditions></scene>';
 
-String _scenes() =>
-    '<response><scenes>${_scene(1, 'The Kitchens')}${_scene(2, 'new: the Gatehouse')}</scenes></response>';
+String _scenes() => '<response><scenes>${_scene(1, 'The Kitchens')}${_scene(2, 'new: the Gatehouse')}</scenes></response>';
 
 String _beats() =>
     '<response><beats>${[for (var i = 1; i <= 3; i++) '<beat><beat_type>${i.isOdd ? 'DIALOGUE' : 'ACTION'}</beat_type><initiator>Marigold Finch</initiator><reactor>—</reactor>'

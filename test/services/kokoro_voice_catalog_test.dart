@@ -32,11 +32,7 @@ void main() {
 
     test('every offered voice resolves to its own speaker id, never a fallback', () {
       for (final voice in KokoroEngine.catalog) {
-        expect(
-          SherpaKokoroEngine.resolveSpeakerId(voice.id),
-          equals(SherpaKokoroEngine.speakerIds[voice.id]),
-          reason: '${voice.id} ("${voice.name}") must not hit the fallback',
-        );
+        expect(SherpaKokoroEngine.resolveSpeakerId(voice.id), equals(SherpaKokoroEngine.speakerIds[voice.id]), reason: '${voice.id} ("${voice.name}") must not hit the fallback');
       }
     });
 
@@ -79,10 +75,7 @@ void main() {
     });
 
     test('an unresolvable voice falls back to the documented default', () {
-      expect(
-        SherpaKokoroEngine.resolveSpeakerId('totally_unknown'),
-        SherpaKokoroEngine.speakerIds[SherpaKokoroEngine.defaultVoice],
-      );
+      expect(SherpaKokoroEngine.resolveSpeakerId('totally_unknown'), SherpaKokoroEngine.speakerIds[SherpaKokoroEngine.defaultVoice]);
     });
   });
 }

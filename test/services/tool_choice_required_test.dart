@@ -21,12 +21,7 @@ void main() {
   });
 
   test('attachTools required sentinel is the string required', () {
-    final payload = attachTools(
-      <String, dynamic>{'model': 'x'},
-      tools: tools,
-      toolChoice: kToolChoiceRequired,
-      style: ToolChoiceStyle.required,
-    );
+    final payload = attachTools(<String, dynamic>{'model': 'x'}, tools: tools, toolChoice: kToolChoiceRequired, style: ToolChoiceStyle.required);
     expect(payload['tool_choice'], kToolChoiceRequired);
     expect(payload['tool_choice'], isNot(isA<Map>()));
   });

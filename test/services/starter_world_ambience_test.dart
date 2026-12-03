@@ -35,11 +35,7 @@ void main() {
       void check(Map<String, dynamic> env, String label) {
         final a = env['ambience'];
         if (a == null) return;
-        expect(
-          ScenePlaceLoop.values.map((p) => p.file).toList(),
-          contains(a),
-          reason: '$label has ambience "$a", not a preset',
-        );
+        expect(ScenePlaceLoop.values.map((p) => p.file).toList(), contains(a), reason: '$label has ambience "$a", not a preset');
         for (final loc in (env['locations'] as List? ?? const [])) {
           check(Map<String, dynamic>.from(loc as Map), '$label/${loc['name']}');
         }
@@ -50,18 +46,14 @@ void main() {
   });
 
   test('Canopy Market decodes to the village street loop', () {
-    final json =
-        jsonDecode(File('assets/worlds/starter/verdance-basin.fpworld').readAsStringSync()) as Map<String, dynamic>;
-    final market = (json['locations'] as List).cast<Map<String, dynamic>>().firstWhere(
-      (l) => l['name'] == 'Canopy Market',
-    );
+    final json = jsonDecode(File('assets/worlds/starter/verdance-basin.fpworld').readAsStringSync()) as Map<String, dynamic>;
+    final market = (json['locations'] as List).cast<Map<String, dynamic>>().firstWhere((l) => l['name'] == 'Canopy Market');
     final world = World.fromJson(market);
     expect(world.ambience, 'village');
   });
 
   test('the airless moon root carries no place loop (silence outdoors)', () {
-    final json =
-        jsonDecode(File('assets/worlds/starter/kestrel-reach.fpworld').readAsStringSync()) as Map<String, dynamic>;
+    final json = jsonDecode(File('assets/worlds/starter/kestrel-reach.fpworld').readAsStringSync()) as Map<String, dynamic>;
     expect(json.containsKey('ambience'), isFalse);
   });
 

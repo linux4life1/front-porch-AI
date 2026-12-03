@@ -50,23 +50,13 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  Map<String, dynamic> staged() =>
-      (jsonDecode(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as Map)
-          .cast<String, dynamic>();
+  Map<String, dynamic> staged() => (jsonDecode(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as Map).cast<String, dynamic>();
 
   bool printed(Pattern what) => kobold.logs.any((l) => l.contains(what));
 
   Future<void> start({String? preset}) async {
     final b = storage.backendSettings;
-    await kobold.startKobold(
-      exe,
-      liveEngineModel,
-      kcppsPath: preset,
-      port: port,
-      gpuLayers: b.gpuLayers,
-      contextSize: b.contextSize,
-      useMetal: Platform.isMacOS,
-    );
+    await kobold.startKobold(exe, liveEngineModel, kcppsPath: preset, port: port, gpuLayers: b.gpuLayers, contextSize: b.contextSize, useMetal: Platform.isMacOS);
     await waitForLiveModel(port);
   }
 
@@ -78,8 +68,7 @@ void main() {
       final b = storage.backendSettings;
       await b.setContextSize(4096);
       await b.setBlasBatchSize(1536);
-      final legacy = File(p.join(storage.binDir.path, 'fpai_batch_override.kcpps'))
-        ..writeAsStringSync('{"blasbatchsize": 8192}');
+      final legacy = File(p.join(storage.binDir.path, 'fpai_batch_override.kcpps'))..writeAsStringSync('{"blasbatchsize": 8192}');
 
       await start();
 
@@ -94,11 +83,7 @@ void main() {
       expect(config['jinja'], isTrue);
 
       final reply = await livePost(port, '/api/v1/generate', {'prompt': 'Count: one, two, three,', 'max_length': 8});
-      expect(
-        ((reply as Map)['results'] as List).single['text'],
-        isNotEmpty,
-        reason: 'the model the app loaded really generates',
-      );
+      expect(((reply as Map)['results'] as List).single['text'], isNotEmpty, reason: 'the model the app loaded really generates');
     },
     timeout: _slow,
     skip: liveEngineSkip,
@@ -115,11 +100,7 @@ void main() {
       await start();
 
       expect(staged()['gpulayers'], 10);
-      expect(
-        printed(RegExp(r'offloaded 10/\d+ layers')),
-        isTrue,
-        reason: 'the engine reports how many layers it put on the card',
-      );
+      expect(printed(RegExp(r'offloaded 10/\d+ layers')), isTrue, reason: 'the engine reports how many layers it put on the card');
     },
     timeout: _slow,
     skip: liveEngineSkip,
@@ -129,8 +110,7 @@ void main() {
     'a preset is run as its author wrote it, with the model and the chat '
     'template the app adds',
     () async {
-      final preset = File(p.join(storage.binDir.path, 'mine.kcpps'))
-        ..writeAsStringSync('{"contextsize": 2048, "noswa": true}');
+      final preset = File(p.join(storage.binDir.path, 'mine.kcpps'))..writeAsStringSync('{"contextsize": 2048, "noswa": true}');
       await storage.backendSettings.setContextSize(8192);
 
       await start(preset: preset.path);
@@ -150,22 +130,11 @@ void main() {
     'ones the app has no control for',
     () async {
       final preset = File(p.join(storage.binDir.path, 'tuned.kcpps'))
-        ..writeAsStringSync(
-          jsonEncode({
-            'contextsize': 2048,
-            'gpulayers': 7,
-            'moecpu': 12,
-            'smartcache': 30,
-            'noswa': true,
-            'noshift': true,
-            'defaultgenamt': 300,
-          }),
-        );
+        ..writeAsStringSync(jsonEncode({'contextsize': 2048, 'gpulayers': 7, 'moecpu': 12, 'smartcache': 30, 'noswa': true, 'noshift': true, 'defaultgenamt': 300}));
 
       await start(preset: preset.path);
 
-      String? received(String name) =>
-          RegExp('\\b${RegExp.escape(name)}=([^,)]+)').firstMatch(kobold.logs.join('\n'))?.group(1);
+      String? received(String name) => RegExp('\\b${RegExp.escape(name)}=([^,)]+)').firstMatch(kobold.logs.join('\n'))?.group(1);
       expect(received('moecpu'), '12');
       expect(received('smartcache'), '30');
       expect(received('noshift'), 'True');
@@ -203,11 +172,7 @@ void main() {
       await start(preset: preset.path);
 
       expect(staged()['adminunloadtimeout'], 0);
-      expect(
-        printed(RegExp(r'\badminunloadtimeout=0\b')),
-        isTrue,
-        reason: 'the engine lists the settings it started with',
-      );
+      expect(printed(RegExp(r'\badminunloadtimeout=0\b')), isTrue, reason: 'the engine lists the settings it started with');
       expect(printed(RegExp(r'\badminunloadtimeout=300\b')), isFalse);
       expect(await liveContextSize(port), 2048, reason: 'it loaded and ran');
       expect(preset.readAsStringSync(), body);
@@ -223,11 +188,7 @@ void main() {
       final owned = Link(p.join(root.path, 'owned-by-preset.gguf'))..createSync(liveEngineModel);
       final b = storage.backendSettings;
       await b.setLastUsedModelPath(liveEngineModel);
-      await b.setActiveKcppsPath(
-        (File(
-          p.join(storage.binDir.path, 'owner.kcpps'),
-        )..writeAsStringSync(jsonEncode({'model_param': owned.path, 'contextsize': 2048, 'noswa': true}))).path,
-      );
+      await b.setActiveKcppsPath((File(p.join(storage.binDir.path, 'owner.kcpps'))..writeAsStringSync(jsonEncode({'model_param': owned.path, 'contextsize': 2048, 'noswa': true}))).path);
 
       final result = await kobold.launch(exe, port: port);
       expect(result.started, isTrue);
@@ -248,10 +209,7 @@ void main() {
     () async {
       final b = storage.backendSettings;
       await b.setActiveKcppsPath(
-        (File(p.join(storage.binDir.path, 'theirs.kcpps'))..writeAsStringSync(
-              jsonEncode({'model_param': '/another/computer/big.gguf', 'contextsize': 2048, 'noswa': true}),
-            ))
-            .path,
+        (File(p.join(storage.binDir.path, 'theirs.kcpps'))..writeAsStringSync(jsonEncode({'model_param': '/another/computer/big.gguf', 'contextsize': 2048, 'noswa': true}))).path,
       );
 
       final result = await kobold.launch(exe, pickedModel: liveEngineModel, port: port);

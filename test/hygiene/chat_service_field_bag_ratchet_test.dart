@@ -11,8 +11,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/source_ratchet.dart';
-import 'chat_service_api_manifest_test.dart'
-    show DartDeclaration, MemberKind, chatServiceClass, chatServiceLibrary, kChatServiceShell;
+import 'chat_service_api_manifest_test.dart' show DartDeclaration, MemberKind, chatServiceClass, chatServiceLibrary, kChatServiceShell;
 
 const _baselinePath = 'test/baselines/chat_service_fields.json';
 
@@ -46,9 +45,7 @@ void main() {
     tightenBaselineIfAsked(_baselinePath, baseline, {kChatServiceShell: fields});
     final allowed = readBaseline(_baselinePath)[kChatServiceShell] ?? 0;
     final now = fields.length;
-    final breakdown = [
-      for (final MapEntry(:key, :value) in byDeclaration.entries) '  $key: ${value.length}',
-    ].join('\n');
+    final breakdown = [for (final MapEntry(:key, :value) in byDeclaration.entries) '  $key: ${value.length}'].join('\n');
     if (now > allowed) {
       fail(
         'ChatService has $now instance fields; $_baselinePath allows '

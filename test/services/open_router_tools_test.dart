@@ -111,12 +111,7 @@ void main() {
       modelName: 'test-model', // local URL → no API key required
     );
 
-    final params = GenerationParams(
-      prompt: 'update your journal',
-      maxLength: 4000,
-      temperature: 0.1,
-      reasoningEnabled: false,
-    );
+    final params = GenerationParams(prompt: 'update your journal', maxLength: 4000, temperature: 0.1, reasoningEnabled: false);
     const tools = [
       {
         'type': 'function',
@@ -178,13 +173,7 @@ void main() {
         return payload!;
       }
 
-      const strictParams = GenerationParams(
-        prompt: 'structured eval',
-        maxLength: 512,
-        repeatPenalty: 1.15,
-        minP: 0.05,
-        topK: 40,
-      );
+      const strictParams = GenerationParams(prompt: 'structured eval', maxLength: 512, repeatPenalty: 1.15, minP: 0.05, topK: 40);
       final openRouter = await payloadFor('https://openrouter.ai/api/v1', requestParams: strictParams);
       expect(openRouter['provider'], {'require_parameters': true});
       expect(openRouter.containsKey('repetition_penalty'), isFalse);
@@ -200,11 +189,7 @@ void main() {
 
     test('OpenRouter tool_choice 400 does not style-retry', () async {
       final payloads = <Map<String, dynamic>>[];
-      final remote = OpenRouterService(
-        apiUrl: 'https://openrouter.ai/api/v1',
-        apiKey: 'test-key',
-        modelName: 'retry-model',
-      );
+      final remote = OpenRouterService(apiUrl: 'https://openrouter.ai/api/v1', apiKey: 'test-key', modelName: 'retry-model');
       remote.httpClientFactory = () => MockClient((request) async {
         payloads.add(jsonDecode(request.body) as Map<String, dynamic>);
         return http.Response(
@@ -216,12 +201,7 @@ void main() {
       });
 
       final resp = await remote.generateWithTools(
-        const GenerationParams(
-          prompt: 'structured eval',
-          maxLength: 512,
-          toolChoice: 'add_memory',
-          backendIdentity: 'openrouter-require-params-retry',
-        ),
+        const GenerationParams(prompt: 'structured eval', maxLength: 512, toolChoice: 'add_memory', backendIdentity: 'openrouter-require-params-retry'),
         tools,
       );
 
@@ -312,12 +292,7 @@ void main() {
         await req.response.close();
       });
       http.Client? registered;
-      final call = postOpenAiChatWithTools(
-        'http://127.0.0.1:${stall.port}',
-        params,
-        tools,
-        registerClient: (c) => registered = c,
-      );
+      final call = postOpenAiChatWithTools('http://127.0.0.1:${stall.port}', params, tools, registerClient: (c) => registered = c);
       await Future.delayed(const Duration(milliseconds: 200));
       registered!.close(); // the abort
       Object? caught;

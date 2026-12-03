@@ -108,9 +108,7 @@ class RecordingLlm extends LLMService {
 
 void setupReprocessPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_rn_pins_').path;
     }
@@ -173,12 +171,7 @@ class ReprocessHarness {
       debugPrint = (String? message, {int? wrapWidth}) {};
     }
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'needs_sim_default': true,
-      'realism_default': true,
-      'passage_of_time_default': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'needs_sim_default': true, 'realism_default': true, 'passage_of_time_default': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     repo = CharacterRepository(db, storage);
@@ -215,12 +208,7 @@ class ReprocessHarness {
     return chat.messages.length - 1;
   }
 
-  Future<(int, int)> groupWithTwoReplies({
-    List<String> aOff = const ['social'],
-    List<String> bOff = const [],
-    String aName = 'Ayla',
-    String bName = 'Bram',
-  }) async {
+  Future<(int, int)> groupWithTwoReplies({List<String> aOff = const ['social'], List<String> bOff = const [], String aName = 'Ayla', String bName = 'Bram'}) async {
     final blobs = buildGroupRealismBlobs(
       seeds: {
         'rn-mem-a': {...defaultGroupMemberRealismSeed(), 'needsOff': List<String>.of(aOff)},
@@ -230,14 +218,7 @@ class ReprocessHarness {
       timeOfDay: 'evening',
       dayCount: 1,
     );
-    await db.insertGroup(
-      GroupsCompanion.insert(
-        id: 'rn-grp',
-        name: 'Porch',
-        defaultMemberRealismState: Value(blobs.defaultMemberJson),
-        baselineRealismState: Value(blobs.baselineJson),
-      ),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'rn-grp', name: 'Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
     for (final (id, name, off) in [('rn-mem-a', aName, aOff), ('rn-mem-b', bName, bOff)]) {
       await db.insertGroupMember(
         GroupMembersCompanion.insert(
@@ -253,12 +234,7 @@ class ReprocessHarness {
     }
     await moveGroupSeedsOntoMembers(db, 'rn-grp', blobs.defaultMemberJson);
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'rn-grp',
-        name: 'Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'rn-grp', name: 'Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
     await settleTurn();

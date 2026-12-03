@@ -22,14 +22,7 @@ void main() {
     });
 
     test('toJson includes all fields with proper keys', () {
-      final entry = LorebookEntry(
-        name: 'Test Entry',
-        key: 'hello,hi',
-        content: 'A greeting rule',
-        enabled: true,
-        constant: true,
-        stickyDepth: 3,
-      );
+      final entry = LorebookEntry(name: 'Test Entry', key: 'hello,hi', content: 'A greeting rule', enabled: true, constant: true, stickyDepth: 3);
       final json = entry.toJson();
       expect(json['name'], 'Test Entry');
       expect(json['keys'], ['hello', 'hi']);
@@ -95,14 +88,7 @@ void main() {
     });
 
     test('round-trip preserves data', () {
-      final original = LorebookEntry(
-        name: 'Round Trip Test',
-        key: 'trigger1, trigger2',
-        content: 'This content must survive round-trip',
-        enabled: true,
-        constant: true,
-        stickyDepth: 4,
-      );
+      final original = LorebookEntry(name: 'Round Trip Test', key: 'trigger1, trigger2', content: 'This content must survive round-trip', enabled: true, constant: true, stickyDepth: 4);
       final json = original.toJson();
       final restored = LorebookEntry.fromJson(json);
       expect(restored.name, original.name);
@@ -271,10 +257,7 @@ void main() {
         'token_budget': 530,
         'recursive_scanning': true,
         'extensions': {
-          'chub': {
-            'id': 2677342,
-            'full_path': 'lorebooks/Legodude/genshin-impact-all-characters-and-locations-0a988c0432cd',
-          },
+          'chub': {'id': 2677342, 'full_path': 'lorebooks/Legodude/genshin-impact-all-characters-and-locations-0a988c0432cd'},
         },
         'entries': {
           '1': {

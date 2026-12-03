@@ -90,29 +90,13 @@ void main() {
 
   OpenRouterService llm() => OpenRouterService(apiUrl: apiUrl!, apiKey: key, modelName: model!);
 
-  GenerationParams params(String prompt, {bool tools = false}) => GenerationParams(
-    prompt: prompt,
-    maxLength: 220,
-    temperature: 0,
-    reasoningEnabled: false,
-    reasoningMaxTokens: 0,
-    salvageReasoning: true,
-    toolChoice: tools ? kBogeyBeatToolName : null,
-  );
+  GenerationParams params(String prompt, {bool tools = false}) =>
+      GenerationParams(prompt: prompt, maxLength: 220, temperature: 0, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true, toolChoice: tools ? kBogeyBeatToolName : null);
 
-  String promptFor(_Turn t, {String? staged, bool tools = false}) => BogeyBeat.prompt(
-    charName: _char,
-    flaws: _flaws,
-    recent: 'User: ${t.scene}',
-    stagedFlaw: staged,
-    toolsMode: tools,
-  );
+  String promptFor(_Turn t, {String? staged, bool tools = false}) => BogeyBeat.prompt(charName: _char, flaws: _flaws, recent: 'User: ${t.scene}', stagedFlaw: staged, toolsMode: tools);
 
   Future<String?> native(_Turn t, {String? staged}) async {
-    final r = await llm().generateWithTools(
-      params(promptFor(t, staged: staged, tools: true), tools: true),
-      kBogeyBeatEvalTools,
-    );
+    final r = await llm().generateWithTools(params(promptFor(t, staged: staged, tools: true), tools: true), kBogeyBeatEvalTools);
     if (r == null) return null;
     return realismToolCallToJson(kBogeyBeatToolName, r.calls);
   }
@@ -120,24 +104,11 @@ void main() {
   Future<String?> text(_Turn t, {String? staged}) async {
     final raw = await llm().generateStream(params(promptFor(t, staged: staged, tools: false))).join();
     final clean = stripThinkBlocks(raw).trim();
-    return usableEvalJsonText(
-      clean,
-      tools: kBogeyBeatEvalTools,
-      toolChoice: kBogeyBeatToolName,
-      callToText: (resp) => realismToolCallToJson(kBogeyBeatToolName, resp.calls),
-    );
+    return usableEvalJsonText(clean, tools: kBogeyBeatEvalTools, toolChoice: kBogeyBeatToolName, callToText: (resp) => realismToolCallToJson(kBogeyBeatToolName, resp.calls));
   }
 
-  PressureRollTick rawhide(int pressure, int cooldown, Random random) => PressureRoll.tick(
-    base: 3,
-    growthMin: 2,
-    growthMax: 6,
-    pressureCap: 100,
-    chanceCap: 45,
-    pressure: pressure,
-    cooldown: cooldown,
-    random: random,
-  );
+  PressureRollTick rawhide(int pressure, int cooldown, Random random) =>
+      PressureRoll.tick(base: 3, growthMin: 2, growthMax: 6, pressureCap: 100, chanceCap: 45, pressure: pressure, cooldown: cooldown, random: random);
 
   test('the plot decides, both transports, beside the Rawhide timer', () async {
     if (!live) {
@@ -214,11 +185,7 @@ void main() {
     );
 
     expect(hookHits, wanted, reason: 'every invited scene should be read');
-    expect(
-      gauges.where((g) => g.pressure > 0).length,
-      greaterThanOrEqualTo(1),
-      reason: 'staged beats should carry heat',
-    );
+    expect(gauges.where((g) => g.pressure > 0).length, greaterThanOrEqualTo(1), reason: 'staged beats should carry heat');
 
     final gaps = <int>[];
     var fires = 0;

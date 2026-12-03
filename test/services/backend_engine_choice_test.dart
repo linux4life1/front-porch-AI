@@ -29,8 +29,7 @@ class _LinuxManager extends BackendManager {
 
 void main() {
   group('which build may run which acceleration', () {
-    String? pick(String wanted, GpuBackend b, List<String> disk, {bool avx2 = true}) =>
-        linuxEngineFor(wanted: wanted, backend: b, onDisk: disk, avx2: avx2);
+    String? pick(String wanted, GpuBackend b, List<String> disk, {bool avx2 = true}) => linuxEngineFor(wanted: wanted, backend: b, onDisk: disk, avx2: avx2);
 
     test('ROCm never runs on a build without ROCm', () {
       expect(pick(_rocm, GpuBackend.rocm, [_plain]), isNull);

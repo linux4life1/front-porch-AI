@@ -9,11 +9,7 @@ import 'package:front_porch_ai/services/chat/lorebook_collection.dart';
 import 'package:front_porch_ai/services/chat/lorebook_injector.dart';
 import 'package:front_porch_ai/services/storage/settings/lorebook_settings.dart';
 
-LorebookInjector injectorFor(
-  List<LorebookEntry> entries, {
-  Lorebook? book,
-  bool Function(LorebookEntry)? isStickyActive,
-}) {
+LorebookInjector injectorFor(List<LorebookEntry> entries, {Lorebook? book, bool Function(LorebookEntry)? isStickyActive}) {
   final theBook = book ?? Lorebook(entries: entries);
   final ch = CharacterCard(name: 'T', lorebook: theBook);
   return LorebookInjector(
@@ -92,11 +88,7 @@ void main() {
   group('token budget', () {
     test('lowest-order entries drop first when over budget', () {
       final big = 'x' * 200;
-      final inj = injectorFor([
-        active('A$big', order: 300, name: 'keeper1'),
-        active('B$big', order: 200, name: 'keeper2'),
-        active('C$big', order: 10, name: 'dropped'),
-      ]);
+      final inj = injectorFor([active('A$big', order: 300, name: 'keeper1'), active('B$big', order: 200, name: 'keeper2'), active('C$big', order: 10, name: 'dropped')]);
       final r = inj.buildInjection(sessionSeed: 's', contextSize: 480);
       expect(r.beforeChar.contains('A'), isTrue);
       expect(r.beforeChar.contains('C$big'), isFalse);
@@ -105,10 +97,7 @@ void main() {
 
     test('ignoreBudget entries always inject and are not counted', () {
       final big = 'x' * 500;
-      final inj = injectorFor([
-        active('vital$big', ignoreBudget: true, name: 'vital'),
-        active('also$big', order: 200, name: 'also'),
-      ]);
+      final inj = injectorFor([active('vital$big', ignoreBudget: true, name: 'vital'), active('also$big', order: 200, name: 'also')]);
       final r = inj.buildInjection(sessionSeed: 's', contextSize: 100);
       expect(r.beforeChar.contains('vital'), isTrue);
       expect(r.overflowDropped, ['also']);
@@ -211,19 +200,10 @@ void main() {
       climateEnabled: false,
     );
 
-    LorebookInjector injectorForWorlds({
-      required List<World> worlds,
-      required List<String> chatWorldIds,
-      required List<World> settingChain,
-    }) {
+    LorebookInjector injectorForWorlds({required List<World> worlds, required List<String> chatWorldIds, required List<World> settingChain}) {
       final byId = {for (final w in worlds) w.id: w};
       return LorebookInjector(
-        getEntryRefs: () => collectLoreEntryRefs(
-          characters: const [],
-          chatWorldIds: chatWorldIds,
-          resolveWorld: (ref) => byId[ref],
-          settingChain: settingChain,
-        ),
+        getEntryRefs: () => collectLoreEntryRefs(characters: const [], chatWorldIds: chatWorldIds, resolveWorld: (ref) => byId[ref], settingChain: settingChain),
         getSettings: LorebookSettings.new,
         isStickyActive: (_) => false,
       );
@@ -246,11 +226,7 @@ void main() {
       final town = world('Bletchfield', entries: [townTeacup]);
       final palace = world('Palace', parent: 'Bletchfield', entries: [palaceTeacup]);
       final room = world('Back corner table', parent: 'Palace', entries: []);
-      final inj = injectorForWorlds(
-        worlds: [room, palace, town],
-        chatWorldIds: ['Back corner table'],
-        settingChain: [room, palace, town],
-      );
+      final inj = injectorForWorlds(worlds: [room, palace, town], chatWorldIds: ['Back corner table'], settingChain: [room, palace, town]);
       final r = inj.buildInjection(sessionSeed: 'seed', contextSize: 8192);
       expect(r.beforeChar.contains('palace teacup'), isTrue);
       expect(r.beforeChar.contains('town teacup'), isFalse);
@@ -261,11 +237,7 @@ void main() {
       final palaceTeacup = active('palace teacup', group: 'teacup', groupOverride: true);
       final town = world('Bletchfield', entries: [townTeacup]);
       final palace = world('Palace', parent: 'Bletchfield', entries: [palaceTeacup]);
-      final inj = injectorForWorlds(
-        worlds: [palace, town],
-        chatWorldIds: ['Bletchfield', 'Palace'],
-        settingChain: [town],
-      );
+      final inj = injectorForWorlds(worlds: [palace, town], chatWorldIds: ['Bletchfield', 'Palace'], settingChain: [town]);
       final r = inj.buildInjection(sessionSeed: 'seed', contextSize: 8192);
       expect(r.beforeChar.contains('palace teacup'), isTrue);
       expect(r.beforeChar.contains('town teacup'), isFalse);

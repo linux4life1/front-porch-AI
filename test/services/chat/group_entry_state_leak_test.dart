@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_grp_leak_').path;
     }
@@ -69,31 +67,12 @@ void main() {
   )..dbId = dbId;
 
   Future<GroupChat> seedGroup(String id, {required bool seeds, bool needsEnabled = true}) async {
-    final blobs = seeds
-        ? buildGroupRealismBlobs(
-            seeds: {'$id-ana': defaultGroupMemberRealismSeed()},
-            needsEnabled: needsEnabled,
-            timeOfDay: 'morning',
-            dayCount: 1,
-          )
-        : null;
+    final blobs = seeds ? buildGroupRealismBlobs(seeds: {'$id-ana': defaultGroupMemberRealismSeed()}, needsEnabled: needsEnabled, timeOfDay: 'morning', dayCount: 1) : null;
     await db.insertGroup(
-      GroupsCompanion.insert(
-        id: id,
-        name: 'The Porch',
-        defaultMemberRealismState: Value(blobs?.defaultMemberJson ?? '{}'),
-        baselineRealismState: Value(blobs?.baselineJson ?? '{}'),
-      ),
+      GroupsCompanion.insert(id: id, name: 'The Porch', defaultMemberRealismState: Value(blobs?.defaultMemberJson ?? '{}'), baselineRealismState: Value(blobs?.baselineJson ?? '{}')),
     );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(id: '$id-ana', groupId: id, name: 'Ana', firstMessage: const Value('Evening.')),
-    );
-    return GroupChat(
-      id: id,
-      name: 'The Porch',
-      defaultMemberRealismState: blobs?.defaultMemberJson ?? '{}',
-      baselineRealismState: blobs?.baselineJson ?? '{}',
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: '$id-ana', groupId: id, name: 'Ana', firstMessage: const Value('Evening.')));
+    return GroupChat(id: id, name: 'The Porch', defaultMemberRealismState: blobs?.defaultMemberJson ?? '{}', baselineRealismState: blobs?.baselineJson ?? '{}');
   }
 
   test('chance-time pressure from the last chat does not follow you in', () async {
@@ -117,11 +96,7 @@ void main() {
           'first turns as likely to fire as the end of a long 1:1, and the '
           'entry save bakes it onto the session row',
     );
-    expect(
-      chat.chaosModeService.chaosModeEnabled,
-      isFalse,
-      reason: 'this group asked for Chaos off and the global default is off',
-    );
+    expect(chat.chaosModeService.chaosModeEnabled, isFalse, reason: 'this group asked for Chaos off and the global default is off');
     final row = await db.getSessionById(chat.currentSessionId!);
     expect(row?.chaosPressure, 0);
   });

@@ -120,10 +120,7 @@ void main() {
     );
     await host.unload();
     await host.restore();
-    expect(hits, [
-      'POST api/admin/reload_config {"filename":"unload_model"}',
-      'POST api/admin/reload_config {"filename":"initial_model"}',
-    ]);
+    expect(hits, ['POST api/admin/reload_config {"filename":"unload_model"}', 'POST api/admin/reload_config {"filename":"initial_model"}']);
     expect(stops, 0);
     expect(starts, 0);
   });
@@ -176,12 +173,7 @@ void main() {
   });
 
   test('oMLX load miss throws so occupancy cannot fake a restore', () async {
-    final host = HttpGpuSwapHost(
-      kind: LocalSwapKind.omlx,
-      apiUrl: kOmlxApiV1,
-      modelId: 'mlx-qwen',
-      send: (method, uri, headers, body) async => http.Response('nope', 404),
-    );
+    final host = HttpGpuSwapHost(kind: LocalSwapKind.omlx, apiUrl: kOmlxApiV1, modelId: 'mlx-qwen', send: (method, uri, headers, body) async => http.Response('nope', 404));
     await expectLater(host.restore(), throwsStateError);
   });
 
@@ -262,10 +254,7 @@ void main() {
     );
     await host.unload();
     await host.restore();
-    expect(hits, [
-      'POST api/admin/reload_config {"filename":"unload_model"}',
-      'POST api/admin/reload_config {"filename":"fpai-worker.kcpps"}',
-    ]);
+    expect(hits, ['POST api/admin/reload_config {"filename":"unload_model"}', 'POST api/admin/reload_config {"filename":"fpai-worker.kcpps"}']);
     expect(host.label, 'kobold:/tmp/worker.gguf');
     expect(notedModel, '/tmp/worker.gguf');
     expect(notedKcpps, '/tmp/worker.kcpps');
@@ -314,12 +303,7 @@ void main() {
       baseUrl: 'http://127.0.0.1:5001',
       stopProcess: () async => stops++,
       startProcess: () async => starts++,
-      admin: HttpGpuSwapHost(
-        kind: LocalSwapKind.koboldProcess,
-        apiUrl: 'http://127.0.0.1:5001',
-        modelId: 'unused',
-        send: (method, uri, headers, body) async => http.Response('', 200),
-      ),
+      admin: HttpGpuSwapHost(kind: LocalSwapKind.koboldProcess, apiUrl: 'http://127.0.0.1:5001', modelId: 'unused', send: (method, uri, headers, body) async => http.Response('', 200)),
     );
     await host.unload();
     await host.restore();
@@ -334,12 +318,7 @@ void main() {
       baseUrl: 'http://127.0.0.1:5001',
       stopProcess: () async => stops++,
       startProcess: () async => starts++,
-      admin: HttpGpuSwapHost(
-        kind: LocalSwapKind.koboldProcess,
-        apiUrl: 'http://127.0.0.1:5001',
-        modelId: 'unused',
-        send: (method, uri, headers, body) async => http.Response('true', 200),
-      ),
+      admin: HttpGpuSwapHost(kind: LocalSwapKind.koboldProcess, apiUrl: 'http://127.0.0.1:5001', modelId: 'unused', send: (method, uri, headers, body) async => http.Response('true', 200)),
     );
     await host.unload();
     await host.restore();
@@ -386,10 +365,7 @@ void main() {
     );
     await host.unload();
     await host.restore();
-    expect(hits, [
-      'POST api/admin/reload_config {"filename":"unload_model"}',
-      'POST api/admin/reload_config {"filename":"initial_model"}',
-    ]);
+    expect(hits, ['POST api/admin/reload_config {"filename":"unload_model"}', 'POST api/admin/reload_config {"filename":"initial_model"}']);
     expect(starts, 0);
   });
 

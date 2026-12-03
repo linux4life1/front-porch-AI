@@ -49,9 +49,7 @@ class _RealHttpOverrides extends HttpOverrides {}
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_replay_').path;
     }
@@ -98,26 +96,8 @@ void main() {
     }
 
     await probeWith('1-minimal', GenerationParams(prompt: 'Reply with ONLY {"ok":true}', maxLength: 200));
-    await probeWith(
-      '2-reasoning-off',
-      GenerationParams(
-        prompt: 'Reply with ONLY {"ok":true}',
-        maxLength: 200,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-        salvageReasoning: true,
-      ),
-    );
-    await probeWith(
-      '3-samplers',
-      GenerationParams(
-        prompt: 'Reply with ONLY {"ok":true}',
-        maxLength: 200,
-        temperature: 0.1,
-        repeatPenalty: 1.0,
-        topP: 0.5,
-      ),
-    );
+    await probeWith('2-reasoning-off', GenerationParams(prompt: 'Reply with ONLY {"ok":true}', maxLength: 200, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true));
+    await probeWith('3-samplers', GenerationParams(prompt: 'Reply with ONLY {"ok":true}', maxLength: 200, temperature: 0.1, repeatPenalty: 1.0, topP: 0.5));
     await probeWith(
       '4-full',
       GenerationParams(
@@ -217,8 +197,7 @@ void main() {
       return null;
     }
 
-    Future<int> moments() async =>
-        (await (db.select(db.growthMoments)..where((g) => g.sessionId.equals(_sessionId))).get()).length;
+    Future<int> moments() async => (await (db.select(db.growthMoments)..where((g) => g.sessionId.equals(_sessionId))).get()).length;
 
     // ignore: avoid_print
     print(

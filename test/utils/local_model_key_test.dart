@@ -12,26 +12,15 @@ import 'package:front_porch_ai/utils/local_model_key.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
-  const sizes = {
-    '/models/gemma.gguf': 100,
-    '/elsewhere/deeper/gemma.gguf': 100,
-    '/models/renamed.gguf': 100,
-    '/models/other.gguf': 250,
-  };
+  const sizes = {'/models/gemma.gguf': 100, '/elsewhere/deeper/gemma.gguf': 100, '/models/renamed.gguf': 100, '/models/other.gguf': 250};
   int? sizeOf(String path) => sizes[path];
 
   test('the same file moved to another folder is the same model', () {
-    expect(
-      localModelKey('/models/gemma.gguf', sizeOf: sizeOf),
-      localModelKey('/elsewhere/deeper/gemma.gguf', sizeOf: sizeOf),
-    );
+    expect(localModelKey('/models/gemma.gguf', sizeOf: sizeOf), localModelKey('/elsewhere/deeper/gemma.gguf', sizeOf: sizeOf));
   });
 
   test('a renamed file is another name, tested again once', () {
-    expect(
-      localModelKey('/models/renamed.gguf', sizeOf: sizeOf),
-      isNot(localModelKey('/models/gemma.gguf', sizeOf: sizeOf)),
-    );
+    expect(localModelKey('/models/renamed.gguf', sizeOf: sizeOf), isNot(localModelKey('/models/gemma.gguf', sizeOf: sizeOf)));
   });
 
   test('a different model at the same path is another model', () {
@@ -60,9 +49,7 @@ void main() {
     final key = localModelKey(first.path);
     expect(key, 'model.gguf#4096');
 
-    final moved = first.renameSync(
-      (Directory(p.join(dir.path, 'two'))..createSync()).path + p.separator + 'model.gguf',
-    );
+    final moved = first.renameSync((Directory(p.join(dir.path, 'two'))..createSync()).path + p.separator + 'model.gguf');
     expect(localModelKey(moved.path), key);
   });
 }

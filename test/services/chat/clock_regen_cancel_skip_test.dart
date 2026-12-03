@@ -19,9 +19,7 @@ import '../../helpers/skip_reader_answers.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_clk_fu_').path;
     }
@@ -109,12 +107,7 @@ void main() {
 
     Future<void> boot() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': true,
-        'needs_sim_default': true,
-        'passage_of_time_default': true,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
       db = AppDatabase.forTesting();
       storage = StorageService();
       repo = CharacterRepository(db!, storage!);
@@ -129,11 +122,7 @@ void main() {
         name: 'Nia',
         firstMessage: 'Hi.',
         imagePath: '/tmp/nia-fu.png',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: true,
-          passageOfTimeEnabled: true,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true, passageOfTimeEnabled: true),
       );
       await repo!.addCharacter(nia);
       await chat!.setActiveCharacter(nia);

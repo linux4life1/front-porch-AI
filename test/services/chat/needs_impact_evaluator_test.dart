@@ -42,13 +42,7 @@ NeedsImpactEvaluator createTestEvaluator({
   List<ChatMessage> Function()? messagesFn,
   Future<String?> Function(String, {void Function(String)? onChunk})? fireFn,
   String Function(String)? stripFn,
-  Future<String?> Function(
-    String, {
-    void Function(String)? onChunk,
-    String? userCritique,
-    Map<String, int>? previousDeltas,
-  })?
-  impactCallFn,
+  Future<String?> Function(String, {void Function(String)? onChunk, String? userCritique, Map<String, int>? previousDeltas})? impactCallFn,
   Future<VerificationResult> Function({
     required String evalKind,
     required String rawOutput,
@@ -156,8 +150,7 @@ void main() {
         saves: saves,
         groupNeeds: groupNeeds,
         fireFn: (p, {onChunk}) async => '{"hunger_delta": 0}',
-        impactCallFn: (resp, {onChunk, strength = 1, userCritique, previousDeltas}) async =>
-            '{"hunger_delta": 0, "reason": "none"}',
+        impactCallFn: (resp, {onChunk, strength = 1, userCritique, previousDeltas}) async => '{"hunger_delta": 0, "reason": "none"}',
       );
     });
 
@@ -167,19 +160,13 @@ void main() {
     });
 
     test('early return on disabled', () async {
-      final e = createTestEvaluator(
-        needsEnabledFn: () => false,
-        impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => 'bad',
-      );
+      final e = createTestEvaluator(needsEnabledFn: () => false, impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => 'bad');
       await e.evaluateAndApply('foo');
       expect(saves, isEmpty);
     });
 
     test('early return on !realism', () async {
-      final e = createTestEvaluator(
-        realismFn: () => false,
-        impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => 'bad',
-      );
+      final e = createTestEvaluator(realismFn: () => false, impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => 'bad');
       await e.evaluateAndApply('foo');
       expect(saves, isEmpty);
     });
@@ -258,10 +245,7 @@ void main() {
     });
 
     test('no active character or group: nothing is applied', () async {
-      final e = createTestEvaluator(
-        sim: sim,
-        impactCallFn: (r, {onChunk, userCritique, previousDeltas}) async => '{"hunger_delta": 20}',
-      );
+      final e = createTestEvaluator(sim: sim, impactCallFn: (r, {onChunk, userCritique, previousDeltas}) async => '{"hunger_delta": 20}');
       sim.restoreFromSnapshot({
         'vector': {for (final k in NeedsSimulation.needKeys) k: 50},
       });
@@ -275,19 +259,8 @@ void main() {
         authority: true,
         card: CharacterCard(name: 'Ada', frontPorchExtensions: FrontPorchExtensions(realismVerificationEnabled: true)),
         verifyFn:
-            ({
-              required evalKind,
-              required rawOutput,
-              required sceneResponse,
-              preState,
-              activeChar,
-              activeGroup,
-              recentMessages,
-              promptText,
-              injections,
-              strictnessOverride,
-              maxPassesOverride,
-            }) async => throw StateError('verifier down'),
+            ({required evalKind, required rawOutput, required sceneResponse, preState, activeChar, activeGroup, recentMessages, promptText, injections, strictnessOverride, maxPassesOverride}) async =>
+                throw StateError('verifier down'),
       );
       await e.evaluateAndApply('she had a snack');
       expect(sim.vector['hunger'], 60);
@@ -296,12 +269,7 @@ void main() {
     test('authority true + verifier corrected trusts deltas (Director authority path)', () async {
       final cardWithAuth = CharacterCard(
         name: 'TestChar',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: true,
-          realismVerificationEnabled: true,
-          realismNeedsDirectorAuthority: true,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true, realismVerificationEnabled: true, realismNeedsDirectorAuthority: true),
       );
       final e = createTestEvaluator(
         activeCharFn: () => cardWithAuth,
@@ -322,22 +290,12 @@ void main() {
             }) async => VerificationResult(
               status: 'corrected',
               passes: 1,
-              correctedRaw:
-                  '{"hunger_delta": -5, "bladder_delta": -30, "reason": "Director: creampie+urination relief"}',
+              correctedRaw: '{"hunger_delta": -5, "bladder_delta": -30, "reason": "Director: creampie+urination relief"}',
               reason: 'model zero deltas despite scene',
             ),
-        impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async =>
-            '{"activities": ["sexual_climax"], "intensity": 8}', // raw model bad/zero; Director corrects
+        impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => '{"activities": ["sexual_climax"], "intensity": 8}', // raw model bad/zero; Director corrects
       );
-      final pre = <String, int>{
-        'hunger': 50,
-        'bladder': 50,
-        'energy': 50,
-        'fun': 50,
-        'social': 50,
-        'hygiene': 50,
-        'comfort': 50,
-      };
+      final pre = <String, int>{'hunger': 50, 'bladder': 50, 'energy': 50, 'fun': 50, 'social': 50, 'hygiene': 50, 'comfort': 50};
       e.needsSimulation.restoreFromSnapshot({'vector': pre});
       await e.evaluateAndApply('intense creampie and she urinated during');
       final reasons = e.needsSimulation.computeNeedsDeltasWithReasons(pre);
@@ -349,56 +307,43 @@ void main() {
       expect(b['reason'], 'Director: creampie+urination relief');
     });
 
-    test(
-      'group per-member authority roundtrip via GroupMember: seed patch -> row frontPorch map -> toCharacterCard has flag true + authorityFn cb reflects it',
-      () async {
-        final fpMap = {
-          'version': '2.5',
-          'realism_engine': {
-            'enabled': true,
-            'needs_sim_enabled': true,
-            'realism_verification_enabled': true,
-            'realism_needs_director_authority': true,
-          },
-        };
-        final gm = GroupMember(id: 'm1', groupId: 'g1', name: 'gm', frontPorchExtensions: fpMap);
-        final card = gm.toCharacterCard(resolvedImagePath: '');
-        expect(card.frontPorchExtensions?.realismNeedsDirectorAuthority, true);
-        final e = createTestEvaluator(
-          activeCharFn: () => card,
-          groupNonObsFn: () => true,
-          authorityFn: () => card.frontPorchExtensions?.realismNeedsDirectorAuthority ?? false,
-          verifyFn:
-              ({
-                required evalKind,
-                required rawOutput,
-                required sceneResponse,
-                Map<String, dynamic>? preState,
-                CharacterCard? activeChar,
-                GroupChat? activeGroup,
-                List<ChatMessage>? recentMessages,
-                String? promptText,
-                Map<String, String>? injections,
-                int? strictnessOverride,
-                int? maxPassesOverride,
-              }) async => VerificationResult(
-                status: 'accepted',
-                passes: 1,
-                correctedRaw: '{"hunger_delta": -7, "reason": "Director per-member group"}',
-              ),
-          impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async =>
-              '{"hunger_delta": 5}', // model raw; Director corrects to -7 for thin path assert
-        );
-        e.needsSimulation.restoreFromSnapshot({
-          'vector': {'hunger': 80},
-        });
-        await e.evaluateAndApply('group member turn (per-member authority from create)');
-        final reasons = e.needsSimulation.computeNeedsDeltasWithReasons({'hunger': 80});
-        final hh = reasons['hunger'] as Map<String, dynamic>;
-        expect(hh['delta'], -7);
-        expect(hh['reason'], 'Director per-member group');
-      },
-    );
+    test('group per-member authority roundtrip via GroupMember: seed patch -> row frontPorch map -> toCharacterCard has flag true + authorityFn cb reflects it', () async {
+      final fpMap = {
+        'version': '2.5',
+        'realism_engine': {'enabled': true, 'needs_sim_enabled': true, 'realism_verification_enabled': true, 'realism_needs_director_authority': true},
+      };
+      final gm = GroupMember(id: 'm1', groupId: 'g1', name: 'gm', frontPorchExtensions: fpMap);
+      final card = gm.toCharacterCard(resolvedImagePath: '');
+      expect(card.frontPorchExtensions?.realismNeedsDirectorAuthority, true);
+      final e = createTestEvaluator(
+        activeCharFn: () => card,
+        groupNonObsFn: () => true,
+        authorityFn: () => card.frontPorchExtensions?.realismNeedsDirectorAuthority ?? false,
+        verifyFn:
+            ({
+              required evalKind,
+              required rawOutput,
+              required sceneResponse,
+              Map<String, dynamic>? preState,
+              CharacterCard? activeChar,
+              GroupChat? activeGroup,
+              List<ChatMessage>? recentMessages,
+              String? promptText,
+              Map<String, String>? injections,
+              int? strictnessOverride,
+              int? maxPassesOverride,
+            }) async => VerificationResult(status: 'accepted', passes: 1, correctedRaw: '{"hunger_delta": -7, "reason": "Director per-member group"}'),
+        impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => '{"hunger_delta": 5}', // model raw; Director corrects to -7 for thin path assert
+      );
+      e.needsSimulation.restoreFromSnapshot({
+        'vector': {'hunger': 80},
+      });
+      await e.evaluateAndApply('group member turn (per-member authority from create)');
+      final reasons = e.needsSimulation.computeNeedsDeltasWithReasons({'hunger': 80});
+      final hh = reasons['hunger'] as Map<String, dynamic>;
+      expect(hh['delta'], -7);
+      expect(hh['reason'], 'Director per-member group');
+    });
 
     test('reprocess success applies + meta Director corrected (manual)', () async {
       final sim = NeedsSimulation(
@@ -458,12 +403,7 @@ void main() {
             '"fun_delta":3,"social_delta":1,"bladder_delta":-8,'
             '"comfort_delta":5,"reason":"rested"}',
       );
-      final ok = await e.reprocessWithUserCritique(
-        'napped',
-        {'hunger': -2, 'energy': -4, 'hygiene': -1},
-        'energy should have gone up',
-        onlyNeeds: const {'energy'},
-      );
+      final ok = await e.reprocessWithUserCritique('napped', {'hunger': -2, 'energy': -4, 'hygiene': -1}, 'energy should have gone up', onlyNeeds: const {'energy'});
       expect(ok, true);
       expect(sim.vector['energy'], 75);
       expect(sim.vector['hunger'], 43, reason: 'unticked hunger keeps old delta');
@@ -487,10 +427,7 @@ void main() {
       sim.restoreFromSnapshot({
         'vector': {'hunger': 30, 'energy': 40, 'hygiene': 50, 'fun': 60, 'social': 70, 'bladder': 20, 'comfort': 45},
       });
-      final e = createTestEvaluator(
-        sim: sim,
-        impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => null,
-      );
+      final e = createTestEvaluator(sim: sim, impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => null);
       final ok = await e.reprocessWithUserCritique('x', {}, 'c');
       expect(ok, false);
       expect(sim.vector['hunger'], 30);
@@ -511,20 +448,9 @@ void main() {
         getNeedsSimEnabled: () => true,
       );
       sim.restoreFromSnapshot({
-        'vector': Map<String, int>.from({
-          'hunger': 20,
-          'energy': 30,
-          'hygiene': 40,
-          'fun': 50,
-          'social': 60,
-          'bladder': 10,
-          'comfort': 35,
-        }),
+        'vector': Map<String, int>.from({'hunger': 20, 'energy': 30, 'hygiene': 40, 'fun': 50, 'social': 60, 'bladder': 10, 'comfort': 35}),
       });
-      final e = createTestEvaluator(
-        sim: sim,
-        impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => '   ',
-      );
+      final e = createTestEvaluator(sim: sim, impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => '   ');
       expect(await e.reprocessWithUserCritique('x', {}, 'c'), false);
       expect(sim.vector['hunger'], 20); // unchanged on empty fail (strengthen fail-path assert)
     });
@@ -546,10 +472,7 @@ void main() {
       sim.restoreFromSnapshot({
         'vector': {'hunger': 50, 'energy': 50, 'hygiene': 50, 'fun': 50, 'social': 50, 'bladder': 50, 'comfort': 50},
       });
-      final e = createTestEvaluator(
-        sim: sim,
-        impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => '{"reason":"foo"}',
-      );
+      final e = createTestEvaluator(sim: sim, impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => '{"reason":"foo"}');
       expect(await e.reprocessWithUserCritique('x', {}, 'c'), false);
       expect(sim.vector['hunger'], 50); // unchanged on parse-no-delta (strengthen)
     });
@@ -625,11 +548,7 @@ void main() {
       );
       final preV = {'hunger': 50, 'energy': 50, 'hygiene': 50, 'fun': 50, 'social': 50, 'bladder': 50, 'comfort': 50};
       sim.restoreFromSnapshot({'vector': preV});
-      final e = createTestEvaluator(
-        sim: sim,
-        impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async =>
-            '{"fun_delta":9,"reason":"y","is_climax":false}',
-      );
+      final e = createTestEvaluator(sim: sim, impactCallFn: (r, {onChunk, strength = 1, userCritique, previousDeltas}) async => '{"fun_delta":9,"reason":"y","is_climax":false}');
       final ok = await e.reprocessWithUserCritique('x', {}, 'c');
       expect(ok, true);
       final d = sim.computeNeedsDeltasWithReasons(preV);

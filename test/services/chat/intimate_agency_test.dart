@@ -112,12 +112,8 @@ void main() {
   });
 
   group('the scorer is told the answer matters', () {
-    String block({required bool agency}) => RealismPromptBuilder.preferencesBlock(
-      charName: 'Alice',
-      intimateInto: const ['being held down'],
-      intimateNotInto: const ['an audience'],
-      intimateAgency: agency,
-    );
+    String block({required bool agency}) =>
+        RealismPromptBuilder.preferencesBlock(charName: 'Alice', intimateInto: const ['being held down'], intimateNotInto: const ['an audience'], intimateAgency: agency);
 
     test('a refusal is scored as a real moment', () {
       final b = block(agency: true);
@@ -137,11 +133,7 @@ void main() {
       final b = block(agency: false);
 
       expect(b, isNot(contains('was refused')));
-      expect(
-        b,
-        contains('Weigh the exchange against those'),
-        reason: 'the rest of the preferences block is untouched by this switch',
-      );
+      expect(b, contains('Weigh the exchange against those'), reason: 'the rest of the preferences block is untouched by this switch');
     });
   });
 }

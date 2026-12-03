@@ -32,9 +32,7 @@ void main() {
   late Directory docs;
   Future<void>? rootArrives;
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       await rootArrives;
       return docs.path;
@@ -48,12 +46,7 @@ void main() {
   setUp(() {
     rootArrives = null;
     docs = Directory.systemTemp.createTempSync('fpai_import_stamp_');
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting(sameIsolate: true);
   });
 
@@ -108,32 +101,18 @@ void main() {
       }
       File(imported.imagePath!).writeAsBytesSync(PngMetadataUtils.encodeWithTextChunk(big, 'chara', chara));
     }
-    expect(
-      _realism(imported.imagePath!)['needs_sim_enabled'],
-      isFalse,
-      reason: 'fixture: the old importer stamp is on disk',
-    );
+    expect(_realism(imported.imagePath!)['needs_sim_enabled'], isFalse, reason: 'fixture: the old importer stamp is on disk');
     return imported;
   }
 
-  Future<CharacterCard> madeInTheApp(
-    StorageService storage,
-    CharacterRepository repo,
-    String name, {
-    required bool needs,
-  }) async {
+  Future<CharacterCard> madeInTheApp(StorageService storage, CharacterRepository repo, String name, {required bool needs}) async {
     final ext = FrontPorchExtensions(
       realismEnabled: true,
       passageOfTimeEnabled: true,
       needsSimEnabled: needs,
       inventory: Pockets.cardJsonFrom(worn: const [], carrying: const []),
     )..ensureStableId();
-    final card = CharacterCard(
-      name: name,
-      description: '$name runs the diner.',
-      firstMessage: 'Coffee?',
-      frontPorchExtensions: ext,
-    );
+    final card = CharacterCard(name: name, description: '$name runs the diner.', firstMessage: 'Coffee?', frontPorchExtensions: ext);
     final dir = storage.charactersDir..createSync(recursive: true);
     final path = p.join(dir.path, '${name}_${DateTime.now().millisecondsSinceEpoch}.png');
     card.imagePath = path;
@@ -159,11 +138,7 @@ void main() {
     final (repo, result) = await launch();
 
     final after = _payload(river.imagePath!);
-    expect(
-      _realismOf(after).containsKey('needs_sim_enabled'),
-      isFalse,
-      reason: 'the old importer stamp is still on the card',
-    );
+    expect(_realismOf(after).containsKey('needs_sim_enabled'), isFalse, reason: 'the old importer stamp is still on the card');
     expect(result!.cleared, 1);
     expect(result.skipped, 0);
     _realismOf(riverBefore).remove('needs_sim_enabled');
@@ -227,11 +202,7 @@ void main() {
     gate.complete();
     final result = await debugImportedNeedsCleanup;
 
-    expect(
-      _realism(river.imagePath!).containsKey('needs_sim_enabled'),
-      isFalse,
-      reason: 'the clean-up gave up on a library it never read',
-    );
+    expect(_realism(river.imagePath!).containsKey('needs_sim_enabled'), isFalse, reason: 'the clean-up gave up on a library it never read');
     expect(result!.cleared, 1);
     expect(named(repo, 'River').frontPorchExtensions!.needsSimChoice, isNull);
   });
@@ -273,11 +244,7 @@ void main() {
     final full = File(noPixels.imagePath!).readAsBytesSync();
     final idat = _indexOf(full, ascii.encode('IDAT'));
     File(noPixels.imagePath!).writeAsBytesSync(full.sublist(0, idat - 4));
-    expect(
-      await V2CardService().readCard(noPixels.imagePath!),
-      isNotNull,
-      reason: 'fixture: card data still reads, only the portrait is gone',
-    );
+    expect(await V2CardService().readCard(noPixels.imagePath!), isNotNull, reason: 'fixture: card data still reads, only the portrait is gone');
     final garbled = File(noData.imagePath!).readAsBytesSync();
     final croppedChunks = _otherChunks(noPixels.imagePath!);
 
@@ -289,11 +256,7 @@ void main() {
     expect(_otherChunks(noPixels.imagePath!), croppedChunks);
     expect(_realism(noPixels.imagePath!).containsKey('needs_sim_enabled'), isFalse);
     expect(_realism(good.imagePath!).containsKey('needs_sim_enabled'), isFalse);
-    expect(
-      Directory(p.dirname(good.imagePath!)).listSync().where((f) => f.path.endsWith('.tmp')),
-      isEmpty,
-      reason: 'no half-written file is left behind',
-    );
+    expect(Directory(p.dirname(good.imagePath!)).listSync().where((f) => f.path.endsWith('.tmp')), isEmpty, reason: 'no half-written file is left behind');
   });
 }
 
@@ -302,8 +265,7 @@ Map<String, dynamic> _payload(String path) {
   return jsonDecode(utf8.decode(base64Decode(chara))) as Map<String, dynamic>;
 }
 
-Map<String, dynamic> _realismOf(Map<String, dynamic> payload) =>
-    payload['data']['extensions']['front_porch']['realism_engine'] as Map<String, dynamic>;
+Map<String, dynamic> _realismOf(Map<String, dynamic> payload) => payload['data']['extensions']['front_porch']['realism_engine'] as Map<String, dynamic>;
 
 Map<String, dynamic> _realism(String path) => _realismOf(_payload(path));
 

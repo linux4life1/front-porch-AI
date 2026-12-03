@@ -57,30 +57,15 @@ void main() {
   });
 
   test('a clear, mild, late-morning scene paints nothing', () {
-    final s = SceneSim.resolve(
-      daypart: 'late_morning',
-      condition: WeatherCondition.clear,
-      temp: TempBand.mild,
-      dark: true,
-    );
+    final s = SceneSim.resolve(daypart: 'late_morning', condition: WeatherCondition.clear, temp: TempBand.mild, dark: true);
     expect(s.layers, isEmpty);
     expect(s.haze, 0);
     expect(s.compositeOver(AppColors.background), AppColors.background);
   });
 
   test('a period this build does not know paints only the weather', () {
-    final known = SceneSim.resolve(
-      daypart: 'late_morning',
-      condition: WeatherCondition.rain,
-      temp: TempBand.cold,
-      dark: true,
-    );
-    final unknown = SceneSim.resolve(
-      daypart: 'second_breakfast',
-      condition: WeatherCondition.rain,
-      temp: TempBand.cold,
-      dark: true,
-    );
+    final known = SceneSim.resolve(daypart: 'late_morning', condition: WeatherCondition.rain, temp: TempBand.cold, dark: true);
+    final unknown = SceneSim.resolve(daypart: 'second_breakfast', condition: WeatherCondition.rain, temp: TempBand.cold, dark: true);
     expect(unknown.layers, known.layers);
     expect(unknown.haze, known.haze);
   });
@@ -88,8 +73,7 @@ void main() {
   test('storm darkens most, night washes strongest, fog hazes most', () {
     const ground = Color(0xFF808080);
     double lum(SceneTokens s) => s.compositeOver(ground).computeLuminance();
-    SceneTokens at(WeatherCondition c) =>
-        SceneSim.resolve(daypart: 'late_morning', condition: c, temp: TempBand.mild, dark: true);
+    SceneTokens at(WeatherCondition c) => SceneSim.resolve(daypart: 'late_morning', condition: c, temp: TempBand.mild, dark: true);
     final darkest = WeatherCondition.values.reduce((a, b) => lum(at(a)) <= lum(at(b)) ? a : b);
     expect(darkest, WeatherCondition.storm);
     expect(lum(at(WeatherCondition.clear)), ground.computeLuminance());
@@ -137,8 +121,7 @@ void main() {
   });
 
   test('the wire is CSS strings for both modes, without maths', () {
-    SceneTokens at(bool dark) =>
-        SceneSim.resolve(daypart: 'night', condition: WeatherCondition.fog, temp: TempBand.cold, dark: dark);
+    SceneTokens at(bool dark) => SceneSim.resolve(daypart: 'night', condition: WeatherCondition.fog, temp: TempBand.cold, dark: dark);
     final w = SceneTokens.wireOf(dark: at(true), light: at(false));
     expect(w['daypart'], 'night');
     expect(w['condition'], 'fog');
@@ -164,10 +147,7 @@ void main() {
     const segment = SegmentWeather(day: day, segment: DaySegment.evening, condition: WeatherCondition.storm, tempC: 4);
 
     test('Off paints nothing, even with weather', () {
-      expect(
-        SceneGate.resolve(level: AmbientScene.off, day: day, segment: segment, daypart: 'evening', dark: true),
-        isNull,
-      );
+      expect(SceneGate.resolve(level: AmbientScene.off, day: day, segment: segment, daypart: 'evening', dark: true), isNull);
     });
 
     test('Tint without day weather paints nothing', () {
@@ -176,13 +156,7 @@ void main() {
 
     test('Tint shows the segment, else the day, in the asked mode', () {
       for (final dark in [true, false]) {
-        final withSegment = SceneGate.resolve(
-          level: AmbientScene.tint,
-          day: day,
-          segment: segment,
-          daypart: 'evening',
-          dark: dark,
-        )!;
+        final withSegment = SceneGate.resolve(level: AmbientScene.tint, day: day, segment: segment, daypart: 'evening', dark: dark)!;
         expect(withSegment.condition, 'storm');
         expect(withSegment.temp, 'cold');
         expect(withSegment.daypart, 'evening');
@@ -190,23 +164,16 @@ void main() {
         final dayOnly = SceneGate.resolve(level: AmbientScene.tint, day: day, daypart: 'evening', dark: dark)!;
         expect(dayOnly.condition, 'rain');
         expect(dayOnly.dark, dark);
-        expect(
-          dayOnly,
-          SceneSim.resolve(daypart: 'evening', condition: WeatherCondition.rain, temp: TempBand.cold, dark: dark),
-        );
+        expect(dayOnly, SceneSim.resolve(daypart: 'evening', condition: WeatherCondition.rain, temp: TempBand.cold, dark: dark));
       }
     });
   });
 
   test('tokens are a value type', () {
-    SceneTokens make() =>
-        SceneSim.resolve(daypart: 'evening', condition: WeatherCondition.snow, temp: TempBand.cool, dark: true);
+    SceneTokens make() => SceneSim.resolve(daypart: 'evening', condition: WeatherCondition.snow, temp: TempBand.cool, dark: true);
     expect(make(), make());
     expect(make().hashCode, make().hashCode);
-    expect(
-      make(),
-      isNot(SceneSim.resolve(daypart: 'evening', condition: WeatherCondition.snow, temp: TempBand.cool, dark: false)),
-    );
+    expect(make(), isNot(SceneSim.resolve(daypart: 'evening', condition: WeatherCondition.snow, temp: TempBand.cool, dark: false)));
   });
 
   test('every wash in the palette is a solid colour with a sane alpha', () {

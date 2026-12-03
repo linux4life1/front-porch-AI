@@ -24,8 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 const int kGodFileBar = 500;
 const String kBaselinePath = 'test/baselines/god_files.json';
 
-bool _excluded(String path) =>
-    path.endsWith('.g.dart') || RegExp(r'\.pb\w*\.dart$').hasMatch(path) || path.contains('grpc/generated');
+bool _excluded(String path) => path.endsWith('.g.dart') || RegExp(r'\.pb\w*\.dart$').hasMatch(path) || path.contains('grpc/generated');
 
 Map<String, int> _census() {
   final counts = <String, int>{};
@@ -48,9 +47,7 @@ void main() {
           'the ratchet baseline is missing — it must never be deleted; '
           'an empty {} is the campaign\'s victory condition, absence is not',
     );
-    final baseline = (jsonDecode(baselineFile.readAsStringSync()) as Map).map(
-      (k, v) => MapEntry(k as String, (v as num).toInt()),
-    );
+    final baseline = (jsonDecode(baselineFile.readAsStringSync()) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
 
     final counts = _census();
     final problems = <String>[];

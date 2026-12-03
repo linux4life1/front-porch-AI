@@ -57,7 +57,9 @@ void main() {
   tearDown(() {
     try {
       dir.deleteSync(recursive: true);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   Future<String> write(String name, List<int> bytes) async {
@@ -71,11 +73,7 @@ void main() {
     final path = await write('big.png', bytes);
 
     expect(await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'), 'eyJoZWxsbyI6ICJ3b3JsZCJ9');
-    expect(
-      PngMetadataUtils.extractTextChunk(bytes, 'chara'),
-      await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'),
-      reason: 'seeking and whole-file paths must agree',
-    );
+    expect(PngMetadataUtils.extractTextChunk(bytes, 'chara'), await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'), reason: 'seeking and whole-file paths must agree');
   });
 
   test('reads an iTXt chunk', () async {
@@ -91,11 +89,7 @@ void main() {
   });
 
   test('skips non-matching keywords and other text chunks', () async {
-    final bytes = buildPng([
-      ('tEXt', tExt('Software', 'SomeEditor')),
-      ('tEXt', tExt('Comment', 'not the one')),
-      ('tEXt', tExt('chara', 'the-right-one')),
-    ], idatBytes: 512);
+    final bytes = buildPng([('tEXt', tExt('Software', 'SomeEditor')), ('tEXt', tExt('Comment', 'not the one')), ('tEXt', tExt('chara', 'the-right-one'))], idatBytes: 512);
     final path = await write('multi.png', bytes);
     expect(await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'), 'the-right-one');
     expect(await PngMetadataUtils.extractTextChunkFromFile(path, 'Software'), 'SomeEditor');
@@ -111,11 +105,7 @@ void main() {
     final full = buildPng([('tEXt', tExt('chara', 'abcdefghijklmnop'))]);
     final truncated = await write('truncated.png', full.sublist(0, 50));
     expect(await PngMetadataUtils.extractTextChunkFromFile(truncated, 'chara'), isNull);
-    expect(
-      PngMetadataUtils.extractTextChunk(full.sublist(0, 50), 'chara'),
-      isNull,
-      reason: 'the whole-file path rejects it too — same contract',
-    );
+    expect(PngMetadataUtils.extractTextChunk(full.sublist(0, 50), 'chara'), isNull, reason: 'the whole-file path rejects it too — same contract');
 
     expect(await PngMetadataUtils.extractTextChunkFromFile('${dir.path}/absent.png', 'chara'), isNull);
   });

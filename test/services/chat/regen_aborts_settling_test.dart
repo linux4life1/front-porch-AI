@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_rgsettle_').path;
     }
@@ -108,11 +106,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _HangNeedsLlm();
@@ -179,20 +173,12 @@ void main() {
     final queued = chat.sendMessage('Still here.');
     await waitUntil(() => chat.isSendWaitingOnSettle);
     expect(chat.isSendWaitingOnSettle, isTrue, reason: 'typed send must advertise that it is held behind post-gen');
-    expect(
-      chat.messages.where((m) => m.isUser && m.text.contains('Still here.')),
-      isEmpty,
-      reason: 'the bubble is not in the list until settle finishes',
-    );
+    expect(chat.messages.where((m) => m.isUser && m.text.contains('Still here.')), isEmpty, reason: 'the bubble is not in the list until settle finishes');
 
     llm.abortGeneration();
     await first;
     await queued;
-    expect(
-      chat.messages.any((m) => m.isUser && m.text.contains('Still here.')),
-      isTrue,
-      reason: 'the held line must land, not vanish',
-    );
+    expect(chat.messages.any((m) => m.isUser && m.text.contains('Still here.')), isTrue, reason: 'the held line must land, not vanish');
     expect(chat.isSendWaitingOnSettle, isFalse);
   }, timeout: const Timeout(Duration(seconds: 30)));
 

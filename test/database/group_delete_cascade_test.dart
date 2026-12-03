@@ -22,37 +22,9 @@ void main() {
   Future<void> seed({required String groupId, required String sessionId}) async {
     await db.insertGroup(GroupsCompanion.insert(id: groupId, name: 'Porch Duo'));
     await db.insertSession(SessionsCompanion.insert(id: sessionId, groupId: Value(groupId)));
-    await db
-        .into(db.messages)
-        .insert(
-          MessagesCompanion.insert(
-            id: 'msg-$sessionId',
-            sessionId: sessionId,
-            position: 0,
-            sender: 'Mara',
-            isUser: false,
-          ),
-        );
-    await db
-        .into(db.journalMemories)
-        .insert(
-          JournalMemoriesCompanion.insert(
-            id: 'jrnl-$sessionId',
-            sessionId: sessionId,
-            characterId: 'Mara_1',
-            content: 'We sat on the porch.',
-          ),
-        );
-    await db
-        .into(db.growthRings)
-        .insert(
-          GrowthRingsCompanion.insert(
-            id: 'ring-$sessionId',
-            sessionId: sessionId,
-            characterId: 'Mara_1',
-            content: 'She trusts him now.',
-          ),
-        );
+    await db.into(db.messages).insert(MessagesCompanion.insert(id: 'msg-$sessionId', sessionId: sessionId, position: 0, sender: 'Mara', isUser: false));
+    await db.into(db.journalMemories).insert(JournalMemoriesCompanion.insert(id: 'jrnl-$sessionId', sessionId: sessionId, characterId: 'Mara_1', content: 'We sat on the porch.'));
+    await db.into(db.growthRings).insert(GrowthRingsCompanion.insert(id: 'ring-$sessionId', sessionId: sessionId, characterId: 'Mara_1', content: 'She trusts him now.'));
     await db.into(db.growthState).insert(GrowthStateCompanion.insert(sessionId: sessionId));
     await db
         .into(db.messageEmbeddings)
@@ -68,19 +40,8 @@ void main() {
             dimensions: 1,
           ),
         );
-    await db
-        .into(db.objectives)
-        .insert(
-          ObjectivesCompanion.insert(
-            id: 'obj-$sessionId',
-            characterId: 'Mara_1',
-            chatId: Value(sessionId),
-            objective: 'finish the quest',
-          ),
-        );
-    await db
-        .into(db.chatWorlds)
-        .insert(ChatWorldsCompanion.insert(id: 'cw-$sessionId', chatId: sessionId, worldId: 'world-1'));
+    await db.into(db.objectives).insert(ObjectivesCompanion.insert(id: 'obj-$sessionId', characterId: 'Mara_1', chatId: Value(sessionId), objective: 'finish the quest'));
+    await db.into(db.chatWorlds).insert(ChatWorldsCompanion.insert(id: 'cw-$sessionId', chatId: sessionId, worldId: 'world-1'));
   }
 
   Future<int> count(String sql) async => (await db.customSelect(sql).getSingle()).read<int>('c');
@@ -92,11 +53,7 @@ void main() {
     expect(await count("SELECT COUNT(*) AS c FROM sessions WHERE id = 'gsess-a'"), 0);
     expect(await count("SELECT COUNT(*) AS c FROM journal_memories WHERE session_id = 'gsess-a'"), 0);
     expect(await count("SELECT COUNT(*) AS c FROM growth_rings WHERE session_id = 'gsess-a'"), 0);
-    expect(
-      await count("SELECT COUNT(*) AS c FROM message_embeddings WHERE session_id = 'gsess-a'"),
-      0,
-      reason: 'leftover embeddings still hold the deleted transcript',
-    );
+    expect(await count("SELECT COUNT(*) AS c FROM message_embeddings WHERE session_id = 'gsess-a'"), 0, reason: 'leftover embeddings still hold the deleted transcript');
     expect(await count("SELECT COUNT(*) AS c FROM objectives WHERE chat_id = 'gsess-a'"), 0);
     expect(await count("SELECT COUNT(*) AS c FROM chat_worlds WHERE chat_id = 'gsess-a'"), 0);
     expect(await count("SELECT COUNT(*) AS c FROM groups WHERE id = 'grp-a'"), 0);

@@ -22,9 +22,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_clk_ab_').path;
     }
@@ -107,12 +105,7 @@ void main() {
 
   Future<void> boot({required bool realism}) async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': realism,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': realism, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
@@ -149,14 +142,7 @@ void main() {
     await drain();
   }
 
-  Future<void> plant({
-    required List<Map<String, Object?>> rows,
-    required String clock,
-    required String start,
-    int day = 4,
-    String tod = 'afternoon',
-    bool realism = true,
-  }) async {
+  Future<void> plant({required List<Map<String, Object?>> rows, required String clock, required String start, int day = 4, String tod = 'afternoon', bool realism = true}) async {
     await chat!.flushPendingSaves();
     final sid = chat!.currentSessionId!;
     await db!.deleteMessagesForSession(sid);
@@ -225,12 +211,7 @@ void main() {
           'user': false,
           'text': 'Later.',
           'meta': {
-            'realism_state': {
-              'trustLevel': _parentTrust,
-              'affectionScore': _parentTrust,
-              'storyClock': _afterIso,
-              'storyStartDate': _startIso,
-            },
+            'realism_state': {'trustLevel': _parentTrust, 'affectionScore': _parentTrust, 'storyClock': _afterIso, 'storyStartDate': _startIso},
           },
         },
       ],
@@ -240,18 +221,10 @@ void main() {
     await chat!.flushPendingSaves();
     final sid = chat!.currentSessionId!;
     await rehydrate(sid);
-    expect(
-      chat!.relationshipService.trustLevel,
-      _parentTrust,
-      reason: 'parent after dispose+rehydrate must still hold moved trust',
-    );
+    expect(chat!.relationshipService.trustLevel, _parentTrust, reason: 'parent after dispose+rehydrate must still hold moved trust');
     await chat!.forkFromMessage(0);
     await drain();
-    expect(
-      chat!.relationshipService.trustLevel,
-      _cardTrust,
-      reason: 'fork from the stamp-less greeting must rewind to card seed',
-    );
+    expect(chat!.relationshipService.trustLevel, _cardTrust, reason: 'fork from the stamp-less greeting must rewind to card seed');
   });
 
   test('B2: null swipe slot s>0 keeps metadata after open; second open idempotent', () async {
@@ -325,11 +298,7 @@ void main() {
           'sender': 'Nia',
           'user': false,
           'text': 'Greeting.',
-          'meta': {
-            'story_clock_before': '2026-07-01T10:00:00.000Z',
-            'story_clock_after': '2026-07-01T10:00:00.000Z',
-            'story_day': 4,
-          },
+          'meta': {'story_clock_before': '2026-07-01T10:00:00.000Z', 'story_clock_after': '2026-07-01T10:00:00.000Z', 'story_day': 4},
         },
         {'sender': 'You', 'user': true, 'text': 'Hi.'},
         {
@@ -361,9 +330,6 @@ void main() {
     final afterReload = chat!.messages.firstWhere((m) => !m.isUser && m.text == 'Afternoon.');
     expect(afterReload.activeMetadata?['story_day'], 4);
     expect(afterReload.activeMetadata?['story_clock_before'], _beforeIso);
-    expect(
-      DateTime.parse(afterReload.activeMetadata!['story_clock_before'] as String),
-      DateTime.utc(2026, 7, 1, 14, 17),
-    );
+    expect(DateTime.parse(afterReload.activeMetadata!['story_clock_before'] as String), DateTime.utc(2026, 7, 1, 14, 17));
   });
 }

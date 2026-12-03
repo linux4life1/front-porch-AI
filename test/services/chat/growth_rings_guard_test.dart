@@ -18,8 +18,7 @@ import 'package:front_porch_ai/services/chat/growth_service.dart';
 import 'package:front_porch_ai/services/chat/growth_store.dart';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 
-ChatMessage _msg(String sender, String text, {bool isUser = false, String? charId}) =>
-    ChatMessage(text: text, sender: sender, isUser: isUser, characterId: charId);
+ChatMessage _msg(String sender, String text, {bool isUser = false, String? charId}) => ChatMessage(text: text, sender: sender, isUser: isUser, characterId: charId);
 
 void main() {
   group('growth pass guards', () {
@@ -38,13 +37,7 @@ void main() {
     ];
 
     GrowthService makeService({List<ChatMessage> messages = const []}) {
-      review = GrowthReview(
-        store: store,
-        getSessionId: () => 's1',
-        getIsGroup: () => false,
-        onApplied: () async {},
-        onNotify: () {},
-      );
+      review = GrowthReview(store: store, getSessionId: () => 's1', getIsGroup: () => false, onApplied: () async {}, onNotify: () {});
       return GrowthService(
         store: store,
         review: review,
@@ -83,14 +76,7 @@ void main() {
     tearDown(() async => db.close());
 
     test('forced Check on a caught-up cursor cannot reinforce already-read messages', () async {
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'tightens bonds when exhausted',
-        category: 'habit',
-        strength: 0.55,
-        sourcePositions: const [1],
-      );
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'tightens bonds when exhausted', category: 'habit', strength: 0.55, sourcePositions: const [1]);
       await store.setCursor('s1', chatty.length);
       xmlReply = '<ring action="reinforce" id="1" src="3"/>';
       await makeService(messages: chatty).runGrowthPass(force: true);
@@ -100,13 +86,7 @@ void main() {
     });
 
     test('forced Check still adds new rings but does not fade the others', () async {
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'existing ring',
-        category: 'trait',
-        strength: 0.5,
-      );
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'existing ring', category: 'trait', strength: 0.5);
       await store.setCursor('s1', chatty.length);
       xmlReply = '<ring action="add">Learned on the re-check</ring>';
       await makeService(messages: chatty).runGrowthPass(force: true);
@@ -117,14 +97,7 @@ void main() {
     });
 
     test('a reinforce citing only the ring\'s own receipts is not a new step', () async {
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'existing ring',
-        category: 'trait',
-        strength: 0.5,
-        sourcePositions: const [3],
-      );
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'existing ring', category: 'trait', strength: 0.5, sourcePositions: const [3]);
       xmlReply = '<ring action="reinforce" id="1" src="3"/>';
       await makeService(messages: chatty).runGrowthPass();
       final ring = (await store.ringsFor('s1', 'mira')).single;
@@ -147,16 +120,8 @@ void main() {
     });
 
     test('a ring gains at most one reinforce inside one growth interval', () async {
-      final messages = <ChatMessage>[
-        for (var i = 0; i < 8; i++) _msg(i.isEven ? 'You' : 'Mira', 'line $i', isUser: i.isEven),
-      ];
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'existing habit',
-        category: 'habit',
-        strength: 0.55,
-      );
+      final messages = <ChatMessage>[for (var i = 0; i < 8; i++) _msg(i.isEven ? 'You' : 'Mira', 'line $i', isUser: i.isEven)];
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'existing habit', category: 'habit', strength: 0.55);
       xmlReply = '<ring action="reinforce" id="1" src="6"/>';
       final svc = makeService(messages: messages);
       await svc.runGrowthPass();
@@ -178,17 +143,8 @@ void main() {
     });
 
     test('a full interval of user messages lets the next pass reinforce', () async {
-      final messages = <ChatMessage>[
-        for (var i = 0; i <= 18; i++) _msg(i.isEven ? 'You' : 'Mira', 'line $i', isUser: i.isEven),
-      ];
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'existing habit',
-        category: 'habit',
-        strength: 0.55,
-        sourcePositions: const [8],
-      );
+      final messages = <ChatMessage>[for (var i = 0; i <= 18; i++) _msg(i.isEven ? 'You' : 'Mira', 'line $i', isUser: i.isEven)];
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'existing habit', category: 'habit', strength: 0.55, sourcePositions: const [8]);
       await store.setCursor('s1', 9);
       xmlReply = '<ring action="reinforce" id="1" src="18"/>';
       await makeService(messages: messages).runGrowthPass();
@@ -198,17 +154,8 @@ void main() {
     });
 
     test('a forced Check on a caught-up chat does not reinforce an old cite', () async {
-      final messages = <ChatMessage>[
-        for (var i = 0; i < 20; i++) _msg(i.isEven ? 'You' : 'Mira', 'line $i', isUser: i.isEven),
-      ];
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'existing habit',
-        category: 'habit',
-        strength: 0.55,
-        sourcePositions: const [1],
-      );
+      final messages = <ChatMessage>[for (var i = 0; i < 20; i++) _msg(i.isEven ? 'You' : 'Mira', 'line $i', isUser: i.isEven)];
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'existing habit', category: 'habit', strength: 0.55, sourcePositions: const [1]);
       await store.setCursor('s1', 20);
       xmlReply = '<ring action="reinforce" id="1" src="18"/>';
       await makeService(messages: messages).runGrowthPass(force: true);
@@ -238,17 +185,9 @@ void main() {
       final messages = <ChatMessage>[
         _msg('You', 'line 0', isUser: true),
         _msg('Mira', 'line 1', charId: 'mira'),
-        for (var i = 2; i < 10; i++)
-          _msg(i == 4 || i == 7 ? 'You' : 'Mira', 'line $i', isUser: i == 4 || i == 7, charId: 'mira'),
+        for (var i = 2; i < 10; i++) _msg(i == 4 || i == 7 ? 'You' : 'Mira', 'line $i', isUser: i == 4 || i == 7, charId: 'mira'),
       ];
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'existing habit',
-        category: 'habit',
-        strength: 0.55,
-        sourcePositions: const [1],
-      );
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'existing habit', category: 'habit', strength: 0.55, sourcePositions: const [1]);
       await store.setCursor('s1', 2);
       xmlReply = '<ring action="reinforce" id="1" src="9"/>';
       await makeService(messages: messages).runGrowthPass();
@@ -283,9 +222,7 @@ void main() {
     expect(prompt, isNot(contains('Prefer reinforcing')));
     expect(prompt, isNot(contains('most checks should find no new growth')));
 
-    final reinforce = kGrowthTools
-        .map((tool) => tool['function'] as Map<String, dynamic>)
-        .firstWhere((fn) => fn['name'] == 'reinforce_ring');
+    final reinforce = kGrowthTools.map((tool) => tool['function'] as Map<String, dynamic>).firstWhere((fn) => fn['name'] == 'reinforce_ring');
     expect(reinforce['description'] as String, contains('Cite at least one message from this window.'));
   });
 }

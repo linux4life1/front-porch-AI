@@ -70,11 +70,7 @@ void main() {
       );
       expect(r.result, 'TEXT-RESULT');
       expect(r.textCalls, 1);
-      expect(
-        r.probe.supportFor(id),
-        ToolCallSupport.untested,
-        reason: 'an aborted call answers as a clean empty 200 — never brand',
-      );
+      expect(r.probe.supportFor(id), ToolCallSupport.untested, reason: 'an aborted call answers as a clean empty 200 — never brand');
     });
 
     test('null answer → text fallback, NO verdict', () async {
@@ -171,18 +167,8 @@ void main() {
 
   group('evalBackendIdentityFor', () {
     test('same model slug on Nano-GPT and OpenRouter has distinct state', () {
-      final nano = evalBackendIdentityFor(
-        backendName: 'Remote API',
-        remoteApiUrl: 'https://nano-gpt.com/api/v1',
-        remoteModelName: 'shared/model',
-        modelPath: null,
-      );
-      final openRouter = evalBackendIdentityFor(
-        backendName: 'Remote API',
-        remoteApiUrl: 'https://openrouter.ai/api/v1',
-        remoteModelName: 'shared/model',
-        modelPath: null,
-      );
+      final nano = evalBackendIdentityFor(backendName: 'Remote API', remoteApiUrl: 'https://nano-gpt.com/api/v1', remoteModelName: 'shared/model', modelPath: null);
+      final openRouter = evalBackendIdentityFor(backendName: 'Remote API', remoteApiUrl: 'https://openrouter.ai/api/v1', remoteModelName: 'shared/model', modelPath: null);
       expect(nano, isNot(openRouter));
     });
   });

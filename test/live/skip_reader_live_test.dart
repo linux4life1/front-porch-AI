@@ -46,8 +46,7 @@ void main() {
   Future<SkipVerdict?> read(String line) {
     final llm = OpenRouterService(apiUrl: apiUrl!, apiKey: _env('FPAI_LIVE_API_KEY') ?? '', modelName: model!);
     final reader = SkipReader(
-      fireLLMEval: (prompt) =>
-          llm.generateStream(GenerationParams(prompt: prompt, maxLength: 400, temperature: 0)).join(),
+      fireLLMEval: (prompt) => llm.generateStream(GenerationParams(prompt: prompt, maxLength: 400, temperature: 0)).join(),
       stripThinkBlocks: stripThinkBlocks,
     );
     return reader.read(line: line, clock: clock);
@@ -65,15 +64,11 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 3)));
   }
 
-  live(
-    '#629: slept eight hours and woke up is eight hours, slept',
-    '*We fell asleep on the couch and slept eight hours before we woke up.*',
-    (v) {
-      expect(v.minutes, 480);
-      expect(v.slept, isTrue);
-      expect(v.landing(clock), DateTime.utc(2026, 8, 22, 9, 40));
-    },
-  );
+  live('#629: slept eight hours and woke up is eight hours, slept', '*We fell asleep on the couch and slept eight hours before we woke up.*', (v) {
+    expect(v.minutes, 480);
+    expect(v.slept, isTrue);
+    expect(v.landing(clock), DateTime.utc(2026, 8, 22, 9, 40));
+  });
 
   live(
     'an OOC skip to the morning lands in the morning',
@@ -125,29 +120,20 @@ void main() {
     (v) => expect(v.isSkip, isFalse),
   );
 
-  live(
-    'a skip a character says is not a skip',
-    '*I stretch, still sleepy.* "Will you post the video next week?"',
-    (v) => expect(v.isSkip, isFalse),
-  );
+  live('a skip a character says is not a skip', '*I stretch, still sleepy.* "Will you post the video next week?"', (v) => expect(v.isSkip, isFalse));
 
   group('the scene-time judge', () {
     Future<TimeService> judge(String reply) async {
       final llm = OpenRouterService(apiUrl: apiUrl!, apiKey: _env('FPAI_LIVE_API_KEY') ?? '', modelName: model!);
-      final t = TimeService(
-        onNotify: () {},
-        onSaveChat: () async {},
-        onSetPendingRealismMetadata: (_, _) {},
-        onPatchLastMessageRealismState: (_, _, _) {},
-      )..seedFromV2OrExt(dayCount: 1, timeOfDay: 'night', storyStartDate: '2026-08-22', storyStartTime: '22:00');
+      final t = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {})
+        ..seedFromV2OrExt(dayCount: 1, timeOfDay: 'night', storyStartDate: '2026-08-22', storyStartTime: '22:00');
       t.setPassageOfTimeEnabled(true);
       await t.evaluateTimeProgressAndPostureIfNeeded(
         charName: 'Mae',
         recent: 'User: I sit down next to her.\nMae: $reply',
         shortTermTierName: 'Warm',
         onChunk: null,
-        fireLLMEval: (p, {onChunk}) =>
-            llm.generateStream(GenerationParams(prompt: p, maxLength: 400, temperature: 0)).join(),
+        fireLLMEval: (p, {onChunk}) => llm.generateStream(GenerationParams(prompt: p, maxLength: 400, temperature: 0)).join(),
         stripThinkBlocks: stripThinkBlocks,
         extractJsonBool: (text, key) {
           final m = RegExp('"$key"\\s*:\\s*(true|false)').firstMatch(text);
@@ -174,20 +160,12 @@ void main() {
       }, timeout: const Timeout(Duration(minutes: 3)));
     }
 
-    judged(
-      'six hours later is six hours',
-      '*Six hours later, the rain finally stops.*',
-      (t) => expect(t.clock, from.add(const Duration(hours: 6))),
-    );
+    judged('six hours later is six hours', '*Six hours later, the rain finally stops.*', (t) => expect(t.clock, from.add(const Duration(hours: 6))));
 
-    judged(
-      'three days later, that evening lands three days on, in the evening',
-      '*Three days later, that evening, she knocks at last.*',
-      (t) {
-        expect(t.clock.day, 25);
-        expect(t.clock.hour, inInclusiveRange(17, 20));
-      },
-    );
+    judged('three days later, that evening lands three days on, in the evening', '*Three days later, that evening, she knocks at last.*', (t) {
+      expect(t.clock.day, 25);
+      expect(t.clock.hour, inInclusiveRange(17, 20));
+    });
 
     judged(
       'a night slept through lands in the morning, rested',
@@ -200,10 +178,6 @@ void main() {
       },
     );
 
-    judged(
-      '"see you later" is an ordinary turn',
-      '"I\'ll see you later, then," *she says, and smiles.*',
-      (t) => expect(t.clock.difference(from).inMinutes, lessThanOrEqualTo(180)),
-    );
+    judged('"see you later" is an ordinary turn', '"I\'ll see you later, then," *she says, and smiles.*', (t) => expect(t.clock.difference(from).inMinutes, lessThanOrEqualTo(180)));
   });
 }

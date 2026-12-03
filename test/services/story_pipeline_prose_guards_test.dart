@@ -33,9 +33,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_story_prose_').path;
     }
@@ -116,22 +114,11 @@ void main() {
       for (final sid in ['sess-chosen', 'sess-other']) {
         await h.db.insertSession(SessionsCompanion(id: Value(sid), characterId: const Value('char-a')));
         await h.db.insertMessage(
-          MessagesCompanion(
-            id: Value('msg-$sid'),
-            sessionId: Value(sid),
-            position: const Value(0),
-            sender: const Value('Nora'),
-            isUser: const Value(false),
-            swipes: Value('["Hello from $sid"]'),
-          ),
+          MessagesCompanion(id: Value('msg-$sid'), sessionId: Value(sid), position: const Value(0), sender: const Value('Nora'), isUser: const Value(false), swipes: Value('["Hello from $sid"]')),
         );
       }
 
-      final scoped = StoryProject(
-        useChatHistory: true,
-        chatHistoryCharacterIds: ['char-a'],
-        chatHistorySessionIds: ['sess-chosen'],
-      );
+      final scoped = StoryProject(useChatHistory: true, chatHistoryCharacterIds: ['char-a'], chatHistorySessionIds: ['sess-chosen']);
       final preview = await h.pipeline.getChatPreviewMessages(scoped);
       expect(preview.any((m) => m.contains('Hello from sess-chosen')), isTrue);
       expect(

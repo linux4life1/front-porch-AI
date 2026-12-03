@@ -30,21 +30,12 @@ import '../golden/support/fakes_storage.dart';
 
 void _mockAudioChannels() {
   for (final name in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      MethodChannel(name),
-      (MethodCall call) async => null,
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(name), (MethodCall call) async => null);
   }
 }
 
 class _TtsProbeStorage extends FakeStorageService {
-  _TtsProbeStorage({
-    bool enabled = true,
-    String engine = 'openai',
-    String voiceModel = 'global-voice',
-    bool narrateQuotedOnly = false,
-    bool replaceCurlyQuotes = true,
-  }) {
+  _TtsProbeStorage({bool enabled = true, String engine = 'openai', String voiceModel = 'global-voice', bool narrateQuotedOnly = false, bool replaceCurlyQuotes = true}) {
     ttsSettings.setTtsEnabled(enabled);
     ttsSettings.setTtsEngine(engine);
     ttsSettings.setTtsVoiceModel(voiceModel);
@@ -123,10 +114,7 @@ void main() {
       final storage = _TtsProbeStorage(voiceModel: 'global-voice');
       final tts = makeTts(storage);
 
-      final observed = await _observe(
-        tts,
-        () => tts.speak('Testing which voice gets used for this line of dialogue.', voiceKey: 'character-voice'),
-      );
+      final observed = await _observe(tts, () => tts.speak('Testing which voice gets used for this line of dialogue.', voiceKey: 'character-voice'));
 
       expect(
         observed.logsContain(
@@ -252,16 +240,8 @@ void main() {
         ),
       );
 
-      expect(
-        observed.logsContain('Starting parallel generation of 2 sentences (concurrency=2)'),
-        isTrue,
-        reason: 'ttsEngine=openai must take the cloud/sentence-batch branch',
-      );
-      expect(
-        observed.logsContain('single full-text generation'),
-        isFalse,
-        reason: 'must NOT take the Kokoro/Piper unified branch',
-      );
+      expect(observed.logsContain('Starting parallel generation of 2 sentences (concurrency=2)'), isTrue, reason: 'ttsEngine=openai must take the cloud/sentence-batch branch');
+      expect(observed.logsContain('single full-text generation'), isFalse, reason: 'must NOT take the Kokoro/Piper unified branch');
       expect(
         observed.sawGenerating,
         isTrue,
@@ -303,9 +283,7 @@ void main() {
       var notifyCount = 0;
       tts.addListener(() => notifyCount++);
 
-      final result = await tts
-          .generateAudioFile('Simple narration line for the headless audio file path.')
-          .timeout(const Duration(seconds: 5));
+      final result = await tts.generateAudioFile('Simple narration line for the headless audio file path.').timeout(const Duration(seconds: 5));
 
       expect(
         result,
@@ -335,14 +313,7 @@ void main() {
 
       final observed = await _observe(
         tts,
-        () => tts
-            .speakStreaming(
-              Stream.fromIterable([
-                'The first spoken sentence arrives.',
-                'The second spoken sentence follows soon after.',
-              ]),
-            )
-            .timeout(const Duration(seconds: 10)),
+        () => tts.speakStreaming(Stream.fromIterable(['The first spoken sentence arrives.', 'The second spoken sentence follows soon after.'])).timeout(const Duration(seconds: 10)),
       );
 
       expect(
@@ -368,44 +339,31 @@ void main() {
     final playerCalls = <String>[];
     setUp(() {
       playerCalls.clear();
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers'),
-        (MethodCall call) async {
-          playerCalls.add(call.method);
-          return null;
-        },
-      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers'), (MethodCall call) async {
+        playerCalls.add(call.method);
+        return null;
+      });
       AudioPlayback.debugReset();
     });
     tearDown(() {
       AudioPlayback.debugReset();
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('front_porch_ai/audio_support'),
-        null,
-      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('front_porch_ai/audio_support'), null);
     });
 
     test('building TtsService builds no native player', () async {
       makeTts(_TtsProbeStorage());
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(
-        playerCalls,
-        isNot(contains('create')),
-        reason: 'a player built at startup aborts the app on Linux (#625)',
-      );
+      expect(playerCalls, isNot(contains('create')), reason: 'a player built at startup aborts the app on Linux (#625)');
     });
 
     test('play() asks the runner, builds nothing and reports when playbin '
         'is missing', () async {
       final asked = <String>[];
       AudioPlayback.debugProbeOverride = true;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('front_porch_ai/audio_support'),
-        (MethodCall call) async {
-          asked.add(call.method);
-          return false;
-        },
-      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('front_porch_ai/audio_support'), (MethodCall call) async {
+        asked.add(call.method);
+        return false;
+      });
       var unavailable = 0;
       final player = TtsWavPlayer(onUnavailable: () => unavailable++);
 

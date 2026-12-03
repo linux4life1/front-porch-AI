@@ -21,8 +21,7 @@ import 'package:front_porch_ai/services/chat/journal_physics.dart';
 import 'package:front_porch_ai/services/chat/journal_store.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/journal_injection.dart';
 
-ChatMessage _msg(String sender, String text, {Map<String, dynamic>? metadata}) =>
-    ChatMessage(text: text, sender: sender, isUser: false, metadata: metadata);
+ChatMessage _msg(String sender, String text, {Map<String, dynamic>? metadata}) => ChatMessage(text: text, sender: sender, isUser: false, metadata: metadata);
 
 Uint8List _vecBytes(List<double> v) {
   final floats = Float32List.fromList(v.map((e) => e.toDouble()).toList());
@@ -31,13 +30,7 @@ Uint8List _vecBytes(List<double> v) {
 
 void main() {
   group('JournalPhysics pure functions', () {
-    JournalMemoryData card({
-      double heat = 1.0,
-      String? intensity,
-      String? emotion,
-      bool pinned = false,
-      String? kind,
-    }) => JournalMemoryData(
+    JournalMemoryData card({double heat = 1.0, String? intensity, String? emotion, bool pinned = false, String? kind}) => JournalMemoryData(
       id: 'x',
       sessionId: 's1',
       characterId: 'mara',
@@ -166,15 +159,7 @@ void main() {
     });
 
     Future<JournalMemoryData> addOne(String content, {String? intensity, String? emotion}) async {
-      await store.addCard(
-        sessionId: 's1',
-        characterId: 'mara',
-        content: content,
-        category: 'moment',
-        emotionLabel: emotion,
-        emotionIntensity: intensity,
-        maxCards: 200,
-      );
+      await store.addCard(sessionId: 's1', characterId: 'mara', content: content, category: 'moment', emotionLabel: emotion, emotionIntensity: intensity, maxCards: 200);
       return (await store.cardsFor('s1', 'mara')).firstWhere((c) => c.content == content);
     }
 
@@ -209,11 +194,7 @@ void main() {
       final warmed = (await store.cardsFor('s1', 'mara')).single;
       expect(warmed.heat, JournalPhysics.kRewarmHeat);
       expect(warmed.accessCount, 1);
-      expect(
-        warmed.lastAccessedAt.isAfter(cold.lastAccessedAt) ||
-            warmed.lastAccessedAt.isAtSameMomentAs(cold.lastAccessedAt),
-        isTrue,
-      );
+      expect(warmed.lastAccessedAt.isAfter(cold.lastAccessedAt) || warmed.lastAccessedAt.isAtSameMomentAs(cold.lastAccessedAt), isTrue);
 
       await db.updateJournalCard(card.id, const JournalMemoriesCompanion(heat: Value(0.9)));
       await store.rewarmCard((await store.cardsFor('s1', 'mara')).single);
@@ -222,14 +203,7 @@ void main() {
 
     test('revision re-warms the card and drops a stale embedding', () async {
       final card = await addOne('original text');
-      await db.updateJournalCard(
-        card.id,
-        JournalMemoriesCompanion(
-          heat: const Value(0.2),
-          embedding: Value(_vecBytes([1, 0])),
-          dimensions: const Value(2),
-        ),
-      );
+      await db.updateJournalCard(card.id, JournalMemoriesCompanion(heat: const Value(0.2), embedding: Value(_vecBytes([1, 0])), dimensions: const Value(2)));
       final cold = (await store.cardsFor('s1', 'mara')).single;
       await store.reviseCard(cold, content: 'revised text');
       final revised = (await store.cardsFor('s1', 'mara')).single;
@@ -237,10 +211,7 @@ void main() {
       expect(revised.embedding, isNull); // stale vector invalidated
       expect(revised.dimensions, 0);
 
-      await db.updateJournalCard(
-        revised.id,
-        JournalMemoriesCompanion(embedding: Value(_vecBytes([1, 0])), dimensions: const Value(2)),
-      );
+      await db.updateJournalCard(revised.id, JournalMemoriesCompanion(embedding: Value(_vecBytes([1, 0])), dimensions: const Value(2)));
       await store.reviseCard((await store.cardsFor('s1', 'mara')).single, feeling: 'proud');
       expect((await store.cardsFor('s1', 'mara')).single.embedding, isNotNull);
     });
@@ -254,13 +225,7 @@ void main() {
           return [0.5, 0.5, 0.5];
         },
       );
-      await embeddingStore.addCard(
-        sessionId: 's1',
-        characterId: 'mara',
-        content: 'needs a vector',
-        category: 'moment',
-        maxCards: 200,
-      );
+      await embeddingStore.addCard(sessionId: 's1', characterId: 'mara', content: 'needs a vector', category: 'moment', maxCards: 200);
       await store.embedMissing('s1', 'mara'); // store has NO embedder
       expect(calls, 0);
       expect((await store.cardsFor('s1', 'mara')).single.embedding, isNull);
@@ -291,23 +256,11 @@ void main() {
       await db.close();
     });
 
-    JournalInjection buildInjection() => JournalInjection(
-      store: store,
-      getSessionId: () => 's1',
-      getCurrentEmotion: () => currentEmotion,
-      getCurrentStoryDay: () => 1,
-      getStoryStartDate: () => DateTime.utc(2026, 6, 30),
-    );
+    JournalInjection buildInjection() =>
+        JournalInjection(store: store, getSessionId: () => 's1', getCurrentEmotion: () => currentEmotion, getCurrentStoryDay: () => 1, getStoryStartDate: () => DateTime.utc(2026, 6, 30));
 
     Future<JournalMemoryData> addOne(String content, {String? emotion}) async {
-      await store.addCard(
-        sessionId: 's1',
-        characterId: 'mara',
-        content: content,
-        category: 'moment',
-        emotionLabel: emotion,
-        maxCards: 200,
-      );
+      await store.addCard(sessionId: 's1', characterId: 'mara', content: content, category: 'moment', emotionLabel: emotion, maxCards: 200);
       return (await store.cardsFor('s1', 'mara')).firstWhere((c) => c.content == content);
     }
 
@@ -317,11 +270,7 @@ void main() {
       final pinnedCold = await addOne('pinned survivor');
       await db.updateJournalCard(pinnedCold.id, const JournalMemoriesCompanion(heat: Value(0.0), pinned: Value(true)));
 
-      final block = (await buildInjection().buildJournalBlock(
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Sam',
-      )).text;
+      final block = (await buildInjection().buildJournalBlock(characterId: 'mara', characterName: 'Mara', userName: 'Sam')).text;
       expect(block, isNot(contains('gone cold')));
       expect(block, contains('pinned survivor'));
     });
@@ -332,19 +281,11 @@ void main() {
       await addOne('the joyful one', emotion: 'joyful'); // newer, heat 1.0
 
       currentEmotion = 'wistful'; // sadness family → boost the sad card
-      final block = (await buildInjection().buildJournalBlock(
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Sam',
-      )).text;
+      final block = (await buildInjection().buildJournalBlock(characterId: 'mara', characterName: 'Mara', userName: 'Sam')).text;
       expect(block.indexOf('the sad one'), lessThan(block.indexOf('the joyful one')));
 
       currentEmotion = 'neutral'; // no boost → plain heat order wins
-      final unboosted = (await buildInjection().buildJournalBlock(
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Sam',
-      )).text;
+      final unboosted = (await buildInjection().buildJournalBlock(characterId: 'mara', characterName: 'Mara', userName: 'Sam')).text;
       expect(unboosted.indexOf('the joyful one'), lessThan(unboosted.indexOf('the sad one')));
     });
 
@@ -360,12 +301,7 @@ void main() {
       );
       await addOne('still warm'); // keeps the block non-empty either way
 
-      final withQuery = (await buildInjection().buildJournalBlock(
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Sam',
-        queryText: 'remember the lighthouse?',
-      )).text;
+      final withQuery = (await buildInjection().buildJournalBlock(characterId: 'mara', characterName: 'Mara', userName: 'Sam', queryText: 'remember the lighthouse?')).text;
       expect(withQuery, contains('the lighthouse trip'));
 
       final rewarmed = (await store.cardsFor('s1', 'mara')).firstWhere((c) => c.content == 'the lighthouse trip');
@@ -385,19 +321,10 @@ void main() {
       );
       await addOne('still warm');
 
-      final noQuery = (await buildInjection().buildJournalBlock(
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Sam',
-      )).text;
+      final noQuery = (await buildInjection().buildJournalBlock(characterId: 'mara', characterName: 'Mara', userName: 'Sam')).text;
       expect(noQuery, isNot(contains('unrelated memory')));
 
-      final dissimilar = (await buildInjection().buildJournalBlock(
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Sam',
-        queryText: 'anything at all',
-      )).text;
+      final dissimilar = (await buildInjection().buildJournalBlock(characterId: 'mara', characterName: 'Mara', userName: 'Sam', queryText: 'anything at all')).text;
       expect(dissimilar, isNot(contains('unrelated memory')));
       final untouched = (await store.cardsFor('s1', 'mara')).firstWhere((c) => c.content == 'unrelated memory');
       expect(untouched.accessCount, 0);

@@ -29,9 +29,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_gfork_').path;
     }
@@ -70,18 +68,10 @@ void main() {
 
   Future<void> seedGroupSession({
     required String tipBlob,
-    required List<({String id, int pos, String sender, bool isUser, String text, Map<String, dynamic>? realism})>
-    messages,
+    required List<({String id, int pos, String sender, bool isUser, String text, Map<String, dynamic>? realism})> messages,
     required GroupRealismBlobs blobs,
   }) async {
-    await db.insertGroup(
-      GroupsCompanion.insert(
-        id: 'grp-fork',
-        name: 'The Porch',
-        defaultMemberRealismState: Value(blobs.defaultMemberJson),
-        baselineRealismState: Value(blobs.baselineJson),
-      ),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-fork', name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-ana',
@@ -152,40 +142,15 @@ void main() {
       blobs: blobs,
       messages: [
         (id: 'm0', pos: 0, sender: 'You', isUser: true, text: 'hi', realism: null),
-        (
-          id: 'm1',
-          pos: 1,
-          sender: 'Bea',
-          isUser: false,
-          text: 'early bea',
-          realism: {'affectionScore': 70, 'trustLevel': 40, 'longTermScore': 0, 'dayCount': 40, 'timeOfDay': 'evening'},
-        ),
+        (id: 'm1', pos: 1, sender: 'Bea', isUser: false, text: 'early bea', realism: {'affectionScore': 70, 'trustLevel': 40, 'longTermScore': 0, 'dayCount': 40, 'timeOfDay': 'evening'}),
         (id: 'm2', pos: 2, sender: 'You', isUser: true, text: 'and you', realism: null),
-        (
-          id: 'm3',
-          pos: 3,
-          sender: 'Ana',
-          isUser: false,
-          text: 'late ana',
-          realism: {
-            'affectionScore': 90,
-            'trustLevel': 50,
-            'longTermScore': 0,
-            'dayCount': 9,
-            'timeOfDay': 'afternoon',
-          },
-        ),
+        (id: 'm3', pos: 3, sender: 'Ana', isUser: false, text: 'late ana', realism: {'affectionScore': 90, 'trustLevel': 50, 'longTermScore': 0, 'dayCount': 9, 'timeOfDay': 'afternoon'}),
         (id: 'm4', pos: 4, sender: 'You', isUser: true, text: 'fork me', realism: null),
       ],
     );
 
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-fork',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-fork', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
 
@@ -251,12 +216,7 @@ void main() {
     );
 
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-fork',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-fork', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
 
@@ -306,19 +266,11 @@ void main() {
     await seedGroupSession(
       tipBlob: tipBlob,
       blobs: blobs,
-      messages: [
-        (id: 'm0', pos: 0, sender: 'You', isUser: true, text: 'hi', realism: null),
-        (id: 'm1', pos: 1, sender: 'Ana', isUser: false, text: 'hello', realism: null),
-      ],
+      messages: [(id: 'm0', pos: 0, sender: 'You', isUser: true, text: 'hi', realism: null), (id: 'm1', pos: 1, sender: 'Ana', isUser: false, text: 'hello', realism: null)],
     );
 
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-fork',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-fork', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
 
@@ -326,11 +278,7 @@ void main() {
     final anaId = chat.characterIdFor(ana);
     expect(chat.pocketsFor(anaId)?.worn.map((i) => i.name), contains('acquired cloak'));
     await storage.realismSettings.setPocketsEnabled(false);
-    expect(
-      chat.getRealismStateForGroupCharacter(ana)?['pockets'],
-      isNotNull,
-      reason: 'live slot still holds wardrobe while feature is off',
-    );
+    expect(chat.getRealismStateForGroupCharacter(ana)?['pockets'], isNotNull, reason: 'live slot still holds wardrobe while feature is off');
 
     await chat.forkFromMessage(1);
 
@@ -338,11 +286,7 @@ void main() {
     final after = chat.getRealismStateForGroupCharacter(ana);
     final pockets = after?['pockets'];
     expect(pockets, isNotNull, reason: 'HIDES≠erase: stamp-less reseed kept kit');
-    expect(
-      (pockets as Map)['worn']?.toString() ?? '',
-      contains('acquired cloak'),
-      reason: 'must keep tip wardrobe, not wipe or re-seed card apron',
-    );
+    expect((pockets as Map)['worn']?.toString() ?? '', contains('acquired cloak'), reason: 'must keep tip wardrobe, not wipe or re-seed card apron');
   });
 
   test('group stamp-less empty-blob fork at Day-99 tip stays Day 99', () async {
@@ -365,30 +309,9 @@ void main() {
       },
     });
 
-    await db.insertGroup(
-      GroupsCompanion.insert(
-        id: 'grp-fork',
-        name: 'The Porch',
-        defaultMemberRealismState: Value(seedsOnly),
-        baselineRealismState: const Value('{}'),
-      ),
-    );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-ana',
-        groupId: 'grp-fork',
-        name: 'Ana',
-        avatarFilename: const Value('Ana.png'),
-      ),
-    );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-bea',
-        groupId: 'grp-fork',
-        name: 'Bea',
-        avatarFilename: const Value('Bea.png'),
-      ),
-    );
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-fork', name: 'The Porch', defaultMemberRealismState: Value(seedsOnly), baselineRealismState: const Value('{}')));
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-ana', groupId: 'grp-fork', name: 'Ana', avatarFilename: const Value('Ana.png')));
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-bea', groupId: 'grp-fork', name: 'Bea', avatarFilename: const Value('Bea.png')));
     await db.insertSession(
       SessionsCompanion.insert(
         id: 'sess-gfork',
@@ -400,34 +323,11 @@ void main() {
         groupRealismState: Value(tipBlob),
       ),
     );
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: 'm0',
-        sessionId: 'sess-gfork',
-        position: 0,
-        sender: 'You',
-        isUser: true,
-        swipes: Value(jsonEncode(['hi'])),
-      ),
-    );
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: 'm1',
-        sessionId: 'sess-gfork',
-        position: 1,
-        sender: 'Ana',
-        isUser: false,
-        swipes: Value(jsonEncode(['yo'])),
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: 'm0', sessionId: 'sess-gfork', position: 0, sender: 'You', isUser: true, swipes: Value(jsonEncode(['hi']))));
+    await db.insertMessage(MessagesCompanion.insert(id: 'm1', sessionId: 'sess-gfork', position: 1, sender: 'Ana', isUser: false, swipes: Value(jsonEncode(['yo']))));
 
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-fork',
-        name: 'The Porch',
-        defaultMemberRealismState: seedsOnly,
-        baselineRealismState: emptyBlobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-fork', name: 'The Porch', defaultMemberRealismState: seedsOnly, baselineRealismState: emptyBlobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
 
@@ -438,11 +338,7 @@ void main() {
     expect(chat.timeService.dayCount, 99, reason: 'fork at tip of a Day-99 chat lands on Day 99, not Day 1');
     expect(chat.timeService.clock, tipClock);
     expect(chat.timeService.timeOfDay, 'night');
-    expect(
-      chat.timeService.storyStartDateIso,
-      anchorBefore,
-      reason: 'tip-fork keeps the Day-99 start — never re-anchor on today',
-    );
+    expect(chat.timeService.storyStartDateIso, anchorBefore, reason: 'tip-fork keeps the Day-99 start — never re-anchor on today');
   });
 
   test('group stamp-less fork at greeting (before first user) lands on Day 1', () async {
@@ -473,12 +369,7 @@ void main() {
     );
 
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-fork',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-fork', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
 
@@ -499,11 +390,7 @@ void main() {
           'not the Day-99 tip',
     );
     expect(chat.timeService.startDate, start);
-    expect(
-      StoryClock.dateOnly(chat.timeService.clock),
-      StoryClock.dateOnly(start),
-      reason: 'Day 1 clock sits on the story start date',
-    );
+    expect(StoryClock.dateOnly(chat.timeService.clock), StoryClock.dateOnly(start), reason: 'Day 1 clock sits on the story start date');
   });
 
   test('group stamp-less fork prefers live re-anchor over blob storyStartDate', () async {
@@ -527,19 +414,11 @@ void main() {
     await seedGroupSession(
       tipBlob: tipBlob,
       blobs: blobs,
-      messages: [
-        (id: 'm0', pos: 0, sender: 'You', isUser: true, text: 'hi', realism: null),
-        (id: 'm1', pos: 1, sender: 'Ana', isUser: false, text: 'hello', realism: null),
-      ],
+      messages: [(id: 'm0', pos: 0, sender: 'You', isUser: true, text: 'hi', realism: null), (id: 'm1', pos: 1, sender: 'Ana', isUser: false, text: 'hello', realism: null)],
     );
 
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-fork',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-fork', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
 
@@ -548,11 +427,7 @@ void main() {
 
     await chat.forkFromMessage(1);
 
-    expect(
-      chat.timeService.storyStartDateIso,
-      '1890-03-01',
-      reason: 'group floor must keep live re-anchor, not blob 1887',
-    );
+    expect(chat.timeService.storyStartDateIso, '1890-03-01', reason: 'group floor must keep live re-anchor, not blob 1887');
     expect(chat.getAffectionForGroupCharacter(chat.groupCharacters.firstWhere((c) => c.name == 'Ana')), 35);
   });
 
@@ -576,10 +451,7 @@ void main() {
     await seedGroupSession(
       tipBlob: tipBlob,
       blobs: blobs,
-      messages: [
-        (id: 'm0', pos: 0, sender: 'You', isUser: true, text: 'hi', realism: null),
-        (id: 'm1', pos: 1, sender: 'Ana', isUser: false, text: 'day five', realism: null),
-      ],
+      messages: [(id: 'm0', pos: 0, sender: 'You', isUser: true, text: 'hi', realism: null), (id: 'm1', pos: 1, sender: 'Ana', isUser: false, text: 'day five', realism: null)],
     );
     await db.updateMessage(
       MessagesCompanion(
@@ -594,12 +466,7 @@ void main() {
     );
 
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-fork',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-fork', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
 

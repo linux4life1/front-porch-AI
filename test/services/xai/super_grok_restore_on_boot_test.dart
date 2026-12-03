@@ -16,17 +16,10 @@ void main() {
   test('a saved session is signed in after boot', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async => call.method == 'getApplicationDocumentsDirectory'
-          ? Directory.systemTemp.createTempSync('fpai_grok_boot_').path
-          : null,
+      (call) async => call.method == 'getApplicationDocumentsDirectory' ? Directory.systemTemp.createTempSync('fpai_grok_boot_').path : null,
     );
     final key = BackendSettings().k('xai_supergrok_session');
-    final saved = XaiTokens(
-      accessToken: 'boot-access',
-      refreshToken: 'boot-refresh',
-      expiresAt: DateTime.now().add(const Duration(hours: 1)),
-      email: 'porch@example.com',
-    );
+    final saved = XaiTokens(accessToken: 'boot-access', refreshToken: 'boot-refresh', expiresAt: DateTime.now().add(const Duration(hours: 1)), email: 'porch@example.com');
     SharedPreferences.setMockInitialValues({key: saved.encode()});
 
     final storage = StorageService();

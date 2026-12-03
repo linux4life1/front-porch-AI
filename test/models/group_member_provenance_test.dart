@@ -11,8 +11,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/group_member.dart';
 
-GroupMember _member(Map<String, dynamic> state) =>
-    GroupMember(id: 'm1', groupId: 'g1', name: 'Aria', memberState: state);
+GroupMember _member(Map<String, dynamic> state) => GroupMember(id: 'm1', groupId: 'g1', name: 'Aria', memberState: state);
 
 void main() {
   group('GroupMember provenance (Phase 0)', () {

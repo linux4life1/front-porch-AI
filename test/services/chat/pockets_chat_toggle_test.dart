@@ -37,9 +37,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_pw_chat_').path;
     }
@@ -85,12 +83,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': true,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -122,9 +115,7 @@ void main() {
   )..dbId = 'char-toggle-bea';
 
   Future<int?> columnOf(String sessionId) async {
-    final row = await db
-        .customSelect('SELECT pockets_enabled FROM sessions WHERE id = ?', variables: [Variable(sessionId)])
-        .getSingle();
+    final row = await db.customSelect('SELECT pockets_enabled FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).getSingle();
     return row.readNullable<int>('pockets_enabled');
   }
 
@@ -153,11 +144,7 @@ void main() {
 
       await chat.setPocketsEnabled(true);
       final after = chat.pocketsFor(id);
-      expect(
-        jsonEncode(after?.toJson()),
-        jsonEncode(before?.toJson()),
-        reason: 'HIDES≠erase — byte-identical resume, no catch-up, no seed',
-      );
+      expect(jsonEncode(after?.toJson()), jsonEncode(before?.toJson()), reason: 'HIDES≠erase — byte-identical resume, no catch-up, no seed');
     });
   });
 
@@ -170,21 +157,13 @@ void main() {
       expect(chat.pocketsFor(id), isNull);
 
       await chat.setPocketsEnabled(true);
-      expect(
-        chat.pocketsFor(id)?.carrying.map((i) => i.name),
-        contains('house keys'),
-        reason: 'empty chat gets the card kit once, like Needs seeds the vector',
-      );
+      expect(chat.pocketsFor(id)?.carrying.map((i) => i.name), contains('house keys'), reason: 'empty chat gets the card kit once, like Needs seeds the vector');
 
       chat.setPocketsFor(id, Pockets(carrying: [const PocketItem('rail pass')]));
       await chat.setPocketsEnabled(false);
       await chat.setPocketsEnabled(true);
       expect(chat.pocketsFor(id)?.carrying.map((i) => i.name), contains('rail pass'));
-      expect(
-        chat.pocketsFor(id)?.carrying.map((i) => i.name) ?? const [],
-        isNot(contains('house keys')),
-        reason: 'resume, not re-seed',
-      );
+      expect(chat.pocketsFor(id)?.carrying.map((i) => i.name) ?? const [], isNot(contains('house keys')), reason: 'resume, not re-seed');
     });
   });
 
@@ -230,12 +209,7 @@ void main() {
   });
 
   group('groups — per member: seed by default, silence only the flipped one', () {
-    Future<void> insertMember({
-      required String groupId,
-      required String id,
-      required String name,
-      required bool pocketsDefault,
-    }) {
+    Future<void> insertMember({required String groupId, required String id, required String name, required bool pocketsDefault}) {
       return db.insertGroupMember(
         GroupMembersCompanion.insert(
           id: id,
@@ -318,11 +292,7 @@ void main() {
       expect(chat.pocketsEnabledFor(id), isFalse);
 
       await chat.setPocketsEnabled(true);
-      expect(
-        chat.pocketsFor(id)?.carrying.map((i) => i.name),
-        contains('house keys'),
-        reason: 'the kit captured at export comes back',
-      );
+      expect(chat.pocketsFor(id)?.carrying.map((i) => i.name), contains('house keys'), reason: 'the kit captured at export comes back');
     });
   });
 }

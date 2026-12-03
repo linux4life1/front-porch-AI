@@ -40,14 +40,7 @@ void main() {
 
   tearDown(() async => db.close());
 
-  Future<void> addCard({
-    required String content,
-    bool pinned = false,
-    String? intensity,
-    String? kind,
-    int? storyDay,
-    List<int>? positions,
-  }) => db.insertJournalCard(
+  Future<void> addCard({required String content, bool pinned = false, String? intensity, String? kind, int? storyDay, List<int>? positions}) => db.insertJournalCard(
     JournalMemoriesCompanion(
       sessionId: const Value(sid),
       characterId: const Value(cid),
@@ -73,12 +66,7 @@ void main() {
   test('chance-time narrations join from messages with stripped text', () async {
     final messages = [
       ChatMessage(text: 'hi', sender: 'User', isUser: true),
-      ChatMessage(
-        text: '[🎰 CHANCE TIME! A stranger knocks.]',
-        sender: 'System',
-        isUser: false,
-        metadata: {'is_chance_time_narration': true},
-      ),
+      ChatMessage(text: '[🎰 CHANCE TIME! A stranger knocks.]', sender: 'System', isUser: false, metadata: {'is_chance_time_narration': true}),
     ];
     currentMessages = messages;
     final entries = await feed.entriesFor(sessionId: sid, characterId: cid);
@@ -89,13 +77,7 @@ void main() {
 
   test('rings and achieved objectives appear; abandoned/active ones do not', () async {
     await db.insertGrowthRing(
-      GrowthRingsCompanion(
-        id: const Value('r1'),
-        sessionId: const Value(sid),
-        characterId: const Value(cid),
-        content: const Value('learned to trust again'),
-        category: const Value('trait'),
-      ),
+      GrowthRingsCompanion(id: const Value('r1'), sessionId: const Value(sid), characterId: const Value(cid), content: const Value('learned to trust again'), category: const Value('trait')),
     );
     await db
         .into(db.objectives)
@@ -128,10 +110,7 @@ void main() {
         );
     final entries = await feed.entriesFor(sessionId: sid, characterId: cid);
     expect(entries.map((e) => e.kind).toSet(), {'ring', 'objective'});
-    expect(
-      entries.map((e) => e.text),
-      containsAll(['learned to trust again', 'Objective achieved: teach him to sail']),
-    );
+    expect(entries.map((e) => e.text), containsAll(['learned to trust again', 'Objective achieved: teach him to sail']));
   });
 
   test('a goal finished with open steps counts; one let go does not', () async {
@@ -163,12 +142,7 @@ void main() {
     await addCard(content: 'late moment', pinned: true, storyDay: 3, positions: [40]);
     await addCard(content: 'early moment', pinned: true, storyDay: 1, positions: [5]);
     final messages = [for (int i = 0; i < 20; i++) ChatMessage(text: 'm$i', sender: 'User', isUser: true)];
-    messages[10] = ChatMessage(
-      text: '[🎰 CHANCE TIME! Mid-story strike.]',
-      sender: 'System',
-      isUser: false,
-      metadata: {'is_chance_time_narration': true},
-    );
+    messages[10] = ChatMessage(text: '[🎰 CHANCE TIME! Mid-story strike.]', sender: 'System', isUser: false, metadata: {'is_chance_time_narration': true});
     currentMessages = messages;
     final entries = await feed.entriesFor(sessionId: sid, characterId: cid);
     expect(entries.map((e) => e.text), ['early moment', 'Mid-story strike.', 'late moment']);

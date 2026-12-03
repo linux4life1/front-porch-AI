@@ -18,9 +18,7 @@ void main() {
 
   test('a persona that never mentions birthday reads back NULL', () async {
     await db.insertPersona(PersonasCompanion.insert(id: 'p-old'));
-    final row = await db
-        .customSelect('SELECT birthday FROM personas WHERE id = ?', variables: [Variable('p-old')])
-        .getSingle();
+    final row = await db.customSelect('SELECT birthday FROM personas WHERE id = ?', variables: [Variable('p-old')]).getSingle();
     expect(row.read<String?>('birthday'), isNull);
   });
 

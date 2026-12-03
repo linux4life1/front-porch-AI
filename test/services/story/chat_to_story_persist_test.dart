@@ -52,11 +52,7 @@ void main() {
     );
     final row = await db.getStoryProjectById(project.dbId!);
     expect(row, isNotNull, reason: 'the row must really be in the DB');
-    expect(
-      repo.projects.any((p) => p.dbId == project.dbId),
-      isTrue,
-      reason: 'the dashboard resolves projects from the in-memory list',
-    );
+    expect(repo.projects.any((p) => p.dbId == project.dbId), isTrue, reason: 'the dashboard resolves projects from the in-memory list');
   });
 
   test('saveProject still updates (not duplicates) an existing project', () async {

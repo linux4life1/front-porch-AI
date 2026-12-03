@@ -21,9 +21,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_lite_abort_').path;
     }
@@ -102,12 +100,7 @@ void main() {
 
   test('lite abort rewrite: clock == before, pair equal, no chip, honest banner', () async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
@@ -154,27 +147,14 @@ void main() {
     final last = chat!.messages.last;
     expect(last.sender, 'Riley');
     expect(chat!.timeService.clock, before, reason: 'lite abort must restore the pre-tick clock');
-    expect(
-      slotClockAfter(last.activeMetadata),
-      slotClockBefore(last.activeMetadata),
-      reason: 'abort-write sets after == before on the kept tip',
-    );
+    expect(slotClockAfter(last.activeMetadata), slotClockBefore(last.activeMetadata), reason: 'abort-write sets after == before on the kept tip');
     expect(last.activeMetadata?['time_passed'], isNull);
-    expect(
-      chat!.guestActivityStatus,
-      contains('Reply kept. Scene time and needs weren\'t updated.'),
-      reason: 'honest banner when the abort rewrote a ticked slot',
-    );
+    expect(chat!.guestActivityStatus, contains('Reply kept. Scene time and needs weren\'t updated.'), reason: 'honest banner when the abort rewrote a ticked slot');
   }, timeout: const Timeout(Duration(seconds: 30)));
 
   test('Continue abort: no Reply kept banner, stored pair unchanged', () async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
@@ -243,16 +223,8 @@ void main() {
           '58263222 Continue abort returned before Reply kept; '
           'banner must stay off',
     );
-    expect(
-      tip.activeMetadata?['story_clock_before'],
-      beforeIso,
-      reason: 'Continue abort must not rewrite the stored before',
-    );
-    expect(
-      tip.activeMetadata?['story_clock_after'],
-      afterIso,
-      reason: 'Continue abort must not rewrite the stored after',
-    );
+    expect(tip.activeMetadata?['story_clock_before'], beforeIso, reason: 'Continue abort must not rewrite the stored before');
+    expect(tip.activeMetadata?['story_clock_after'], afterIso, reason: 'Continue abort must not rewrite the stored after');
     expect(tip.metadata?['story_clock_before'], metaBefore, reason: 'Continue abort must not rewrite metadata before');
     expect(tip.metadata?['story_clock_after'], metaAfter, reason: 'Continue abort must not rewrite metadata after');
   }, timeout: const Timeout(Duration(seconds: 30)));

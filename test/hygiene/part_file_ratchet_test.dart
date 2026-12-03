@@ -22,8 +22,7 @@ const _advice =
 
 final _partKeyword = RegExp(r'(?<![\w$.])part(?=\s)');
 
-bool _generated(String path) =>
-    path.endsWith('.g.dart') || RegExp(r'\.pb\w*\.dart$').hasMatch(path) || path.contains('grpc/generated');
+bool _generated(String path) => path.endsWith('.g.dart') || RegExp(r'\.pb\w*\.dart$').hasMatch(path) || path.contains('grpc/generated');
 
 List<RatchetHit> partDirectives(DartSource source) {
   final targets = {for (final s in source.strings) s.start: s.body};
@@ -41,9 +40,7 @@ List<RatchetHit> partDirectives(DartSource source) {
   );
 }
 
-Map<String, List<RatchetHit>> _census() =>
-    {for (final path in dartFiles('lib').where((p) => !_generated(p))) path: partDirectives(DartSource.read(path))}
-      ..removeWhere((_, hits) => hits.isEmpty);
+Map<String, List<RatchetHit>> _census() => {for (final path in dartFiles('lib').where((p) => !_generated(p))) path: partDirectives(DartSource.read(path))}..removeWhere((_, hits) => hits.isEmpty);
 
 List<String> _stale(Map<String, int> baseline, Map<String, List<RatchetHit>> census) => [
   for (final MapEntry(key: path, value: recorded) in baseline.entries)
@@ -80,11 +77,7 @@ void main() {
 
   test('every exception library is recorded in the baseline', () {
     final baseline = readBaseline(_baselinePath);
-    expect(
-      _exceptions.keys.where((path) => !baseline.containsKey(path)),
-      isEmpty,
-      reason: 'an exception without a baseline count has no ceiling',
-    );
+    expect(_exceptions.keys.where((path) => !baseline.containsKey(path)), isEmpty, reason: 'an exception without a baseline count has no ceiling');
   });
 
   test('only real handwritten part directives count', () {

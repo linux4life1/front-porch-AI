@@ -51,11 +51,7 @@ const _fixation = 'the lighthouse logs';
 const _storyDate = '2026-06-30';
 
 Future<StorageService> _storage(WidgetTester tester) async {
-  SharedPreferences.setMockInitialValues({
-    'update_auto_check': false,
-    'realism_default': true,
-    'needs_sim_default': true,
-  });
+  SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true});
   final storage = (await tester.runAsync(() async {
     final s = StorageService();
     await s.initialized;
@@ -79,32 +75,20 @@ Widget _host(StorageService storage, ChatService chat, Widget child) => MultiPro
 Future<_GroupChat> _bootOneToOne(StorageService storage) async {
   final db = AppDatabase.forTesting(sameIsolate: true);
   final chat = _newChat(storage, db);
-  final ana = CharacterCard(
-    name: 'Ana',
-    description: 'Keeps the porch.',
-    firstMessage: 'Evening.',
-    imagePath: p.join(Directory.systemTemp.path, 'Ana-parity-golden.png'),
-  );
+  final ana = CharacterCard(name: 'Ana', description: 'Keeps the porch.', firstMessage: 'Evening.', imagePath: p.join(Directory.systemTemp.path, 'Ana-parity-golden.png'));
   await CharacterRepository(db, storage).addCharacter(ana);
   await chat.setActiveCharacter(ana);
   await chat.setRealismEnabled(true);
   await chat.setNeedsSimEnabled(true);
   await chat.setAfterglowEnabled(true);
-  chat.relationshipService.loadScalars(
-    affectionScore: _shortTerm,
-    longTermScore: _longTerm,
-    trustLevel: _trust,
-    activeFixation: _fixation,
-    fixationLifespan: 3,
-  );
+  chat.relationshipService.loadScalars(affectionScore: _shortTerm, longTermScore: _longTerm, trustLevel: _trust, activeFixation: _fixation, fixationLifespan: 3);
   chat.timeService.seedFromV2OrExt(timeOfDay: 'evening', dayCount: 3, storyStartDate: _storyDate);
   return _GroupChat(db, chat);
 }
 
-ChatService _newChat(StorageService storage, AppDatabase db) =>
-    ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage));
+ChatService _newChat(StorageService storage, AppDatabase db) => ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+  ..setDatabase(db)
+  ..setCharacterRepository(CharacterRepository(db, storage));
 
 class _GroupChat {
   _GroupChat(this.db, this.chat);
@@ -134,38 +118,13 @@ class _GroupChat {
       return s;
     }
 
-    final blobs = buildGroupRealismBlobs(
-      seeds: {for (final id in ids) id: seed(id)},
-      needsEnabled: true,
-      timeOfDay: 'evening',
-      dayCount: 3,
-      storyStartDate: _storyDate,
-    );
-    await db.insertGroup(
-      GroupsCompanion.insert(
-        id: 'grp-parity',
-        name: 'The Porch',
-        defaultMemberRealismState: Value(blobs.defaultMemberJson),
-        baselineRealismState: Value(blobs.baselineJson),
-      ),
-    );
+    final blobs = buildGroupRealismBlobs(seeds: {for (final id in ids) id: seed(id)}, needsEnabled: true, timeOfDay: 'evening', dayCount: 3, storyStartDate: _storyDate);
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-parity', name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
     for (var i = 0; i < ids.length; i++) {
-      await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: ids[i],
-          groupId: 'grp-parity',
-          name: names[i],
-          firstMessage: const Value('Evening.'),
-        ),
-      );
+      await db.insertGroupMember(GroupMembersCompanion.insert(id: ids[i], groupId: 'grp-parity', name: names[i], firstMessage: const Value('Evening.')));
     }
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-parity',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-parity', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
     await chat.setRealismEnabled(true);
@@ -174,11 +133,7 @@ class _GroupChat {
   }
 }
 
-Future<_GroupChat> _group3(
-  WidgetTester tester,
-  StorageService storage, {
-  Future<void> Function(_GroupChat g)? prepare,
-}) async {
+Future<_GroupChat> _group3(WidgetTester tester, StorageService storage, {Future<void> Function(_GroupChat g)? prepare}) async {
   final g = (await tester.runAsync(() => _GroupChat.boot(storage, ['Ana', 'Bea', 'Cy'])))!;
   addTearDown(() => tester.runAsync(() => disposeChatThenCloseDb(g.chat, g.db)));
   if (prepare != null) await tester.runAsync(() => prepare(g));
@@ -209,11 +164,7 @@ void main() {
     final g = await _group3(tester, storage);
     await expectThemedGoldens(
       tester,
-      child: _host(
-        storage,
-        g.chat,
-        CharacterStateGroup(chat: g.chat, isGroup: true, member: g.member('Ana'), initiallyExpanded: true),
-      ),
+      child: _host(storage, g.chat, CharacterStateGroup(chat: g.chat, isGroup: true, member: g.member('Ana'), initiallyExpanded: true)),
       group: _group,
       name: 'character_state_group',
       surface: _surface,
@@ -228,11 +179,7 @@ void main() {
     expect(g.chat.realismSwitchFor(g.idOf('Bea')), isTrue, reason: 'only Ana');
     await expectThemedGoldens(
       tester,
-      child: _host(
-        storage,
-        g.chat,
-        CharacterStateGroup(chat: g.chat, isGroup: true, member: g.member('Ana'), initiallyExpanded: true),
-      ),
+      child: _host(storage, g.chat, CharacterStateGroup(chat: g.chat, isGroup: true, member: g.member('Ana'), initiallyExpanded: true)),
       group: _group,
       name: 'character_state_group_realism_off',
       surface: _surface,
@@ -247,11 +194,7 @@ void main() {
     expect(g.chat.needsSwitchFor(g.idOf('Bea')), isTrue, reason: 'only Ana');
     await expectThemedGoldens(
       tester,
-      child: _host(
-        storage,
-        g.chat,
-        CharacterStateGroup(chat: g.chat, isGroup: true, member: g.member('Ana'), initiallyExpanded: true),
-      ),
+      child: _host(storage, g.chat, CharacterStateGroup(chat: g.chat, isGroup: true, member: g.member('Ana'), initiallyExpanded: true)),
       group: _group,
       name: 'character_state_group_needs_off',
       surface: _surface,
@@ -265,11 +208,7 @@ void main() {
     expect(GroupDynamicsSection.visibleFor(g.chat, g.member('Ana')), isTrue);
     await expectThemedGoldens(
       tester,
-      child: _host(
-        storage,
-        g.chat,
-        GroupDynamicsSection(chat: g.chat, member: g.member('Ana'), initiallyExpanded: true),
-      ),
+      child: _host(storage, g.chat, GroupDynamicsSection(chat: g.chat, member: g.member('Ana'), initiallyExpanded: true)),
       group: _group,
       name: 'group_dynamics',
       surface: const Size(380, 360),

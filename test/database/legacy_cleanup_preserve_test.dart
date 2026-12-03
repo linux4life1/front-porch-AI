@@ -40,7 +40,9 @@ void main() {
   tearDown(() {
     try {
       root.deleteSync(recursive: true);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   test('a preserved file survives cleanup while its siblings are deleted', () async {

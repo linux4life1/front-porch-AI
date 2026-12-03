@@ -27,9 +27,7 @@ const _nanoKey = 'sk-nano-nanogpt';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_test_').path;
     }
@@ -121,24 +119,12 @@ void main() {
     test('Nano URL + leftover OpenRouter key does not poison Nano or wipe OR', () async {
       final storage = await _storage({'remote_api_url': _nanoGpt, 'remote_api_key': _orKey});
       expect(storage.backendSettings.remoteApiKey, isEmpty, reason: 'leftover sk-or- must not stay active on Nano-GPT');
-      expect(
-        storage.backendSettings.remoteApiKeyFor(_nanoGpt),
-        isEmpty,
-        reason: 'must not write the OpenRouter key into the Nano vault slot',
-      );
-      expect(
-        storage.backendSettings.remoteApiKeyFor(_openRouter),
-        _orKey,
-        reason: 'the leftover key belongs to OpenRouter',
-      );
+      expect(storage.backendSettings.remoteApiKeyFor(_nanoGpt), isEmpty, reason: 'must not write the OpenRouter key into the Nano vault slot');
+      expect(storage.backendSettings.remoteApiKeyFor(_openRouter), _orKey, reason: 'the leftover key belongs to OpenRouter');
 
       await storage.backendSettings.setRemoteApiUrl(_openRouter);
       expect(storage.backendSettings.remoteApiKey, _orKey, reason: 'switching back must restore OpenRouter, not empty');
-      expect(
-        storage.backendSettings.remoteApiKeyFor(_nanoGpt),
-        isEmpty,
-        reason: 'the first switch must not stash the leftover under Nano',
-      );
+      expect(storage.backendSettings.remoteApiKeyFor(_nanoGpt), isEmpty, reason: 'the first switch must not stash the leftover under Nano');
     });
   });
 
@@ -167,16 +153,9 @@ void main() {
 
       expect(remote.apiUrl, _nanoGpt);
       expect(remote.apiKey, isEmpty);
-      expect(
-        remote.chatRequestHeaders.containsKey('Authorization'),
-        isFalse,
-        reason: 'generate must not send Bearer <empty> after a keyless switch',
-      );
+      expect(remote.chatRequestHeaders.containsKey('Authorization'), isFalse, reason: 'generate must not send Bearer <empty> after a keyless switch');
 
-      final check = await remote.testConnection(
-        apiUrl: storage.backendSettings.remoteApiUrl,
-        apiKey: storage.backendSettings.remoteApiKey,
-      );
+      final check = await remote.testConnection(apiUrl: storage.backendSettings.remoteApiUrl, apiKey: storage.backendSettings.remoteApiKey);
       expect(check, contains('API key'));
     });
 
@@ -209,10 +188,7 @@ void main() {
         );
       });
 
-      final check = await remote.testConnection(
-        apiUrl: storage.backendSettings.remoteApiUrl,
-        apiKey: storage.backendSettings.remoteApiKey,
-      );
+      final check = await remote.testConnection(apiUrl: storage.backendSettings.remoteApiUrl, apiKey: storage.backendSettings.remoteApiKey);
       expect(check, contains('successful'));
       expect(pingReq, isNotNull);
       expect(pingReq!.headers['authorization'], 'Bearer $_nanoKey');
@@ -222,13 +198,11 @@ void main() {
 
       try {
         await remote.generateStream(const GenerationParams(prompt: 'hi')).join();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       expect(genReq, isNotNull);
-      expect(
-        genReq!.headers['authorization'],
-        pingReq!.headers['authorization'],
-        reason: 'live generate must reuse Check Connection\'s auth header',
-      );
+      expect(genReq!.headers['authorization'], pingReq!.headers['authorization'], reason: 'live generate must reuse Check Connection\'s auth header');
     });
   });
 

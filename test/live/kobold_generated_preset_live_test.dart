@@ -50,8 +50,7 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  String? received(String name) =>
-      RegExp('\\b${RegExp.escape(name)}=([^,)]+)').firstMatch(kobold.logs.join('\n'))?.group(1);
+  String? received(String name) => RegExp('\\b${RegExp.escape(name)}=([^,)]+)').firstMatch(kobold.logs.join('\n'))?.group(1);
 
   Future<void> launchGenerated({required bool greedy}) async {
     final preset = File(p.join(storage.binDir.path, 'generated.kcpps'))
@@ -85,9 +84,7 @@ void main() {
     await waitForLiveModel(port);
   }
 
-  Map<String, dynamic> staged() =>
-      (jsonDecode(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as Map)
-          .cast<String, dynamic>();
+  Map<String, dynamic> staged() => (jsonDecode(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as Map).cast<String, dynamic>();
 
   test(
     '"Greedy memory allocation": the real engine fits the model itself and '
@@ -102,11 +99,7 @@ void main() {
       expect(await liveContextSize(port), 4096);
 
       final reply = await livePost(port, '/api/v1/generate', {'prompt': 'Count: one, two, three,', 'max_length': 8});
-      expect(
-        ((reply as Map)['results'] as List).single['text'],
-        isNotEmpty,
-        reason: 'the model loaded from the generated preset generates',
-      );
+      expect(((reply as Map)['results'] as List).single['text'], isNotEmpty, reason: 'the model loaded from the generated preset generates');
     },
     timeout: _slow,
     skip: liveEngineSkip,

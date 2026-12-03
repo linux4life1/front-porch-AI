@@ -56,10 +56,7 @@ void main() {
         specs.add(spec);
         return LlmToolResponse(
           calls: [
-            LlmToolCall(
-              name: spec.toolChoice ?? '',
-              arguments: {'relationship_delta': 0, 'trust_delta': 0, 'emotion': 'neutral', 'emotion_intensity': 'mild'},
-            ),
+            LlmToolCall(name: spec.toolChoice ?? '', arguments: {'relationship_delta': 0, 'trust_delta': 0, 'emotion': 'neutral', 'emotion_intensity': 'mild'}),
           ],
           text: '',
         );
@@ -124,12 +121,7 @@ void main() {
 
     test('postOpenAiChatWithTools: identical tools, named choice', () async {
       for (final name in [kRelationshipTool, kEmotionalTool, kNarrativeTool]) {
-        await postOpenAiChatWithTools(
-          'http://127.0.0.1:${server.port}',
-          const GenerationParams(prompt: 'judge', maxLength: 512),
-          kJudgeEvalTools,
-          toolChoice: name,
-        );
+        await postOpenAiChatWithTools('http://127.0.0.1:${server.port}', const GenerationParams(prompt: 'judge', maxLength: 512), kJudgeEvalTools, toolChoice: name);
       }
       expect(requests, hasLength(3));
       final encoded = requests.map((r) => jsonEncode(r['tools'])).toSet();
@@ -155,18 +147,11 @@ void main() {
     test('OpenRouter generateWithTools: identical tools, named choice', () async {
       final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'test-model');
       for (final name in [kRelationshipTool, kEmotionalTool, kNarrativeTool]) {
-        await svc.generateWithTools(
-          GenerationParams(prompt: 'judge', maxLength: 512, toolChoice: name),
-          kJudgeEvalTools,
-        );
+        await svc.generateWithTools(GenerationParams(prompt: 'judge', maxLength: 512, toolChoice: name), kJudgeEvalTools);
       }
       expect(requests, hasLength(3));
       expect(requests.map((r) => jsonEncode(r['tools'])).toSet(), hasLength(1));
-      expect(requests.map((r) => (r['tool_choice'] as Map)['function']['name']), [
-        kRelationshipTool,
-        kEmotionalTool,
-        kNarrativeTool,
-      ]);
+      expect(requests.map((r) => (r['tool_choice'] as Map)['function']['name']), [kRelationshipTool, kEmotionalTool, kNarrativeTool]);
     });
   });
 }

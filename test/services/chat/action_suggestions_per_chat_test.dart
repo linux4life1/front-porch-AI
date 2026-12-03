@@ -49,9 +49,7 @@ class _SuggestLlm extends LLMService {
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_suggest_').path;
     }
@@ -91,16 +89,7 @@ void main() {
   Future<CharacterCard> seedChat(String id, String name) async {
     await db.insertCharacter(CharactersCompanion.insert(id: id, name: name, imagePath: Value('/tmp/${name}_1.png')));
     await db.insertSession(SessionsCompanion.insert(id: 'sess-$id', characterId: Value(id), name: Value('$name chat')));
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: 'm-$id',
-        sessionId: 'sess-$id',
-        position: 0,
-        sender: name,
-        isUser: false,
-        swipes: const Value('["Evening."]'),
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: 'm-$id', sessionId: 'sess-$id', position: 0, sender: name, isUser: false, swipes: const Value('["Evening."]')));
     return CharacterCard(name: name, imagePath: '/tmp/${name}_1.png')..dbId = id;
   }
 

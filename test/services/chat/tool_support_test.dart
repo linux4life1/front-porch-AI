@@ -50,21 +50,8 @@ void main() {
   });
 
   group('ToolSupportTester', () {
-    ToolSupportTester makeTester(
-      ToolTransportProbe probe, {
-      required Future<LlmToolResponse?> Function() answer,
-      String identity = 'Kobold|m1',
-      bool ready = true,
-      bool busy = false,
-    }) {
-      return ToolSupportTester(
-        probe: probe,
-        fireToolEval: (_, _) => answer(),
-        getBackendIdentity: () => identity,
-        isBackendReady: () => ready,
-        isBusy: () => busy,
-        onNotify: () {},
-      );
+    ToolSupportTester makeTester(ToolTransportProbe probe, {required Future<LlmToolResponse?> Function() answer, String identity = 'Kobold|m1', bool ready = true, bool busy = false}) {
+      return ToolSupportTester(probe: probe, fireToolEval: (_, _) => answer(), getBackendIdentity: () => identity, isBackendReady: () => ready, isBusy: () => busy, onNotify: () {});
     }
 
     test('a real tool call marks the identity supported', () async {
@@ -259,10 +246,7 @@ void main() {
 
     test('metadata miss (null) falls through to the runtime ping, and a '
         'throwing fetch is treated as a miss', () async {
-      for (final fetch in <Future<bool?> Function()>[
-        () async => null,
-        () async => throw Exception('metadata endpoint down'),
-      ]) {
+      for (final fetch in <Future<bool?> Function()>[() async => null, () async => throw Exception('metadata endpoint down')]) {
         final probe = ToolTransportProbe();
         var pings = 0;
         final tester = ToolSupportTester(

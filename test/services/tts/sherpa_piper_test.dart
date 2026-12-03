@@ -67,7 +67,9 @@ void main() {
       engine.shutdown();
       try {
         File(out).deleteSync();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }, skip: (piperReady && whisperDir != null) ? false : 'FP_TTS_TEST_ROOT / FP_STT_TEST_MODEL_DIR not set — skipping');
 
@@ -81,17 +83,15 @@ void main() {
     try {
       final normal = await engine.generate(root: root!, voiceKey: voice, text: text, speed: 1.0, outputPath: outNormal);
       final fast = await engine.generate(root: root, voiceKey: voice, text: text, speed: 1.6, outputPath: outFast);
-      expect(
-        fast.lengthSync(),
-        lessThan((normal.lengthSync() * 0.85).round()),
-        reason: '1.6x speech must be substantially shorter than 1.0x',
-      );
+      expect(fast.lengthSync(), lessThan((normal.lengthSync() * 0.85).round()), reason: '1.6x speech must be substantially shorter than 1.0x');
     } finally {
       engine.shutdown();
       for (final f in [outNormal, outFast]) {
         try {
           File(f).deleteSync();
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
   }, skip: piperReady ? false : 'FP_TTS_TEST_ROOT not set — skipping');

@@ -31,16 +31,10 @@ void main() {
       waitUntilReady: () async => fail('gen-ready must not run during hang'),
       admin: admin,
     );
-    await expectLater(
-      host.restore(),
-      throwsA(isA<TimeoutException>().having((e) => e.toString(), 'message', contains('reload_config'))),
-    );
+    await expectLater(host.restore(), throwsA(isA<TimeoutException>().having((e) => e.toString(), 'message', contains('reload_config'))));
     expect(starts, 0, reason: 'admin hang is not a process restart');
     expect(stops, 0);
-    expect(
-      friendlyGenerationError(TimeoutException('Kobold admin reload_config timed out').toString()),
-      contains('Chat speech was put back'),
-    );
+    expect(friendlyGenerationError(TimeoutException('Kobold admin reload_config timed out').toString()), contains('Chat speech was put back'));
   });
 
   test('admin unload hang times out and does not report success', () async {
@@ -64,10 +58,7 @@ void main() {
       startProcess: () async => starts++,
       admin: admin,
     );
-    await expectLater(
-      host.unload(),
-      throwsA(isA<TimeoutException>().having((e) => e.toString(), 'message', contains('reload_config'))),
-    );
+    await expectLater(host.unload(), throwsA(isA<TimeoutException>().having((e) => e.toString(), 'message', contains('reload_config'))));
     expect(starts, 0, reason: 'unload timeout is not a process restart');
     expect(stops, 0);
   });
@@ -95,21 +86,14 @@ void main() {
     );
     final occ = GpuSwapOccupancy(mouth: mouth, worker: _RecHost('worker'));
     await expectLater(occ.hold(() async {}), throwsA(isA<TimeoutException>()));
-    expect(
-      occ.steps.where((s) => s.startsWith('prepare-worker')),
-      isEmpty,
-      reason: 'unload timeout must not proceed as a successful mouth drop',
-    );
+    expect(occ.steps.where((s) => s.startsWith('prepare-worker')), isEmpty, reason: 'unload timeout must not proceed as a successful mouth drop');
     expect(occ.steps.first, startsWith('unload-mouth:'));
     expect(occ.steps, contains('restore-mouth:${mouth.label}'));
     expect(occ.mouthDown, isFalse);
     expect(occ.isHeld, isFalse);
     expect(starts, 0);
     expect(stops, 0);
-    expect(
-      friendlyGenerationError(TimeoutException('Kobold admin reload_config timed out').toString()),
-      contains('Chat speech was put back'),
-    );
+    expect(friendlyGenerationError(TimeoutException('Kobold admin reload_config timed out').toString()), contains('Chat speech was put back'));
   });
 
   test('prepare-worker hang restores mouth and does not leave it down', () async {
@@ -123,10 +107,7 @@ void main() {
   });
 
   test('inactive / error completion is not generation-ready', () {
-    expect(
-      koboldCompletionIsGenerationReady(200, '{"choices":[{"message":{"content":""},"finish_reason":"error"}]}'),
-      isFalse,
-    );
+    expect(koboldCompletionIsGenerationReady(200, '{"choices":[{"message":{"content":""},"finish_reason":"error"}]}'), isFalse);
     expect(koboldCompletionIsGenerationReady(200, '{"error":{"message":"model inactive"},"choices":[]}'), isFalse);
     expect(koboldCompletionIsGenerationReady(200, '{"choices":[{"text":""}]}'), isFalse);
   });

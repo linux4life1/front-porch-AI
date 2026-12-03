@@ -67,12 +67,7 @@ void main() {
       expect(kobold.modelLoadingStatus, isEmpty, reason: 'ready says nothing');
 
       final before = kobold.logs.length;
-      unawaited(
-        livePost(port, '/api/v1/generate', {
-          'prompt': 'Write a long story about a lighthouse keeper.',
-          'max_length': 800,
-        }),
-      );
+      unawaited(livePost(port, '/api/v1/generate', {'prompt': 'Write a long story about a lighthouse keeper.', 'max_length': 800}));
       await until(() => kobold.logs.skip(before).any((l) => l.contains('Generating (')), 'the engine starts writing');
       for (final pid in await livePidsStartedFrom(exe)) {
         Process.killPid(pid, ProcessSignal.sigkill);

@@ -32,9 +32,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -112,11 +110,7 @@ void main() {
     expect(m.where((x) => !x.isUser && x.text.trim().isEmpty), isEmpty);
     final rows = await db.getMessagesForSession(chat.currentSessionId!);
     expect(rows.where((r) => r.sender == 'System'), isEmpty);
-    expect(
-      rows.where((r) => r.sender == speaker).length,
-      m.where((x) => x.sender == speaker).length,
-      reason: 'the saved chat matches the screen',
-    );
+    expect(rows.where((r) => r.sender == speaker).length, m.where((x) => x.sender == speaker).length, reason: 'the saved chat matches the screen');
   }
 
   test('1:1: regenerate after a failed reply answers the line', () async {
@@ -125,11 +119,7 @@ void main() {
         name: 'Keeper',
         description: 'Exists only inside the failed-reply regen test.',
         firstMessage: 'The porch light hums.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-keeper',
     );
     const line = 'The lanterns sway in the evening wind.';
@@ -144,12 +134,7 @@ void main() {
   test('1:1: a quest the failed turn finished is open again', () async {
     backend.objectiveCheckVerdict = '1: YES';
     final storage = StorageService();
-    final provider = LLMProvider(
-      KoboldService(storage),
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      _QuietBackend(storage),
-    );
+    final provider = LLMProvider(KoboldService(storage), OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, _QuietBackend(storage));
     addTearDown(provider.dispose);
     chat.setLLMProvider(provider);
     await chat.setActiveCharacter(
@@ -157,11 +142,7 @@ void main() {
         name: 'Keeper',
         description: 'Exists only inside the failed-reply regen test.',
         firstMessage: 'The porch light hums.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-keeper-quest',
     );
     await chat.setObjective('Share porch lemonade before sunset');
@@ -188,13 +169,7 @@ void main() {
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-fail', name: 'Duet'));
     for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: id,
-          groupId: 'grp-fail',
-          name: name,
-          personality: Value('$name keeps the porch.'),
-          avatarFilename: Value('${name.toLowerCase()}.png'),
-        ),
+        GroupMembersCompanion.insert(id: id, groupId: 'grp-fail', name: name, personality: Value('$name keeps the porch.'), avatarFilename: Value('${name.toLowerCase()}.png')),
       );
     }
     await chat.setActiveGroup(

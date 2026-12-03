@@ -113,14 +113,7 @@ void main() {
     });
 
     test('aspect drag clamps to the world without breaking the ratio', () {
-      final r = applyCropDrag(
-        rect,
-        CropHandle.bottomRight,
-        const Offset(5000, 5000),
-        world: world,
-        minSize: 16,
-        aspect: 1.0,
-      );
+      final r = applyCropDrag(rect, CropHandle.bottomRight, const Offset(5000, 5000), world: world, minSize: 16, aspect: 1.0);
       expect(r.width / r.height, closeTo(1.0, 1e-9));
       expect(r.right, lessThanOrEqualTo(world.right + 1e-9));
       expect(r.bottom, lessThanOrEqualTo(world.bottom + 1e-9));
@@ -186,11 +179,7 @@ void main() {
       expect(out.width, 16);
       expect(out.height, 16);
       final corner = out.getPixel(0, 0);
-      expect(
-        [corner.r, corner.g, corner.b],
-        [cropFillR, cropFillG, cropFillB],
-        reason: 'the overhang is the fill color',
-      );
+      expect([corner.r, corner.g, corner.b], [cropFillR, cropFillG, cropFillB], reason: 'the overhang is the fill color');
       final center = out.getPixel(8, 8);
       expect([center.r, center.g, center.b], [200, 10, 10], reason: 'the image lands offset by the overhang');
       final lastImagePx = out.getPixel(11, 11);

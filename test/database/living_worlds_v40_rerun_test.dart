@@ -35,9 +35,7 @@ void main() {
   tearDown(() async => db.close());
 
   Future<int> injectFlag(String id) async {
-    final row = await db
-        .customSelect('SELECT inject_description FROM worlds WHERE id = ?', variables: [Variable(id)])
-        .getSingle();
+    final row = await db.customSelect('SELECT inject_description FROM worlds WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<int>('inject_description');
   }
 
@@ -89,11 +87,7 @@ void main() {
           'descriptions — the genuine upgrade must still switch them off',
     );
     final group = await db.customSelect("SELECT world_ids FROM groups WHERE id = 'g-old'").getSingle();
-    expect(
-      group.read<String>('world_ids'),
-      '["w-old"]',
-      reason: 'the genuine upgrade must still rewrite group world names to ids',
-    );
+    expect(group.read<String>('world_ids'), '["w-old"]', reason: 'the genuine upgrade must still rewrite group world names to ids');
   });
 
   test('a re-run does not rewrite group world links', () async {
@@ -109,10 +103,6 @@ void main() {
     await rerunLadderFrom39();
 
     final row = await db.customSelect("SELECT world_ids FROM groups WHERE id = 'g1'").getSingle();
-    expect(
-      row.read<String>('world_ids'),
-      '["w-live","w-gone"]',
-      reason: 'the one-shot name→UUID rewrite must not fire again',
-    );
+    expect(row.read<String>('world_ids'), '["w-live","w-gone"]', reason: 'the one-shot name→UUID rewrite must not fire again');
   });
 }

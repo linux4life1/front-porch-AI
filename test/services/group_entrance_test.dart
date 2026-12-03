@@ -103,8 +103,7 @@ void main() {
   });
 
   group('Group entrance — verbatim ("Opening line") contract', () {
-    ChatMessage seed(CharacterCard newChar, String entrance) =>
-        ChatMessage(text: entrance.trim(), sender: newChar.name, isUser: false, characterId: newChar.name);
+    ChatMessage seed(CharacterCard newChar, String entrance) => ChatMessage(text: entrance.trim(), sender: newChar.name, isUser: false, characterId: newChar.name);
 
     test('uses the entrance text verbatim as the character\'s message', () {
       final msg = seed(_card('Bob'), 'A new person enters the room.');

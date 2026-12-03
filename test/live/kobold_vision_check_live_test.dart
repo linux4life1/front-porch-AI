@@ -34,28 +34,12 @@ void main() {
     () async {
       final exe = await copyEngineInto(root);
       final port = await freePort();
-      await LiveEngine.start(exe, [
-        '--model',
-        liveEngineModel,
-        '--port',
-        '$port',
-        '--contextsize',
-        '2048',
-        '--skiplauncher',
-      ]);
+      await LiveEngine.start(exe, ['--model', liveEngineModel, '--port', '$port', '--contextsize', '2048', '--skiplauncher']);
       await waitForLiveModel(port);
       final version = await liveGet(port, '/api/extra/version');
-      expect(
-        (version as Map?)?['vision'],
-        isFalse,
-        reason: 'KOBOLD_LIVE_MODEL must be a text-only model with no mmproj',
-      );
+      expect((version as Map?)?['vision'], isFalse, reason: 'KOBOLD_LIVE_MODEL must be a text-only model with no mmproj');
 
-      final support = await VisionSupportResolver.instance.resolveRemote(
-        apiUrl: 'http://127.0.0.1:$port/v1',
-        apiKey: '',
-        modelName: (await liveLoadedModel(port))!,
-      );
+      final support = await VisionSupportResolver.instance.resolveRemote(apiUrl: 'http://127.0.0.1:$port/v1', apiKey: '', modelName: (await liveLoadedModel(port))!);
       expect(support.supported, isFalse);
       expect(support.source, VisionSource.none);
     },

@@ -15,9 +15,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_pack_test_').path;
     }
@@ -67,10 +65,10 @@ void main() {
           'created_at INTEGER NOT NULL DEFAULT 0, '
           'PRIMARY KEY (id))',
         );
-      } catch (_) { /* no-op */ }
-      charId = await db.insertCharacterReturningId(
-        CharactersCompanion(name: const Value('Pack Test'), description: const Value('expression pack import target')),
-      );
+      } catch (_) {
+        /* no-op */
+      }
+      charId = await db.insertCharacterReturningId(CharactersCompanion(name: const Value('Pack Test'), description: const Value('expression pack import target')));
       storage = StorageService();
       await storage.initialized;
       repo = CharacterRepository(db, storage);
@@ -90,13 +88,7 @@ void main() {
         _doneSlot('fear', keep: false), // unchecked → skipped
         ExpressionSlot('sadness'), // never generated → skipped
       ];
-      final imported = await ExpressionPackImporter.importPack(
-        repository: repo,
-        storage: storage,
-        characterDbId: charId,
-        characterName: 'Pack Test',
-        slots: slots,
-      );
+      final imported = await ExpressionPackImporter.importPack(repository: repo, storage: storage, characterDbId: charId, characterName: 'Pack Test', slots: slots);
       expect(imported, 2);
       final avatars = await repo.getAvatarImages(charId);
       expect(avatars, hasLength(2));

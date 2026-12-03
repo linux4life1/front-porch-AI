@@ -75,11 +75,8 @@ void main() {
       await server.close(force: true);
     });
 
-    Future<http.Response> post(Map<String, dynamic> payload) => http.post(
-      Uri.parse('http://127.0.0.1:${server.port}/v1/chat/completions'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(payload),
-    );
+    Future<http.Response> post(Map<String, dynamic> payload) =>
+        http.post(Uri.parse('http://127.0.0.1:${server.port}/v1/chat/completions'), headers: {'Content-Type': 'application/json'}, body: jsonEncode(payload));
 
     test('tool_choice 400 steps named → required on the helper', () async {
       final probe = ToolChoiceStyleProbe();
@@ -167,17 +164,12 @@ void main() {
         }),
       );
       ToolChoiceStyleProbe.instance.resetForTest();
-      await postOpenAiChatWithTools(
-        'http://127.0.0.1:${server.port}',
-        const GenerationParams(prompt: 'eval', maxLength: 512),
-        const [
-          {
-            'type': 'function',
-            'function': {'name': 'report_relationship'},
-          },
-        ],
-        toolChoice: 'report_relationship',
-      );
+      await postOpenAiChatWithTools('http://127.0.0.1:${server.port}', const GenerationParams(prompt: 'eval', maxLength: 512), const [
+        {
+          'type': 'function',
+          'function': {'name': 'report_relationship'},
+        },
+      ], toolChoice: 'report_relationship');
       expect(requests.single['tool_choice'], {
         'type': 'function',
         'function': {'name': 'report_relationship'},
@@ -204,15 +196,12 @@ void main() {
       );
       ToolChoiceStyleProbe.instance.resetForTest();
       final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'test-model');
-      await svc.generateWithTools(
-        const GenerationParams(prompt: 'eval', maxLength: 512, toolChoice: 'report_relationship'),
-        const [
-          {
-            'type': 'function',
-            'function': {'name': 'report_relationship'},
-          },
-        ],
-      );
+      await svc.generateWithTools(const GenerationParams(prompt: 'eval', maxLength: 512, toolChoice: 'report_relationship'), const [
+        {
+          'type': 'function',
+          'function': {'name': 'report_relationship'},
+        },
+      ]);
       expect(requests.single['tool_choice'], {
         'type': 'function',
         'function': {'name': 'report_relationship'},

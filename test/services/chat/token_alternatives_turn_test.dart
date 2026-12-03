@@ -28,9 +28,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_tokalts_').path;
     }
@@ -95,11 +93,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _KoboldLikeLlm();
@@ -122,11 +116,7 @@ void main() {
   }
 
   Future<void> start() async {
-    final card = CharacterCard(
-      name: 'Nia',
-      description: 'Exists only inside the token alternatives test.',
-      firstMessage: 'The porch light hums.',
-    )..dbId = 'char-tokalts-1';
+    final card = CharacterCard(name: 'Nia', description: 'Exists only inside the token alternatives test.', firstMessage: 'The porch light hums.')..dbId = 'char-tokalts-1';
     await chat.setActiveCharacter(card);
     await chat.sendMessage('Where did you sit?');
     await drainTurn();
@@ -162,10 +152,7 @@ void main() {
     expect(reply.swipes, hasLength(2));
     expect(reply.text, 'She sat on the steps to fix the gate.');
     expect(reply.swipes.first, 'She sat on the porch.');
-    expect(chat.tokenAlternativesAt(index).map((a) => a.token), [
-      ' sat',
-      ' fix',
-    ], reason: 'the earlier place carries over; the new words add theirs');
+    expect(chat.tokenAlternativesAt(index).map((a) => a.token), [' sat', ' fix'], reason: 'the earlier place carries over; the new words add theirs');
 
     await chat.loadSession(chat.currentSessionId!);
     expect(chat.messages.last.text, 'She sat on the steps to fix the gate.');

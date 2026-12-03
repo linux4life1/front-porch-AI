@@ -33,9 +33,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_forkmeta_').path;
     }
@@ -63,11 +61,7 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  CharacterCard card(String name, String id) => CharacterCard(
-    name: name,
-    description: 'Exists only inside the fork-metadata test.',
-    firstMessage: 'The screen door bangs shut behind you.',
-  )..dbId = id;
+  CharacterCard card(String name, String id) => CharacterCard(name: name, description: 'Exists only inside the fork-metadata test.', firstMessage: 'The screen door bangs shut behind you.')..dbId = id;
 
   test('forking a 1:1 into a group carries every message stamp with it', () async {
     await chat.setActiveCharacter(card('Nia', 'char-fork-host'));
@@ -116,9 +110,7 @@ void main() {
     await forkChat.setActiveCharacter(card('Maid', 'char-persona-host'));
     await personas.setActivePersona(lady);
 
-    final group = await forkChat.forkToGroupChat([
-      card('Stranger', 'char-persona-arrival'),
-    ], GroupChatRepository(storage, db));
+    final group = await forkChat.forkToGroupChat([card('Stranger', 'char-persona-arrival')], GroupChatRepository(storage, db));
     expect(group, isNotNull, reason: 'the conversion itself must succeed');
 
     expect(personas.persona.id, lady, reason: 'the converted group must speak as the 1:1\'s persona');
@@ -166,17 +158,8 @@ void main() {
       ]) {
         await worlds.saveWorld(w);
       }
-      final host = CharacterCard(
-        name: 'Nia',
-        description: 'Exists only inside the fork-place test.',
-        firstMessage: 'The kettle whistles.',
-        worldNames: ['Bletchfield'],
-      );
-      final guest = CharacterCard(
-        name: 'Marisol',
-        description: 'Exists only inside the fork-place test.',
-        firstMessage: 'Mind if I sit?',
-      );
+      final host = CharacterCard(name: 'Nia', description: 'Exists only inside the fork-place test.', firstMessage: 'The kettle whistles.', worldNames: ['Bletchfield']);
+      final guest = CharacterCard(name: 'Marisol', description: 'Exists only inside the fork-place test.', firstMessage: 'Mind if I sit?');
       await repo.addCharacter(host);
       await repo.addCharacter(guest);
       await promoteChat.startFreshChatWith(character: host, personaId: personas.persona.id);
@@ -201,15 +184,9 @@ void main() {
       final stored = await worlds.getChatWorldAttachments(groupSession);
       expect(stored.primaryId, 'cafe', reason: 'and it survives a reopen');
       final spansAfter = await worlds.getChatBiomeSpanRows(groupSession);
-      expect(
-        spansAfter.map((r) => (r.effectiveFromDay, r.biomeJson)),
-        spansBefore.map((r) => (r.effectiveFromDay, r.biomeJson)),
-        reason: 'the same story keeps its weather history',
-      );
+      expect(spansAfter.map((r) => (r.effectiveFromDay, r.biomeJson)), spansBefore.map((r) => (r.effectiveFromDay, r.biomeJson)), reason: 'the same story keeps its weather history');
       expect(storage.webSearchSettings.wikiUrlForChat(groupSession), 'https://tea-rooms.example/wiki/');
-      expect(promoteChat.activeGroup!.worldIds, [
-        'town',
-      ], reason: 'a later New chat in the group starts in the host\'s world');
+      expect(promoteChat.activeGroup!.worldIds, ['town'], reason: 'a later New chat in the group starts in the host\'s world');
     });
 
     test('collapsing back to a 1:1 keeps the group\'s newer place', () async {
@@ -241,16 +218,8 @@ void main() {
     final saved = groups.getById(group!.id)!;
     final seeds = parseGroupRealismSeeds(saved.defaultMemberRealismState);
     expect(seeds, hasLength(2), reason: 'THE BUG: no member seeds, so new chats started realism-off');
-    expect(
-      seeds.values.every((s) => (s['needs'] as Map?)?.isNotEmpty ?? false),
-      isTrue,
-      reason: 'needs was on in the 1:1, so new chats start with needs on',
-    );
-    expect(
-      saved.inheritCharacterLorebooks,
-      isTrue,
-      reason: 'the host\'s lorebook fired in the 1:1 and must keep firing',
-    );
+    expect(seeds.values.every((s) => (s['needs'] as Map?)?.isNotEmpty ?? false), isTrue, reason: 'needs was on in the 1:1, so new chats start with needs on');
+    expect(saved.inheritCharacterLorebooks, isTrue, reason: 'the host\'s lorebook fired in the 1:1 and must keep firing');
   });
 
   group('a character card with its Setting and lore split', () {
@@ -293,13 +262,7 @@ void main() {
       ]) {
         await worlds.saveWorld(w);
       }
-      host = CharacterCard(
-        name: 'Nia',
-        description: 'Exists only inside the split-card test.',
-        firstMessage: 'The kettle whistles.',
-        worldNames: ['town'],
-        loreWorldNames: ['myth'],
-      );
+      host = CharacterCard(name: 'Nia', description: 'Exists only inside the split-card test.', firstMessage: 'The kettle whistles.', worldNames: ['town'], loreWorldNames: ['myth']);
       await repo.addCharacter(host);
       await splitChat.startFreshChatWith(character: host, personaId: personas.persona.id);
     });
@@ -312,26 +275,16 @@ void main() {
     test('a fork to a group keeps the card\'s lore, in the template and '
         'in the host\'s member row', () async {
       await splitChat.setChatPlaceSlots(primaryId: null, loreIds: const []);
-      final guest = CharacterCard(
-        name: 'Marisol',
-        description: 'Exists only inside the split-card test.',
-        firstMessage: 'Mind if I sit?',
-      );
+      final guest = CharacterCard(name: 'Marisol', description: 'Exists only inside the split-card test.', firstMessage: 'Mind if I sit?');
       await repo.addCharacter(guest);
       final group = await splitChat.forkToGroupChat([guest], GroupChatRepository(storage, db));
 
       expect(group, isNotNull);
       expect(splitChat.activeGroup!.worldIds, ['town']);
-      expect(splitChat.activeGroup!.loreWorldIds, [
-        'myth',
-      ], reason: 'a later New chat in the group reads the card\'s lore too');
+      expect(splitChat.activeGroup!.loreWorldIds, ['myth'], reason: 'a later New chat in the group reads the card\'s lore too');
       final rows = await db.getGroupMembers(splitChat.activeGroup!.id);
       final hostRow = rows.firstWhere((r) => r.name == 'Nia');
-      expect(
-        (jsonDecode(hostRow.worldNames) as List).cast<String>(),
-        containsAll(['town', 'myth']),
-        reason: 'group Inherit reads the member row, which has no lore field',
-      );
+      expect((jsonDecode(hostRow.worldNames) as List).cast<String>(), containsAll(['town', 'myth']), reason: 'group Inherit reads the member row, which has no lore field');
     });
   });
 
@@ -353,11 +306,7 @@ void main() {
     await chat.addGeneratedImageMessage('/pictures/porch.png', 'a porch');
     final groups = GroupChatRepository(storage, db);
 
-    final group = await chat.forkToGroupChat(
-      [card('Marisol', 'char-fork-card-guest')],
-      groups,
-      liteArrivalKeys: {'char-fork-card-guest'},
-    );
+    final group = await chat.forkToGroupChat([card('Marisol', 'char-fork-card-guest')], groups, liteArrivalKeys: {'char-fork-card-guest'});
 
     await groups.reload();
     final saved = groups.getById(group!.id)!;
@@ -373,11 +322,7 @@ void main() {
     expect(nia['needs'], containsPair('hunger', 35));
     expect(nia['needsPace'], 'fast');
     final marisol = seeds[mid['Marisol']]!;
-    expect(
-      [marisol['affection'], marisol['longTermScore'], marisol['trust'], marisol['emotion']],
-      [0, 0, 0, 'neutral'],
-      reason: 'a card that says nothing starts where a 1:1 with it does',
-    );
+    expect([marisol['affection'], marisol['longTermScore'], marisol['trust'], marisol['emotion']], [0, 0, 0, 'neutral'], reason: 'a card that says nothing starts where a 1:1 with it does');
     expect(marisol['needs'], containsPair('social', 80));
   });
 }

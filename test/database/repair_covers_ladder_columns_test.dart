@@ -46,11 +46,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('every ladder-added column of a repaired table is in the repair list', () async {
-    final ladderFiles = Directory('lib/database')
-        .listSync()
-        .whereType<File>()
-        .where((f) => RegExp(r'database\.migrations(\.\w+)?\.dart$').hasMatch(f.path))
-        .toList();
+    final ladderFiles = Directory('lib/database').listSync().whereType<File>().where((f) => RegExp(r'database\.migrations(\.\w+)?\.dart$').hasMatch(f.path)).toList();
     expect(ladderFiles.length, greaterThan(1));
     final ladder = [for (final f in ladderFiles) await f.readAsString()].join('\n');
     final repairSource = await File('lib/database/schema_repair_columns.dart').readAsString();
@@ -60,9 +56,7 @@ void main() {
     expect(repaired.keys, contains('characters'));
 
     final db = AppDatabase.forTesting();
-    final live = <String, Set<String>>{
-      for (final t in db.allTables) t.actualTableName: t.$columns.map((c) => c.name).toSet(),
-    };
+    final live = <String, Set<String>>{for (final t in db.allTables) t.actualTableName: t.$columns.map((c) => c.name).toSet()};
     await db.close();
 
     final missing = <String>[];

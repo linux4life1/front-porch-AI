@@ -14,9 +14,7 @@ import 'package:front_porch_ai/services/expression_classifier.dart';
 
 void setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       final tmp = Directory.systemTemp.createTempSync('fpai_expr_test_');
       return tmp.path;
@@ -167,10 +165,7 @@ void main() {
     });
 
     test('falls back to neutral when reclassify returns invalid label', () async {
-      final classifier = LLMExpressionClassifier(
-        getCurrentEmotion: () => 'blorp',
-        reclassify: (e) async => 'not_a_valid_label',
-      );
+      final classifier = LLMExpressionClassifier(getCurrentEmotion: () => 'blorp', reclassify: (e) async => 'not_a_valid_label');
       final result = await classifier.classify('test');
       expect(result.emotion, equals('neutral'));
       expect(result.confidence, equals(0.8));

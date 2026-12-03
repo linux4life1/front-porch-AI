@@ -52,12 +52,7 @@ void main() {
       await storage.backendSettings.setRemoteApiUrl(fake.openRouterUrl);
       await storage.backendSettings.setRemoteApiKey('sk-or-chat');
       await storage.backendSettings.setRemoteApiKeyFor(kNanoGptApiV1, 'sk-nano');
-      await applyImageRemoteHost(
-        image: storage.imageGenSettings,
-        url: kNanoGptApiV1,
-        chatRemoteApiUrl: storage.backendSettings.remoteApiUrl,
-        editScoped: false,
-      );
+      await applyImageRemoteHost(image: storage.imageGenSettings, url: kNanoGptApiV1, chatRemoteApiUrl: storage.backendSettings.remoteApiUrl, editScoped: false);
 
       final models = await ImageGenService(storage).fetchImageModels();
       expect(models, isNotEmpty);
@@ -85,9 +80,7 @@ void main() {
 }
 
 class _Store extends ChangeNotifier implements StorageService {
-  _Store(String rootPathValue)
-    : rootPath = rootPathValue,
-      charactersDir = Directory(p.join(rootPathValue, 'KoboldManager', 'Characters'));
+  _Store(String rootPathValue) : rootPath = rootPathValue, charactersDir = Directory(p.join(rootPathValue, 'KoboldManager', 'Characters'));
 
   @override
   final String? rootPath;

@@ -26,10 +26,7 @@ final String _novella =
             'keeps talking, unhurried, about everything at once. ' * 200}'
     'SCENE-LANDING';
 
-RealismEvals _evals({
-  required Future<String?> Function(String, {void Function(String)? onChunk}) fire,
-  required List<ChatMessage> messages,
-}) {
+RealismEvals _evals({required Future<String?> Function(String, {void Function(String)? onChunk}) fire, required List<ChatMessage> messages}) {
   final rel = RelationshipService(
     onNotify: () {},
     onSaveChat: () async {},
@@ -63,12 +60,7 @@ RealismEvals _evals({
     getGroupInterCharacterRelationships: (_) => <String, int>{},
     setGroupInterCharacterRelationships: (_, _) {},
   );
-  final time = TimeService(
-    onNotify: () {},
-    onSaveChat: () async {},
-    onSetPendingRealismMetadata: (k, v) {},
-    onPatchLastMessageRealismState: (tod, dc, iso) {},
-  );
+  final time = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (k, v) {}, onPatchLastMessageRealismState: (tod, dc, iso) {});
   final char = CharacterCard(name: 'TestChar', personality: 'test');
   return RealismEvals(
     fireLLMEval: fire,
@@ -153,10 +145,7 @@ void main() {
     });
 
     test('short windows are byte-identical to the pre-clamp format', () {
-      final msgs = [
-        ChatMessage(text: 'plain words', sender: 'User', isUser: true),
-        ChatMessage(text: '*She nods.*', sender: 'Nia', isUser: false),
-      ];
+      final msgs = [ChatMessage(text: 'plain words', sender: 'User', isUser: true), ChatMessage(text: '*She nods.*', sender: 'Nia', isUser: false)];
       expect(recentExchange(msgs), 'User: plain words\nNia: *She nods.*');
     });
   });

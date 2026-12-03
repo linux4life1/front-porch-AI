@@ -21,13 +21,8 @@ import '../../../../integration_test/support/fake_backend.dart';
 import '../../../helpers/chat_db_teardown.dart';
 
 ChaosModeService _chaos({bool adult = false, bool spicy = false, ChaosFrequency frequency = ChaosFrequency.normal}) {
-  return ChaosModeService(
-    onNotify: () {},
-    onSaveChat: () async {},
-    onSetPendingRealismMetadata: (_, _) {},
-    isAdultAllowed: () => adult,
-    getFrequency: () => frequency,
-  )..seedFromGroupOrExt(true, spicy);
+  return ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, isAdultAllowed: () => adult, getFrequency: () => frequency)
+    ..seedFromGroupOrExt(true, spicy);
 }
 
 bool _isAdult(String text) => chaosEventFor(text)!.adult;
@@ -42,8 +37,7 @@ const _locked = {
       'flustered, and thinking about little else',
 };
 
-Future<void> _liveAfterglow(ChatService chat, CharacterCard card, bool on) =>
-    chat.setMemberAfterglowSwitch(chat.characterIdFor(card), on);
+Future<void> _liveAfterglow(ChatService chat, CharacterCard card, bool on) => chat.setMemberAfterglowSwitch(chat.characterIdFor(card), on);
 
 void main() {
   group('18+ gate', () {
@@ -56,8 +50,7 @@ void main() {
     });
 
     test('a service built without the 18+ callback never allows adult', () {
-      final chaos = ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {})
-        ..seedFromGroupOrExt(true, true);
+      final chaos = ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {})..seedFromGroupOrExt(true, true);
       expect(chaos.adultAllowed, isFalse);
       expect(chaos.spinWheelEvents().where(_isAdult), isEmpty);
     });
@@ -81,12 +74,7 @@ void main() {
 
     test('turning 18+ themes off takes effect on the next wheel', () {
       var adult = true;
-      final chaos = ChaosModeService(
-        onNotify: () {},
-        onSaveChat: () async {},
-        onSetPendingRealismMetadata: (_, _) {},
-        isAdultAllowed: () => adult,
-      )..seedFromGroupOrExt(true, true);
+      final chaos = ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, isAdultAllowed: () => adult)..seedFromGroupOrExt(true, true);
       expect(chaos.spinWheelEvents().where(_isAdult), isNotEmpty);
       adult = false;
       expect(chaos.spinWheelEvents().where(_isAdult), isEmpty);
@@ -179,44 +167,23 @@ void main() {
     test('exactly the four desire-asserting events carry the tag', () {
       final tagged = kAllChaosEvents.where((e) => e.desireAsserting).map((e) => e.text).toSet();
       expect(tagged, locked);
-      expect(
-        kAllChaosEvents.where((e) => e.desireAsserting).every((e) => e.adult),
-        isTrue,
-        reason: 'a desire event that is not adult would gate into SFW wheels',
-      );
+      expect(kAllChaosEvents.where((e) => e.desireAsserting).every((e) => e.adult), isTrue, reason: 'a desire event that is not adult would gate into SFW wheels');
     });
 
     test('the locked wheel never speaks a tagged event, and stays full', () {
       for (var seed = 0; seed < 200; seed++) {
-        final wheel = buildChaosWheel(
-          includeAdult: true,
-          allowPair: true,
-          allowUser: true,
-          hardLockActive: true,
-          random: Random(seed),
-        );
+        final wheel = buildChaosWheel(includeAdult: true, allowPair: true, allowUser: true, hardLockActive: true, random: Random(seed));
         expect(wheel.length, 8);
         expect(wheel.toSet().length, 8);
         expect(wheel.where(locked.contains), isEmpty, reason: 'seed $seed narrates arousal under a hard lock: $wheel');
-        expect(
-          wheel.where(_isAdult).length,
-          kAdultWheelSlots,
-          reason: 'the remaining adult pool backfills — no dead slots',
-        );
+        expect(wheel.where(_isAdult).length, kAdultWheelSlots, reason: 'the remaining adult pool backfills — no dead slots');
       }
     });
 
     test('the unlocked wheel still serves them', () {
       final seen = <String>{};
       for (var seed = 0; seed < 200; seed++) {
-        seen.addAll(
-          buildChaosWheel(
-            includeAdult: true,
-            allowPair: true,
-            allowUser: true,
-            random: Random(seed),
-          ).where(locked.contains),
-        );
+        seen.addAll(buildChaosWheel(includeAdult: true, allowPair: true, allowUser: true, random: Random(seed)).where(locked.contains));
       }
       expect(seen, locked, reason: 'a baseline wheel must still be able to land each one');
     });
@@ -227,14 +194,7 @@ void main() {
           if (e.adult && !locked.contains(e.text)) e.text,
       ];
       for (var seed = 0; seed < 50; seed++) {
-        final wheel = buildChaosWheel(
-          includeAdult: true,
-          allowPair: true,
-          allowUser: true,
-          hardLockActive: true,
-          recent: others,
-          random: Random(seed),
-        );
+        final wheel = buildChaosWheel(includeAdult: true, allowPair: true, allowUser: true, hardLockActive: true, recent: others, random: Random(seed));
         expect(wheel.where(locked.contains), isEmpty, reason: 'seed $seed');
         expect(wheel.length, 8);
       }
@@ -242,13 +202,8 @@ void main() {
 
     test('the service gate is live per spin, and absent means never gated', () {
       var lockedNow = true;
-      final chaos = ChaosModeService(
-        onNotify: () {},
-        onSaveChat: () async {},
-        onSetPendingRealismMetadata: (_, _) {},
-        isAdultAllowed: () => true,
-        isHardLockActive: () => lockedNow,
-      )..seedFromGroupOrExt(true, true);
+      final chaos = ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, isAdultAllowed: () => true, isHardLockActive: () => lockedNow)
+        ..seedFromGroupOrExt(true, true);
       for (var i = 0; i < 100; i++) {
         expect(chaos.spinWheelEvents().where(locked.contains), isEmpty);
       }
@@ -283,11 +238,7 @@ void main() {
 
     setUp(() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': false,
-        'nsfw_cooldown_default': true,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'nsfw_cooldown_default': true});
       backend = await FakeBackendServer.start(replyPieces: ['She nods.']);
       db = AppDatabase.forTesting();
       final storage = StorageService();
@@ -300,11 +251,7 @@ void main() {
           name: 'Mara',
           description: 'Exists only inside the chaos hard-lock test.',
           firstMessage: 'The porch light hums.',
-          frontPorchExtensions: FrontPorchExtensions(
-            realismEnabled: false,
-            needsSimEnabled: false,
-            chaosModeEnabled: true,
-          ),
+          frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: true),
         )..dbId = 'char-chaos-lock',
       );
       await chat.setChaosNsfwEnabled(true);
@@ -373,17 +320,9 @@ void main() {
       await chat.applyChanceTimeResult(tagged, 'Mara');
       final injection = chat.chaosModeService.pendingChaosInjection;
       expect(injection, isNotNull, reason: 'the spin still pays out');
-      expect(
-        injection,
-        isNot(chat.resolveChanceTimeEvent(tagged, 'Mara')),
-        reason: 'the parked "visibly aroused" must not print under Lust: 0',
-      );
+      expect(injection, isNot(chat.resolveChanceTimeEvent(tagged, 'Mara')), reason: 'the parked "visibly aroused" must not print under Lust: 0');
       final applied = kAllChaosEvents.where((e) => chat.resolveChanceTimeEvent(e.text, 'Mara') == injection);
-      expect(
-        applied.every((e) => !e.desireAsserting),
-        isTrue,
-        reason: 'a desire-asserting event survived the re-gate: $injection',
-      );
+      expect(applied.every((e) => !e.desireAsserting), isTrue, reason: 'a desire-asserting event survived the re-gate: $injection');
     });
 
     test('unlocked, the parked tagged event lands verbatim', () async {
@@ -428,14 +367,7 @@ void main() {
       await storage.initialized;
       await db.insertGroup(GroupsCompanion.insert(id: 'grp-ct', name: 'Trio'));
       for (final name in ['Ada', 'Bea', 'Cy']) {
-        await db.insertGroupMember(
-          GroupMembersCompanion.insert(
-            id: 'mem-${name.toLowerCase()}',
-            groupId: 'grp-ct',
-            name: name,
-            avatarFilename: Value('${name.toLowerCase()}.png'),
-          ),
-        );
+        await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-${name.toLowerCase()}', groupId: 'grp-ct', name: name, avatarFilename: Value('${name.toLowerCase()}.png')));
       }
     });
 

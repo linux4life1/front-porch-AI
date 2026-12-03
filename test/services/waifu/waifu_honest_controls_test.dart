@@ -76,8 +76,7 @@ void main() {
       await serve.close(force: true);
     });
 
-    Future<Map<String, dynamic>> config() async =>
-        jsonDecode(await File(manager.closet.configFilePath).readAsString()) as Map<String, dynamic>;
+    Future<Map<String, dynamic>> config() async => jsonDecode(await File(manager.closet.configFilePath).readAsString()) as Map<String, dynamic>;
 
     test('Jail to Disk restarts the serve and resumes the session', () async {
       final seat = WaifuOpenCodeSeat(session: session, manager: manager, backend: backend);

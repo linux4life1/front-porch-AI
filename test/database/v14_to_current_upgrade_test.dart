@@ -18,9 +18,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_v14_pin_').path;
     }
@@ -49,8 +47,7 @@ void main() {
     HttpOverrides.global = null;
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
 
-    final expected =
-        jsonDecode(File('test/fixtures/v14_upgrade/expected.json').readAsStringSync()) as Map<String, dynamic>;
+    final expected = jsonDecode(File('test/fixtures/v14_upgrade/expected.json').readAsStringSync()) as Map<String, dynamic>;
     final chats = (expected['chats'] as List).cast<Map<String, dynamic>>();
 
     final dir = Directory.systemTemp.createTempSync('fpai_v14_pin_db_');

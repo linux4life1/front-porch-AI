@@ -56,10 +56,7 @@ void main() {
 
     test('golden sequence is pinned (cross-release stability)', () {
       final date = DateTime(2026, 1, 15); // winter
-      final got = [
-        for (int day = 1; day <= 8; day++)
-          WeatherEngine.weatherFor(sessionSeed: 'golden-session', dayCount: day, date: date).toString(),
-      ];
+      final got = [for (int day = 1; day <= 8; day++) WeatherEngine.weatherFor(sessionSeed: 'golden-session', dayCount: day, date: date).toString()];
       expect(got, [
         'DailyWeather(cloudy, cold, winter)',
         'DailyWeather(overcast, cold, winter)',
@@ -116,11 +113,7 @@ void main() {
       final start = DateTime(2026, 3, 10);
       for (int d = 1; d <= 40; d++) {
         final todayDate = start.add(Duration(days: d - 1));
-        final forecast = WeatherEngine.weatherFor(
-          sessionSeed: 'forecast-check',
-          dayCount: d + 1,
-          date: todayDate.add(const Duration(days: 1)),
-        );
+        final forecast = WeatherEngine.weatherFor(sessionSeed: 'forecast-check', dayCount: d + 1, date: todayDate.add(const Duration(days: 1)));
         final arrival = WeatherEngine.weatherFor(
           sessionSeed: 'forecast-check',
           dayCount: d + 1,
@@ -132,8 +125,7 @@ void main() {
 
     const mildClear = DailyWeather(condition: WeatherCondition.clear, temp: TempBand.mild, season: 'spring');
 
-    DailyWeather w(WeatherCondition c, [TempBand t = TempBand.mild]) =>
-        DailyWeather(condition: c, temp: t, season: 'spring');
+    DailyWeather w(WeatherCondition c, [TempBand t = TempBand.mild]) => DailyWeather(condition: c, temp: t, season: 'spring');
 
     test('no change → silent; minor cloud shuffle → silent', () {
       expect(WeatherEngine.foreshadow(mildClear, mildClear), isEmpty);
@@ -144,10 +136,7 @@ void main() {
     test('incoming precipitation and fog produce a sign', () {
       expect(WeatherEngine.foreshadow(mildClear, w(WeatherCondition.storm)), contains('storm'));
       expect(WeatherEngine.foreshadow(mildClear, w(WeatherCondition.rain)), contains('rain'));
-      expect(
-        WeatherEngine.foreshadow(w(WeatherCondition.overcast), w(WeatherCondition.snow, TempBand.cold)),
-        contains('snow'),
-      );
+      expect(WeatherEngine.foreshadow(w(WeatherCondition.overcast), w(WeatherCondition.snow, TempBand.cold)), contains('snow'));
       expect(WeatherEngine.foreshadow(mildClear, w(WeatherCondition.fog)), contains('fog'));
     });
 
@@ -162,18 +151,9 @@ void main() {
     });
 
     test('two-band temperature swing speaks; one band stays silent', () {
-      expect(
-        WeatherEngine.foreshadow(w(WeatherCondition.clear, TempBand.warm), w(WeatherCondition.clear, TempBand.cool)),
-        contains('colder'),
-      );
-      expect(
-        WeatherEngine.foreshadow(w(WeatherCondition.clear, TempBand.cool), w(WeatherCondition.clear, TempBand.warm)),
-        contains('warmer'),
-      );
-      expect(
-        WeatherEngine.foreshadow(w(WeatherCondition.clear, TempBand.mild), w(WeatherCondition.clear, TempBand.warm)),
-        isEmpty,
-      );
+      expect(WeatherEngine.foreshadow(w(WeatherCondition.clear, TempBand.warm), w(WeatherCondition.clear, TempBand.cool)), contains('colder'));
+      expect(WeatherEngine.foreshadow(w(WeatherCondition.clear, TempBand.cool), w(WeatherCondition.clear, TempBand.warm)), contains('warmer'));
+      expect(WeatherEngine.foreshadow(w(WeatherCondition.clear, TempBand.mild), w(WeatherCondition.clear, TempBand.warm)), isEmpty);
     });
 
     test('foreshadow never contains digits (words-only contract)', () {

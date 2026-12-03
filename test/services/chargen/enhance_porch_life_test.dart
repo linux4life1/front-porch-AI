@@ -31,12 +31,7 @@ void main() {
           },
         ),
       ),
-      selection: const EnhanceSelection(
-        description: false,
-        personality: false,
-        exampleDialogue: false,
-        porchLife: true,
-      ),
+      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false, porchLife: true),
       chatGrounding: _grounding,
     );
 
@@ -84,12 +79,7 @@ void main() {
       final gen = CharacterGenService(llm);
       final result = await gen.enhanceCharacter(
         source: source,
-        selection: const EnhanceSelection(
-          description: false,
-          personality: false,
-          exampleDialogue: false,
-          porchLife: true,
-        ),
+        selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false, porchLife: true),
         chatGrounding: _grounding,
       );
 
@@ -104,18 +94,8 @@ void main() {
   test('an empty facts call leaves the lists to Porch Life', () async {
     final llm = _EnhancePorchLlm();
     final result = await CharacterGenService(llm).enhanceCharacter(
-      source: CharacterCard(
-        name: 'Nina',
-        description: 'A baker.',
-        personality: 'Hungry and kind.',
-        firstMessage: 'I wipe flour off the apron.',
-      ),
-      selection: const EnhanceSelection(
-        description: false,
-        personality: false,
-        exampleDialogue: false,
-        porchLife: true,
-      ),
+      source: CharacterCard(name: 'Nina', description: 'A baker.', personality: 'Hungry and kind.', firstMessage: 'I wipe flour off the apron.'),
+      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false, porchLife: true),
       chatGrounding: _grounding,
     );
 

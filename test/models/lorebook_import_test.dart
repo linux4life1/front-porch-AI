@@ -49,11 +49,7 @@ void main() {
       final copy = cloneLorebook(source);
       copy.entries.single.content = 'Edited in the destination.';
       copy.extensions['source'] = 'edited';
-      expect(
-        source.entries.single.content,
-        'A wide porch.',
-        reason: 'editing an imported entry must not edit the parsed file',
-      );
+      expect(source.entries.single.content, 'A wide porch.', reason: 'editing an imported entry must not edit the parsed file');
       expect(source.extensions['source'], 'test');
     });
   });

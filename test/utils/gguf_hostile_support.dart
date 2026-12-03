@@ -45,10 +45,7 @@ Future<HostileRead> readHostile(String kind, Uint8List bytes) async {
   final port = ReceivePort();
   final isolate = await Isolate.spawn(_entry, [port.sendPort, kind, file.path]);
   try {
-    final answer = await port.first.timeout(
-      const Duration(seconds: 10),
-      onTimeout: () => throw TimeoutException('the $kind reader did not finish: it is stuck on this header'),
-    );
+    final answer = await port.first.timeout(const Duration(seconds: 10), onTimeout: () => throw TimeoutException('the $kind reader did not finish: it is stuck on this header'));
     return answer as HostileRead;
   } finally {
     isolate.kill(priority: Isolate.immediate);

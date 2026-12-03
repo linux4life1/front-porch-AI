@@ -9,12 +9,8 @@ void main() {
     group('isWindowEligible (retrieval boundary + min-age gate)', () {
       const gate = MemoryService.kRagMinAgeMessages;
 
-      bool eligible(String session, int positionEnd, {int boundary = 100}) => MemoryService.isWindowEligible(
-        candidateSessionId: session,
-        currentSessionId: 's1',
-        positionEnd: positionEnd,
-        inContextStart: boundary,
-      );
+      bool eligible(String session, int positionEnd, {int boundary = 100}) =>
+          MemoryService.isWindowEligible(candidateSessionId: session, currentSessionId: 's1', positionEnd: positionEnd, inContextStart: boundary);
 
       test('window fully inside visible context is excluded', () {
         expect(eligible('s1', 120), isFalse);
@@ -97,13 +93,7 @@ void main() {
 
     group('RetrievedMemory', () {
       test('creates with all required fields', () {
-        const mem = RetrievedMemory(
-          content: 'Test content',
-          sessionId: 'session-1',
-          positionStart: 0,
-          positionEnd: 5,
-          score: 0.85,
-        );
+        const mem = RetrievedMemory(content: 'Test content', sessionId: 'session-1', positionStart: 0, positionEnd: 5, score: 0.85);
         expect(mem.content, 'Test content');
         expect(mem.sessionId, 'session-1');
         expect(mem.positionStart, 0);
@@ -113,14 +103,7 @@ void main() {
       });
 
       test('creates with characterId', () {
-        const mem = RetrievedMemory(
-          content: 'Test content',
-          characterId: 'char-1',
-          sessionId: 'session-1',
-          positionStart: 0,
-          positionEnd: 5,
-          score: 0.9,
-        );
+        const mem = RetrievedMemory(content: 'Test content', characterId: 'char-1', sessionId: 'session-1', positionStart: 0, positionEnd: 5, score: 0.9);
         expect(mem.characterId, 'char-1');
       });
 

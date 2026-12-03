@@ -11,8 +11,7 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-ChatMessage _msg(String sender, String text, {bool isUser = false}) =>
-    ChatMessage(text: text, sender: sender, isUser: isUser);
+ChatMessage _msg(String sender, String text, {bool isUser = false}) => ChatMessage(text: text, sender: sender, isUser: isUser);
 
 void main() {
   final host = CharacterCard(name: 'Mara', description: 'Keeps the diary.');
@@ -30,26 +29,11 @@ void main() {
     await db.close();
   });
 
-  JournalMaintenance pass({
-    required String Function() sessionId,
-    required bool reviewFirst,
-    JournalReview? review,
-    required void Function(String) onRecap,
-  }) {
+  JournalMaintenance pass({required String Function() sessionId, required bool reviewFirst, JournalReview? review, required void Function(String) onRecap}) {
     return JournalMaintenance(
       store: store,
       probe: ToolTransportProbe()..markXmlOnly('fake'),
-      review:
-          review ??
-          JournalReview(
-            store: store,
-            getSessionId: sessionId,
-            setRecap: onRecap,
-            setCursor: (_) {},
-            onSaveChat: () async {},
-            onNotify: () {},
-            getMaxCards: () => 200,
-          ),
+      review: review ?? JournalReview(store: store, getSessionId: sessionId, setRecap: onRecap, setCursor: (_) {}, onSaveChat: () async {}, onNotify: () {}, getMaxCards: () => 200),
       fireLLMEval: (_) async {
         return '<recap>We are still on the porch.</recap>'
             '<memory action="add" msgs="1">evening on the steps</memory>';
@@ -85,15 +69,7 @@ void main() {
     final maintenance = JournalMaintenance(
       store: store,
       probe: ToolTransportProbe()..markXmlOnly('fake'),
-      review: JournalReview(
-        store: store,
-        getSessionId: () => open,
-        setRecap: recaps.add,
-        setCursor: (_) {},
-        onSaveChat: () async {},
-        onNotify: () {},
-        getMaxCards: () => 200,
-      ),
+      review: JournalReview(store: store, getSessionId: () => open, setRecap: recaps.add, setCursor: (_) {}, onSaveChat: () async {}, onNotify: () {}, getMaxCards: () => 200),
       fireLLMEval: (_) async {
         open = 'somewhere-else';
         return '<recap>We are still on the porch.</recap>';
@@ -130,15 +106,7 @@ void main() {
   });
 
   test('review-first does not write the recap or the cursor yet', () async {
-    final review = JournalReview(
-      store: store,
-      getSessionId: () => 's1',
-      setRecap: (_) {},
-      setCursor: (_) {},
-      onSaveChat: () async {},
-      onNotify: () {},
-      getMaxCards: () => 200,
-    );
+    final review = JournalReview(store: store, getSessionId: () => 's1', setRecap: (_) {}, setCursor: (_) {}, onSaveChat: () async {}, onNotify: () {}, getMaxCards: () => 200);
     await pass(sessionId: () => 's1', reviewFirst: true, review: review, onRecap: (_) {}).runMaintenancePass();
 
     final row = await db.getSessionById('s1');

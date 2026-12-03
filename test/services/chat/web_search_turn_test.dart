@@ -33,9 +33,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_websearch_').path;
     }
@@ -103,12 +101,7 @@ void main() {
   setUp(() async {
     HttpOverrides.global = null;
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -211,11 +204,7 @@ void main() {
     await chat.sendMessage('what is zxqwt');
     await drainTurn();
 
-    expect(
-      llm.streamPrompts.any((p) => p.contains(webSearchEmptyResultFragment('zxqwt'))),
-      isTrue,
-      reason: 'the model must be told it does not know — not handed a wiki',
-    );
+    expect(llm.streamPrompts.any((p) => p.contains(webSearchEmptyResultFragment('zxqwt'))), isTrue, reason: 'the model must be told it does not know — not handed a wiki');
   });
 
   test('Continue does not call search', () async {
@@ -247,16 +236,8 @@ void main() {
           'web_search doorbell sees the latest user line only, '
           'not the character completion',
     );
-    expect(
-      searchParams.systemPrompt,
-      kWebSearchDoorbellSystem,
-      reason: 'doorbell instruction is the lookup check, not the card',
-    );
-    expect(
-      searchParams.prompt.toLowerCase(),
-      isNot(contains('silent lookup check')),
-      reason: 'a silent pre-gen judge is why models guess instead of search',
-    );
+    expect(searchParams.systemPrompt, kWebSearchDoorbellSystem, reason: 'doorbell instruction is the lookup check, not the card');
+    expect(searchParams.prompt.toLowerCase(), isNot(contains('silent lookup check')), reason: 'a silent pre-gen judge is why models guess instead of search');
     expect(searchParams.prompt, isNot(contains('Do not write the reply yet')));
     expect(searchParams.systemPrompt?.toLowerCase() ?? '', isNot(contains('silent lookup check')));
     expect(searchParams.maxLength, kEvalLaneMaxLength);
@@ -268,11 +249,7 @@ void main() {
     expect(searchParams.stopSequences, isEmpty);
     final mouth = mouthParams();
     expect(mouth, isNotNull);
-    expect(
-      mouth!.prompt.trimRight(),
-      endsWith('Mara:'),
-      reason: 'after the doorbell, the mouth still completes on the Name: suffix',
-    );
+    expect(mouth!.prompt.trimRight(), endsWith('Mara:'), reason: 'after the doorbell, the mouth still completes on the Name: suffix');
     expect(
       mouth.prompt,
       contains(kWebSearchCharacterLine),
@@ -280,12 +257,7 @@ void main() {
           'the standing after-search line rides the tail after the chat, '
           'off the cached system head',
     );
-    expect(
-      llm.streamPrompts.any(
-        (p) => p.toLowerCase().contains('silent lookup check') || p.contains('Do not write the reply yet'),
-      ),
-      isFalse,
-    );
+    expect(llm.streamPrompts.any((p) => p.toLowerCase().contains('silent lookup check') || p.contains('Do not write the reply yet')), isFalse);
   });
 
   test('no tool call discards doorbell speech and mouth-streams', () async {
@@ -333,10 +305,6 @@ void main() {
     llm.replyText = '*those robes.. a Quincy, then.*';
     await chat.regenerateLastMessage();
     await drainTurn();
-    expect(
-      llm.generateWithToolsCalls,
-      greaterThanOrEqualTo(toolsBefore),
-      reason: 'Regenerate is a new try — tools may ring',
-    );
+    expect(llm.generateWithToolsCalls, greaterThanOrEqualTo(toolsBefore), reason: 'Regenerate is a new try — tools may ring');
   });
 }

@@ -11,9 +11,7 @@ import 'package:front_porch_ai/services/kobold_service.dart';
 void setupPathProviderMock() {
   final tmp = Directory.systemTemp.createTempSync('fpai_test_');
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       return tmp.path;
     }

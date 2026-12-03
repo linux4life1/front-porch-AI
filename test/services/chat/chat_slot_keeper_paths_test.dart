@@ -28,9 +28,7 @@ import '../../helpers/kobold_chat_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_kv_paths_').path;
     }
@@ -141,11 +139,7 @@ void main() {
   setUp(() async {
     _setupPathProviderMock();
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _Recorder();
@@ -179,11 +173,7 @@ void main() {
           'exactly one request names the chat, and this one: a helper that '
           'named it would be saved like a reply',
     );
-    expect(
-      shown ?? lastSaid().text,
-      contains(named.single.answer),
-      reason: 'the request that names the chat is not the reply on screen',
-    );
+    expect(shown ?? lastSaid().text, contains(named.single.answer), reason: 'the request that names the chat is not the reply on screen');
   }
 
   test('a sent message: the reply names the chat, the judges do not', () async {
@@ -345,11 +335,7 @@ void main() {
     final second = log.indexOf(saved.last);
     expect(log[second - 1].kind, 'load', reason: 'the second reply came after helpers, so it was loaded for');
     expect(log.where((r) => r.kind == 'load'), hasLength(1));
-    expect(
-      saved.last.processed,
-      lessThan(saved.last.promptTokens * 2 ~/ 3),
-      reason: 'the reply read only what the chat added since the last one',
-    );
+    expect(saved.last.processed, lessThan(saved.last.promptTokens * 2 ~/ 3), reason: 'the reply read only what the chat added since the last one');
   });
 
   test('through the real service, a recipe card\'s doorbell round is only a '

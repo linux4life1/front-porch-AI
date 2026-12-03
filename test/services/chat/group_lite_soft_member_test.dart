@@ -19,9 +19,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_group_lite_').path;
     }
@@ -72,15 +70,7 @@ void main() {
   });
 
   Future<void> insertMember({required String id, required String name, String ext = _off}) async {
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: id,
-        groupId: 'grp-lite',
-        name: name,
-        avatarFilename: Value('$id.png'),
-        frontPorchExtensions: Value(ext),
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: id, groupId: 'grp-lite', name: name, avatarFilename: Value('$id.png'), frontPorchExtensions: Value(ext)));
   }
 
   Future<void> bootGroup({int full = 2, int soft = 1}) async {
@@ -195,11 +185,7 @@ void main() {
     const soulmate = 'soulmate or life partner';
 
     final full0 = named('Full0');
-    chat.debugSeedGroupSpeakerState(
-      full0.stableGroupId,
-      needs: {'hunger': 0, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80},
-      longTermTier: 7,
-    );
+    chat.debugSeedGroupSpeakerState(full0.stableGroupId, needs: {'hunger': 0, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80}, longTermTier: 7);
     await chat.setObjective(quest, targetCharacter: full0);
 
     chat.setNextCharacter(named('Soft0'));

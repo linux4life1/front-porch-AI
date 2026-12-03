@@ -21,15 +21,8 @@ void main() {
 
   setUp(() async {
     db = AppDatabase.forTesting();
-    await db.insertCharacterReturningId(
-      CharactersCompanion(name: const Value('Misty'), imagePath: const Value('/library/Misty_1.png')),
-    );
-    await db.insertCharacterReturningId(
-      CharactersCompanion(
-        name: const Value('Misty (duplicate)'),
-        imagePath: const Value('/library/Misty_duplicate_2.png'),
-      ),
-    );
+    await db.insertCharacterReturningId(CharactersCompanion(name: const Value('Misty'), imagePath: const Value('/library/Misty_1.png')));
+    await db.insertCharacterReturningId(CharactersCompanion(name: const Value('Misty (duplicate)'), imagePath: const Value('/library/Misty_duplicate_2.png')));
     folders = FolderService(db);
     await Future<void>.delayed(Duration.zero); // let _init settle
   });

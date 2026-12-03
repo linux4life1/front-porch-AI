@@ -32,9 +32,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_story_flag_').path;
     }
@@ -156,13 +154,7 @@ void main() {
     final project = await h.repo.createProject(title: 'Two Porches');
     project.acts = [StoryAct(number: 1, title: 'Arrival', description: 'They land.')];
     project.scenes[0] = [
-      StoryScene(
-        number: 1,
-        title: 'The Dock',
-        location: 'Harbor',
-        description: 'A quiet start.',
-        castNames: const ['Nora'],
-      ),
+      StoryScene(number: 1, title: 'The Dock', location: 'Harbor', description: 'A quiet start.', castNames: const ['Nora']),
     ];
     project.beats['0-0'] = [StoryBeat(number: 1, type: 'Action', description: 'She walks.')];
 

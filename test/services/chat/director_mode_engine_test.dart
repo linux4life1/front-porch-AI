@@ -100,8 +100,7 @@ void main() {
 
   CharacterCard member(String n) => h.chat.groupCharacters.firstWhere((c) => c.name == n);
 
-  Map<String, int> preTurnBars(ChatMessage m) =>
-      Map<String, int>.from(m.activeMetadata?['needs_pre_turn_vector'] as Map);
+  Map<String, int> preTurnBars(ChatMessage m) => Map<String, int>.from(m.activeMetadata?['needs_pre_turn_vector'] as Map);
 
   test('a directed turn runs the speaker\'s own Needs and leaves bond and '
       'trust toward the user alone', () async {
@@ -325,14 +324,7 @@ void main() {
           body: SingleChildScrollView(
             child: SizedBox(
               width: 320,
-              child: GroupMemberCard(
-                character: member('Ayla'),
-                chatService: h.chat,
-                avatarColor: AppColors.formMasterAccent,
-                isNextSpeaker: false,
-                isExpanded: true,
-                onTap: () {},
-              ),
+              child: GroupMemberCard(character: member('Ayla'), chatService: h.chat, avatarColor: AppColors.formMasterAccent, isNextSpeaker: false, isExpanded: true, onTap: () {}),
             ),
           ),
         ),
@@ -376,11 +368,7 @@ void main() {
       await h.chat.sendMessage('Somebody knocks.');
       await h.settleTurn();
       expect(scene.replyPrompts.last, contains('Find the lost key'));
-      expect(
-        scene.replyPrompts.last,
-        isNot(contains('You took the key yourself.')),
-        reason: 'a whisper is for one member only',
-      );
+      expect(scene.replyPrompts.last, isNot(contains('You took the key yourself.')), reason: 'a whisper is for one member only');
 
       final sid = h.chat.currentSessionId!;
       await h.chat.startNewChat();
@@ -498,11 +486,7 @@ void main() {
       await h.settleTurn();
 
       expect(scene.castFeelingsCalls, greaterThan(0));
-      expect(
-        rel.getInterCharacterRelationships(aylaId)[bramKey],
-        before[bramKey]! + kCastFeelingsMaxDelta,
-        reason: 'the judged delta, clamped, moves Ayla toward Bram',
-      );
+      expect(rel.getInterCharacterRelationships(aylaId)[bramKey], before[bramKey]! + kCastFeelingsMaxDelta, reason: 'the judged delta, clamped, moves Ayla toward Bram');
     });
   });
 

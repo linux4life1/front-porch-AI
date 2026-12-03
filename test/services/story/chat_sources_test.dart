@@ -14,36 +14,10 @@ import 'package:front_porch_ai/services/memory_service.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 
-Future<void> _chat(
-  AppDatabase db,
-  String id,
-  String characterId, {
-  required int messages,
-  required DateTime at,
-  String? name,
-  String? groupId,
-  bool userSpeaks = true,
-}) async {
-  await db.insertSession(
-    SessionsCompanion.insert(
-      id: id,
-      characterId: Value(characterId),
-      groupId: Value(groupId),
-      name: Value(name),
-      createdAt: Value(at),
-    ),
-  );
+Future<void> _chat(AppDatabase db, String id, String characterId, {required int messages, required DateTime at, String? name, String? groupId, bool userSpeaks = true}) async {
+  await db.insertSession(SessionsCompanion.insert(id: id, characterId: Value(characterId), groupId: Value(groupId), name: Value(name), createdAt: Value(at)));
   for (var i = 0; i < messages; i++) {
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: '$id-m$i',
-        sessionId: id,
-        position: i,
-        sender: 'x',
-        isUser: userSpeaks && i.isOdd,
-        swipes: const Value('["hi"]'),
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: '$id-m$i', sessionId: id, position: i, sender: 'x', isUser: userSpeaks && i.isOdd, swipes: const Value('["hi"]')));
   }
 }
 
@@ -73,12 +47,7 @@ void main() {
     final db = AppDatabase.forTesting(sameIsolate: true);
     addTearDown(db.close);
     final storage = StorageService();
-    final pipeline = StoryPipelineService(
-      StoryRepository(db),
-      _NoLlm(),
-      MemoryService(EmbeddingService(storage), storage, db),
-      db,
-    );
+    final pipeline = StoryPipelineService(StoryRepository(db), _NoLlm(), MemoryService(EmbeddingService(storage), storage, db), db);
     await db.insertCharacter(CharactersCompanion.insert(id: 'c1', name: 'Mira'));
     await db.insertCharacter(CharactersCompanion.insert(id: 'c2', name: 'Dov'));
 
@@ -115,15 +84,8 @@ void main() {
   });
 
   test('search needs every word, across character and chat name', () {
-    StoryChatSourceRow row(String character, String chat) => StoryChatSourceRow(
-      characterId: character,
-      characterName: character,
-      sessionId: '$character-$chat',
-      sessionName: chat,
-      summary: '',
-      createdAt: DateTime(2026),
-      messageCount: 40,
-    );
+    StoryChatSourceRow row(String character, String chat) =>
+        StoryChatSourceRow(characterId: character, characterName: character, sessionId: '$character-$chat', sessionName: chat, summary: '', createdAt: DateTime(2026), messageCount: 40);
     final rows = [row('Mira Vale', 'The lighthouse'), row('Dov Marsh', 'Letters'), row('Mira Vale', 'Second winter')];
     expect(filterChatSources(rows, '  '), hasLength(3));
     expect(filterChatSources(rows, 'mira'), hasLength(2));
@@ -135,12 +97,7 @@ void main() {
     final db = AppDatabase.forTesting(sameIsolate: true);
     addTearDown(db.close);
     final storage = StorageService();
-    final pipeline = StoryPipelineService(
-      StoryRepository(db),
-      _NoLlm(),
-      MemoryService(EmbeddingService(storage), storage, db),
-      db,
-    );
+    final pipeline = StoryPipelineService(StoryRepository(db), _NoLlm(), MemoryService(EmbeddingService(storage), storage, db), db);
     await db.insertCharacter(CharactersCompanion.insert(id: 'c1', name: 'Mira'));
     await db.insertGroup(GroupsCompanion.insert(id: 'g-crew', name: 'The Crew'));
     for (final (id, name) in [('m-mira', 'Mira'), ('m-dov', 'Dov'), ('m-ash', 'Ash')]) {

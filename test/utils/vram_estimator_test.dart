@@ -23,11 +23,7 @@ void main() {
         final kvBytes = 1024; // 1KB per token
         final contextSize = 8192;
 
-        final vramMb = VramEstimator.estimateVramNeeded(
-          fileSizeBytes: fileSize,
-          contextSize: contextSize,
-          kvBytesPerToken: kvBytes,
-        );
+        final vramMb = VramEstimator.estimateVramNeeded(fileSizeBytes: fileSize, contextSize: contextSize, kvBytesPerToken: kvBytes);
 
         expect(vramMb, closeTo(2110, 50));
       });
@@ -35,17 +31,9 @@ void main() {
       test('larger context increases VRAM estimate', () {
         final fileSize = 4 * 1024 * 1024 * 1024; // 4 GB
 
-        final vramSmall = VramEstimator.estimateVramNeeded(
-          fileSizeBytes: fileSize,
-          contextSize: 4096,
-          kvBytesPerToken: 1024,
-        );
+        final vramSmall = VramEstimator.estimateVramNeeded(fileSizeBytes: fileSize, contextSize: 4096, kvBytesPerToken: 1024);
 
-        final vramLarge = VramEstimator.estimateVramNeeded(
-          fileSizeBytes: fileSize,
-          contextSize: 32768,
-          kvBytesPerToken: 1024,
-        );
+        final vramLarge = VramEstimator.estimateVramNeeded(fileSizeBytes: fileSize, contextSize: 32768, kvBytesPerToken: 1024);
 
         expect(vramLarge, greaterThan(vramSmall));
       });
@@ -151,17 +139,8 @@ void main() {
         expect(info.gpuWeightRatioWhenOffloadingExperts, equals(1.0));
       });
 
-      GGUFModelInfo moe({int? nVocab}) => GGUFModelInfo(
-        nLayers: 28,
-        nHeads: 16,
-        nKvHeads: 4,
-        nEmbd: 2560,
-        kvBytesPerToken: 3584,
-        expertCount: 64,
-        expertUsedCount: 4,
-        expertFfnDim: 6912,
-        nVocab: nVocab,
-      );
+      GGUFModelInfo moe({int? nVocab}) =>
+          GGUFModelInfo(nLayers: 28, nHeads: 16, nKvHeads: 4, nEmbd: 2560, kvBytesPerToken: 3584, expertCount: 64, expertUsedCount: 4, expertFfnDim: 6912, nVocab: nVocab);
 
       test('is higher when nVocab is large than with no vocabulary at all', () {
         final perLayer = moe().gpuWeightRatioWhenOffloadingExperts;
@@ -171,17 +150,8 @@ void main() {
       });
 
       test('approaches the per-layer ratio when nVocab is small', () {
-        GGUFModelInfo mixtral({int? nVocab}) => GGUFModelInfo(
-          nLayers: 32,
-          nHeads: 32,
-          nKvHeads: 8,
-          nEmbd: 4096,
-          kvBytesPerToken: 8192,
-          expertCount: 8,
-          expertUsedCount: 2,
-          expertFfnDim: 14336,
-          nVocab: nVocab,
-        );
+        GGUFModelInfo mixtral({int? nVocab}) =>
+            GGUFModelInfo(nLayers: 32, nHeads: 32, nKvHeads: 8, nEmbd: 4096, kvBytesPerToken: 8192, expertCount: 8, expertUsedCount: 2, expertFfnDim: 14336, nVocab: nVocab);
         final perLayer = mixtral().gpuWeightRatioWhenOffloadingExperts;
         final gpuRatio = mixtral(nVocab: 100).gpuWeightRatioWhenOffloadingExperts;
         expect(perLayer, closeTo(0.272, 0.001));
@@ -191,10 +161,7 @@ void main() {
   });
 
   group('koboldLoad', () {
-    final gemmaLayers = [
-      ...List.filled(25, const GGUFKvLayer(4096, 4096, sliding: true)),
-      ...List.filled(5, const GGUFKvLayer(2048, 2048)),
-    ];
+    final gemmaLayers = [...List.filled(25, const GGUFKvLayer(4096, 4096, sliding: true)), ...List.filled(5, const GGUFKvLayer(2048, 2048))];
     GGUFModelInfo gemmaLike() => GGUFModelInfo(
       nLayers: 30,
       nHeads: 16,
@@ -260,17 +227,7 @@ void main() {
     });
 
     test('uses gpuWeightRatioWhenOffloadingExperts when moeExpertsOnCpu', () {
-      final info = GGUFModelInfo(
-        nLayers: 28,
-        nHeads: 16,
-        nKvHeads: 4,
-        nEmbd: 2560,
-        kvBytesPerToken: 3584,
-        expertCount: 64,
-        expertUsedCount: 4,
-        expertFfnDim: 6912,
-        nVocab: 32768,
-      );
+      final info = GGUFModelInfo(nLayers: 28, nHeads: 16, nKvHeads: 4, nEmbd: 2560, kvBytesPerToken: 3584, expertCount: 64, expertUsedCount: 4, expertFfnDim: 6912, nVocab: 32768);
 
       KoboldLoad load({required bool expertsOnCpu}) => koboldLoad(
         info: info,

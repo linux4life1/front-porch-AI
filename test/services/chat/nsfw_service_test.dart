@@ -66,11 +66,7 @@ void main() {
         '(arousal + cooldown enabled + refractory minutes/total/opened) — '
         'host-collapse safety net', () {
       final svc = createTestNsfw();
-      svc.loadNsfwScalars(
-        arousalLevel: 73,
-        nsfwCooldownEnabled: true,
-        refractory: const Refractory(minutes: 60, total: 135, opened: true),
-      );
+      svc.loadNsfwScalars(arousalLevel: 73, nsfwCooldownEnabled: true, refractory: const Refractory(minutes: 60, total: 135, opened: true));
       svc.saveNsfwScalarsToGroup('spk');
 
       svc.loadNsfwScalars(arousalLevel: 0, nsfwCooldownEnabled: false);
@@ -118,10 +114,7 @@ void main() {
       expect(r, Refractory.none);
       r = r.elapse(15, arousal: 0).refractory;
       expect(r, Refractory.none);
-      expect(const Refractory(minutes: 30, total: 30).elapse(0, arousal: 0), (
-        refractory: const Refractory(minutes: 30, total: 30),
-        arousal: 0,
-      ), reason: 'the same moment takes no time');
+      expect(const Refractory(minutes: 30, total: 30).elapse(0, arousal: 0), (refractory: const Refractory(minutes: 30, total: 30), arousal: 0), reason: 'the same moment takes no time');
     });
 
     test('refractory expiry resets the total and halves lingering negative '
@@ -163,10 +156,7 @@ void main() {
       svc.setArousalLevel(-40);
       expect(svc.applyEvalArousalDelta(-10), 0);
       expect(svc.arousalLevel, -40);
-      final ended = svc.refractory.elapse(
-        svc.refractoryMinutesRemaining,
-        arousal: svc.arousalLevel,
-      ); // expiry: -40 → -20
+      final ended = svc.refractory.elapse(svc.refractoryMinutesRemaining, arousal: svc.arousalLevel); // expiry: -40 → -20
       svc
         ..setRefractory(ended.refractory)
         ..setArousalLevel(ended.arousal);
@@ -194,11 +184,7 @@ void main() {
 
     test('loadNsfwScalars roundtrips + clamps arousal', () {
       final svc = createTestNsfw();
-      svc.loadNsfwScalars(
-        nsfwCooldownEnabled: true,
-        arousalLevel: 123,
-        refractory: const Refractory(minutes: 60, total: 75),
-      );
+      svc.loadNsfwScalars(nsfwCooldownEnabled: true, arousalLevel: 123, refractory: const Refractory(minutes: 60, total: 75));
       expect(svc.nsfwCooldownEnabled, true);
       expect(svc.arousalLevel, 100);
       expect(svc.refractoryMinutesRemaining, 60);
@@ -208,12 +194,7 @@ void main() {
     test('restoreNsfwFromRealismState and fromMessageState restore arousal and '
         'the refractory (minutes, total, opened)', () {
       final svc = createTestNsfw();
-      svc.restoreNsfwFromRealismState({
-        'arousalLevel': 77,
-        'refractoryMinutesRemaining': 30,
-        'refractoryMinutesTotal': 90,
-        'refractoryOpened': true,
-      });
+      svc.restoreNsfwFromRealismState({'arousalLevel': 77, 'refractoryMinutesRemaining': 30, 'refractoryMinutesTotal': 90, 'refractoryOpened': true});
       expect(svc.arousalLevel, 77);
       expect(svc.refractory, const Refractory(minutes: 30, total: 90, opened: true));
 
@@ -242,13 +223,7 @@ void main() {
     test('group load/save scalars for speaker roundtrips arousal + refractory + '
         'nsfwEnabled; a member saved in turns reads them as turns × 15', () {
       final group = <String, Map<String, dynamic>>{
-        'char1': {
-          'arousal': 25,
-          'nsfwCooldownEnabled': true,
-          'refractoryMinutesRemaining': 30,
-          'refractoryMinutesTotal': 60,
-          'refractoryOpened': true,
-        },
+        'char1': {'arousal': 25, 'nsfwCooldownEnabled': true, 'refractoryMinutesRemaining': 30, 'refractoryMinutesTotal': 60, 'refractoryOpened': true},
         'legacy': {'nsfwCooldownEnabled': true, 'cooldownTurnsRemaining': 2, 'cooldownTurnsTotal': 2},
       };
       final svc = createTestNsfw(initialGroupRealism: group);
@@ -267,11 +242,7 @@ void main() {
       expect(group['char1']!['refractoryMinutesRemaining'], 0);
 
       svc.loadNsfwScalarsForSpeaker('legacy');
-      expect(
-        svc.refractory,
-        const Refractory(minutes: 30, total: 30),
-        reason: 'two turns, none ticked: 30 min, opening turn unspoken',
-      );
+      expect(svc.refractory, const Refractory(minutes: 30, total: 30), reason: 'two turns, none ticked: 30 min, opening turn unspoken');
     });
 
     test('public surface getters and tier exposed', () {
@@ -403,11 +374,7 @@ void main() {
     test('the soft chip names the tenderness and the peak count', () {
       expect(describeRefractory(15, clockRunning: true, soft: true, peaks: 1).chip, 'Tender for about 15 min · peak 1');
       expect(describeRefractory(30, clockRunning: false, soft: true, peaks: 3).chip, 'Tender for 2 replies · peak 3');
-      expect(
-        describeRefractory(30, clockRunning: true).chip,
-        'Refractory: about 30 min',
-        reason: 'the hard copy is unchanged',
-      );
+      expect(describeRefractory(30, clockRunning: true).chip, 'Refractory: about 30 min', reason: 'the hard copy is unchanged');
     });
 
     test('soft state round-trips the snapshot; defaults stay byte-stable', () {
@@ -491,11 +458,7 @@ void main() {
     test('toSnapshot carries the tail nested and read returns it', () {
       const body = Refractory(minutes: 30, total: 60, opened: true, tail: Refractory(minutes: 22, total: 37));
       final snap = body.toSnapshot();
-      expect(snap[RefractoryKeys.tail], {
-        RefractoryKeys.minutes: 22,
-        RefractoryKeys.total: 37,
-        RefractoryKeys.opened: false,
-      });
+      expect(snap[RefractoryKeys.tail], {RefractoryKeys.minutes: 22, RefractoryKeys.total: 37, RefractoryKeys.opened: false});
       expect(Refractory.read(snap), body);
       expect(const Refractory(minutes: 10, total: 10).toSnapshot(), isNot(contains(RefractoryKeys.tail)));
       expect(Refractory.read({RefractoryKeys.minutes: 10, RefractoryKeys.total: 10})?.tail, isNull);

@@ -63,11 +63,7 @@ void main() {
     });
 
     test('occupation and hours survive the card wire', () {
-      final ext = FrontPorchExtensions(
-        occupation: 'lighthouse keeper',
-        hours: 'dawn–dusk',
-        occupationBrief: 'Keeps the lamp and logs the ships',
-      );
+      final ext = FrontPorchExtensions(occupation: 'lighthouse keeper', hours: 'dawn–dusk', occupationBrief: 'Keeps the lamp and logs the ships');
       final json = ext.toJson();
       final realism = json['realism_engine'] as Map<String, dynamic>;
       expect(realism['occupation'], 'lighthouse keeper');
@@ -235,11 +231,7 @@ void main() {
     });
 
     test('workDays survive the web bridge, including empty', () {
-      final seededDays = FrontPorchExtensions(
-        occupation: 'clerk',
-        hours: '9am–5pm',
-        workDays: const [1, 2, 3, 4, 5, 6],
-      );
+      final seededDays = FrontPorchExtensions(occupation: 'clerk', hours: '9am–5pm', workDays: const [1, 2, 3, 4, 5, 6]);
       expect(frontPorchFromFields(frontPorchToJson(seededDays)).workDays, [1, 2, 3, 4, 5, 6]);
       final off = FrontPorchExtensions(occupation: 'clerk', hours: '9am–5pm', workDays: const []);
       expect(frontPorchFromFields(frontPorchToJson(off)).workDays, isEmpty);
@@ -287,12 +279,7 @@ void main() {
     test('a web sex edit is normalized on the way in, junk keeps nothing false', () {
       final back = frontPorchFromFields(const {'sex': 'FEMALE ELF'}, base: seeded());
       expect(back.sex, 'female');
-      final junk = frontPorchFromFields(
-        const {'recovery': 'multi'},
-        base: FrontPorchExtensions(
-          recovery: const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 90),
-        ),
-      );
+      final junk = frontPorchFromFields(const {'recovery': 'multi'}, base: FrontPorchExtensions(recovery: const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 90)));
       expect(junk.recovery.recoveryMinutes, 90, reason: 'an unusable payload falls back to the base, like inventory');
     });
   });

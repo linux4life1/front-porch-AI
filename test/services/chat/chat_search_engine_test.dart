@@ -67,10 +67,7 @@ void main() {
 
     test('substring across word boundaries, case-insensitive', () {
       final spec = compileChatQuery('lantern');
-      expect(
-        ranges('A lantern answers. Lantern-light and dogwood.', spec).length,
-        2,
-      ); // Lantern-light counts, dogwood does not contain it
+      expect(ranges('A lantern answers. Lantern-light and dogwood.', spec).length, 2); // Lantern-light counts, dogwood does not contain it
     });
 
     test('case-sensitive needle misses other case', () {
@@ -145,9 +142,7 @@ void main() {
     });
 
     test('image markdown is invisible to the scan', () {
-      final r = scanTranscript([
-        msg('![lantern photo](https://x.io/l.png) no match here'),
-      ], compileChatQuery('lantern'));
+      final r = scanTranscript([msg('![lantern photo](https://x.io/l.png) no match here')], compileChatQuery('lantern'));
       expect(r, isEmpty);
     });
 
@@ -171,24 +166,13 @@ void main() {
     });
 
     test('globs scan there too, word-anchored', () async {
-      final hits = await scanTranscriptBounded(
-        [msg('a bulldog and a dogwood')],
-        '*dog',
-        regexMode: false,
-        caseSensitive: false,
-      );
+      final hits = await scanTranscriptBounded([msg('a bulldog and a dogwood')], '*dog', regexMode: false, caseSensitive: false);
       expect(hits!.map((h) => h.startInRegion), [2]);
     });
 
     test('a runaway pattern times out instead of hanging', () async {
       final watch = Stopwatch()..start();
-      final hits = await scanTranscriptBounded(
-        [msg('${'a' * 40}b')],
-        r'(a+)+$',
-        regexMode: true,
-        caseSensitive: false,
-        timeout: const Duration(milliseconds: 300),
-      );
+      final hits = await scanTranscriptBounded([msg('${'a' * 40}b')], r'(a+)+$', regexMode: true, caseSensitive: false, timeout: const Duration(milliseconds: 300));
       expect(hits, isNull);
       expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
     });

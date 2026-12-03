@@ -54,13 +54,7 @@ void main() {
     addTearDown(chat.dispose);
     final storage = _storage();
     addTearDown(storage.dispose);
-    await expectThemedGoldens(
-      tester,
-      child: _stack(chat, PresenceWhere.withYou, storage),
-      group: 'v2',
-      name: 'with_you',
-      surface: const Size(340, 200),
-    );
+    await expectThemedGoldens(tester, child: _stack(chat, PresenceWhere.withYou, storage), group: 'v2', name: 'with_you', surface: const Size(340, 200));
   });
 
   testWidgets('Chat — Away, strip still live, no today line', (tester) async {
@@ -68,13 +62,7 @@ void main() {
     addTearDown(chat.dispose);
     final storage = _storage();
     addTearDown(storage.dispose);
-    await expectThemedGoldens(
-      tester,
-      child: _stack(chat, PresenceWhere.away, storage),
-      group: 'v2',
-      name: 'away',
-      surface: const Size(340, 180),
-    );
+    await expectThemedGoldens(tester, child: _stack(chat, PresenceWhere.away, storage), group: 'v2', name: 'away', surface: const Size(340, 180));
   });
 
   testWidgets('Chat — At work (derived)', (tester) async {
@@ -82,13 +70,7 @@ void main() {
     addTearDown(chat.dispose);
     final storage = _storage();
     addTearDown(storage.dispose);
-    await expectThemedGoldens(
-      tester,
-      child: _stack(chat, PresenceWhere.atWork, storage),
-      group: 'v2',
-      name: 'at_work',
-      surface: const Size(340, 180),
-    );
+    await expectThemedGoldens(tester, child: _stack(chat, PresenceWhere.atWork, storage), group: 'v2', name: 'at_work', surface: const Size(340, 180));
   });
 
   testWidgets('Sheet — occupation + brief + hours', (tester) async {

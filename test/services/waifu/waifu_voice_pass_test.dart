@@ -38,11 +38,7 @@ void main() {
       voiceSettle: const Duration(milliseconds: 200),
       clientFactory: () => MockClient.streaming((req, body) async {
         if (req.url.path == '/event') {
-          return http.StreamedResponse(
-            Stream.value(utf8.encode(events)),
-            200,
-            headers: {'content-type': 'text/event-stream'},
-          );
+          return http.StreamedResponse(Stream.value(utf8.encode(events)), 200, headers: {'content-type': 'text/event-stream'});
         }
         if (req.url.path.endsWith('/prompt_async')) {
           return http.StreamedResponse(const Stream.empty(), 204);

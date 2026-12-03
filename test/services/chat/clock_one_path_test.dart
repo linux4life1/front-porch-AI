@@ -30,11 +30,7 @@ void main() {
     final greeting = {
       'realism_state': {'storyClock': _day1Six, 'storyStartDate': _start, 'timeOfDay': 'evening', 'dayCount': 1},
     };
-    final messages = [
-      _bot('Evening.', greeting),
-      ChatMessage(text: 'Hi.', sender: 'You', isUser: true),
-      _bot('Still here.', greeting),
-    ];
+    final messages = [_bot('Evening.', greeting), ChatMessage(text: 'Hi.', sender: 'You', isUser: true), _bot('Still here.', greeting)];
     final live = DateTime.utc(2026, 6, 30, 16, 0);
     backfillSlotClocks(messages, liveClock: live);
     expect(slotClockAfter(messages.last.activeMetadata), live);
@@ -126,17 +122,9 @@ void main() {
     final msg = _bot('Day five.', {'story_day': 5});
     final live = DateTime.utc(2026, 9, 25, 22, 30);
     backfillSlotClocks([msg], liveClock: live, startDate: DateTime.utc(2026, 9, 1));
-    expect(
-      slotClockAfter(msg.metadata),
-      DateTime.utc(2026, 9, 5, 22, 30),
-      reason: 'tip, no neighbour: Day 5 at live TOD 22:30',
-    );
+    expect(slotClockAfter(msg.metadata), DateTime.utc(2026, 9, 5, 22, 30), reason: 'tip, no neighbour: Day 5 at live TOD 22:30');
     backfillSlotClocks([msg], liveClock: live, startDate: DateTime.utc(2026, 6, 1));
-    expect(
-      slotClockAfter(msg.metadata),
-      DateTime.utc(2026, 6, 5, 22, 30),
-      reason: 'start move refreshes the date; live TOD stays',
-    );
+    expect(slotClockAfter(msg.metadata), DateTime.utc(2026, 6, 5, 22, 30), reason: 'start move refreshes the date; live TOD stays');
   });
 
   test('v1.4 before + later snap fills after from the snap', () {

@@ -9,12 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 import 'package:front_porch_ai/services/chat/time_skip/time_skip.dart';
 
-TimeService _clock() => TimeService(
-  onNotify: () {},
-  onSaveChat: () async {},
-  onSetPendingRealismMetadata: (_, _) {},
-  onPatchLastMessageRealismState: (_, _, _) {},
-);
+TimeService _clock() => TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {});
 
 void main() {
   final evening = DateTime.utc(2026, 8, 22, 20, 31);
@@ -50,10 +45,7 @@ void main() {
 
     test('days land on their day, in the morning or where they say', () {
       expect(const SkipVerdict(minutes: 14 * 1440).landing(evening), DateTime.utc(2026, 9, 5, 9, 0));
-      expect(
-        const SkipVerdict(minutes: 2 * 1440, until: 'evening').landing(evening),
-        DateTime.utc(2026, 8, 24, 18, 30),
-      );
+      expect(const SkipVerdict(minutes: 2 * 1440, until: 'evening').landing(evening), DateTime.utc(2026, 8, 24, 18, 30));
     });
 
     test('applyUserSkip moves 8:31pm to 8am', () async {
@@ -153,10 +145,7 @@ void main() {
         const SkipVerdict(minutes: 480, slept: true),
       );
       expect(SkipVerdict.fromJsonText('{"skip": false}'), SkipVerdict.none);
-      expect(
-        SkipVerdict.fromJsonText('{"skip": true, "minutes": 0, "until": "", "gap": "other"}')!.isUnmeasured,
-        isTrue,
-      );
+      expect(SkipVerdict.fromJsonText('{"skip": true, "minutes": 0, "until": "", "gap": "other"}')!.isUnmeasured, isTrue);
       expect(SkipVerdict.fromJsonText('Yes, they skip.'), isNull);
       expect(SkipVerdict.fromJsonText('{"minutes": 30}'), isNull);
     });
@@ -291,10 +280,7 @@ void main() {
         },
       );
       expect(asked.single.reason, SkipAskReason.noReading);
-      expect(
-        [for (final c in asked.single.choices) c.label],
-        ['Next morning · Sun, Aug 23, 8:00 AM', '1 hour · 9:31 PM'],
-      );
+      expect([for (final c in asked.single.choices) c.label], ['Next morning · Sun, Aug 23, 8:00 AM', '1 hour · 9:31 PM']);
       expect(moved, 0);
       expect(t.clock, DateTime.utc(2026, 8, 22, 20, 31));
     });
@@ -350,11 +336,7 @@ void main() {
     test('the gate holds one question; a new one drops the old', () async {
       final gate = SkipConfirmGate();
       expect(gate.answer(SkipVerdict.none), isFalse);
-      final q = PendingSkip.build(
-        line: 'We sleep.',
-        reason: SkipAskReason.noReading,
-        clock: DateTime.utc(2026, 8, 22, 20, 31),
-      );
+      final q = PendingSkip.build(line: 'We sleep.', reason: SkipAskReason.noReading, clock: DateTime.utc(2026, 8, 22, 20, 31));
       final first = gate.ask(q);
       expect(gate.pending, same(q));
       final second = gate.ask(q);

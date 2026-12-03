@@ -75,11 +75,7 @@ void main() {
 
   group('ModelApiCapabilities.fromLmStudioEntry', () {
     test('type "vlm" means vision (how LM Studio marks its eye icon)', () {
-      final caps = ModelApiCapabilities.fromLmStudioEntry({
-        'id': 'google/gemma-4-12b-qat',
-        'type': 'vlm',
-        'state': 'loaded',
-      });
+      final caps = ModelApiCapabilities.fromLmStudioEntry({'id': 'google/gemma-4-12b-qat', 'type': 'vlm', 'state': 'loaded'});
       expect(caps.vision, isTrue);
     });
 
@@ -94,11 +90,7 @@ void main() {
     });
 
     test('plain text model has neither', () {
-      final caps = ModelApiCapabilities.fromLmStudioEntry({
-        'id': 'text-model',
-        'type': 'llm',
-        'capabilities': <String>[],
-      });
+      final caps = ModelApiCapabilities.fromLmStudioEntry({'id': 'text-model', 'type': 'llm', 'capabilities': <String>[]});
       expect(caps.vision, isFalse);
       expect(caps.toolCalling, isFalse);
     });
@@ -112,28 +104,16 @@ void main() {
 
   group('originEndpointUri', () {
     test('replaces a trailing /v1 with the extension path (LM Studio)', () {
-      expect(
-        originEndpointUri('http://localhost:1234/v1', 'api/v0/models').toString(),
-        'http://localhost:1234/api/v0/models',
-      );
+      expect(originEndpointUri('http://localhost:1234/v1', 'api/v0/models').toString(), 'http://localhost:1234/api/v0/models');
     });
 
     test('derives the oMLX status endpoint (keeps its /v1 prefix)', () {
-      expect(
-        originEndpointUri('http://localhost:8000/v1', 'v1/models/status').toString(),
-        'http://localhost:8000/v1/models/status',
-      );
+      expect(originEndpointUri('http://localhost:8000/v1', 'v1/models/status').toString(), 'http://localhost:8000/v1/models/status');
     });
 
     test('handles trailing slash and no /v1 suffix', () {
-      expect(
-        originEndpointUri('http://localhost:1234/v1/', 'api/v0/models').toString(),
-        'http://localhost:1234/api/v0/models',
-      );
-      expect(
-        originEndpointUri('http://192.168.1.5:1234', 'api/v0/models').toString(),
-        'http://192.168.1.5:1234/api/v0/models',
-      );
+      expect(originEndpointUri('http://localhost:1234/v1/', 'api/v0/models').toString(), 'http://localhost:1234/api/v0/models');
+      expect(originEndpointUri('http://192.168.1.5:1234', 'api/v0/models').toString(), 'http://192.168.1.5:1234/api/v0/models');
     });
 
     test('unparseable / schemeless input returns null', () {
@@ -144,11 +124,7 @@ void main() {
 
   group('omlxCapabilitiesFromStatusEntry (tri-state)', () {
     test('engine_type vlm → vision', () {
-      final caps = omlxCapabilitiesFromStatusEntry({
-        'id': 'mlx-community/Qwen2-VL-7B',
-        'engine_type': 'vlm',
-        'loaded': true,
-      });
+      final caps = omlxCapabilitiesFromStatusEntry({'id': 'mlx-community/Qwen2-VL-7B', 'engine_type': 'vlm', 'loaded': true});
       expect(caps, isNotNull);
       expect(caps!.vision, isTrue);
     });
@@ -188,8 +164,7 @@ void main() {
   });
 
   group('VisionSupport.fromGguf', () {
-    GgufVisionInfo info({bool embedded = false, bool multimodal = false, String arch = 'llama'}) =>
-        GgufVisionInfo(architecture: arch, hasEmbeddedProjector: embedded, isMultimodal: multimodal);
+    GgufVisionInfo info({bool embedded = false, bool multimodal = false, String arch = 'llama'}) => GgufVisionInfo(architecture: arch, hasEmbeddedProjector: embedded, isMultimodal: multimodal);
 
     test('embedded projector → supported (ggufEmbedded)', () {
       final s = VisionSupport.fromGguf(info(embedded: true, multimodal: true), mmprojConfigured: false);

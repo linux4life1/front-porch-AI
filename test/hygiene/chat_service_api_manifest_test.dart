@@ -20,17 +20,7 @@ const kChatServiceShell = 'lib/services/chat_service.dart';
 
 const _baselinePath = 'test/baselines/chat_service_api.json';
 
-const _inherited = {
-  'addListener',
-  'dispose',
-  'hasListeners',
-  'hashCode',
-  'noSuchMethod',
-  'notifyListeners',
-  'removeListener',
-  'runtimeType',
-  'toString',
-};
+const _inherited = {'addListener', 'dispose', 'hasListeners', 'hashCode', 'noSuchMethod', 'notifyListeners', 'removeListener', 'runtimeType', 'toString'};
 
 enum MemberKind { field, getter, setter, method, constructor, operator }
 
@@ -63,9 +53,7 @@ class DartDeclaration {
   final int bodyStart;
   final int bodyEnd;
 
-  String get onType =>
-      RegExp(r'(?:^|\s)on\s+(.+?)(?:\s+(?:implements|with)\s|$)').firstMatch(header)?.group(1)?.replaceAll(' ', '') ??
-      '';
+  String get onType => RegExp(r'(?:^|\s)on\s+(.+?)(?:\s+(?:implements|with)\s|$)').firstMatch(header)?.group(1)?.replaceAll(' ', '') ?? '';
 
   List<String> get mixins {
     final clause = RegExp(r'(?:^|\s)with\s+(.+?)(?:\s+implements\s|$)').firstMatch(header)?.group(1);
@@ -101,16 +89,7 @@ List<DartDeclaration> declarationsIn(DartSource source) {
     final semicolon = code.indexOf(';', i);
     if (brace < 0 || (semicolon >= 0 && semicolon < brace)) continue;
     final close = _matchingBrace(code, brace);
-    found.add(
-      DartDeclaration._(
-        source,
-        keyword,
-        name,
-        code.substring(i, brace).replaceAll(RegExp(r'\s+'), ' ').trim(),
-        brace,
-        close,
-      ),
-    );
+    found.add(DartDeclaration._(source, keyword, name, code.substring(i, brace).replaceAll(RegExp(r'\s+'), ' ').trim(), brace, close));
     after = close + 1;
   }
   return found;
@@ -209,8 +188,7 @@ List<DartMember> _classify(DartSource source, int from, int to, String type) {
     if (RegExp(r'(?<![\w$])operator$').hasMatch(prefix)) {
       return [member(MemberKind.operator, 'operator')];
     }
-    final isConstructor =
-        name[0] == type || prefix.endsWith('.') || RegExp(r'(?<![\w$])factory(?![\w$])').hasMatch(prefix);
+    final isConstructor = name[0] == type || prefix.endsWith('.') || RegExp(r'(?<![\w$])factory(?![\w$])').hasMatch(prefix);
     return [member(isConstructor ? MemberKind.constructor : MemberKind.method, name[0]!)];
   }
   final body = text.endsWith(';') ? text.substring(0, text.length - 1) : text;
@@ -320,8 +298,7 @@ class DartLibrary {
       if (_resolve(path, d.uri) case final target?) (path: target, visible: d.visible),
   ];
 
-  DartDeclaration? find(String keyword, String name) =>
-      declarations.where((d) => d.keyword == keyword && d.name == name).firstOrNull;
+  DartDeclaration? find(String keyword, String name) => declarations.where((d) => d.keyword == keyword && d.name == name).firstOrNull;
 }
 
 List<({String uri, bool Function(String) visible})> _directives(DartSource source, String keyword) {
@@ -339,8 +316,7 @@ List<({String uri, bool Function(String) visible})> _directives(DartSource sourc
     final tail = code.substring(literal.end, end < 0 ? code.length : end);
     final filters = <bool Function(String)>[
       for (final c in RegExp(r'\b(show|hide)\s+([\w$\s,]+?)(?=\s*(?:\bshow\b|\bhide\b|$))').allMatches(tail))
-        if (c[2]!.split(',').map((n) => n.trim()).toSet() case final names)
-          c[1] == 'show' ? names.contains : (n) => !names.contains(n),
+        if (c[2]!.split(',').map((n) => n.trim()).toSet() case final names) c[1] == 'show' ? names.contains : (n) => !names.contains(n),
     ];
     out.add((uri: literal.body, visible: (n) => filters.every((f) => f(n))));
   }
@@ -359,22 +335,16 @@ String? _resolve(String from, String uri) {
 
 DartLibrary chatServiceLibrary() => DartLibrary.read(kChatServiceShell);
 
-DartDeclaration chatServiceClass(DartLibrary shell) =>
-    shell.find('class', 'ChatService') ?? (throw StateError('class ChatService not found in $kChatServiceShell'));
+DartDeclaration chatServiceClass(DartLibrary shell) => shell.find('class', 'ChatService') ?? (throw StateError('class ChatService not found in $kChatServiceShell'));
 
-bool _onChatService(DartDeclaration d) =>
-    d.keyword == 'extension' && (d.onType == 'ChatService' || d.onType == 'ChatService?');
+bool _onChatService(DartDeclaration d) => d.keyword == 'extension' && (d.onType == 'ChatService' || d.onType == 'ChatService?');
 
 List<DartDeclaration> reachableExtensions(DartLibrary shell) {
   final found = <DartDeclaration>[];
   final seen = <String>{};
   void walk(DartLibrary lib, bool Function(String) visible) {
     if (!seen.add(lib.path)) return;
-    found.addAll(
-      lib.declarations.where(
-        (d) => _onChatService(d) && d.name.isNotEmpty && !d.name.startsWith('_') && visible(d.name),
-      ),
-    );
+    found.addAll(lib.declarations.where((d) => _onChatService(d) && d.name.isNotEmpty && !d.name.startsWith('_') && visible(d.name)));
     for (final e in lib.exports) {
       if (!File(e.path).existsSync()) {
         throw StateError('${lib.path} exports ${e.path}, which is missing');
@@ -402,12 +372,7 @@ List<String> chatServiceApi() {
   final names = {
     for (final d in [cls, ...mixins, ...reachableExtensions(shell)])
       for (final m in d.members)
-        if (m.isPublic &&
-            !m.isStatic &&
-            m.kind != MemberKind.constructor &&
-            m.kind != MemberKind.operator &&
-            !_inherited.contains(m.name))
-          m.name,
+        if (m.isPublic && !m.isStatic && m.kind != MemberKind.constructor && m.kind != MemberKind.operator && !_inherited.contains(m.name)) m.name,
   };
   return names.toList()..sort();
 }
@@ -473,13 +438,7 @@ void main() {
   test('member scanner: names, kinds and what is not API', () {
     final source = DartSource('fixture.dart', _fixture);
     final decls = declarationsIn(source);
-    expect(decls.map((d) => '${d.keyword} ${d.name}'), [
-      'class Fixture',
-      'mixin Bag',
-      'extension FixtureApi',
-      'extension ',
-      'extension _Hidden',
-    ]);
+    expect(decls.map((d) => '${d.keyword} ${d.name}'), ['class Fixture', 'mixin Bag', 'extension FixtureApi', 'extension ', 'extension _Hidden']);
     final cls = decls.first;
     expect(cls.mixins, ['Bag', 'Other']);
     expect(decls[2].onType, 'Fixture');

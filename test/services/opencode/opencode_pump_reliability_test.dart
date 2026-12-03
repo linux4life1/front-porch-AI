@@ -92,13 +92,7 @@ class _Sink implements OpenCodeEventSink {
   void onTextDelta(String delta, {String messageId = '', bool thinking = false}) => deltas.add(delta);
 
   @override
-  void onTool({
-    required String name,
-    required String detail,
-    required bool ok,
-    bool pending = false,
-    String callId = '',
-  }) {}
+  void onTool({required String name, required String detail, required bool ok, bool pending = false, String callId = ''}) {}
 
   @override
   void onPermissionAsk(OpenCodePermissionAsked ask) {}

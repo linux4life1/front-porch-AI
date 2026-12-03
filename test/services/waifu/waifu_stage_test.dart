@@ -25,11 +25,7 @@ void main() {
   WaifuHarness harnessFor(WaifuSession session) => WaifuHarness(
     session: session,
     sessionId: 'ses_1',
-    client: OpenCodeClient(
-      baseUri: Uri.parse('http://127.0.0.1:4096'),
-      directory: root.path,
-      clientFactory: () => MockClient((req) async => http.Response(req.method == 'GET' ? '[]' : 'true', 200)),
-    ),
+    client: OpenCodeClient(baseUri: Uri.parse('http://127.0.0.1:4096'), directory: root.path, clientFactory: () => MockClient((req) async => http.Response(req.method == 'GET' ? '[]' : 'true', 200))),
   );
 
   WaifuSession sessionFor(String name) => WaifuSession(
@@ -57,11 +53,7 @@ void main() {
     harness.abort();
     expect(session.transcript.last.kind, WaifuMsgKind.stage);
     expect(session.transcript.last.text, startsWith('Mira '));
-    expect(
-      session.transcript.where((m) => m.kind == WaifuMsgKind.assistant),
-      hasLength(1),
-      reason: 'only the line she actually said is a bubble',
-    );
+    expect(session.transcript.where((m) => m.kind == WaifuMsgKind.assistant), hasLength(1), reason: 'only the line she actually said is a bubble');
   });
 
   test('an OpenCode error keeps the plain text as the detail', () {

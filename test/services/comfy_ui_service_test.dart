@@ -190,17 +190,9 @@ void main() {
     };
 
     test('extracts enum options from required inputs', () {
-      expect(ComfyUiService.optionsFromObjectInfo(info, 'CheckpointLoaderSimple', 'ckpt_name'), [
-        'a.safetensors',
-        'b.ckpt',
-      ]);
+      expect(ComfyUiService.optionsFromObjectInfo(info, 'CheckpointLoaderSimple', 'ckpt_name'), ['a.safetensors', 'b.ckpt']);
       expect(ComfyUiService.optionsFromObjectInfo(info, 'LoraLoader', 'lora_name'), ['style.safetensors']);
-      expect(ComfyUiService.optionsFromObjectInfo(info, 'KSampler', 'scheduler'), [
-        'normal',
-        'karras',
-        'exponential',
-        'sgm_uniform',
-      ]);
+      expect(ComfyUiService.optionsFromObjectInfo(info, 'KSampler', 'scheduler'), ['normal', 'karras', 'exponential', 'sgm_uniform']);
     });
 
     test('missing node or input → empty (tolerant of server variations)', () {

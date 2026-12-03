@@ -34,12 +34,7 @@ const _stateAndRewinds = <String, String>{
   'lib/services/chat/doors/turn/turn_stops.dart': 'rewinds a delete to its stamp',
 };
 
-const _stateAndRewindFunctions = <String, (String, String)>{
-  'lib/services/chat/realism_snapshot.dart': (
-    'restampPostGen',
-    'restamps a speaker\'s bars into the reply\'s snapshot',
-  ),
-};
+const _stateAndRewindFunctions = <String, (String, String)>{'lib/services/chat/realism_snapshot.dart': ('restampPostGen', 'restamps a speaker\'s bars into the reply\'s snapshot')};
 
 RegExp _asCondition(String name) => RegExp(
   '(?:if|while|assert)\\s*\\([^;{\\n]*$name(?!\\w)'
@@ -121,9 +116,7 @@ void main() {
     }
     for (final MapEntry(key: path, value: (name, _)) in _stateAndRewindFunctions.entries) {
       final source = DartSource.read(path);
-      final used = source
-          .hits(_storedSwitchAsCondition)
-          .any((hit) => source.enclosingFunctions(hit.offset).any((f) => f.name == name));
+      final used = source.hits(_storedSwitchAsCondition).any((hit) => source.enclosingFunctions(hit.offset).any((f) => f.name == name));
       if (!used) unused.add('$path $name');
     }
     expect(unused, isEmpty, reason: 'drop these from _stateAndRewinds');

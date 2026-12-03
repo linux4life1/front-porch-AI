@@ -166,17 +166,11 @@ void main() {
       return '${plan.systemText}\n${user.substring(0, end + historyText.length)}';
     }
 
-    final turnA = buildGenerationShapedPlan(
-      summaryBlock: '\n[The story so far: chapter one]\n',
-      journalBlock: '\n[journal: sad memories first]\n',
-    );
+    final turnA = buildGenerationShapedPlan(summaryBlock: '\n[The story so far: chapter one]\n', journalBlock: '\n[journal: sad memories first]\n');
     turnA.section('history').text = historyText;
     turnA.section('memories').text = '\n[Exact earlier lines: - x]\n';
 
-    final turnB = buildGenerationShapedPlan(
-      summaryBlock: '\n[The story so far: chapter two, much longer now]\n',
-      journalBlock: '\n[journal: joyful memories first, resurfaced card]\n',
-    );
+    final turnB = buildGenerationShapedPlan(summaryBlock: '\n[The story so far: chapter two, much longer now]\n', journalBlock: '\n[journal: joyful memories first, resurfaced card]\n');
     turnB.section('history').text = historyText;
     turnB.section('memories').text = '\n[Exact earlier lines: - y - z]\n';
 

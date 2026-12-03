@@ -76,10 +76,7 @@ void main() {
       for (final level in [ExpressionIntensity.subtle, ExpressionIntensity.clear, ExpressionIntensity.strong]) {
         expect(expressionIntensityDescription(emotion, level), isNotEmpty);
       }
-      expect(
-        originalExpressionPrompt(emotion: emotion, basePrompt: 'portrait', editMode: false),
-        '${kExpressionModifiers[emotion]}, portrait',
-      );
+      expect(originalExpressionPrompt(emotion: emotion, basePrompt: 'portrait', editMode: false), '${kExpressionModifiers[emotion]}, portrait');
     }
     expect(() => ExpressionIntensity.parse('extreme'), throwsFormatException);
     expect(() => ExpressionIntensity.parse(1), throwsFormatException);

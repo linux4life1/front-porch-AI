@@ -17,24 +17,15 @@ import 'package:front_porch_ai/services/update_service.dart';
 
 void main() {
   test('truncated download is rejected', () {
-    expect(
-      UpdateService.validateInstallerDownload(receivedBytes: 10 * 1024 * 1024, expectedBytes: 90 * 1024 * 1024),
-      contains('truncated'),
-    );
+    expect(UpdateService.validateInstallerDownload(receivedBytes: 10 * 1024 * 1024, expectedBytes: 90 * 1024 * 1024), contains('truncated'));
   });
 
   test('tiny body (an HTML error page) is rejected even with matching length', () {
-    expect(
-      UpdateService.validateInstallerDownload(receivedBytes: 5 * 1024, expectedBytes: 5 * 1024),
-      contains('implausibly small'),
-    );
+    expect(UpdateService.validateInstallerDownload(receivedBytes: 5 * 1024, expectedBytes: 5 * 1024), contains('implausibly small'));
   });
 
   test('a real installer passes', () {
-    expect(
-      UpdateService.validateInstallerDownload(receivedBytes: 90 * 1024 * 1024, expectedBytes: 90 * 1024 * 1024),
-      isNull,
-    );
+    expect(UpdateService.validateInstallerDownload(receivedBytes: 90 * 1024 * 1024, expectedBytes: 90 * 1024 * 1024), isNull);
     expect(UpdateService.validateInstallerDownload(receivedBytes: 90 * 1024 * 1024, expectedBytes: 0), isNull);
   });
 }

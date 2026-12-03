@@ -38,9 +38,7 @@ final Directory _root = Directory.systemTemp.createTempSync('fpai_ownflag_');
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return _root.path;
     }
@@ -48,8 +46,7 @@ void _setupPathProviderMock() {
   });
 }
 
-Future<void> _liveAfterglow(ChatService chat, CharacterCard card, bool on) =>
-    chat.setMemberAfterglowSwitch(chat.characterIdFor(card), on);
+Future<void> _liveAfterglow(ChatService chat, CharacterCard card, bool on) => chat.setMemberAfterglowSwitch(chat.characterIdFor(card), on);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -101,17 +98,13 @@ void main() {
   });
 
   Future<bool?> storedFlag(String sessionId) async {
-    final row = await db
-        .customSelect('SELECT nsfw_cooldown_enabled AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)])
-        .getSingleOrNull();
+    final row = await db.customSelect('SELECT nsfw_cooldown_enabled AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).getSingleOrNull();
     final v = row?.data['v'];
     return v == null ? null : v == 1 || v == true;
   }
 
   Future<Object?> memberFlag(String sessionId, String memberName) async {
-    final row = await db
-        .customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)])
-        .getSingle();
+    final row = await db.customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).getSingle();
     final state = jsonDecode(row.data['v'] as String) as Map<String, dynamic>;
     final perChar = state['perChar'] as Map<String, dynamic>? ?? const {};
     final member = chat.groupCharacters.firstWhere((c) => c.name == memberName);
@@ -144,11 +137,7 @@ void main() {
     await chat.sendMessage('Evening.');
     await settle();
 
-    expect(
-      await storedFlag(chat.currentSessionId!),
-      isTrue,
-      reason: 'THE BUG: the save wrote the gate, so the chat lost its own on',
-    );
+    expect(await storedFlag(chat.currentSessionId!), isTrue, reason: 'THE BUG: the save wrote the gate, so the chat lost its own on');
   });
 
   test('a 1:1 save keeps the chat\'s own flag off while Porch Life is '
@@ -160,11 +149,7 @@ void main() {
     await chat.sendMessage('Evening.');
     await settle();
 
-    expect(
-      await storedFlag(chat.currentSessionId!),
-      isFalse,
-      reason: 'the save wrote the gate, so a chat left off came back on',
-    );
+    expect(await storedFlag(chat.currentSessionId!), isFalse, reason: 'the save wrote the gate, so a chat left off came back on');
   });
 
   for (final realism in [false, true]) {
@@ -203,11 +188,7 @@ void main() {
     expect(await chat.removeCharacterFromGroup(rue, groupRepo), isTrue);
     expect(chat.isGroupMode, isFalse, reason: 'the pair collapses to a 1:1');
 
-    expect(
-      await storedFlag(chat.currentSessionId!),
-      isTrue,
-      reason: 'Nia went into the group with Afterglow on and came out off',
-    );
+    expect(await storedFlag(chat.currentSessionId!), isTrue, reason: 'Nia went into the group with Afterglow on and came out off');
   });
 
   test("collapsing to a 1:1 keeps the group chat's own Afterglow switch, "
@@ -245,9 +226,7 @@ void main() {
     final sid = chat.currentSessionId!;
     final rueId = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Rue'));
     await chat.setActiveCharacter(card('Ivo', 'char-ownflag-ivo'));
-    final row = await db
-        .customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sid)])
-        .getSingle();
+    final row = await db.customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sid)]).getSingle();
     final state = jsonDecode(row.data['v'] as String) as Map<String, dynamic>;
     final perChar = state['perChar'] as Map<String, dynamic>;
     perChar[rueId] = {...?(perChar[rueId] as Map<String, dynamic>?), 'arousal': 30};
@@ -280,9 +259,7 @@ void main() {
     final sid = chat.currentSessionId!;
     final rueId = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Rue'));
     await chat.setActiveCharacter(card('Ivo', 'char-ownflag-ivo'));
-    final row = await db
-        .customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sid)])
-        .getSingle();
+    final row = await db.customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sid)]).getSingle();
     final state = jsonDecode(row.data['v'] as String) as Map<String, dynamic>;
     final perChar = state['perChar'] as Map<String, dynamic>;
     perChar[rueId] = {...?(perChar[rueId] as Map<String, dynamic>?), 'arousal': 30};
@@ -349,11 +326,7 @@ void main() {
     await settle();
     expect(chat.currentSessionId, isNot(parent));
 
-    expect(
-      await storedFlag(chat.currentSessionId!),
-      isTrue,
-      reason: 'the branch walk kept the gate as the chat\'s toggle',
-    );
+    expect(await storedFlag(chat.currentSessionId!), isTrue, reason: 'the branch walk kept the gate as the chat\'s toggle');
   });
 
   test('branching a chat switched off copies the Lust its message recorded, '
@@ -392,11 +365,7 @@ void main() {
     await settle();
     expect(chat.currentSessionId, isNot(parent));
 
-    expect(
-      await memberFlag(chat.currentSessionId!, 'Juno'),
-      isTrue,
-      reason: 'the group walk reset the member\'s flag along with her scalars',
-    );
+    expect(await memberFlag(chat.currentSessionId!, 'Juno'), isTrue, reason: 'the group walk reset the member\'s flag along with her scalars');
   });
 
   test('a 1:1 chat stored off opens off whatever Lust, recovery or warmth '
@@ -516,9 +485,7 @@ void main() {
     expect(chat.nsfwService.refractory, kept, reason: "neither the receipt nor the clock moves a body that is off");
     final stamp = Map<String, dynamic>.from(chat.messages.last.activeMetadata?['realism_state'] as Map);
     expect(Refractory.read(stamp)?.minutes, kept.minutes);
-    final row = await db
-        .customSelect('SELECT refractory_minutes_remaining AS m FROM sessions WHERE id = ?', variables: [Variable(sid)])
-        .getSingle();
+    final row = await db.customSelect('SELECT refractory_minutes_remaining AS m FROM sessions WHERE id = ?', variables: [Variable(sid)]).getSingle();
     expect(row.data['m'], kept.minutes, reason: 'an off chat saves its own');
 
     await chat.startNewChat();
@@ -681,9 +648,7 @@ void main() {
         final g = await chat.forkToGroupChat([await libraryCard('Uma', realism: true)], groupRepo);
         expect(g, isNotNull);
       }
-      int lust() => group
-          ? chat.getArousalForGroupCharacter(chat.groupCharacters.firstWhere((c) => c.name == 'Tess'))
-          : chat.nsfwService.arousalLevel;
+      int lust() => group ? chat.getArousalForGroupCharacter(chat.groupCharacters.firstWhere((c) => c.name == 'Tess')) : chat.nsfwService.arousalLevel;
       expect(lust(), 25);
       await chat.setAfterglowEnabled(false);
       final zip = await chat.exportToFpchat();
@@ -704,9 +669,7 @@ void main() {
     });
 
     Future<Map<String, dynamic>> groupState(String sessionId) async {
-      final row = await db
-          .customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)])
-          .getSingle();
+      final row = await db.customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).getSingle();
       return jsonDecode(row.data['v'] as String) as Map<String, dynamic>;
     }
 
@@ -776,17 +739,9 @@ void main() {
       await chat.setActiveCharacter(card('Ivo', 'char-gsw-ivo'));
       final state = await groupState(sid);
       final perChar = state['perChar'] as Map<String, dynamic>;
-      perChar[rueId] = {
-        ...?(perChar[rueId] as Map<String, dynamic>?),
-        'arousal': 40,
-        'refractoryMinutesRemaining': 45,
-        'refractoryMinutesTotal': 45,
-      };
+      perChar[rueId] = {...?(perChar[rueId] as Map<String, dynamic>?), 'arousal': 40, 'refractoryMinutesRemaining': 45, 'refractoryMinutesTotal': 45};
       perChar[niaId] = {...?(perChar[niaId] as Map<String, dynamic>?), 'arousal': 15};
-      await db.customUpdate(
-        'UPDATE sessions SET group_realism_state = ? WHERE id = ?',
-        variables: [Variable(jsonEncode(state)), Variable(sid)],
-      );
+      await db.customUpdate('UPDATE sessions SET group_realism_state = ? WHERE id = ?', variables: [Variable(jsonEncode(state)), Variable(sid)]);
       await chat.setActiveGroup(group, groupRepo: groupRepo);
       final rue = chat.groupCharacters.firstWhere((c) => c.name == 'Rue');
       final nia = chat.groupCharacters.firstWhere((c) => c.name == 'Nia');
@@ -870,10 +825,7 @@ void main() {
       final nia = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Nia'));
       perChar[rue] = {...?(perChar[rue] as Map<String, dynamic>?), 'arousal': 60};
       perChar[nia] = {...?(perChar[nia] as Map<String, dynamic>?), 'arousal': 20};
-      await db.customUpdate(
-        'UPDATE sessions SET group_realism_state = ? WHERE id = ?',
-        variables: [Variable(jsonEncode(state)), Variable(sid)],
-      );
+      await db.customUpdate('UPDATE sessions SET group_realism_state = ? WHERE id = ?', variables: [Variable(jsonEncode(state)), Variable(sid)]);
       await chat.loadSession(sid);
 
       await chat.setAfterglowEnabled(false);

@@ -100,9 +100,7 @@ void main() {
       expect(kobold.modelReady, isFalse);
       expect(kobold.phase, KoboldPhase.unloaded);
 
-      final reply = await kobold
-          .generateStream(GenerationParams(prompt: 'Say hello in one short sentence.', maxLength: 24))
-          .join();
+      final reply = await kobold.generateStream(GenerationParams(prompt: 'Say hello in one short sentence.', maxLength: 24)).join();
 
       expect(reply.trim(), isNotEmpty);
       expect(await liveLoadedModel(port), loaded);
@@ -115,25 +113,22 @@ void main() {
 
       await idleUntilUnloaded();
       expect(kobold.modelReady, isFalse);
-      final answer = await kobold.generateWithTools(
-        GenerationParams(prompt: 'Rate the weather today.', maxLength: 64),
-        [
-          {
-            'type': 'function',
-            'function': {
-              'name': 'rate_weather',
-              'description': 'Rate the weather from 1 to 10.',
-              'parameters': {
-                'type': 'object',
-                'properties': {
-                  'score': {'type': 'integer'},
-                },
-                'required': ['score'],
+      final answer = await kobold.generateWithTools(GenerationParams(prompt: 'Rate the weather today.', maxLength: 64), [
+        {
+          'type': 'function',
+          'function': {
+            'name': 'rate_weather',
+            'description': 'Rate the weather from 1 to 10.',
+            'parameters': {
+              'type': 'object',
+              'properties': {
+                'score': {'type': 'integer'},
               },
+              'required': ['score'],
             },
           },
-        ],
-      );
+        },
+      ]);
 
       expect(answer, isNotNull);
       expect(answer!.calls.isNotEmpty || answer.text.trim().isNotEmpty, isTrue);

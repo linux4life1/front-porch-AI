@@ -26,11 +26,7 @@ void main() {
   final available = modelPath != null && File(modelPath).existsSync();
 
   test('real-model classification matches the Python sidecar stack', () async {
-    Future<List<(String, double)>> run(String text) => OnnxEmotionEngine.classify(
-      modelPath: modelPath!,
-      vocabPath: 'test/fixtures/emotion_classifier/vocab.txt',
-      text: text,
-    );
+    Future<List<(String, double)>> run(String text) => OnnxEmotionEngine.classify(modelPath: modelPath!, vocabPath: 'test/fixtures/emotion_classifier/vocab.txt', text: text);
 
     const cases = <String, (String, double)>{
       "I'm so happy right now!": ('excitement', 0.2153),

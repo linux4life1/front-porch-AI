@@ -33,9 +33,7 @@ void main() {
   tearDown(() async => db.close());
 
   Future<String?> readPockets(String id) async {
-    final row = await db
-        .customSelect('SELECT pockets FROM sessions WHERE id = ?', variables: [Variable(id)])
-        .getSingle();
+    final row = await db.customSelect('SELECT pockets FROM sessions WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<String?>('pockets');
   }
 

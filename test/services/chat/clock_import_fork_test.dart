@@ -21,9 +21,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_imp_fork_').path;
     }
@@ -31,10 +29,7 @@ void _setupPathProviderMock() {
   });
 }
 
-CharacterCard _misty() => CharacterCard(
-  name: 'Misty',
-  frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, shortTermBond: 45, longTermBond: 10, trustLevel: 45),
-)..dbId = 'char-misty';
+CharacterCard _misty() => CharacterCard(name: 'Misty', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, shortTermBond: 45, longTermBond: 10, trustLevel: 45))..dbId = 'char-misty';
 
 Uint8List _stBytes() {
   return Uint8List.fromList(
@@ -55,15 +50,7 @@ Uint8List _livedInFpchat({required bool realismOn}) {
     sender: 'Misty',
     isUser: false,
     metadata: {
-      if (realismOn)
-        'realism_state': {
-          'trustLevel': 11,
-          'affectionScore': 42,
-          'timeOfDay': 'evening',
-          'dayCount': 4,
-          'storyClock': '2020-01-04T19:00:00.000Z',
-          'storyStartDate': '2020-01-01',
-        },
+      if (realismOn) 'realism_state': {'trustLevel': 11, 'affectionScore': 42, 'timeOfDay': 'evening', 'dayCount': 4, 'storyClock': '2020-01-04T19:00:00.000Z', 'storyStartDate': '2020-01-01'},
     },
   );
   final root = {
@@ -178,11 +165,7 @@ void main() {
     await drain();
     chat.relationshipService.loadScalars(affectionScore: 200, longTermScore: 0, trustLevel: 200);
     await chat.forkFromMessage(1);
-    expect(
-      chat.relationshipService.trustLevel,
-      45,
-      reason: 'clock stamps must not stop the realism walk at a bare pair',
-    );
+    expect(chat.relationshipService.trustLevel, 45, reason: 'clock stamps must not stop the realism walk at a bare pair');
     expect(chat.relationshipService.affectionScore, 45);
   });
 }

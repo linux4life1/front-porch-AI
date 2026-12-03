@@ -12,10 +12,7 @@ import 'package:front_porch_ai/models/world.dart';
 import 'package:front_porch_ai/services/chat/lorebook_collection.dart';
 import 'package:front_porch_ai/services/chat/lorebook_scanner.dart';
 
-LorebookScanner createTestLorebookScannerForIntegration({
-  List<CharacterCard>? characters,
-  Map<String, World>? worldsByName,
-}) {
+LorebookScanner createTestLorebookScannerForIntegration({List<CharacterCard>? characters, Map<String, World>? worldsByName}) {
   final chars = characters ?? <CharacterCard>[];
   final worlds = worldsByName ?? <String, World>{};
   return LorebookScanner(
@@ -27,12 +24,7 @@ LorebookScanner createTestLorebookScannerForIntegration({
 void main() {
   group('Lorebook Injection (now via real LorebookScanner)', () {
     test('constant entries always match', () {
-      final entry = LorebookEntry(
-        key: 'dragon',
-        content: 'Dragons are ancient and powerful.',
-        name: 'Dragon Lore',
-        constant: true,
-      );
+      final entry = LorebookEntry(key: 'dragon', content: 'Dragons are ancient and powerful.', name: 'Dragon Lore', constant: true);
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [entry]),
@@ -126,19 +118,16 @@ void main() {
       expect(entry.isTriggered, isTrue);
     });
 
-    test(
-      'keyword matching uses word boundaries (not arbitrary substring; fire does not match fireball) — conflicting substring test body deleted',
-      () {
-        final entry = LorebookEntry(key: 'fire', content: 'Fire is dangerous.');
-        final ch = CharacterCard(
-          name: 'C',
-          lorebook: Lorebook(entries: [entry]),
-        );
-        final svc = createTestLorebookScannerForIntegration(characters: [ch]);
-        svc.scanLorebook('The dragon breathes fireballs');
-        expect(entry.isTriggered, isFalse, reason: 'boundary semantics from real scanner');
-      },
-    );
+    test('keyword matching uses word boundaries (not arbitrary substring; fire does not match fireball) — conflicting substring test body deleted', () {
+      final entry = LorebookEntry(key: 'fire', content: 'Fire is dangerous.');
+      final ch = CharacterCard(
+        name: 'C',
+        lorebook: Lorebook(entries: [entry]),
+      );
+      final svc = createTestLorebookScannerForIntegration(characters: [ch]);
+      svc.scanLorebook('The dragon breathes fireballs');
+      expect(entry.isTriggered, isFalse, reason: 'boundary semantics from real scanner');
+    });
 
     test('sticky depth extends on each match (adapted)', () {
       final entry = LorebookEntry(key: 'dragon', content: 'Dragons are ancient.', stickyDepth: 2);

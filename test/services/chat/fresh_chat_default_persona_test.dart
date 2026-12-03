@@ -30,9 +30,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_freshpersona_').path;
     }
@@ -95,11 +93,7 @@ void main() {
       name: name,
       description: 'Persona-default (#328) test card.',
       firstMessage: 'Evening, {{user}}. Pull up a chair.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
     );
     await repo.addCharacter(card);
     return card;
@@ -120,13 +114,7 @@ void main() {
   Future<void> seedGroup(String id) async {
     await db.insertGroup(GroupsCompanion.insert(id: id, name: 'The Porch'));
     await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: '$id-mem',
-        groupId: id,
-        name: 'Evelyn',
-        firstMessage: const Value('Evening, {{user}}. The screen door bangs.'),
-        avatarFilename: Value('$id-mem.png'),
-      ),
+      GroupMembersCompanion.insert(id: '$id-mem', groupId: id, name: 'Evelyn', firstMessage: const Value('Evening, {{user}}. The screen door bangs.'), avatarFilename: Value('$id-mem.png')),
     );
   }
 
@@ -153,16 +141,8 @@ void main() {
           'THE BUG (#328): the no-session path never reset the persona, so '
           'Nightowl from the previous chat leaked into the new one',
     );
-    expect(
-      (await db.getSessionById(freshId!))!.userPersonaId,
-      porchy,
-      reason: 'the greeting save must bind the new chat to the default',
-    );
-    expect(
-      chat.messages.first.text,
-      contains('Porchy'),
-      reason: 'the greeting {{user}} must resolve as the default too',
-    );
+    expect((await db.getSessionById(freshId!))!.userPersonaId, porchy, reason: 'the greeting save must bind the new chat to the default');
+    expect(chat.messages.first.text, contains('Porchy'), reason: 'the greeting {{user}} must resolve as the default too');
     expect(personas.defaultPersonaId, porchy);
 
     await chat.setActiveCharacter(first);
@@ -176,15 +156,7 @@ void main() {
     final second = await seed('Late Riser');
     const storedId = '1000';
     final now = DateTime.now();
-    await db.insertSession(
-      SessionsCompanion.insert(
-        id: storedId,
-        characterId: Value(second.dbId),
-        userPersonaId: Value(nightowl),
-        createdAt: Value(now),
-        updatedAt: Value(now),
-      ),
-    );
+    await db.insertSession(SessionsCompanion.insert(id: storedId, characterId: Value(second.dbId), userPersonaId: Value(nightowl), createdAt: Value(now), updatedAt: Value(now)));
     await chat.setActiveCharacter(first);
     await chat.sendMessage('hello');
     expect(personas.persona.id, porchy);
@@ -193,11 +165,7 @@ void main() {
 
     expect(personas.persona.id, nightowl, reason: 'an existing zero-message chat keeps the persona it was bound to');
     expect((await db.getSessionById(storedId))!.userPersonaId, nightowl);
-    expect(
-      (await db.getSessionById(chat.currentSessionId!))!.userPersonaId,
-      nightowl,
-      reason: 'and the greeting save carries that persona, not the default',
-    );
+    expect((await db.getSessionById(chat.currentSessionId!))!.userPersonaId, nightowl, reason: 'and the greeting save carries that persona, not the default');
   });
 
   test('entering a NEVER-opened group starts as the default persona, not the '

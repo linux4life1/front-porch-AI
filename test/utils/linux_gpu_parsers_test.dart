@@ -34,10 +34,7 @@ void main() {
   group('lspci', () {
     test('this machine\'s AMD card keeps its vendor and marketing name', () {
       expect(lspciGpu(_amd), (name: 'AMD Radeon RX 6900 XT', vendor: 'AMD'));
-      expect(lspciGpu(_amdNumeric), (
-        name: 'AMD Radeon RX 6900 XT',
-        vendor: 'AMD',
-      ), reason: 'lspci -nn adds the class and the ids');
+      expect(lspciGpu(_amdNumeric), (name: 'AMD Radeon RX 6900 XT', vendor: 'AMD'), reason: 'lspci -nn adds the class and the ids');
     });
 
     test('a laptop\'s NVIDIA "3D controller" wins over its Intel graphics', () {

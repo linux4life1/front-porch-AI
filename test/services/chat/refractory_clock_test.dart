@@ -38,9 +38,7 @@ import '../../helpers/refractory_judges.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_refr_').path;
     }
@@ -62,13 +60,7 @@ void main() {
     previousPrint = debugPrint;
     debugPrint = (String? message, {int? wrapWidth}) {};
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = RefractoryJudges();
@@ -83,11 +75,7 @@ void main() {
         description: 'Exists only inside the refractory clock test.',
         firstMessage: 'The porch light hums.',
         imagePath: 'refr-mara.png',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-refr-mara',
     );
     await chat.setRealismEnabled(true);
@@ -145,17 +133,9 @@ void main() {
       expect(nsfw().refractoryWords.chip, 'Refractory: about 75 min');
 
       await send('We lie still for a while.', minutes: 20);
-      expect(
-        nsfw().refractoryMinutesRemaining,
-        55,
-        reason: 'the beat the clock just applied is the refractory\'s tick',
-      );
+      expect(nsfw().refractoryMinutesRemaining, 55, reason: 'the beat the clock just applied is the refractory\'s tick');
       expect(nsfw().refractoryWords.chip, 'Refractory: about 55 min');
-      expect(
-        llm.judgePrompts.any((p) => p.contains('(about 75 min left)')),
-        isTrue,
-        reason: 'the eval note reads the minutes, before this beat ticked',
-      );
+      expect(llm.judgePrompts.any((p) => p.contains('(about 75 min left)')), isTrue, reason: 'the eval note reads the minutes, before this beat ticked');
     });
 
     test('a two-hour skip ends a 75-minute refractory', () async {
@@ -164,11 +144,7 @@ void main() {
       final before = chat.timeService.clock;
 
       await send('(OOC: two hours later) We wander back out to the porch.');
-      expect(
-        chat.timeService.clock.difference(before).inMinutes,
-        greaterThanOrEqualTo(120),
-        reason: 'baseline: the skip moved the clock at send',
-      );
+      expect(chat.timeService.clock.difference(before).inMinutes, greaterThanOrEqualTo(120), reason: 'baseline: the skip moved the clock at send');
       expect(
         nsfw().refractoryMinutesRemaining,
         0,
@@ -265,11 +241,7 @@ void main() {
       await send('Stay right here.');
       expect(nsfw().refractoryMinutesRemaining, 30);
       expect(nsfw().refractoryWords.chip, 'Refractory: 2 replies');
-      expect(
-        llm.judgePrompts.any((p) => p.contains('(2 replies left)')),
-        isTrue,
-        reason: 'the eval note counts replies with the clock off',
-      );
+      expect(llm.judgePrompts.any((p) => p.contains('(2 replies left)')), isTrue, reason: 'the eval note counts replies with the clock off');
 
       await send('Still here?');
       expect(nsfw().refractoryWords.chip, 'Refractory: 1 reply');
@@ -287,11 +259,7 @@ void main() {
 
       await chat.regenerateLastMessage();
       await settle();
-      expect(
-        nsfw().refractoryMinutesRemaining,
-        30,
-        reason: '45 restored from the receipt, then the regen\'s own reply',
-      );
+      expect(nsfw().refractoryMinutesRemaining, 30, reason: '45 restored from the receipt, then the regen\'s own reply');
       expect(llm.lastReplyWasOpening, isTrue);
     });
   });
@@ -305,12 +273,7 @@ void main() {
           description: 'Exists only inside the refractory clock test.',
           firstMessage: 'The porch light hums.',
           imagePath: 'refr-mara.png',
-          frontPorchExtensions: FrontPorchExtensions(
-            realismEnabled: true,
-            needsSimEnabled: false,
-            chaosModeEnabled: false,
-            recovery: const RecoveryProfile(recoveryMode: kRecoveryModeSoft),
-          ),
+          frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false, recovery: const RecoveryProfile(recoveryMode: kRecoveryModeSoft)),
         )..dbId = 'char-refr-mara',
       );
       await chat.setRealismEnabled(true);
@@ -332,11 +295,7 @@ void main() {
       expect(nsfw().arousalLevel, 90, reason: 'peak 1 costs round(0.2 × (100−50) × 1) — never zero');
       expect(nsfw().refractoryPeaksLastHour, 1);
       expect(nsfw().refractoryWords.chip, 'Tender for 1 reply · peak 1');
-      expect(
-        chat.messages.last.activeMetadata?['pre_climax_refractory'],
-        isA<Map>(),
-        reason: 'PR 3 stamps the whole pre-climax body beside the arousal',
-      );
+      expect(chat.messages.last.activeMetadata?['pre_climax_refractory'], isA<Map>(), reason: 'PR 3 stamps the whole pre-climax body beside the arousal');
     });
 
     test('the ladder speaks glow and tender across the clock-on hour', () async {
@@ -345,18 +304,10 @@ void main() {
       await send('The wave crests over us both.', climax: true);
 
       await send('Stay right here.'); // prompt assembled before this beat
-      expect(
-        llm.replyPrompts.last,
-        contains('oversensitive in the best way'),
-        reason: 'the first reply after a soft climax reads the glow rung',
-      );
+      expect(llm.replyPrompts.last, contains('oversensitive in the best way'), reason: 'the first reply after a soft climax reads the glow rung');
 
       await send('Nothing to add, just company.'); // window 10, opened
-      expect(
-        llm.replyPrompts.last,
-        contains('still humming from it'),
-        reason: 'while the window runs, the tender rung carries closeness',
-      );
+      expect(llm.replyPrompts.last, contains('still humming from it'), reason: 'while the window runs, the tender rung carries closeness');
       expect(llm.replyPrompts.last, isNot(contains('cannot respond yet')));
 
       await send('The fireflies are out.', minutes: 15); // window spent
@@ -373,16 +324,8 @@ void main() {
       await send('Time flies.', minutes: 15); // 55 — still counted
       await send('Almost dark.', minutes: 15); // 70 past the hour: it drops
       expect(nsfw().refractoryPeaksLastHour, 0);
-      expect(
-        llm.replyPrompts.last,
-        isNot(contains('warm again')),
-        reason: 'a story hour after the peak, the normal ladder returns',
-      );
-      expect(
-        llm.replyPrompts.last,
-        contains('peak of desire'),
-        reason: 'arousal never dropped — 90 reads the top arousal rung now',
-      );
+      expect(llm.replyPrompts.last, isNot(contains('warm again')), reason: 'a story hour after the peak, the normal ladder returns');
+      expect(llm.replyPrompts.last, contains('peak of desire'), reason: 'arousal never dropped — 90 reads the top arousal rung now');
     });
 
     test('clock off: the window is one reply, so warm-again takes it at once', () async {
@@ -464,12 +407,7 @@ void main() {
           description: 'Exists only inside the refractory clock test.',
           firstMessage: 'The porch light hums.',
           imagePath: 'refr-tess.png',
-          frontPorchExtensions: FrontPorchExtensions(
-            realismEnabled: true,
-            needsSimEnabled: false,
-            chaosModeEnabled: false,
-            recovery: RecoveryProfile(recoveryMode: mode),
-          ),
+          frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false, recovery: RecoveryProfile(recoveryMode: mode)),
         )..dbId = 'char-refr-tess',
       );
       await chat.setRealismEnabled(true);

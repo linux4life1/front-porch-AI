@@ -54,8 +54,7 @@ Future<HttpServer> _startServer() async {
   return server;
 }
 
-String _label(OpenRouterService s) =>
-    remoteBackendStatusLabel(configured: s.isConfigured, reachability: s.reachability);
+String _label(OpenRouterService s) => remoteBackendStatusLabel(configured: s.isConfigured, reachability: s.reachability);
 
 void main() {
   late HttpServer server;
@@ -171,9 +170,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Connected — pick a model'), findsOneWidget);
-    final dot = tester.widget<Container>(
-      find.descendant(of: find.byType(RemoteReadyBadge), matching: find.byType(Container)),
-    );
+    final dot = tester.widget<Container>(find.descendant(of: find.byType(RemoteReadyBadge), matching: find.byType(Container)));
     final colour = (dot.decoration! as BoxDecoration).color;
     expect(colour, isNot(AppColors.negativeAccentOf(ctx)));
     expect(colour, AppColors.porchAmberOf(ctx));

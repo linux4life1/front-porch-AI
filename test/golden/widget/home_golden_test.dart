@@ -41,12 +41,7 @@ StorageService _storage() {
   return StorageService();
 }
 
-Widget _grid({
-  required FakeCharacterRepository repo,
-  required FakeFolderService folderService,
-  required FakeGroupChatRepository groupRepo,
-  required StorageService storage,
-}) {
+Widget _grid({required FakeCharacterRepository repo, required FakeFolderService folderService, required FakeGroupChatRepository groupRepo, required StorageService storage}) {
   final searchController = TextEditingController();
   final scrollController = ScrollController();
   return MultiProvider(
@@ -121,16 +116,8 @@ void main() {
 
   testWidgets('CharacterCardGrid — 3 characters', (tester) async {
     final characters = [
-      CharacterCard(
-        name: 'Aria Vale',
-        description: 'A lighthouse keeper on a wind-scoured cape.',
-        tags: ['lighthouse', 'mystery'],
-      ),
-      CharacterCard(
-        name: 'Dex Marlowe',
-        description: 'A retired detective with sharp eyes and old debts.',
-        tags: ['detective', 'noir'],
-      ),
+      CharacterCard(name: 'Aria Vale', description: 'A lighthouse keeper on a wind-scoured cape.', tags: ['lighthouse', 'mystery']),
+      CharacterCard(name: 'Dex Marlowe', description: 'A retired detective with sharp eyes and old debts.', tags: ['detective', 'noir']),
       CharacterCard(name: 'Lyra Sun', description: 'A cartographer who maps the unmappable.', tags: ['explorer']),
     ];
     final repo = FakeCharacterRepository(characters);

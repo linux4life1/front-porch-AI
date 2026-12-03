@@ -19,9 +19,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_embedre_').path;
     }
@@ -81,23 +79,13 @@ void main() {
     embed.live = false;
     embed.filesLandNextCheck = false;
 
-    final first = await memory.retrieve(
-      queryText: 'where did we leave the keys',
-      sourceCharacterIds: const ['c1'],
-      currentSessionId: 's1',
-      inContextStart: 50,
-    );
+    final first = await memory.retrieve(queryText: 'where did we leave the keys', sourceCharacterIds: const ['c1'], currentSessionId: 's1', inContextStart: 50);
     expect(first, isEmpty);
     expect(embed.checks, 1);
     expect(embed.embeds, 0, reason: 'still down after the first check');
 
     embed.filesLandNextCheck = true;
-    final second = await memory.retrieve(
-      queryText: 'where did we leave the keys',
-      sourceCharacterIds: const ['c1'],
-      currentSessionId: 's1',
-      inContextStart: 50,
-    );
+    final second = await memory.retrieve(queryText: 'where did we leave the keys', sourceCharacterIds: const ['c1'], currentSessionId: 's1', inContextStart: 50);
     expect(embed.checks, 2);
     expect(embed.live, isTrue);
     expect(second, isEmpty); // no stored windows — search ran, found none
@@ -112,12 +100,7 @@ void main() {
     final mem = MemoryService(failing, storage, db);
     addTearDown(mem.dispose);
 
-    final got = await mem.retrieve(
-      queryText: 'porch swing',
-      sourceCharacterIds: const ['c1'],
-      currentSessionId: 's1',
-      inContextStart: 50,
-    );
+    final got = await mem.retrieve(queryText: 'porch swing', sourceCharacterIds: const ['c1'], currentSessionId: 's1', inContextStart: 50);
     expect(got, isEmpty);
     expect(mem.lastRetrieveError, 'query embed failed');
   });

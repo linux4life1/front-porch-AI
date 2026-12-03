@@ -19,8 +19,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/pockets.dart';
 
-PocketOpReport op(PocketOpKind kind, String item, {String to = '', String state = '', String where = ''}) =>
-    PocketOpReport(kind: kind, item: item, to: to, state: state, where: where);
+PocketOpReport op(PocketOpKind kind, String item, {String to = '', String state = '', String where = ''}) => PocketOpReport(kind: kind, item: item, to: to, state: state, where: where);
 
 List<String> namesOf(List<PocketItem> l) => [for (final i in l) i.name];
 
@@ -57,29 +56,19 @@ void main() {
 
     test('giving it away takes it from either list', () {
       final p = Pockets(worn: [const PocketItem('scarf')], carrying: [const PocketItem('car keys')]);
-      final r = applyPocketOps(p, [
-        op(PocketOpKind.give, 'car keys', to: 'Sam'),
-        op(PocketOpKind.give, 'scarf', to: 'Sam'),
-      ]);
+      final r = applyPocketOps(p, [op(PocketOpKind.give, 'car keys', to: 'Sam'), op(PocketOpKind.give, 'scarf', to: 'Sam')]);
       expect(p.carrying, isEmpty);
       expect(p.worn, isEmpty);
       expect(r, ['gave car keys to Sam', 'gave scarf to Sam']);
     });
 
     test('a generic "clothes" remove strips the whole outfit', () {
-      final p = Pockets(
-        worn: [const PocketItem('flannel shirt'), const PocketItem('jeans')],
-        carrying: [const PocketItem('car keys')],
-      );
+      final p = Pockets(worn: [const PocketItem('flannel shirt'), const PocketItem('jeans')], carrying: [const PocketItem('car keys')]);
       final r = applyPocketOps(p, [op(PocketOpKind.remove, 'her clothes')], day: 3);
       expect(p.worn, isEmpty);
       expect(p.carrying, isEmpty);
       expect([for (final e in p.setAside) e.item.name], ['flannel shirt', 'jeans', 'car keys']);
-      expect(
-        [for (final e in p.setAside) e.clothing],
-        [true, true, false],
-        reason: 'clothes expire overnight; possessions never do',
-      );
+      expect([for (final e in p.setAside) e.clothing], [true, true, false], reason: 'clothes expire overnight; possessions never do');
       expect(r, ['took off: flannel shirt', 'took off: jeans', 'set aside: car keys']);
     });
 
@@ -113,11 +102,7 @@ void main() {
 
     test('an op about something she does not have changes nothing', () {
       final p = Pockets(carrying: [const PocketItem('car keys')]);
-      final r = applyPocketOps(p, [
-        op(PocketOpKind.drop, 'a sword'),
-        op(PocketOpKind.remove, 'a crown'),
-        op(PocketOpKind.update, 'a lantern', state: 'lit'),
-      ]);
+      final r = applyPocketOps(p, [op(PocketOpKind.drop, 'a sword'), op(PocketOpKind.remove, 'a crown'), op(PocketOpKind.update, 'a lantern', state: 'lit')]);
       expect(namesOf(p.carrying), ['car keys']);
       expect(r, isEmpty, reason: 'no chip for something that did not happen');
     });
@@ -189,20 +174,14 @@ void main() {
     test('two gives to the same recipient both leave — and both transfer', () {
       final given = <(String, PocketItem)>[];
       final p = Pockets(carrying: [const PocketItem('car keys'), const PocketItem('letter')]);
-      final r = applyPocketOps(p, [
-        op(PocketOpKind.give, 'keys', to: 'Sam'),
-        op(PocketOpKind.give, 'letter', to: 'Sam'),
-      ], onTransfer: (to, item) => given.add((to, item)));
+      final r = applyPocketOps(p, [op(PocketOpKind.give, 'keys', to: 'Sam'), op(PocketOpKind.give, 'letter', to: 'Sam')], onTransfer: (to, item) => given.add((to, item)));
       expect(r, ['gave keys to Sam', 'gave letter to Sam']);
       expect(given, hasLength(2));
       expect(given.map((g) => g.$2.name), ['car keys', 'letter']);
     });
 
     test('"she sets her things down" parks everything in hand', () {
-      final p = Pockets(
-        worn: [const PocketItem('sundress')],
-        carrying: [const PocketItem('car keys'), const PocketItem('phone')],
-      );
+      final p = Pockets(worn: [const PocketItem('sundress')], carrying: [const PocketItem('car keys'), const PocketItem('phone')]);
       final r = applyPocketOps(p, [op(PocketOpKind.setdown, 'her things', where: 'by the door')], day: 2);
       expect(r, ['set aside: car keys', 'set aside: phone']);
       expect(p.carrying, isEmpty);
@@ -217,17 +196,10 @@ void main() {
         applyPocketOps(p, [op(PocketOpKind.setdown, 'thing $i')], day: 5);
         p.carrying.add(PocketItem('thing ${i + 100}'));
       }
-      final q = Pockets(
-        worn: [for (var i = 0; i < kMaxWorn; i++) PocketItem('garment $i')],
-        carrying: [for (var i = 0; i < kMaxCarrying; i++) PocketItem('item $i')],
-      );
+      final q = Pockets(worn: [for (var i = 0; i < kMaxWorn; i++) PocketItem('garment $i')], carrying: [for (var i = 0; i < kMaxCarrying; i++) PocketItem('item $i')]);
       q.setAside.add(const SetAsideItem(PocketItem('mysterious letter'), clothing: false, day: 1));
       applyPocketOps(q, [op(PocketOpKind.remove, 'everything')], day: 5);
-      expect(
-        [for (final e in q.setAside) e.item.name],
-        contains('mysterious letter'),
-        reason: 'clothing (expires anyway) must be evicted first',
-      );
+      expect([for (final e in q.setAside) e.item.name], contains('mysterious letter'), reason: 'clothing (expires anyway) must be evicted first');
     });
 
     test('pickup from the pile takes a new condition, like wear does', () {
@@ -256,12 +228,7 @@ void main() {
       final given = <String, PocketItem>{};
       final p = Pockets(carrying: [const PocketItem('car keys', state: 'scratched')]);
       applyPocketOps(p, [op(PocketOpKind.setdown, 'keys')], day: 2);
-      final r = applyPocketOps(
-        p,
-        [op(PocketOpKind.give, 'keys', to: 'Sam')],
-        onTransfer: (to, item) => given[to] = item,
-        day: 2,
-      );
+      final r = applyPocketOps(p, [op(PocketOpKind.give, 'keys', to: 'Sam')], onTransfer: (to, item) => given[to] = item, day: 2);
       expect(r, ['gave keys to Sam']);
       expect(p.setAside, isEmpty);
       expect(given['Sam']?.display, 'car keys (scratched)');
@@ -339,11 +306,7 @@ void main() {
   group('the same object under different names', () {
     test('filler words and possessives do not create a duplicate', () {
       final p = Pockets();
-      applyPocketOps(p, [
-        op(PocketOpKind.pickup, 'car keys'),
-        op(PocketOpKind.pickup, 'the car keys'),
-        op(PocketOpKind.pickup, 'her car keys'),
-      ]);
+      applyPocketOps(p, [op(PocketOpKind.pickup, 'car keys'), op(PocketOpKind.pickup, 'the car keys'), op(PocketOpKind.pickup, 'her car keys')]);
       expect(p.carrying.length, 1, reason: 'three names, one set of keys');
     });
 
@@ -355,11 +318,7 @@ void main() {
 
     test('genuinely different things stay separate', () {
       final p = Pockets();
-      applyPocketOps(p, [
-        op(PocketOpKind.pickup, 'car keys'),
-        op(PocketOpKind.pickup, 'house keys'),
-        op(PocketOpKind.pickup, 'a lantern'),
-      ]);
+      applyPocketOps(p, [op(PocketOpKind.pickup, 'car keys'), op(PocketOpKind.pickup, 'house keys'), op(PocketOpKind.pickup, 'a lantern')]);
       expect(p.carrying.length, 3);
     });
   });

@@ -16,34 +16,28 @@ import 'package:front_porch_ai/services/chat/growth_kit_seed.dart';
 import 'package:front_porch_ai/services/chat/growth_physics.dart';
 import 'package:front_porch_ai/services/chat/growth_store.dart';
 
-GrowthRingData _ring({String category = 'trait', String? metadata, double strength = 0.5, bool pinned = false}) =>
-    GrowthRingData(
-      id: 'r${DateTime.now().microsecondsSinceEpoch}',
-      sessionId: 's1',
-      characterId: 'c1',
-      content: 'a ring',
-      category: category,
-      strength: strength,
-      pinned: pinned,
-      retired: false,
-      createdAt: DateTime(2026),
-      lastReinforcedAt: DateTime(2026),
-      updatedAt: DateTime(2026),
-      metadata: metadata,
-      advanceCount: 0,
-      bogeyPressure: 0,
-      bogeyCooldown: 0,
-      bogeyDelivered: false,
-      masterDeclined: false,
-    );
+GrowthRingData _ring({String category = 'trait', String? metadata, double strength = 0.5, bool pinned = false}) => GrowthRingData(
+  id: 'r${DateTime.now().microsecondsSinceEpoch}',
+  sessionId: 's1',
+  characterId: 'c1',
+  content: 'a ring',
+  category: category,
+  strength: strength,
+  pinned: pinned,
+  retired: false,
+  createdAt: DateTime(2026),
+  lastReinforcedAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+  metadata: metadata,
+  advanceCount: 0,
+  bogeyPressure: 0,
+  bogeyCooldown: 0,
+  bogeyDelivered: false,
+  masterDeclined: false,
+);
 
 TraitKitEntry _entry(String text, {bool bogey = false, String tier = TraitKitEntry.tierEmerging, bool? pinned}) =>
-    TraitKitEntry(
-      kind: bogey ? TraitKitEntry.kindBogey : TraitKitEntry.kindBoon,
-      text: text,
-      tier: tier,
-      pinned: pinned ?? (bogey && tier == TraitKitEntry.tierDeveloping),
-    );
+    TraitKitEntry(kind: bogey ? TraitKitEntry.kindBogey : TraitKitEntry.kindBoon, text: text, tier: tier, pinned: pinned ?? (bogey && tier == TraitKitEntry.tierDeveloping));
 
 void main() {
   group('decide — the unit is the chat (ruling 13)', () {
@@ -56,10 +50,7 @@ void main() {
     });
 
     test('a chat with earned rings is offered, never seeded over', () {
-      expect(
-        GrowthKitSeed.decide(state: GrowthKitSeed.kStateUnsettled, castHasKit: true, sessionHasRings: true),
-        KitAction.offer,
-      );
+      expect(GrowthKitSeed.decide(state: GrowthKitSeed.kStateUnsettled, castHasKit: true, sessionHasRings: true), KitAction.offer);
     });
 
     test('settled and declined never re-nag; no kit never fires', () {
@@ -68,10 +59,7 @@ void main() {
           expect(GrowthKitSeed.decide(state: state, castHasKit: true, sessionHasRings: rings), KitAction.none);
         }
       }
-      expect(
-        GrowthKitSeed.decide(state: GrowthKitSeed.kStateUnsettled, castHasKit: false, sessionHasRings: false),
-        KitAction.none,
-      );
+      expect(GrowthKitSeed.decide(state: GrowthKitSeed.kStateUnsettled, castHasKit: false, sessionHasRings: false), KitAction.none);
     });
   });
 
@@ -98,14 +86,8 @@ void main() {
     });
 
     test('bogies past the shared cap are dropped, boons never', () {
-      final already = [
-        for (var i = 0; i < BoonsBogies.kMaxActiveBogies; i++)
-          _ring(metadata: BoonsBogies.bogeyMetadata(), category: 'bogey'),
-      ];
-      final plan = GrowthKitSeed.planOwner(
-        kit: [_entry('one too many', bogey: true), _entry('reads a room')],
-        activeRings: already,
-      );
+      final already = [for (var i = 0; i < BoonsBogies.kMaxActiveBogies; i++) _ring(metadata: BoonsBogies.bogeyMetadata(), category: 'bogey')];
+      final plan = GrowthKitSeed.planOwner(kit: [_entry('one too many', bogey: true), _entry('reads a room')], activeRings: already);
       expect(
         plan,
         hasLength(1),
@@ -128,10 +110,7 @@ void main() {
     });
 
     test('linkedTo rides the bogey metadata untouched', () {
-      final plan = GrowthKitSeed.planOwner(
-        kit: [_entry('bad temper', bogey: true, pinned: false).copyWithLinked('reads a room')],
-        activeRings: const [],
-      );
+      final plan = GrowthKitSeed.planOwner(kit: [_entry('bad temper', bogey: true, pinned: false).copyWithLinked('reads a room')], activeRings: const []);
       expect(plan.single.metadata, contains('reads a room'));
     });
   });
@@ -170,23 +149,10 @@ void main() {
     test('the kit does not spend the 12 story rings (§4)', () async {
       await seedSession('s1');
       for (var i = 0; i < 4; i++) {
-        await store.addRing(
-          sessionId: 's1',
-          characterId: 'c1',
-          content: 'kit ring $i',
-          category: 'skill',
-          strength: 0.3,
-          metadata: BoonsBogies.boonMetadata(seeded: true),
-        );
+        await store.addRing(sessionId: 's1', characterId: 'c1', content: 'kit ring $i', category: 'skill', strength: 0.3, metadata: BoonsBogies.boonMetadata(seeded: true));
       }
       for (var i = 0; i < GrowthPhysics.kMaxActiveRings; i++) {
-        await store.addRing(
-          sessionId: 's1',
-          characterId: 'c1',
-          content: 'story ring $i',
-          category: 'trait',
-          strength: 0.4 + i * 0.01,
-        );
+        await store.addRing(sessionId: 's1', characterId: 'c1', content: 'story ring $i', category: 'trait', strength: 0.4 + i * 0.01);
       }
       await store.refresh('s1', charIds: ['c1'], activeCharId: 'c1');
       final active = store.activeRingsFor('s1', 'c1');
@@ -213,21 +179,11 @@ void main() {
       await seedSession('s1');
       await store.refresh('s1', charIds: ['c1'], activeCharId: 'c1');
       expect(store.activeRingsFor('s1', 'c1'), isEmpty);
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'c1',
-        content: 'reads a room',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(seeded: true),
-      );
+      await store.addRing(sessionId: 's1', characterId: 'c1', content: 'reads a room', category: 'skill', metadata: BoonsBogies.boonMetadata(seeded: true));
       await store.reloadOwner('s1', 'c1');
       expect(store.activeRingsFor('s1', 'c1').single.content, 'reads a room');
       await store.refresh('s1', charIds: ['c1'], activeCharId: 'c1');
-      expect(
-        store.activeRingsFor('s1', 'c1'),
-        hasLength(1),
-        reason: 'reloadOwner re-reads; it never writes a second ring',
-      );
+      expect(store.activeRingsFor('s1', 'c1'), hasLength(1), reason: 'reloadOwner re-reads; it never writes a second ring');
     });
 
     test('reloadOwner leaves a session the cache does not hold alone', () async {
@@ -236,11 +192,7 @@ void main() {
       await store.refresh('s1', charIds: ['c1'], activeCharId: 'c1');
       await store.addRing(sessionId: 's2', characterId: 'c1', content: 'late write', category: 'skill');
       await store.reloadOwner('s2', 'c1');
-      expect(
-        store.activeRingsFor('s1', 'c1'),
-        isEmpty,
-        reason: 'a late write from the old chat must not stamp the live one',
-      );
+      expect(store.activeRingsFor('s1', 'c1'), isEmpty, reason: 'a late write from the old chat must not stamp the live one');
       expect(store.activeRingsFor('s2', 'c1'), isEmpty);
     });
   });
@@ -253,6 +205,5 @@ void main() {
 }
 
 extension on TraitKitEntry {
-  TraitKitEntry copyWithLinked(String linked) =>
-      TraitKitEntry(kind: kind, text: text, tier: tier, pinned: pinned, linkedTo: linked);
+  TraitKitEntry copyWithLinked(String linked) => TraitKitEntry(kind: kind, text: text, tier: tier, pinned: pinned, linkedTo: linked);
 }

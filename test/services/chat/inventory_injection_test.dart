@@ -21,13 +21,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/pockets.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/inventory_injection.dart';
 
-InventoryInjection make({
-  CharacterCard? active,
-  List<CharacterCard> group = const [],
-  String speakerId = '',
-  Map<String, Pockets> records = const {},
-  int day = 0,
-}) => InventoryInjection(
+InventoryInjection make({CharacterCard? active, List<CharacterCard> group = const [], String speakerId = '', Map<String, Pockets> records = const {}, int day = 0}) => InventoryInjection(
   getActiveCharacter: () => active,
   getIsGroupNonObserverMode: () => group.isNotEmpty,
   getCurrentSpeakerIdForRealism: () => speakerId,

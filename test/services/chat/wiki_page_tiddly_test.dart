@@ -53,9 +53,7 @@ class _ToolsLlm extends LLMService {
   String get backendName => 'test';
 }
 
-List<String> _toolNames(List<Map<String, dynamic>> tools) => [
-  for (final t in tools) ((t['function'] as Map?)?['name'] as String?) ?? '',
-];
+List<String> _toolNames(List<Map<String, dynamic>> tools) => [for (final t in tools) ((t['function'] as Map?)?['name'] as String?) ?? ''];
 
 void main() {
   group('parseTiddlyStoreHtml', () {
@@ -73,10 +71,7 @@ void main() {
 
   group('canonicalize keeps Tiddly path', () {
     test('Neokosmos GH Pages path is not stripped to origin', () {
-      expect(
-        canonicalizeWikiUrl('https://quietoak.github.io/NeokosmosWiki/'),
-        'https://quietoak.github.io/NeokosmosWiki/',
-      );
+      expect(canonicalizeWikiUrl('https://quietoak.github.io/NeokosmosWiki/'), 'https://quietoak.github.io/NeokosmosWiki/');
       expect(parseWikiBaseUrl('https://quietoak.github.io/NeokosmosWiki/')?.path, '/NeokosmosWiki/');
     });
 
@@ -187,34 +182,13 @@ void main() {
 
   group('catalog wiki_page', () {
     test('advertises wiki_page when URL set, not when empty', () {
-      expect(
-        shouldAdvertiseWikiSearch(
-          wikiUrl: 'https://bleach.fandom.com/',
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: false,
-        ),
-        isTrue,
-      );
+      expect(shouldAdvertiseWikiSearch(wikiUrl: 'https://bleach.fandom.com/', directUserSend: true, continueMode: false, toolsUnsupported: false), isTrue);
       final on = buildToolCatalog(inProcess: [inProcessWikiSearchTool(), inProcessWikiPageTool()]);
       expect(_toolNames(on.toOpenAiTools()), [kWikiSearchToolName, kWikiPageToolName]);
       expect(on.lookup(kWikiPageToolName), isNotNull);
 
-      expect(
-        shouldAdvertiseWikiSearch(wikiUrl: '', directUserSend: true, continueMode: false, toolsUnsupported: false),
-        isFalse,
-      );
-      final off = buildToolCatalog(
-        inProcess: [
-          if (shouldAdvertiseWikiSearch(
-            wikiUrl: '',
-            directUserSend: true,
-            continueMode: false,
-            toolsUnsupported: false,
-          ))
-            inProcessWikiPageTool(),
-        ],
-      );
+      expect(shouldAdvertiseWikiSearch(wikiUrl: '', directUserSend: true, continueMode: false, toolsUnsupported: false), isFalse);
+      final off = buildToolCatalog(inProcess: [if (shouldAdvertiseWikiSearch(wikiUrl: '', directUserSend: true, continueMode: false, toolsUnsupported: false)) inProcessWikiPageTool()]);
       expect(off.lookup(kWikiPageToolName), isNull);
       expect(off.lookup(kWikiSearchToolName), isNull);
     });
@@ -260,12 +234,7 @@ void main() {
         'tags': ['Characters', 'Alnhama Republic'],
       },
       {'title': 'Plain Page', 'text': 'No tags here.', 'type': 'text/vnd.tiddlywiki'},
-      {
-        'title': 'Spacey Tags',
-        'text': 'Old export shape: one string.',
-        'type': 'text/vnd.tiddlywiki',
-        'tags': 'Nations',
-      },
+      {'title': 'Spacey Tags', 'text': 'Old export shape: one string.', 'type': 'text/vnd.tiddlywiki', 'tags': 'Nations'},
     ]);
     final html =
         '<!doctype html><html><body>'

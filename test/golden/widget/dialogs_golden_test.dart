@@ -62,21 +62,11 @@ void main() {
   });
 
   testWidgets('StableDbImportDialog — glassmorphic prompt', (tester) async {
-    await expectThemedGoldens(
-      tester,
-      child: const StableDbImportDialog(),
-      group: 'dialogs',
-      name: 'stable_db_import',
-      surface: const Size(620, 800),
-    );
+    await expectThemedGoldens(tester, child: const StableDbImportDialog(), group: 'dialogs', name: 'stable_db_import', surface: const Size(620, 800));
   });
 
   testWidgets('TagDialog — character with existing tags', (tester) async {
-    final character = CharacterCard(
-      name: 'Dex Marlowe',
-      description: 'A retired detective with sharp eyes and old debts.',
-      tags: ['detective', 'noir', 'mystery'],
-    );
+    final character = CharacterCard(name: 'Dex Marlowe', description: 'A retired detective with sharp eyes and old debts.', tags: ['detective', 'noir', 'mystery']);
 
     await expectThemedGoldens(
       tester,
@@ -88,11 +78,7 @@ void main() {
   });
 
   testWidgets('UpdateDialog — prompt stage', (tester) async {
-    final updateService = FakeUpdateService(
-      updateAvailable: true,
-      latestVersion: '0.9.1',
-      releaseNotes: '## What\'s New\n- Realism Engine improvements\n- Bug fixes',
-    );
+    final updateService = FakeUpdateService(updateAvailable: true, latestVersion: '0.9.1', releaseNotes: '## What\'s New\n- Realism Engine improvements\n- Bug fixes');
     addTearDown(updateService.dispose);
 
     await expectThemedGoldens(

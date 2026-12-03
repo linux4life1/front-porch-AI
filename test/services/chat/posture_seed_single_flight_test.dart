@@ -32,9 +32,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_posture_seed1_').path;
     }
@@ -117,11 +115,7 @@ void main() {
     await storage.initialized;
 
     await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Nia',
-        description: 'Exists only inside the opening-seed race test.',
-        firstMessage: 'She is rocking in the armchair when you walk in.',
-      )..dbId = 'char-seed-race',
+      CharacterCard(name: 'Nia', description: 'Exists only inside the opening-seed race test.', firstMessage: 'She is rocking in the armchair when you walk in.')..dbId = 'char-seed-race',
     );
     await chat.setRealismEnabled(true);
     await chat.startNewChat();

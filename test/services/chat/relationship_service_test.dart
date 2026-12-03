@@ -237,11 +237,7 @@ void main() {
       expect(svc.pendingTrustRepair, true);
 
       svc.seedFromCardV2OrExt(shortTermBond: 55, longTermBond: 40, trustLevel: 20);
-      expect(
-        svc.activeFixation,
-        'the locket in her pocket',
-        reason: 'seedFromCardV2OrExt intentionally leaves fixation untouched',
-      );
+      expect(svc.activeFixation, 'the locket in her pocket', reason: 'seedFromCardV2OrExt intentionally leaves fixation untouched');
 
       svc.resetForFreshChat();
       svc.seedFromCardV2OrExt(shortTermBond: 55, longTermBond: 40, trustLevel: 20);
@@ -257,13 +253,7 @@ void main() {
 
     test('new-chat reset invariant (group): per-speaker load from fixation-free '
         'baselines yields no Background Thought', () {
-      final svc = createTestRelationship(
-        isGroup: true,
-        groupCharCount: 2,
-        currentSpeakerId: 'char1',
-        groupAffection: {'char1': 35},
-        groupTrust: {'char1': 40},
-      );
+      final svc = createTestRelationship(isGroup: true, groupCharCount: 2, currentSpeakerId: 'char1', groupAffection: {'char1': 35}, groupTrust: {'char1': 40});
 
       svc.loadRelationshipScalarsForSpeaker('char1');
 
@@ -283,13 +273,7 @@ void main() {
       final inter = <String, Map<String, int>>{
         'char1': {'char2': 5, 'oldStale': 10},
       };
-      final svc = createTestRelationship(
-        isGroup: true,
-        groupCharCount: 3,
-        currentSpeakerId: 'char1',
-        groupInterRels: inter,
-        groupMemberIds: {'char1', 'char2', 'char3'},
-      );
+      final svc = createTestRelationship(isGroup: true, groupCharCount: 3, currentSpeakerId: 'char1', groupInterRels: inter, groupMemberIds: {'char1', 'char2', 'char3'});
       svc.ensureInterCharacterRelationshipsSeeded('char1');
       final rels = svc.getInterCharacterRelationships('char1');
       expect(rels['char2'], 5); // preserved
@@ -301,14 +285,7 @@ void main() {
       final inter = <String, Map<String, int>>{
         'char1': {'char2': 5},
       };
-      final svc = createTestRelationship(
-        isGroup: true,
-        groupCharCount: 3,
-        observer: true,
-        currentSpeakerId: 'char1',
-        groupInterRels: inter,
-        groupMemberIds: {'char1', 'char2', 'char3'},
-      );
+      final svc = createTestRelationship(isGroup: true, groupCharCount: 3, observer: true, currentSpeakerId: 'char1', groupInterRels: inter, groupMemberIds: {'char1', 'char2', 'char3'});
       svc.ensureInterCharacterRelationshipsSeeded('char1');
       final rels = svc.getInterCharacterRelationships('char1');
       expect(rels['char2'], 5); // preserved
@@ -349,12 +326,7 @@ void main() {
       expect(svc.relationshipTier, 4);
 
       final gAff = <String, int>{'spk': 12};
-      final gSvc = createTestRelationship(
-        isGroup: true,
-        groupCharCount: 2,
-        currentSpeakerId: 'spk',
-        groupAffection: gAff,
-      );
+      final gSvc = createTestRelationship(isGroup: true, groupCharCount: 2, currentSpeakerId: 'spk', groupAffection: gAff);
       gSvc.loadRelationshipScalarsForSpeaker('spk');
       expect(gSvc.affectionScore, 12);
       gSvc.applyScoreDelta(3);
@@ -364,14 +336,7 @@ void main() {
 
     test('all SAVED relationship scalars round-trip losslessly through the per-char map', () {
       final svc = createTestRelationship(isGroup: true, groupCharCount: 2, currentSpeakerId: 'spk');
-      svc.loadScalars(
-        affectionScore: 123,
-        longTermScore: -45,
-        trustLevel: 67,
-        activeFixation: 'the way she laughs',
-        fixationLifespan: 3,
-        spatialStance: 'leaning close',
-      );
+      svc.loadScalars(affectionScore: 123, longTermScore: -45, trustLevel: 67, activeFixation: 'the way she laughs', fixationLifespan: 3, spatialStance: 'leaning close');
       final tierBefore = svc.relationshipTier;
       final ltTierBefore = svc.longTermTier;
 
@@ -394,14 +359,7 @@ void main() {
     test('clearing fixation/spatial DOES propagate through save/load (unconditional '
         'persist — required for unifying the always-loaded host onto this store)', () {
       final svc = createTestRelationship(isGroup: true, groupCharCount: 2, currentSpeakerId: 'spk');
-      svc.loadScalars(
-        affectionScore: 10,
-        longTermScore: 10,
-        trustLevel: 0,
-        activeFixation: 'her smile',
-        fixationLifespan: 2,
-        spatialStance: 'near',
-      );
+      svc.loadScalars(affectionScore: 10, longTermScore: 10, trustLevel: 0, activeFixation: 'her smile', fixationLifespan: 2, spatialStance: 'near');
       svc.saveRelationshipScalarsToGroup('spk');
 
       svc.loadScalars(affectionScore: 10, longTermScore: 10, trustLevel: 0);
@@ -415,30 +373,27 @@ void main() {
       expect(svc.spatialStance, '');
     });
 
-    test(
-      'seedFromCardV2OrExt does plain clamp (no *2 migration) for V2.5 card seeds; legacy migrate* still double for old session data',
-      () {
-        final svc = createTestRelationship();
-        svc.seedFromCardV2OrExt(shortTermBond: 55, longTermBond: 30, trustLevel: 10);
-        expect(svc.affectionScore, 55); // not 110; fixes bond-doubling regression for card authors
-        expect(svc.longTermScore, 30);
-        expect(svc.trustLevel, 10);
-        expect(svc.relationshipTier, 4); // 55<80 ->4 per _calculateTier (see 50-80 range)
-        svc.seedFromCardV2OrExt(shortTermBond: 400, longTermBond: -400, trustLevel: 150);
-        expect(svc.affectionScore, 300); // clamps high
-        expect(svc.longTermScore, -300); // clamps low
-        expect(svc.trustLevel, 100); // clamps trust
-        svc.seedFromCardV2OrExt(shortTermBond: 0, longTermBond: 300, trustLevel: -100);
-        expect(svc.affectionScore, 0);
-        expect(svc.longTermScore, 300);
-        expect(svc.trustLevel, -100);
-        svc.resetForFreshChat();
+    test('seedFromCardV2OrExt does plain clamp (no *2 migration) for V2.5 card seeds; legacy migrate* still double for old session data', () {
+      final svc = createTestRelationship();
+      svc.seedFromCardV2OrExt(shortTermBond: 55, longTermBond: 30, trustLevel: 10);
+      expect(svc.affectionScore, 55); // not 110; fixes bond-doubling regression for card authors
+      expect(svc.longTermScore, 30);
+      expect(svc.trustLevel, 10);
+      expect(svc.relationshipTier, 4); // 55<80 ->4 per _calculateTier (see 50-80 range)
+      svc.seedFromCardV2OrExt(shortTermBond: 400, longTermBond: -400, trustLevel: 150);
+      expect(svc.affectionScore, 300); // clamps high
+      expect(svc.longTermScore, -300); // clamps low
+      expect(svc.trustLevel, 100); // clamps trust
+      svc.seedFromCardV2OrExt(shortTermBond: 0, longTermBond: 300, trustLevel: -100);
+      expect(svc.affectionScore, 0);
+      expect(svc.longTermScore, 300);
+      expect(svc.trustLevel, -100);
+      svc.resetForFreshChat();
 
-        svc.loadScalars(affectionScore: 42, longTermScore: 17, trustLevel: 5);
-        expect(svc.affectionScore, 42); // NOT 84
-        expect(svc.longTermScore, 17); // NOT 34
-      },
-    );
+      svc.loadScalars(affectionScore: 42, longTermScore: 17, trustLevel: 5);
+      expect(svc.affectionScore, 42); // NOT 84
+      expect(svc.longTermScore, 17); // NOT 34
+    });
 
     test('progress getters and tier names update with state', () {
       final svc = createTestRelationship();

@@ -109,10 +109,7 @@ void main() {
 
     setUp(() async {
       root = Directory.systemTemp.createTempSync('fpai_card_title_');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('plugins.flutter.io/path_provider'),
-        (call) async => root.path,
-      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (call) async => root.path);
       SharedPreferences.setMockInitialValues({});
       db = AppDatabase.forTesting();
       storage = StorageService();
@@ -173,14 +170,7 @@ void main() {
     });
 
     test('an edit after a reload keeps the card\'s V2 credits', () async {
-      final id = await importPng(
-        CharacterCard(
-          name: 'Credited',
-          creator: 'Fixture Author',
-          creatorNotes: 'Made for the harbour scenes.',
-          characterVersion: '1.2',
-        ),
-      );
+      final id = await importPng(CharacterCard(name: 'Credited', creator: 'Fixture Author', creatorNotes: 'Made for the harbour scenes.', characterVersion: '1.2'));
       await reloaded(id);
       await facade.update(id, {'description': 'Edited after a restart.'});
 

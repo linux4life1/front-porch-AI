@@ -51,15 +51,7 @@ class DartSource {
 
   List<RatchetHit> hits(RegExp pattern, {bool Function(Match m)? allow}) => [
     for (final m in pattern.allMatches(code))
-      if (allow == null || !allow(m))
-        RatchetHit(
-          path,
-          lineOf(m.start) + 1,
-          lineOf(m.end - 1) + 1,
-          m.start,
-          m[0]!.replaceAll(RegExp(r'\s+'), ''),
-          _lineText(lineOf(m.start)),
-        ),
+      if (allow == null || !allow(m)) RatchetHit(path, lineOf(m.start) + 1, lineOf(m.end - 1) + 1, m.start, m[0]!.replaceAll(RegExp(r'\s+'), ''), _lineText(lineOf(m.start))),
   ];
 
   int lineOf(int offset) {
@@ -306,25 +298,7 @@ class DartFunction {
   String toString() => name;
 }
 
-const _notDeclaration = {
-  'await',
-  'return',
-  'yield',
-  'throw',
-  'if',
-  'while',
-  'for',
-  'switch',
-  'catch',
-  'assert',
-  'else',
-  'case',
-  'new',
-  'const',
-  'final',
-  'var',
-  'late',
-};
+const _notDeclaration = {'await', 'return', 'yield', 'throw', 'if', 'while', 'for', 'switch', 'catch', 'assert', 'else', 'case', 'new', 'const', 'final', 'var', 'late'};
 
 abstract class _Frame {}
 

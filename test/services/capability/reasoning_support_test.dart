@@ -46,11 +46,7 @@ const _hereticGemma = '''
 void main() {
   group('detecting what a local template supports', () {
     test('a graded template (gpt-oss) reports graded', () {
-      expect(
-        detectThinkingFromChatTemplate(_harmony),
-        ThinkingSupport.graded,
-        reason: 'reasoning_effort is honoured, so the strength chips are real',
-      );
+      expect(detectThinkingFromChatTemplate(_harmony), ThinkingSupport.graded, reason: 'reasoning_effort is honoured, so the strength chips are real');
     });
 
     test('a toggle template (Qwen3) reports toggle, not always', () {
@@ -104,23 +100,13 @@ void main() {
     test('only graded offers strength levels', () {
       expect(effortsForThinkingSupport(ThinkingSupport.graded), containsAll(<String>['low', 'medium', 'high']));
       for (final s in [ThinkingSupport.toggle, ThinkingSupport.always, ThinkingSupport.none]) {
-        expect(effortsForThinkingSupport(s), {
-          'none',
-        }, reason: '$s has no strength levels, so it must not advertise any');
+        expect(effortsForThinkingSupport(s), {'none'}, reason: '$s has no strength levels, so it must not advertise any');
       }
     });
 
     test('the shared chip helper turns those into the right rows', () {
-      rememberReasoningEffortsForModel(
-        '/models/graded.gguf',
-        effortsForThinkingSupport(ThinkingSupport.graded),
-        persist: false,
-      );
-      rememberReasoningEffortsForModel(
-        '/models/toggle.gguf',
-        effortsForThinkingSupport(ThinkingSupport.toggle),
-        persist: false,
-      );
+      rememberReasoningEffortsForModel('/models/graded.gguf', effortsForThinkingSupport(ThinkingSupport.graded), persist: false);
+      rememberReasoningEffortsForModel('/models/toggle.gguf', effortsForThinkingSupport(ThinkingSupport.toggle), persist: false);
       expect(reasoningEffortChipsFor('/models/graded.gguf'), ['low', 'medium', 'high']);
       expect(
         reasoningEffortChipsFor('/models/toggle.gguf'),
@@ -168,11 +154,7 @@ void main() {
     test('peek never resolves on its own (it is the build-safe read)', () {
       ReasoningSupportResolver.instance.clearForTest();
       expect(ReasoningSupportResolver.instance.peek('/some/model.gguf'), isNull);
-      expect(
-        ReasoningSupportResolver.instance.isResolved('/some/model.gguf'),
-        isFalse,
-        reason: 'peek must not populate the cache — it must stay a pure read',
-      );
+      expect(ReasoningSupportResolver.instance.isResolved('/some/model.gguf'), isFalse, reason: 'peek must not populate the cache — it must stay a pure read');
     });
   });
 
@@ -247,18 +229,12 @@ void main() {
         );
       });
 
-      final verdict = await ReasoningSupportResolver.instance.resolveOmlx(
-        apiUrl: 'http://localhost:8000/v1',
-        modelName: 'GPT-OSS-120B-MLX-3.6bit',
-      );
+      final verdict = await ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: 'GPT-OSS-120B-MLX-3.6bit');
       expect(verdict, ThinkingSupport.graded);
       expect(reasoningEffortChipsFor('GPT-OSS-120B-MLX-3.6bit'), ['low', 'medium', 'high']);
       expect(hits, 1);
 
-      await ReasoningSupportResolver.instance.resolveOmlx(
-        apiUrl: 'http://localhost:8000/v1',
-        modelName: 'GPT-OSS-120B-MLX-3.6bit',
-      );
+      await ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: 'GPT-OSS-120B-MLX-3.6bit');
       expect(hits, 1);
     });
 
@@ -278,17 +254,10 @@ void main() {
         );
       });
 
-      final verdict = await ReasoningSupportResolver.instance.resolveOmlx(
-        apiUrl: 'http://localhost:8000/v1',
-        modelName: 'gemma-heretic',
-      );
+      final verdict = await ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: 'gemma-heretic');
       expect(verdict, ThinkingSupport.toggle);
       expect(reasoningTemplateForcesThinking('gemma-heretic'), isTrue);
-      expect(
-        reasoningEffortIsMandatory('gemma-heretic'),
-        isFalse,
-        reason: 'Off stays available — evals clamp via thinking_budget: 0',
-      );
+      expect(reasoningEffortIsMandatory('gemma-heretic'), isFalse, reason: 'Off stays available — evals clamp via thinking_budget: 0');
       expect(thinkingBudgetClampForThinkOff('gemma-heretic', thinkOn: false), 0);
     });
 
@@ -298,10 +267,7 @@ void main() {
         hits++;
         return http.Response('nope', 500);
       });
-      expect(
-        await ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: 'anything'),
-        isNull,
-      );
+      expect(await ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: 'anything'), isNull);
       expect(
         ReasoningSupportResolver.instance.isResolved('anything'),
         isFalse,
@@ -309,11 +275,7 @@ void main() {
             'caching a downed server would brand the model unknown '
             'for the rest of the session',
       );
-      expect(
-        reasoningEffortSupportedFor('anything'),
-        isNull,
-        reason: 'a failed fetch must leave generic chips, never a guess',
-      );
+      expect(reasoningEffortSupportedFor('anything'), isNull, reason: 'a failed fetch must leave generic chips, never a guess');
       await ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: 'anything');
       expect(hits, 2);
     });
@@ -352,12 +314,7 @@ void main() {
       await File('${pub.path}/mmproj-BF16.gguf').writeAsBytes([0]);
       await File('${pub.path}/Other-Model-Q8_0.gguf').writeAsBytes([0]);
 
-      final found = await findLmStudioGguf(
-        modelsRoot: dir.path,
-        modelId: 'qwen2.5-0.5b-instruct',
-        publisher: 'lmstudio-community',
-        quantization: 'Q8_0',
-      );
+      final found = await findLmStudioGguf(modelsRoot: dir.path, modelId: 'qwen2.5-0.5b-instruct', publisher: 'lmstudio-community', quantization: 'Q8_0');
       expect(found, endsWith('Qwen2.5-0.5B-Instruct-Q8_0.gguf'));
       expect(found, isNot(contains('mmproj')));
     });
@@ -378,24 +335,14 @@ void main() {
         return http.Response(
           jsonEncode({
             'data': [
-              {
-                'id': 'qwen2.5-0.5b-instruct',
-                'type': 'llm',
-                'publisher': 'lmstudio-community',
-                'compatibility_type': 'gguf',
-                'quantization': 'Q8_0',
-                'state': 'not-loaded',
-              },
+              {'id': 'qwen2.5-0.5b-instruct', 'type': 'llm', 'publisher': 'lmstudio-community', 'compatibility_type': 'gguf', 'quantization': 'Q8_0', 'state': 'not-loaded'},
             ],
           }),
           200,
         );
       });
 
-      final verdict = await ReasoningSupportResolver.instance.resolveLmStudio(
-        apiUrl: 'http://localhost:1234/v1',
-        modelName: 'qwen2.5-0.5b-instruct',
-      );
+      final verdict = await ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: 'http://localhost:1234/v1', modelName: 'qwen2.5-0.5b-instruct');
       expect(verdict, ThinkingSupport.none);
       expect(reasoningEffortChipsFor('qwen2.5-0.5b-instruct'), isEmpty);
       expect(hits, 1);
@@ -408,18 +355,9 @@ void main() {
         hits++;
         return http.Response('nope', 404);
       });
-      expect(
-        await ReasoningSupportResolver.instance.resolveLmStudio(
-          apiUrl: 'http://localhost:1234/v1',
-          modelName: 'qwen2.5-0.5b-instruct',
-        ),
-        isNull,
-      );
+      expect(await ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: 'http://localhost:1234/v1', modelName: 'qwen2.5-0.5b-instruct'), isNull);
       expect(ReasoningSupportResolver.instance.isResolved('qwen2.5-0.5b-instruct'), isFalse);
-      await ReasoningSupportResolver.instance.resolveLmStudio(
-        apiUrl: 'http://localhost:1234/v1',
-        modelName: 'qwen2.5-0.5b-instruct',
-      );
+      await ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: 'http://localhost:1234/v1', modelName: 'qwen2.5-0.5b-instruct');
       expect(hits, 2);
     });
   });

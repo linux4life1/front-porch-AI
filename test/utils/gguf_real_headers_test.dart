@@ -10,14 +10,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 const _dir = 'test/fixtures/gguf_headers';
 
 void main() {
-  final names =
-      Directory(_dir)
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.gguf'))
-          .map((f) => f.uri.pathSegments.last.replaceAll('.gguf', ''))
-          .toList()
-        ..sort();
+  final names = Directory(_dir).listSync().whereType<File>().where((f) => f.path.endsWith('.gguf')).map((f) => f.uri.pathSegments.last.replaceAll('.gguf', '')).toList()..sort();
 
   test('there are real headers to check', () {
     expect(names.length, greaterThanOrEqualTo(9));

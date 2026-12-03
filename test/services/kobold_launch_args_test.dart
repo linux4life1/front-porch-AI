@@ -124,11 +124,9 @@ void main() {
     onNote: onNote,
   );
 
-  Map<String, dynamic> staged(List<String> args) =>
-      (jsonDecode(File(args[args.indexOf('--config') + 1]).readAsStringSync()) as Map).cast<String, dynamic>();
+  Map<String, dynamic> staged(List<String> args) => (jsonDecode(File(args[args.indexOf('--config') + 1]).readAsStringSync()) as Map).cast<String, dynamic>();
 
-  File preset(Map<String, dynamic> content) =>
-      File('${binDir.path}/mine.kcpps')..writeAsStringSync(jsonEncode(content));
+  File preset(Map<String, dynamic> content) => File('${binDir.path}/mine.kcpps')..writeAsStringSync(jsonEncode(content));
 
   test('the command line is the staged config, the port and the admin '
       'folder, and nothing else', () async {
@@ -162,13 +160,7 @@ void main() {
 
   test('a preset keeps its own settings, including ones the app does not '
       'manage', () async {
-    final file = preset({
-      'model_param': '/m/preset-model.gguf',
-      'contextsize': 12288,
-      'gpulayers': 20,
-      'defaultgenamt': 999,
-      'noswa': true,
-    });
+    final file = preset({'model_param': '/m/preset-model.gguf', 'contextsize': 12288, 'gpulayers': 20, 'defaultgenamt': 999, 'noswa': true});
     await storage.backendSettings.setGpuLayersManual(false);
     final config = staged(await build(modelPath: '', kcppsPath: file.path, contextSize: 8192));
     expect(config['model_param'], '/m/preset-model.gguf');
@@ -187,16 +179,7 @@ void main() {
   test('a preset that cannot be read stops the launch with a plain '
       'message', () async {
     final file = File('${binDir.path}/broken.kcpps')..writeAsStringSync('{not json');
-    await expectLater(
-      build(modelPath: '', kcppsPath: file.path),
-      throwsA(
-        isA<KoboldPresetProblem>().having(
-          (e) => e.message,
-          'message',
-          allOf(contains('broken.kcpps'), contains('can\'t be read')),
-        ),
-      ),
-    );
+    await expectLater(build(modelPath: '', kcppsPath: file.path), throwsA(isA<KoboldPresetProblem>().having((e) => e.message, 'message', allOf(contains('broken.kcpps'), contains('can\'t be read')))));
   });
 
   test('a preset is staged as it was written: the staged file equals the '
@@ -219,19 +202,8 @@ void main() {
       {'noswa': false, 'nofastforward': true, 'swapadding': 512, 'smartcache': 40},
       {'model_param': '/m/own.gguf', 'batchsize': 1536},
     ]) {
-      final config = staged(
-        await build(
-          modelPath: '/models/picked.gguf',
-          kcppsPath: preset(written).path,
-          mmprojPath: proj.path,
-          contextSize: 8192,
-        ),
-      );
-      expect(
-        {...config}..removeWhere((key, _) => overlay.contains(key)),
-        {...written}..removeWhere((key, _) => overlay.contains(key)),
-        reason: 'nothing dropped, changed or filled in for $written',
-      );
+      final config = staged(await build(modelPath: '/models/picked.gguf', kcppsPath: preset(written).path, mmprojPath: proj.path, contextSize: 8192));
+      expect({...config}..removeWhere((key, _) => overlay.contains(key)), {...written}..removeWhere((key, _) => overlay.contains(key)), reason: 'nothing dropped, changed or filled in for $written');
       expect(config['model_param'], '/models/picked.gguf');
       expect(config['jinja'], isTrue);
       expect(config['mmproj'], proj.path);
@@ -420,10 +392,7 @@ void main() {
 
   test('what the reader changed or noticed in a preset goes to the log', () async {
     final notes = <String>[];
-    await build(
-      kcppsPath: preset({'noswa': false, 'nofastforward': false, 'autofit': true, 'gpulayers': 30}).path,
-      onNote: notes.add,
-    );
+    await build(kcppsPath: preset({'noswa': false, 'nofastforward': false, 'autofit': true, 'gpulayers': 30}).path, onNote: notes.add);
     expect(notes, hasLength(2));
     expect(notes.join(' '), contains('sliding window is switched off'));
     expect(notes.join(' '), contains('forces automatic fit'));

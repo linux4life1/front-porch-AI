@@ -77,11 +77,7 @@ void main() {
 
       await file.writeAsBytes(List.filled(64, 0));
       expect(await PrefsRecovery.writeGoodCopy(file), isFalse);
-      expect(
-        await good.readAsString(),
-        '{"flutter.saved_prompts":"[]"}',
-        reason: 'a torn store must not overwrite the last good copy',
-      );
+      expect(await good.readAsString(), '{"flutter.saved_prompts":"[]"}', reason: 'a torn store must not overwrite the last good copy');
     });
 
     test('a corrupt store comes back from .good instead of defaults', () async {
@@ -145,19 +141,12 @@ void main() {
       expect(copied, 1);
       expect(await File(p.join(current, 'a.secure')).readAsString(), 'old a');
       expect(await File(p.join(current, 'b.secure')).readAsString(), 'new b');
-      expect(
-        await File(p.join(current, 'shared_preferences.json')).exists(),
-        isFalse,
-        reason: 'the settings file is merged per channel, not copied',
-      );
+      expect(await File(p.join(current, 'shared_preferences.json')).exists(), isFalse, reason: 'the settings file is merged per channel, not copied');
     });
 
     test('each channel brings its own settings across, whichever launches '
         'first', () async {
-      final legacy = await put(
-        p.join(tmp.path, 'old', 'shared_preferences.json'),
-        jsonEncode({'flutter.saved_prompts': 'stable prompts', 'flutter.beta_saved_prompts': 'nightly prompts'}),
-      );
+      final legacy = await put(p.join(tmp.path, 'old', 'shared_preferences.json'), jsonEncode({'flutter.saved_prompts': 'stable prompts', 'flutter.beta_saved_prompts': 'nightly prompts'}));
       final current = File(p.join(tmp.path, 'new', 'shared_preferences.json'));
 
       expect(await PrefsRecovery.mergeLegacySettingsFile(legacy, current, nightly: true), isTrue);
@@ -186,12 +175,7 @@ void main() {
       await legacy.parent.create(recursive: true);
       await current.parent.create(recursive: true);
       await legacy.writeAsString(jsonEncode({'flutter.beta_saved_prompts': 'old folder prompts'}));
-      await File('${current.path}.good').writeAsString(
-        jsonEncode({
-          'flutter.beta_saved_prompts': 'edited since the move',
-          'flutter.beta_moved_from_legacy_windows_folder': true,
-        }),
-      );
+      await File('${current.path}.good').writeAsString(jsonEncode({'flutter.beta_saved_prompts': 'edited since the move', 'flutter.beta_moved_from_legacy_windows_folder': true}));
       await current.writeAsString('');
 
       expect(await PrefsRecovery.mergeLegacySettingsFile(legacy, current, nightly: true), isFalse);

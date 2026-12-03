@@ -20,9 +20,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_t1_off_').path;
     }
@@ -110,12 +108,7 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
@@ -165,16 +158,8 @@ void main() {
     await chat!.sendMessage('Just talking, the porch clock still ticks.');
     await drain();
 
-    expect(
-      llm.calls.where((c) => c == 'relationship' || c == 'emotion'),
-      isEmpty,
-      reason: 'ZERO Realism eval calls when the master switch is off',
-    );
-    expect(
-      llm.calls.where((c) => c == 'needs'),
-      isEmpty,
-      reason: 'Needs impact is gated on Realism — no hunger_delta call',
-    );
+    expect(llm.calls.where((c) => c == 'relationship' || c == 'emotion'), isEmpty, reason: 'ZERO Realism eval calls when the master switch is off');
+    expect(llm.calls.where((c) => c == 'needs'), isEmpty, reason: 'Needs impact is gated on Realism — no hunger_delta call');
     expect(
       llm.calls.where((c) => c != 'chat' && c != 'time' && c != 'tools:report_scene_time'),
       isEmpty,
@@ -183,20 +168,12 @@ void main() {
           'every non-character, non-time call must be zero',
     );
     expect(llm.calls.where((c) => c == 'time'), hasLength(1), reason: 'exactly one time-only LLM call per turn');
-    expect(
-      chat!.timeService.clock,
-      beforeClock.add(const Duration(minutes: 30)),
-      reason: 'the clock runs when PoT is on',
-    );
+    expect(chat!.timeService.clock, beforeClock.add(const Duration(minutes: 30)), reason: 'the clock runs when PoT is on');
     final last = chat!.messages.lastWhere((m) => !m.isUser);
     expect(last.activeMetadata?['time_passed'], '30 min', reason: 'the time chip must stamp');
     expect(chat!.needsSimulation.vector, beforeNeeds, reason: 'no engine, no wear');
     expect(last.activeMetadata?.containsKey('needs_time_wear'), isFalse);
     expect(last.activeMetadata?.containsKey('needs_pre_turn_vector'), isFalse);
-    expect(
-      last.activeMetadata?[kNeedsUnaffectedMeta],
-      isNull,
-      reason: 'no needs receipt on a reply the engine never scored',
-    );
+    expect(last.activeMetadata?[kNeedsUnaffectedMeta], isNull, reason: 'no needs receipt on a reply the engine never scored');
   });
 }

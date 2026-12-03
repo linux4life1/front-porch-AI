@@ -24,17 +24,8 @@ void main() {
   late Directory sandbox;
   setUp(() async {
     sandbox = await Directory.systemTemp.createTemp('fpai_global_additions_');
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-      'passage_of_time_default': false,
-    });
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async => sandbox.path,
-    );
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false, 'passage_of_time_default': false});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (call) async => sandbox.path);
   });
   tearDown(() async {
     await AppDatabase.closeAndReset();
@@ -67,15 +58,9 @@ void main() {
     final db = AppDatabase.forTesting();
     final storage = StorageService();
     await storage.initialized;
-    final chat =
-        ChatService(
-            KoboldService(storage)..setBaseUrl(backend.baseUrl),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+    final chat = ChatService(KoboldService(storage)..setBaseUrl(backend.baseUrl), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     addTearDown(() async {
       await disposeChatThenCloseDb(chat, db);
       await backend.close();
@@ -87,11 +72,7 @@ void main() {
       firstMessage: 'Welcome.',
       systemPrompt: 'CARD_SYSTEM',
       postHistoryInstructions: 'CARD_PHI',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
     )..dbId = 'global-test';
     await chat.setActiveCharacter(card);
     void assertRequest({bool impersonating = false, bool cleared = false}) {
@@ -138,16 +119,10 @@ void main() {
     final db = AppDatabase.forTesting();
     final storage = StorageService();
     await storage.initialized;
-    final chat =
-        ChatService(
-            KoboldService(storage)..setBaseUrl(backend.baseUrl),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+    final chat = ChatService(KoboldService(storage)..setBaseUrl(backend.baseUrl), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, storage))
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     addTearDown(() async {
       await disposeChatThenCloseDb(chat, db);
       await backend.close();
@@ -164,11 +139,7 @@ void main() {
           firstMessage: const Value('Welcome.'),
           avatarFilename: Value('$name.png'),
           systemPrompt: Value('SPEAKER_$name'),
-          frontPorchExtensions: Value(
-            jsonEncode(
-              FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false).toJson(),
-            ),
-          ),
+          frontPorchExtensions: Value(jsonEncode(FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false).toJson())),
         ),
       );
     }
@@ -216,10 +187,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     final base = storage.generationSettings.systemPrompt;
     await tester.enterText(find.widgetWithText(TextFormField, 'Additional system instructions'), 'System addition');
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Additional post-history instructions'),
-      'Post history addition',
-    );
+    await tester.enterText(find.widgetWithText(TextFormField, 'Additional post-history instructions'), 'Post history addition');
     await tester.pump();
     await tester.pump();
     expect(storage.generationSettings.additionalSystemPrompt, 'System addition');

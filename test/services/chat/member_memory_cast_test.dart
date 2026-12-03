@@ -41,16 +41,9 @@ void main() {
     h = await GroupMemoryHarness.open();
     await h.openGroup();
     final lines = [
-      for (var i = 0; i < 12; i++)
-        {
-          'name': i.isEven ? 'User' : (i % 4 == 1 ? 'Ada' : 'Bea'),
-          'is_user': i.isEven,
-          'mes': 'IMPORTED line $i about the porch',
-        },
+      for (var i = 0; i < 12; i++) {'name': i.isEven ? 'User' : (i % 4 == 1 ? 'Ada' : 'Bea'), 'is_user': i.isEven, 'mes': 'IMPORTED line $i about the porch'},
     ];
-    await h.chat.importChatPackage(
-      Uint8List.fromList(utf8.encode(jsonEncode({'chat_metadata': {}, 'messages': lines}))),
-    );
+    await h.chat.importChatPackage(Uint8List.fromList(utf8.encode(jsonEncode({'chat_metadata': {}, 'messages': lines}))));
     var last = -1;
     for (var i = 0; i < 200; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -129,11 +122,7 @@ void main() {
   test('a 1:1 forked into a group files the host\'s windows under the host '
       'member, not the old shared pool', () async {
     h = await GroupMemoryHarness.open();
-    final nia = CharacterCard(
-      name: 'Nia',
-      description: 'Exists only inside the member-memory test.',
-      firstMessage: 'The porch light hums.',
-    )..dbId = 'char-nia';
+    final nia = CharacterCard(name: 'Nia', description: 'Exists only inside the member-memory test.', firstMessage: 'The porch light hums.')..dbId = 'char-nia';
     await h.chat.setActiveCharacter(nia);
     final solo = h.chat.currentSessionId!;
     await h.db.insertEmbedding(
@@ -147,9 +136,7 @@ void main() {
         dimensions: const Value(4),
       ),
     );
-    final group = await h.chat.forkToGroupChat([
-      CharacterCard(name: 'Rue', firstMessage: 'Hi.')..dbId = 'char-rue',
-    ], GroupChatRepository(h.storage, h.db));
+    final group = await h.chat.forkToGroupChat([CharacterCard(name: 'Rue', firstMessage: 'Hi.')..dbId = 'char-rue'], GroupChatRepository(h.storage, h.db));
     expect(group, isNotNull);
     final grouped = h.chat.currentSessionId!;
     expect(grouped, isNot(solo));
@@ -162,10 +149,6 @@ void main() {
     ];
     expect(await inChat(key), ['SOLO window']);
     expect(await inChat('group_${group!.id}'), isEmpty);
-    expect(
-      (await h.rows(nia.stableGroupId)).where((r) => r.sessionId == solo),
-      hasLength(1),
-      reason: 'a copy, not a move',
-    );
+    expect((await h.rows(nia.stableGroupId)).where((r) => r.sessionId == solo), hasLength(1), reason: 'a copy, not a move');
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

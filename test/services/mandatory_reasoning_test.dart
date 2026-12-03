@@ -35,10 +35,7 @@ import 'package:front_porch_ai/services/llm_service.dart';
 import 'package:front_porch_ai/services/open_router_service.dart';
 import 'package:front_porch_ai/services/reasoning_effort.dart';
 
-Future<HttpServer> _startFakeProvider({
-  required List<Map<String, dynamic>> seenReasoning,
-  bool jsonInReasoningOnly = false,
-}) async {
+Future<HttpServer> _startFakeProvider({required List<Map<String, dynamic>> seenReasoning, bool jsonInReasoningOnly = false}) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((HttpRequest req) async {
     final body = jsonDecode(await utf8.decoder.bind(req).join()) as Map;
@@ -141,11 +138,7 @@ void main() {
     final server = await _startFakeProvider(seenReasoning: seen);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: 'moonshotai/kimi-k2-thinking',
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: 'moonshotai/kimi-k2-thinking');
 
     final out = StringBuffer();
     await for (final chunk in svc.generateStream(
@@ -177,21 +170,10 @@ void main() {
     final server = await _startFakeProvider(seenReasoning: seen);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: 'acme/mandatory-reasoner',
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: 'acme/mandatory-reasoner');
 
     final out = StringBuffer();
-    await for (final chunk in svc.generateStream(
-      GenerationParams(
-        prompt: 'Score the relationship_delta for this exchange.',
-        maxLength: 128,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-      ),
-    )) {
+    await for (final chunk in svc.generateStream(GenerationParams(prompt: 'Score the relationship_delta for this exchange.', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0))) {
       out.write(chunk);
     }
 
@@ -207,21 +189,11 @@ void main() {
     final server = await _startFakeProvider(seenReasoning: seen, jsonInReasoningOnly: true);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: 'moonshotai/kimi-k2.6:thinking',
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: 'moonshotai/kimi-k2.6:thinking');
 
     final out = StringBuffer();
     await for (final chunk in svc.generateStream(
-      GenerationParams(
-        prompt: 'Score the relationship_delta for this exchange.',
-        maxLength: 128,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-        salvageReasoning: true,
-      ),
+      GenerationParams(prompt: 'Score the relationship_delta for this exchange.', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true),
     )) {
       out.write(chunk);
     }
@@ -242,20 +214,10 @@ void main() {
     final server = await _startFakeProvider(seenReasoning: seen);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: 'acme/mandatory-reasoner',
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: 'acme/mandatory-reasoner');
 
     final resp = await svc.generateWithTools(
-      GenerationParams(
-        prompt: 'Score the relationship_delta for this exchange.',
-        maxLength: 128,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-        salvageReasoning: true,
-      ),
+      GenerationParams(prompt: 'Score the relationship_delta for this exchange.', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true),
       const [
         {
           'type': 'function',

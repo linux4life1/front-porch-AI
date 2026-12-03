@@ -278,12 +278,7 @@ void main() {
     });
 
     test('retry exceeds max retries marks as failed', () {
-      final task = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-        maxRetries: 2,
-      );
+      final task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp', maxRetries: 2);
 
       task.retryCount = 2;
       task.fail('Test error');
@@ -295,14 +290,7 @@ void main() {
     });
 
     test('serialization and deserialization', () {
-      final original = DownloadTask(
-        url: 'https://example.com/model.gguf',
-        filename: 'model.gguf',
-        targetDir: '/tmp',
-        repoId: 'test/repo',
-        expectedSha256: 'abc123',
-        maxRetries: 5,
-      );
+      final original = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: '/tmp', repoId: 'test/repo', expectedSha256: 'abc123', maxRetries: 5);
 
       original.updateProgress(5000, 10000);
       original.pause();
@@ -340,8 +328,7 @@ void main() {
       await tempDir.delete(recursive: true);
     });
 
-    DownloadTask queue({String? expectedSha256}) =>
-        manager.addDownload(url: server.url, filename: 'model.gguf', expectedSha256: expectedSha256);
+    DownloadTask queue({String? expectedSha256}) => manager.addDownload(url: server.url, filename: 'model.gguf', expectedSha256: expectedSha256);
 
     test('pause keeps the partial file and never marks it complete; '
         'resume finishes it byte-exact with a Range request', () async {
@@ -523,8 +510,7 @@ void main() {
         await req.response.close();
       });
       final dir = await Directory.systemTemp.createTemp('fpai_token_redirect_');
-      final manager = DownloadManager(targetDir: dir.path)
-        ..headersFor = (url) => url.host == '127.0.0.1' ? const {'Authorization': 'Bearer hf_secret'} : const {};
+      final manager = DownloadManager(targetDir: dir.path)..headersFor = (url) => url.host == '127.0.0.1' ? const {'Authorization': 'Bearer hf_secret'} : const {};
       addTearDown(() async {
         manager.dispose();
         await hf.close(force: true);
@@ -552,8 +538,7 @@ void main() {
     setUp(() async {
       tempDir = await Directory.systemTemp.createTemp('fpai_download_pump_');
       manager = DownloadManager(targetDir: tempDir.path);
-      task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: tempDir.path)
-        ..start();
+      task = DownloadTask(url: 'https://example.com/model.gguf', filename: 'model.gguf', targetDir: tempDir.path)..start();
       notifies = 0;
       manager.addListener(() => notifies++);
     });
@@ -604,16 +589,7 @@ void main() {
       final sink = File(task.tempPath).openWrite();
 
       await expectLater(
-        pumpBytes(
-          task,
-          quiet.stream,
-          sink,
-          startOffset: 0,
-          totalSize: 4096,
-          onProgress: () {},
-          every: const Duration(milliseconds: 100),
-          stall: const Duration(milliseconds: 300),
-        ),
+        pumpBytes(task, quiet.stream, sink, startOffset: 0, totalSize: 4096, onProgress: () {}, every: const Duration(milliseconds: 100), stall: const Duration(milliseconds: 300)),
         throwsA(isA<TimeoutException>()),
       );
       await sink.close();
@@ -693,10 +669,14 @@ class _ByteServer {
         await res.flush().timeout(const Duration(seconds: 2));
         if (chunkDelay > Duration.zero) await Future<void>.delayed(chunkDelay);
       }
-    } catch (_) { /* no-op */ } finally {
+    } catch (_) {
+      /* no-op */
+    } finally {
       try {
         await res.close().timeout(const Duration(seconds: 2));
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       openResponses--;
     }
   }

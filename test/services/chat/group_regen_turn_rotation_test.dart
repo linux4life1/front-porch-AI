@@ -31,9 +31,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -76,13 +74,7 @@ void main() {
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-rot', name: 'Duet'));
     for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: id,
-          groupId: 'grp-rot',
-          name: name,
-          personality: Value('$name keeps the porch.'),
-          avatarFilename: Value('${name.toLowerCase()}.png'),
-        ),
+        GroupMembersCompanion.insert(id: id, groupId: 'grp-rot', name: name, personality: Value('$name keeps the porch.'), avatarFilename: Value('${name.toLowerCase()}.png')),
       );
     }
   });
@@ -128,11 +120,7 @@ void main() {
     await chat.regenerateLastMessage();
     await _drain();
     expect(backend.chatFailuresServed, 1, reason: 'the regen did fail');
-    expect(
-      chat.messages.where((m) => m.sender == 'Bea').length,
-      1,
-      reason: "Bea's reply is restored (the error banner follows it)",
-    );
+    expect(chat.messages.where((m) => m.sender == 'Bea').length, 1, reason: "Bea's reply is restored (the error banner follows it)");
     expect(chat.nextCharacter?.name, 'Ada');
 
     await chat.sendMessage('How was the day?');

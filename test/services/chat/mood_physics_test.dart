@@ -21,11 +21,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/mood_effects.dart';
 import 'package:front_porch_ai/services/chat/mood_physics.dart';
 
-MoodState _furious({int held = 0, String intensity = 'strong'}) =>
-    MoodState(label: 'furious', intensity: intensity, cause: 'he lied about the money', held: held);
+MoodState _furious({int held = 0, String intensity = 'strong'}) => MoodState(label: 'furious', intensity: intensity, cause: 'he lied about the money', held: held);
 
-MoodJudgeResult _judge(String label, String intensity, {String? cause, MoodChange? change}) =>
-    MoodJudgeResult(label: label, intensity: intensity, cause: cause, change: change);
+MoodJudgeResult _judge(String label, String intensity, {String? cause, MoodChange? change}) => MoodJudgeResult(label: label, intensity: intensity, cause: cause, change: change);
 
 void main() {
   group('words and parsing', () {
@@ -233,10 +231,7 @@ void main() {
         'Mood: Furious, strong, because he lied about the money, still — it '
         'leads this reply: they act on it before anything else.',
       );
-      expect(
-        moodPromptLine(const MoodState(label: 'flustered', intensity: 'mild')),
-        'Mood: Flustered, mild — it colours tone and word choice.',
-      );
+      expect(moodPromptLine(const MoodState(label: 'flustered', intensity: 'mild')), 'Mood: Flustered, mild — it colours tone and word choice.');
       expect(moodPromptLine(MoodState.neutral), '');
       expect(moodPromptLine(const MoodState(label: 'neutral')), '');
     });
@@ -258,10 +253,7 @@ void main() {
     });
 
     test('the display line reads label, intensity, cause and hold', () {
-      expect(
-        moodDisplayLine(_furious(held: 5)),
-        'Furious (strong) · because he lied about the money · for a while now',
-      );
+      expect(moodDisplayLine(_furious(held: 5)), 'Furious (strong) · because he lied about the money · for a while now');
       expect(moodDisplayLine(const MoodState(label: 'joy', intensity: 'mild')), 'Joy (mild)');
       expect(moodDisplayLine(MoodState.neutral), 'Neutral');
     });

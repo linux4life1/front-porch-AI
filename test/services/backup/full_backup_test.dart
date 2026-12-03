@@ -77,8 +77,7 @@ Future<void> _library(String path, String label) => _sql(path, [
 
 Future<String> _label(String path) async => '${(await _sql(path, ['SELECT v FROM lib'])).single['v']}';
 
-Future<String> _login(String path) async =>
-    '${(await _sql(path, ['SELECT password_hash FROM web_auth_credentials'])).single['password_hash']}';
+Future<String> _login(String path) async => '${(await _sql(path, ['SELECT password_hash FROM web_auth_credentials'])).single['password_hash']}';
 
 Future<int> _rows(String path, String table) async => (await _sql(path, ['SELECT * FROM $table'])).length;
 
@@ -103,15 +102,9 @@ void main() {
 
   group('SettingsSnapshot', () {
     test('paths move only under the old storage folder, by whole segment', () async {
-      SharedPreferences.setMockInitialValues({
-        'last_export_dir': '/x/FrontPorchAI/exports',
-        'beta_root_note': 'unused',
-        'other_folder': '/x/FrontPorchAI-Beta/exports',
-      });
+      SharedPreferences.setMockInitialValues({'last_export_dir': '/x/FrontPorchAI/exports', 'beta_root_note': 'unused', 'other_folder': '/x/FrontPorchAI-Beta/exports'});
       final prefs = await SharedPreferences.getInstance();
-      final snap = SettingsSnapshot.decode(
-        SettingsSnapshot.capture(prefs, isNightly: false, includeSecrets: false, root: '/x/FrontPorchAI').encode(),
-      );
+      final snap = SettingsSnapshot.decode(SettingsSnapshot.capture(prefs, isNightly: false, includeSecrets: false, root: '/x/FrontPorchAI').encode());
       await snap.restoreInto(prefs, isNightly: false, newRoot: '/y/FP');
       expect(prefs.getString('last_export_dir'), '/y/FP/exports');
       expect(prefs.getString('other_folder'), '/x/FrontPorchAI-Beta/exports');
@@ -154,11 +147,7 @@ void main() {
       expect(prefs.getInt('max_tokens'), 512);
       expect(prefs.getBool('realism_default'), isTrue);
       expect(prefs.getStringList('custom_backgrounds'), ['/new/root/custom_backgrounds/a.png']);
-      expect(
-        prefs.getString('remote_api_key'),
-        'sk-newer',
-        reason: 'a backup without keys leaves this machine\'s keys alone',
-      );
+      expect(prefs.getString('remote_api_key'), 'sk-newer', reason: 'a backup without keys leaves this machine\'s keys alone');
       expect(prefs.getString('root_path'), '/new/root');
       expect(prefs.containsKey('added_later'), isFalse);
       expect(prefs.getString('beta_saved_prompts'), 'nightly only');
@@ -225,14 +214,7 @@ void main() {
       expect(names, contains(BackupManifest.entryName));
       expect(names, contains(BackupManifest.databaseEntry));
       expect(names, contains(BackupManifest.settingsEntry));
-      expect(
-        names,
-        containsAll([
-          'files/KoboldManager/Characters/Ada/avatars/a.png',
-          'files/groups/g.png',
-          'files/system/piper_voices/mine.onnx',
-        ]),
-      );
+      expect(names, containsAll(['files/KoboldManager/Characters/Ada/avatars/a.png', 'files/groups/g.png', 'files/system/piper_voices/mine.onnx']));
       for (final skipped in [
         'files/models/big.gguf',
         'files/system/whisper_models/w.bin',
@@ -266,36 +248,22 @@ void main() {
 
       expect(PendingRestore.lastOutcome?.error, isNull);
       expect(await _label(dbFile), 'snapshot library');
-      expect(
-        await File(p.join(root, 'KoboldManager', 'Characters', 'Ada', 'avatars', 'a.png')).readAsString(),
-        'portrait',
-      );
+      expect(await File(p.join(root, 'KoboldManager', 'Characters', 'Ada', 'avatars', 'a.png')).readAsString(), 'portrait');
       expect(await File(p.join(root, 'groups', 'g.png')).exists(), isTrue);
       expect(prefs.getString('saved_prompts'), 'my prompts');
       expect(prefs.getString('remote_api_key'), 'sk-secret');
       expect(await PendingRestore.read(root), isNull);
     });
 
-    Future<void> applyNow(SharedPreferences prefs) => PendingRestore.applyAtStartup(
-      root: root,
-      dbFile: dbFile,
-      prefs: prefs,
-      nightly: false,
-      currentSchema: 63,
-      now: () => DateTime(2026, 10, 31, 12),
-    );
+    Future<void> applyNow(SharedPreferences prefs) => PendingRestore.applyAtStartup(root: root, dbFile: dbFile, prefs: prefs, nightly: false, currentSchema: 63, now: () => DateTime(2026, 10, 31, 12));
 
-    String safetyDb() =>
-        p.join(root, 'KoboldManager', 'backups', 'front_porch_2026-10-31T12-00-00-000_before_restore.db');
+    String safetyDb() => p.join(root, 'KoboldManager', 'backups', 'front_porch_2026-10-31T12-00-00-000_before_restore.db');
 
     String portrait() => p.join(root, 'KoboldManager', 'Characters', 'Ada', 'avatars', 'a.png');
 
     test('a KoboldCpp preset travels without its Horde key or API password '
         'unless keys go in', () async {
-      await put(
-        p.join(root, 'presets', 'mine.kcpps'),
-        jsonEncode({'model': 'x.gguf', 'hordekey': 'HK-1', 'password': 'pw'}),
-      );
+      await put(p.join(root, 'presets', 'mine.kcpps'), jsonEncode({'model': 'x.gguf', 'hordekey': 'HK-1', 'password': 'pw'}));
       for (final secrets in [false, true]) {
         final (out, _) = await writeBackup(secrets: secrets);
         final zip = ZipDecoder().decodeBytes(await out.readAsBytes());
@@ -315,11 +283,7 @@ void main() {
         await db.writeAsBytes(zip.findFile(BackupManifest.databaseEntry)!.readBytes()!);
         expect(await _label(db.path), 'snapshot library');
         expect(await _rows(db.path, 'web_auth_sessions'), 0);
-        expect(
-          await _rows(db.path, 'web_auth_credentials'),
-          secrets ? 1 : 0,
-          reason: 'the TOTP seed travels only with keys',
-        );
+        expect(await _rows(db.path, 'web_auth_credentials'), secrets ? 1 : 0, reason: 'the TOTP seed travels only with keys');
         final raw = await db.readAsString(encoding: latin1);
         if (!secrets) expect(raw, isNot(contains('SEEDsnapshot')));
       }
@@ -342,12 +306,7 @@ void main() {
       expect(await _label(safetyDb()), 'changed library');
       final sidecar = File('${p.withoutExtension(safetyDb())}.settings.json');
       expect(await sidecar.readAsString(), isNot(contains('sk-secret')));
-      expect(
-        await File(
-          p.join('${p.withoutExtension(safetyDb())}.files', 'KoboldManager', 'Characters', 'Ada', 'avatars', 'a.png'),
-        ).readAsString(),
-        'changed portrait',
-      );
+      expect(await File(p.join('${p.withoutExtension(safetyDb())}.files', 'KoboldManager', 'Characters', 'Ada', 'avatars', 'a.png')).readAsString(), 'changed portrait');
     });
 
     test('a snapshot restore takes its safety copy at launch and keeps this '
@@ -426,11 +385,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       await _library(dbFile, 'changed library');
       final crashed = p.join(tmp.path, 'crashed', 'front_porch.db');
-      final open = NativeDatabase(
-        File(dbFile),
-        enableMigrations: false,
-        setup: (db) => db.execute('PRAGMA journal_mode = WAL'),
-      );
+      final open = NativeDatabase(File(dbFile), enableMigrations: false, setup: (db) => db.execute('PRAGMA journal_mode = WAL'));
       await open.ensureOpen(_Open());
       await open.runCustom("UPDATE lib SET v = 'unsaved library'");
       await Directory(p.dirname(crashed)).create();
@@ -590,10 +545,7 @@ void main() {
       final snap = p.join(root, 'KoboldManager', 'backups', 'front_porch_2026-10-30T12-00-00-000.db');
       await File(snap).parent.create(recursive: true);
       await File(dbFile).copy(snap);
-      await put(
-        BackupService.settingsPathFor(snap),
-        SettingsSnapshot.capture(prefs, isNightly: false, includeSecrets: false, root: root).encode(),
-      );
+      await put(BackupService.settingsPathFor(snap), SettingsSnapshot.capture(prefs, isNightly: false, includeSecrets: false, root: root).encode());
       await SnapshotFiles(root).capture(snap);
       return snap;
     }
@@ -611,14 +563,7 @@ void main() {
       await prefs.setStringList('pinned', []);
     }
 
-    Future<void> launch(SharedPreferences prefs) => PendingRestore.applyAtStartup(
-      root: root,
-      dbFile: dbFile,
-      prefs: prefs,
-      nightly: false,
-      currentSchema: 63,
-      now: () => DateTime(2026, 10, 31, 12),
-    );
+    Future<void> launch(SharedPreferences prefs) => PendingRestore.applyAtStartup(root: root, dbFile: dbFile, prefs: prefs, nightly: false, currentSchema: 63, now: () => DateTime(2026, 10, 31, 12));
 
     test('a snapshot puts the whole app state back: every file byte for '
         'byte, every setting and the library', () async {
@@ -632,13 +577,7 @@ void main() {
       await wreck(prefs);
       expect(await tree(), isNot(before));
 
-      await PendingRestore.stageSnapshot(
-        root,
-        entry.file,
-        File(BackupService.settingsPathFor(snap)),
-        entry.modified,
-        files: File(SnapshotFiles.listPathFor(snap)),
-      );
+      await PendingRestore.stageSnapshot(root, entry.file, File(BackupService.settingsPathFor(snap)), entry.modified, files: File(SnapshotFiles.listPathFor(snap)));
       expect((await PendingRestore.read(root))?.withFiles, isTrue);
       await launch(prefs);
 
@@ -650,11 +589,7 @@ void main() {
         expect(after[rel], before[rel], reason: '$rel must come back as it was');
       }
       expect(await File(at('KoboldManager/Characters/Ada.png')).readAsBytes(), binary);
-      expect(
-        await File(at('groups/new since.png')).exists(),
-        isTrue,
-        reason: 'a file made after the snapshot is left alone',
-      );
+      expect(await File(at('groups/new since.png')).exists(), isTrue, reason: 'a file made after the snapshot is left alone');
       expect(settingsOf(prefs), settingsBefore);
       expect(
         await File(
@@ -709,9 +644,7 @@ void main() {
       final clock = DateTime.now();
       final store = SnapshotFiles(root, now: () => clock);
       final first = await snapshot(prefs);
-      int stored() => Directory(
-        store.storeDir,
-      ).listSync(recursive: true).whereType<File>().where((f) => !f.path.endsWith('index.json')).length;
+      int stored() => Directory(store.storeDir).listSync(recursive: true).whereType<File>().where((f) => !f.path.endsWith('index.json')).length;
       final afterFirst = stored();
       expect(afterFirst, (await tree()).length);
 
@@ -743,12 +676,7 @@ void main() {
     test('a waiting restore keeps the files it needs through a cleanup', () async {
       final prefs = await SharedPreferences.getInstance();
       final snap = await snapshot(prefs);
-      await PendingRestore.stageSettings(
-        root,
-        null,
-        DateTime(2026, 10, 30, 12),
-        files: File(SnapshotFiles.listPathFor(snap)),
-      );
+      await PendingRestore.stageSettings(root, null, DateTime(2026, 10, 30, 12), files: File(SnapshotFiles.listPathFor(snap)));
       await BackupService.deleteBackup(File(snap), cleanUp: false);
       final store = SnapshotFiles(root, now: () => DateTime.now().add(const Duration(days: 1)));
       await store.cleanUp(alsoKeep: [PendingRestore.filesListIn(root)]);
@@ -771,13 +699,7 @@ void main() {
       expect(stored, contains('m.gguf'));
 
       await put(at('KoboldManager/presets/mine.kcpps'), '{"model":"other.gguf","hordekey":"HORDE-SECRET"}');
-      await PendingRestore.stageSnapshot(
-        root,
-        File(snap),
-        null,
-        DateTime(2026, 10, 30, 12),
-        files: File(SnapshotFiles.listPathFor(snap)),
-      );
+      await PendingRestore.stageSnapshot(root, File(snap), null, DateTime(2026, 10, 30, 12), files: File(SnapshotFiles.listPathFor(snap)));
       await launch(prefs);
 
       final back = jsonDecode(await File(at('KoboldManager/presets/mine.kcpps')).readAsString());
@@ -794,13 +716,7 @@ void main() {
       await wreck(prefs);
       final wrecked = await tree();
 
-      await PendingRestore.stageSnapshot(
-        root,
-        File(snap),
-        null,
-        DateTime(2026, 10, 30, 12),
-        files: File(SnapshotFiles.listPathFor(snap)),
-      );
+      await PendingRestore.stageSnapshot(root, File(snap), null, DateTime(2026, 10, 30, 12), files: File(SnapshotFiles.listPathFor(snap)));
       await launch(prefs);
 
       expect(PendingRestore.lastOutcome?.error, contains('lore.json'));

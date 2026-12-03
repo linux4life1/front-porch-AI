@@ -85,28 +85,19 @@ void main() {
     });
 
     test('migration never overwrites an already-set edit slot', () async {
-      final s = await _loadedSettings({
-        'image_gen_model': 'qwen-image-edit',
-        'image_gen_edit_model': 'flux1-kontext-dev',
-      });
+      final s = await _loadedSettings({'image_gen_model': 'qwen-image-edit', 'image_gen_edit_model': 'flux1-kontext-dev'});
       expect(s.imageGenEditModel, 'flux1-kontext-dev');
     });
   });
 
   group('ImageReferenceResolver.packEditMode (the ONE shared decision)', () {
     test('Draw Things + edit model in the EDIT slot → edit-first', () async {
-      final s = await _loadedSettings({
-        'image_gen_backend': 'drawthings',
-        'image_gen_edit_model': 'qwen_image_edit_2509_f16.ckpt',
-      });
+      final s = await _loadedSettings({'image_gen_backend': 'drawthings', 'image_gen_edit_model': 'qwen_image_edit_2509_f16.ckpt'});
       expect(ImageReferenceResolver.packEditMode(s), isTrue);
     });
 
     test('Draw Things + plain checkpoint in the EDIT slot → img2img', () async {
-      final s = await _loadedSettings({
-        'image_gen_backend': 'drawthings',
-        'image_gen_edit_model': 'anything_xl_v5.ckpt',
-      });
+      final s = await _loadedSettings({'image_gen_backend': 'drawthings', 'image_gen_edit_model': 'anything_xl_v5.ckpt'});
       expect(ImageReferenceResolver.packEditMode(s), isFalse);
     });
 

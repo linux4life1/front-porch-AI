@@ -38,15 +38,7 @@ void main() {
 
   Future<LiveEngine> launch(String name, KoboldLaunchConfig config) async {
     final staged = File(p.join(adminDir.path, name))..writeAsStringSync(encodeKcpps(kcppsMap(config)));
-    final engine = await LiveEngine.start(exe, [
-      '--config',
-      staged.path,
-      '--port',
-      '$port',
-      '--admin',
-      '--admindir',
-      adminDir.path,
-    ]);
+    final engine = await LiveEngine.start(exe, ['--config', staged.path, '--port', '$port', '--admin', '--admindir', adminDir.path]);
     await waitForLiveModel(port);
     return engine;
   }
@@ -55,10 +47,7 @@ void main() {
     'a preset the app wrote is in force on the real engine, at a batch size '
     'the launcher does not list, and still in force after a live reload',
     () async {
-      final engine = await launch(
-        'fpai-live.kcpps',
-        KoboldLaunchConfig(modelPath: liveEngineModel, contextSize: 4096, batchSize: 1536, kvQuant: KvQuant.q8_0),
-      );
+      final engine = await launch('fpai-live.kcpps', KoboldLaunchConfig(modelPath: liveEngineModel, contextSize: 4096, batchSize: 1536, kvQuant: KvQuant.q8_0));
 
       expect(await liveContextSize(port), 4096);
       expect(engine.printed('n_ubatch').last, '1536');
@@ -80,32 +69,18 @@ void main() {
     'draft settings in a preset the app did not write survive its read and '
     'write, and the real engine drafts with them',
     () async {
-      final theirs = jsonEncode({
-        'model_param': liveEngineModel,
-        'contextsize': 4096,
-        'noswa': true,
-        'draftmodel': liveEngineModel,
-        'draftamount': 6,
-      });
+      final theirs = jsonEncode({'model_param': liveEngineModel, 'contextsize': 4096, 'noswa': true, 'draftmodel': liveEngineModel, 'draftamount': 6});
       final read = readKcpps(theirs) as KcppsOk;
       expect(read.config.draftModelPath, liveEngineModel);
       expect(read.config.draftAmount, 6);
       expect(kcppsMap(read.config)['draftamount'], 6);
 
       await launch('fpai-draft.kcpps', read.config);
-      final reply = await livePost(port, '/api/v1/generate', {
-        'prompt': 'Give me the first 40 integers: 1, 2, 3,',
-        'max_length': 60,
-        'temperature': 0,
-      });
+      final reply = await livePost(port, '/api/v1/generate', {'prompt': 'Give me the first 40 integers: 1, 2, 3,', 'max_length': 60, 'temperature': 0});
       expect(reply, isA<Map<dynamic, dynamic>>());
 
       final perf = await liveGet(port, '/api/extra/perf');
-      expect(
-        (perf as Map)['last_draft_success'],
-        greaterThan(0),
-        reason: 'drafted tokens were accepted, so the draft model is in use',
-      );
+      expect((perf as Map)['last_draft_success'], greaterThan(0), reason: 'drafted tokens were accepted, so the draft model is in use');
     },
     timeout: _slow,
     skip: liveEngineSkip,

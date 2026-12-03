@@ -177,13 +177,9 @@ void main() {
     rig.hardware.dispose();
   }
 
-  Map<String, dynamic> stagedChat(_Rig rig) =>
-      (readKcpps(File(p.join(koboldAdminDirFor(rig.storage), kStagedChatConfig)).readAsStringSync()) as KcppsOk).raw;
+  Map<String, dynamic> stagedChat(_Rig rig) => (readKcpps(File(p.join(koboldAdminDirFor(rig.storage), kStagedChatConfig)).readAsStringSync()) as KcppsOk).raw;
 
-  Future<({String reply, int processed, int firstTokenMs, int saveMs})> ask(
-    _Rig rig,
-    Stream<String> Function() start,
-  ) async {
+  Future<({String reply, int processed, int firstTokenMs, int saveMs})> ask(_Rig rig, Stream<String> Function() start) async {
     final kobold = rig.kobold;
     final before = _processed(kobold).length;
     final sw = Stopwatch()..start();
@@ -215,8 +211,7 @@ void main() {
     var history = '';
     String? lastPrompt;
 
-    GenerationParams chat(String userContent) =>
-        GenerationParams(prompt: userContent, systemPrompt: rules, maxLength: 60, temperature: 0.2, kvChat: 'A');
+    GenerationParams chat(String userContent) => GenerationParams(prompt: userContent, systemPrompt: rules, maxLength: 60, temperature: 0.2, kvChat: 'A');
 
     for (var t = 1; t <= turns; t++) {
       final line = 'You: ${_text(r, 100)}\n';
@@ -235,36 +230,24 @@ void main() {
         final words = '$history ${_text(r, size)}'.split(' ');
         final excerpt = words.sublist(max(0, words.length - size * 3 ~/ 4)).join(' ');
         if (i < 2) {
-          await ask(
-            rig,
-            () => kobold.generateStream(
-              GenerationParams(
-                prompt: 'Helper $i of turn $t. Answer in one word.\n$excerpt',
-                maxLength: 12,
-                temperature: 0.0,
-              ),
-            ),
-          );
+          await ask(rig, () => kobold.generateStream(GenerationParams(prompt: 'Helper $i of turn $t. Answer in one word.\n$excerpt', maxLength: 12, temperature: 0.0)));
         } else {
           final before = _processed(kobold).length;
-          await kobold.generateWithTools(
-            GenerationParams(prompt: 'Helper $i of turn $t. Note one fact.\n$excerpt', maxLength: 24, temperature: 0.0),
-            [
-              {
-                'type': 'function',
-                'function': {
-                  'name': 'note',
-                  'description': 'Write one fact down.',
-                  'parameters': {
-                    'type': 'object',
-                    'properties': {
-                      'fact': {'type': 'string'},
-                    },
+          await kobold.generateWithTools(GenerationParams(prompt: 'Helper $i of turn $t. Note one fact.\n$excerpt', maxLength: 24, temperature: 0.0), [
+            {
+              'type': 'function',
+              'function': {
+                'name': 'note',
+                'description': 'Write one fact down.',
+                'parameters': {
+                  'type': 'object',
+                  'properties': {
+                    'fact': {'type': 'string'},
                   },
                 },
               },
-            ],
-          );
+            },
+          ]);
           await kobold.waitForIdle();
           for (var w = 0; w < 100 && _processed(kobold).length <= before; w++) {
             await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -342,16 +325,8 @@ void main() {
       for (var t = 1; t < 10; t++) {
         final off = a.chats[t];
         final on = b.chats[t];
-        expect(
-          on.processed,
-          lessThanOrEqualTo(b.newTokens[t] + b.tailTokens[t] + 64),
-          reason: 'turn ${t + 1} with the keeper on read ${on.processed}',
-        );
-        expect(
-          off.processed,
-          greaterThan(off.promptTokens * 8 ~/ 10),
-          reason: 'turn ${t + 1} with the keeper off read ${off.processed}',
-        );
+        expect(on.processed, lessThanOrEqualTo(b.newTokens[t] + b.tailTokens[t] + 64), reason: 'turn ${t + 1} with the keeper on read ${on.processed}');
+        expect(off.processed, greaterThan(off.promptTokens * 8 ~/ 10), reason: 'turn ${t + 1} with the keeper off read ${off.processed}');
       }
       expect(b.chats.last.processed, lessThanOrEqualTo(16));
       expect(a.chats.last.processed, greaterThan(a.chats.last.promptTokens * 8 ~/ 10));
@@ -374,11 +349,7 @@ void main() {
 
       Future<int> step(String chat, String prompt, int slot, {String note = ''}) async {
         final reply = Stopwatch()..start();
-        await kobold
-            .generateStream(
-              GenerationParams(prompt: prompt, systemPrompt: rules, maxLength: 8, temperature: 0.2, kvChat: chat),
-            )
-            .drain<void>();
+        await kobold.generateStream(GenerationParams(prompt: prompt, systemPrompt: rules, maxLength: 8, temperature: 0.2, kvChat: chat)).drain<void>();
         final replyMs = reply.elapsedMilliseconds;
         final saving = Stopwatch()..start();
         await kobold.waitForIdle();
@@ -439,16 +410,10 @@ void main() {
       expect(run.staged['noshift'], isFalse);
       expect(kobold.debugKeeper.chats, 0);
       expect(kobold.debugKeeper.kept, 0);
-      expect(
-        kobold.logs.where((l) => l.contains('cannot go back to an earlier')),
-        hasLength(1),
-        reason: 'the keeper says once, for the load, why it stays out',
-      );
+      expect(kobold.logs.where((l) => l.contains('cannot go back to an earlier')), hasLength(1), reason: 'the keeper says once, for the load, why it stays out');
     },
     timeout: _slow,
-    skip:
-        liveEngineSkip ??
-        (File(hybrid).existsSync() ? null : 'set KOBOLD_LIVE_HYBRID_MODEL to a small model with recurrent layers'),
+    skip: liveEngineSkip ?? (File(hybrid).existsSync() ? null : 'set KOBOLD_LIVE_HYBRID_MODEL to a small model with recurrent layers'),
   );
 
   test(
@@ -471,12 +436,7 @@ void main() {
       await CharacterRepository(db, rig.storage).addCharacter(ada);
       await chat.setActiveCharacter(ada);
 
-      for (final line in [
-        'Good evening, Ada.',
-        'Did the rain stop?',
-        'Shall we sit on the porch a while?',
-        'Tell me about the orchard.',
-      ]) {
+      for (final line in ['Good evening, Ada.', 'Did the rain stop?', 'Shall we sit on the porch a while?', 'Tell me about the orchard.']) {
         await chat.sendMessage(line);
         for (var i = 0; i < 3000 && (chat.isGenerating || chat.isSettlingTurn); i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));

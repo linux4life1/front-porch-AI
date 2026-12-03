@@ -17,13 +17,7 @@ Map<String, dynamic> stats({
   'avg_prefill_tps': avgPrefillTps,
   'active_models': {
     'models': [
-      {
-        'id': 'gemma-4-31b-it-6bit-abliterated-mlx',
-        'active_requests': generating.length + prefilling.length,
-        'prefilling': prefilling,
-        'generating': generating,
-        'waiting': waiting,
-      },
+      {'id': 'gemma-4-31b-it-6bit-abliterated-mlx', 'active_requests': generating.length + prefilling.length, 'prefilling': prefilling, 'generating': generating, 'waiting': waiting},
     ],
   },
 };
@@ -50,13 +44,7 @@ void main() {
     applyOmlxStats(
       stats(
         generating: [
-          {
-            'request_id': 'x',
-            'generated_tokens': 921,
-            'tokens_per_second': 6.7,
-            'prompt_tokens': 5079,
-            'max_tokens': 4000,
-          },
+          {'request_id': 'x', 'generated_tokens': 921, 'tokens_per_second': 6.7, 'prompt_tokens': 5079, 'max_tokens': 4000},
         ],
       ),
       p,
@@ -96,11 +84,7 @@ void main() {
   test('request pinning: entry order flipping between polls cannot ping-pong '
       'the display', () {
     final p = LiveGenProgress();
-    Map<String, dynamic> req(String id, int processed, int total) => {
-      'request_id': id,
-      'processed': processed,
-      'total': total,
-    };
+    Map<String, dynamic> req(String id, int processed, int total) => {'request_id': id, 'processed': processed, 'total': total};
 
     applyOmlxStats(stats(prefilling: [req('a', 2048, 9000), req('b', 100, 1500)]), p);
     expect(p.sourceRequestId, 'a');

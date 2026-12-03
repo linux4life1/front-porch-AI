@@ -134,13 +134,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 580,
-        child: GreetingToneSelector(
-          selectedTones: const ['Romantic', 'Wholesome'],
-          greetingCount: 3,
-          nsfwEnabled: false,
-          accentColor: Colors.deepPurpleAccent,
-          onChanged: (_) {},
-        ),
+        child: GreetingToneSelector(selectedTones: const ['Romantic', 'Wholesome'], greetingCount: 3, nsfwEnabled: false, accentColor: Colors.deepPurpleAccent, onChanged: (_) {}),
       ),
       group: 'leaf_widgets_remaining',
       name: 'greeting_tone_selector',

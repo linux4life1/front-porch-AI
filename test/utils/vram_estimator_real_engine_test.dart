@@ -47,8 +47,7 @@ extension _OnCard on KoboldLoad {
 
 Matcher _exactly(double engineMiB) => equals(engineMiB.ceil());
 
-Matcher _atLeastButClose(double engineMiB) =>
-    allOf(greaterThanOrEqualTo(engineMiB.ceil()), lessThanOrEqualTo((engineMiB * 1.10).ceil()));
+Matcher _atLeastButClose(double engineMiB) => allOf(greaterThanOrEqualTo(engineMiB.ceil()), lessThanOrEqualTo((engineMiB * 1.10).ceil()));
 
 void main() {
   group('a dense model (Qwen3-14B Q5_K_M) on a 16 GB card', () {
@@ -103,17 +102,11 @@ void main() {
     test('it has no sliding window, so that setting changes nothing', () {
       final info = _model('Qwen3.6-35B-A3B-Q4_K_XL').info;
       expect(info.hasSlidingWindow, isFalse);
-      expect(
-        _estimate('Qwen3.6-35B-A3B-Q4_K_XL', context: 16384, slidingWindowOn: true).cacheMb,
-        _estimate('Qwen3.6-35B-A3B-Q4_K_XL', context: 16384).cacheMb,
-      );
+      expect(_estimate('Qwen3.6-35B-A3B-Q4_K_XL', context: 16384, slidingWindowOn: true).cacheMb, _estimate('Qwen3.6-35B-A3B-Q4_K_XL', context: 16384).cacheMb);
     });
 
     test('the compute buffer is never below what the engine reserved', () {
-      expect(
-        _estimate('Qwen3.6-35B-A3B-Q4_K_XL', context: 16384, batch: 1024, backend: KoboldMemoryBackend.cuda).computeMb,
-        _atLeastButClose(1053.07),
-      );
+      expect(_estimate('Qwen3.6-35B-A3B-Q4_K_XL', context: 16384, batch: 1024, backend: KoboldMemoryBackend.cuda).computeMb, _atLeastButClose(1053.07));
     });
   });
 
@@ -130,14 +123,8 @@ void main() {
 
   group('flash attention off (the ROCm build, as the app launches it)', () {
     test('the working memory holds a layer\'s attention scores', () {
-      expect(
-        _estimate('Qwen3-14B', context: 16384, backend: KoboldMemoryBackend.rocm, flashAttention: false).computeMb,
-        _atLeastButClose(1376.51),
-      );
-      expect(
-        _estimate('Qwen3-30B-A3B', context: 16384, backend: KoboldMemoryBackend.rocm, flashAttention: false).computeMb,
-        _atLeastButClose(1098.51),
-      );
+      expect(_estimate('Qwen3-14B', context: 16384, backend: KoboldMemoryBackend.rocm, flashAttention: false).computeMb, _atLeastButClose(1376.51));
+      expect(_estimate('Qwen3-30B-A3B', context: 16384, backend: KoboldMemoryBackend.rocm, flashAttention: false).computeMb, _atLeastButClose(1098.51));
     });
   });
 
@@ -170,10 +157,7 @@ void main() {
       expect(_estimate(gemma, context: 16384, batch: 2048).computeMb, _atLeastButClose(2662.08));
       expect(_estimate(gemma, context: 16384, batch: 1024, slidingWindowOn: true).computeMb, _atLeastButClose(1302.79));
       expect(_estimate(gemma, context: 16384, batch: 1536, slidingWindowOn: true).computeMb, _atLeastButClose(1955.68));
-      expect(
-        _estimate(gemma, context: 16384, backend: KoboldMemoryBackend.rocm, flashAttention: false).computeMb,
-        _atLeastButClose(648.01),
-      );
+      expect(_estimate(gemma, context: 16384, backend: KoboldMemoryBackend.rocm, flashAttention: false).computeMb, _atLeastButClose(648.01));
     });
   });
 }

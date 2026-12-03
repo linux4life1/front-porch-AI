@@ -36,12 +36,7 @@ class _PlaceIdentityChat extends FakeChatService {
     _worlds = FakeWorldRepository(worlds);
     _graph = _graphFor(_worlds);
     _group = group;
-    currentWeatherValue = WeatherEngine.weatherFor(
-      sessionSeed: currentSessionId!,
-      dayCount: timeService.dayCount,
-      date: timeService.clock,
-      biome: Biome.temperate,
-    );
+    currentWeatherValue = WeatherEngine.weatherFor(sessionSeed: currentSessionId!, dayCount: timeService.dayCount, date: timeService.clock, biome: Biome.temperate);
   }
 
   late final AppearanceSettings _appearance;
@@ -102,13 +97,7 @@ class _PlaceIdentityChat extends FakeChatService {
 }
 
 void main() {
-  World place({
-    required String name,
-    required bool climate,
-    String description = '',
-    String? biomeJson,
-    WorldAtmosphere atmosphere = WorldAtmosphere.breathable,
-  }) {
+  World place({required String name, required bool climate, String description = '', String? biomeJson, WorldAtmosphere atmosphere = WorldAtmosphere.breathable}) {
     final w = World(
       id: name.toLowerCase().replaceAll(' ', '-'),
       name: name,
@@ -252,12 +241,7 @@ void main() {
       final town = home('Bletchfield', climate: true);
       final cafe = home('Tea Rooms', climate: false, parent: town.id);
       final lookup = index([town, cafe]);
-      final refs = collectLoreEntryRefs(
-        characters: const [],
-        chatWorldIds: [cafe.id, town.id],
-        resolveWorld: lookup,
-        settingChain: worldChain(cafe, lookup),
-      );
+      final refs = collectLoreEntryRefs(characters: const [], chatWorldIds: [cafe.id, town.id], resolveWorld: lookup, settingChain: worldChain(cafe, lookup));
       expect(refs.where((r) => r.sourceLabel == 'world:Tea Rooms').length, 1);
       expect(refs.where((r) => r.sourceLabel == 'world:Bletchfield').length, 1);
       final cafeRef = refs.firstWhere((r) => r.sourceLabel == 'world:Tea Rooms');
@@ -271,12 +255,7 @@ void main() {
     test('a Lore place outside the chain carries no rank', () {
       final town = home('Bletchfield', climate: true);
       final mars = home('Mars', climate: true);
-      final refs = collectLoreEntryRefs(
-        characters: const [],
-        chatWorldIds: [town.id, mars.id],
-        resolveWorld: index([town, mars]),
-        settingChain: [town],
-      );
+      final refs = collectLoreEntryRefs(characters: const [], chatWorldIds: [town.id, mars.id], resolveWorld: index([town, mars]), settingChain: [town]);
       final marsRef = refs.firstWhere((r) => r.sourceLabel == 'world:Mars');
       expect(marsRef.placeRank, isNull);
       expect(marsRef.chainId, isNull);

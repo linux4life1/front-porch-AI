@@ -102,10 +102,7 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('fpai worker verdict');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      channel,
-      (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null);
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
@@ -115,14 +112,8 @@ void main() {
     await storage.backendSettings.setLastUsedModelPath(running.path);
     await storage.setWorkerBackendType('kobold');
     await storage.setWorkerKoboldModelPath(helper.path);
-    kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))
-      ..setBaseUrl('http://127.0.0.1:1');
-    provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      BackendManager(storage),
-    );
+    kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))..setBaseUrl('http://127.0.0.1:1');
+    provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, BackendManager(storage));
     worker = _Worker();
     provider.debugWorkerService = worker;
     chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))

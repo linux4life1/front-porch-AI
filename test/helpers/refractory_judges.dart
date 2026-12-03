@@ -18,8 +18,7 @@ class RefractoryJudges extends LLMService {
   final replyPrompts = <String>[];
   final judgePrompts = <String>[];
 
-  bool get lastReplyWasOpening =>
-      replyPrompts.isNotEmpty && replyPrompts.last.contains('just climaxed — still trembling');
+  bool get lastReplyWasOpening => replyPrompts.isNotEmpty && replyPrompts.last.contains('just climaxed — still trembling');
 
   @override
   Stream<String> generateStream(GenerationParams params) async* {

@@ -71,11 +71,7 @@ void main() {
   });
 
   test('an oversized file is rejected before any write', () async {
-    final result = await UserAudioStore.storeUserAudioBytes(
-      Uint8List(UserAudioStore.kUserAudioMaxBytes + 1),
-      'big.mp3',
-      storage,
-    );
+    final result = await UserAudioStore.storeUserAudioBytes(Uint8List(UserAudioStore.kUserAudioMaxBytes + 1), 'big.mp3', storage);
     expect(result.name, isNull);
     expect(result.error, contains('MiB'));
     expect(storage.audioDir.listSync().isEmpty, isTrue);
@@ -85,13 +81,11 @@ void main() {
       'sound', () async {
     UserAudioStore.testLoadOverride = (path) async {};
     final audio = Directory(p.join(root.path, 'audio'))..createSync();
-    final firstSrc = File(p.join(audio.path, 'one.mp3'))
-      ..writeAsBytesSync([...validMp3(), ...List<int>.generate(90, (i) => 100 + i)]);
+    final firstSrc = File(p.join(audio.path, 'one.mp3'))..writeAsBytesSync([...validMp3(), ...List<int>.generate(90, (i) => 100 + i)]);
     final first = await UserAudioStore.storeUserAudioPath(firstSrc.path, storage);
     expect(first.error, isNull);
 
-    final secondSrc = File(p.join(audio.path, 'two.mp3'))
-      ..writeAsBytesSync([...validMp3(), ...List<int>.generate(110, (i) => 200 - i)]);
+    final secondSrc = File(p.join(audio.path, 'two.mp3'))..writeAsBytesSync([...validMp3(), ...List<int>.generate(110, (i) => 200 - i)]);
     final second = await UserAudioStore.storeUserAudioPath(secondSrc.path, storage);
     expect(second.error, isNull);
     expect(second.name, isNot(first.name));
@@ -102,23 +96,17 @@ void main() {
     expect(names.where((n) => n.startsWith('one-')), hasLength(1));
     expect(names.where((n) => n.startsWith('two-')), hasLength(1));
 
-    final sameSrc = File(p.join(audio.path, 'copy-of-one.mp3'))
-      ..writeAsBytesSync([...validMp3(), ...List<int>.generate(90, (i) => 100 + i)]);
+    final sameSrc = File(p.join(audio.path, 'copy-of-one.mp3'))..writeAsBytesSync([...validMp3(), ...List<int>.generate(90, (i) => 100 + i)]);
     final same = await UserAudioStore.storeUserAudioPath(sameSrc.path, storage);
     expect(same.error, isNull);
     final names2 = [for (final f in await UserAudioStore.listUserAudio(storage)) f.name];
-    expect(
-      names2.where((n) => n.startsWith('one-')),
-      hasLength(1),
-      reason: 'the bytes were already stored; nothing duplicated',
-    );
+    expect(names2.where((n) => n.startsWith('one-')), hasLength(1), reason: 'the bytes were already stored; nothing duplicated');
   }, timeout: const Timeout(Duration(seconds: 30)));
 
   test('a failed load test erases only the file it just wrote', () async {
     UserAudioStore.testLoadOverride = (path) async {};
     final audio = Directory(p.join(root.path, 'audio'))..createSync();
-    final goodSrc = File(p.join(audio.path, 'good.mp3'))
-      ..writeAsBytesSync([...validMp3(), ...List<int>.generate(90, (i) => 10 + i)]);
+    final goodSrc = File(p.join(audio.path, 'good.mp3'))..writeAsBytesSync([...validMp3(), ...List<int>.generate(90, (i) => 10 + i)]);
     final good = await UserAudioStore.storeUserAudioPath(goodSrc.path, storage);
     expect(good.error, isNull);
     final goodName = good.name!;
@@ -126,8 +114,7 @@ void main() {
     UserAudioStore.testLoadOverride = (path) async {
       throw StateError('simulated failure');
     };
-    final badSrc = File(p.join(audio.path, 'good.mp3'))
-      ..writeAsBytesSync([...validMp3(), ...List<int>.generate(100, (i) => (i * 7) % 256)]);
+    final badSrc = File(p.join(audio.path, 'good.mp3'))..writeAsBytesSync([...validMp3(), ...List<int>.generate(100, (i) => (i * 7) % 256)]);
     final bad = await UserAudioStore.storeUserAudioPath(badSrc.path, storage);
     expect(bad.error, isNotNull);
     expect(File(p.join(audio.path, goodName)).existsSync(), isTrue, reason: 'the earlier world sound survives');

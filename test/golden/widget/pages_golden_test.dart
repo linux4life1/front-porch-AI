@@ -44,14 +44,7 @@ void main() {
   setupPathProviderMock();
 
   testWidgets('CreateCharacterPage — step 0 Identity at rest', (tester) async {
-    await expectThemedGoldens(
-      tester,
-      child: const CreateCharacterPage(),
-      group: 'pages',
-      name: 'create_character',
-      surface: const Size(1280, 900),
-      settle: false,
-    );
+    await expectThemedGoldens(tester, child: const CreateCharacterPage(), group: 'pages', name: 'create_character', surface: const Size(1280, 900), settle: false);
   });
 
   testWidgets('UserPersonaPage — empty persona list', (tester) async {

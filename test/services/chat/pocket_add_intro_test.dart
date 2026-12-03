@@ -30,9 +30,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_padd_').path;
     }
@@ -78,12 +76,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': true,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -132,11 +125,7 @@ void main() {
     );
     expect(llm.chatPrompts.last, contains('brass key (scuffed)'));
 
-    expect(
-      llm.pocketsPrompts.last,
-      contains('brass key'),
-      reason: 'the bookkeeping prompt must list the hand-added item',
-    );
+    expect(llm.pocketsPrompts.last, contains('brass key'), reason: 'the bookkeeping prompt must list the hand-added item');
 
     await chat.regenerateLastMessage();
     await drainTurn();
@@ -243,16 +232,8 @@ void main() {
 
     await chat.sendMessage('You look cold.');
     await drainTurn();
-    expect(
-      llm.chatPrompts.last,
-      isNot(contains('NO memory of how it got there')),
-      reason: 'correcting a wardrobe error is not an Easter egg',
-    );
+    expect(llm.chatPrompts.last, isNot(contains('NO memory of how it got there')), reason: 'correcting a wardrobe error is not an Easter egg');
     expect(llm.chatPrompts.last, isNot(contains('has just handed')), reason: 'correction is not a gift either');
-    expect(
-      llm.chatPrompts.last,
-      contains('coat (buttoned)'),
-      reason: 'the ordinary inventory fragment still names what they wear',
-    );
+    expect(llm.chatPrompts.last, contains('coat (buttoned)'), reason: 'the ordinary inventory fragment still names what they wear');
   });
 }

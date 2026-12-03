@@ -9,14 +9,7 @@ import 'dart_source.dart';
 
 export 'dart_source.dart';
 
-List<String> dartFiles(String root) =>
-    Directory(root)
-        .listSync(recursive: true)
-        .whereType<File>()
-        .map((f) => f.path.replaceAll('\\', '/'))
-        .where((path) => path.endsWith('.dart'))
-        .toList()
-      ..sort();
+List<String> dartFiles(String root) => Directory(root).listSync(recursive: true).whereType<File>().map((f) => f.path.replaceAll('\\', '/')).where((path) => path.endsWith('.dart')).toList()..sort();
 
 Map<String, int> readBaseline(String baselinePath) {
   final file = File(baselinePath);
@@ -26,9 +19,7 @@ Map<String, int> readBaseline(String baselinePath) {
       'means "no offenders left", absence means the ratchet is gone.',
     );
   }
-  final baseline = (jsonDecode(file.readAsStringSync()) as Map).map(
-    (k, v) => MapEntry(k as String, (v as num).toInt()),
-  );
+  final baseline = (jsonDecode(file.readAsStringSync()) as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
   final keys = baseline.keys.toList();
   for (var i = 1; i < keys.length; i++) {
     if (keys[i - 1].compareTo(keys[i]) >= 0) {

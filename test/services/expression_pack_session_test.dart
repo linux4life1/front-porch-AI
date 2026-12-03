@@ -19,13 +19,7 @@ void main() {
         negativePrompt: 'np',
         denoise: 0.7,
         editMode: editMode,
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async => null,
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async => null,
       );
       final img2img = make(false).effectivePromptFor(0);
       expect(img2img, contains(kExpressionModifiers['joy']!));
@@ -42,25 +36,14 @@ void main() {
       final seeds = <int>[];
       final prompts = <String>[];
       final negatives = <String>[];
-      Future<Uint8List?> gen({
-        required String prompt,
-        required String negativePrompt,
-        required int seed,
-        required double denoise,
-      }) async {
+      Future<Uint8List?> gen({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
         seeds.add(seed);
         prompts.add(prompt);
         negatives.add(negativePrompt);
         return Uint8List.fromList([seeds.length]);
       }
 
-      final session = ExpressionPackSession(
-        emotions: const ['joy', 'anger', 'neutral'],
-        basePrompt: 'a portrait of luna',
-        negativePrompt: 'np',
-        denoise: 0.7,
-        generate: gen,
-      );
+      final session = ExpressionPackSession(emotions: const ['joy', 'anger', 'neutral'], basePrompt: 'a portrait of luna', negativePrompt: 'np', denoise: 0.7, generate: gen);
 
       expect(session.slots, hasLength(3));
       expect(session.pendingCount, 3);
@@ -94,16 +77,10 @@ void main() {
         negativePrompt: 'np',
         denoise: 0.7,
         seed: 42,
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async {
-              seeds.add(seed);
-              return Uint8List.fromList([1]);
-            },
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
+          seeds.add(seed);
+          return Uint8List.fromList([1]);
+        },
       );
       expect(session.seed, 42);
       await session.run();
@@ -116,13 +93,7 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async => null,
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async => null,
       );
       await session.run();
       final slot = session.slots.single;
@@ -133,25 +104,14 @@ void main() {
     });
 
     test('throwing generator → failed, run continues to later slots', () async {
-      Future<Uint8List?> gen({
-        required String prompt,
-        required String negativePrompt,
-        required int seed,
-        required double denoise,
-      }) async {
+      Future<Uint8List?> gen({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
         if (prompt.contains(kExpressionModifiers['anger']!)) {
           throw Exception('boom');
         }
         return Uint8List.fromList([1]);
       }
 
-      final session = ExpressionPackSession(
-        emotions: const ['joy', 'anger', 'neutral'],
-        basePrompt: 'p',
-        negativePrompt: 'np',
-        denoise: 0.7,
-        generate: gen,
-      );
+      final session = ExpressionPackSession(emotions: const ['joy', 'anger', 'neutral'], basePrompt: 'p', negativePrompt: 'np', denoise: 0.7, generate: gen);
       await session.run();
       expect(session.slots[0].state, ExpressionSlotState.done);
       expect(session.slots[1].state, ExpressionSlotState.failed);
@@ -163,24 +123,13 @@ void main() {
     test('cancel() between slots leaves remainder pending; run() resumes', () async {
       late ExpressionPackSession session;
       var calls = 0;
-      Future<Uint8List?> gen({
-        required String prompt,
-        required String negativePrompt,
-        required int seed,
-        required double denoise,
-      }) async {
+      Future<Uint8List?> gen({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
         calls++;
         if (calls == 2) session.cancel();
         return Uint8List.fromList([calls]);
       }
 
-      session = ExpressionPackSession(
-        emotions: const ['joy', 'anger', 'fear', 'sadness'],
-        basePrompt: 'p',
-        negativePrompt: 'np',
-        denoise: 0.7,
-        generate: gen,
-      );
+      session = ExpressionPackSession(emotions: const ['joy', 'anger', 'fear', 'sadness'], basePrompt: 'p', negativePrompt: 'np', denoise: 0.7, generate: gen);
       await session.run();
       expect(session.isRunning, isFalse);
       expect(session.doneCount, 2);
@@ -197,24 +146,13 @@ void main() {
     test('reroll() uses a fresh seed and only touches that slot', () async {
       final seeds = <int>[];
       var counter = 0;
-      Future<Uint8List?> gen({
-        required String prompt,
-        required String negativePrompt,
-        required int seed,
-        required double denoise,
-      }) async {
+      Future<Uint8List?> gen({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
         seeds.add(seed);
         counter++;
         return Uint8List.fromList([counter]);
       }
 
-      final session = ExpressionPackSession(
-        emotions: const ['joy', 'anger'],
-        basePrompt: 'p',
-        negativePrompt: 'np',
-        denoise: 0.7,
-        generate: gen,
-      );
+      final session = ExpressionPackSession(emotions: const ['joy', 'anger'], basePrompt: 'p', negativePrompt: 'np', denoise: 0.7, generate: gen);
       await session.run();
       final joyBytes = session.slots[0].bytes;
       final angerBytes = session.slots[1].bytes;
@@ -237,17 +175,11 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async {
-              calls++;
-              if (calls > 2) await gate.future;
-              return Uint8List.fromList([calls]);
-            },
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
+          calls++;
+          if (calls > 2) await gate.future;
+          return Uint8List.fromList([calls]);
+        },
       );
       await session.run();
       expect(session.doneCount, 2);
@@ -269,16 +201,10 @@ void main() {
         basePrompt: 'base',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async {
-              calls.add((prompt: prompt, seed: seed, denoise: denoise));
-              return Uint8List.fromList([calls.length]);
-            },
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
+          calls.add((prompt: prompt, seed: seed, denoise: denoise));
+          return Uint8List.fromList([calls.length]);
+        },
       );
       await session.run();
       final auto = '${kExpressionModifiers['joy']}, base';
@@ -313,19 +239,13 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async {
-              if (failNext) {
-                failNext = false;
-                return null;
-              }
-              return Uint8List.fromList([7]);
-            },
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
+          if (failNext) {
+            failNext = false;
+            return null;
+          }
+          return Uint8List.fromList([7]);
+        },
       );
       await session.run();
       expect(session.slots[0].state, ExpressionSlotState.failed);
@@ -343,17 +263,11 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async {
-              calls++;
-              await gate.future;
-              return Uint8List.fromList([calls]);
-            },
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
+          calls++;
+          await gate.future;
+          return Uint8List.fromList([calls]);
+        },
       );
       final running = session.run();
       expect(session.isRunning, isTrue);
@@ -382,13 +296,7 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async => Uint8List.fromList([1]),
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async => Uint8List.fromList([1]),
       );
       await session.run();
       expect(session.doneCount, 2);
@@ -409,16 +317,10 @@ void main() {
         basePrompt: 'p',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async {
-              await gate.future;
-              return Uint8List.fromList([1]);
-            },
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
+          await gate.future;
+          return Uint8List.fromList([1]);
+        },
       );
       final running = session.run();
       session.dispose();
@@ -437,12 +339,11 @@ void main() {
         negativePrompt: 'np',
         denoise: 0.7,
         onCancel: () => interrupts++,
-        generate:
-            ({required String prompt, required String negativePrompt, required int seed, required double denoise}) {
-              calls++;
-              if (calls == 2) return slot2.future;
-              return Future.value(Uint8List.fromList([calls]));
-            },
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) {
+          calls++;
+          if (calls == 2) return slot2.future;
+          return Future.value(Uint8List.fromList([calls]));
+        },
       );
       session.addListener(() {
         if (session.doneCount != 1) return;

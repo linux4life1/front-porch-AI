@@ -29,9 +29,7 @@ import 'package:front_porch_ai/utils/world_cover.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -39,24 +37,7 @@ void _setupPathProviderMock() {
   });
 }
 
-const _denylist = [
-  'Hogwarts',
-  'Konoha',
-  'Jedi',
-  'Sith',
-  'Pokémon',
-  'Pokemon',
-  'Gotham',
-  'Middle-earth',
-  'Mordor',
-  'Starfleet',
-  'Hyrule',
-  'Narnia',
-  'Westeros',
-  'Tatooine',
-  'Azeroth',
-  'Tamriel',
-];
+const _denylist = ['Hogwarts', 'Konoha', 'Jedi', 'Sith', 'Pokémon', 'Pokemon', 'Gotham', 'Middle-earth', 'Mordor', 'Starfleet', 'Hyrule', 'Narnia', 'Westeros', 'Tatooine', 'Azeroth', 'Tamriel'];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -86,21 +67,10 @@ void main() {
   group('the bundle', () {
     test('the index lists seven worlds and every file is in it', () async {
       final index = await starters.index();
-      expect(index.map((w) => w.id), [
-        'whitereach',
-        'kestrel-reach',
-        'verdance-basin',
-        'monsoon-coast',
-        'harborside',
-        'long-road',
-        'greenhollow',
-      ]);
-      final onDisk = Directory(StarterWorlds.kAssetDir)
-          .listSync()
-          .map((f) => f.uri.pathSegments.last)
-          .where((n) => n.endsWith('.fpworld'))
-          .map((n) => n.substring(0, n.length - '.fpworld'.length))
-          .toSet();
+      expect(index.map((w) => w.id), ['whitereach', 'kestrel-reach', 'verdance-basin', 'monsoon-coast', 'harborside', 'long-road', 'greenhollow']);
+      final onDisk = Directory(
+        StarterWorlds.kAssetDir,
+      ).listSync().map((f) => f.uri.pathSegments.last).where((n) => n.endsWith('.fpworld')).map((n) => n.substring(0, n.length - '.fpworld'.length)).toSet();
       expect(onDisk, index.map((w) => w.id).toSet());
     });
 
@@ -117,17 +87,9 @@ void main() {
         expect(children, hasLength(info.places), reason: info.id);
         expect(children.where((c) => c.biome != null).length, info.ownClimates, reason: info.id);
         for (final c in children.where((c) => c.biome != null)) {
-          expect(
-            Biome.builtInById(Biome.fromJson(c.biome!).id),
-            isNotNull,
-            reason: '${c.world.name}: places own built-in climates',
-          );
+          expect(Biome.builtInById(Biome.fromJson(c.biome!).id), isNotNull, reason: '${c.world.name}: places own built-in climates');
         }
-        expect(
-          pkg.world.lorebook.entries.length + children.fold<int>(0, (n, c) => n + c.world.lorebook.entries.length),
-          info.loreEntries,
-          reason: info.id,
-        );
+        expect(pkg.world.lorebook.entries.length + children.fold<int>(0, (n, c) => n + c.world.lorebook.entries.length), info.loreEntries, reason: info.id);
       }
     });
 
@@ -182,11 +144,7 @@ void main() {
       expect(root.biomeJson, isNotNull);
       expect(repo.climateAuthorFor(root.id)?.id, root.id);
       expect(Biome.resolve(biomeId: root.biomeId, biomeJson: root.biomeJson).id, 'starter_tundra');
-      for (final (name, biome) in [
-        ('Hearthford', 'temperate'),
-        ('Thawwater Springs', 'mediterranean'),
-        ('Emberlight', 'continental'),
-      ]) {
+      for (final (name, biome) in [('Hearthford', 'temperate'), ('Thawwater Springs', 'mediterranean'), ('Emberlight', 'continental')]) {
         final town = named(root, name);
         expect(town.climateEnabled, isTrue, reason: name);
         expect(repo.climateAuthorFor(town.id)?.id, town.id, reason: name);
@@ -242,12 +200,7 @@ void main() {
       expect(root.lorebook.entries, hasLength(6));
       final kitchens = named(root, 'The Kitchens');
       expect(kitchens.climateEnabled, isFalse);
-      final refs = collectLoreEntryRefs(
-        characters: const [],
-        chatWorldIds: [kitchens.id],
-        resolveWorld: repo.resolveWorld,
-        settingChain: repo.chainFor(kitchens.id),
-      );
+      final refs = collectLoreEntryRefs(characters: const [], chatWorldIds: [kitchens.id], resolveWorld: repo.resolveWorld, settingChain: repo.chainFor(kitchens.id));
       final labels = refs.map((r) => r.sourceLabel).toList();
       final room = labels.indexOf('world:The Kitchens');
       final house = labels.indexOf('world:Greenhollow Estate');
@@ -310,11 +263,7 @@ void main() {
           expect(image, isNotNull, reason: '${w.name}: a real JPEG');
           expect(math.max(image!.width, image.height), lessThanOrEqualTo(kWorldCoverMaxEdge), reason: w.name);
         }
-        expect(
-          covered.map((w) => w.coverImage).toSet(),
-          hasLength(covered.length),
-          reason: '${info.id}: each place has a picture of its own',
-        );
+        expect(covered.map((w) => w.coverImage).toSet(), hasLength(covered.length), reason: '${info.id}: each place has a picture of its own');
         for (final place in placesIn(root)) {
           final backdrop = sceneBackdropOf(repo.chainFor(place.id));
           expect(backdrop?.placeId, place.id, reason: place.name);

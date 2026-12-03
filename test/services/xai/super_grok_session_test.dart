@@ -16,15 +16,10 @@ import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'package:front_porch_ai/services/xai/xai.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-XaiTokens _tokens({Duration life = const Duration(hours: 1)}) => XaiTokens(
-  accessToken: 'session-access',
-  refreshToken: 'session-refresh',
-  expiresAt: DateTime.now().add(life),
-  email: 'porch@example.com',
-);
+XaiTokens _tokens({Duration life = const Duration(hours: 1)}) =>
+    XaiTokens(accessToken: 'session-access', refreshToken: 'session-refresh', expiresAt: DateTime.now().add(life), email: 'porch@example.com');
 
-String _idToken(Map<String, Object?> claims) =>
-    'h.${base64Url.encode(utf8.encode(jsonEncode(claims))).replaceAll('=', '')}.s';
+String _idToken(Map<String, Object?> claims) => 'h.${base64Url.encode(utf8.encode(jsonEncode(claims))).replaceAll('=', '')}.s';
 
 Future<BackendSettings> _backend() async {
   SharedPreferences.setMockInitialValues({});

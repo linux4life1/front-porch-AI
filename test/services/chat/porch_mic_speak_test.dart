@@ -51,8 +51,7 @@ ChatCommandHandler _handler({
     speakGroupMember: (_) async {},
     isGroupTurnOrderRandom: () => false,
     setGroupTurnOrder: (_, _) async {},
-    configureAfk: (enabled, maxMessages, intervalSeconds) =>
-        (enabled: enabled, maxMessages: maxMessages ?? 3, intervalSeconds: intervalSeconds ?? 60),
+    configureAfk: (enabled, maxMessages, intervalSeconds) => (enabled: enabled, maxMessages: maxMessages ?? 3, intervalSeconds: intervalSeconds ?? 60),
     generateImage: (_) async {},
     getHostCharacter: () => host,
   );
@@ -60,9 +59,7 @@ ChatCommandHandler _handler({
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_porch_speak_').path;
     }
@@ -85,13 +82,7 @@ void main() {
       hostTurns = [];
     });
 
-    ChatCommandHandler build() => _handler(
-      guests: guests,
-      host: host,
-      systemMessages: systemMessages,
-      spokeGuests: spokeGuests,
-      hostTurns: hostTurns,
-    );
+    ChatCommandHandler build() => _handler(guests: guests, host: host, systemMessages: systemMessages, spokeGuests: spokeGuests, hostTurns: hostTurns);
 
     test('/speak <host> generates the host, not the guest', () async {
       expect(await build().handle('/speak Zinna'), true);
@@ -160,22 +151,13 @@ void main() {
         name: 'Zinna',
         personality: 'HOST_PERSONA_MARKER',
         firstMessage: 'The screen door bangs shut.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
       );
       final guest = CharacterCard(
         name: 'Nora',
         personality: 'GUEST_PERSONA_MARKER',
         firstMessage: 'Hi.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-          tier: 'lite',
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false, tier: 'lite'),
       );
       await repo.addCharacter(host);
       await repo.addCharacter(guest);

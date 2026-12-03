@@ -22,9 +22,7 @@ import '../../golden/support/fakes.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_host_clear_').path;
     }
@@ -98,11 +96,7 @@ void main() {
 
     await storage.backendSettings.setRemoteApiUrl(kOpenRouterApiV1);
     expect(storage.backendSettings.remoteModelName, 'x-ai/grok-4.6');
-    expect(
-      storage.backendSettings.remoteApiModelFor(kOpenRouterApiV1),
-      'x-ai/grok-4.6',
-      reason: 'stash must not put an empty live id over a parked vault entry',
-    );
+    expect(storage.backendSettings.remoteApiModelFor(kOpenRouterApiV1), 'x-ai/grok-4.6', reason: 'stash must not put an empty live id over a parked vault entry');
   });
 
   test('equivalent URL rewrite does not clear the live model', () async {
@@ -207,14 +201,7 @@ void main() {
     await storage.setWorkerRemoteApiUrl(kNanoGptApiV1);
     await storage.setWorkerRemoteModelName('moonshotai/kimi');
 
-    await updateWorkerSettings(
-      storage: storage,
-      body: {
-        'workerBackend': 'openRouter',
-        'workerRemoteApiUrl': kOpenRouterApiV1,
-        'workerRemoteModelName': 'moonshotai/kimi',
-      },
-    );
+    await updateWorkerSettings(storage: storage, body: {'workerBackend': 'openRouter', 'workerRemoteApiUrl': kOpenRouterApiV1, 'workerRemoteModelName': 'moonshotai/kimi'});
     expect(storage.workerRemoteModelName, isEmpty);
   });
 }

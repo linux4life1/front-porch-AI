@@ -31,9 +31,7 @@ void main() {
   test(
     'native engine reproduces the Rust server golden vectors',
     () async {
-      final fixture =
-          jsonDecode(File('test/services/embedding/goldens/nomic_v15_rust_goldens.json').readAsStringSync())
-              as Map<String, dynamic>;
+      final fixture = jsonDecode(File('test/services/embedding/goldens/nomic_v15_rust_goldens.json').readAsStringSync()) as Map<String, dynamic>;
       final cases = (fixture['cases'] as List).cast<Map<String, dynamic>>();
       expect(cases, isNotEmpty);
 

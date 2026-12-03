@@ -22,15 +22,10 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-ChatMessage _msg(String sender, String text, {bool isUser = false}) =>
-    ChatMessage(text: text, sender: sender, isUser: isUser);
+ChatMessage _msg(String sender, String text, {bool isUser = false}) => ChatMessage(text: text, sender: sender, isUser: isUser);
 
 void main() {
-  final host = CharacterCard(
-    name: 'Mira',
-    description: 'The one keeping the diary.',
-    personality: 'Wry, guarded, loyal.',
-  );
+  final host = CharacterCard(name: 'Mira', description: 'The one keeping the diary.', personality: 'Wry, guarded, loyal.');
 
   group('Journal pass cursor', () {
     late AppDatabase db;
@@ -54,15 +49,7 @@ void main() {
       final pass = JournalMaintenance(
         store: store,
         probe: ToolTransportProbe()..markXmlOnly('fake'),
-        review: JournalReview(
-          store: store,
-          getSessionId: () => 's1',
-          setRecap: (_) {},
-          setCursor: cursors.add,
-          onSaveChat: () async {},
-          onNotify: () {},
-          getMaxCards: () => 200,
-        ),
+        review: JournalReview(store: store, getSessionId: () => 's1', setRecap: (_) {}, setCursor: cursors.add, onSaveChat: () async {}, onNotify: () {}, getMaxCards: () => 200),
         fireLLMEval: (p) async {
           messages
             ..add(_msg('Sam', 'one more thing', isUser: true))
@@ -123,21 +110,12 @@ void main() {
     });
 
     test('stops at the snapshot end when a turn lands during the pass', () async {
-      final messages = <ChatMessage>[
-        _msg('Sam', 'you seem steadier lately', isUser: true),
-        _msg('Mira', 'I have been trying'),
-      ];
+      final messages = <ChatMessage>[_msg('Sam', 'you seem steadier lately', isUser: true), _msg('Mira', 'I have been trying')];
       var running = false;
 
       final growth = GrowthService(
         store: store,
-        review: GrowthReview(
-          store: store,
-          getSessionId: () => 's1',
-          getIsGroup: () => false,
-          onApplied: () async {},
-          onNotify: () {},
-        ),
+        review: GrowthReview(store: store, getSessionId: () => 's1', getIsGroup: () => false, onApplied: () async {}, onNotify: () {}),
         probe: ToolTransportProbe()..markXmlOnly('fake'),
         fireLLMEval: (p) async {
           messages

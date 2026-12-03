@@ -68,14 +68,7 @@ void main() {
   test('a successful download appears in the model selection list', () async {
     await HttpOverrides.runWithHttpOverrides(() async {
       const filename = 'fresh-download.gguf';
-      final task = models.queueDownload(
-        HFModelFile(
-          filename: filename,
-          sizeBytes: fixtureBytes.length,
-          downloadUrl: 'http://127.0.0.1:${server.port}/$filename',
-          repoId: 'test/repo',
-        ),
-      );
+      final task = models.queueDownload(HFModelFile(filename: filename, sizeBytes: fixtureBytes.length, downloadUrl: 'http://127.0.0.1:${server.port}/$filename', repoId: 'test/repo'));
 
       final deadline = DateTime.now().add(const Duration(seconds: 8));
       while (DateTime.now().isBefore(deadline)) {
@@ -86,16 +79,8 @@ void main() {
       }
 
       expect(task.state, DownloadTaskState.completed);
-      expect(
-        models.models.map((e) => p.basename(e.path)),
-        contains(filename),
-        reason: 'Settings reads ModelManager.models after download completion',
-      );
-      expect(
-        await File(p.join(storage.modelsDir.path, filename)).readAsBytes(),
-        fixtureBytes,
-        reason: 'the listed file must be the fixture that was downloaded',
-      );
+      expect(models.models.map((e) => p.basename(e.path)), contains(filename), reason: 'Settings reads ModelManager.models after download completion');
+      expect(await File(p.join(storage.modelsDir.path, filename)).readAsBytes(), fixtureBytes, reason: 'the listed file must be the fixture that was downloaded');
     }, _RealHttpOverrides());
   });
 
@@ -106,8 +91,7 @@ void main() {
       watched.dispose();
       ticking.dispose();
     });
-    final task = DownloadTask(url: 'https://example.com/tick.gguf', filename: 'tick.gguf', targetDir: root.path)
-      ..start();
+    final task = DownloadTask(url: 'https://example.com/tick.gguf', filename: 'tick.gguf', targetDir: root.path)..start();
     var downloadTicks = 0;
     var tickNotifies = 0;
     ticking.addListener(() => downloadTicks++);
@@ -122,13 +106,7 @@ void main() {
       }
     }
 
-    await ticking.pumpBody(
-      task,
-      slowBody(),
-      File(p.join(root.path, 'tick.gguf.part')).openWrite(),
-      startOffset: 0,
-      totalSize: 3 * 1024,
-    );
+    await ticking.pumpBody(task, slowBody(), File(p.join(root.path, 'tick.gguf.part')).openWrite(), startOffset: 0, totalSize: 3 * 1024);
 
     expect(downloadTicks, greaterThanOrEqualTo(2));
     expect(tickNotifies, 0);

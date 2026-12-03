@@ -30,8 +30,7 @@ img.Image _picture(int width, int height) {
 }
 
 Uint8List _jpeg(int width, int height) => Uint8List.fromList(img.encodeJpg(_picture(width, height)));
-Uint8List _webp(int width, int height, {bool lossless = true}) =>
-    Uint8List.fromList(img.encodeWebP(_picture(width, height), lossless: lossless));
+Uint8List _webp(int width, int height, {bool lossless = true}) => Uint8List.fromList(img.encodeWebP(_picture(width, height), lossless: lossless));
 Uint8List _png(int width, int height) => Uint8List.fromList(img.encodePng(_picture(width, height)));
 
 void _slowEntry(PackConvertJob job) {
@@ -152,10 +151,7 @@ void main() {
       expect(done.refusal!.message, contains('took too long'));
       expect(done.refusal!.tooLarge, isFalse);
       expect(watch.elapsedMilliseconds, lessThan(2500));
-      await exited.future.timeout(
-        const Duration(milliseconds: 1500),
-        onTimeout: () => fail('the isolate was left running: $spawned'),
-      );
+      await exited.future.timeout(const Duration(milliseconds: 1500), onTimeout: () => fail('the isolate was left running: $spawned'));
     });
 
     test('a real conversion that runs out of time is stopped the same way', () async {
@@ -172,10 +168,7 @@ void main() {
         },
       );
       expect(done.refusal?.message, contains('took too long'));
-      await exited.future.timeout(
-        const Duration(seconds: 2),
-        onTimeout: () => fail('the isolate was left running: $spawned'),
-      );
+      await exited.future.timeout(const Duration(seconds: 2), onTimeout: () => fail('the isolate was left running: $spawned'));
     });
 
     test('only one conversion runs at a time, the rest wait their turn', () async {

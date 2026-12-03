@@ -63,10 +63,7 @@ void main() {
       expect(rule, contains('past tense'));
       expect(rule, contains('"I", "my", "me"'));
       expect(rule, startsWith('- First person'));
-      expect(
-        exampleDialogueVoiceRule(name: name, voice: voice, pronouns: NarrativePronouns.they),
-        contains('first person past tense'),
-      );
+      expect(exampleDialogueVoiceRule(name: name, voice: voice, pronouns: NarrativePronouns.they), contains('first person past tense'));
     });
 
     test('third person present uses she/her from Female', () {
@@ -77,10 +74,7 @@ void main() {
       expect(lead, contains('third person present tense: she/her/her'));
       expect(rule, contains('she/her/her'));
       expect(rule, contains('Never first person'));
-      expect(
-        exampleDialogueVoiceRule(name: name, voice: voice, pronouns: pronouns),
-        contains('third person present tense'),
-      );
+      expect(exampleDialogueVoiceRule(name: name, voice: voice, pronouns: pronouns), contains('third person present tense'));
     });
 
     test('third person past uses he/him from Male', () {
@@ -91,10 +85,7 @@ void main() {
       expect(lead, contains('third person past tense: he/him/his'));
       expect(rule, contains('he walked'));
       expect(rule, contains('Never first person'));
-      expect(
-        exampleDialogueVoiceRule(name: name, voice: voice, pronouns: pronouns),
-        contains('third person past tense'),
-      );
+      expect(exampleDialogueVoiceRule(name: name, voice: voice, pronouns: pronouns), contains('third person past tense'));
     });
 
     test('default leaves description/personality on historical third person', () {
@@ -105,10 +96,7 @@ void main() {
       const voice = NarrativeVoice(tense: NarrativeTense.past);
       final clause = cardFieldVoiceClause(voice: voice, pronouns: NarrativePronouns.they);
       expect(clause, contains('past tense'));
-      expect(
-        exampleDialogueVoiceRule(name: name, voice: voice, pronouns: NarrativePronouns.they),
-        contains('past tense'),
-      );
+      expect(exampleDialogueVoiceRule(name: name, voice: voice, pronouns: NarrativePronouns.they), contains('past tense'));
     });
 
     test('third person card fields use gender pronouns', () {
@@ -153,20 +141,11 @@ void main() {
     test('omitted voice stays on the historical first-person present lines', () async {
       final llm = _RecordingLlm();
       final gen = CharacterGenService(llm);
-      await gen.generateCharacter(
-        name: 'Nina',
-        concept: 'a tired baker',
-        generateLorebook: false,
-        altGreetingCount: 0,
-        generateDescription: true,
-      );
+      await gen.generateCharacter(name: 'Nina', concept: 'a tired baker', generateLorebook: false, altGreetingCount: 0, generateDescription: true);
 
       final greeting = llm.prompts.firstWhere((p) => p.contains('NARRATIVE STRUCTURE'), orElse: () => '');
       expect(greeting, contains('Write an opening roleplay message as Nina (first person: "I", "my", "me")'));
-      expect(
-        greeting,
-        contains('First person ONLY ("I", "my", "me") — never third person, never use "Nina" to refer to yourself'),
-      );
+      expect(greeting, contains('First person ONLY ("I", "my", "me") — never third person, never use "Nina" to refer to yourself'));
       final base = llm.prompts.firstWhere((p) => p.contains('Create a roleplay character card'), orElse: () => '');
       expect(base, contains('2-3 paragraphs, third person. Physical appearance ONLY'));
       expect(base, contains('2-3 paragraphs, third person. Go beyond surface-level traits'));
@@ -217,12 +196,7 @@ void main() {
     });
 
     test('enhanceCharacter on a third+past+Female card does not force defaults', () async {
-      final card = CharacterCard(
-        name: 'Nina',
-        description: 'Original description of Nina.',
-        personality: 'Original personality of Nina.',
-        scenario: 'A quiet bar after hours.',
-      );
+      final card = CharacterCard(name: 'Nina', description: 'Original description of Nina.', personality: 'Original personality of Nina.', scenario: 'A quiet bar after hours.');
       stampNarrativeVoice(
         card,
         voice: const NarrativeVoice(perspective: NarrativePerspective.third, tense: NarrativeTense.past),
@@ -230,11 +204,7 @@ void main() {
       );
       final llm = _RecordingLlm();
       final gen = CharacterGenService(llm);
-      await gen.enhanceCharacter(
-        source: card,
-        selection: const EnhanceSelection(greetings: true, exampleDialogue: true),
-        chatGrounding: 'User: hi\nNina: she wiped flour off her hands.',
-      );
+      await gen.enhanceCharacter(source: card, selection: const EnhanceSelection(greetings: true, exampleDialogue: true), chatGrounding: 'User: hi\nNina: she wiped flour off her hands.');
 
       final greeting = llm.prompts.firstWhere((p) => p.contains('NARRATIVE STRUCTURE'), orElse: () => '');
       final example = llm.prompts.firstWhere((p) => p.contains('Write example dialogue exchanges'), orElse: () => '');

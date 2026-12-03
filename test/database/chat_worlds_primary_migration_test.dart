@@ -92,12 +92,7 @@ void main() {
       '  )'
       ')',
     );
-    final rows = await db
-        .customSelect('SELECT world_id, is_primary FROM chat_worlds_v51_sim ORDER BY sort_order')
-        .get();
-    expect(
-      {for (final r in rows) r.read<String>('world_id'): r.read<int>('is_primary')},
-      {'soul': 0, 'mars': 1, 'venus': 0},
-    );
+    final rows = await db.customSelect('SELECT world_id, is_primary FROM chat_worlds_v51_sim ORDER BY sort_order').get();
+    expect({for (final r in rows) r.read<String>('world_id'): r.read<int>('is_primary')}, {'soul': 0, 'mars': 1, 'venus': 0});
   });
 }

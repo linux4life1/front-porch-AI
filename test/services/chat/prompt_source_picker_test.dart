@@ -20,17 +20,8 @@ void main() {
   late Directory sandbox;
   setUp(() async {
     sandbox = await Directory.systemTemp.createTemp('fpai_prompt_picker_');
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-      'passage_of_time_default': false,
-    });
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async => sandbox.path,
-    );
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false, 'passage_of_time_default': false});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (call) async => sandbox.path);
   });
   tearDown(() async {
     await AppDatabase.closeAndReset();
@@ -57,15 +48,9 @@ void main() {
     HttpOverrides.global = null;
     final backend = await FakeBackendServer.start(replyPieces: ['The garden is peaceful.']);
     final db = AppDatabase.forTesting();
-    final chat =
-        ChatService(
-            KoboldService(storage)..setBaseUrl(backend.baseUrl),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+    final chat = ChatService(KoboldService(storage)..setBaseUrl(backend.baseUrl), UserPersonaService(db), storage, WorldRepository(storage, db))
+      ..setDatabase(db)
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     return (chat, db, backend);
   }
 
@@ -143,11 +128,7 @@ void main() {
     final explicit = lastSent(backend);
     expect(explicit['system'], inherited['system']);
     expect('GLOBAL_SYSTEM for Wren'.allMatches(explicit['system']!).length, 1);
-    expect(
-      explicit['user']!.endsWith(inherited['user']!.substring(inherited['user']!.indexOf('CARD_PHI'))),
-      isTrue,
-      reason: 'the post-history tail changed between the two sends',
-    );
+    expect(explicit['user']!.endsWith(inherited['user']!.substring(inherited['user']!.indexOf('CARD_PHI'))), isTrue, reason: 'the post-history tail changed between the two sends');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('the live budget estimate carries the same base and amendment as the sent prompt', () async {
@@ -235,12 +216,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: Center(
-            child: PromptSourcePickerDialog(
-              characterName: 'Wren',
-              cardPrompt: longPrompt,
-              userPrompt: GenerationSettings.defaultSystemPrompt,
-              amendment: 'Never speak or act for {{user}}.',
-            ),
+            child: PromptSourcePickerDialog(characterName: 'Wren', cardPrompt: longPrompt, userPrompt: GenerationSettings.defaultSystemPrompt, amendment: 'Never speak or act for {{user}}.'),
           ),
         ),
       ),
@@ -252,11 +228,7 @@ void main() {
     expect(dialog, findsOneWidget);
     final surface = find.descendant(of: dialog, matching: find.byType(Material)).first;
     final viewportHeight = MediaQuery.sizeOf(tester.element(dialog)).height;
-    expect(
-      tester.getSize(surface).height,
-      lessThanOrEqualTo(viewportHeight * 0.85 + 1),
-      reason: 'the dialog surface escaped the 85% viewport cap',
-    );
+    expect(tester.getSize(surface).height, lessThanOrEqualTo(viewportHeight * 0.85 + 1), reason: 'the dialog surface escaped the 85% viewport cap');
     expect(tester.getTopLeft(surface).dy, greaterThanOrEqualTo(0));
     expect(tester.getBottomRight(surface).dy, lessThanOrEqualTo(700), reason: 'the dialog surface left the screen');
 
@@ -269,11 +241,7 @@ void main() {
       final before = position.pixels;
       await tester.drag(pane, const Offset(0, -80));
       await tester.pump();
-      expect(
-        tester.state<ScrollableState>(scrollable).position.pixels,
-        greaterThan(before),
-        reason: 'the $paneId pane did not scroll on drag',
-      );
+      expect(tester.state<ScrollableState>(scrollable).position.pixels, greaterThan(before), reason: 'the $paneId pane did not scroll on drag');
     }
   });
 
@@ -288,11 +256,7 @@ void main() {
       name: 'Rook',
       firstMessage: 'Evening.',
       systemPrompt: 'ROOK_SYSTEM',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
     )..dbId = 'picker-rook';
 
     await chat.setActiveCharacter(rook);

@@ -44,15 +44,7 @@ void main() {
       final borrowed = Link(p.join(appFolder.path, 'borrowed.gguf'))..createSync(liveEngineModel);
 
       Future<void> start(String exe, int port, String model) async {
-        final engine = await Process.start(exe, [
-          '--model',
-          model,
-          '--port',
-          '$port',
-          '--contextsize',
-          '2048',
-          '--skiplauncher',
-        ]);
+        final engine = await Process.start(exe, ['--model', model, '--port', '$port', '--contextsize', '2048', '--skiplauncher']);
         engine.stdout.drain<void>().ignore();
         engine.stderr.drain<void>().ignore();
       }

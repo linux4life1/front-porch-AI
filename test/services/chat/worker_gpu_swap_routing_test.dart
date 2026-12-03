@@ -16,9 +16,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_swap_docs_').path;
     }
@@ -38,12 +36,7 @@ void main() {
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     mouth = _RecordingLlm('mouth');
@@ -127,16 +120,8 @@ void main() {
     llm.debugWorkerService = hangWorker;
     chat.setLLMProvider(llm);
     await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Mara',
-        description: 'Swap stop.',
-        firstMessage: 'Hi.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
-      )..dbId = 'char-swap-stop',
+      CharacterCard(name: 'Mara', description: 'Swap stop.', firstMessage: 'Hi.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false))
+        ..dbId = 'char-swap-stop',
     );
     final send = chat.sendMessage('Hello there.');
     for (var i = 0; i < 400 && !occ.isHeld; i++) {
@@ -164,16 +149,8 @@ void main() {
     llm.debugGpuSwap = occ;
     chat.setLLMProvider(llm);
     await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Mara',
-        description: 'Swap wait.',
-        firstMessage: 'Hi.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
-      )..dbId = 'char-swap-wait',
+      CharacterCard(name: 'Mara', description: 'Swap wait.', firstMessage: 'Hi.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false))
+        ..dbId = 'char-swap-wait',
     );
     await llm.openWorkerLane();
     expect(occ.isHeld, isTrue);

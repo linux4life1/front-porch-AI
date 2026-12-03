@@ -56,8 +56,7 @@ class _ScriptedLlm extends LLMService {
 }
 
 class _FakeLLMProvider extends LLMProvider {
-  _FakeLLMProvider(this._svc, KoboldService k, OpenRouterService o, StorageService s, BackendManager b)
-    : super(k, o, s, b);
+  _FakeLLMProvider(this._svc, KoboldService k, OpenRouterService o, StorageService s, BackendManager b) : super(k, o, s, b);
   final LLMService _svc;
 
   @override
@@ -145,11 +144,7 @@ void main() {
       expect(saved.lorebook!.entries.length, 1, reason: 'unchecked lorebook entries must be dropped');
       expect(saved.lorebook!.entries.single.content, 'Kept entry.');
       expect(saved.frontPorchExtensions?.stableId, isNotNull);
-      expect(
-        saved.frontPorchExtensions!.stableId!.isNotEmpty,
-        isTrue,
-        reason: 'ensureStableId must run so later edits stay linked',
-      );
+      expect(saved.frontPorchExtensions!.stableId!.isNotEmpty, isTrue, reason: 'ensureStableId must run so later edits stay linked');
 
       final rows = await db.getAllCharacters();
       expect(rows.length, 1);
@@ -179,11 +174,7 @@ void main() {
 
       final rows = await db.getAllCharacters();
       expect(rows.length, 1, reason: 'update in place — never a duplicate');
-      expect(
-        state.generatedCard!.frontPorchExtensions!.stableId,
-        firstId,
-        reason: 'identity must survive the multi-shot save',
-      );
+      expect(state.generatedCard!.frontPorchExtensions!.stableId, firstId, reason: 'identity must survive the multi-shot save');
       expect(repo.characters.single.description, 'Edited after the panel saved.');
     });
   });

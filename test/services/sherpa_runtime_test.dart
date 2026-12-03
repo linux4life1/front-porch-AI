@@ -29,13 +29,7 @@ void main() {
   });
 
   test('macOS must not pass Frameworks — 1.13.6 would look inside xcframework', () {
-    final nested = p.join(
-      frameworks,
-      'sherpa_onnx_macos',
-      'sherpa-onnx.xcframework',
-      'macos-arm64_x86_64',
-      'libsherpa-onnx-c-api.dylib',
-    );
+    final nested = p.join(frameworks, 'sherpa_onnx_macos', 'sherpa-onnx.xcframework', 'macos-arm64_x86_64', 'libsherpa-onnx-c-api.dylib');
     expect(
       nested,
       '/Applications/FrontPorchAI.app/Contents/Frameworks/'

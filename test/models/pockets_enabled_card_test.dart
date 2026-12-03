@@ -21,11 +21,7 @@ void main() {
         'realism_engine': {'enabled': true, 'needs_sim_enabled': true},
       });
       expect(ext.pocketsEnabled, isTrue);
-      expect(
-        ext.toJson()['realism_engine'],
-        isNot(contains('pockets_enabled')),
-        reason: 'on is the default; writing it would churn every old card',
-      );
+      expect(ext.toJson()['realism_engine'], isNot(contains('pockets_enabled')), reason: 'on is the default; writing it would churn every old card');
     });
 
     test('null JSON value treats as on', () {

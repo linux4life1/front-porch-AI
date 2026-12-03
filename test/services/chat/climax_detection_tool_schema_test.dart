@@ -25,11 +25,9 @@ import 'package:front_porch_ai/services/chat/reply_facts_eval.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 import 'package:front_porch_ai/services/llm_service.dart' show LlmToolCall;
 
-List<String> _requiredOf(List<Map<String, dynamic>> tools) =>
-    ((tools.single['function'] as Map)['parameters'] as Map)['required'] as List<String>;
+List<String> _requiredOf(List<Map<String, dynamic>> tools) => ((tools.single['function'] as Map)['parameters'] as Map)['required'] as List<String>;
 
-Map<String, dynamic> _propsOf(List<Map<String, dynamic>> tools) =>
-    ((tools.single['function'] as Map)['parameters'] as Map)['properties'] as Map<String, dynamic>;
+Map<String, dynamic> _propsOf(List<Map<String, dynamic>> tools) => ((tools.single['function'] as Map)['parameters'] as Map)['properties'] as Map<String, dynamic>;
 
 void main() {
   group('the climax check must force a verdict', () {
@@ -106,11 +104,7 @@ void main() {
       final asked = kReplyFactsToolsFor(askClimax: true, askPockets: false, askPosture: false);
       expect(_requiredOf(asked), contains('user_climaxed'));
       final silent = kReplyFactsToolsFor(askClimax: false, askPockets: true, askPosture: false);
-      expect(
-        _requiredOf(silent),
-        isNot(contains('user_climaxed')),
-        reason: 'a disabled feature must not be demanded of the model',
-      );
+      expect(_requiredOf(silent), isNot(contains('user_climaxed')), reason: 'a disabled feature must not be demanded of the model');
       expect(_requiredOf(silent), contains('inventory_ops'));
     });
 
@@ -142,11 +136,7 @@ void main() {
       expect(ClimaxEval.parseUserClimaxed('{"user_climaxed":"yes"}'), isTrue);
       expect(ClimaxEval.parseUserClimaxed('{"user_climaxed":"Yes"}'), isTrue);
       expect(ClimaxEval.parseUserClimaxed('{"user_climaxed":false}'), isFalse);
-      expect(
-        ClimaxEval.parseUserClimaxed('{"is_climax":true,"refractory_turns":6}'),
-        isFalse,
-        reason: 'a missing key is never assumed — the mutual beat is opt-in',
-      );
+      expect(ClimaxEval.parseUserClimaxed('{"is_climax":true,"refractory_turns":6}'), isFalse, reason: 'a missing key is never assumed — the mutual beat is opt-in');
       expect(ClimaxEval.parseUserClimaxed('nonsense'), isFalse);
       expect(ClimaxEval.parseUserClimaxed(null), isFalse);
     });
@@ -166,21 +156,9 @@ void main() {
     });
 
     test('the fused TEXT floor names the key too', () {
-      final asked = ReplyFactsEval.buildPrompt(
-        charName: 'Nia',
-        reply: 'x',
-        recentExchange: '',
-        toolsMode: false,
-        askClimax: true,
-      );
+      final asked = ReplyFactsEval.buildPrompt(charName: 'Nia', reply: 'x', recentExchange: '', toolsMode: false, askClimax: true);
       expect(asked, contains('"refractory_turns", "user_climaxed". '));
-      final silent = ReplyFactsEval.buildPrompt(
-        charName: 'Nia',
-        reply: 'x',
-        recentExchange: '',
-        toolsMode: false,
-        askClimax: false,
-      );
+      final silent = ReplyFactsEval.buildPrompt(charName: 'Nia', reply: 'x', recentExchange: '', toolsMode: false, askClimax: false);
       expect(silent, isNot(contains('"user_climaxed"')), reason: 'a disabled feature must not be asked of the model');
     });
   });

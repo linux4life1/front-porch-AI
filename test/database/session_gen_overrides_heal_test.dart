@@ -43,9 +43,7 @@ void main() {
   }
 
   Future<String?> readGenSettings(String id) async {
-    final row = await db
-        .customSelect('SELECT generation_settings FROM sessions WHERE id = ?', variables: [Variable(id)])
-        .getSingle();
+    final row = await db.customSelect('SELECT generation_settings FROM sessions WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<String?>('generation_settings');
   }
 

@@ -31,9 +31,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock(String docsDir) {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') return docsDir;
     return null;
   });
@@ -55,7 +53,9 @@ void main() {
     await AppDatabase.closeAndReset();
     try {
       docsDir.deleteSync(recursive: true);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   group('AppDatabase singleton lifecycle', () {
@@ -94,8 +94,7 @@ void main() {
       oldDb = AppDatabase.forTesting(sameIsolate: true);
       newDb = AppDatabase.forTesting(sameIsolate: true);
       memory = MemoryService(EmbeddingService(storage), storage, oldDb);
-      chat = ChatService(KoboldService(storage), UserPersonaService(oldDb), storage, WorldRepository(storage, oldDb))
-        ..setDatabase(oldDb);
+      chat = ChatService(KoboldService(storage), UserPersonaService(oldDb), storage, WorldRepository(storage, oldDb))..setDatabase(oldDb);
       chat.setMemoryService(memory);
     });
 
@@ -116,11 +115,7 @@ void main() {
       chat.setDatabase(newDb);
       await oldDb.close();
 
-      await expectLater(
-        memory.getAllContentForCharacters(const ['Aerin_1782587668376']),
-        completion(isEmpty),
-        reason: 'setDatabase must rebind exactly what updateDatabase rebinds',
-      );
+      await expectLater(memory.getAllContentForCharacters(const ['Aerin_1782587668376']), completion(isEmpty), reason: 'setDatabase must rebind exactly what updateDatabase rebinds');
     });
   });
 

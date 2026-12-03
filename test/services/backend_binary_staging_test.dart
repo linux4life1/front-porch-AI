@@ -32,7 +32,9 @@ void main() {
   tearDown(() {
     try {
       dir.deleteSync(recursive: true);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   test('a staged download becomes the live binary and leaves no .part behind', () async {
@@ -64,13 +66,7 @@ void main() {
 
     await expectLater(
       BackendManager.swapStagedBinary(staged, live),
-      throwsA(
-        isA<Exception>().having(
-          (e) => e.toString(),
-          'message',
-          allOf(contains('KoboldCpp is still running'), contains('Press Stop'), isNot(contains('errno'))),
-        ),
-      ),
+      throwsA(isA<Exception>().having((e) => e.toString(), 'message', allOf(contains('KoboldCpp is still running'), contains('Press Stop'), isNot(contains('errno'))))),
     );
     expect(staged.existsSync(), isTrue, reason: 'a failed swap must not throw away a finished download');
   });

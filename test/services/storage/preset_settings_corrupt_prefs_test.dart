@@ -12,9 +12,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_preset_test_').path;
     }
@@ -90,11 +88,7 @@ void main() {
     settings.load();
 
     expect(settings.savedPrompts.map((p) => p['name']), ['Novel']);
-    expect(
-      prefs.getString(PresetSettings.unreadablePromptsKey) ??
-          prefs.getString('beta_${PresetSettings.unreadablePromptsKey}'),
-      raw,
-    );
+    expect(prefs.getString(PresetSettings.unreadablePromptsKey) ?? prefs.getString('beta_${PresetSettings.unreadablePromptsKey}'), raw);
   });
 
   test('startup seeding cannot erase prompts it could not read', () async {
@@ -106,8 +100,7 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(
-      prefs.getString(PresetSettings.unreadablePromptsKey) ??
-          prefs.getString('beta_${PresetSettings.unreadablePromptsKey}'),
+      prefs.getString(PresetSettings.unreadablePromptsKey) ?? prefs.getString('beta_${PresetSettings.unreadablePromptsKey}'),
       raw,
       reason:
           'the Immersive Roleplay seed replaced saved_prompts, so the '

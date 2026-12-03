@@ -28,9 +28,7 @@ import '../../helpers/refractory_judges.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_refr_group_').path;
     }
@@ -40,8 +38,7 @@ void _setupPathProviderMock() {
 
 const _realismOn = '{"realism_engine":{"realism_enabled":true}}';
 
-Future<void> _liveAfterglow(ChatService chat, CharacterCard card, bool on) =>
-    chat.setMemberAfterglowSwitch(chat.characterIdFor(card), on);
+Future<void> _liveAfterglow(ChatService chat, CharacterCard card, bool on) => chat.setMemberAfterglowSwitch(chat.characterIdFor(card), on);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -66,13 +63,7 @@ void main() {
     previousPrint = debugPrint;
     debugPrint = (String? message, {int? wrapWidth}) {};
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = RefractoryJudges();
@@ -204,11 +195,7 @@ void main() {
     await speak('Ada', line: 'The wave crests.', climax: true, turns: 5);
     await speak('Bea', line: 'Evening.', minutes: 30);
     expect(refractoryOf('Ada').minutes, 45);
-    expect(
-      chat.nsfwService.loadedMemberId,
-      chat.characterIdFor(member('Bea')),
-      reason: "baseline: the live scalars are Bea's after her turn",
-    );
+    expect(chat.nsfwService.loadedMemberId, chat.characterIdFor(member('Bea')), reason: "baseline: the live scalars are Bea's after her turn");
     await _liveAfterglow(chat, member('Bea'), false);
 
     await chat.deleteMessage(chat.messages.length - 1);
@@ -219,11 +206,7 @@ void main() {
   test('switching off and back on the member the chat holds live keeps their '
       'Lust there too', () async {
     await speak('Ada', line: 'Evening.');
-    expect(
-      chat.nsfwService.loadedMemberId,
-      chat.characterIdFor(member('Ada')),
-      reason: "baseline: the live scalars are Ada's after her turn",
-    );
+    expect(chat.nsfwService.loadedMemberId, chat.characterIdFor(member('Ada')), reason: "baseline: the live scalars are Ada's after her turn");
     chat.nsfwService.setArousalLevel(60);
 
     await _liveAfterglow(chat, member('Ada'), false);

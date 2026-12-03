@@ -28,38 +28,11 @@ BackporchUser _user({bool verified = true, bool known = true}) => BackporchUser(
   twoFactorEnabled: false,
 );
 
-StoopComment _c({
-  required String id,
-  required String authorId,
-  required String name,
-  required String body,
-  required DateTime createdAt,
-  bool deleted = false,
-  StoopCommentReply? reply,
-}) => StoopComment(
-  id: id,
-  cardId: "card1",
-  authorId: authorId,
-  displayName: name,
-  createdAt: createdAt,
-  body: deleted ? "" : body,
-  deleted: deleted,
-  reply: reply,
-);
+StoopComment _c({required String id, required String authorId, required String name, required String body, required DateTime createdAt, bool deleted = false, StoopCommentReply? reply}) =>
+    StoopComment(id: id, cardId: "card1", authorId: authorId, displayName: name, createdAt: createdAt, body: deleted ? "" : body, deleted: deleted, reply: reply);
 
-StoopCommentReply _r({
-  required String authorId,
-  required String name,
-  required String body,
-  required DateTime createdAt,
-  bool deleted = false,
-}) => StoopCommentReply(
-  authorId: authorId,
-  displayName: name,
-  createdAt: createdAt,
-  body: deleted ? "" : body,
-  deleted: deleted,
-);
+StoopCommentReply _r({required String authorId, required String name, required String body, required DateTime createdAt, bool deleted = false}) =>
+    StoopCommentReply(authorId: authorId, displayName: name, createdAt: createdAt, body: deleted ? "" : body, deleted: deleted);
 
 Widget _block({BackporchUser? user, List<StoopComment> seed = const [], String? cardOwnerId}) => SizedBox(
   width: 400,
@@ -74,13 +47,7 @@ Widget _block({BackporchUser? user, List<StoopComment> seed = const [], String? 
 
 void main() {
   testWidgets("Discussion — guest", (tester) async {
-    await expectThemedGoldens(
-      tester,
-      child: _block(user: null),
-      group: "discussion",
-      name: "guest",
-      surface: const Size(440, 220),
-    );
+    await expectThemedGoldens(tester, child: _block(user: null), group: "discussion", name: "guest", surface: const Size(440, 220));
   });
 
   testWidgets("Discussion — unverified", (tester) async {
@@ -110,21 +77,8 @@ void main() {
       child: _block(
         user: _user(),
         seed: [
-          _c(
-            id: "c1",
-            authorId: "u2",
-            name: "Ada",
-            body: "Love this card.",
-            createdAt: _now.subtract(const Duration(minutes: 5)),
-          ),
-          _c(
-            id: "c2",
-            authorId: "u3",
-            name: "Bess",
-            body: "gone",
-            createdAt: _now.subtract(const Duration(hours: 2)),
-            deleted: true,
-          ),
+          _c(id: "c1", authorId: "u2", name: "Ada", body: "Love this card.", createdAt: _now.subtract(const Duration(minutes: 5))),
+          _c(id: "c2", authorId: "u3", name: "Bess", body: "gone", createdAt: _now.subtract(const Duration(hours: 2)), deleted: true),
         ],
       ),
       group: "discussion",
@@ -142,20 +96,8 @@ void main() {
         user: owner,
         cardOwnerId: owner.id,
         seed: [
-          _c(
-            id: "theirs",
-            authorId: "u2",
-            name: "Ada",
-            body: "Love this card.",
-            createdAt: _now.subtract(const Duration(minutes: 5)),
-          ),
-          _c(
-            id: "mine",
-            authorId: owner.id,
-            name: owner.displayName,
-            body: "Thanks Ada!",
-            createdAt: _now.subtract(const Duration(minutes: 2)),
-          ),
+          _c(id: "theirs", authorId: "u2", name: "Ada", body: "Love this card.", createdAt: _now.subtract(const Duration(minutes: 5))),
+          _c(id: "mine", authorId: owner.id, name: owner.displayName, body: "Thanks Ada!", createdAt: _now.subtract(const Duration(minutes: 2))),
         ],
       ),
       group: "discussion",
@@ -172,15 +114,7 @@ void main() {
       child: _block(
         user: owner,
         cardOwnerId: owner.id,
-        seed: [
-          _c(
-            id: "theirs",
-            authorId: "u2",
-            name: "Ada",
-            body: "Love this card.",
-            createdAt: _now.subtract(const Duration(minutes: 5)),
-          ),
-        ],
+        seed: [_c(id: "theirs", authorId: "u2", name: "Ada", body: "Love this card.", createdAt: _now.subtract(const Duration(minutes: 5)))],
       ),
       group: "discussion",
       name: "owner_can_reply",
@@ -195,15 +129,7 @@ void main() {
       child: _block(
         user: _user(),
         cardOwnerId: "someone-else",
-        seed: [
-          _c(
-            id: "theirs",
-            authorId: "u2",
-            name: "Ada",
-            body: "Love this card.",
-            createdAt: _now.subtract(const Duration(minutes: 5)),
-          ),
-        ],
+        seed: [_c(id: "theirs", authorId: "u2", name: "Ada", body: "Love this card.", createdAt: _now.subtract(const Duration(minutes: 5)))],
       ),
       group: "discussion",
       name: "visitor_cannot_reply",
@@ -220,25 +146,14 @@ void main() {
         user: owner,
         cardOwnerId: owner.id,
         seed: [
-          _c(
-            id: "newer",
-            authorId: "u3",
-            name: "Bess",
-            body: "Nice work.",
-            createdAt: _now.subtract(const Duration(minutes: 1)),
-          ),
+          _c(id: "newer", authorId: "u3", name: "Bess", body: "Nice work.", createdAt: _now.subtract(const Duration(minutes: 1))),
           _c(
             id: "older",
             authorId: "u2",
             name: "Ada",
             body: "Love this card.",
             createdAt: _now.subtract(const Duration(minutes: 10)),
-            reply: _r(
-              authorId: owner.id,
-              name: owner.displayName,
-              body: "Thank you!",
-              createdAt: _now.subtract(const Duration(seconds: 20)),
-            ),
+            reply: _r(authorId: owner.id, name: owner.displayName, body: "Thank you!", createdAt: _now.subtract(const Duration(seconds: 20))),
           ),
         ],
       ),
@@ -263,13 +178,7 @@ void main() {
             name: "Ada",
             body: "Love this card.",
             createdAt: _now.subtract(const Duration(minutes: 5)),
-            reply: _r(
-              authorId: owner.id,
-              name: owner.displayName,
-              body: "gone",
-              createdAt: _now.subtract(const Duration(minutes: 1)),
-              deleted: true,
-            ),
+            reply: _r(authorId: owner.id, name: owner.displayName, body: "gone", createdAt: _now.subtract(const Duration(minutes: 1)), deleted: true),
           ),
         ],
       ),

@@ -45,13 +45,7 @@ class SettingsPageStorage extends FakeStorageService {
   String get spellCheckLanguage => 'off';
 }
 
-final nvidiaGtx1060 = HardwareInfo(
-  gpuName: 'NVIDIA GeForce GTX 1060 6GB',
-  vramMb: 6144,
-  ramMb: 16384,
-  vendor: 'Nvidia',
-  hasCuda: true,
-);
+final nvidiaGtx1060 = HardwareInfo(gpuName: 'NVIDIA GeForce GTX 1060 6GB', vramMb: 6144, ramMb: 16384, vendor: 'Nvidia', hasCuda: true);
 
 class SettingsPageHardware extends FakeHardwareService {
   SettingsPageHardware(HardwareInfo info) : super(hardwareInfo: info);
@@ -68,16 +62,7 @@ class SettingsPageHardware extends FakeHardwareService {
   set freeBeforeEngine(FreeMemoryMb? value) => _free = value;
 }
 
-typedef RecordedStart = ({
-  String model,
-  String? kcpps,
-  int context,
-  int layers,
-  bool cublas,
-  bool vulkan,
-  bool metal,
-  bool rocm,
-});
+typedef RecordedStart = ({String model, String? kcpps, int context, int layers, bool cublas, bool vulkan, bool metal, bool rocm});
 
 class RecordingKobold extends KoboldService {
   RecordingKobold(super.storage);
@@ -101,16 +86,7 @@ class RecordingKobold extends KoboldService {
     bool useMetal = false,
     bool useRocm = false,
   }) async {
-    starts.add((
-      model: modelPath,
-      kcpps: kcppsPath,
-      context: contextSize,
-      layers: gpuLayers,
-      cublas: useCublas,
-      vulkan: useVulkan,
-      metal: useMetal,
-      rocm: useRocm,
-    ));
+    starts.add((model: modelPath, kcpps: kcppsPath, context: contextSize, layers: gpuLayers, cublas: useCublas, vulkan: useVulkan, metal: useMetal, rocm: useRocm));
     return const KoboldLaunchResult.started();
   }
 }
@@ -228,14 +204,7 @@ base class PickedFile extends PlatformFile {
 }
 
 class SettingsPageRig {
-  SettingsPageRig({
-    required this.dir,
-    required this.store,
-    required this.kobold,
-    required this.llm,
-    required this.a,
-    required this.b,
-  });
+  SettingsPageRig({required this.dir, required this.store, required this.kobold, required this.llm, required this.a, required this.b});
 
   final Directory dir;
   final SettingsPageStorage store;
@@ -269,11 +238,7 @@ Future<void> settle(WidgetTester tester, [bool Function()? done]) async {
   fail('still not done after 6 seconds');
 }
 
-Future<SettingsPageRig> buildRig(
-  WidgetTester tester, {
-  required bool lastUsedIsB,
-  Future<void> Function(SettingsPageRig rig)? before,
-}) async {
+Future<SettingsPageRig> buildRig(WidgetTester tester, {required bool lastUsedIsB, Future<void> Function(SettingsPageRig rig)? before}) async {
   SharedPreferences.setMockInitialValues({});
   late SettingsPageRig rig;
   await tester.runAsync(() async {
@@ -318,12 +283,7 @@ Widget withRigProviders(SettingsPageRig rig, {HardwareInfo? hardware, required W
   child: child,
 );
 
-Future<SettingsPageRig> mountSettings(
-  WidgetTester tester, {
-  required bool lastUsedIsB,
-  HardwareInfo? hardware,
-  Future<void> Function(SettingsPageRig rig)? before,
-}) async {
+Future<SettingsPageRig> mountSettings(WidgetTester tester, {required bool lastUsedIsB, HardwareInfo? hardware, Future<void> Function(SettingsPageRig rig)? before}) async {
   await tester.binding.setSurfaceSize(const Size(1400, 2600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final rig = await buildRig(tester, lastUsedIsB: lastUsedIsB, before: before);

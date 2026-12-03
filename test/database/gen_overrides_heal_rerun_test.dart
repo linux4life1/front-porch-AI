@@ -22,23 +22,20 @@ void main() {
   tearDown(() {
     try {
       dir.deleteSync(recursive: true);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   Future<String?> genSettingsOf(AppDatabase db, String id) async {
-    final row = await db
-        .customSelect('SELECT generation_settings AS g FROM sessions WHERE id = ?', variables: [Variable(id)])
-        .getSingle();
+    final row = await db.customSelect('SELECT generation_settings AS g FROM sessions WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.data['g'] as String?;
   }
 
   test('a rollback and re-upgrade keeps per-chat sampler overrides', () async {
     var db = AppDatabase.forReunification(dbFile);
     await db.insertSession(SessionsCompanion.insert(id: 'chat-1'));
-    await db.customUpdate(
-      'UPDATE sessions SET generation_settings = ? WHERE id = ?',
-      variables: [Variable('{"temperature":0.62,"repeat_penalty":1.08}'), Variable('chat-1')],
-    );
+    await db.customUpdate('UPDATE sessions SET generation_settings = ? WHERE id = ?', variables: [Variable('{"temperature":0.62,"repeat_penalty":1.08}'), Variable('chat-1')]);
     expect(await genSettingsOf(db, 'chat-1'), contains('temperature'));
 
     await db.customStatement('PRAGMA user_version = 38');

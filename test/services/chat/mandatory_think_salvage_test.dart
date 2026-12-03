@@ -80,33 +80,10 @@ void main() {
     final server = await _startProvider(seen);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: 'moonshotai/kimi-k2.6:thinking',
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: 'moonshotai/kimi-k2.6:thinking');
 
-    await svc
-        .generateStream(
-          GenerationParams(
-            prompt: 'judge',
-            maxLength: 128,
-            reasoningEnabled: false,
-            reasoningMaxTokens: 0,
-            salvageReasoning: true,
-          ),
-        )
-        .drain<void>();
-    await svc
-        .generateStream(
-          GenerationParams(
-            prompt: 'continue the reply',
-            maxLength: 128,
-            reasoningEnabled: false,
-            reasoningMaxTokens: 0,
-          ),
-        )
-        .drain<void>();
+    await svc.generateStream(GenerationParams(prompt: 'judge', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true)).drain<void>();
+    await svc.generateStream(GenerationParams(prompt: 'continue the reply', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0)).drain<void>();
 
     expect(
       seen.first,
@@ -123,32 +100,16 @@ void main() {
     final server = await _startProvider(seen);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: 'moonshotai/kimi-k2.6:thinking',
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: 'moonshotai/kimi-k2.6:thinking');
 
     final out = StringBuffer();
-    await for (final chunk in svc.generateStream(
-      GenerationParams(
-        prompt: 'judge',
-        maxLength: 128,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-        salvageReasoning: true,
-      ),
-    )) {
+    await for (final chunk in svc.generateStream(GenerationParams(prompt: 'judge', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true))) {
       out.write(chunk);
     }
 
     final engine = createTestLlmEvalEngine();
     final stripped = engine.stripThinkBlocks(out.toString());
-    expect(
-      engine.extractJsonInt(stripped, 'relationship_delta'),
-      2,
-      reason: 'the model\'s final answer, not its draft, must win',
-    );
+    expect(engine.extractJsonInt(stripped, 'relationship_delta'), 2, reason: 'the model\'s final answer, not its draft, must win');
   });
 
   test('needs impact eval falls back to raw when the answer only exists '

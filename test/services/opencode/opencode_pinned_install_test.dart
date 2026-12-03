@@ -61,8 +61,6 @@ void main() {
     },
     tags: ['live'],
     timeout: const Timeout(Duration(minutes: 5)),
-    skip: Platform.environment['OPENCODE_LIVE_DOWNLOAD'] == null
-        ? 'Set OPENCODE_LIVE_DOWNLOAD=1 to download the real release'
-        : false,
+    skip: Platform.environment['OPENCODE_LIVE_DOWNLOAD'] == null ? 'Set OPENCODE_LIVE_DOWNLOAD=1 to download the real release' : false,
   );
 }

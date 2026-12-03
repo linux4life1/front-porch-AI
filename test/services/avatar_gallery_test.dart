@@ -10,23 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/avatar_image.dart';
 import 'package:front_porch_ai/services/avatar_gallery.dart';
 
-AvatarImage _look(String id, {int order = 0}) => AvatarImage(
-  id: id,
-  characterId: 'c1',
-  filename: '$id.png',
-  label: AvatarImage.lookLabel,
-  displayOrder: order,
-  createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-);
+AvatarImage _look(String id, {int order = 0}) =>
+    AvatarImage(id: id, characterId: 'c1', filename: '$id.png', label: AvatarImage.lookLabel, displayOrder: order, createdAt: DateTime.fromMillisecondsSinceEpoch(0));
 
-AvatarImage _expr(String id, String emotion, {int order = 0}) => AvatarImage(
-  id: id,
-  characterId: 'c1',
-  filename: '$id.png',
-  label: emotion,
-  displayOrder: order,
-  createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-);
+AvatarImage _expr(String id, String emotion, {int order = 0}) =>
+    AvatarImage(id: id, characterId: 'c1', filename: '$id.png', label: emotion, displayOrder: order, createdAt: DateTime.fromMillisecondsSinceEpoch(0));
 
 void main() {
   group('AvatarImage look tagging + folder resolution', () {
@@ -35,13 +23,7 @@ void main() {
       expect(_look('a').subfolder, 'looks');
       expect(_expr('b', 'joy').isLook, isFalse);
       expect(_expr('b', 'joy').subfolder, 'avatars');
-      final legacy = AvatarImage(
-        id: 'x',
-        characterId: 'c1',
-        filename: 'x.png',
-        displayOrder: 0,
-        createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-      );
+      final legacy = AvatarImage(id: 'x', characterId: 'c1', filename: 'x.png', displayOrder: 0, createdAt: DateTime.fromMillisecondsSinceEpoch(0));
       expect(legacy.isLook, isFalse);
       expect(legacy.subfolder, 'avatars');
     });
@@ -53,12 +35,7 @@ void main() {
   });
 
   group('looksFrom / expressionsFrom partitioning', () {
-    final mixed = [
-      _expr('e1', 'joy', order: 0),
-      _look('l2', order: 2),
-      _expr('e2', 'anger', order: 1),
-      _look('l1', order: 1),
-    ];
+    final mixed = [_expr('e1', 'joy', order: 0), _look('l2', order: 2), _expr('e2', 'anger', order: 1), _look('l1', order: 1)];
 
     test('looksFrom keeps only looks, ordered by displayOrder', () {
       final looks = looksFrom(mixed);

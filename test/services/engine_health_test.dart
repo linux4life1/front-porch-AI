@@ -27,14 +27,7 @@ void main() {
 
   test('all engines listed in stable order, idle by default', () {
     final names = health.entries.map((e) => e.name).toList();
-    expect(names, [
-      EngineHealth.expressions,
-      EngineHealth.kokoro,
-      EngineHealth.piper,
-      EngineHealth.whisper,
-      EngineHealth.drawThings,
-      EngineHealth.embeddings,
-    ]);
+    expect(names, [EngineHealth.expressions, EngineHealth.kokoro, EngineHealth.piper, EngineHealth.whisper, EngineHealth.drawThings, EngineHealth.embeddings]);
     for (final e in health.entries) {
       expect(e.nativeCount, 0);
       expect(e.failureCount, 0);

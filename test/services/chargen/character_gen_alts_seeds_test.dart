@@ -19,16 +19,8 @@ void main() {
     );
     card.assignRewrittenAlternateGreetings(['Get out.']);
     expect(card.alternateGreetings, ['Get out.']);
-    expect(
-      card.frontPorchExtensions!.greetingSeeds,
-      isEmpty,
-      reason: "['Get out.'] omit seeds must not reuse unpaired source [furious]",
-    );
-    expect(
-      greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1),
-      isNull,
-      reason: 'Get out overlay is not leftover furious',
-    );
+    expect(card.frontPorchExtensions!.greetingSeeds, isEmpty, reason: "['Get out.'] omit seeds must not reuse unpaired source [furious]");
+    expect(greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1), isNull, reason: 'Get out overlay is not leftover furious');
   });
 
   test('character_gen_service assign keeps a seed authored with the new alts', () {
@@ -37,10 +29,7 @@ void main() {
       alternateGreetings: ['Stay.'],
       frontPorchExtensions: FrontPorchExtensions(greetingSeeds: [furious]),
     );
-    card.assignRewrittenAlternateGreetings(
-      ['Get out.'],
-      authoredSeeds: [GreetingRealismSeed(characterEmotion: 'cold')],
-    );
+    card.assignRewrittenAlternateGreetings(['Get out.'], authoredSeeds: [GreetingRealismSeed(characterEmotion: 'cold')]);
     expect(card.alternateGreetings, ['Get out.']);
     expect(card.frontPorchExtensions!.greetingSeeds.single!.characterEmotion, 'cold');
   });

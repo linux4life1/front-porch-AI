@@ -70,12 +70,7 @@ void main() {
     test('falls back to created_at when published_at is null', () {
       final releases = [
         _rel(tag: 'nightly-rawhide.20260718.older', prerelease: true, publishedAt: '2026-07-18T01:00:00Z'),
-        _rel(
-          tag: 'nightly-rawhide.20260718.newer',
-          prerelease: true,
-          publishedAt: null,
-          createdAt: '2026-07-18T23:00:00Z',
-        ),
+        _rel(tag: 'nightly-rawhide.20260718.newer', prerelease: true, publishedAt: null, createdAt: '2026-07-18T23:00:00Z'),
       ];
       final chosen = UpdateService.selectTargetRelease(releases, true);
       expect(chosen?['tag_name'], 'nightly-rawhide.20260718.newer');

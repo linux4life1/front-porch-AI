@@ -27,11 +27,7 @@ import '../helpers/huge_png.dart';
   final watch = Stopwatch()..start();
   final verdict = inspectPackBase(bytes);
   watch.stop();
-  return (
-    verdict: verdict,
-    ms: watch.elapsedMilliseconds,
-    peakGrowthMb: (ProcessInfo.maxRss - before) ~/ (1024 * 1024),
-  );
+  return (verdict: verdict, ms: watch.elapsedMilliseconds, peakGrowthMb: (ProcessInfo.maxRss - before) ~/ (1024 * 1024));
 }
 
 void _refusedAtOnce(Uint8List bytes, {bool? tooLarge, String? saying}) {

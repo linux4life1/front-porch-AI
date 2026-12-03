@@ -35,13 +35,8 @@ import 'package:front_porch_ai/ui/widgets/styled_dropdown.dart';
 import '../support/creator_test_support.dart';
 import '../support/golden_app.dart';
 
-LocalModelInfo _modelFixture() => LocalModelInfo(
-  path: '/models/llama-3-8B-Q4_K_M.gguf',
-  filename: 'llama-3-8B-Q4_K_M.gguf',
-  sizeBytes: 4_831_838_208,
-  modified: DateTime(2026, 1, 1),
-  paramCountB: 8.0,
-);
+LocalModelInfo _modelFixture() =>
+    LocalModelInfo(path: '/models/llama-3-8B-Q4_K_M.gguf', filename: 'llama-3-8B-Q4_K_M.gguf', sizeBytes: 4_831_838_208, modified: DateTime(2026, 1, 1), paramCountB: 8.0);
 
 Widget _realismForm() => RealismFormSection(
   enabled: true,
@@ -123,14 +118,7 @@ void main() {
   testWidgets('RealismProgressRow — positive bond Close tier', (tester) async {
     await expectThemedGoldens(
       tester,
-      child: const RealismProgressRow(
-        label: 'Bond',
-        value: 120,
-        tier: 3,
-        tierName: 'Close',
-        color: Colors.pinkAccent,
-        icon: Icons.favorite,
-      ),
+      child: const RealismProgressRow(label: 'Bond', value: 120, tier: 3, tierName: 'Close', color: Colors.pinkAccent, icon: Icons.favorite),
       group: 'leaf_widgets',
       name: 'realism_progress_positive',
       surface: const Size(440, 80),
@@ -140,14 +128,7 @@ void main() {
   testWidgets('RealismProgressRow — negative trust red', (tester) async {
     await expectThemedGoldens(
       tester,
-      child: const RealismProgressRow(
-        label: 'Trust',
-        value: -60,
-        tier: -2,
-        tierName: 'Suspicious',
-        color: Colors.redAccent,
-        icon: Icons.shield_outlined,
-      ),
+      child: const RealismProgressRow(label: 'Trust', value: -60, tier: -2, tierName: 'Suspicious', color: Colors.redAccent, icon: Icons.shield_outlined),
       group: 'leaf_widgets',
       name: 'realism_progress_negative',
       surface: const Size(440, 80),
@@ -197,16 +178,7 @@ void main() {
     await expectThemedGoldens(
       tester,
       child: Builder(
-        builder: (ctx) => SliderWithInput(
-          label: 'Temperature',
-          value: 0.75,
-          min: 0.0,
-          max: 2.0,
-          onChanged: (_) {},
-          context: ctx,
-          divisions: 20,
-          tooltip: 'Sampling temperature',
-        ),
+        builder: (ctx) => SliderWithInput(label: 'Temperature', value: 0.75, min: 0.0, max: 2.0, onChanged: (_) {}, context: ctx, divisions: 20, tooltip: 'Sampling temperature'),
       ),
       group: 'leaf_widgets',
       name: 'slider_with_input',

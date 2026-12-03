@@ -26,9 +26,7 @@ const _kimi = 'moonshotai/kimi-k2.6:thinking';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_model_restore_').path;
     }
@@ -83,8 +81,7 @@ void main() {
     final model = TextEditingController(text: _grok);
     addTearDown(model.dispose);
 
-    Future<void> tap(RemoteProviderKind kind) =>
-        applyRemoteProvider(kind: kind, storage: storage, llm: llm, modelController: model);
+    Future<void> tap(RemoteProviderKind kind) => applyRemoteProvider(kind: kind, storage: storage, llm: llm, modelController: model);
 
     await tap(RemoteProviderKind.nanoGpt);
     expect(model.text, isEmpty, reason: 'Nano-GPT has no model yet');
@@ -133,8 +130,7 @@ void main() {
     final model = TextEditingController();
     addTearDown(model.dispose);
 
-    Future<void> tap(RemoteProviderKind? kind) =>
-        applyWorkerProvider(kind: kind, storage: storage, modelController: model);
+    Future<void> tap(RemoteProviderKind? kind) => applyWorkerProvider(kind: kind, storage: storage, modelController: model);
 
     await tap(RemoteProviderKind.openRouter);
     await storage.setWorkerRemoteModelName('openai/gpt-5');
@@ -191,10 +187,7 @@ void main() {
     await storage.setWorkerRemoteApiUrl(kNanoGptApiV1);
     await storage.setWorkerRemoteModelName(_kimi);
 
-    await updateWorkerSettings(
-      storage: storage,
-      body: {'workerBackend': 'openRouter', 'workerRemoteApiUrl': kOpenRouterApiV1},
-    );
+    await updateWorkerSettings(storage: storage, body: {'workerBackend': 'openRouter', 'workerRemoteApiUrl': kOpenRouterApiV1});
     expect(storage.workerRemoteModelName, _grok);
     final models = readWorkerSettings(storage, llm)['workerRemoteApiModels'] as Map<String, String>;
     expect(models[normalizeRemoteApiUrl(kNanoGptApiV1)], _kimi);

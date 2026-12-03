@@ -72,9 +72,7 @@ void main() {
 
   setUpAll(() {
     resolved = parseLock(lockFile.readAsStringSync());
-    floors = (jsonDecode(baselineFile.readAsStringSync()) as Map<String, dynamic>).map(
-      (k, v) => MapEntry(k, v as String),
-    );
+    floors = (jsonDecode(baselineFile.readAsStringSync()) as Map<String, dynamic>).map((k, v) => MapEntry(k, v as String));
   });
 
   test('pubspec.lock parses and is not empty', () {

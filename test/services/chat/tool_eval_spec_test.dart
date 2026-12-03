@@ -108,22 +108,11 @@ void main() {
 
   group('resolveOneShotMode preferTextEvals', () {
     test('Auto + remote + supported + preferText is not fused', () {
-      expect(
-        resolveOneShotMode(
-          mode: OneShotMode.auto,
-          isLocal: false,
-          toolSupport: ToolCallSupport.supported,
-          preferTextEvals: true,
-        ),
-        isFalse,
-      );
+      expect(resolveOneShotMode(mode: OneShotMode.auto, isLocal: false, toolSupport: ToolCallSupport.supported, preferTextEvals: true), isFalse);
     });
 
     test('Auto + remote + supported without preferText still fuses', () {
-      expect(
-        resolveOneShotMode(mode: OneShotMode.auto, isLocal: false, toolSupport: ToolCallSupport.supported),
-        isTrue,
-      );
+      expect(resolveOneShotMode(mode: OneShotMode.auto, isLocal: false, toolSupport: ToolCallSupport.supported), isTrue);
     });
   });
 

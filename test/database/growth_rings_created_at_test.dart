@@ -54,12 +54,7 @@ void main() {
   test('addRing on an upgraded table stamps real timestamps', () async {
     await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
     final store = GrowthStore(getDb: () => db);
-    await store.addRing(
-      sessionId: 's1',
-      characterId: 'tess',
-      content: 'tightens bonds when exhausted',
-      category: 'habit',
-    );
+    await store.addRing(sessionId: 's1', characterId: 'tess', content: 'tightens bonds when exhausted', category: 'habit');
     final row = await ringRow("character_id = 'tess'");
     expect(row['created_at'] as int, greaterThan(0));
     expect(row['last_reinforced_at'] as int, greaterThan(0));
@@ -170,17 +165,7 @@ void main() {
 
     final cols = await db.customSelect('PRAGMA table_info(growth_rings)').get();
     final names = [for (final c in cols) c.data['name'] as String];
-    expect(
-      names,
-      containsAll(const [
-        'advance_count',
-        'bogey_pressure',
-        'bogey_cooldown',
-        'bogey_pending',
-        'bogey_delivered',
-        'master_declined',
-      ]),
-    );
+    expect(names, containsAll(const ['advance_count', 'bogey_pressure', 'bogey_cooldown', 'bogey_pending', 'bogey_delivered', 'master_declined']));
     final tables = await db
         .customSelect(
           "SELECT name FROM sqlite_master "

@@ -13,12 +13,8 @@ import 'package:front_porch_ai/services/chat/chat.dart' show formatWorkHoursRang
 
 final _today = DateTime(2026, 10, 13);
 
-IdentityFacts _parse(
-  Map<String, dynamic> raw, {
-  String age = '29',
-  String relationship = 'old friend',
-  bool nsfw = false,
-}) => parseIdentityFacts(raw, nsfw: nsfw, age: age, relationship: relationship, name: 'Mira Holt', today: _today);
+IdentityFacts _parse(Map<String, dynamic> raw, {String age = '29', String relationship = 'old friend', bool nsfw = false}) =>
+    parseIdentityFacts(raw, nsfw: nsfw, age: age, relationship: relationship, name: 'Mira Holt', today: _today);
 
 int _ageOn(String birthday) {
   final b = DateTime.parse(birthday);
@@ -192,10 +188,7 @@ void main() {
   test('a read with 18+ off clears intimate lists the card still had', () {
     final card = CharacterCard(
       name: 'Mira',
-      frontPorchExtensions: FrontPorchExtensions(
-        intimateInto: const ['slow mornings'],
-        intimateNotInto: const ['an audience'],
-      ),
+      frontPorchExtensions: FrontPorchExtensions(intimateInto: const ['slow mornings'], intimateNotInto: const ['an audience']),
     );
     applyIdentityFacts(
       card,
@@ -271,11 +264,7 @@ void main() {
           {'text': 'already a master of hiding it', 'tier': 'Master'},
         ],
       });
-      expect(f.traitKit.map((e) => (e.text, e.tier)), [
-        ('steady hands', 'emerging'),
-        ('a lifetime at the bench', 'developing'),
-        ('already a master of hiding it', 'developing'),
-      ]);
+      expect(f.traitKit.map((e) => (e.text, e.tier)), [('steady hands', 'emerging'), ('a lifetime at the bench', 'developing'), ('already a master of hiding it', 'developing')]);
     });
 
     test('a fourth bogey is dropped and a macro phrase is dropped', () {

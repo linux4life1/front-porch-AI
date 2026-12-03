@@ -47,9 +47,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_seed_iso_').path;
     }
@@ -135,65 +133,45 @@ void main() {
         name: 'Nina',
         description: 'Carries realism setup, like every authored card.',
         firstMessage: 'She is already pouring the tea when you arrive.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-nina-isolation',
     );
   }
 
   tearDown(() async => db.close());
 
-  test(
-    'a posture seed that THROWS does not stop bond/trust/emotion',
-    timeout: const Timeout(Duration(minutes: 2)),
-    () async {
-      await boot('throw');
+  test('a posture seed that THROWS does not stop bond/trust/emotion', timeout: const Timeout(Duration(minutes: 2)), () async {
+    await boot('throw');
 
-      await chat.sendMessage('I brought you the good biscuits.');
+    await chat.sendMessage('I brought you the good biscuits.');
 
-      expect(llm.postureCalls, greaterThan(0), reason: 'the seed must actually have been attempted and blown up');
+    expect(llm.postureCalls, greaterThan(0), reason: 'the seed must actually have been attempted and blown up');
 
-      expect(
-        chat.relationshipService.affectionScore,
-        isNot(0),
-        reason: 'bond/affection delta must still be applied when the seed fails',
-      );
-      expect(
-        chat.relationshipService.trustLevel,
-        isNot(0),
-        reason: 'trust delta must still be applied when the seed fails',
-      );
-      expect(
-        chat.characterEmotion,
-        'delighted',
-        reason:
-            'emotion must still update when the seed fails — the reported '
-            'symptom was emotion sticking across messages',
-      );
-    },
-  );
+    expect(chat.relationshipService.affectionScore, isNot(0), reason: 'bond/affection delta must still be applied when the seed fails');
+    expect(chat.relationshipService.trustLevel, isNot(0), reason: 'trust delta must still be applied when the seed fails');
+    expect(
+      chat.characterEmotion,
+      'delighted',
+      reason:
+          'emotion must still update when the seed fails — the reported '
+          'symptom was emotion sticking across messages',
+    );
+  });
 
-  test(
-    'a posture answer of "none" seeds once, not once per turn',
-    timeout: const Timeout(Duration(minutes: 2)),
-    () async {
-      await boot('none');
+  test('a posture answer of "none" seeds once, not once per turn', timeout: const Timeout(Duration(minutes: 2)), () async {
+    await boot('none');
 
-      await chat.sendMessage('First.');
-      await chat.sendMessage('Second.');
-      await chat.sendMessage('Third.');
+    await chat.sendMessage('First.');
+    await chat.sendMessage('Second.');
+    await chat.sendMessage('Third.');
 
-      expect(
-        llm.postureCalls,
-        4,
-        reason:
-            'one opening seed + one post-reply pass per reply. 6 would mean '
-            'the seed re-armed on every turn, which is the reported bug: a model '
-            'call per reply, and one more chance per turn to break the engine',
-      );
-    },
-  );
+    expect(
+      llm.postureCalls,
+      4,
+      reason:
+          'one opening seed + one post-reply pass per reply. 6 would mean '
+          'the seed re-armed on every turn, which is the reported bug: a model '
+          'call per reply, and one more chance per turn to break the engine',
+    );
+  });
 }

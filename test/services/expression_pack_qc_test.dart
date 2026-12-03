@@ -230,13 +230,7 @@ void main() {
         basePrompt: 'portrait',
         negativePrompt: 'np',
         denoise: 0.7,
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async => Uint8List.fromList([9]),
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async => Uint8List.fromList([9]),
       );
       await session.run();
       expect(session.slots[0].state, ExpressionSlotState.done);

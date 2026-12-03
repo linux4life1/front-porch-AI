@@ -63,10 +63,7 @@ void main() {
       toolScript: [
         const LlmToolResponse(
           calls: [
-            LlmToolCall(
-              name: kOneShotTool,
-              arguments: {'relationship_delta': 1, 'trust_delta': 0, 'emotion': 'calm', 'emotion_intensity': 'mild'},
-            ),
+            LlmToolCall(name: kOneShotTool, arguments: {'relationship_delta': 1, 'trust_delta': 0, 'emotion': 'calm', 'emotion_intensity': 'mild'}),
           ],
           text: '',
         ),
@@ -83,10 +80,7 @@ void main() {
         const LlmToolResponse(calls: [], text: 'I think she feels warm.'),
         const LlmToolResponse(
           calls: [
-            LlmToolCall(
-              name: kOneShotTool,
-              arguments: {'relationship_delta': 2, 'trust_delta': 0, 'emotion': 'happy', 'emotion_intensity': 'mild'},
-            ),
+            LlmToolCall(name: kOneShotTool, arguments: {'relationship_delta': 2, 'trust_delta': 0, 'emotion': 'happy', 'emotion_intensity': 'mild'}),
           ],
           text: '',
         ),
@@ -118,10 +112,7 @@ void main() {
         const LlmToolResponse(calls: [], text: 'prose'),
         const LlmToolResponse(
           calls: [
-            LlmToolCall(
-              name: kOneShotTool,
-              arguments: {'relationship_delta': 3, 'trust_delta': 1, 'emotion': 'sad', 'emotion_intensity': 'strong'},
-            ),
+            LlmToolCall(name: kOneShotTool, arguments: {'relationship_delta': 3, 'trust_delta': 1, 'emotion': 'sad', 'emotion_intensity': 'strong'}),
           ],
           text: '',
         ),

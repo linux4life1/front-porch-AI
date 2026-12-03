@@ -17,9 +17,7 @@ void main() {
   tearDown(() async => db.close());
 
   Future<int?> readBit(String id) async {
-    final row = await db
-        .customSelect('SELECT with_user FROM sessions WHERE id = ?', variables: [Variable(id)])
-        .getSingle();
+    final row = await db.customSelect('SELECT with_user FROM sessions WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<int?>('with_user');
   }
 

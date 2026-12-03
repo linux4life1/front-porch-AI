@@ -41,33 +41,12 @@ void main() {
     await db.close();
   });
 
-  Future<void> seedKeyedRows({
-    required String uuid,
-    required String imagePath,
-    required String name,
-    required String sessionId,
-  }) async {
+  Future<void> seedKeyedRows({required String uuid, required String imagePath, required String name, required String sessionId}) async {
     final sgid = stableGroupIdFrom(imagePath, name);
     await db.into(db.characters).insert(CharactersCompanion.insert(id: uuid, name: name, imagePath: Value(imagePath)));
     await db.into(db.sessions).insert(SessionsCompanion.insert(id: sessionId, characterId: Value(uuid)));
-    await db
-        .into(db.objectives)
-        .insert(
-          ObjectivesCompanion.insert(
-            id: 'obj-$sessionId',
-            characterId: sgid,
-            objective: 'Share porch lemonade',
-            chatId: Value(sessionId),
-          ),
-        );
-    await db.insertDataBankEntry(
-      DataBankEntriesCompanion.insert(
-        id: 'bank-$sessionId',
-        characterId: sgid,
-        title: 'keys',
-        content: 'Spare under the mat.',
-      ),
-    );
+    await db.into(db.objectives).insert(ObjectivesCompanion.insert(id: 'obj-$sessionId', characterId: sgid, objective: 'Share porch lemonade', chatId: Value(sessionId)));
+    await db.insertDataBankEntry(DataBankEntriesCompanion.insert(id: 'bank-$sessionId', characterId: sgid, title: 'keys', content: 'Spare under the mat.'));
     await db
         .into(db.messageEmbeddings)
         .insert(
@@ -82,46 +61,17 @@ void main() {
             dimensions: 1,
           ),
         );
-    await db
-        .into(db.journalMemories)
-        .insert(
-          JournalMemoriesCompanion.insert(
-            id: 'jrnl-$sessionId',
-            sessionId: sessionId,
-            characterId: sgid,
-            content: 'I left my keys on the table.',
-          ),
-        );
-    await db
-        .into(db.growthRings)
-        .insert(
-          GrowthRingsCompanion.insert(
-            id: 'ring-$sessionId',
-            sessionId: sessionId,
-            characterId: sgid,
-            content: 'She started leaving the porch light on.',
-          ),
-        );
+    await db.into(db.journalMemories).insert(JournalMemoriesCompanion.insert(id: 'jrnl-$sessionId', sessionId: sessionId, characterId: sgid, content: 'I left my keys on the table.'));
+    await db.into(db.growthRings).insert(GrowthRingsCompanion.insert(id: 'ring-$sessionId', sessionId: sessionId, characterId: sgid, content: 'She started leaving the porch light on.'));
   }
 
   test('updating image_path without a re-key makes live filename-keyed rows look orphaned', () async {
-    await seedKeyedRows(
-      uuid: 'uuid-aerin',
-      imagePath: '/library/Aerin_111.png',
-      name: 'Aerin',
-      sessionId: 'sess-aerin',
-    );
+    await seedKeyedRows(uuid: 'uuid-aerin', imagePath: '/library/Aerin_111.png', name: 'Aerin', sessionId: 'sess-aerin');
 
-    await (db.update(db.characters)..where((c) => c.id.equals('uuid-aerin'))).write(
-      const CharactersCompanion(imagePath: Value('/library/Aerin_222.png')),
-    );
+    await (db.update(db.characters)..where((c) => c.id.equals('uuid-aerin'))).write(const CharactersCompanion(imagePath: Value('/library/Aerin_222.png')));
 
     final report = await DatabaseCleanup.checkOrphans(db);
-    expect(
-      report.orphanCounts['objectives'],
-      1,
-      reason: 'old-filename objectives must look orphaned after a path change',
-    );
+    expect(report.orphanCounts['objectives'], 1, reason: 'old-filename objectives must look orphaned after a path change');
     expect(report.orphanCounts['data_bank_entries'], 1);
     expect(report.orphanCounts['message_embeddings'], 1);
 
@@ -133,19 +83,12 @@ void main() {
   });
 
   test('rekey then image_path update: cleanup keeps objectives, Data Bank, RAG, Journal, Growth', () async {
-    await seedKeyedRows(
-      uuid: 'uuid-aerin',
-      imagePath: '/library/Aerin_111.png',
-      name: 'Aerin',
-      sessionId: 'sess-aerin',
-    );
+    await seedKeyedRows(uuid: 'uuid-aerin', imagePath: '/library/Aerin_111.png', name: 'Aerin', sessionId: 'sess-aerin');
     const fromId = 'Aerin_111';
     const toId = 'Aerin_222';
 
     await db.rekeyStableCharacterId(fromId, toId);
-    await (db.update(db.characters)..where((c) => c.id.equals('uuid-aerin'))).write(
-      const CharactersCompanion(imagePath: Value('/library/Aerin_222.png')),
-    );
+    await (db.update(db.characters)..where((c) => c.id.equals('uuid-aerin'))).write(const CharactersCompanion(imagePath: Value('/library/Aerin_222.png')));
 
     final report = await DatabaseCleanup.checkOrphans(db);
     expect(report.orphanCounts['objectives'], 0);
@@ -169,9 +112,7 @@ void main() {
   test('setCharacterImagePath re-keys so cleanup does not wipe the diary', () async {
     const channel = MethodChannel('plugins.flutter.io/path_provider');
     final tmp = Directory.systemTemp.createTempSync('fpai_portrait_id_');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      MethodCall call,
-    ) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
       if (call.method == 'getApplicationDocumentsDirectory') {
         return tmp.path;
       }
@@ -199,20 +140,14 @@ void main() {
 
     final oldSgid = stableGroupIdFrom(oldPath, 'Aerin');
     expect(oldSgid, 'Aerin_111');
-    await db
-        .into(db.objectives)
-        .insert(ObjectivesCompanion.insert(id: 'obj-live', characterId: oldSgid, objective: 'Keep the porch light on'));
+    await db.into(db.objectives).insert(ObjectivesCompanion.insert(id: 'obj-live', characterId: oldSgid, objective: 'Keep the porch light on'));
 
     final newPath = '${storage.charactersDir.path}/Aerin_222.png';
     await v2.saveCardAsPng(CharacterCard(name: 'Aerin'), newPath, null);
     await repo.setCharacterImagePath(card, newPath);
 
     final report = await DatabaseCleanup.checkOrphans(db);
-    expect(
-      report.orphanCounts['objectives'],
-      0,
-      reason: 'setCharacterImagePath must re-key before cleanup can see a new filename',
-    );
+    expect(report.orphanCounts['objectives'], 0, reason: 'setCharacterImagePath must re-key before cleanup can see a new filename');
     final left = await db.select(db.objectives).get();
     expect(left, hasLength(1));
     expect(left.single.characterId, 'Aerin_222');

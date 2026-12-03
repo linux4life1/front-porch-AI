@@ -157,22 +157,10 @@ class FakeChatService extends ChangeNotifier implements ChatService {
     int shortTermBond = 120,
     int longTermBond = 60,
     int trustLevel = 40,
-    Map<String, int> needs = const {
-      'hunger': 70,
-      'bladder': 55,
-      'energy': 80,
-      'social': 45,
-      'fun': 65,
-      'hygiene': 75,
-      'comfort': 60,
-    },
+    Map<String, int> needs = const {'hunger': 70, 'bladder': 55, 'energy': 80, 'social': 45, 'fun': 65, 'hygiene': 75, 'comfort': 60},
   }) : _messages = messages {
-    _time = TimeService(
-      onNotify: () {},
-      onSaveChat: () async {},
-      onSetPendingRealismMetadata: (_, _) {},
-      onPatchLastMessageRealismState: (_, _, _) {},
-    )..seedFromV2OrExt(timeOfDay: timeOfDay, dayCount: dayCount, storyStartDate: '2026-06-30');
+    _time = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {})
+      ..seedFromV2OrExt(timeOfDay: timeOfDay, dayCount: dayCount, storyStartDate: '2026-06-30');
     _nsfw = NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
     _chaos = ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {});
     _webSearch = WebSearchService(getApiKey: () => '');
@@ -620,23 +608,12 @@ class FakeChatService extends ChangeNotifier implements ChatService {
   DailyWeather? get currentWeather => currentWeatherValue;
 
   @override
-  DailyWeather? get upcomingWeather => currentWeatherValue == null
-      ? null
-      : WeatherEngine.weatherFor(
-          sessionSeed: currentSessionId!,
-          dayCount: _time.dayCount + 1,
-          date: _time.clock.add(const Duration(days: 1)),
-        );
+  DailyWeather? get upcomingWeather =>
+      currentWeatherValue == null ? null : WeatherEngine.weatherFor(sessionSeed: currentSessionId!, dayCount: _time.dayCount + 1, date: _time.clock.add(const Duration(days: 1)));
 
   @override
-  SegmentWeather? get currentSegmentWeather => currentWeatherValue == null
-      ? null
-      : WeatherSegments.segmentWeatherFor(
-          sessionSeed: currentSessionId!,
-          dayCount: _time.dayCount,
-          date: _time.clock,
-          hour: _time.clock.hour,
-        );
+  SegmentWeather? get currentSegmentWeather =>
+      currentWeatherValue == null ? null : WeatherSegments.segmentWeatherFor(sessionSeed: currentSessionId!, dayCount: _time.dayCount, date: _time.clock, hour: _time.clock.hour);
 
   @override
   Biome get activeChatBiome => Biome.temperate;
@@ -661,39 +638,17 @@ class FakeChatService extends ChangeNotifier implements ChatService {
   bool get isTurnBusy => false;
 
   @override
-  late final SessionStore sessionStore = SessionStore(
-    SessionDeps(
-      session: ChatSessionState(),
-      services: _UnwiredSessionHooks(),
-      hooks: _UnwiredSessionHooks(),
-      notify: notifyListeners,
-    ),
-  );
+  late final SessionStore sessionStore = SessionStore(SessionDeps(session: ChatSessionState(), services: _UnwiredSessionHooks(), hooks: _UnwiredSessionHooks(), notify: notifyListeners));
 
   @override
   late final EntryDoor entryDoor = EntryDoor(
-    EntryDeps(
-      session: _UnwiredSession(),
-      sessions: () => sessionStore,
-      services: _UnwiredEntryHooks(),
-      shared: _UnwiredSessionHooks(),
-      notify: notifyListeners,
-    ),
+    EntryDeps(session: _UnwiredSession(), sessions: () => sessionStore, services: _UnwiredEntryHooks(), shared: _UnwiredSessionHooks(), notify: notifyListeners),
   );
 
   @override
-  late final ChatImporter chatImporter = ChatImporter(
-    ChatSessionState(),
-    _UnwiredTransferHost(),
-    saveChat: () async {},
-    notify: () {},
-  );
+  late final ChatImporter chatImporter = ChatImporter(ChatSessionState(), _UnwiredTransferHost(), saveChat: () async {}, notify: () {});
   @override
-  late final ChatPackager chatPackager = ChatPackager(
-    ChatSessionState(),
-    _UnwiredTransferHost(),
-    importer: chatImporter,
-  );
+  late final ChatPackager chatPackager = ChatPackager(ChatSessionState(), _UnwiredTransferHost(), importer: chatImporter);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -892,14 +847,7 @@ class FakeWorldRepository extends ChangeNotifier implements WorldRepository {
 }
 
 class FakeUpdateService extends ChangeNotifier implements UpdateService {
-  FakeUpdateService({
-    this.updateAvailable = false,
-    this.downloadComplete = false,
-    this.downloading = false,
-    this.latestVersion = '0.9.1',
-    this.releaseNotes = '',
-    this.downloadProgress = 0.0,
-  });
+  FakeUpdateService({this.updateAvailable = false, this.downloadComplete = false, this.downloading = false, this.latestVersion = '0.9.1', this.releaseNotes = '', this.downloadProgress = 0.0});
 
   @override
   String get currentVersion => '0.9.0';

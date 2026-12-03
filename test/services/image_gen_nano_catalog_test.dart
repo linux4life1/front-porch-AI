@@ -40,24 +40,14 @@ void main() {
     expect(ids, contains('ideogram/v4/fast'));
     expect(ids, contains('midjourney/text-to-image'));
 
-    for (final gone in [
-      'flux-1-pro',
-      'flux-1-dev',
-      'flux-1-schnell',
-      'ideogram-v3-default',
-      'ideogram-v3-turbo',
-      'mjv6',
-      'esrgan-4x',
-    ]) {
+    for (final gone in ['flux-1-pro', 'flux-1-dev', 'flux-1-schnell', 'ideogram-v3-default', 'ideogram-v3-turbo', 'mjv6', 'esrgan-4x']) {
       expect(ids, isNot(contains(gone)), reason: gone);
     }
   });
 }
 
 class _FakeStorage extends ChangeNotifier implements StorageService {
-  _FakeStorage(String rootPathValue)
-    : rootPath = rootPathValue,
-      charactersDir = Directory(p.join(rootPathValue, 'KoboldManager', 'Characters'));
+  _FakeStorage(String rootPathValue) : rootPath = rootPathValue, charactersDir = Directory(p.join(rootPathValue, 'KoboldManager', 'Characters'));
 
   @override
   final String? rootPath;

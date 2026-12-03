@@ -21,7 +21,9 @@ void main() {
   tearDown(() {
     try {
       Directory(tempDir).deleteSync(recursive: true);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   group('V2CardService - PNG Round-Trip', () {
@@ -113,11 +115,7 @@ void main() {
     });
 
     test('round-trip preserves alternate greetings', () async {
-      final card = CharacterCard(
-        name: 'Greeting Character',
-        firstMessage: 'Hello!',
-        alternateGreetings: ['Hi there!', 'Hey!', 'Greetings!'],
-      );
+      final card = CharacterCard(name: 'Greeting Character', firstMessage: 'Hello!', alternateGreetings: ['Hi there!', 'Hey!', 'Greetings!']);
 
       final outputPath = '$tempDir/greetings_test.png';
       await service.saveCardAsPng(card, outputPath, null);
@@ -128,11 +126,7 @@ void main() {
     });
 
     test('round-trip preserves tags and world names', () async {
-      final card = CharacterCard(
-        name: 'Tagged Character',
-        tags: ['fantasy', 'magic', 'dragon'],
-        worldNames: ['Fantasy Realm', 'Dragon Keep'],
-      );
+      final card = CharacterCard(name: 'Tagged Character', tags: ['fantasy', 'magic', 'dragon'], worldNames: ['Fantasy Realm', 'Dragon Keep']);
 
       final outputPath = '$tempDir/tags_test.png';
       await service.saveCardAsPng(card, outputPath, null);
@@ -144,11 +138,7 @@ void main() {
     });
 
     test('round-trip preserves system prompt and post history', () async {
-      final card = CharacterCard(
-        name: 'Prompt Character',
-        systemPrompt: 'You are a helpful assistant.',
-        postHistoryInstructions: 'Maintain character voice.',
-      );
+      final card = CharacterCard(name: 'Prompt Character', systemPrompt: 'You are a helpful assistant.', postHistoryInstructions: 'Maintain character voice.');
 
       final outputPath = '$tempDir/prompts_test.png';
       await service.saveCardAsPng(card, outputPath, null);
@@ -241,12 +231,7 @@ void main() {
         ),
         worldNames: ['Festival City'],
         ttsVoice: 'en_us',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          shortTermBond: 30,
-          dayCount: 3,
-          timeOfDay: 'evening',
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, shortTermBond: 30, dayCount: 3, timeOfDay: 'evening'),
         rawExtensions: {'third_party': 'some_data'},
       );
 
@@ -278,12 +263,7 @@ void main() {
 
   group('V2CardService - JSON Export/Import', () {
     test('saveCardAsJson writes a valid chara_card_v2 envelope', () async {
-      final card = CharacterCard(
-        name: 'JSON Character',
-        description: 'Exported to JSON',
-        personality: 'Curious',
-        firstMessage: 'Hi from JSON',
-      );
+      final card = CharacterCard(name: 'JSON Character', description: 'Exported to JSON', personality: 'Curious', firstMessage: 'Hi from JSON');
 
       final outputPath = '$tempDir/envelope.json';
       await service.saveCardAsJson(card, outputPath);
@@ -314,12 +294,7 @@ void main() {
         ),
         worldNames: ['Festival City'],
         ttsVoice: 'en_us',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          shortTermBond: 30,
-          dayCount: 3,
-          timeOfDay: 'evening',
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, shortTermBond: 30, dayCount: 3, timeOfDay: 'evening'),
         rawExtensions: {'third_party': 'some_data'},
       );
 
@@ -352,11 +327,7 @@ void main() {
     });
 
     test('parseCardJson accepts a flat (legacy V1) object', () {
-      final flat = jsonEncode({
-        'name': 'Flat Character',
-        'description': 'Top-level fields',
-        'first_mes': 'No data wrapper here',
-      });
+      final flat = jsonEncode({'name': 'Flat Character', 'description': 'Top-level fields', 'first_mes': 'No data wrapper here'});
 
       final loaded = service.parseCardJson(flat);
       expect(loaded, isNotNull);

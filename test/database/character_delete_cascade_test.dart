@@ -32,41 +32,11 @@ void main() {
   tearDown(() async => db.close());
 
   Future<void> seed({required String charId, required String sessionId, required String embedId}) async {
-    await db
-        .into(db.characters)
-        .insert(CharactersCompanion.insert(id: charId, name: charId, imagePath: Value('/tmp/$embedId.png')));
+    await db.into(db.characters).insert(CharactersCompanion.insert(id: charId, name: charId, imagePath: Value('/tmp/$embedId.png')));
     await db.into(db.sessions).insert(SessionsCompanion.insert(id: sessionId, characterId: Value(charId)));
-    await db
-        .into(db.messages)
-        .insert(
-          MessagesCompanion.insert(
-            id: 'msg-$sessionId',
-            sessionId: sessionId,
-            position: 0,
-            sender: charId,
-            isUser: false,
-          ),
-        );
-    await db
-        .into(db.journalMemories)
-        .insert(
-          JournalMemoriesCompanion.insert(
-            id: 'jrnl-$sessionId',
-            sessionId: sessionId,
-            characterId: embedId,
-            content: 'I remember what we did.',
-          ),
-        );
-    await db
-        .into(db.growthRings)
-        .insert(
-          GrowthRingsCompanion.insert(
-            id: 'ring-$sessionId',
-            sessionId: sessionId,
-            characterId: embedId,
-            content: 'She trusts him now.',
-          ),
-        );
+    await db.into(db.messages).insert(MessagesCompanion.insert(id: 'msg-$sessionId', sessionId: sessionId, position: 0, sender: charId, isUser: false));
+    await db.into(db.journalMemories).insert(JournalMemoriesCompanion.insert(id: 'jrnl-$sessionId', sessionId: sessionId, characterId: embedId, content: 'I remember what we did.'));
+    await db.into(db.growthRings).insert(GrowthRingsCompanion.insert(id: 'ring-$sessionId', sessionId: sessionId, characterId: embedId, content: 'She trusts him now.'));
     await db.into(db.growthState).insert(GrowthStateCompanion.insert(sessionId: sessionId));
     await db
         .into(db.messageEmbeddings)
@@ -82,29 +52,9 @@ void main() {
             dimensions: 1,
           ),
         );
-    await db
-        .into(db.objectives)
-        .insert(
-          ObjectivesCompanion.insert(
-            id: 'obj-$sessionId',
-            characterId: embedId,
-            chatId: Value(sessionId),
-            objective: 'finish the quest',
-          ),
-        );
-    await db
-        .into(db.chatWorlds)
-        .insert(ChatWorldsCompanion.insert(id: 'cw-$sessionId', chatId: sessionId, worldId: 'world-1'));
-    await db
-        .into(db.chatBiomeSpans)
-        .insert(
-          ChatBiomeSpansCompanion.insert(
-            id: 'span-$sessionId',
-            chatId: sessionId,
-            effectiveFromDay: 1,
-            biomeJson: '{}',
-          ),
-        );
+    await db.into(db.objectives).insert(ObjectivesCompanion.insert(id: 'obj-$sessionId', characterId: embedId, chatId: Value(sessionId), objective: 'finish the quest'));
+    await db.into(db.chatWorlds).insert(ChatWorldsCompanion.insert(id: 'cw-$sessionId', chatId: sessionId, worldId: 'world-1'));
+    await db.into(db.chatBiomeSpans).insert(ChatBiomeSpansCompanion.insert(id: 'span-$sessionId', chatId: sessionId, effectiveFromDay: 1, biomeJson: '{}'));
     await db
         .into(db.avatarImages)
         .insert(
@@ -192,8 +142,6 @@ void main() {
 
     await db.softDeleteCharacterById('uuid-c');
 
-    expect((await leftovers('sess-d', 'uuid-d')).values.toSet(), {
-      1,
-    }, reason: 'the cascade is scoped to the deleted character\'s own chats');
+    expect((await leftovers('sess-d', 'uuid-d')).values.toSet(), {1}, reason: 'the cascade is scoped to the deleted character\'s own chats');
   });
 }

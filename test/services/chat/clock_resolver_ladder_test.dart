@@ -35,23 +35,11 @@ final _day3Before = DateTime.utc(2026, 6, 30, 23, 40);
 final _liveDay1 = DateTime.utc(2026, 6, 28, 9, 0);
 
 ChatMessage _bot(String text, Map<String, dynamic> meta) {
-  return ChatMessage(
-    text: text,
-    sender: 'Nia',
-    isUser: false,
-    metadata: Map<String, dynamic>.from(meta),
-    swipeIndex: 0,
-    swipes: [text],
-  );
+  return ChatMessage(text: text, sender: 'Nia', isUser: false, metadata: Map<String, dynamic>.from(meta), swipeIndex: 0, swipes: [text]);
 }
 
 ChatMessage _user(String text, [Map<String, dynamic>? meta]) {
-  return ChatMessage(
-    text: text,
-    sender: 'You',
-    isUser: true,
-    metadata: meta == null ? null : Map<String, dynamic>.from(meta),
-  );
+  return ChatMessage(text: text, sender: 'You', isUser: true, metadata: meta == null ? null : Map<String, dynamic>.from(meta));
 }
 
 Map<String, dynamic> _pair(String iso) => {'story_clock_before': iso, 'story_clock_after': iso};
@@ -66,15 +54,7 @@ Map<String, dynamic> _snap(String iso, {String? before, String? chip}) {
 }
 
 class _Row {
-  _Row({
-    required this.name,
-    required this.build,
-    required this.read,
-    required this.expected,
-    DateTime? live,
-    DateTime? start,
-  }) : live = live ?? _live,
-       start = start ?? _june28;
+  _Row({required this.name, required this.build, required this.read, required this.expected, DateTime? live, DateTime? start}) : live = live ?? _live, start = start ?? _june28;
 
   final String name;
   final List<ChatMessage> Function() build;
@@ -177,12 +157,7 @@ final _rows = <_Row>[
     expected: _day5Evening,
     live: _liveDay1,
   ),
-  _Row(
-    name: 'tip max(live, answering user before) live later -> live',
-    build: () => [_user('stamped.', _pair(_d3_1830)), _bot('empty tip.', {})],
-    read: 1,
-    expected: _live,
-  ),
+  _Row(name: 'tip max(live, answering user before) live later -> live', build: () => [_user('stamped.', _pair(_d3_1830)), _bot('empty tip.', {})], read: 1, expected: _live),
   _Row(
     name: 'rung 6 tip live above far neighbour when answering user stores nothing',
     build: () => [_bot('day three.', _pair(_d3_1830)), _user('nothing.'), _bot('empty tip.', {})],
@@ -190,30 +165,15 @@ final _rows = <_Row>[
     expected: _liveDay1,
     live: _liveDay1,
   ),
-  _Row(
-    name: 'rung 6 greeting-as-tip nothing -> live',
-    build: () => [_bot('empty greet.', {})],
-    read: 0,
-    expected: _live,
-  ),
+  _Row(name: 'rung 6 greeting-as-tip nothing -> live', build: () => [_bot('empty greet.', {})], read: 0, expected: _live),
   _Row(
     name: 'rung 8 non-tip greeting nothing, no neighbour -> Day 1 start',
     build: () => [_bot('empty greet.', {}), _user('later, no clock.'), _bot('empty later.', {})],
     read: 0,
     expected: DateTime.utc(2026, 6, 28, 9, 0),
   ),
-  _Row(
-    name: 'rung 6 tip live above neighbour',
-    build: () => [_bot('stamp.', _pair(_d1_0900)), _bot('empty tip.', {})],
-    read: 1,
-    expected: _live,
-  ),
-  _Row(
-    name: 'rung 7 history neighbour',
-    build: () => [_bot('empty history.', {}), _bot('stamp.', _pair(_d1_1600))],
-    read: 0,
-    expected: _at1600,
-  ),
+  _Row(name: 'rung 6 tip live above neighbour', build: () => [_bot('stamp.', _pair(_d1_0900)), _bot('empty tip.', {})], read: 1, expected: _live),
+  _Row(name: 'rung 7 history neighbour', build: () => [_bot('empty history.', {}), _bot('stamp.', _pair(_d1_1600))], read: 0, expected: _at1600),
   _Row(
     name: 'rung 7 later neighbour donates before not after',
     build: () => [
@@ -223,12 +183,7 @@ final _rows = <_Row>[
     read: 0,
     expected: DateTime.utc(2026, 6, 28, 9, 0),
   ),
-  _Row(
-    name: 'rung 9 history nothing -> null',
-    build: () => [_user('nothing.'), _bot('empty history.', {}), _bot('empty tip.', {})],
-    read: 1,
-    expected: null,
-  ),
+  _Row(name: 'rung 9 history nothing -> null', build: () => [_user('nothing.'), _bot('empty history.', {}), _bot('empty tip.', {})], read: 1, expected: null),
   _Row(
     name: 'clamp neighbour TOD before own before',
     build: () => [

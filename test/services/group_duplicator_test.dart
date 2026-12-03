@@ -110,10 +110,7 @@ void main() {
     final b = (await db.getGroupById(newId!))!.toJson();
     const own = {'id', 'name', 'stableId', 'updatedAt'};
     for (final k in a.keys.where((k) => !own.contains(k))) {
-      if (k == 'defaultMemberRealismState' ||
-          k == 'baselineRealismState' ||
-          k == 'characterSystemPrompts' ||
-          k == 'characterAuthorNotes') {
+      if (k == 'defaultMemberRealismState' || k == 'baselineRealismState' || k == 'characterSystemPrompts' || k == 'characterAuthorNotes') {
         continue; // keyed by member id: checked below under the new ids
       }
       expect(b[k], a[k], reason: 'column $k was not copied');
@@ -133,9 +130,7 @@ void main() {
     for (final m in copyMembers) {
       final o = origMembers.firstWhere((x) => x.name == m.name).toJson();
       final c = m.toJson();
-      for (final k in o.keys.where(
-        (k) => !{'id', 'groupId', 'updatedAt', 'createdAt', 'frontPorchExtensions'}.contains(k),
-      )) {
+      for (final k in o.keys.where((k) => !{'id', 'groupId', 'updatedAt', 'createdAt', 'frontPorchExtensions'}.contains(k))) {
         expect(c[k], o[k], reason: 'member column $k was not copied');
       }
       expect(m.frontPorchExtensions, contains(m.id));
@@ -151,9 +146,7 @@ void main() {
       to.writeAsBytesSync([9]);
       expect(from.readAsBytesSync(), isNot([9]));
     }
-    expect(Directory(p.join(storage.groupsDir.path, newId)).listSync().map((e) => p.basename(e.path)), [
-      'avatars',
-    ], reason: 'only the avatars come over: no removed members, no chats');
+    expect(Directory(p.join(storage.groupsDir.path, newId)).listSync().map((e) => p.basename(e.path)), ['avatars'], reason: 'only the avatars come over: no removed members, no chats');
     expect((await db.getGroupById('group_orig'))!.toJson(), a);
   });
 

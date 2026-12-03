@@ -66,9 +66,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_gistlock_').path;
     }
@@ -295,13 +293,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'rag_enabled': true,
-      'journal_enabled': true,
-      'context_size': 3072,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'rag_enabled': true, 'journal_enabled': true, 'context_size': 3072});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -316,31 +308,16 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  Future<CharacterCard> seedOverflowSession({
-    required String sessionId,
-    required String charDbId,
-    String emotion = '',
-    String fixation = '',
-  }) async {
+  Future<CharacterCard> seedOverflowSession({required String sessionId, required String charDbId, String emotion = '', String fixation = ''}) async {
     final card = CharacterCard(
       name: 'Nia',
       description: 'Exists only inside the gist-first recall lock suite.',
       firstMessage: 'The porch light hums in the dusk.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
     )..dbId = charDbId;
     await chat.setActiveCharacter(card);
     await db.insertSession(
-      SessionsCompanion.insert(
-        id: sessionId,
-        characterId: Value(charDbId),
-        characterEmotion: Value(emotion),
-        activeFixation: Value(fixation),
-        realismEnabled: const Value(false),
-      ),
+      SessionsCompanion.insert(id: sessionId, characterId: Value(charDbId), characterEmotion: Value(emotion), activeFixation: Value(fixation), realismEnabled: const Value(false)),
     );
     for (var i = 0; i < 24; i++) {
       final isUser = i.isOdd;
@@ -362,23 +339,12 @@ void main() {
 
   test('LOCK 5: composeRagQuery scalars actually reach retrieve on the god path', () async {
     const sessionId = 'sess-gistlock-scalars';
-    final card = await seedOverflowSession(
-      sessionId: sessionId,
-      charDbId: 'char-gistlock-scalars',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-scalars', emotion: kEmotion, fixation: kFixation);
     expect(chat.characterEmotion, kEmotion);
     expect(chat.relationshipService.activeFixation, kFixation);
 
     await db.insertJournalCard(
-      JournalMemoriesCompanion(
-        sessionId: const Value(sessionId),
-        characterId: Value(card.stableGroupId),
-        content: const Value(kGist),
-        category: const Value('about_us'),
-        heat: const Value(0.9),
-      ),
+      JournalMemoriesCompanion(sessionId: const Value(sessionId), characterId: Value(card.stableGroupId), content: const Value(kGist), category: const Value('about_us'), heat: const Value(0.9)),
     );
 
     await chat.sendMessage(kSit);
@@ -390,12 +356,7 @@ void main() {
           'the retrieval gate never opened — overflow seed did not drop, '
           'so the scalars were never handed to retrieve',
     );
-    final expected = composeRagQuery(
-      emotion: kEmotion,
-      fixation: kFixation,
-      hotJournalLine: kGist,
-      lastWords: 'User: $kSit',
-    );
+    final expected = composeRagQuery(emotion: kEmotion, fixation: kFixation, hotJournalLine: kGist, lastWords: 'User: $kSit');
     expect(
       memory.lastQuery,
       expected,
@@ -452,28 +413,14 @@ void main() {
   });
 
   test('LOCK 3: caption remember-our-beach-day + spoken sit is NOT quote-reach', () async {
-    await seedOverflowSession(
-      sessionId: 'sess-gistlock-caption',
-      charDbId: 'char-gistlock-caption',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    await seedOverflowSession(sessionId: 'sess-gistlock-caption', charDbId: 'char-gistlock-caption', emotion: kEmotion, fixation: kFixation);
 
     final photoMsg = chat.messages.lastWhere((m) => m.isUser);
     photoMsg.activeMetadata ??= {};
     photoMsg.activeMetadata!['is_user_image'] = true;
     photoMsg.activeMetadata!['image_caption'] = 'remember our beach day';
 
-    memory.canned = [
-      RetrievedMemory(
-        content: kGistWindow,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-caption',
-        positionStart: 0,
-        positionEnd: 1,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kGistWindow, characterId: 'Nia', sessionId: 'sess-gistlock-caption', positionStart: 0, positionEnd: 1, score: 0.9)];
 
     await chat.sendMessage(kSit);
 
@@ -490,20 +437,11 @@ void main() {
     );
     expect(prompt, contains('spare key'));
     expect(prompt, contains('flowerpot'));
-    expect(
-      prompt,
-      isNot(contains('You: the spare key lives under the third flowerpot')),
-      reason: 'plain path injects one remembered line, not the You:/Nia: window',
-    );
+    expect(prompt, isNot(contains('You: the spare key lives under the third flowerpot')), reason: 'plain path injects one remembered line, not the You:/Nia: window');
   });
 
   test('LOCK 1: caption + sit-down must not expand journal verbatim', () async {
-    final card = await seedOverflowSession(
-      sessionId: 'sess-gistlock-expand',
-      charDbId: 'char-gistlock-expand',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: 'sess-gistlock-expand', charDbId: 'char-gistlock-expand', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-expand'),
@@ -521,24 +459,11 @@ void main() {
     photoMsg.activeMetadata!['image_caption'] = 'remember our beach day';
 
     final captionMsgs = [
-      ChatMessage(
-        text: 'look',
-        sender: 'You',
-        isUser: true,
-        metadata: {'is_user_image': true, 'image_caption': 'remember our beach day'},
-      ),
+      ChatMessage(text: 'look', sender: 'You', isUser: true, metadata: {'is_user_image': true, 'image_caption': 'remember our beach day'}),
       ChatMessage(text: kSit, sender: 'You', isUser: true),
     ];
-    expect(
-      isReachingForQuote(lastWordsFromMessages(captionMsgs)),
-      isTrue,
-      reason: 'caption lastWords WOULD expand if journal used it',
-    );
-    expect(
-      isReachingForQuote(lastSpokenLineFromMessages(captionMsgs)),
-      isFalse,
-      reason: 'spoken sit-down is not quote-reach',
-    );
+    expect(isReachingForQuote(lastWordsFromMessages(captionMsgs)), isTrue, reason: 'caption lastWords WOULD expand if journal used it');
+    expect(isReachingForQuote(lastSpokenLineFromMessages(captionMsgs)), isFalse, reason: 'spoken sit-down is not quote-reach');
 
     await chat.sendMessage(kSit);
 
@@ -555,12 +480,7 @@ void main() {
   });
 
   test('LOCK 2: feeling × front-porch swing does not cover-drop', () async {
-    final card = await seedOverflowSession(
-      sessionId: 'sess-gistlock-compound',
-      charDbId: 'char-gistlock-compound',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: 'sess-gistlock-compound', charDbId: 'char-gistlock-compound', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-compound'),
@@ -570,16 +490,7 @@ void main() {
         heat: const Value(0.9),
       ),
     );
-    memory.canned = [
-      RetrievedMemory(
-        content: kFrontPorchSwing,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-compound',
-        positionStart: 0,
-        positionEnd: 0,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kFrontPorchSwing, characterId: 'Nia', sessionId: 'sess-gistlock-compound', positionStart: 0, positionEnd: 0, score: 0.9)];
 
     await chat.sendMessage(kSit);
 
@@ -598,12 +509,7 @@ void main() {
   });
 
   test('LOCK 2: same-beat flowerpot gist still cover-drops that window', () async {
-    final card = await seedOverflowSession(
-      sessionId: 'sess-gistlock-cover',
-      charDbId: 'char-gistlock-cover',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: 'sess-gistlock-cover', charDbId: 'char-gistlock-cover', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-cover'),
@@ -613,16 +519,7 @@ void main() {
         heat: const Value(0.9),
       ),
     );
-    memory.canned = [
-      RetrievedMemory(
-        content: kGistWindow,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-cover',
-        positionStart: 0,
-        positionEnd: 1,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kGistWindow, characterId: 'Nia', sessionId: 'sess-gistlock-cover', positionStart: 0, positionEnd: 1, score: 0.9)];
 
     await chat.sendMessage(kSit);
 
@@ -641,22 +538,8 @@ void main() {
   });
 
   test('LOCK 3: plain path keeps the speaker nametag; quote-reach keeps the raw window', () async {
-    await seedOverflowSession(
-      sessionId: 'sess-gistlock-prefix',
-      charDbId: 'char-gistlock-prefix',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
-    memory.canned = [
-      RetrievedMemory(
-        content: kSwingLine,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-prefix',
-        positionStart: 0,
-        positionEnd: 0,
-        score: 0.9,
-      ),
-    ];
+    await seedOverflowSession(sessionId: 'sess-gistlock-prefix', charDbId: 'char-gistlock-prefix', emotion: kEmotion, fixation: kFixation);
+    memory.canned = [RetrievedMemory(content: kSwingLine, characterId: 'Nia', sessionId: 'sess-gistlock-prefix', positionStart: 0, positionEnd: 0, score: 0.9)];
 
     await chat.sendMessage(kSit);
 
@@ -701,41 +584,17 @@ void main() {
       final feeling = c['feeling']!;
       final swing = c['swing']!;
       final sessionId = 'sess-gistlock-adjnoun-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-adjnoun-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-adjnoun-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: Value(feeling),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: Value(feeling), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: swing,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 0,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: swing, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 0, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
 
-      expect(
-        memory.retrieveCalls,
-        greaterThan(0),
-        reason: 'cues are present — retrieve must run so cover-drop is real',
-      );
+      expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so cover-drop is real');
       expect(llm.chatPrompts, isNotEmpty);
       final prompt = llm.chatPrompts.last;
       expect(prompt, contains(feeling), reason: 'the $tag feeling card must inject or cover-drop was never tested');
@@ -762,41 +621,17 @@ void main() {
       final feeling = c['feeling']!;
       final swing = c['swing']!;
       final sessionId = 'sess-gistlock-anytoken-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-anytoken-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-anytoken-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: Value(feeling),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: Value(feeling), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: swing,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 0,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: swing, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 0, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
 
-      expect(
-        memory.retrieveCalls,
-        greaterThan(0),
-        reason: 'cues are present — retrieve must run so cover-drop is real',
-      );
+      expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so cover-drop is real');
       expect(llm.chatPrompts, isNotEmpty);
       final prompt = llm.chatPrompts.last;
       expect(prompt, contains(feeling), reason: 'the $tag feeling card must inject or cover-drop was never tested');
@@ -811,12 +646,7 @@ void main() {
       );
     }
 
-    final card = await seedOverflowSession(
-      sessionId: 'sess-gistlock-anytoken-flower',
-      charDbId: 'char-gistlock-anytoken-flower',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: 'sess-gistlock-anytoken-flower', charDbId: 'char-gistlock-anytoken-flower', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-anytoken-flower'),
@@ -827,16 +657,7 @@ void main() {
       ),
     );
     memory.retrieveCalls = 0;
-    memory.canned = [
-      RetrievedMemory(
-        content: kGistWindow,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-anytoken-flower',
-        positionStart: 0,
-        positionEnd: 1,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kGistWindow, characterId: 'Nia', sessionId: 'sess-gistlock-anytoken-flower', positionStart: 0, positionEnd: 1, score: 0.9)];
     llm.chatPrompts.clear();
     await chat.sendMessage(kSit);
     expect(memory.retrieveCalls, greaterThan(0), reason: 'retrieve ran — a skip would fake the cover-drop');
@@ -853,25 +674,11 @@ void main() {
   });
 
   test('LOCK 3: optional colon space keeps Nia: the swing; quote-reach stays raw', () async {
-    await seedOverflowSession(
-      sessionId: 'sess-gistlock-colon',
-      charDbId: 'char-gistlock-colon',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    await seedOverflowSession(sessionId: 'sess-gistlock-colon', charDbId: 'char-gistlock-colon', emotion: kEmotion, fixation: kFixation);
 
     Future<String> sitWith(String raw) async {
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: raw,
-          characterId: 'Nia',
-          sessionId: 'sess-gistlock-colon',
-          positionStart: 0,
-          positionEnd: 0,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: raw, characterId: 'Nia', sessionId: 'sess-gistlock-colon', positionStart: 0, positionEnd: 0, score: 0.9)];
       llm.chatPrompts.clear();
       await chat.sendMessage(kSit);
       expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so the line is real');
@@ -895,16 +702,7 @@ void main() {
     expect(spaced, contains(kSwingBare));
     expect(spaced, contains(kSwingSpaced), reason: 'plain path keeps who said it');
     memory.retrieveCalls = 0;
-    memory.canned = [
-      RetrievedMemory(
-        content: kSwingTight,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-colon',
-        positionStart: 0,
-        positionEnd: 0,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kSwingTight, characterId: 'Nia', sessionId: 'sess-gistlock-colon', positionStart: 0, positionEnd: 0, score: 0.9)];
     llm.chatPrompts.clear();
     await chat.sendMessage('remember what you said about the swing?');
     expect(memory.retrieveCalls, greaterThan(0));
@@ -915,12 +713,7 @@ void main() {
   });
 
   test('LOCK: leftover 2-token spare+key hallway KEEPS; flowerpot name DROPS', () async {
-    final card = await seedOverflowSession(
-      sessionId: 'sess-gistlock-leftover2',
-      charDbId: 'char-gistlock-leftover2',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: 'sess-gistlock-leftover2', charDbId: 'char-gistlock-leftover2', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-leftover2'),
@@ -938,16 +731,7 @@ void main() {
           'if 2-token overlap were cover this window would drop. That '
           'intersection is not a green.',
     );
-    memory.canned = [
-      RetrievedMemory(
-        content: kHallwaySpareKey,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-leftover2',
-        positionStart: 0,
-        positionEnd: 0,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kHallwaySpareKey, characterId: 'Nia', sessionId: 'sess-gistlock-leftover2', positionStart: 0, positionEnd: 0, score: 0.9)];
 
     await chat.sendMessage(kSit);
 
@@ -965,12 +749,7 @@ void main() {
           'intersection as the cover rule goes red here.',
     );
 
-    final flowerCard = await seedOverflowSession(
-      sessionId: 'sess-gistlock-flower-why',
-      charDbId: 'char-gistlock-flower-why',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final flowerCard = await seedOverflowSession(sessionId: 'sess-gistlock-flower-why', charDbId: 'char-gistlock-flower-why', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-flower-why'),
@@ -981,16 +760,7 @@ void main() {
       ),
     );
     memory.retrieveCalls = 0;
-    memory.canned = [
-      RetrievedMemory(
-        content: kGistWindow,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-flower-why',
-        positionStart: 0,
-        positionEnd: 1,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kGistWindow, characterId: 'Nia', sessionId: 'sess-gistlock-flower-why', positionStart: 0, positionEnd: 1, score: 0.9)];
     llm.chatPrompts.clear();
     await chat.sendMessage(kSit);
     expect(memory.retrieveCalls, greaterThan(0), reason: 'retrieve ran — a skip would fake the cover-drop');
@@ -1018,12 +788,7 @@ void main() {
           'that were cover this window would drop. That contains is '
           'not a green.',
     );
-    final card = await seedOverflowSession(
-      sessionId: 'sess-gistlock-keyboard',
-      charDbId: 'char-gistlock-keyboard',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: 'sess-gistlock-keyboard', charDbId: 'char-gistlock-keyboard', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-keyboard'),
@@ -1033,27 +798,14 @@ void main() {
         heat: const Value(0.9),
       ),
     );
-    memory.canned = [
-      RetrievedMemory(
-        content: kSpareKeyboard,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-keyboard',
-        positionStart: 0,
-        positionEnd: 0,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kSpareKeyboard, characterId: 'Nia', sessionId: 'sess-gistlock-keyboard', positionStart: 0, positionEnd: 0, score: 0.9)];
 
     await chat.sendMessage(kSit);
 
     expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so cover-drop is real');
     expect(llm.chatPrompts, isNotEmpty);
     final prompt = llm.chatPrompts.last;
-    expect(
-      prompt,
-      contains("Nia's private journal"),
-      reason: 'the spare-key gist must inject or cover-drop was never tested',
-    );
+    expect(prompt, contains("Nia's private journal"), reason: 'the spare-key gist must inject or cover-drop was never tested');
     expect(prompt, contains(kRagRememberedHeader.trim()));
     expect(
       prompt,
@@ -1077,41 +829,17 @@ void main() {
       final window = c['window']!;
       final kept = c['kept']!;
       final sessionId = 'sess-gistlock-moodstem-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-moodstem-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-moodstem-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: Value(feeling),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: Value(feeling), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: window,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 1,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: window, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 1, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
 
-      expect(
-        memory.retrieveCalls,
-        greaterThan(0),
-        reason: 'cues are present — retrieve must run so cover-drop is real',
-      );
+      expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so cover-drop is real');
       expect(llm.chatPrompts, isNotEmpty);
       final prompt = llm.chatPrompts.last;
       expect(prompt, contains(feeling), reason: 'the $tag mood card must inject or cover-drop was never tested');
@@ -1125,12 +853,7 @@ void main() {
       );
     }
 
-    final flowerCard = await seedOverflowSession(
-      sessionId: 'sess-gistlock-moodstem-flower',
-      charDbId: 'char-gistlock-moodstem-flower',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final flowerCard = await seedOverflowSession(sessionId: 'sess-gistlock-moodstem-flower', charDbId: 'char-gistlock-moodstem-flower', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-moodstem-flower'),
@@ -1141,16 +864,7 @@ void main() {
       ),
     );
     memory.retrieveCalls = 0;
-    memory.canned = [
-      RetrievedMemory(
-        content: kGistWindow,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-moodstem-flower',
-        positionStart: 0,
-        positionEnd: 1,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kGistWindow, characterId: 'Nia', sessionId: 'sess-gistlock-moodstem-flower', positionStart: 0, positionEnd: 1, score: 0.9)];
     llm.chatPrompts.clear();
     await chat.sendMessage(kSit);
     expect(memory.retrieveCalls, greaterThan(0), reason: 'retrieve ran — a skip would fake the cover-drop');
@@ -1180,41 +894,17 @@ void main() {
       final window = c['window']!;
       final kept = c['kept']!;
       final sessionId = 'sess-gistlock-prefixleftover-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-prefixleftover-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-prefixleftover-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: Value(cardText),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: Value(cardText), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: window,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 0,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: window, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 0, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
 
-      expect(
-        memory.retrieveCalls,
-        greaterThan(0),
-        reason: 'cues are present — retrieve must run so cover-drop is real',
-      );
+      expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so cover-drop is real');
       expect(llm.chatPrompts, isNotEmpty);
       final prompt = llm.chatPrompts.last;
       expect(
@@ -1235,12 +925,7 @@ void main() {
       );
     }
 
-    final flowerCard = await seedOverflowSession(
-      sessionId: 'sess-gistlock-prefixleftover-flower',
-      charDbId: 'char-gistlock-prefixleftover-flower',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final flowerCard = await seedOverflowSession(sessionId: 'sess-gistlock-prefixleftover-flower', charDbId: 'char-gistlock-prefixleftover-flower', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-prefixleftover-flower'),
@@ -1251,16 +936,7 @@ void main() {
       ),
     );
     memory.retrieveCalls = 0;
-    memory.canned = [
-      RetrievedMemory(
-        content: kGistWindow,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-prefixleftover-flower',
-        positionStart: 0,
-        positionEnd: 1,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kGistWindow, characterId: 'Nia', sessionId: 'sess-gistlock-prefixleftover-flower', positionStart: 0, positionEnd: 1, score: 0.9)];
     llm.chatPrompts.clear();
     await chat.sendMessage(kSit);
     expect(memory.retrieveCalls, greaterThan(0), reason: 'retrieve ran — a skip would fake the cover-drop');
@@ -1291,41 +967,17 @@ void main() {
       final window = c['window']!;
       final kept = c['kept']!;
       final sessionId = 'sess-gistlock-shortleftover-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-shortleftover-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-shortleftover-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: Value(cardText),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: Value(cardText), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: window,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 0,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: window, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 0, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
 
-      expect(
-        memory.retrieveCalls,
-        greaterThan(0),
-        reason: 'cues are present — retrieve must run so cover-drop is real',
-      );
+      expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so cover-drop is real');
       expect(llm.chatPrompts, isNotEmpty);
       final prompt = llm.chatPrompts.last;
       expect(
@@ -1362,32 +1014,12 @@ void main() {
       final window = c['window']!;
       final kept = c['kept']!;
       final sessionId = 'sess-gistlock-samebeat3-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-samebeat3-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-samebeat3-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: const Value(kGist),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: const Value(kGist), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: window,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 1,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: window, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 1, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
@@ -1409,12 +1041,7 @@ void main() {
   });
 
   test('LOCK: leftover-empty only — two-line lives-under keeps lives, strips gist', () async {
-    final card = await seedOverflowSession(
-      sessionId: 'sess-gistlock-livesunder',
-      charDbId: 'char-gistlock-livesunder',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: 'sess-gistlock-livesunder', charDbId: 'char-gistlock-livesunder', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-livesunder'),
@@ -1425,16 +1052,7 @@ void main() {
       ),
     );
     memory.retrieveCalls = 0;
-    memory.canned = [
-      RetrievedMemory(
-        content: kFactWindow,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-livesunder',
-        positionStart: 0,
-        positionEnd: 1,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kFactWindow, characterId: 'Nia', sessionId: 'sess-gistlock-livesunder', positionStart: 0, positionEnd: 1, score: 0.9)];
     llm.chatPrompts.clear();
 
     await chat.sendMessage(kSit);
@@ -1443,11 +1061,7 @@ void main() {
     expect(llm.chatPrompts, isNotEmpty);
     final prompt = llm.chatPrompts.last;
     expect(prompt, contains(kGist), reason: 'same-beat flowerpot gist must inject');
-    expect(
-      prompt,
-      contains(kRagRememberedHeader.trim()),
-      reason: 'the lives line has leftover so it must still inject as RAG',
-    );
+    expect(prompt, contains(kRagRememberedHeader.trim()), reason: 'the lives line has leftover so it must still inject as RAG');
     expect(
       prompt,
       contains('the spare key lives under the third flowerpot'),
@@ -1472,12 +1086,7 @@ void main() {
   });
 
   test('LOCK: covered lines are stripped — flowerpot gist + swing KEEPS swing', () async {
-    final card = await seedOverflowSession(
-      sessionId: 'sess-gistlock-linestrip',
-      charDbId: 'char-gistlock-linestrip',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: 'sess-gistlock-linestrip', charDbId: 'char-gistlock-linestrip', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-linestrip'),
@@ -1487,16 +1096,7 @@ void main() {
         heat: const Value(0.9),
       ),
     );
-    memory.canned = [
-      RetrievedMemory(
-        content: kGistPlusSwing,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-linestrip',
-        positionStart: 0,
-        positionEnd: 1,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kGistPlusSwing, characterId: 'Nia', sessionId: 'sess-gistlock-linestrip', positionStart: 0, positionEnd: 1, score: 0.9)];
 
     await chat.sendMessage(kSit);
 
@@ -1565,41 +1165,17 @@ void main() {
       final window = c['window']!;
       final kept = c['kept']!;
       final sessionId = 'sess-gistlock-twoleftover-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-twoleftover-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-twoleftover-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: const Value(kGist),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: const Value(kGist), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: window,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 0,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: window, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 0, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
 
-      expect(
-        memory.retrieveCalls,
-        greaterThan(0),
-        reason: 'cues are present — retrieve must run so leftover KEEP is real',
-      );
+      expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so leftover KEEP is real');
       expect(llm.chatPrompts, isNotEmpty);
       final prompt = llm.chatPrompts.last;
       expect(prompt, contains(kGist), reason: 'the flowerpot gist must inject or leftover KEEP was never tested');
@@ -1619,29 +1195,11 @@ void main() {
     const sessionId = 'sess-gistlock-remap';
     const flowerpotPos = 2;
     const swingPos = 3;
-    final card = await seedOverflowSession(
-      sessionId: sessionId,
-      charDbId: 'char-gistlock-remap',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-remap', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
-      JournalMemoriesCompanion(
-        sessionId: const Value(sessionId),
-        characterId: Value(card.stableGroupId),
-        content: const Value(kGist),
-        category: const Value('about_us'),
-        heat: const Value(0.9),
-      ),
+      JournalMemoriesCompanion(sessionId: const Value(sessionId), characterId: Value(card.stableGroupId), content: const Value(kGist), category: const Value('about_us'), heat: const Value(0.9)),
     );
-    final canned = RetrievedMemory(
-      content: kGistPlusSwing,
-      characterId: 'Nia',
-      sessionId: sessionId,
-      positionStart: flowerpotPos,
-      positionEnd: swingPos,
-      score: 0.9,
-    );
+    final canned = RetrievedMemory(content: kGistPlusSwing, characterId: 'Nia', sessionId: sessionId, positionStart: flowerpotPos, positionEnd: swingPos, score: 0.9);
     memory.canned = [canned];
 
     final remapped = dropCoveredRagWindows([canned], [kGist]);
@@ -1670,19 +1228,8 @@ void main() {
           'the unstripped 2–3 span still overlaps the flowerpot line — '
           'remap is what keeps the swing',
     );
-    final receiptFromRemap = buildRagReceipt(
-      found: 1,
-      journalDeduped: 0,
-      budgetTrimmed: 0,
-      injected: remapped,
-      days: {remapped.first: null},
-      currentSessionId: sessionId,
-    );
-    expect(
-      ((receiptFromRemap['injected'] as List).single as Map)['pos'],
-      swingPos,
-      reason: 'receipt pos is the remapped swing line, not flowerpot pos 2',
-    );
+    final receiptFromRemap = buildRagReceipt(found: 1, journalDeduped: 0, budgetTrimmed: 0, injected: remapped, days: {remapped.first: null}, currentSessionId: sessionId);
+    expect(((receiptFromRemap['injected'] as List).single as Map)['pos'], swingPos, reason: 'receipt pos is the remapped swing line, not flowerpot pos 2');
 
     await chat.sendMessage(kSit);
 
@@ -1690,11 +1237,7 @@ void main() {
     expect(llm.chatPrompts, isNotEmpty);
     final prompt = llm.chatPrompts.last;
     expect(prompt, contains(kGist), reason: 'the flowerpot gist must inject or remap was never tested');
-    expect(
-      prompt,
-      contains(kRagRememberedHeader.trim()),
-      reason: 'the swing line must still inject as a remembered fact',
-    );
+    expect(prompt, contains(kRagRememberedHeader.trim()), reason: 'the swing line must still inject as a remembered fact');
     expect(prompt, contains(kSwingBody));
     expect(prompt, isNot(contains(kGistPlusSwing)));
 
@@ -1756,20 +1299,8 @@ void main() {
 
     const cases = [
       {'tag': 'flowerpot gist burned', 'card': kGist, 'window': kGistBurned, 'kept': 'burned', 'drop': false},
-      {
-        'tag': 'flowerpot gist lighthouse',
-        'card': kGist,
-        'window': kGistLighthouse,
-        'kept': 'lighthouse',
-        'drop': false,
-      },
-      {
-        'tag': 'third-flowerpot lighthouse',
-        'card': kThirdFlowerpot,
-        'window': kThirdFlowerpotLighthouse,
-        'kept': 'lighthouse',
-        'drop': false,
-      },
+      {'tag': 'flowerpot gist lighthouse', 'card': kGist, 'window': kGistLighthouse, 'kept': 'lighthouse', 'drop': false},
+      {'tag': 'third-flowerpot lighthouse', 'card': kThirdFlowerpot, 'window': kThirdFlowerpotLighthouse, 'kept': 'lighthouse', 'drop': false},
       {'tag': 'lives hidden', 'card': kGist, 'window': kLivesHidden, 'kept': 'hidden', 'drop': false},
       {'tag': 'that creaked', 'card': kGist, 'window': kGistThatCreaked, 'kept': 'creaked', 'drop': false},
       {'tag': 'pot creaked', 'card': kGist, 'window': kPotCreaked, 'kept': 'creaked', 'drop': false},
@@ -1784,41 +1315,17 @@ void main() {
       final kept = c['kept']! as String;
       final drop = c['drop']! as bool;
       final sessionId = 'sess-gistlock-leftoverkind-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-leftoverkind-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-leftoverkind-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: Value(cardText),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: Value(cardText), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: window,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 0,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: window, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 0, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
 
-      expect(
-        memory.retrieveCalls,
-        greaterThan(0),
-        reason: 'cues are present — retrieve must run so leftover kind is real',
-      );
+      expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so leftover kind is real');
       expect(llm.chatPrompts, isNotEmpty);
       final prompt = llm.chatPrompts.last;
       expect(
@@ -1856,14 +1363,7 @@ void main() {
     const gapStart = 10;
     const flowerpotPos = 11;
     const gardenPos = 12;
-    final gapped = RetrievedMemory(
-      content: kThreeLineGap,
-      characterId: 'Nia',
-      sessionId: 'sess-gistlock-runs',
-      positionStart: gapStart,
-      positionEnd: gardenPos,
-      score: 0.9,
-    );
+    final gapped = RetrievedMemory(content: kThreeLineGap, characterId: 'Nia', sessionId: 'sess-gistlock-runs', positionStart: gapStart, positionEnd: gardenPos, score: 0.9);
     final gapKept = dropCoveredRagWindows([gapped], [kGist]);
     expect(
       gapKept,
@@ -1899,14 +1399,7 @@ void main() {
 
     const wideStart = 10;
     const wideEnd = 13;
-    final wide = RetrievedMemory(
-      content: kGistPlusSwing,
-      characterId: 'Nia',
-      sessionId: 'sess-gistlock-widespan',
-      positionStart: wideStart,
-      positionEnd: wideEnd,
-      score: 0.9,
-    );
+    final wide = RetrievedMemory(content: kGistPlusSwing, characterId: 'Nia', sessionId: 'sess-gistlock-widespan', positionStart: wideStart, positionEnd: wideEnd, score: 0.9);
     final wideKept = dropCoveredRagWindows([wide], [kGist]);
     expect(wideKept, hasLength(1));
     expect(
@@ -1920,51 +1413,24 @@ void main() {
     expect(wideKept.first.content, contains(kSwingBody));
     expect(wideKept.first.content, isNot(contains('flowerpot')));
     expect(
-      RetrievedMemory.excludingPositions(wideKept, {
-        wideStart,
-        wideStart + 1,
-      }, currentSessionId: 'sess-gistlock-widespan'),
+      RetrievedMemory.excludingPositions(wideKept, {wideStart, wideStart + 1}, currentSessionId: 'sess-gistlock-widespan'),
       hasLength(1),
       reason:
           'message span ≠ line count — excludingPositions on the '
           'flowerpot slice must not eat the remapped swing',
     );
     expect(
-      RetrievedMemory.excludingPositions(
-        [wide],
-        {wideStart, wideStart + 1},
-        currentSessionId: 'sess-gistlock-widespan',
-      ),
+      RetrievedMemory.excludingPositions([wide], {wideStart, wideStart + 1}, currentSessionId: 'sess-gistlock-widespan'),
       isEmpty,
       reason: 'the unstripped 10–13 span still overlaps the flowerpot slice',
     );
 
     const sessionId = 'sess-gistlock-runs-god';
-    final card = await seedOverflowSession(
-      sessionId: sessionId,
-      charDbId: 'char-gistlock-runs-god',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-runs-god', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
-      JournalMemoriesCompanion(
-        sessionId: const Value(sessionId),
-        characterId: Value(card.stableGroupId),
-        content: const Value(kGist),
-        category: const Value('about_us'),
-        heat: const Value(0.9),
-      ),
+      JournalMemoriesCompanion(sessionId: const Value(sessionId), characterId: Value(card.stableGroupId), content: const Value(kGist), category: const Value('about_us'), heat: const Value(0.9)),
     );
-    memory.canned = [
-      RetrievedMemory(
-        content: kThreeLineGap,
-        characterId: 'Nia',
-        sessionId: sessionId,
-        positionStart: gapStart,
-        positionEnd: gardenPos,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kThreeLineGap, characterId: 'Nia', sessionId: sessionId, positionStart: gapStart, positionEnd: gardenPos, score: 0.9)];
 
     await chat.sendMessage('remember what you said about the swing?');
 
@@ -1998,40 +1464,16 @@ void main() {
     );
     for (final row in injected) {
       final preview = (row as Map)['preview'] as String;
-      expect(
-        preview,
-        isNot(contains('flowerpot')),
-        reason: 'receipt preview is a kept run, not the stripped flowerpot line',
-      );
+      expect(preview, isNot(contains('flowerpot')), reason: 'receipt preview is a kept run, not the stripped flowerpot line');
     }
 
     const wideSession = 'sess-gistlock-widespan-god';
-    final wideCard = await seedOverflowSession(
-      sessionId: wideSession,
-      charDbId: 'char-gistlock-widespan-god',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    final wideCard = await seedOverflowSession(sessionId: wideSession, charDbId: 'char-gistlock-widespan-god', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
-      JournalMemoriesCompanion(
-        sessionId: const Value(wideSession),
-        characterId: Value(wideCard.stableGroupId),
-        content: const Value(kGist),
-        category: const Value('about_us'),
-        heat: const Value(0.9),
-      ),
+      JournalMemoriesCompanion(sessionId: const Value(wideSession), characterId: Value(wideCard.stableGroupId), content: const Value(kGist), category: const Value('about_us'), heat: const Value(0.9)),
     );
     memory.retrieveCalls = 0;
-    memory.canned = [
-      RetrievedMemory(
-        content: kGistPlusSwing,
-        characterId: 'Nia',
-        sessionId: wideSession,
-        positionStart: wideStart,
-        positionEnd: wideEnd,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kGistPlusSwing, characterId: 'Nia', sessionId: wideSession, positionStart: wideStart, positionEnd: wideEnd, score: 0.9)];
     llm.chatPrompts.clear();
     await chat.sendMessage(kSit);
     expect(memory.retrieveCalls, greaterThan(0));
@@ -2065,17 +1507,8 @@ void main() {
           'cover normalize must fold front+porch so "front" is not an '
           'interior leftover token between sat and swing',
     );
-    expect(
-      coverContentTokens(kSatFrontPorchSwing),
-      isNot(contains('front')),
-      reason: 'frontporch is one token — "front" must not remain leftover',
-    );
-    final card = await seedOverflowSession(
-      sessionId: 'sess-gistlock-frontporch-fold',
-      charDbId: 'char-gistlock-frontporch-fold',
-      emotion: kEmotion,
-      fixation: kFixation,
-    );
+    expect(coverContentTokens(kSatFrontPorchSwing), isNot(contains('front')), reason: 'frontporch is one token — "front" must not remain leftover');
+    final card = await seedOverflowSession(sessionId: 'sess-gistlock-frontporch-fold', charDbId: 'char-gistlock-frontporch-fold', emotion: kEmotion, fixation: kFixation);
     await db.insertJournalCard(
       JournalMemoriesCompanion(
         sessionId: const Value('sess-gistlock-frontporch-fold'),
@@ -2085,16 +1518,7 @@ void main() {
         heat: const Value(0.9),
       ),
     );
-    memory.canned = [
-      RetrievedMemory(
-        content: kSatFrontPorchSwing,
-        characterId: 'Nia',
-        sessionId: 'sess-gistlock-frontporch-fold',
-        positionStart: 0,
-        positionEnd: 0,
-        score: 0.9,
-      ),
-    ];
+    memory.canned = [RetrievedMemory(content: kSatFrontPorchSwing, characterId: 'Nia', sessionId: 'sess-gistlock-frontporch-fold', positionStart: 0, positionEnd: 0, score: 0.9)];
 
     await chat.sendMessage(kSit);
 
@@ -2180,41 +1604,17 @@ void main() {
       final kept = c['kept']! as String;
       final drop = c['drop']! as bool;
       final sessionId = 'sess-gistlock-anyslot-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-anyslot-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-anyslot-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: Value(cardText),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: Value(cardText), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: window,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 0,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: window, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 0, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
 
-      expect(
-        memory.retrieveCalls,
-        greaterThan(0),
-        reason: 'cues are present — retrieve must run so leftover kind is real',
-      );
+      expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so leftover kind is real');
       expect(llm.chatPrompts, isNotEmpty);
       final prompt = llm.chatPrompts.last;
       expect(
@@ -2260,32 +1660,12 @@ void main() {
       final tag = c['tag']!;
       final window = c['window']!;
       final sessionId = 'sess-gistlock-fnporch-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-fnporch-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-fnporch-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: const Value(kThePorchSwing),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: const Value(kThePorchSwing), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: window,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 0,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: window, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 0, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
@@ -2314,13 +1694,7 @@ void main() {
       {'tag': 'gist+tomorrow', 'card': kGist, 'window': kGistTomorrow, 'kept': 'tomorrow', 'drop': false},
       {'tag': 'gist+morning', 'card': kGist, 'window': kGistMorning, 'kept': 'morning', 'drop': false},
       {'tag': 'gist+evening', 'card': kGist, 'window': kGistEvening, 'kept': 'evening', 'drop': false},
-      {
-        'tag': 'porch-swing × tomorrow',
-        'card': kThePorchSwing,
-        'window': kPorchSwingTomorrow,
-        'kept': 'tomorrow',
-        'drop': false,
-      },
+      {'tag': 'porch-swing × tomorrow', 'card': kThePorchSwing, 'window': kPorchSwingTomorrow, 'kept': 'tomorrow', 'drop': false},
       {'tag': 'without vs under', 'card': kGist, 'window': kGistWithout, 'kept': 'without', 'drop': true},
     ];
     for (var i = 0; i < cases.length; i++) {
@@ -2331,41 +1705,17 @@ void main() {
       final kept = c['kept']! as String;
       final drop = c['drop']! as bool;
       final sessionId = 'sess-gistlock-fillerleftover-$i';
-      final card = await seedOverflowSession(
-        sessionId: sessionId,
-        charDbId: 'char-gistlock-fillerleftover-$i',
-        emotion: kEmotion,
-        fixation: kFixation,
-      );
+      final card = await seedOverflowSession(sessionId: sessionId, charDbId: 'char-gistlock-fillerleftover-$i', emotion: kEmotion, fixation: kFixation);
       await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: Value(sessionId),
-          characterId: Value(card.stableGroupId),
-          content: Value(cardText),
-          category: const Value('about_us'),
-          heat: const Value(0.9),
-        ),
+        JournalMemoriesCompanion(sessionId: Value(sessionId), characterId: Value(card.stableGroupId), content: Value(cardText), category: const Value('about_us'), heat: const Value(0.9)),
       );
       memory.retrieveCalls = 0;
-      memory.canned = [
-        RetrievedMemory(
-          content: window,
-          characterId: 'Nia',
-          sessionId: sessionId,
-          positionStart: 0,
-          positionEnd: 0,
-          score: 0.9,
-        ),
-      ];
+      memory.canned = [RetrievedMemory(content: window, characterId: 'Nia', sessionId: sessionId, positionStart: 0, positionEnd: 0, score: 0.9)];
       llm.chatPrompts.clear();
 
       await chat.sendMessage(kSit);
 
-      expect(
-        memory.retrieveCalls,
-        greaterThan(0),
-        reason: 'cues are present — retrieve must run so cover-drop is real',
-      );
+      expect(memory.retrieveCalls, greaterThan(0), reason: 'cues are present — retrieve must run so cover-drop is real');
       expect(llm.chatPrompts, isNotEmpty);
       final prompt = llm.chatPrompts.last;
       expect(

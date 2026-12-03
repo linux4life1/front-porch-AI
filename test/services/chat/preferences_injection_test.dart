@@ -21,13 +21,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/preference_phrases.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/preferences_injection.dart';
 
-PreferencesInjection make(
-  CharacterCard? card, {
-  bool nsfw = false,
-  bool agency = false,
-  List<CharacterCard> group = const [],
-  String speakerId = '',
-}) => PreferencesInjection(
+PreferencesInjection make(CharacterCard? card, {bool nsfw = false, bool agency = false, List<CharacterCard> group = const [], String speakerId = ''}) => PreferencesInjection(
   getActiveCharacter: () => card,
   getIsGroupNonObserverMode: () => group.isNotEmpty,
   getCurrentSpeakerIdForRealism: () => speakerId,
@@ -37,28 +31,15 @@ PreferencesInjection make(
   getIntimateAgencyEnabled: () => agency,
 );
 
-CharacterCard who(
-  String name, {
-  List<String> likes = const [],
-  List<String> dislikes = const [],
-  List<String> into = const [],
-  List<String> notInto = const [],
-}) => CharacterCard(
+CharacterCard who(String name, {List<String> likes = const [], List<String> dislikes = const [], List<String> into = const [], List<String> notInto = const []}) => CharacterCard(
   name: name,
-  frontPorchExtensions: FrontPorchExtensions(
-    likes: likes,
-    dislikes: dislikes,
-    intimateInto: into,
-    intimateNotInto: notInto,
-  ),
+  frontPorchExtensions: FrontPorchExtensions(likes: likes, dislikes: dislikes, intimateInto: into, intimateNotInto: notInto),
 );
 
 void main() {
   group('the everyday lists', () {
     test('both sides render in one line', () {
-      final txt = make(
-        who('Alice', likes: ['being read to', 'thunderstorms'], dislikes: ['being interrupted']),
-      ).buildPreferencesInjection();
+      final txt = make(who('Alice', likes: ['being read to', 'thunderstorms'], dislikes: ['being interrupted'])).buildPreferencesInjection();
 
       expect(txt, contains('being read to, thunderstorms'));
       expect(txt, contains('being interrupted'));
@@ -121,9 +102,7 @@ void main() {
     });
 
     test('an essay-length phrase set cannot eat the context budget', () {
-      final txt = make(
-        who('Alice', likes: [for (var i = 0; i < 5; i++) 'a' * 300], dislikes: [for (var i = 0; i < 5; i++) 'b' * 300]),
-      ).buildPreferencesInjection();
+      final txt = make(who('Alice', likes: [for (var i = 0; i < 5; i++) 'a' * 300], dislikes: [for (var i = 0; i < 5; i++) 'b' * 300])).buildPreferencesInjection();
 
       expect(txt.length, lessThanOrEqualTo(PreferencesInjection.maxPhraseChars + 500));
       expect(txt, isNot(contains('a' * 300)), reason: 'the phrases are what gets trimmed');

@@ -23,12 +23,7 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 
-TimeService makeService() => TimeService(
-  onNotify: () {},
-  onSaveChat: () async {},
-  onSetPendingRealismMetadata: (_, _) {},
-  onPatchLastMessageRealismState: (_, _, _) {},
-);
+TimeService makeService() => TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -51,25 +46,12 @@ void main() {
 
   group('a legacy row is frozen on the open that first needs it', () {
     test('the invented date reaches the row, and a reload reproduces it', () async {
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 's-legacy',
-          timeOfDay: const Value('evening'),
-          dayCount: const Value(5),
-          startDayOfWeek: const Value(1),
-        ),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 's-legacy', timeOfDay: const Value('evening'), dayCount: const Value(5), startDayOfWeek: const Value(1)));
       final row = await db.getSessionById('s-legacy');
       expect(row!.storyClock, isNull, reason: 'the state 96/109 chats were in');
 
       final first = makeService();
-      first.loadTimeScalars(
-        timeOfDay: row.timeOfDay,
-        dayCount: row.dayCount,
-        startDayOfWeek: row.startDayOfWeek,
-        storyClock: row.storyClock,
-        storyStartDate: row.storyStartDate,
-      );
+      first.loadTimeScalars(timeOfDay: row.timeOfDay, dayCount: row.dayCount, startDayOfWeek: row.startDayOfWeek, storyClock: row.storyClock, storyStartDate: row.storyStartDate);
       expect(first.canonicalClockWasSynthesised, isTrue);
       await freeze('s-legacy', first);
 
@@ -85,19 +67,9 @@ void main() {
       );
 
       final second = makeService();
-      second.loadTimeScalars(
-        timeOfDay: frozen.timeOfDay,
-        dayCount: frozen.dayCount,
-        startDayOfWeek: frozen.startDayOfWeek,
-        storyClock: frozen.storyClock,
-        storyStartDate: frozen.storyStartDate,
-      );
+      second.loadTimeScalars(timeOfDay: frozen.timeOfDay, dayCount: frozen.dayCount, startDayOfWeek: frozen.startDayOfWeek, storyClock: frozen.storyClock, storyStartDate: frozen.storyStartDate);
 
-      expect(
-        second.canonicalClockWasSynthesised,
-        isFalse,
-        reason: 'nothing is invented the second time, so nothing is rewritten',
-      );
+      expect(second.canonicalClockWasSynthesised, isFalse, reason: 'nothing is invented the second time, so nothing is rewritten');
       expect(second.clock, first.clock);
       expect(second.startDate, first.startDate);
       expect(second.dayCount, 5, reason: 'Day 5 stays Day 5 across the freeze');
@@ -129,23 +101,10 @@ void main() {
     });
 
     test('a story with a fixed era keeps its era through the freeze', () async {
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 's-1887',
-          timeOfDay: const Value('night'),
-          dayCount: const Value(3),
-          storyStartDate: const Value('1887-06-01'),
-        ),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 's-1887', timeOfDay: const Value('night'), dayCount: const Value(3), storyStartDate: const Value('1887-06-01')));
       final row = await db.getSessionById('s-1887');
       final t = makeService();
-      t.loadTimeScalars(
-        timeOfDay: row!.timeOfDay,
-        dayCount: row.dayCount,
-        startDayOfWeek: row.startDayOfWeek,
-        storyClock: row.storyClock,
-        storyStartDate: row.storyStartDate,
-      );
+      t.loadTimeScalars(timeOfDay: row!.timeOfDay, dayCount: row.dayCount, startDayOfWeek: row.startDayOfWeek, storyClock: row.storyClock, storyStartDate: row.storyStartDate);
       await freeze('s-1887', t);
 
       final after = await db.getSessionById('s-1887');

@@ -42,17 +42,9 @@ void main() {
   });
 
   test('consumeOpenAiToolSse forwards live chunks then the tool call', () async {
-    final sse = [
-      'data: {"choices":[{"delta":{"reasoning_content":"hmm"}}]}\n',
-      'data: {"choices":[{"delta":{"content":"done"}}]}\n',
-      'data: [DONE]\n',
-    ].join();
+    final sse = ['data: {"choices":[{"delta":{"reasoning_content":"hmm"}}]}\n', 'data: {"choices":[{"delta":{"content":"done"}}]}\n', 'data: [DONE]\n'].join();
     final live = <String>[];
-    final resp = await consumeOpenAiToolSse(
-      Stream<List<int>>.fromIterable([utf8.encode(sse)]),
-      wrap: true,
-      onChunk: live.add,
-    );
+    final resp = await consumeOpenAiToolSse(Stream<List<int>>.fromIterable([utf8.encode(sse)]), wrap: true, onChunk: live.add);
     expect(live.join(), contains('<think>hmm'));
     expect(live.join(), contains('done'));
     expect(resp!.text, 'done');

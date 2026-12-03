@@ -33,8 +33,7 @@ Future<void> _refusedAtOnce(Uint8List bytes, {bool? tooLarge, String? saying}) a
   if (saying != null) expect(done.refusal!.message, contains(saying));
 }
 
-Uint8List _realJpeg([int width = 64, int height = 64]) =>
-    Uint8List.fromList(img.encodeJpg(img.Image(width: width, height: height)));
+Uint8List _realJpeg([int width = 64, int height = 64]) => Uint8List.fromList(img.encodeJpg(img.Image(width: width, height: height)));
 
 int _find(Uint8List bytes, int a, int b) {
   for (var i = 0; i + 1 < bytes.length; i++) {
@@ -96,14 +95,8 @@ void main() {
       expect((checked.width, checked.height), (64, 64));
     });
 
-    refused(
-      'a second frame header',
-      Uint8List.fromList([...real.sublist(0, sos), ...real.sublist(sof, sof + 19), ...real.sublist(sos)]),
-    );
-    refused(
-      'a frame header after the scan',
-      Uint8List.fromList([...real.sublist(0, eoi), ...real.sublist(sof, sof + 19), ...real.sublist(eoi)]),
-    );
+    refused('a second frame header', Uint8List.fromList([...real.sublist(0, sos), ...real.sublist(sof, sof + 19), ...real.sublist(sos)]));
+    refused('a frame header after the scan', Uint8List.fromList([...real.sublist(0, eoi), ...real.sublist(sof, sof + 19), ...real.sublist(eoi)]));
     refused(
       'a segment of a kind it does not know',
       Uint8List.fromList([
@@ -120,10 +113,7 @@ void main() {
         ...real.sublist(eoi),
       ]),
     );
-    refused(
-      'a stray byte between two segments',
-      Uint8List.fromList([...real.sublist(0, sof), 0x00, ...real.sublist(sof)]),
-    );
+    refused('a stray byte between two segments', Uint8List.fromList([...real.sublist(0, sof), 0x00, ...real.sublist(sof)]));
     refused('one with no end', Uint8List.sublistView(real, 0, eoi));
     refused('a scan before any frame header', () {
       final copy = Uint8List.fromList(real);

@@ -188,10 +188,7 @@ void _stampOpeningClockPair() {
 }
 ''', random);
     expect(writes, hasLength(2), reason: 'comment + read ignored');
-    expect(_offenders(writes).map((h) => '${h.enclosing} ${h.op} ${h.key}'), [
-      '_stampOpeningClockPair assign story_clock_after',
-      '_stampOpeningClockPair remove story_clock_before',
-    ]);
+    expect(_offenders(writes).map((h) => '${h.enclosing} ${h.op} ${h.key}'), ['_stampOpeningClockPair assign story_clock_after', '_stampOpeningClockPair remove story_clock_before']);
   });
 
   test('scanner self-test: local-copy remove is allowed', () {

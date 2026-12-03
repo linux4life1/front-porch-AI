@@ -54,12 +54,7 @@ void main() {
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.batch((batch) {
       batch.insertAll(db.personas, [
-        for (var i = 0; i < _taken; i++)
-          PersonasCompanion.insert(
-            id: '${now + i}',
-            name: Value('Stored $i'),
-            deletedAt: Value(deleted ? DateTime.now() : null),
-          ),
+        for (var i = 0; i < _taken; i++) PersonasCompanion.insert(id: '${now + i}', name: Value('Stored $i'), deletedAt: Value(deleted ? DateTime.now() : null)),
         if (deleted) PersonasCompanion.insert(id: 'kept', name: const Value('Kept')),
       ]);
     });

@@ -33,9 +33,7 @@ import 'package:front_porch_ai/services/story/story.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_studio_').path;
     }
@@ -83,9 +81,7 @@ class _StageLlm extends LLMService {
   @override
   Stream<String> generateStream(GenerationParams params) async* {
     prompts.add(params.prompt);
-    final stage = _stages.entries
-        .firstWhere((e) => params.prompt.contains(e.value), orElse: () => const MapEntry('unknown', ''))
-        .key;
+    final stage = _stages.entries.firstWhere((e) => params.prompt.contains(e.value), orElse: () => const MapEntry('unknown', '')).key;
     final n = (calls[stage] ?? 0) + 1;
     calls[stage] = n;
     yield answer(stage, n, params.prompt);
@@ -127,8 +123,7 @@ String _interview() =>
     '<appearance>Thin, grey eyes.</appearance><vocal_cadence>Short, dry.</vocal_cadence>'
     '<core_yearning>To be waited for.</core_yearning></response>';
 
-String _arc() =>
-    '''<response><global_arc><core_thematic_argument>Keeping a light for someone is a way of refusing to live.</core_thematic_argument>
+String _arc() => '''<response><global_arc><core_thematic_argument>Keeping a light for someone is a way of refusing to live.</core_thematic_argument>
 <starting_value_state>Waiting</starting_value_state><ending_value_state>Leaving</ending_value_state>
 <inciting_incident>The light flickers a message.</inciting_incident>
 <major_surprises_and_twists>The message is from Wren.</major_surprises_and_twists></global_arc>
@@ -153,8 +148,7 @@ String _beats(int count) =>
     '<response><beats>${[for (var i = 1; i <= count; i++) '<beat><beat_type>${i.isOdd ? 'DIALOGUE' : 'ACTION'}</beat_type><initiator>Wren Hale</initiator><reactor>Dov Marsh</reactor>'
           '<action>Beat $i happens.</action><reaction>Dov answers.</reaction><tactic>probes</tactic><subtext>fear</subtext><anchor>Fact $i.</anchor></beat>'].join()}</beats></response>';
 
-String _prose(int beat) =>
-    '<prose_text>${List.filled(70, 'word').join(' ')} Dov stood at the gate in beat $beat.</prose_text>';
+String _prose(int beat) => '<prose_text>${List.filled(70, 'word').join(' ')} Dov stood at the gate in beat $beat.</prose_text>';
 
 const _continuityFail =
     '<response><issues><issue><severity>CRITICAL</severity>'
@@ -316,10 +310,7 @@ void main() {
       },
     );
     final p = await _studioProject(h.repo);
-    p.cast = [
-      StoryCastMember(name: 'Wren Hale', role: 'Protagonist'),
-      StoryCastMember(name: 'Dov Marsh', role: 'Supporting'),
-    ];
+    p.cast = [StoryCastMember(name: 'Wren Hale', role: 'Protagonist'), StoryCastMember(name: 'Dov Marsh', role: 'Supporting')];
     await h.pipeline.runActStructurer(p);
     expect(p.acts.length, 3);
     expect(p.sequences.map((s) => s.act), [1, 1, 2, 2, 2, 2, 3, 3]);
@@ -457,21 +448,15 @@ void main() {
 <action><action_type>ADD_SCENE</action_type><sequence>1</sequence><scene>1.1</scene><summary>The burning</summary><details><title>The burning</title><description>Dov burns them.</description><characters>Dov Marsh</characters></details></action>
 <action><action_type>MODIFY_SCENE</action_type><scene>9.9</scene><summary>nowhere</summary></action>
 </actions></response>''',
-        'patch' =>
-          '<edits><edit><find>The porch was dark.</find><replace>The porch was dark, and there was soot on his cuff.</replace></edit></edits>',
+        'patch' => '<edits><edit><find>The porch was dark.</find><replace>The porch was dark, and there was soot on his cuff.</replace></edit></edits>',
         'archivist' => _archive,
         _ => _pass,
       },
     );
     final p = await _studioProject(h.repo);
-    p.cast = [
-      StoryCastMember(name: 'Wren Hale', role: 'Protagonist'),
-      StoryCastMember(name: 'Dov Marsh', role: 'Supporting'),
-    ];
+    p.cast = [StoryCastMember(name: 'Wren Hale', role: 'Protagonist'), StoryCastMember(name: 'Dov Marsh', role: 'Supporting')];
     p.acts = [for (var i = 1; i <= 3; i++) StoryAct(number: i, title: 'A$i')];
-    p.sequences = [
-      for (final s in StoryPacing.sequenceSlots) StorySequence(number: s.number, act: s.act, title: s.function),
-    ];
+    p.sequences = [for (final s in StoryPacing.sequenceSlots) StorySequence(number: s.number, act: s.act, title: s.function)];
     p.scenes[0] = [StoryScene(id: 's1', number: 1, title: 'Dark', sequence: 1)];
     p.beats['0-0'] = [StoryBeat(number: 1, description: 'They sit.')];
     p.prose['0-0-0'] = BeatProse(final_: 'The porch was dark. They sat.');
@@ -481,12 +466,7 @@ void main() {
     final plan = p.directorPlan!;
     expect(plan.scope, 'arc');
     expect(plan.review, 'consistent');
-    expect(plan.actions.map((a) => a.type), [
-      DirectorActionType.modifyCharacter,
-      DirectorActionType.editProse,
-      DirectorActionType.rewriteProse,
-      DirectorActionType.addScene,
-    ]);
+    expect(plan.actions.map((a) => a.type), [DirectorActionType.modifyCharacter, DirectorActionType.editProse, DirectorActionType.rewriteProse, DirectorActionType.addScene]);
     expect(plan.actions[2].locked, isTrue);
     expect(plan.actions[1].locked, isFalse);
     expect(plan.applicableCount, 3);

@@ -41,9 +41,7 @@ void main() {
     for (final name in ['Juniper', 'Marlow']) {
       final file = '${name.toLowerCase()}.png';
       await V2CardService().saveCardAsPng(CharacterCard(name: name), p.join(avatars.path, file), null);
-      await h.db.insertGroupMember(
-        GroupMembersCompanion.insert(id: '$id-$name', groupId: id, name: name, avatarFilename: Value(file)),
-      );
+      await h.db.insertGroupMember(GroupMembersCompanion.insert(id: '$id-$name', groupId: id, name: name, avatarFilename: Value(file)));
     }
     if (folderId != null) await h.db.updateGroupFolderId(id, folderId);
     await groups.reload();
@@ -51,9 +49,7 @@ void main() {
     return groups.getById(id)!;
   }
 
-  Future<Map<String, String?>> folderByName() async => {
-    for (final c in await h.db.getAllCharacters()) c.name: c.folderId,
-  };
+  Future<Map<String, String?>> folderByName() async => {for (final c in await h.db.getAllCharacters()) c.name: c.folderId};
 
   test('web: extracted members land in the group\'s folder', () async {
     final folder = await folders.createFolder('Tavern');

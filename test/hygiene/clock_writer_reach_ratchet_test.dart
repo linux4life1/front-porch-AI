@@ -19,8 +19,7 @@ final _writerApi = RegExp(
   r'pendingNudgeBefore|applyTipClock|applyDay1Clock|rewindLiveToSlotBefore)\b',
 );
 
-List<RatchetHit> _reachesOutside(String path, String source) =>
-    path.startsWith(_owner) ? const [] : DartSource(path, source).hits(_writerApi);
+List<RatchetHit> _reachesOutside(String path, String source) => path.startsWith(_owner) ? const [] : DartSource(path, source).hits(_writerApi);
 
 void main() {
   test('scanner self-test: a page calling the writer is caught, a comment '

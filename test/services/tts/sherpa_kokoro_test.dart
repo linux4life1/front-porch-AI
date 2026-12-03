@@ -43,20 +43,16 @@ void main() {
     final engine = SherpaKokoroEngine();
     final out = '${Directory.systemTemp.path}/kokoro_native_test.wav';
     try {
-      final wav = await engine.generate(
-        root: root!,
-        text: 'The porch light flickers over the quiet street.',
-        voice: 'af_heart',
-        speed: 1.0,
-        outputPath: out,
-      );
+      final wav = await engine.generate(root: root!, text: 'The porch light flickers over the quiet street.', voice: 'af_heart', speed: 1.0, outputPath: out);
       expect(wav.existsSync(), isTrue);
       expect(wav.lengthSync(), greaterThan(50 * 1024));
     } finally {
       engine.shutdown();
       try {
         File(out).deleteSync();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }, skip: kokoroReady ? false : 'FP_TTS_TEST_ROOT not set — skipping');
 
@@ -81,7 +77,9 @@ void main() {
       engine.shutdown();
       try {
         File(out).deleteSync();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }, skip: (kokoroReady && whisperDir != null) ? false : 'FP_TTS_TEST_ROOT / FP_STT_TEST_MODEL_DIR not set — skipping');
 }

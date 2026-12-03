@@ -92,11 +92,7 @@ void main() {
   setUp(() async {
     HttpOverrides.global = null;
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'journal_enabled': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'journal_enabled': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _JournalSpy();
@@ -109,13 +105,7 @@ void main() {
     await storage.initialized;
     await storage.backendSettings.setAutostartOnChatOpen(false);
     await storage.memorySettings.setJournalInterval(3);
-    await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Nia',
-        firstMessage: 'Evening.',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false),
-      )..dbId = 'char-fork-cursor',
-    );
+    await chat.setActiveCharacter(CharacterCard(name: 'Nia', firstMessage: 'Evening.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false))..dbId = 'char-fork-cursor');
   });
 
   tearDown(() async {
@@ -129,16 +119,7 @@ void main() {
     await db.deleteMessagesForSession(sid);
     for (var i = 0; i < 8; i++) {
       final user = i.isEven;
-      await db.insertMessage(
-        MessagesCompanion.insert(
-          id: 'p$i',
-          sessionId: sid,
-          position: i,
-          sender: user ? 'User' : 'Nia',
-          isUser: user,
-          swipes: Value(jsonEncode(['PARENTLINE$i on the porch'])),
-        ),
-      );
+      await db.insertMessage(MessagesCompanion.insert(id: 'p$i', sessionId: sid, position: i, sender: user ? 'User' : 'Nia', isUser: user, swipes: Value(jsonEncode(['PARENTLINE$i on the porch']))));
     }
     await chat.reloadCurrentSession();
   }

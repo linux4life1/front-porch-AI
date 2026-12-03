@@ -54,12 +54,7 @@ void main() {
     exe = await copyEngineInto(storage.binDir);
     port = await freePort();
     kobold.setBaseUrl('http://127.0.0.1:$port');
-    provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      _Engine(storage, exe),
-    );
+    provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, _Engine(storage, exe));
 
     expect((await kobold.launch(exe, port: port)).started, isTrue);
     await waitForLiveModel(port);
@@ -78,8 +73,7 @@ void main() {
   });
 
   LaneHost job() {
-    final preset = File(p.join(storage.binDir.path, 'job.kcpps'))
-      ..writeAsStringSync('{"contextsize": 2048, "noswa": true}');
+    final preset = File(p.join(storage.binDir.path, 'job.kcpps'))..writeAsStringSync('{"contextsize": 2048, "noswa": true}');
     return provider.laneHost(type: 'kobold', url: '', model: liveEngineModel, kcpps: preset.path)!;
   }
 
@@ -94,11 +88,7 @@ void main() {
       kobold.addListener(() => said.add(kobold.modelLoadingStatus));
 
       expect(await lane.hold(context), 2048);
-      expect(
-        said,
-        contains('Loading ${p.basename(liveEngineModel)} for the story...'),
-        reason: 'the status line says which model is loading and why',
-      );
+      expect(said, contains('Loading ${p.basename(liveEngineModel)} for the story...'), reason: 'the status line says which model is loading and why');
 
       final before = await liveUptime(port);
       expect(await lane.hold(context), 2048);

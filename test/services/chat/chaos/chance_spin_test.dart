@@ -22,8 +22,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/chaos/chance_spin.dart';
 
-final Map<String, dynamic> _vectors =
-    jsonDecode(File('test/fixtures/chaos/chance_spin_vectors.json').readAsStringSync()) as Map<String, dynamic>;
+final Map<String, dynamic> _vectors = jsonDecode(File('test/fixtures/chaos/chance_spin_vectors.json').readAsStringSync()) as Map<String, dynamic>;
 
 Matcher _near(num v) => closeTo(v, 1e-9);
 

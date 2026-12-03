@@ -31,9 +31,7 @@ void main() {
 
   setUpAll(() {
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      MethodCall call,
-    ) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
       if (call.method == 'getApplicationDocumentsDirectory') {
         return Directory.systemTemp.createTempSync('fpai_root_move_').path;
       }
@@ -76,10 +74,7 @@ void main() {
     expect(File(p.join(newRoot.path, 'groups', 'g1', 'avatars', 'ada.png')).readAsStringSync(), 'portrait bytes');
     expect(File(p.join(newRoot.path, 'custom_backgrounds', 'porch.png')).readAsStringSync(), 'background');
     expect(storage.uiSettings.customBackgrounds.map((bg) => bg['id']), ['bg1', 'bg2']);
-    expect(
-      storage.uiSettings.customBackgrounds.first['filePath'],
-      p.join(newRoot.path, 'custom_backgrounds', 'porch.png'),
-    );
+    expect(storage.uiSettings.customBackgrounds.first['filePath'], p.join(newRoot.path, 'custom_backgrounds', 'porch.png'));
     expect(File(storage.uiSettings.customBackgrounds.first['filePath']!).existsSync(), isTrue);
     expect(storage.uiSettings.customBackgrounds.last['filePath'], p.join(outside.path, 'elsewhere.png'));
 
@@ -127,7 +122,9 @@ void main() {
       Directory(p.join(newRoot.path, 'probe')).createSync();
       markTestSkipped('running as root — a read-only directory proves nothing');
       return;
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
 
     final reason = await storage.setRootPath(newRoot.path);
     expect(reason, isNotNull);

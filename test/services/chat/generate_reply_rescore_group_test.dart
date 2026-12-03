@@ -32,9 +32,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -118,11 +116,7 @@ void main() {
     await _drain();
 
     expect(chat.messages.last.isUser, isFalse);
-    expect(
-      chat.messages.last.activeMetadata?['realism_state'],
-      isA<Map>(),
-      reason: 'the regenerated group reply must be scored (#339)',
-    );
+    expect(chat.messages.last.activeMetadata?['realism_state'], isA<Map>(), reason: 'the regenerated group reply must be scored (#339)');
     expect(adaBond(), scored, reason: 'same user line, same baseline → same bond, not stacked');
   }, timeout: const Timeout(Duration(minutes: 2)));
 

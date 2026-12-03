@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_prefix_').path;
     }
@@ -82,11 +80,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'context_size': 3072,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'context_size': 3072});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -101,11 +95,7 @@ void main() {
 
   test('consecutive prompts keep the transcript prefix — even when the '
       'fixed blocks wobble in both directions', () async {
-    final card = CharacterCard(
-      name: 'Nia',
-      description: 'Exists only inside the prefix-stability test.',
-      firstMessage: 'The porch light hums in the dusk.',
-    )..dbId = 'char-prefix-1';
+    final card = CharacterCard(name: 'Nia', description: 'Exists only inside the prefix-stability test.', firstMessage: 'The porch light hums in the dusk.')..dbId = 'char-prefix-1';
     await chat.setActiveCharacter(card);
 
     const filler =
@@ -115,14 +105,7 @@ void main() {
     await db.insertSession(SessionsCompanion.insert(id: 'sess-prefix', characterId: const Value('char-prefix-1')));
     for (var i = 0; i < 30; i++) {
       await db.insertMessage(
-        MessagesCompanion.insert(
-          id: 'seed-$i',
-          sessionId: 'sess-prefix',
-          position: i,
-          sender: i.isOdd ? 'You' : 'Nia',
-          isUser: i.isOdd,
-          swipes: Value('["${filler * 3}(turn $i)"]'),
-        ),
+        MessagesCompanion.insert(id: 'seed-$i', sessionId: 'sess-prefix', position: i, sender: i.isOdd ? 'You' : 'Nia', isUser: i.isOdd, swipes: Value('["${filler * 3}(turn $i)"]')),
       );
     }
     await chat.loadSession('sess-prefix');

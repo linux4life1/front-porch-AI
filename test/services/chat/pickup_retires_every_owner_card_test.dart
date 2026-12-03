@@ -69,12 +69,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': true,
-      'journal_enabled': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -145,15 +140,7 @@ void main() {
 
     final speaker = chat.messages.last.sender;
     final carrier = chat.groupCharacters.firstWhere((c) => c.name == speaker);
-    expect(
-      chat.pocketsFor(chat.characterIdFor(carrier))?.carrying.map((i) => i.name),
-      contains('car keys'),
-      reason: 'the pickup applied to the speaker',
-    );
-    expect(
-      (await keyCards()).map((c) => c.content),
-      isEmpty,
-      reason: 'the other member\'s placement card is stale once picked up',
-    );
+    expect(chat.pocketsFor(chat.characterIdFor(carrier))?.carrying.map((i) => i.name), contains('car keys'), reason: 'the pickup applied to the speaker');
+    expect((await keyCards()).map((c) => c.content), isEmpty, reason: 'the other member\'s placement card is stale once picked up');
   });
 }

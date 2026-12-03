@@ -33,9 +33,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_story_net_').path;
     }
@@ -133,9 +131,7 @@ void main() {
         'an unclosed array (documents the repair\'s current limitation: it '
         'always closes every ] before every }, which produces invalid JSON '
         'once an object is the innermost unclosed structure)', () {
-      final result = StoryPipelineService.parseJson(
-        '{"beats": [{"number": 1, "type": "Action", "description": "cut off her',
-      );
+      final result = StoryPipelineService.parseJson('{"beats": [{"number": 1, "type": "Action", "description": "cut off her');
       expect(result, isNull);
     });
 
@@ -172,10 +168,7 @@ void main() {
       project = StoryProject(title: 'Two Porches');
       project.acts = [StoryAct(number: 1, title: 'Arrival', description: 'They land.')];
       project.scenes[0] = [StoryScene(number: 1, title: 'The Dock', location: 'Harbor', description: 'A quiet start.')];
-      project.beats['0-0'] = [
-        StoryBeat(number: 1, type: 'Action', description: 'b1'),
-        StoryBeat(number: 2, type: 'Reaction', description: 'b2'),
-      ];
+      project.beats['0-0'] = [StoryBeat(number: 1, type: 'Action', description: 'b1'), StoryBeat(number: 2, type: 'Reaction', description: 'b2')];
       project.prose['0-0-0'] = BeatProse(final_: 'The gulls cried over the water.');
     });
 
@@ -246,9 +239,7 @@ void main() {
     test('still previews a stored id\'s own session even when no character '
         'row matches it (stale/deleted-character id)', () async {
       final h = await _buildHarness();
-      await h.db.insertSession(
-        SessionsCompanion(id: const Value('sess-ghost'), characterId: const Value('char-ghost')),
-      );
+      await h.db.insertSession(SessionsCompanion(id: const Value('sess-ghost'), characterId: const Value('char-ghost')));
       await h.db.insertMessage(
         MessagesCompanion(
           id: const Value('msg-ghost'),
@@ -325,18 +316,9 @@ void main() {
       final h = await _buildHarness(llmResponses: [scenesJson]);
       final project = await h.repo.createProject(title: 'Two Porches');
       final longProse = ('A' * 300) + 'ZZTAIL-SHOULD-NOT-APPEAR';
-      project.acts = [
-        StoryAct(number: 1, title: 'Arrival', description: 'They land ashore.'),
-        StoryAct(number: 2, title: 'Discovery', description: 'Secrets surface.'),
-      ];
+      project.acts = [StoryAct(number: 1, title: 'Arrival', description: 'They land ashore.'), StoryAct(number: 2, title: 'Discovery', description: 'Secrets surface.')];
       project.scenes[0] = [
-        StoryScene(
-          number: 1,
-          title: 'The Dock',
-          location: 'Harbor',
-          description: 'A quiet start.',
-          castNames: ['Nora'],
-        ),
+        StoryScene(number: 1, title: 'The Dock', location: 'Harbor', description: 'A quiet start.', castNames: ['Nora']),
       ];
       project.beats['0-0'] = [StoryBeat(number: 1, type: 'Action', description: 'b1')];
       project.prose['0-0-0'] = BeatProse(final_: longProse);
@@ -352,11 +334,7 @@ void main() {
       expect(prompt, contains('The Dock (Harbor) — A quiet start.'));
       expect(prompt, contains('Characters: Nora'));
       expect(prompt, contains('What happened: ${'A' * 300}...'));
-      expect(
-        prompt,
-        isNot(contains('ZZTAIL-SHOULD-NOT-APPEAR')),
-        reason: 'the prose excerpt must be truncated to exactly 300 chars',
-      );
+      expect(prompt, isNot(contains('ZZTAIL-SHOULD-NOT-APPEAR')), reason: 'the prose excerpt must be truncated to exactly 300 chars');
 
       await h.dispose();
     });

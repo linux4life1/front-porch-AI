@@ -21,9 +21,7 @@ import 'package:front_porch_ai/services/services.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_inherit_').path;
     }
@@ -36,10 +34,7 @@ void main() {
 
   test('stored group JSON without the field reads off; a saved on stays', () {
     expect(GroupChat.fromJson({'id': 'g', 'name': 'G'}).inheritCharacterLorebooks, isFalse);
-    expect(
-      GroupChat.fromJson({'id': 'g', 'name': 'G', 'inherit_character_lorebooks': true}).inheritCharacterLorebooks,
-      isTrue,
-    );
+    expect(GroupChat.fromJson({'id': 'g', 'name': 'G', 'inherit_character_lorebooks': true}).inheritCharacterLorebooks, isTrue);
   });
 
   test('a Group Card without the field imports off; one with it keeps it', () {

@@ -103,33 +103,14 @@ void main() {
 
   group('shouldFailoverToMandatoryReasoning', () {
     test('a 400 while thinking-off is the signal, wording does not matter', () {
-      expect(
-        shouldFailoverToMandatoryReasoning(statusCode: 400, askedToDisableThinking: true, errorMessage: _glm53),
-        isTrue,
-      );
-      expect(
-        shouldFailoverToMandatoryReasoning(statusCode: 400, askedToDisableThinking: true, errorMessage: _generic400),
-        isTrue,
-      );
+      expect(shouldFailoverToMandatoryReasoning(statusCode: 400, askedToDisableThinking: true, errorMessage: _glm53), isTrue);
+      expect(shouldFailoverToMandatoryReasoning(statusCode: 400, askedToDisableThinking: true, errorMessage: _generic400), isTrue);
     });
 
     test('does not steal effort-listing 400s or transport failures', () {
-      expect(
-        shouldFailoverToMandatoryReasoning(
-          statusCode: 400,
-          askedToDisableThinking: true,
-          errorMessage: "Invalid 'reasoning_effort' value. Supported values: none, high, max",
-        ),
-        isFalse,
-      );
-      expect(
-        shouldFailoverToMandatoryReasoning(statusCode: 500, askedToDisableThinking: true, errorMessage: _glm53),
-        isFalse,
-      );
-      expect(
-        shouldFailoverToMandatoryReasoning(statusCode: 400, askedToDisableThinking: false, errorMessage: _glm53),
-        isFalse,
-      );
+      expect(shouldFailoverToMandatoryReasoning(statusCode: 400, askedToDisableThinking: true, errorMessage: "Invalid 'reasoning_effort' value. Supported values: none, high, max"), isFalse);
+      expect(shouldFailoverToMandatoryReasoning(statusCode: 500, askedToDisableThinking: true, errorMessage: _glm53), isFalse);
+      expect(shouldFailoverToMandatoryReasoning(statusCode: 400, askedToDisableThinking: false, errorMessage: _glm53), isFalse);
     });
   });
 
@@ -142,13 +123,7 @@ void main() {
 
     final out = StringBuffer();
     await for (final chunk in svc.generateStream(
-      GenerationParams(
-        prompt: 'Score the relationship_delta for this exchange.',
-        maxLength: 128,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-        salvageReasoning: true,
-      ),
+      GenerationParams(prompt: 'Score the relationship_delta for this exchange.', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true),
     )) {
       out.write(chunk);
     }
@@ -181,20 +156,10 @@ void main() {
     final server = await _startFake(seen: seen, errorMessage: _generic400);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: 'acme/whatever-v9',
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: 'acme/whatever-v9');
 
     final resp = await svc.generateWithTools(
-      GenerationParams(
-        prompt: 'Score the relationship_delta for this exchange.',
-        maxLength: 128,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-        salvageReasoning: true,
-      ),
+      GenerationParams(prompt: 'Score the relationship_delta for this exchange.', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true),
       const [
         {
           'type': 'function',

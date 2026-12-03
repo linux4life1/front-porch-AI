@@ -68,47 +68,16 @@ Future<void> _seedChat(AppDatabase db, String sessionId, int count) async {
   await db.insertSession(SessionsCompanion.insert(id: sessionId, characterId: const Value('c1')));
   for (var i = 0; i < count; i++) {
     await db.insertMessage(
-      MessagesCompanion.insert(
-        id: '$sessionId-m$i',
-        sessionId: sessionId,
-        position: i,
-        sender: i.isEven ? 'Sam' : 'Mira',
-        isUser: i.isEven,
-        swipes: Value('["line $i of $sessionId"]'),
-      ),
+      MessagesCompanion.insert(id: '$sessionId-m$i', sessionId: sessionId, position: i, sender: i.isEven ? 'Sam' : 'Mira', isUser: i.isEven, swipes: Value('["line $i of $sessionId"]')),
     );
   }
 }
 
-Future<void> _card(
-  AppDatabase db,
-  String id,
-  String content, {
-  String session = _chat,
-  String? sources,
-  bool pinned = false,
-}) => db.insertJournalCard(
-  JournalMemoriesCompanion.insert(
-    id: id,
-    sessionId: session,
-    characterId: _owner,
-    content: content,
-    sourceMessageIds: Value(sources),
-    pinned: Value(pinned),
-  ),
-);
+Future<void> _card(AppDatabase db, String id, String content, {String session = _chat, String? sources, bool pinned = false}) =>
+    db.insertJournalCard(JournalMemoriesCompanion.insert(id: id, sessionId: session, characterId: _owner, content: content, sourceMessageIds: Value(sources), pinned: Value(pinned)));
 
 Future<void> _ring(AppDatabase db, String id, String content, {String? sources, bool retired = false}) =>
-    db.insertGrowthRing(
-      GrowthRingsCompanion.insert(
-        id: id,
-        sessionId: _chat,
-        characterId: _owner,
-        content: content,
-        sourceMessageIds: Value(sources),
-        retired: Value(retired),
-      ),
-    );
+    db.insertGrowthRing(GrowthRingsCompanion.insert(id: id, sessionId: _chat, characterId: _owner, content: content, sourceMessageIds: Value(sources), retired: Value(retired)));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -130,9 +99,7 @@ void main() {
     final llm = _RecordingLlm();
     final pipeline = StoryPipelineService(repo, llm, MemoryService(EmbeddingService(storage), storage, db), db);
 
-    await db.insertCharacter(
-      CharactersCompanion.insert(id: 'c1', name: 'Mira', imagePath: Value(p.join('characters', '$_owner.png'))),
-    );
+    await db.insertCharacter(CharactersCompanion.insert(id: 'c1', name: 'Mira', imagePath: Value(p.join('characters', '$_owner.png'))));
     await _seedChat(db, _chat, 60); // two distiller chunks: 0-49, 50-59
     await _seedChat(db, _otherChat, 4);
 
@@ -229,16 +196,7 @@ void main() {
     for (var i = 0; i < lines.length; i++) {
       final (sender, isUser, speaker, meta, text) = lines[i];
       await db.insertMessage(
-        MessagesCompanion.insert(
-          id: 's-crew-m$i',
-          sessionId: 's-crew',
-          position: i,
-          sender: sender,
-          isUser: isUser,
-          characterId: Value(speaker),
-          swipes: Value('["$text"]'),
-          metadata: Value(meta),
-        ),
+        MessagesCompanion.insert(id: 's-crew-m$i', sessionId: 's-crew', position: i, sender: sender, isUser: isUser, characterId: Value(speaker), swipes: Value('["$text"]'), metadata: Value(meta)),
       );
     }
     final project = await repo.createProject(title: 'Crew');
@@ -268,17 +226,7 @@ void main() {
     expect(prompt, isNot(contains('Backend down')));
     expect(prompt, isNot(contains('plays Director')));
 
-    final history = StoryChatHistory(
-      StoryPipelineContext(
-        repository: repo,
-        llmService: llm,
-        db: db,
-        store: StoryStudioStore(),
-        lanes: null,
-        loreIndex: StoryLoreIndex(null),
-        notify: () {},
-      ),
-    );
+    final history = StoryChatHistory(StoryPipelineContext(repository: repo, llmService: llm, db: db, store: StoryStudioStore(), lanes: null, loreIndex: StoryLoreIndex(null), notify: () {}));
     final canon = await history.context(project);
     expect(canon, contains('CANON EVENT TIMELINE'));
     expect(canon, contains('the characters are Mira, Dov, Ash & Wren'));

@@ -11,10 +11,7 @@ import 'package:front_porch_ai/services/storage/settings/image_gen_settings.dart
 void main() {
   test('expression pack uses a ready saved GGUF edit workflow', () async {
     final settings = ImageGenSettings();
-    SharedPreferences.setMockInitialValues({
-      settings.k('image_gen_backend'): 'comfyui',
-      settings.k('comfy_edit_workflow_id'): 'comfy:userdata:image_qwen_image_2_1_image_edit',
-    });
+    SharedPreferences.setMockInitialValues({settings.k('image_gen_backend'): 'comfyui', settings.k('comfy_edit_workflow_id'): 'comfy:userdata:image_qwen_image_2_1_image_edit'});
     settings.initializeBase(await SharedPreferences.getInstance(), () {});
     settings.load();
     const workflowId = 'comfy:userdata:image_qwen_image_2_1_image_edit';
@@ -68,10 +65,7 @@ void main() {
       width: 768,
       height: 1024,
     )!;
-    final graph = substituteComfyWorkflow(request.template, {
-      ...request.values,
-      ComfyEditTokens.image: 'uploaded-portrait.png',
-    });
+    final graph = substituteComfyWorkflow(request.template, {...request.values, ComfyEditTokens.image: 'uploaded-portrait.png'});
     expect(unresolvedComfyTokens(graph), isEmpty);
     expect((graph['canvas'] as Map)['inputs'], {'width': 768, 'height': 1024});
     expect((graph['image'] as Map)['inputs'], {'image': 'uploaded-portrait.png'});

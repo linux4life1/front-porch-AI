@@ -27,10 +27,7 @@ const _shadowCalls = {'BoxShadow', 'Shadow'};
 const _barrierArguments = {'shadowColor', 'barrierColor', 'modalBarrierColor', 'scrimColor', 'drawerScrimColor'};
 
 bool _isUiCode(String path) =>
-    !path.endsWith('.g.dart') &&
-    ((path.startsWith('lib/ui/') && !path.startsWith('lib/ui/theme/')) ||
-        path.startsWith('lib/app/') ||
-        RegExp(r'^lib/main(\.\w+)?\.dart$').hasMatch(path));
+    !path.endsWith('.g.dart') && ((path.startsWith('lib/ui/') && !path.startsWith('lib/ui/theme/')) || path.startsWith('lib/app/') || RegExp(r'^lib/main(\.\w+)?\.dart$').hasMatch(path));
 
 List<RatchetHit> _rawColours(DartSource source) {
   final kept = source.markedLines('theme-keep:');
@@ -39,10 +36,7 @@ List<RatchetHit> _rawColours(DartSource source) {
     allow: (m) {
       final name = m.group(1);
       if (name == 'transparent') return true;
-      if (name != null &&
-          _shade.hasMatch(name) &&
-          (_shadowCalls.contains(source.enclosingCall(m.start)) ||
-              _barrierArguments.contains(source.argumentLabel(m.start)))) {
+      if (name != null && _shade.hasMatch(name) && (_shadowCalls.contains(source.enclosingCall(m.start)) || _barrierArguments.contains(source.argumentLabel(m.start)))) {
         return true;
       }
       final last = source.lineOf(m.end - 1) + 1;
@@ -54,17 +48,12 @@ List<RatchetHit> _rawColours(DartSource source) {
   );
 }
 
-Map<String, List<RatchetHit>> _census() =>
-    {for (final path in dartFiles('lib').where(_isUiCode)) path: _rawColours(DartSource.read(path))}
-      ..removeWhere((_, hits) => hits.isEmpty);
+Map<String, List<RatchetHit>> _census() => {for (final path in dartFiles('lib').where(_isUiCode)) path: _rawColours(DartSource.read(path))}..removeWhere((_, hits) => hits.isEmpty);
 
 final ({Map<String, int> hex, Set<String> pairs}) _palette = () {
   final code = DartSource.read(_palettePath).code;
   return (
-    hex: {
-      for (final m in RegExp(r'static\s+const\s+Color\s+(\w+)\s*=\s*Color\(\s*0[xX]([0-9A-Fa-f]{8})').allMatches(code))
-        m[1]!: int.parse(m[2]!, radix: 16),
-    },
+    hex: {for (final m in RegExp(r'static\s+const\s+Color\s+(\w+)\s*=\s*Color\(\s*0[xX]([0-9A-Fa-f]{8})').allMatches(code)) m[1]!: int.parse(m[2]!, radix: 16)},
     pairs: {for (final m in RegExp(r'static\s+Color\s+(\w+)Of\(').allMatches(code)) m[1]!},
   );
 }();
@@ -75,8 +64,7 @@ String _token(String name) {
 }
 
 String _closest(int value) {
-  int gap(int other) =>
-      [0, 8, 16, 24].map((s) => ((value >> s) & 0xFF) - ((other >> s) & 0xFF)).fold(0, (sum, d) => sum + d * d);
+  int gap(int other) => [0, 8, 16, 24].map((s) => ((value >> s) & 0xFF) - ((other >> s) & 0xFF)).fold(0, (sum, d) => sum + d * d);
   final best = _palette.hex.entries.reduce((a, b) => gap(a.value) <= gap(b.value) ? a : b);
   return gap(best.value) == 0 ? 'this is ${_token(best.key)}' : 'closest palette entry: ${_token(best.key)}';
 }
@@ -122,8 +110,7 @@ void main() {
     final hits = palette.hits(_rawColour);
     final missed = [
       for (final m in RegExp(r'0[xX][0-9A-Fa-f]{8}').allMatches(palette.code))
-        if (!hits.any((h) => h.line <= palette.lineOf(m.start) + 1 && palette.lineOf(m.start) + 1 <= h.lastLine))
-          '$_palettePath:${palette.lineOf(m.start) + 1}',
+        if (!hits.any((h) => h.line <= palette.lineOf(m.start) + 1 && palette.lineOf(m.start) + 1 <= h.lastLine)) '$_palettePath:${palette.lineOf(m.start) + 1}',
     ];
     expect(missed, isEmpty);
     expect(_palette.hex, isNotEmpty);

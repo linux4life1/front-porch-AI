@@ -102,12 +102,7 @@ void main() {
     });
 
     test('garbage shapes read as null, never throw', () {
-      final m = GroupMemberRealism.fromJson(const {
-        'affection': 'not a number',
-        'needs': 'not a map',
-        'relationships': 7,
-        'nsfwCooldownEnabled': 'true',
-      });
+      final m = GroupMemberRealism.fromJson(const {'affection': 'not a number', 'needs': 'not a map', 'relationships': 7, 'nsfwCooldownEnabled': 'true'});
       expect(m.affection, isNull);
       expect(m.needs, isNull);
       expect(m.relationships, isNull);
@@ -156,22 +151,14 @@ void main() {
         'perChar': {'member_0': GroupMemberRealism.fromJson(_fullSlot)},
       };
       final decoded = jsonDecode(jsonEncode(wrapped)) as Map<String, dynamic>;
-      expect(
-        (decoded['perChar'] as Map)['member_0'],
-        jsonDecode(jsonEncode(_fullSlot)),
-        reason: 'the sessions column would silently store the wrong shape',
-      );
+      expect((decoded['perChar'] as Map)['member_0'], jsonDecode(jsonEncode(_fullSlot)), reason: 'the sessions column would silently store the wrong shape');
     });
 
     test('deep unknown maps do not alias the decoder output either', () {
       final source = jsonDecode('{"importedConfig": {"outer": {"inner": 1}}}') as Map;
       final m = GroupMemberRealism.fromJson(source);
       ((m.toJson()['importedConfig'] as Map)['outer'] as Map)['inner'] = 999;
-      expect(
-        ((source['importedConfig'] as Map)['outer'] as Map)['inner'],
-        1,
-        reason: 'a depth-2 write leaked back into the decoded JSON',
-      );
+      expect(((source['importedConfig'] as Map)['outer'] as Map)['inner'], 1, reason: 'a depth-2 write leaked back into the decoded JSON');
     });
 
     test('fromJson deep-copies: mutating the wrapper never aliases the '
@@ -195,11 +182,7 @@ void main() {
       final nested = m.valueFor(GroupRealismKeys.refractoryTail) as Map<String, dynamic>;
       expect(Refractory.read(nested)?.minutes, 22, reason: 'the tail reads back as a nested body off the member map');
       nested[RefractoryKeys.minutes] = 999;
-      expect(
-        (source[RefractoryKeys.tail] as Map)[RefractoryKeys.minutes],
-        22,
-        reason: 'the nested tail was aliased, not copied',
-      );
+      expect((source[RefractoryKeys.tail] as Map)[RefractoryKeys.minutes], 22, reason: 'the nested tail was aliased, not copied');
     });
 
     test('an absent tail reads as none, so pre-PR-4 members are unchanged', () {
@@ -209,8 +192,7 @@ void main() {
 
     test('setValue clears on null so the bridge can erase a finished body '
         '(PR 4)', () {
-      final m = GroupMemberRealism()
-        ..setValue(GroupRealismKeys.refractoryTail, {RefractoryKeys.minutes: 22, RefractoryKeys.total: 45});
+      final m = GroupMemberRealism()..setValue(GroupRealismKeys.refractoryTail, {RefractoryKeys.minutes: 22, RefractoryKeys.total: 45});
       m.setValue(GroupRealismKeys.refractoryTail, null);
       expect(
         m.valueFor(GroupRealismKeys.refractoryTail),
@@ -223,15 +205,7 @@ void main() {
 
     test('a completed body REPLACES: no ghost tail, no ghost soft, no ghost '
         'peaks (PR 4 hostile review)', () {
-      final m = GroupMemberRealism()
-        ..refractory = const Refractory(
-          minutes: 5,
-          total: 15,
-          opened: true,
-          soft: true,
-          peaks: [10],
-          tail: Refractory(minutes: 22, total: 45),
-        );
+      final m = GroupMemberRealism()..refractory = const Refractory(minutes: 5, total: 15, opened: true, soft: true, peaks: [10], tail: Refractory(minutes: 22, total: 45));
       expect(m.refractory.tailRunning, isTrue);
       m.refractory = Refractory.none;
       expect(

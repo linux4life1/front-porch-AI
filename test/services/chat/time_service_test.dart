@@ -52,12 +52,7 @@ void seedFixed(TimeService t, {String timeOfDay = 'evening'}) => t.seedFromV2OrE
   storyStartDate: '2026-06-30', // a Tuesday
 );
 
-Future<void> runEval(
-  TimeService t, {
-  String? oneShotText,
-  Future<String?> Function(String)? fire,
-  String recent = 'User: hi\nNia: hello',
-}) => t.evaluateTimeProgressAndPostureIfNeeded(
+Future<void> runEval(TimeService t, {String? oneShotText, Future<String?> Function(String)? fire, String recent = 'User: hi\nNia: hello'}) => t.evaluateTimeProgressAndPostureIfNeeded(
   charName: 'Nia',
   recent: recent,
   shortTermTierName: 'Warm',
@@ -246,12 +241,7 @@ void main() {
     test('restore prefers canonical storyClock; legacy keys synthesize', () {
       final t = makeService();
       seedFixed(t);
-      applyOnePathClock(t, {
-        'timeOfDay': 'morning',
-        'dayCount': 9,
-        'storyClock': '2026-07-04T06:10:00.000Z',
-        'storyStartDate': '2026-06-30',
-      });
+      applyOnePathClock(t, {'timeOfDay': 'morning', 'dayCount': 9, 'storyClock': '2026-07-04T06:10:00.000Z', 'storyStartDate': '2026-06-30'});
       expect(t.clock, DateTime.utc(2026, 7, 4, 6, 10));
       expect(t.dayCount, 5);
 
@@ -275,19 +265,11 @@ void main() {
     test('corroborated new_day jumps to 08:00 next morning any hour', () async {
       final t = makeService();
       seedFixed(t); // evening 18:30
-      await runEval(
-        t,
-        oneShotText: '{"minutes_elapsed": 0, "new_day": true}',
-        recent: 'Nia: goodnight... *she falls asleep*\nUser: *morning comes*',
-      );
+      await runEval(t, oneShotText: '{"minutes_elapsed": 0, "new_day": true}', recent: 'Nia: goodnight... *she falls asleep*\nUser: *morning comes*');
       expect(t.clock, DateTime.utc(2026, 7, 3, 8, 0));
 
       t.setClockDirect(DateTime.utc(2026, 7, 3, 14, 0));
-      await runEval(
-        t,
-        oneShotText: '{"minutes_elapsed": 0, "new_day": true}',
-        recent: 'Nia: *she falls asleep in the sun*\nUser: *morning comes*',
-      );
+      await runEval(t, oneShotText: '{"minutes_elapsed": 0, "new_day": true}', recent: 'Nia: *she falls asleep in the sun*\nUser: *morning comes*');
       expect(t.clock, DateTime.utc(2026, 7, 4, 8, 0));
     });
 
@@ -309,11 +291,7 @@ void main() {
       final t = makeService();
       seedFixed(t, timeOfDay: 'morning');
       await runEval(t, fire: (_) async => throw Exception('backend down'));
-      expect(
-        t.clock,
-        DateTime.utc(2026, 7, 2, 9, StoryClock.conversationalFloorMinutes),
-        reason: 'send-path failure uses the same floor as a missing key',
-      );
+      expect(t.clock, DateTime.utc(2026, 7, 2, 9, StoryClock.conversationalFloorMinutes), reason: 'send-path failure uses the same floor as a missing key');
     });
 
     test('multi-call eval parses minutes + posture from flat JSON', () async {
@@ -432,10 +410,7 @@ void main() {
       String? seen;
       final t = makeService(getPlannerEnabled: () => true, onTodayEval: (line) => seen = line);
       seedFixed(t);
-      await runEval(
-        t,
-        oneShotText: '{"minutes_elapsed": 8, "new_day": false, "today_sentence": "Finish the lighthouse log."}',
-      );
+      await runEval(t, oneShotText: '{"minutes_elapsed": 8, "new_day": false, "today_sentence": "Finish the lighthouse log."}');
       expect(seen, 'Finish the lighthouse log.');
     });
 
@@ -443,10 +418,7 @@ void main() {
       String? seen;
       final t = makeService(getPlannerEnabled: () => true, onTodayEval: (line) => seen = line);
       seedFixed(t);
-      await runEval(
-        t,
-        fire: (_) async => '{"minutes_elapsed": 8, "new_day": false, "today_sentence": "Finish the lighthouse log."}',
-      );
+      await runEval(t, fire: (_) async => '{"minutes_elapsed": 8, "new_day": false, "today_sentence": "Finish the lighthouse log."}');
       expect(seen, 'Finish the lighthouse log.');
     });
 
@@ -462,10 +434,7 @@ void main() {
           expect(prompt, contains('today_sentence'));
           return const LlmToolResponse(
             calls: [
-              LlmToolCall(
-                name: kSceneTimeTool,
-                arguments: {'minutes_elapsed': 8, 'new_day': false, 'today_sentence': 'Finish the lighthouse log.'},
-              ),
+              LlmToolCall(name: kSceneTimeTool, arguments: {'minutes_elapsed': 8, 'new_day': false, 'today_sentence': 'Finish the lighthouse log.'}),
             ],
             text: '',
           );
@@ -516,10 +485,7 @@ void main() {
       String? seen;
       final t = makeService(getPlannerEnabled: () => false, onTodayEval: (line) => seen = line);
       seedFixed(t);
-      await runEval(
-        t,
-        oneShotText: '{"minutes_elapsed": 8, "new_day": false, "today_sentence": "Finish the lighthouse log."}',
-      );
+      await runEval(t, oneShotText: '{"minutes_elapsed": 8, "new_day": false, "today_sentence": "Finish the lighthouse log."}');
       expect(seen, isNull);
     });
   });
@@ -530,11 +496,7 @@ void main() {
       final t = makeService();
       seedFixed(t);
       final from = t.clock;
-      await runEval(
-        t,
-        fire: (_) async => '{"minutes_elapsed": 30, "hours_elapsed": 6}',
-        recent: 'User: I wait.\nNia: *Six hours later, the rain stops.*',
-      );
+      await runEval(t, fire: (_) async => '{"minutes_elapsed": 30, "hours_elapsed": 6}', recent: 'User: I wait.\nNia: *Six hours later, the rain stops.*');
       expect(t.clock, from.add(const Duration(hours: 6)));
 
       for (final recent in const [
@@ -570,11 +532,7 @@ void main() {
 
       args = {'minutes_elapsed': 30, 'hours_elapsed': 5};
       final before = t.clock;
-      await runEval(
-        t,
-        fire: (_) async => 'MUST NOT FALL BACK TO TEXT',
-        recent: 'User: I wait.\nNia: *Five hours later, she is back.*',
-      );
+      await runEval(t, fire: (_) async => 'MUST NOT FALL BACK TO TEXT', recent: 'User: I wait.\nNia: *Five hours later, she is back.*');
       expect(t.clock, before.add(const Duration(hours: 5)));
     });
 
@@ -582,11 +540,7 @@ void main() {
         'does not', () async {
       final t = makeService();
       seedFixed(t);
-      await runEval(
-        t,
-        fire: (_) async => '{"minutes_elapsed": 5, "new_day": true}',
-        recent: 'User: Goodnight.\nNia: *She falls asleep on the couch.*',
-      );
+      await runEval(t, fire: (_) async => '{"minutes_elapsed": 5, "new_day": true}', recent: 'User: Goodnight.\nNia: *She falls asleep on the couch.*');
       expect(t.clock.hour, 8);
       expect(t.bodyBeatSlept, isTrue);
 
@@ -598,11 +552,7 @@ void main() {
       final t = makeService();
       seedFixed(t);
       final from = t.clock;
-      await runEval(
-        t,
-        fire: (_) async => '{"minutes_elapsed": 5, "new_day": true, "hours_elapsed": 8}',
-        recent: 'User: Goodnight.\nNia: *They sleep eight hours.*',
-      );
+      await runEval(t, fire: (_) async => '{"minutes_elapsed": 5, "new_day": true, "hours_elapsed": 8}', recent: 'User: Goodnight.\nNia: *They sleep eight hours.*');
       expect(t.clock, from.add(const Duration(hours: 8)));
       expect(t.bodyBeatSlept, isTrue);
     });

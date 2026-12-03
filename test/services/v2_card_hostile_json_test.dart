@@ -18,12 +18,7 @@ void main() {
 
   Map<String, dynamic> cardWith(Map<String, dynamic> extra) => {
     'spec': 'chara_card_v2',
-    'data': {
-      'name': 'Marisol',
-      'description': 'A woman who runs the corner bakery.',
-      'first_mes': 'You again.',
-      ...extra,
-    },
+    'data': {'name': 'Marisol', 'description': 'A woman who runs the corner bakery.', 'first_mes': 'You again.', ...extra},
   };
 
   test('a null element inside tags does not lose the card', () {
@@ -128,11 +123,7 @@ void main() {
     );
     expect(card, isNotNull);
     expect(card!.alternateGreetings, ['Get out.']);
-    expect(
-      card.frontPorchExtensions!.greetingSeeds.single!.characterEmotion,
-      'furious',
-      reason: 'whereType skip of JSON-null would zip furious off Get out',
-    );
+    expect(card.frontPorchExtensions!.greetingSeeds.single!.characterEmotion, 'furious', reason: 'whereType skip of JSON-null would zip furious off Get out');
   });
 
   test('input that is not a JSON object stays null (genuinely not a card)', () {

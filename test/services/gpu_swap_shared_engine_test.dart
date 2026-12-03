@@ -29,8 +29,7 @@ void main() {
   late _Role chat;
   late _Role job;
 
-  GpuSwapOccupancy shared({bool sameResident = false}) =>
-      GpuSwapOccupancy(mouth: chat, worker: job, sharedEngine: true, sameResident: sameResident);
+  GpuSwapOccupancy shared({bool sameResident = false}) => GpuSwapOccupancy(mouth: chat, worker: job, sharedEngine: true, sameResident: sameResident);
 
   setUp(() {
     log = [];

@@ -28,18 +28,8 @@ void main() {
       final date = DateTime(2026, 7, 21);
       for (int day = 1; day <= 20; day++) {
         for (final hour in [6, 12, 18, 23]) {
-          final a = WeatherSegments.segmentWeatherFor(
-            sessionSeed: 'session-abc',
-            dayCount: day,
-            date: date,
-            hour: hour,
-          );
-          final b = WeatherSegments.segmentWeatherFor(
-            sessionSeed: 'session-abc',
-            dayCount: day,
-            date: date,
-            hour: hour,
-          );
+          final a = WeatherSegments.segmentWeatherFor(sessionSeed: 'session-abc', dayCount: day, date: date, hour: hour);
+          final b = WeatherSegments.segmentWeatherFor(sessionSeed: 'session-abc', dayCount: day, date: date, hour: hour);
           expect(a, equals(b), reason: 'day $day hour $hour reproducible');
         }
       }
@@ -57,20 +47,8 @@ void main() {
 
     test('golden segment sequence is pinned (cross-release stability)', () {
       final date = DateTime(2026, 1, 15);
-      final got = [
-        for (int day = 1; day <= 4; day++)
-          WeatherSegments.segmentConditionsFor(
-            sessionSeed: 'golden-session',
-            dayCount: day,
-            date: date,
-          ).map((c) => c.name).join(','),
-      ];
-      expect(got, [
-        'cloudy,overcast,cloudy,clear',
-        'overcast,overcast,cloudy,overcast',
-        'cloudy,overcast,storm,rain',
-        'rain,storm,storm,rain',
-      ]);
+      final got = [for (int day = 1; day <= 4; day++) WeatherSegments.segmentConditionsFor(sessionSeed: 'golden-session', dayCount: day, date: date).map((c) => c.name).join(',')];
+      expect(got, ['cloudy,overcast,cloudy,clear', 'overcast,overcast,cloudy,overcast', 'cloudy,overcast,storm,rain', 'rain,storm,storm,rain']);
     });
   });
 
@@ -145,12 +123,7 @@ void main() {
     });
 
     test('chip label carries the number in the chosen unit', () {
-      final w = WeatherSegments.segmentWeatherFor(
-        sessionSeed: 'label',
-        dayCount: 3,
-        date: DateTime(2026, 7, 21),
-        hour: 14,
-      );
+      final w = WeatherSegments.segmentWeatherFor(sessionSeed: 'label', dayCount: 3, date: DateTime(2026, 7, 21), hour: 14);
       expect(WeatherSegments.label(w, fahrenheit: false), contains('°C'));
       expect(WeatherSegments.label(w, fahrenheit: true), contains('°F'));
     });
@@ -175,12 +148,7 @@ void main() {
     });
 
     test('prose ends with condition line and starts with the dressing cue', () {
-      final w = WeatherSegments.segmentWeatherFor(
-        sessionSeed: 'cue',
-        dayCount: 2,
-        date: DateTime(2026, 1, 20),
-        hour: 8,
-      );
+      final w = WeatherSegments.segmentWeatherFor(sessionSeed: 'cue', dayCount: 2, date: DateTime(2026, 1, 20), hour: 8);
       final p = WeatherSegments.prose(w);
       expect(p, startsWith('Outside it is '));
       expect(p, contains(WeatherSegments.dressCue(w.day.temp)));
@@ -188,12 +156,7 @@ void main() {
 
     test('injection composes prose + within-day shift + foreshadow, no digits', () {
       const day = DailyWeather(condition: WeatherCondition.rain, temp: TempBand.cool, season: 'autumn');
-      const prev = SegmentWeather(
-        day: day,
-        segment: DaySegment.morning,
-        condition: WeatherCondition.overcast,
-        tempC: 6,
-      );
+      const prev = SegmentWeather(day: day, segment: DaySegment.morning, condition: WeatherCondition.overcast, tempC: 6);
       const now = SegmentWeather(day: day, segment: DaySegment.afternoon, condition: WeatherCondition.rain, tempC: 11);
       final line = WeatherInjection(
         getWeather: () => now,
@@ -205,14 +168,7 @@ void main() {
       expect(line, contains('storm')); // tomorrow foreshadowed
       expect(line, isNot(matches(RegExp(r'\d'))), reason: 'temperature numbers are UI-only, never in prompts');
 
-      expect(
-        WeatherInjection(
-          getWeather: () => null,
-          getPreviousSegment: () => null,
-          getUpcoming: () => null,
-        ).buildWeatherInjection(),
-        isEmpty,
-      );
+      expect(WeatherInjection(getWeather: () => null, getPreviousSegment: () => null, getUpcoming: () => null).buildWeatherInjection(), isEmpty);
     });
 
     test('transition is silent on no change, speaks on real change', () {
@@ -222,34 +178,10 @@ void main() {
         condition: c,
         tempC: 8,
       );
-      expect(
-        WeatherSegments.transition(
-          seg(WeatherCondition.rain, DaySegment.morning),
-          seg(WeatherCondition.rain, DaySegment.afternoon),
-        ),
-        isEmpty,
-      );
-      expect(
-        WeatherSegments.transition(
-          seg(WeatherCondition.overcast, DaySegment.morning),
-          seg(WeatherCondition.rain, DaySegment.afternoon),
-        ),
-        contains('moved in'),
-      );
-      expect(
-        WeatherSegments.transition(
-          seg(WeatherCondition.rain, DaySegment.morning),
-          seg(WeatherCondition.cloudy, DaySegment.evening),
-        ),
-        contains('eased off'),
-      );
-      expect(
-        WeatherSegments.transition(
-          seg(WeatherCondition.overcast, DaySegment.afternoon),
-          seg(WeatherCondition.storm, DaySegment.evening),
-        ),
-        contains('storm'),
-      );
+      expect(WeatherSegments.transition(seg(WeatherCondition.rain, DaySegment.morning), seg(WeatherCondition.rain, DaySegment.afternoon)), isEmpty);
+      expect(WeatherSegments.transition(seg(WeatherCondition.overcast, DaySegment.morning), seg(WeatherCondition.rain, DaySegment.afternoon)), contains('moved in'));
+      expect(WeatherSegments.transition(seg(WeatherCondition.rain, DaySegment.morning), seg(WeatherCondition.cloudy, DaySegment.evening)), contains('eased off'));
+      expect(WeatherSegments.transition(seg(WeatherCondition.overcast, DaySegment.afternoon), seg(WeatherCondition.storm, DaySegment.evening)), contains('storm'));
     });
   });
 }

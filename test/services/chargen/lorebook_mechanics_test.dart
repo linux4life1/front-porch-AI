@@ -12,13 +12,7 @@ import 'package:front_porch_ai/models/lorebook_entry.dart' show SelectiveLogic;
 import 'package:front_porch_ai/services/chargen/lorebook_mechanics.dart';
 
 GeneratedLoreEntry _g(String category, {String content = 'world lore here', String secondary = ''}) =>
-    GeneratedLoreEntry(
-      name: '$category entry',
-      key: 'alpha, beta',
-      content: content,
-      category: category,
-      secondary: secondary,
-    );
+    GeneratedLoreEntry(name: '$category entry', key: 'alpha, beta', content: content, category: category, secondary: secondary);
 
 void main() {
   group('normalizeLoreCategory', () {
@@ -145,11 +139,7 @@ void main() {
 
     test('ambient (custom) shares one group + fires probabilistically', () {
       final out = assignLoreMechanics([_g('custom'), _g('custom'), _g('custom')]);
-      expect(
-        out.every((e) => e.group == kAmbientLoreGroup),
-        isTrue,
-        reason: 'all ambient flavor rotates in one inclusion group',
-      );
+      expect(out.every((e) => e.group == kAmbientLoreGroup), isTrue, reason: 'all ambient flavor rotates in one inclusion group');
       expect(out.every((e) => e.probability == kAmbientLoreProbability), isTrue);
     });
 

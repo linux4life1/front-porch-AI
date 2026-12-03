@@ -177,13 +177,7 @@ void main() {
     });
 
     test('ImageGenerationRequest bytes match python', () {
-      final req = ImageGenerationRequest(
-        prompt: 'a porch at dusk',
-        negativePrompt: 'blurry',
-        configuration: hex(_configFbGolden),
-        scaleFactor: 1,
-        user: 'front-porch-ai',
-      );
+      final req = ImageGenerationRequest(prompt: 'a porch at dusk', negativePrompt: 'blurry', configuration: hex(_configFbGolden), scaleFactor: 1, user: 'front-porch-ai');
       expect(
         toHex(req.encode()),
         '10012a0f6120706f726368206174206475736b3206626c757272793a9c02'

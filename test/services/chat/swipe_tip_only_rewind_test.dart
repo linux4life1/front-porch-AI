@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_swipe_tip_').path;
     }
@@ -49,12 +47,7 @@ void main() {
   late ChatService chat;
   var position = 0;
 
-  Future<void> seedMessage(
-    List<String> swipes, {
-    bool isUser = false,
-    int swipeIndex = 0,
-    List<Map<String, dynamic>>? stamps,
-  }) async {
+  Future<void> seedMessage(List<String> swipes, {bool isUser = false, int swipeIndex = 0, List<Map<String, dynamic>>? stamps}) async {
     final swipeMeta = stamps?.map((s) => {'realism_state': s}).toList(growable: false);
     await db.insertMessage(
       MessagesCompanion.insert(
@@ -101,13 +94,7 @@ void main() {
     final worlds = WorldRepository(storage, db);
     chat = ChatService(KoboldService(storage), personas, storage, worlds)..setDatabase(db);
     await db.insertSession(
-      SessionsCompanion.insert(
-        id: 'sess-swipe',
-        characterId: const Value('char-swipe'),
-        realismEnabled: const Value(true),
-        affectionScore: const Value(200),
-        trustLevel: const Value(60),
-      ),
+      SessionsCompanion.insert(id: 'sess-swipe', characterId: const Value('char-swipe'), realismEnabled: const Value(true), affectionScore: const Value(200), trustLevel: const Value(60)),
     );
     await chat.setActiveCharacter(CharacterCard(name: 'Misty')..dbId = 'char-swipe');
   });

@@ -17,9 +17,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_clk_trust_').path;
     }
@@ -92,12 +90,7 @@ void main() {
 
     Future<void> boot() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': true,
-        'needs_sim_default': true,
-        'passage_of_time_default': true,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
       db = AppDatabase.forTesting();
       storage = StorageService();
       repo = CharacterRepository(db!, storage!);
@@ -111,11 +104,7 @@ void main() {
         name: 'Nia',
         firstMessage: 'Evening.',
         imagePath: '/tmp/nia-trust-stamp.png',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: true,
-          passageOfTimeEnabled: true,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true, passageOfTimeEnabled: true),
       );
       await repo!.addCharacter(nia);
       await chat!.setActiveCharacter(nia);
@@ -185,11 +174,7 @@ void main() {
             'so a later restore can pin pre-eval trust.',
       );
       final metaRs = bot.metadata?['realism_state'];
-      expect(
-        metaRs is Map ? (metaRs['trustLevel'] as num?)?.toInt() : null,
-        afterSend,
-        reason: 'legacy metadata must keep post-eval trust, not 12',
-      );
+      expect(metaRs is Map ? (metaRs['trustLevel'] as num?)?.toInt() : null, afterSend, reason: 'legacy metadata must keep post-eval trust, not 12');
 
       await chat!.flushPendingSaves();
       await chat!.reloadCurrentSession();
@@ -199,19 +184,11 @@ void main() {
       llm.nextReply = '*Nia stays on the rail.*';
       await chat!.regenerateLastMessage();
       await drain();
-      expect(
-        chat!.relationshipService.trustLevel,
-        afterSend,
-        reason: 'regen re-applies the same delta from the planted 12',
-      );
+      expect(chat!.relationshipService.trustLevel, afterSend, reason: 'regen re-applies the same delta from the planted 12');
 
       final idx = chat!.messages.lastIndexWhere((m) => !m.isUser);
       await chat!.selectSwipe(idx, 0);
-      expect(
-        chat!.relationshipService.trustLevel,
-        afterSend,
-        reason: 'swipe back must restore the stamped swipe, not trust 12',
-      );
+      expect(chat!.relationshipService.trustLevel, afterSend, reason: 'swipe back must restore the stamped swipe, not trust 12');
     });
   });
 }

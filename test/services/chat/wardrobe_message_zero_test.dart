@@ -38,9 +38,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -156,10 +154,7 @@ void main() {
         frontPorchExtensions: Value(
           jsonEncode({
             'realism_engine': {
-              'inventory': Pockets.cardJsonFrom(
-                worn: const ['flour-dusted apron (well-worn)'],
-                carrying: const ['shop keys'],
-              ),
+              'inventory': Pockets.cardJsonFrom(worn: const ['flour-dusted apron (well-worn)'], carrying: const ['shop keys']),
             },
           }),
         ),

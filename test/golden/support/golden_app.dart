@@ -21,13 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const Key _rootKey = Key('golden-root');
 
-Future<void> pumpGolden(
-  WidgetTester tester,
-  Widget child, {
-  required Brightness brightness,
-  required Size surface,
-  bool settle = true,
-}) async {
+Future<void> pumpGolden(WidgetTester tester, Widget child, {required Brightness brightness, required Size surface, bool settle = true}) async {
   tester.view.physicalSize = surface;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
@@ -79,13 +73,7 @@ Future<void> expectThemedGoldens(
   assert(child != null || childBuilder != null, 'Provide either child or childBuilder.');
   for (final brightness in Brightness.values) {
     final mode = brightness == Brightness.light ? 'light' : 'dark';
-    await pumpGolden(
-      tester,
-      childBuilder != null ? childBuilder() : child!,
-      brightness: brightness,
-      surface: surface,
-      settle: settle,
-    );
+    await pumpGolden(tester, childBuilder != null ? childBuilder() : child!, brightness: brightness, surface: surface, settle: settle);
     if (afterPump != null) {
       await afterPump(tester);
       await tester.pump(const Duration(milliseconds: 50));

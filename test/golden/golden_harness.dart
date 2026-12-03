@@ -23,8 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const String _goldensRoot = 'test/golden/_goldens';
 
-bool get _updateRequested =>
-    Platform.environment['UPDATE_GOLDENS'] == '1' || Platform.environment['UPDATE_GOLDENS'] == 'true';
+bool get _updateRequested => Platform.environment['UPDATE_GOLDENS'] == '1' || Platform.environment['UPDATE_GOLDENS'] == 'true';
 
 String _normalize(String raw) {
   final lines = raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');

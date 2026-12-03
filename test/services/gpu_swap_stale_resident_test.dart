@@ -35,11 +35,7 @@ void main() {
 
   setUp(() {
     engine = _Engine();
-    lane = GpuSwapOccupancy(
-      mouth: _Host(engine, 'chat'),
-      worker: _Host(engine, 'lane'),
-      residentGeneration: () => engine.generation,
-    );
+    lane = GpuSwapOccupancy(mouth: _Host(engine, 'chat'), worker: _Host(engine, 'lane'), residentGeneration: () => engine.generation);
   });
 
   Future<String> call() => lane.hold(() async => engine.resident);
@@ -59,13 +55,7 @@ void main() {
     served.add(await call());
 
     expect(served, ['lane', 'lane', 'lane']);
-    expect(lane.steps, [
-      'unload-mouth:chat',
-      'prepare-worker:lane',
-      'stale-worker:lane',
-      'unload-mouth:chat',
-      'prepare-worker:lane',
-    ]);
+    expect(lane.steps, ['unload-mouth:chat', 'prepare-worker:lane', 'stale-worker:lane', 'unload-mouth:chat', 'prepare-worker:lane']);
   });
 
   test('with no counter the old behaviour is unchanged', () async {

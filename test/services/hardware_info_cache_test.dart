@@ -59,11 +59,7 @@ void main() {
   });
 
   test('numeric fields tolerate being stored as doubles', () {
-    final restored = HardwareInfo.fromJson(const {
-      'gpuName': 'Radeon RX 7900 XTX',
-      'vramMb': 24576.0,
-      'ramMb': 65536.0,
-    });
+    final restored = HardwareInfo.fromJson(const {'gpuName': 'Radeon RX 7900 XTX', 'vramMb': 24576.0, 'ramMb': 65536.0});
     expect(restored!.vramMb, 24576);
     expect(restored.ramMb, 65536);
   });

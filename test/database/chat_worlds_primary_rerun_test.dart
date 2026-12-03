@@ -60,10 +60,6 @@ void main() {
     await rerunFrom51();
 
     expect(await primaryFlag('c-old', 'soul'), 0);
-    expect(
-      await primaryFlag('c-old', 'mars'),
-      1,
-      reason: 'the genuine upgrade still marks the first climate-enabled place',
-    );
+    expect(await primaryFlag('c-old', 'mars'), 1, reason: 'the genuine upgrade still marks the first climate-enabled place');
   });
 }

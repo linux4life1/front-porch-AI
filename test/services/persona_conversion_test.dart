@@ -43,10 +43,7 @@ void main() {
   });
 
   test('swapping macros trades {{char}} and {{user}} in one pass', () {
-    expect(
-      PersonaConversion.swapCharUserMacros('{{char}} is {{user}}\'s neighbour. {{Char}} waves at {{USER}}.'),
-      '{{user}} is {{char}}\'s neighbour. {{user}} waves at {{char}}.',
-    );
+    expect(PersonaConversion.swapCharUserMacros('{{char}} is {{user}}\'s neighbour. {{Char}} waves at {{USER}}.'), '{{user}} is {{char}}\'s neighbour. {{user}} waves at {{char}}.');
     expect(PersonaConversion.hasCharUserMacros('No macros here.'), isFalse);
   });
 
@@ -65,12 +62,7 @@ void main() {
     final defaultBefore = personas.defaultPersona.id;
     final activeBefore = personas.persona.id;
 
-    final persona = await PersonaConversion.createPersonaFromCharacter(
-      card,
-      personas: personas,
-      swapMacros: true,
-      avatarDir: p.join(root.path, 'persona_avatars'),
-    );
+    final persona = await PersonaConversion.createPersonaFromCharacter(card, personas: personas, swapMacros: true, avatarDir: p.join(root.path, 'persona_avatars'));
 
     expect(persona.name, 'Mabel');
     expect(persona.title, 'Mabel (from character)');
@@ -105,13 +97,7 @@ void main() {
   test('a persona seeds a character with its name, swapped text, birthday '
       'and picture; AI Assist gets them as its brief', () {
     final seed = PersonaConversion.characterSeedFromPersona(
-      UserPersona(
-        id: 'p1',
-        name: 'Jo',
-        persona: '{{user}} keeps bees for {{char}}.',
-        avatarPath: '/pics/jo.png',
-        birthday: '1988-03-02',
-      ),
+      UserPersona(id: 'p1', name: 'Jo', persona: '{{user}} keeps bees for {{char}}.', avatarPath: '/pics/jo.png', birthday: '1988-03-02'),
       swapMacros: true,
     );
     expect(seed.name, 'Jo');

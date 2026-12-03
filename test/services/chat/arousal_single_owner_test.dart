@@ -22,10 +22,7 @@ import 'package:front_porch_ai/database/database.dart' show Objective;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-RealismEvals _evals({
-  required NsfwService nsfw,
-  required Future<String?> Function(String, {void Function(String)? onChunk}) fire,
-}) {
+RealismEvals _evals({required NsfwService nsfw, required Future<String?> Function(String, {void Function(String)? onChunk}) fire}) {
   final rel = RelationshipService(
     onNotify: () {},
     onSaveChat: () async {},
@@ -59,12 +56,7 @@ RealismEvals _evals({
     getGroupInterCharacterRelationships: (_) => <String, int>{},
     setGroupInterCharacterRelationships: (_, _) {},
   );
-  final time = TimeService(
-    onNotify: () {},
-    onSaveChat: () async {},
-    onSetPendingRealismMetadata: (k, v) {},
-    onPatchLastMessageRealismState: (tod, dc, iso) {},
-  );
+  final time = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (k, v) {}, onPatchLastMessageRealismState: (tod, dc, iso) {});
   final char = CharacterCard(name: 'TestChar', personality: 'test');
   int? extractInt(String text, String key) {
     final m = RegExp('"' + RegExp.escape(key) + r'"\s*:\s*(-?\d+)').firstMatch(text);
@@ -110,9 +102,7 @@ RealismEvals _evals({
   );
 }
 
-NsfwService _nsfw() =>
-    NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {})
-      ..setNsfwCooldownEnabled(true);
+NsfwService _nsfw() => NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {})..setNsfwCooldownEnabled(true);
 
 const _relationshipReply =
     '{"relationship_delta": 2, "bond_reason": "warm words", '

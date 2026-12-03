@@ -30,12 +30,7 @@ void main() {
         'JOSS: You first.\n'
         'NARRATOR: Nobody moved.';
     final segments = StoryNarrationService.parseVoiceSegments(script, cast);
-    expect(segments.map((s) => s.text), [
-      'Smoke rolled across the yard.',
-      'We leave at dawn.',
-      'You first.',
-      'Nobody moved.',
-    ]);
+    expect(segments.map((s) => s.text), ['Smoke rolled across the yard.', 'We leave at dawn.', 'You first.', 'Nobody moved.']);
     expect(segments[1].voiceKey, 'voice-mara');
     expect(segments[1].characterName, 'Mara Vell');
     expect(segments[2].voiceKey, isNull);

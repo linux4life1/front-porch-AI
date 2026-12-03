@@ -22,9 +22,7 @@ import '../../golden/support/fakes.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_swap_').path;
     }
@@ -158,11 +156,7 @@ void main() {
         name: 'Malumbra',
         personality: 'SOLO_PERSONA_MARKER a quiet host',
         firstMessage: 'The hall is cold.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-solo-swap',
     );
     await chat.sendMessage('Hello.');
@@ -231,12 +225,7 @@ void main() {
         ),
       );
       await chat.setActiveGroup(
-        GroupChat(
-          id: 'grp-porch',
-          name: 'Porch',
-          scenario: 'PORCH_SCENE_MARKER a summer evening',
-          systemPrompt: groupPrompt,
-        ),
+        GroupChat(id: 'grp-porch', name: 'Porch', scenario: 'PORCH_SCENE_MARKER a summer evening', systemPrompt: groupPrompt),
         groupRepo: GroupChatRepository(storage, db),
       );
     }
@@ -345,13 +334,7 @@ void main() {
         'as its header shows', () async {
       await bootGroup();
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: 'mem-third',
-          groupId: 'grp-swap',
-          name: 'Tamsin',
-          avatarFilename: const Value('tamsin.png'),
-          frontPorchExtensions: const Value(_off),
-        ),
+        GroupMembersCompanion.insert(id: 'mem-third', groupId: 'grp-swap', name: 'Tamsin', avatarFilename: const Value('tamsin.png'), frontPorchExtensions: const Value(_off)),
       );
       await chat.setActiveGroup(
         GroupChat(id: 'grp-swap', name: 'The Cast'),
@@ -364,9 +347,7 @@ void main() {
       expect(chat.nextCharacter?.name, 'Tamsin');
 
       await ChatToolsFacade(chat, storage, null).setObjective('Mend the porch rail');
-      Future<List<String>> goalsOf(String name) async => [
-        for (final o in await chat.getActiveObjectivesFor(member(name))) o.objective,
-      ];
+      Future<List<String>> goalsOf(String name) async => [for (final o in await chat.getActiveObjectivesFor(member(name))) o.objective];
       expect(await goalsOf('Zinna'), ['Mend the porch rail']);
       expect(await goalsOf('Senjumaru'), isEmpty);
       expect(await goalsOf('Tamsin'), isEmpty);
@@ -380,8 +361,7 @@ void main() {
       expect(tools.state()['pockets'], isNotNull, reason: "Zinna's kit shows");
 
       await tools.addPocketItem(section: 'carrying', name: 'a brass key');
-      List<String>? carried() =>
-          chat.pocketsFor(chat.characterIdFor(member('Zinna')))?.carrying.map((i) => i.name).toList();
+      List<String>? carried() => chat.pocketsFor(chat.characterIdFor(member('Zinna')))?.carrying.map((i) => i.name).toList();
       expect(carried(), ['a brass key']);
 
       await tools.removePocketItem(section: 'carrying', index: 0);

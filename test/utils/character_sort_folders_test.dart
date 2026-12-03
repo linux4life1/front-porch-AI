@@ -13,22 +13,10 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 typedef _Folder = ({String name, List<CharacterCard> cards});
 
-CharacterCard _card(String name, {DateTime? createdAt}) =>
-    CharacterCard(name: name, imagePath: '/library/$name.png')..createdAt = createdAt;
+CharacterCard _card(String name, {DateTime? createdAt}) => CharacterCard(name: name, imagePath: '/library/$name.png')..createdAt = createdAt;
 
-List<String> _order(
-  List<_Folder> folders,
-  CharacterSortMode mode, {
-  Map<String, DateTime> lastActivity = const {},
-  Map<String, int> messageCount = const {},
-}) => sortFolders<_Folder>(
-  folders,
-  mode,
-  nameOf: (f) => f.name,
-  cardsIn: (f) => f.cards,
-  lastActivity: lastActivity,
-  messageCount: messageCount,
-).map((f) => f.name).toList();
+List<String> _order(List<_Folder> folders, CharacterSortMode mode, {Map<String, DateTime> lastActivity = const {}, Map<String, int> messageCount = const {}}) =>
+    sortFolders<_Folder>(folders, mode, nameOf: (f) => f.name, cardsIn: (f) => f.cards, lastActivity: lastActivity, messageCount: messageCount).map((f) => f.name).toList();
 
 void main() {
   test('name sorts folders A→Z, ignoring case and creation order', () {
@@ -49,13 +37,7 @@ void main() {
       (name: 'Never', cards: [quiet]),
       (name: 'Hot', cards: [fresh]),
     ];
-    expect(_order(folders, CharacterSortMode.recent, lastActivity: activity), [
-      'Hot',
-      'Mixed',
-      'Never',
-      'Empty A',
-      'Empty B',
-    ]);
+    expect(_order(folders, CharacterSortMode.recent, lastActivity: activity), ['Hot', 'Mixed', 'Never', 'Empty A', 'Empty B']);
   });
 
   test('import date: the newest card added inside decides', () {
@@ -88,11 +70,7 @@ void main() {
   });
 
   test('group chats sort A→Z (they keep no dates or counts to sort by)', () {
-    final groups = [
-      GroupChat(id: 'group_2', name: 'zeta crew'),
-      GroupChat(id: 'group_1', name: 'Alpha Crew'),
-      GroupChat(id: 'group_3', name: 'Middle Crew'),
-    ];
+    final groups = [GroupChat(id: 'group_2', name: 'zeta crew'), GroupChat(id: 'group_1', name: 'Alpha Crew'), GroupChat(id: 'group_3', name: 'Middle Crew')];
     expect(sortGroups(groups).map((g) => g.name), ['Alpha Crew', 'Middle Crew', 'zeta crew']);
     expect(groups.first.name, 'zeta crew', reason: 'input left alone');
   });

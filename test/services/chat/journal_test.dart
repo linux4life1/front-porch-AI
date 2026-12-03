@@ -24,13 +24,8 @@ import 'package:front_porch_ai/services/chat/journal_store.dart';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/llm_service.dart' show LlmToolCall, LlmToolResponse;
 
-ChatMessage _msg(
-  String sender,
-  String text, {
-  bool isUser = false,
-  String? characterId,
-  Map<String, dynamic>? metadata,
-}) => ChatMessage(text: text, sender: sender, isUser: isUser, characterId: characterId, metadata: metadata);
+ChatMessage _msg(String sender, String text, {bool isUser = false, String? characterId, Map<String, dynamic>? metadata}) =>
+    ChatMessage(text: text, sender: sender, isUser: isUser, characterId: characterId, metadata: metadata);
 
 void main() {
   group('journal_ops parsing', () {
@@ -179,16 +174,8 @@ void main() {
           includeRecap: true,
           toolsMode: toolsMode,
         );
-        expect(
-          prompt,
-          contains('at most $kJournalMaxNewMemories new memories'),
-          reason: 'cap line missing (toolsMode=$toolsMode)',
-        );
-        expect(
-          prompt.toLowerCase(),
-          contains('never skip'),
-          reason: 'recap never-skip line missing (toolsMode=$toolsMode)',
-        );
+        expect(prompt, contains('at most $kJournalMaxNewMemories new memories'), reason: 'cap line missing (toolsMode=$toolsMode)');
+        expect(prompt.toLowerCase(), contains('never skip'), reason: 'recap never-skip line missing (toolsMode=$toolsMode)');
       }
     });
   });
@@ -219,37 +206,17 @@ void main() {
     });
 
     test('cap retires the coldest unpinned card (oldest on equal heat)', () async {
-      await store.addCard(
-        sessionId: 's1',
-        characterId: 'mara',
-        content: 'oldest-pinned',
-        category: 'moment',
-        maxCards: 10,
-      );
+      await store.addCard(sessionId: 's1', characterId: 'mara', content: 'oldest-pinned', category: 'moment', maxCards: 10);
       final first = (await store.cardsFor('s1', 'mara')).single;
       await store.setPinned(first.id, true);
-      await store.addCard(
-        sessionId: 's1',
-        characterId: 'mara',
-        content: 'old-unpinned',
-        category: 'moment',
-        maxCards: 10,
-      );
+      await store.addCard(sessionId: 's1', characterId: 'mara', content: 'old-unpinned', category: 'moment', maxCards: 10);
       await store.addCard(sessionId: 's1', characterId: 'mara', content: 'newest', category: 'moment', maxCards: 2);
       final cards = await store.cardsFor('s1', 'mara');
       expect(cards.map((c) => c.content).toSet(), {'oldest-pinned', 'newest'});
     });
 
     test('revise preserves the original feeling once', () async {
-      await store.addCard(
-        sessionId: 's1',
-        characterId: 'mara',
-        content: 'Sam works nights.',
-        category: 'about_user',
-        emotionLabel: 'sad',
-        emotionIntensity: 'moderate',
-        maxCards: 10,
-      );
+      await store.addCard(sessionId: 's1', characterId: 'mara', content: 'Sam works nights.', category: 'about_user', emotionLabel: 'sad', emotionIntensity: 'moderate', maxCards: 10);
       var card = (await store.cardsFor('s1', 'mara')).single;
       await store.reviseCard(card, content: 'Sam quit.', feeling: 'proud');
       card = (await store.cardsFor('s1', 'mara')).single;
@@ -274,13 +241,7 @@ void main() {
 
     test('deleting a session cascades to its journal cards', () async {
       await db.insertSession(SessionsCompanion.insert(id: 's1'));
-      await store.addCard(
-        sessionId: 's1',
-        characterId: 'mara',
-        content: 'gone with the chat',
-        category: 'moment',
-        maxCards: 10,
-      );
+      await store.addCard(sessionId: 's1', characterId: 'mara', content: 'gone with the chat', category: 'moment', maxCards: 10);
       await db.deleteSessionById('s1');
       expect(await store.cardsFor('s1', 'mara'), isEmpty);
       expect(await db.countJournalCards('s1', 'mara'), 0);
@@ -425,12 +386,7 @@ void main() {
 
     test('all-failed pass leaves the cursor untouched (auto-retry)', () async {
       final cursors = <int>[];
-      final m = build(
-        responses: [null],
-        messages: [_msg('Sam', 'hi', isUser: true), _msg('Mara', 'hey')],
-        activeChar: mara,
-        onCursor: cursors.add,
-      );
+      final m = build(responses: [null], messages: [_msg('Sam', 'hi', isUser: true), _msg('Mara', 'hey')], activeChar: mara, onCursor: cursors.add);
       await m.runMaintenancePass();
       expect(cursors, isEmpty);
       expect(await store.cardsFor('s1', 'mara'), isEmpty);
@@ -444,15 +400,7 @@ void main() {
       final m = JournalMaintenance(
         store: store,
         probe: ToolTransportProbe(),
-        review: JournalReview(
-          store: store,
-          getSessionId: () => session,
-          setRecap: recaps.add,
-          setCursor: cursors.add,
-          onSaveChat: () async {},
-          onNotify: () {},
-          getMaxCards: () => 200,
-        ),
+        review: JournalReview(store: store, getSessionId: () => session, setRecap: recaps.add, setCursor: cursors.add, onSaveChat: () async {}, onNotify: () {}, getMaxCards: () => 200),
         fireLLMEval: (p) async {
           session = 's2'; // the user switched chats during the slow eval
           return '<memory action="add">He said something kind.</memory>'
@@ -523,24 +471,13 @@ void main() {
     });
 
     test('prompt carries handles, salience annotations, and the rules', () async {
-      await store.addCard(
-        sessionId: 's1',
-        characterId: 'mara',
-        content: 'An existing memory.',
-        category: 'promise',
-        emotionLabel: 'hopeful',
-        maxCards: 200,
-      );
+      await store.addCard(sessionId: 's1', characterId: 'mara', content: 'An existing memory.', category: 'promise', emotionLabel: 'hopeful', maxCards: 200);
       final prompts = <String>[];
       final m = build(
         responses: ['<recap>ok</recap>'],
         messages: [
           _msg('Sam', 'you okay?', isUser: true),
-          _msg(
-            'Mara',
-            'better now',
-            metadata: {'emotion_label': 'grateful', 'bond_delta': 15, 'bond_reason': 'he checked in'},
-          ),
+          _msg('Mara', 'better now', metadata: {'emotion_label': 'grateful', 'bond_delta': 15, 'bond_reason': 'he checked in'}),
         ],
         activeChar: mara,
         prompts: prompts,
@@ -559,13 +496,7 @@ void main() {
       final messages = List.generate(60, (i) => _msg(i.isEven ? 'Sam' : 'Mara', 'line $i', isUser: i.isEven));
       final prompts = <String>[];
       final cursors = <int>[];
-      final m = build(
-        responses: ['<recap>caught up</recap>'],
-        messages: messages,
-        activeChar: mara,
-        prompts: prompts,
-        onCursor: cursors.add,
-      );
+      final m = build(responses: ['<recap>caught up</recap>'], messages: messages, activeChar: mara, prompts: prompts, onCursor: cursors.add);
       await m.runMaintenancePass();
 
       expect(prompts.single, contains('#10 '));
@@ -574,14 +505,7 @@ void main() {
     });
 
     test('a successful pass cools the existing cards one step', () async {
-      await store.addCard(
-        sessionId: 's1',
-        characterId: 'mara',
-        content: 'a mild memory',
-        category: 'moment',
-        emotionIntensity: 'mild',
-        maxCards: 200,
-      );
+      await store.addCard(sessionId: 's1', characterId: 'mara', content: 'a mild memory', category: 'moment', emotionIntensity: 'mild', maxCards: 200);
       final m = build(
         responses: ['<recap>nothing new</recap>'], // zero ops still succeeds
         messages: [_msg('Sam', 'hi', isUser: true), _msg('Mara', 'hey')],
@@ -590,11 +514,7 @@ void main() {
       await m.runMaintenancePass();
       expect((await store.cardsFor('s1', 'mara')).single.heat, closeTo(0.85, 1e-6));
 
-      final failing = build(
-        responses: [null],
-        messages: [_msg('Sam', 'hi', isUser: true), _msg('Mara', 'hey')],
-        activeChar: mara,
-      );
+      final failing = build(responses: [null], messages: [_msg('Sam', 'hi', isUser: true), _msg('Mara', 'hey')], activeChar: mara);
       await failing.runMaintenancePass();
       expect((await store.cardsFor('s1', 'mara')).single.heat, closeTo(0.85, 1e-6));
     });
@@ -766,15 +686,7 @@ void main() {
       final recaps = <String>[];
       final cursors = <int>[];
       final prompts = <String>[];
-      final review = JournalReview(
-        store: store,
-        getSessionId: () => 's1',
-        setRecap: recaps.add,
-        setCursor: cursors.add,
-        onSaveChat: () async {},
-        onNotify: () {},
-        getMaxCards: () => 200,
-      );
+      final review = JournalReview(store: store, getSessionId: () => 's1', setRecap: recaps.add, setCursor: cursors.add, onSaveChat: () async {}, onNotify: () {}, getMaxCards: () => 200);
       final m = build(
         responses: [
           '<memory action="add" msgs="1">He was kind tonight.</memory>'
@@ -808,24 +720,10 @@ void main() {
     });
 
     test('review apply commits only the accepted ops', () async {
-      await store.addCard(
-        sessionId: 's1',
-        characterId: 'mara',
-        content: 'the old memory',
-        category: 'moment',
-        maxCards: 200,
-      );
+      await store.addCard(sessionId: 's1', characterId: 'mara', content: 'the old memory', category: 'moment', maxCards: 200);
       final recaps = <String>[];
       final cursors = <int>[];
-      final review = JournalReview(
-        store: store,
-        getSessionId: () => 's1',
-        setRecap: recaps.add,
-        setCursor: cursors.add,
-        onSaveChat: () async {},
-        onNotify: () {},
-        getMaxCards: () => 200,
-      );
+      final review = JournalReview(store: store, getSessionId: () => 's1', setRecap: recaps.add, setCursor: cursors.add, onSaveChat: () async {}, onNotify: () {}, getMaxCards: () => 200);
       final m = build(
         responses: [
           '<memory action="revise" id="1">the old memory, revised</memory>'
@@ -853,15 +751,7 @@ void main() {
     test('review discard writes nothing but settles the window', () async {
       final recaps = <String>[];
       final cursors = <int>[];
-      final review = JournalReview(
-        store: store,
-        getSessionId: () => 's1',
-        setRecap: recaps.add,
-        setCursor: cursors.add,
-        onSaveChat: () async {},
-        onNotify: () {},
-        getMaxCards: () => 200,
-      );
+      final review = JournalReview(store: store, getSessionId: () => 's1', setRecap: recaps.add, setCursor: cursors.add, onSaveChat: () async {}, onNotify: () {}, getMaxCards: () => 200);
       final m = build(
         responses: ['<memory action="add">not wanted at all</memory><recap>nor this</recap>'],
         messages: [_msg('Sam', 'hi', isUser: true), _msg('Mara', 'hey')],
@@ -879,12 +769,7 @@ void main() {
     });
 
     test('no session or empty window is a safe no-op', () async {
-      final m = build(
-        responses: ['<recap>never fired</recap>'],
-        messages: [],
-        activeChar: mara,
-        getSessionId: () => null,
-      );
+      final m = build(responses: ['<recap>never fired</recap>'], messages: [], activeChar: mara, getSessionId: () => null);
       await m.runMaintenancePass();
 
       final m2 = build(responses: ['<recap>never fired</recap>'], messages: [], activeChar: mara);

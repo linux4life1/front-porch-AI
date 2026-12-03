@@ -52,12 +52,7 @@ Future<String> _writeByaf(Directory dir, {Map<String, dynamic> scenario = const 
         }),
       ),
     )
-    ..addFile(
-      ArchiveFile.string(
-        'characters/char1/character.json',
-        jsonEncode({'displayName': 'Aria', 'persona': '{character} is a lighthouse keeper.'}),
-      ),
-    )
+    ..addFile(ArchiveFile.string('characters/char1/character.json', jsonEncode({'displayName': 'Aria', 'persona': '{character} is a lighthouse keeper.'})))
     ..addFile(ArchiveFile.string('scenarios/scenario1.json', jsonEncode(scenarioJson)));
   final path = '${dir.path}/test.byaf';
   await File(path).writeAsBytes(ZipEncoder().encode(archive));
@@ -152,18 +147,7 @@ void main() {
   });
 
   test('toGenerationSettings returns null when no settings present', () async {
-    final path = await _writeByaf(
-      tempDir,
-      scenario: {
-        'temperature': 'invalid',
-        'minP': null,
-        'minPEnabled': true,
-        'topP': null,
-        'topK': null,
-        'repeatPenalty': null,
-        'repeatLastN': null,
-      },
-    );
+    final path = await _writeByaf(tempDir, scenario: {'temperature': 'invalid', 'minP': null, 'minPEnabled': true, 'topP': null, 'topK': null, 'repeatPenalty': null, 'repeatLastN': null});
     final settings = service.toGenerationSettings(await service.parseByaf(path));
     expect(settings, isNull);
   });

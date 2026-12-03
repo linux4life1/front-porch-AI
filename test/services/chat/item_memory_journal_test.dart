@@ -26,16 +26,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show JournalPhysics, JournalStore, PocketSection, kEvalClampMarker, kEvalMessageCharCap;
+import 'package:front_porch_ai/services/chat/chat.dart' show JournalPhysics, JournalStore, PocketSection, kEvalClampMarker, kEvalMessageCharCap;
 import 'package:front_porch_ai/services/chat/prompt_injection/journal_injection.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_itemmem_').path;
     }
@@ -84,13 +81,7 @@ void main() {
 
     tearDown(() => db.close());
 
-    JournalInjection injection() => JournalInjection(
-      store: store,
-      getSessionId: () => 's1',
-      getCurrentEmotion: () => '',
-      getCurrentStoryDay: () => 3,
-      getStoryStartDate: () => DateTime(2026, 6, 1),
-    );
+    JournalInjection injection() => JournalInjection(store: store, getSessionId: () => 's1', getCurrentEmotion: () => '', getCurrentStoryDay: () => 3, getStoryStartDate: () => DateTime(2026, 6, 1));
 
     Future<void> insertColdKeysCard() => db.insertJournalCard(
       JournalMemoriesCompanion(
@@ -105,17 +96,8 @@ void main() {
 
     test('naming the item resurfaces and re-warms its cold card', () async {
       await insertColdKeysCard();
-      final block = await injection().buildJournalBlock(
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'You',
-        queryText: 'You: where did I put my keys?',
-      );
-      expect(
-        block.text,
-        contains('hallway table'),
-        reason: 'cold card, no embedder — only the keyword floor can do this',
-      );
+      final block = await injection().buildJournalBlock(characterId: 'mara', characterName: 'Mara', userName: 'You', queryText: 'You: where did I put my keys?');
+      expect(block.text, contains('hallway table'), reason: 'cold card, no embedder — only the keyword floor can do this');
       expect(block.text, contains('belongings'));
       final card = (await db.getJournalCards('s1', 'mara')).single;
       expect(card.heat, JournalPhysics.kRewarmHeat);
@@ -124,12 +106,7 @@ void main() {
 
     test('an unrelated turn leaves the cold card cold', () async {
       await insertColdKeysCard();
-      final block = await injection().buildJournalBlock(
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'You',
-        queryText: 'You: lovely weather on the porch tonight',
-      );
+      final block = await injection().buildJournalBlock(characterId: 'mara', characterName: 'Mara', userName: 'You', queryText: 'You: lovely weather on the porch tonight');
       expect(block.text, isEmpty);
       expect((await db.getJournalCards('s1', 'mara')).single.heat, 0.1);
     });
@@ -143,12 +120,7 @@ void main() {
 
     setUp(() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': false,
-        'pockets_enabled': true,
-        'journal_enabled': true,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': true});
       db = AppDatabase.forTesting();
       storage = StorageService();
       llm = _ScriptedLlm();
@@ -200,22 +172,10 @@ void main() {
 
       var cards = await itemCards();
       expect(cards, hasLength(1));
-      expect(
-        cards.single.content,
-        'I set my car keys down — on the hallway table.',
-        reason: 'canonical record name ("car keys"), not the model\'s "the keys"',
-      );
+      expect(cards.single.content, 'I set my car keys down — on the hallway table.', reason: 'canonical record name ("car keys"), not the model\'s "the keys"');
       expect(JournalPhysics.itemOf(cards.single), 'car keys');
-      expect(
-        JournalStore.stampOf(cards.single).$1,
-        isNotNull,
-        reason: 'item cards are story-stamped like every Living Time card',
-      );
-      expect(
-        cards.single.sourceMessageIds,
-        isNotNull,
-        reason: 'the reply receipt enrolls the card in timeline invalidation',
-      );
+      expect(JournalStore.stampOf(cards.single).$1, isNotNull, reason: 'item cards are story-stamped like every Living Time card');
+      expect(cards.single.sourceMessageIds, isNotNull, reason: 'the reply receipt enrolls the card in timeline invalidation');
 
       llm.inventoryJson =
           '{"inventory_ops": [{"op": "pickup", "item": "keys"}, '
@@ -301,11 +261,7 @@ void main() {
             'raw novella. (The first draft of this bound sat above the '
             'unclamped size and proved nothing — negative-checked.)',
       );
-      expect(
-        prompt,
-        contains('sets her keys on the sill'),
-        reason: 'the tail survives the clamp — that is where changes land',
-      );
+      expect(prompt, contains('sets her keys on the sill'), reason: 'the tail survives the clamp — that is where changes land');
     });
   });
 }

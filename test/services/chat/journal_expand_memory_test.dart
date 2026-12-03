@@ -39,16 +39,8 @@ void main() {
   }
 
   final messages = [for (var i = 0; i < 60; i++) ChatMessage(text: 'filler line $i', sender: 'Sam', isUser: true)];
-  messages[10] = ChatMessage(
-    text: 'I vow to choose you every morning, in storm and in calm.',
-    sender: 'Sam',
-    isUser: true,
-  );
-  messages[11] = ChatMessage(
-    text: 'And I vow to be your harbor, whatever the sea brings us.',
-    sender: 'Mara',
-    isUser: false,
-  );
+  messages[10] = ChatMessage(text: 'I vow to choose you every morning, in storm and in calm.', sender: 'Sam', isUser: true);
+  messages[11] = ChatMessage(text: 'And I vow to be your harbor, whatever the sea brings us.', sender: 'Mara', isUser: false);
 
   JournalInjection injection() => JournalInjection(
     store: store,
@@ -104,13 +96,7 @@ void main() {
 
   test('an unrelated query injects the card but never the verbatim', () async {
     await plantWeddingCard();
-    final result = await injection().buildJournalBlock(
-      characterId: cid,
-      characterName: 'Mara',
-      userName: 'Sam',
-      queryText: 'Sam: what should we cook tonight?',
-      messageCount: messages.length,
-    );
+    final result = await injection().buildJournalBlock(characterId: cid, characterName: 'Mara', userName: 'Sam', queryText: 'Sam: what should we cook tonight?', messageCount: messages.length);
     expect(result.text, contains('never felt so sure'));
     expect(result.text, isNot(contains('choose you every morning')));
     expect(result.expandedPositions, isEmpty);
@@ -156,13 +142,7 @@ void main() {
     const mems = [
       RetrievedMemory(content: 'the vows passage', sessionId: sid, positionStart: 9, positionEnd: 12, score: 0.9),
       RetrievedMemory(content: 'an unrelated passage', sessionId: sid, positionStart: 30, positionEnd: 33, score: 0.8),
-      RetrievedMemory(
-        content: 'cross-session source (different position space)',
-        sessionId: 'other-session',
-        positionStart: 10,
-        positionEnd: 11,
-        score: 0.7,
-      ),
+      RetrievedMemory(content: 'cross-session source (different position space)', sessionId: 'other-session', positionStart: 10, positionEnd: 11, score: 0.7),
     ];
     final kept = RetrievedMemory.excludingPositions(mems, {10, 11}, currentSessionId: sid);
     expect(kept.map((m) => m.content), ['an unrelated passage', 'cross-session source (different position space)']);

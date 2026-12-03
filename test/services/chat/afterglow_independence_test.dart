@@ -36,12 +36,7 @@ void main() {
 
   group('the check asks one question, and asks it well', () {
     test('the prompt carries the criteria, not just the question', () {
-      final p = ClimaxEval.buildPrompt(
-        charName: 'Jennifer',
-        reply: 'she shuddered and went limp',
-        recentExchange: '',
-        toolsMode: false,
-      );
+      final p = ClimaxEval.buildPrompt(charName: 'Jennifer', reply: 'she shuddered and went limp', recentExchange: '', toolsMode: false);
 
       expect(p, contains('CLIMAX DETECTION'));
       expect(
@@ -81,11 +76,7 @@ void main() {
     });
 
     test('a loose backend still gets read correctly', () {
-      expect(
-        ClimaxEval.parseRefractory('{"is_climax":"true","refractory_turns":"4"}'),
-        4,
-        reason: 'quoted values are the local-model floor',
-      );
+      expect(ClimaxEval.parseRefractory('{"is_climax":"true","refractory_turns":"4"}'), 4, reason: 'quoted values are the local-model floor');
       expect(
         ClimaxEval.parseRefractory('{"is_climax":true}'),
         5,
@@ -114,13 +105,7 @@ void main() {
 
   group('the judge sees who the character is', () {
     test('the physiology reaches the standalone prompt', () {
-      final p = ClimaxEval.buildPrompt(
-        charName: 'Vera',
-        reply: 'she shuddered and went limp',
-        recentExchange: '',
-        toolsMode: false,
-        physiology: 'insatiable, recovers in minutes',
-      );
+      final p = ClimaxEval.buildPrompt(charName: 'Vera', reply: 'she shuddered and went limp', recentExchange: '', toolsMode: false, physiology: 'insatiable, recovers in minutes');
 
       expect(p, contains('insatiable, recovers in minutes'));
       expect(
@@ -159,12 +144,7 @@ void main() {
     });
 
     group('physiologyFor reads the card in the agreed order', () {
-      CharacterCard card({
-        String personality = '',
-        String description = '',
-        List<String> into = const [],
-        List<String> notInto = const [],
-      }) => CharacterCard(
+      CharacterCard card({String personality = '', String description = '', List<String> into = const [], List<String> notInto = const []}) => CharacterCard(
         name: 'Vera',
         personality: personality,
         description: description,
@@ -172,18 +152,8 @@ void main() {
       );
 
       test('intimate preferences first, then personality', () {
-        final p = ClimaxEval.physiologyFor(
-          card(
-            personality: 'insatiable, recovers in minutes',
-            into: const ['long slow mornings'],
-            notInto: const ['being rushed'],
-          ),
-        );
-        expect(
-          p.indexOf('Into: long slow mornings'),
-          lessThan(p.indexOf('insatiable')),
-          reason: 'authored intimate preferences are the sharper signal',
-        );
+        final p = ClimaxEval.physiologyFor(card(personality: 'insatiable, recovers in minutes', into: const ['long slow mornings'], notInto: const ['being rushed']));
+        expect(p.indexOf('Into: long slow mornings'), lessThan(p.indexOf('insatiable')), reason: 'authored intimate preferences are the sharper signal');
         expect(p, contains('Not into: being rushed'));
       });
 
@@ -267,13 +237,7 @@ void main() {
         saveChat: () async {},
         notify: () {},
       );
-      final pass = AfterglowPass(
-        scope,
-        eval,
-        fusedReply: () => null,
-        isGuestAuthoredMessage: (_) => false,
-        resolveGroupSpeakerForMessage: (_) => null,
-      );
+      final pass = AfterglowPass(scope, eval, fusedReply: () => null, isGuestAuthoredMessage: (_) => false, resolveGroupSpeakerForMessage: (_) => null);
 
       await pass.runClimaxPass('she shuddered and went limp');
 
@@ -305,16 +269,11 @@ void main() {
 
       final ada = CharacterCard(
         name: 'Ada',
-        frontPorchExtensions: FrontPorchExtensions(
-          recovery: const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 90),
-        ),
+        frontPorchExtensions: FrontPorchExtensions(recovery: const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 90)),
       )..dbId = 'ada';
       final vera = CharacterCard(name: 'Vera', frontPorchExtensions: speakerExt)..dbId = 'vera';
 
-      final eval = ClimaxEval(
-        fire: ({required debugLabel, required tools, required buildPrompt}) async =>
-            '{"is_climax":true,"refractory_turns":$judgeTurns}',
-      );
+      final eval = ClimaxEval(fire: ({required debugLabel, required tools, required buildPrompt}) async => '{"is_climax":true,"refractory_turns":$judgeTurns}');
       final messages = [ChatMessage(text: 'she shuddered and went limp', sender: 'Vera', isUser: false)];
       final scope = RealismScope.of(
         session: ChatSessionState()
@@ -354,35 +313,21 @@ void main() {
         saveChat: () async {},
         notify: () {},
       );
-      await AfterglowPass(
-        scope,
-        eval,
-        fusedReply: () => null,
-        isGuestAuthoredMessage: (_) => false,
-        resolveGroupSpeakerForMessage: (_) => null,
-      ).runClimaxPass('she shuddered and went limp');
+      await AfterglowPass(scope, eval, fusedReply: () => null, isGuestAuthoredMessage: (_) => false, resolveGroupSpeakerForMessage: (_) => null).runClimaxPass('she shuddered and went limp');
       return nsfw;
     }
 
     test("the speaker's fixed minutes replace the judge number", () async {
       final nsfw = await climaxWith(
-        speakerExt: FrontPorchExtensions(
-          recovery: const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 20),
-        ),
+        speakerExt: FrontPorchExtensions(recovery: const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 20)),
         judgeTurns: 2,
       );
-      expect(
-        nsfw.refractoryMinutesRemaining,
-        20,
-        reason: 'the card fixes the length; the judge only ever suggested it',
-      );
+      expect(nsfw.refractoryMinutesRemaining, 20, reason: 'the card fixes the length; the judge only ever suggested it');
     });
 
     test('a "None" card starts no refractory however long the judge called', () async {
       final nsfw = await climaxWith(
-        speakerExt: FrontPorchExtensions(
-          recovery: const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 0),
-        ),
+        speakerExt: FrontPorchExtensions(recovery: const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 0)),
         judgeTurns: 3,
       );
       expect(nsfw.refractory, Refractory.none);
@@ -396,11 +341,7 @@ void main() {
   });
 
   group('the soft gate lands at climax (PR 3)', () {
-    Future<({NsfwService nsfw, List<ChatMessage> messages})> softClimaxWith({
-      required FrontPorchExtensions? speakerExt,
-      int judgeTurns = 6,
-      bool replyAlreadyStamped = false,
-    }) async {
+    Future<({NsfwService nsfw, List<ChatMessage> messages})> softClimaxWith({required FrontPorchExtensions? speakerExt, int judgeTurns = 6, bool replyAlreadyStamped = false}) async {
       final nsfw = NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
       nsfw.loadNsfwScalars(arousalLevel: 100, nsfwCooldownEnabled: true);
 
@@ -409,21 +350,12 @@ void main() {
           text: 'she shuddered and went limp',
           sender: 'Vera',
           isUser: false,
-          metadata: replyAlreadyStamped
-              ? {
-                  'climax_triggered': true,
-                  'pre_climax_arousal': 100,
-                  'pre_climax_refractory': Refractory.none.toSnapshot(),
-                }
-              : null,
+          metadata: replyAlreadyStamped ? {'climax_triggered': true, 'pre_climax_arousal': 100, 'pre_climax_refractory': Refractory.none.toSnapshot()} : null,
         ),
       ];
       final vera = CharacterCard(name: 'Vera', frontPorchExtensions: speakerExt)..dbId = 'vera';
 
-      final eval = ClimaxEval(
-        fire: ({required debugLabel, required tools, required buildPrompt}) async =>
-            '{"is_climax":true,"refractory_turns":$judgeTurns}',
-      );
+      final eval = ClimaxEval(fire: ({required debugLabel, required tools, required buildPrompt}) async => '{"is_climax":true,"refractory_turns":$judgeTurns}');
       final scope = RealismScope.of(
         session: ChatSessionState()
           ..messages.addAll(messages)
@@ -461,13 +393,7 @@ void main() {
         saveChat: () async {},
         notify: () {},
       );
-      await AfterglowPass(
-        scope,
-        eval,
-        fusedReply: () => null,
-        isGuestAuthoredMessage: (_) => false,
-        resolveGroupSpeakerForMessage: (_) => null,
-      ).runClimaxPass('she shuddered and went limp');
+      await AfterglowPass(scope, eval, fusedReply: () => null, isGuestAuthoredMessage: (_) => false, resolveGroupSpeakerForMessage: (_) => null).runClimaxPass('she shuddered and went limp');
       return (nsfw: nsfw, messages: messages);
     }
 
@@ -477,13 +403,7 @@ void main() {
       );
       expect(
         r.nsfw.refractory,
-        const Refractory(
-          minutes: kTendernessWindowMinutes,
-          total: kTendernessWindowMinutes,
-          soft: true,
-          peaks: [0],
-          tail: Refractory(minutes: 45, total: 45),
-        ),
+        const Refractory(minutes: kTendernessWindowMinutes, total: kTendernessWindowMinutes, soft: true, peaks: [0], tail: Refractory(minutes: 45, total: 45)),
         reason:
             'the judge\'s 6 × 15 never applies to a soft body — the window '
             'is fixed and the peak is stamped (decision 4)',
@@ -519,11 +439,7 @@ void main() {
   });
 
   group('the mutual stamp rides the climax receipt (PR 5)', () {
-    Future<List<ChatMessage>> mutualClimaxWith(
-      String verdict, {
-      String? fused,
-      bool continueOntoStampedClimax = false,
-    }) async {
+    Future<List<ChatMessage>> mutualClimaxWith(String verdict, {String? fused, bool continueOntoStampedClimax = false}) async {
       final nsfw = NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
       nsfw.loadNsfwScalars(arousalLevel: 100, nsfwCooldownEnabled: true);
 
@@ -532,13 +448,7 @@ void main() {
           text: 'she shuddered and went limp',
           sender: 'Vera',
           isUser: false,
-          metadata: continueOntoStampedClimax
-              ? {
-                  'climax_triggered': true,
-                  'pre_climax_arousal': 100,
-                  'pre_climax_refractory': Refractory.none.toSnapshot(),
-                }
-              : null,
+          metadata: continueOntoStampedClimax ? {'climax_triggered': true, 'pre_climax_arousal': 100, 'pre_climax_refractory': Refractory.none.toSnapshot()} : null,
         ),
       ];
       final vera = CharacterCard(name: 'Vera')..dbId = 'vera';
@@ -588,13 +498,7 @@ void main() {
         saveChat: () async {},
         notify: () {},
       );
-      await AfterglowPass(
-        scope,
-        eval,
-        fusedReply: () => fused,
-        isGuestAuthoredMessage: (_) => false,
-        resolveGroupSpeakerForMessage: (_) => null,
-      ).runClimaxPass('she shuddered and went limp');
+      await AfterglowPass(scope, eval, fusedReply: () => fused, isGuestAuthoredMessage: (_) => false, resolveGroupSpeakerForMessage: (_) => null).runClimaxPass('she shuddered and went limp');
       return messages;
     }
 
@@ -608,11 +512,7 @@ void main() {
     test('a solo verdict stamps nothing new', () async {
       final messages = await mutualClimaxWith('{"is_climax":true,"refractory_turns":6,"user_climaxed":false}');
       expect(messages.last.activeMetadata!['climax_triggered'], isTrue);
-      expect(
-        messages.last.activeMetadata!['user_climaxed'],
-        isNull,
-        reason: 'absence is the default the whole stack already reads',
-      );
+      expect(messages.last.activeMetadata!['user_climaxed'], isNull, reason: 'absence is the default the whole stack already reads');
     });
 
     test('a missing key reads solo — mutual is never assumed', () async {
@@ -633,10 +533,7 @@ void main() {
     });
 
     test('a Continue that finally narrates both can still raise mutual', () async {
-      final messages = await mutualClimaxWith(
-        '{"is_climax":true,"refractory_turns":6,"user_climaxed":true}',
-        continueOntoStampedClimax: true,
-      );
+      final messages = await mutualClimaxWith('{"is_climax":true,"refractory_turns":6,"user_climaxed":true}', continueOntoStampedClimax: true);
       final meta = messages.last.activeMetadata!;
       expect(
         meta['user_climaxed'],
@@ -649,10 +546,7 @@ void main() {
     });
 
     test('a Continue saying solo never un-stamps and never invents', () async {
-      final messages = await mutualClimaxWith(
-        '{"is_climax":true,"refractory_turns":6,"user_climaxed":false}',
-        continueOntoStampedClimax: true,
-      );
+      final messages = await mutualClimaxWith('{"is_climax":true,"refractory_turns":6,"user_climaxed":false}', continueOntoStampedClimax: true);
       expect(
         messages.last.activeMetadata!['user_climaxed'],
         isNull,
@@ -664,11 +558,7 @@ void main() {
   });
 
   group('the grey-drift roll rides the first reading (PR 8)', () {
-    Future<List<ChatMessage>> climaxWithPcd(
-      String pcdMood,
-      List<double> draws, {
-      bool continueOntoStampedClimax = false,
-    }) async {
+    Future<List<ChatMessage>> climaxWithPcd(String pcdMood, List<double> draws, {bool continueOntoStampedClimax = false}) async {
       final nsfw = NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
       nsfw.loadNsfwScalars(arousalLevel: 100, nsfwCooldownEnabled: true);
 
@@ -677,13 +567,7 @@ void main() {
           text: 'she shuddered and went limp',
           sender: 'Vera',
           isUser: false,
-          metadata: continueOntoStampedClimax
-              ? {
-                  'climax_triggered': true,
-                  'pre_climax_arousal': 100,
-                  'pre_climax_refractory': Refractory.none.toSnapshot(),
-                }
-              : null,
+          metadata: continueOntoStampedClimax ? {'climax_triggered': true, 'pre_climax_arousal': 100, 'pre_climax_refractory': Refractory.none.toSnapshot()} : null,
         ),
       ];
       final vera = CharacterCard(
@@ -699,10 +583,7 @@ void main() {
         return queue.current;
       }
 
-      final eval = ClimaxEval(
-        fire: ({required debugLabel, required tools, required buildPrompt}) async =>
-            '{"is_climax":true,"refractory_turns":6}',
-      );
+      final eval = ClimaxEval(fire: ({required debugLabel, required tools, required buildPrompt}) async => '{"is_climax":true,"refractory_turns":6}');
       final scope = RealismScope.of(
         session: ChatSessionState()
           ..messages.addAll(messages)
@@ -783,25 +664,18 @@ void main() {
   });
 
   group('the grey-drift window runs on history alone (PR 8)', () {
-    ChatMessage beat({bool pcd = false}) => ChatMessage(
-      text: 'the peak',
-      sender: 'Vera',
-      isUser: false,
-      metadata: {'climax_triggered': true, if (pcd) 'pcd': true},
-    );
-    ChatMessage reply({String sender = 'Vera', bool user = false}) =>
-        ChatMessage(text: 'after', sender: sender, isUser: user);
+    ChatMessage beat({bool pcd = false}) => ChatMessage(text: 'the peak', sender: 'Vera', isUser: false, metadata: {'climax_triggered': true, if (pcd) 'pcd': true});
+    ChatMessage reply({String sender = 'Vera', bool user = false}) => ChatMessage(text: 'after', sender: sender, isUser: user);
     ChatMessage plain() => ChatMessage(text: 'before', sender: 'Vera', isUser: false);
 
-    bool window(List<ChatMessage> messages, {String? speakerId, String Function(ChatMessage)? speakerOf}) =>
-        pcdWindowActive(
-          messages: messages,
-          speakerId: speakerId,
-          isUser: (m) => m.isUser,
-          climaxStamped: (m) => m.activeMetadata?['climax_triggered'] == true,
-          pcdStamped: (m) => m.activeMetadata?['pcd'] == true,
-          speakerOf: speakerOf ?? (m) => m.sender,
-        );
+    bool window(List<ChatMessage> messages, {String? speakerId, String Function(ChatMessage)? speakerOf}) => pcdWindowActive(
+      messages: messages,
+      speakerId: speakerId,
+      isUser: (m) => m.isUser,
+      climaxStamped: (m) => m.activeMetadata?['climax_triggered'] == true,
+      pcdStamped: (m) => m.activeMetadata?['pcd'] == true,
+      speakerOf: speakerOf ?? (m) => m.sender,
+    );
 
     test('the opening turn runs on the stamped beat', () {
       expect(window([plain(), beat(pcd: true)]), isTrue);
@@ -817,11 +691,7 @@ void main() {
     });
 
     test('a fresh solo climax closes the older grey beat', () {
-      expect(
-        window([beat(pcd: true), reply(), beat()]),
-        isFalse,
-        reason: 'the newest climax owns the body — no reviving stale weather',
-      );
+      expect(window([beat(pcd: true), reply(), beat()]), isFalse, reason: 'the newest climax owns the body — no reviving stale weather');
     });
 
     test('a climax without the stamp opens nothing', () {
@@ -830,16 +700,8 @@ void main() {
 
     test('status banners are weather, not story — they never spend a tick', () {
       final banner = ChatMessage(text: 'Generation failed — trying again', sender: 'System', isUser: false);
-      expect(
-        window([beat(pcd: true), reply(), banner, banner, reply()]),
-        isTrue,
-        reason: 'two real replies advance the clock to 2; banners do not',
-      );
-      expect(
-        window([beat(pcd: true), banner, banner, banner, reply(), reply(), reply()]),
-        isFalse,
-        reason: 'the third REAL reply still closes it',
-      );
+      expect(window([beat(pcd: true), reply(), banner, banner, reply()]), isTrue, reason: 'two real replies advance the clock to 2; banners do not');
+      expect(window([beat(pcd: true), banner, banner, banner, reply(), reply(), reply()]), isFalse, reason: 'the third REAL reply still closes it');
     });
 
     test('group windows run per body', () {
@@ -852,12 +714,7 @@ void main() {
   test('Afterglow switched off while the climax judge is out: the climax '
       'lands nothing', () async {
     var switchedOn = true;
-    final nsfw = NsfwService(
-      getGroupInt: (id, key) => 0,
-      getGroupValue: (id, key) => null,
-      setGroupValue: (id, key, v) {},
-      afterglowOn: () => switchedOn,
-    );
+    final nsfw = NsfwService(getGroupInt: (id, key) => 0, getGroupValue: (id, key) => null, setGroupValue: (id, key, v) {}, afterglowOn: () => switchedOn);
     nsfw.loadNsfwScalars(arousalLevel: 80, nsfwCooldownEnabled: true);
     final mara = CharacterCard(name: 'Mara')..dbId = 'mara';
     final verdict = Completer<String?>();
@@ -900,13 +757,7 @@ void main() {
       saveChat: () async {},
       notify: () {},
     );
-    final pass = AfterglowPass(
-      scope,
-      eval,
-      fusedReply: () => null,
-      isGuestAuthoredMessage: (_) => false,
-      resolveGroupSpeakerForMessage: (_) => null,
-    );
+    final pass = AfterglowPass(scope, eval, fusedReply: () => null, isGuestAuthoredMessage: (_) => false, resolveGroupSpeakerForMessage: (_) => null);
 
     final running = pass.runClimaxPass('she shuddered and went limp');
     await Future<void>.delayed(Duration.zero);

@@ -12,8 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/models/character/front_porch_extensions_codec.dart';
 
-Map<String, dynamic> _realismOf(FrontPorchExtensions e) =>
-    encodeFrontPorchExtensions(e)['realism_engine'] as Map<String, dynamic>;
+Map<String, dynamic> _realismOf(FrontPorchExtensions e) => encodeFrontPorchExtensions(e)['realism_engine'] as Map<String, dynamic>;
 
 FrontPorchExtensions _roundTrip(FrontPorchExtensions e) => decodeFrontPorchExtensions(encodeFrontPorchExtensions(e));
 
@@ -192,10 +191,7 @@ void main() {
   group('creator review sentences', () {
     test('the full list names kind, text and seed tier', () {
       expect(
-        TraitKitEntry.reviewLine([
-          TraitKitEntry(kind: 'boon', text: 'steady hands'),
-          TraitKitEntry(kind: 'bogey', text: 'bad temper', tier: 'developing'),
-        ]),
+        TraitKitEntry.reviewLine([TraitKitEntry(kind: 'boon', text: 'steady hands'), TraitKitEntry(kind: 'bogey', text: 'bad temper', tier: 'developing')]),
         'Boons & Bogies: Boon steady hands (Novice); '
         'Bogey bad temper (Skilled)',
       );
@@ -208,11 +204,7 @@ void main() {
 
     test('the group wizard counts and points at the character editor', () {
       expect(
-        TraitKitEntry.groupWizardLine([
-          TraitKitEntry(kind: 'boon', text: 'a'),
-          TraitKitEntry(kind: 'boon', text: 'b'),
-          TraitKitEntry(kind: 'bogey', text: 'c'),
-        ]),
+        TraitKitEntry.groupWizardLine([TraitKitEntry(kind: 'boon', text: 'a'), TraitKitEntry(kind: 'boon', text: 'b'), TraitKitEntry(kind: 'bogey', text: 'c')]),
         'Boons & Bogies: 2 boons, 1 bogey — edit in the character editor',
       );
     });

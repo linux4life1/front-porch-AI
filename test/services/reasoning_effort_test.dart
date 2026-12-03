@@ -101,11 +101,7 @@ void main() {
         'Supported values: none, minimal, low, medium, high, xhigh.';
     final listing = supportedReasoningEffortsFromError(lms)!;
     expect(isGenericProviderEffortSchema(listing), isTrue);
-    expect(
-      isGenericProviderEffortSchema({'none', 'high', 'max'}),
-      isFalse,
-      reason: 'DeepSeek-on-Nano is a real short menu',
-    );
+    expect(isGenericProviderEffortSchema({'none', 'high', 'max'}), isFalse, reason: 'DeepSeek-on-Nano is a real short menu');
     expect(isGenericProviderEffortSchema({'none', 'low', 'high', 'max'}), isFalse, reason: 'Kimi is a real short menu');
   });
 
@@ -113,10 +109,6 @@ void main() {
     rememberReasoningEffortsForModel('google/gemma-4-26b-a4b', const {'none'});
     expect(reasoningEffortIsToggleOnly('google/gemma-4-26b-a4b'), isTrue);
     expect(reasoningEffortChipsFor('google/gemma-4-26b-a4b'), isEmpty);
-    expect(
-      wireReasoningEffort('google/gemma-4-26b-a4b', 'minimal'),
-      'minimal',
-      reason: 'rewriting to none would turn thinking off on Nano/OpenRouter',
-    );
+    expect(wireReasoningEffort('google/gemma-4-26b-a4b', 'minimal'), 'minimal', reason: 'rewriting to none would turn thinking off on Nano/OpenRouter');
   });
 }

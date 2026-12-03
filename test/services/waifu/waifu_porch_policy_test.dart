@@ -9,11 +9,7 @@ void main() {
   final card = CharacterCard(name: 'Mira', personality: 'dry');
 
   test('Build, Plan and the wrap-up voice all carry the porch policy', () {
-    for (final prompt in [
-      buildWaifuOpenCodeAgentPrompt(card),
-      buildWaifuPlanAgentPrompt(card),
-      buildWaifuVoiceAgentPrompt(card),
-    ]) {
+    for (final prompt in [buildWaifuOpenCodeAgentPrompt(card), buildWaifuPlanAgentPrompt(card), buildWaifuVoiceAgentPrompt(card)]) {
       expect(prompt, contains('\n\n$kWaifuPorchPolicy'));
     }
   });

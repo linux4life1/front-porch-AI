@@ -13,25 +13,9 @@ void main() {
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
 
-    await db.insertObjective(
-      ObjectivesCompanion.insert(
-        id: 'o-sess',
-        characterId: 'Ana',
-        chatId: const Value('chat-a'),
-        objective: 'Keep the porch swept',
-      ),
-    );
-    await db.insertObjective(
-      ObjectivesCompanion.insert(
-        id: 'o-other',
-        characterId: 'Ana',
-        chatId: const Value('chat-b'),
-        objective: 'Other chat quest',
-      ),
-    );
-    await db.insertObjective(
-      ObjectivesCompanion.insert(id: 'o-card', characterId: 'Ana', objective: 'Card-level quest'),
-    );
+    await db.insertObjective(ObjectivesCompanion.insert(id: 'o-sess', characterId: 'Ana', chatId: const Value('chat-a'), objective: 'Keep the porch swept'));
+    await db.insertObjective(ObjectivesCompanion.insert(id: 'o-other', characterId: 'Ana', chatId: const Value('chat-b'), objective: 'Other chat quest'));
+    await db.insertObjective(ObjectivesCompanion.insert(id: 'o-card', characterId: 'Ana', objective: 'Card-level quest'));
 
     await db.rekeyObjectiveCharacterId('Ana', 'mem-ana', chatId: 'chat-a');
 

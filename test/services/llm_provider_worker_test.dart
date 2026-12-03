@@ -11,9 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       final tmp = Directory.systemTemp.createTempSync('fpai_test_');
       return tmp.path;
@@ -42,8 +40,7 @@ void main() {
 
   LLMProvider provider() => LLMProvider(KoboldService(storage), mouthRemote, storage, BackendManager(storage));
 
-  LLMProvider managedProvider(_RecordingKobold kobold) =>
-      LLMProvider(kobold, mouthRemote, storage, _FixedPathBackend(storage));
+  LLMProvider managedProvider(_RecordingKobold kobold) => LLMProvider(kobold, mouthRemote, storage, _FixedPathBackend(storage));
 
   test('API+API: worker is a second service; mouth URL/model stay put', () async {
     await storage.setWorkerBackendType('openRouter');
@@ -75,11 +72,7 @@ void main() {
     expect(p.workerRefusedDualLocal, isFalse);
     expect(identical(p.workerRemoteService, p.openRouterService), isFalse);
     expect(p.openRouterService.apiUrl, kNanoGptApiV1);
-    expect(
-      p.openRouterService.modelName,
-      'moonshotai/kimi-k2.6:thinking',
-      reason: 'same-host worker must not overwrite the mouth model id',
-    );
+    expect(p.openRouterService.modelName, 'moonshotai/kimi-k2.6:thinking', reason: 'same-host worker must not overwrite the mouth model id');
     expect(p.workerRemoteService.apiUrl, kNanoGptApiV1);
     expect(p.workerRemoteService.modelName, 'z-ai/glm-5.3');
     expect(p.openRouterService.apiKey, 'shared-nano');

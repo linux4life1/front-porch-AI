@@ -42,14 +42,7 @@ StorageService _storage() {
   return StorageService();
 }
 
-Widget _bubbleTree({
-  required ChatMessage message,
-  required FakeChatService chat,
-  required FakeTtsService tts,
-  required StorageService storage,
-  CharacterCard? character,
-  int index = 1,
-}) {
+Widget _bubbleTree({required ChatMessage message, required FakeChatService chat, required FakeTtsService tts, required StorageService storage, CharacterCard? character, int index = 1}) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<StorageService>.value(value: storage),
@@ -87,11 +80,7 @@ void main() {
 
   testWidgets('MessageBubble — AI character message (plain)', (tester) async {
     final character = CharacterCard(name: 'Aria Vale');
-    final msg = ChatMessage(
-      text: '"The lamp at the cape never goes dark," she said quietly.',
-      sender: 'Aria Vale',
-      isUser: false,
-    );
+    final msg = ChatMessage(text: '"The lamp at the cape never goes dark," she said quietly.', sender: 'Aria Vale', isUser: false);
     final chat = FakeChatService(activeCharacter: character, messages: [msg]);
     addTearDown(chat.dispose);
     final tts = FakeTtsService();
@@ -124,12 +113,7 @@ void main() {
         'needs_deltas': {'social': 12, 'fun': 6},
       },
     );
-    final chat = FakeChatService(
-      activeCharacter: character,
-      characterEmotion: 'affection',
-      emotionIntensity: 'moderate',
-      messages: [msg],
-    );
+    final chat = FakeChatService(activeCharacter: character, characterEmotion: 'affection', emotionIntensity: 'moderate', messages: [msg]);
     addTearDown(chat.dispose);
     final tts = FakeTtsService();
     addTearDown(tts.dispose);

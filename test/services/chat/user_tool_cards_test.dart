@@ -43,11 +43,7 @@ void main() {
     return file;
   }
 
-  Map<String, dynamic> validCard({
-    String name = 'search_neokosmos',
-    String url = 'https://example.invalid/search',
-    bool enabled = true,
-  }) {
+  Map<String, dynamic> validCard({String name = 'search_neokosmos', String url = 'https://example.invalid/search', bool enabled = true}) {
     return {
       'name': name,
       'description':
@@ -95,15 +91,9 @@ void main() {
 
   test('catalog advertises card names; web_search still wins when enabled', () {
     final cards = [UserToolCard.parse(validCard())!, UserToolCard.parse(validCard(name: 'web_search'))!];
-    final withSearch = buildToolCatalog(
-      inProcess: [inProcessWebSearchTool()],
-      userCards: [for (final c in cards) c.toCatalogTool()],
-    );
+    final withSearch = buildToolCatalog(inProcess: [inProcessWebSearchTool()], userCards: [for (final c in cards) c.toCatalogTool()]);
     expect(withSearch.hasSearch, isTrue);
-    expect(
-      [for (final t in withSearch.toOpenAiTools()) (t['function'] as Map)['name']],
-      ['web_search', 'search_neokosmos'],
-    );
+    expect([for (final t in withSearch.toOpenAiTools()) (t['function'] as Map)['name']], ['web_search', 'search_neokosmos']);
     expect(withSearch.lookup('web_search')!.source, ToolSource.inProcess);
     expect(withSearch.exclusions.single.toolName, 'web_search');
 
@@ -196,22 +186,10 @@ void main() {
   });
 
   test('user tools advertise only on a first user send', () {
-    expect(
-      shouldAdvertiseUserTools(hasCards: true, directUserSend: true, continueMode: false, toolsUnsupported: false),
-      isTrue,
-    );
-    expect(
-      shouldAdvertiseUserTools(hasCards: true, directUserSend: true, continueMode: true, toolsUnsupported: false),
-      isFalse,
-    );
-    expect(
-      shouldAdvertiseUserTools(hasCards: true, directUserSend: false, continueMode: false, toolsUnsupported: false),
-      isFalse,
-    );
-    expect(
-      shouldAdvertiseUserTools(hasCards: false, directUserSend: true, continueMode: false, toolsUnsupported: false),
-      isFalse,
-    );
+    expect(shouldAdvertiseUserTools(hasCards: true, directUserSend: true, continueMode: false, toolsUnsupported: false), isTrue);
+    expect(shouldAdvertiseUserTools(hasCards: true, directUserSend: true, continueMode: true, toolsUnsupported: false), isFalse);
+    expect(shouldAdvertiseUserTools(hasCards: true, directUserSend: false, continueMode: false, toolsUnsupported: false), isFalse);
+    expect(shouldAdvertiseUserTools(hasCards: false, directUserSend: true, continueMode: false, toolsUnsupported: false), isFalse);
   });
 }
 

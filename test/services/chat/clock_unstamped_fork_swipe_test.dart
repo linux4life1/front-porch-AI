@@ -22,9 +22,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_unstamp_fork_').path;
     }
@@ -68,12 +66,7 @@ void main() {
 
   Future<void> boot11() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
@@ -82,12 +75,7 @@ void main() {
       ..setCharacterRepository(repo!)
       ..testLlmServiceOverride = _SilentLlm();
     await storage!.initialized;
-    final nia = CharacterCard(
-      name: 'Nia',
-      firstMessage: 'Evening.',
-      imagePath: '/tmp/nia-unstamp-fork.png',
-      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
-    );
+    final nia = CharacterCard(name: 'Nia', firstMessage: 'Evening.', imagePath: '/tmp/nia-unstamp-fork.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true));
     await repo!.addCharacter(nia);
     await chat!.setActiveCharacter(nia);
     await drain();
@@ -141,15 +129,7 @@ void main() {
       ],
       idx: 1,
     );
-    await db!.patchSession(
-      SessionsCompanion(
-        id: Value(sid),
-        storyClock: const Value(_livedIso),
-        storyStartDate: const Value(_startIso),
-        timeOfDay: const Value('night'),
-        dayCount: const Value(4),
-      ),
-    );
+    await db!.patchSession(SessionsCompanion(id: Value(sid), storyClock: const Value(_livedIso), storyStartDate: const Value(_startIso), timeOfDay: const Value('night'), dayCount: const Value(4)));
     await chat!.reloadCurrentSession();
     await drain();
   }
@@ -193,11 +173,7 @@ void main() {
 
   test('group fork at an older unstamped reply uses that reply after', () async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
@@ -205,29 +181,10 @@ void main() {
       ..setCharacterRepository(CharacterRepository(db!, storage!))
       ..testLlmServiceOverride = _SilentLlm();
     await storage!.initialized;
-    final blobs = buildGroupRealismBlobs(
-      seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()},
-      needsEnabled: false,
-      timeOfDay: 'morning',
-      dayCount: 1,
-    );
-    await db!.insertGroup(
-      GroupsCompanion.insert(
-        id: 'grp-unstamp',
-        name: 'Unstamp',
-        defaultMemberRealismState: Value(blobs.defaultMemberJson),
-        baselineRealismState: Value(blobs.baselineJson),
-      ),
-    );
+    final blobs = buildGroupRealismBlobs(seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()}, needsEnabled: false, timeOfDay: 'morning', dayCount: 1);
+    await db!.insertGroup(GroupsCompanion.insert(id: 'grp-unstamp', name: 'Unstamp', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
     for (final m in [(id: 'mem-ana', name: 'Ana'), (id: 'mem-bea', name: 'Bea')]) {
-      await db!.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: m.id,
-          groupId: 'grp-unstamp',
-          name: m.name,
-          firstMessage: const Value('Evening.'),
-        ),
-      );
+      await db!.insertGroupMember(GroupMembersCompanion.insert(id: m.id, groupId: 'grp-unstamp', name: m.name, firstMessage: const Value('Evening.')));
     }
     await db!.insertSession(
       SessionsCompanion.insert(
@@ -239,14 +196,7 @@ void main() {
         dayCount: const Value(4),
       ),
     );
-    Future<void> row({
-      required String id,
-      required int pos,
-      required String sender,
-      required bool user,
-      required String text,
-      Map<String, dynamic>? meta,
-    }) {
+    Future<void> row({required String id, required int pos, required String sender, required bool user, required String text, Map<String, dynamic>? meta}) {
       return db!.insertMessage(
         MessagesCompanion.insert(
           id: id,
@@ -267,12 +217,7 @@ void main() {
     await row(id: 'g4', pos: 4, sender: 'Ana', user: false, text: 'three', meta: {'story_day': 3});
 
     await chat!.setActiveGroup(
-      GroupChat(
-        id: 'grp-unstamp',
-        name: 'Unstamp',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-unstamp', name: 'Unstamp', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage!, db!),
     );
     for (var i = 0; i < 40 && chat!.groupCharacters.length < 2; i++) {

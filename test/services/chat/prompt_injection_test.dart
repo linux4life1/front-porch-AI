@@ -47,11 +47,7 @@ import 'package:front_porch_ai/services/chat/prompt_injection/needs_injection.da
 import 'package:front_porch_ai/services/chat/prompt_injection/realism_state_injection.dart';
 import 'package:front_porch_ai/models/needs_impact.dart';
 
-dynamic _mkObj(String goal, {int depth = 3, bool primary = true}) => {
-  'objective': goal,
-  'injectionDepth': depth,
-  'isPrimary': primary,
-};
+dynamic _mkObj(String goal, {int depth = 3, bool primary = true}) => {'objective': goal, 'injectionDepth': depth, 'isPrimary': primary};
 
 List<Map<String, dynamic>> _mkTasks(String current, {List<String> completed = const []}) => [
   ...completed.map((c) => {'description': c, 'completed': true}),
@@ -123,15 +119,7 @@ RelationshipInjection createTestRelationship({
 }) {
   final g = groupRealism ?? {};
   final chars = groupChars ?? [];
-  final svc =
-      relSvc ??
-      createTestRelSvc(
-        groupRealism: g,
-        isGroupNonObs: isGroupNonObs,
-        speakerId: speakerId,
-        chars: chars,
-        trackInter: trackInter,
-      );
+  final svc = relSvc ?? createTestRelSvc(groupRealism: g, isGroupNonObs: isGroupNonObs, speakerId: speakerId, chars: chars, trackInter: trackInter);
   return RelationshipInjection(
     relationshipService: svc,
     getRealismEnabled: () => realism,
@@ -147,11 +135,7 @@ RelationshipInjection createTestRelationship({
 }
 
 EmotionInjection createTestEmotion({bool realism = true, String emotion = '', String intensity = 'mild'}) {
-  return EmotionInjection(
-    getRealismEnabled: () => realism,
-    getCharacterEmotion: () => emotion,
-    getEmotionIntensity: () => intensity,
-  );
+  return EmotionInjection(getRealismEnabled: () => realism, getCharacterEmotion: () => emotion, getEmotionIntensity: () => intensity);
 }
 
 BehavioralInjection createTestBehavioral({RelationshipService? relSvc, bool realism = true}) {
@@ -163,26 +147,14 @@ TimeInjection createTestTime({
   int dayCount = 1,
   String storyStartDate = '2026-06-30', // a Tuesday — deterministic weekday
 }) {
-  final time = TimeService(
-    onNotify: () {},
-    onSaveChat: () async {},
-    onSetPendingRealismMetadata: (_, _) {},
-    onPatchLastMessageRealismState: (_, _, _) {},
-  )..seedFromV2OrExt(dayCount: dayCount, timeOfDay: timeOfDay, storyStartDate: storyStartDate);
+  final time = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {})
+    ..seedFromV2OrExt(dayCount: dayCount, timeOfDay: timeOfDay, storyStartDate: storyStartDate);
   return TimeInjection(timeService: time);
 }
 
-NsfwService createTestNsfwSvc() =>
-    NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
+NsfwService createTestNsfwSvc() => NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
 
-NsfwInjection createTestNsfw({
-  NsfwService? nsfwSvc,
-  bool realism = true,
-  CharacterCard? activeChar,
-  bool isGroupNonObs = false,
-  String speakerId = 'c1',
-  List<CharacterCard>? groupChars,
-}) {
+NsfwInjection createTestNsfw({NsfwService? nsfwSvc, bool realism = true, CharacterCard? activeChar, bool isGroupNonObs = false, String speakerId = 'c1', List<CharacterCard>? groupChars}) {
   return NsfwInjection(
     nsfwService: nsfwSvc ?? createTestNsfwSvc(),
     getRealismEnabled: () => realism,
@@ -195,19 +167,11 @@ NsfwInjection createTestNsfw({
 }
 
 ChaosInjection createTestChaos({ChaosModeService? chaosSvc, CharacterCard? activeChar}) {
-  final c =
-      chaosSvc ?? ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {});
+  final c = chaosSvc ?? ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {});
   return ChaosInjection(chaosModeService: c, getActiveCharacter: () => activeChar);
 }
 
-NeedsSimulation createTestNeedsSim({
-  bool realism = true,
-  bool isGroupNonObs = false,
-  String speakerId = '',
-  Map<String, Map<String, int>>? groupNeeds,
-  bool enjoys = false,
-  bool needsEnabled = true,
-}) {
+NeedsSimulation createTestNeedsSim({bool realism = true, bool isGroupNonObs = false, String speakerId = '', Map<String, Map<String, int>>? groupNeeds, bool enjoys = false, bool needsEnabled = true}) {
   return NeedsSimulation(
     onNotify: () {},
     onSaveChat: () async {},
@@ -233,16 +197,7 @@ NeedsInjection createTestNeeds({
   bool enjoys = false,
   Map<String, Map<String, int>>? groupNeeds,
 }) {
-  final ne =
-      needsSvc ??
-      createTestNeedsSim(
-        realism: realism,
-        isGroupNonObs: isGroupNonObs,
-        speakerId: speakerId,
-        groupNeeds: groupNeeds,
-        enjoys: enjoys,
-        needsEnabled: needsEnabled,
-      );
+  final ne = needsSvc ?? createTestNeedsSim(realism: realism, isGroupNonObs: isGroupNonObs, speakerId: speakerId, groupNeeds: groupNeeds, enjoys: enjoys, needsEnabled: needsEnabled);
   return NeedsInjection(
     needsSimulation: ne,
     getNeedsSimEnabled: () => needsEnabled,
@@ -674,10 +629,7 @@ void main() {
 
     test("PARITY: one member's enjoys-low-hygiene never leaks into another "
         "member's needs (regression: hygiene 88 shown catastrophic)", () {
-      final seraphine = CharacterCard(
-        name: 'Seraphine',
-        frontPorchExtensions: FrontPorchExtensions(enjoysLowHygiene: false),
-      );
+      final seraphine = CharacterCard(name: 'Seraphine', frontPorchExtensions: FrontPorchExtensions(enjoysLowHygiene: false));
       final iris = CharacterCard(name: 'Iris', frontPorchExtensions: FrontPorchExtensions(enjoysLowHygiene: true));
       final gneeds = {
         'Seraphine': {...satedVector(), 'hygiene': 88, 'hunger': 54},
@@ -736,11 +688,7 @@ void main() {
         relationshipInjection: createTestRelationship(relSvc: relSvc, activeChar: active),
         emotionInjection: createTestEmotion(emotion: emotion, intensity: 'moderate'),
         timeInjection: createTestTime(timeOfDay: timeOfDay, dayCount: dayCount),
-        weatherInjection: WeatherInjection(
-          getWeather: () => null,
-          getPreviousSegment: () => null,
-          getUpcoming: () => null,
-        ),
+        weatherInjection: WeatherInjection(getWeather: () => null, getPreviousSegment: () => null, getUpcoming: () => null),
         ambitionInjection: AmbitionInjection(
           ambitionService: AmbitionService(
             journalStore: JournalStore(getDb: () => null),
@@ -831,11 +779,7 @@ void main() {
           .replaceAll(RegExp(r'It is currently .+ \(day \d+ of the story\)\.'), '<scene-time>')
           .replaceAll('the promise Ben made last night', '<fixation>')
           .replaceAll('sitting beside Ben on the porch steps', '<stance>');
-      expect(
-        RegExp(r'\d').hasMatch(masked),
-        isFalse,
-        reason: 'simulation scalars must never reach the generation prompt',
-      );
+      expect(RegExp(r'\d').hasMatch(masked), isFalse, reason: 'simulation scalars must never reach the generation prompt');
       expect(block, isNot(contains('/100')));
       expect(block, isNot(contains('points')));
       expect(block, isNot(contains('turns remaining')));
@@ -863,40 +807,21 @@ void main() {
     });
 
     test('realism off → empty', () {
-      final composer = createComposer(
-        relSvc: createTestRelSvc(),
-        nsfwSvc: createTestNsfwSvc(),
-        needsSim: createTestNeedsSim(),
-        realism: false,
-      );
+      final composer = createComposer(relSvc: createTestRelSvc(), nsfwSvc: createTestNsfwSvc(), needsSim: createTestNeedsSim(), realism: false);
       expect(composer.buildRealismStateInjection(), isEmpty);
     });
 
     test('fragments may carry {{user}} for the assembly-site macro resolve', () {
       final relSvc = createTestRelSvc();
       relSvc.loadScalars(affectionScore: 120, longTermScore: 90, trustLevel: 55);
-      final composer = createComposer(
-        relSvc: relSvc,
-        nsfwSvc: createTestNsfwSvc(),
-        needsSim: createTestNeedsSim()..initializeFresh(),
-      );
+      final composer = createComposer(relSvc: relSvc, nsfwSvc: createTestNsfwSvc(), needsSim: createTestNeedsSim()..initializeFresh());
       expect(composer.buildRealismStateInjection(), contains('{{user}}'));
     });
   });
 
   group('mood with bite (docs/design/mood-with-bite.md)', () {
-    EmotionInjection mood({
-      String emotion = 'furious',
-      String intensity = 'strong',
-      String cause = 'he lied about the money',
-      int held = 0,
-    }) => EmotionInjection(
-      getRealismEnabled: () => true,
-      getCharacterEmotion: () => emotion,
-      getEmotionIntensity: () => intensity,
-      getEmotionCause: () => cause,
-      getEmotionHeldTurns: () => held,
-    );
+    EmotionInjection mood({String emotion = 'furious', String intensity = 'strong', String cause = 'he lied about the money', int held = 0}) =>
+        EmotionInjection(getRealismEnabled: () => true, getCharacterEmotion: () => emotion, getEmotionIntensity: () => intensity, getEmotionCause: () => cause, getEmotionHeldTurns: () => held);
 
     test('the mood line scales with intensity and names the cause', () {
       expect(
@@ -935,11 +860,7 @@ void main() {
       expect(strong, contains('may refuse, argue, withdraw or leave'));
       expect(mood(intensity: 'moderate').buildEmotionInjection(), contains('\nIn their own way: less patience'));
       expect(mood(intensity: 'mild').buildEmotionInjection(), isNot(contains('In their own way')));
-      expect(
-        mood(emotion: 'undone').buildEmotionInjection(),
-        isNot(contains('In their own way')),
-        reason: 'a word the family map does not know gets no pull',
-      );
+      expect(mood(emotion: 'undone').buildEmotionInjection(), isNot(contains('In their own way')), reason: 'a word the family map does not know gets no pull');
     });
 
     test('never an instruction to comply', () {
@@ -960,10 +881,7 @@ void main() {
     });
 
     test('no cause and no hold reads like the old line; neutral is silent', () {
-      expect(
-        mood(cause: '', intensity: 'mild').buildEmotionInjection(),
-        'Mood: Furious, mild — it colours tone and word choice.',
-      );
+      expect(mood(cause: '', intensity: 'mild').buildEmotionInjection(), 'Mood: Furious, mild — it colours tone and word choice.');
       expect(mood(emotion: 'neutral').buildEmotionInjection(), isEmpty);
       expect(mood(emotion: '').buildEmotionInjection(), isEmpty);
     });
@@ -1098,11 +1016,7 @@ void main() {
       expect(t, contains('small kindnesses land harder'));
       expect(t, contains('any desire that has come back cools slowly'));
       expect(t, isNot(contains('vocal and wanting more'))); // #770 marker
-      expect(
-        tailText(Refractory.none, arousal: 10),
-        isEmpty,
-        reason: 'without the seeded warmth the ladder stays silent',
-      );
+      expect(tailText(Refractory.none, arousal: 10), isEmpty, reason: 'without the seeded warmth the ladder stays silent');
     });
 
     test('the tail yields to strong desire and to a soured body', () {
@@ -1111,16 +1025,9 @@ void main() {
         contains('vocal and wanting more'), // #770 marker
         reason: 'a body that is genuinely hungry again speaks the real rung',
       );
+      expect(tailText(cleared, arousal: -30), contains('physically closed-off'), reason: 'the tail never overrules aversion');
       expect(
-        tailText(cleared, arousal: -30),
-        contains('physically closed-off'),
-        reason: 'the tail never overrules aversion',
-      );
-      expect(
-        tailText(
-          const Refractory(minutes: 30, total: 60, opened: true, tail: Refractory(minutes: 45, total: 45)),
-          arousal: 10,
-        ),
+        tailText(const Refractory(minutes: 30, total: 60, opened: true, tail: Refractory(minutes: 45, total: 45)), arousal: 10),
         isNot(contains('still riding a warm afterglow')),
         reason: 'the lock rung speaks while the lock runs — tail is frozen',
       );
@@ -1135,11 +1042,7 @@ void main() {
         tailText(cleared, arousal: 5),
         tailText(cleared, arousal: 20),
         tailText(cleared, arousal: 35),
-        for (final a in [-80, -40, 10, 30, 55, 80, 100])
-          tailText(
-            const Refractory(minutes: 40, total: 60, opened: true, tail: Refractory(minutes: 20, total: 20)),
-            arousal: a,
-          ),
+        for (final a in [-80, -40, 10, 30, 55, 80, 100]) tailText(const Refractory(minutes: 40, total: 60, opened: true, tail: Refractory(minutes: 20, total: 20)), arousal: a),
       ];
       for (final rung in rungs) {
         expect(genders.hasMatch(rung), isFalse, reason: 'sloppy: $rung');
@@ -1150,11 +1053,7 @@ void main() {
       final tailed = RealismPromptFragments.arousalSection('Nia', 'You', 20, 0, true, warmthTailMinutes: 40);
       expect(tailed, contains('still riding a warm afterglow after climax'));
       expect(tailed, contains('HOLD arousal where it is (return 0)'));
-      expect(
-        tailed,
-        isNot(contains('post-orgasm refractory')),
-        reason: 'the lock note belongs to the lock, the tail note to the tail',
-      );
+      expect(tailed, isNot(contains('post-orgasm refractory')), reason: 'the lock note belongs to the lock, the tail note to the tail');
       final plain = RealismPromptFragments.arousalSection('Nia', 'You', 20, 0, true);
       expect(plain, isNot(contains('still riding a warm afterglow')), reason: 'no tail, no note');
     });
@@ -1187,10 +1086,7 @@ void main() {
     });
 
     test('the hard opening without the stamp ships today\'s copy verbatim', () {
-      expect(
-        mutualText(Refractory.fromJudgeTurns(6), mutual: false),
-        contains('If {{user}} starts something sexual again'),
-      );
+      expect(mutualText(Refractory.fromJudgeTurns(6), mutual: false), contains('If {{user}} starts something sexual again'));
     });
 
     test('a mutual soft opening shares the wind-down', () {
@@ -1202,17 +1098,11 @@ void main() {
     });
 
     test('the soft opening without the stamp ships today\'s copy verbatim', () {
-      expect(
-        mutualText(Refractory.tenderness([0]), mutual: false),
-        contains('a flinch that turns into pulling closer'),
-      );
+      expect(mutualText(Refractory.tenderness([0]), mutual: false), contains('a flinch that turns into pulling closer'));
     });
 
     test('a mid-window body never speaks the mutual opening', () {
-      final t = mutualText(
-        const Refractory(minutes: 10, total: 15, opened: true, soft: true, peaks: [10, 0]),
-        mutual: true,
-      );
+      final t = mutualText(const Refractory(minutes: 10, total: 15, opened: true, soft: true, peaks: [10, 0]), mutual: true);
       expect(t, contains('still humming from it'));
       expect(t, isNot(contains('came undone together')));
     });
@@ -1246,15 +1136,7 @@ void main() {
       );
       final plain = RealismPromptFragments.arousalSection('Nia', 'You', 30, 45, true);
       expect(plain, isNot(contains('came undone together')));
-      final softMutual = RealismPromptFragments.arousalSection(
-        'Nia',
-        'You',
-        30,
-        45,
-        true,
-        refractorySoft: true,
-        mutualOpening: true,
-      );
+      final softMutual = RealismPromptFragments.arousalSection('Nia', 'You', 30, 45, true, refractorySoft: true, mutualOpening: true);
       expect(softMutual, contains('came undone together'));
       expect(softMutual, contains('oversensitive after climax'));
     });
@@ -1282,19 +1164,12 @@ void main() {
         'dipped bond is the honest score there';
 
     String hardNote() => RealismPromptFragments.arousalSection('Nia', 'You', 30, 45, true, bondScoredHere: true);
-    String softNote() =>
-        RealismPromptFragments.arousalSection('Nia', 'You', 30, 45, true, refractorySoft: true, bondScoredHere: true);
-    String tailNote() =>
-        RealismPromptFragments.arousalSection('Nia', 'You', 20, 0, true, warmthTailMinutes: 40, bondScoredHere: true);
+    String softNote() => RealismPromptFragments.arousalSection('Nia', 'You', 30, 45, true, refractorySoft: true, bondScoredHere: true);
+    String tailNote() => RealismPromptFragments.arousalSection('Nia', 'You', 20, 0, true, warmthTailMinutes: 40, bondScoredHere: true);
     String bond() => RealismPromptFragments.bondSection('Nia', 'You');
 
     test('every window speaks the conditional', () {
-      for (final (name, text) in [
-        ('hard refractory note', hardNote()),
-        ('soft refractory note', softNote()),
-        ('warmth tail note', tailNote()),
-        ('bond section', bond()),
-      ]) {
+      for (final (name, text) in [('hard refractory note', hardNote()), ('soft refractory note', softNote()), ('warmth tail note', tailNote()), ('bond section', bond())]) {
         expect(
           text,
           contains(
@@ -1312,11 +1187,7 @@ void main() {
               'must have a legal "the heart did not follow" reading',
         );
         expect(text, isNot(contains('{{user}}')), reason: 'judge lanes resolve no macros — $name leaks the token');
-        expect(
-          text,
-          isNot(contains(name == 'bond section' ? '   If the climax' : '  If the climax')),
-          reason: '$name double-spaces before the clause',
-        );
+        expect(text, isNot(contains(name == 'bond section' ? '   If the climax' : '  If the climax')), reason: '$name double-spaces before the clause');
       }
     });
 
@@ -1351,24 +1222,11 @@ void main() {
       expect(emotional, isNot(contains('the climax was wanted')));
       expect(emotional, contains('post-orgasm refractory'));
       final relationship = RealismPromptFragments.bondSection('Nia', 'You');
-      expect(
-        relationship,
-        contains('the climax was wanted'),
-        reason: 'the trio must still get the surge where the field lives',
-      );
+      expect(relationship, contains('the climax was wanted'), reason: 'the trio must still get the surge where the field lives');
     });
 
     test('the fused prompt speaks the surge twice — bond line + note', () {
-      final fused = RealismPromptBuilder.oneShotEvalPrompt(
-        charName: 'Nia',
-        userName: 'You',
-        dossier: '',
-        standing: '',
-        recent: '',
-        arousalEnabled: true,
-        arousalLevel: 30,
-        refractoryMinutesLeft: 45,
-      );
+      final fused = RealismPromptBuilder.oneShotEvalPrompt(charName: 'Nia', userName: 'You', dossier: '', standing: '', recent: '', arousalEnabled: true, arousalLevel: 30, refractoryMinutesLeft: 45);
       expect(
         RegExp('the climax was wanted').allMatches(fused).length,
         2,
@@ -1416,11 +1274,7 @@ void main() {
     test('the grey drift outranks the mutual clause on the opening', () {
       final t = pcdText(Refractory.fromJudgeTurns(6), pcd: true, mutual: true);
       expect(t, contains('sudden grey drift'));
-      expect(
-        t,
-        isNot(contains('came undone together')),
-        reason: 'one rung per beat — the opt-in specific mood wins the slot',
-      );
+      expect(t, isNot(contains('came undone together')), reason: 'one rung per beat — the opt-in specific mood wins the slot');
     });
 
     test('the grey drift outranks the mutual clause on the SOFT rung too', () {
@@ -1470,11 +1324,7 @@ void main() {
             'the hard guard: dysphoria is weather, not a verdict on '
             'the bond — and the fused prompt must say so',
       );
-      expect(
-        RealismPromptFragments.emotionSection('Nia', const []),
-        isNot(contains('grey')),
-        reason: 'default reads are today\'s emotion rubric verbatim',
-      );
+      expect(RealismPromptFragments.emotionSection('Nia', const []), isNot(contains('grey')), reason: 'default reads are today\'s emotion rubric verbatim');
     });
 
     test('both eval lanes carry the note only when the window is open', () {
@@ -1491,39 +1341,13 @@ void main() {
       );
       expect(emotional, contains('something unnameable after the peak'));
       expect(
-        RealismPromptBuilder.emotionalEvalPrompt(
-          charName: 'Nia',
-          userName: 'You',
-          dossier: '',
-          standing: '',
-          recent: '',
-          arousalEnabled: true,
-          arousalLevel: 30,
-          refractoryMinutesLeft: 45,
-        ),
+        RealismPromptBuilder.emotionalEvalPrompt(charName: 'Nia', userName: 'You', dossier: '', standing: '', recent: '', arousalEnabled: true, arousalLevel: 30, refractoryMinutesLeft: 45),
         isNot(contains('unnameable after the peak')),
       );
-      final fused = RealismPromptBuilder.oneShotEvalPrompt(
-        charName: 'Nia',
-        userName: 'You',
-        dossier: '',
-        standing: '',
-        recent: '',
-        arousalEnabled: true,
-        arousalLevel: 30,
-        pcdActive: true,
-      );
+      final fused = RealismPromptBuilder.oneShotEvalPrompt(charName: 'Nia', userName: 'You', dossier: '', standing: '', recent: '', arousalEnabled: true, arousalLevel: 30, pcdActive: true);
       expect(fused, contains('bond and trust stay exactly as they were'));
       expect(
-        RealismPromptBuilder.oneShotEvalPrompt(
-          charName: 'Nia',
-          userName: 'You',
-          dossier: '',
-          standing: '',
-          recent: '',
-          arousalEnabled: true,
-          arousalLevel: 30,
-        ),
+        RealismPromptBuilder.oneShotEvalPrompt(charName: 'Nia', userName: 'You', dossier: '', standing: '', recent: '', arousalEnabled: true, arousalLevel: 30),
         isNot(contains('unnameable after the peak')),
       );
     });

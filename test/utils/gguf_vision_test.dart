@@ -87,32 +87,20 @@ void main() {
     });
 
     test('clip.* metadata key implies an embedded projector', () async {
-      final info = await _parse(
-        _buildGguf(kv: {'general.architecture': 'clip', 'clip.has_vision_encoder': 'true'}),
-        'vision_clipkey.gguf',
-      );
+      final info = await _parse(_buildGguf(kv: {'general.architecture': 'clip', 'clip.has_vision_encoder': 'true'}), 'vision_clipkey.gguf');
       expect(info!.hasEmbeddedProjector, isTrue);
       expect(info.isMultimodal, isTrue);
       expect(info.needsExternalProjector, isFalse);
     });
 
     test('vision tensor names imply an embedded projector', () async {
-      final info = await _parse(
-        _buildGguf(
-          kv: {'general.architecture': 'llama'},
-          tensorNames: ['token_embd.weight', 'v.blk.0.attn_q.weight', 'mm.0.weight'],
-        ),
-        'vision_tensors.gguf',
-      );
+      final info = await _parse(_buildGguf(kv: {'general.architecture': 'llama'}, tensorNames: ['token_embd.weight', 'v.blk.0.attn_q.weight', 'mm.0.weight']), 'vision_tensors.gguf');
       expect(info!.hasEmbeddedProjector, isTrue);
       expect(info.isMultimodal, isTrue);
     });
 
     test('vision metadata key (arch.vision.*) implies multimodal', () async {
-      final info = await _parse(
-        _buildGguf(kv: {'general.architecture': 'gemma3', 'gemma3.vision.block_count': '27'}),
-        'vision_gemma3.gguf',
-      );
+      final info = await _parse(_buildGguf(kv: {'general.architecture': 'gemma3', 'gemma3.vision.block_count': '27'}), 'vision_gemma3.gguf');
       expect(info!.isMultimodal, isTrue);
       expect(info.needsExternalProjector, isTrue);
     });

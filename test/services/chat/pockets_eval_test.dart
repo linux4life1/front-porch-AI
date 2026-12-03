@@ -35,51 +35,27 @@ void main() {
         worn: [const PocketItem('sundress', state: 'rain-soaked')],
         carrying: [const PocketItem('car keys')],
       );
-      final txt = PocketsEval.buildPrompt(
-        charName: 'Alice',
-        current: p,
-        reply: 'She pockets the keys.',
-        recentExchange: '',
-        toolsMode: false,
-      );
+      final txt = PocketsEval.buildPrompt(charName: 'Alice', current: p, reply: 'She pockets the keys.', recentExchange: '', toolsMode: false);
       expect(txt, contains('sundress (rain-soaked)'));
       expect(txt, contains('car keys'));
       expect(txt, contains('She pockets the keys.'));
     });
 
     test('an empty record omits wearing/carrying rather than saying nothing', () {
-      final txt = PocketsEval.buildPrompt(
-        charName: 'Alice',
-        current: Pockets(),
-        reply: 'x',
-        recentExchange: '',
-        toolsMode: false,
-      );
+      final txt = PocketsEval.buildPrompt(charName: 'Alice', current: Pockets(), reply: 'x', recentExchange: '', toolsMode: false);
       expect(txt, isNot(contains('nothing recorded')));
       expect(txt, isNot(contains('Currently wearing')));
       expect(txt, contains('never a wear of an item named nothing'));
     });
 
     test('it tells the model that "nothing changed" is the usual answer', () {
-      final txt = PocketsEval.buildPrompt(
-        charName: 'Alice',
-        current: Pockets(),
-        reply: 'x',
-        recentExchange: '',
-        toolsMode: false,
-      );
+      final txt = PocketsEval.buildPrompt(charName: 'Alice', current: Pockets(), reply: 'x', recentExchange: '', toolsMode: false);
       expect(txt, contains('empty list'));
       expect(txt, contains('not things they merely mentioned'));
     });
 
     test('the two transports ask for the same thing, differently framed', () {
-      String p(bool tools) => PocketsEval.buildPrompt(
-        charName: 'Alice',
-        current: Pockets(),
-        reply: 'x',
-        recentExchange: '',
-        toolsMode: tools,
-      );
+      String p(bool tools) => PocketsEval.buildPrompt(charName: 'Alice', current: Pockets(), reply: 'x', recentExchange: '', toolsMode: tools);
       expect(p(true), contains(PocketsEval.kPocketsTool));
       expect(p(true), isNot(contains('raw JSON only')));
       expect(p(false), contains('raw JSON only'));
@@ -164,20 +140,9 @@ void main() {
 
     test('a thrown transport leaves the record intact and the turn alive', () async {
       final p = Pockets(carrying: [const PocketItem('car keys')]);
-      final e = PocketsEval(
-        fire: ({required debugLabel, required tools, required buildPrompt}) async =>
-            throw Exception('backend went away mid-call'),
-      );
+      final e = PocketsEval(fire: ({required debugLabel, required tools, required buildPrompt}) async => throw Exception('backend went away mid-call'));
       late List<String> out;
-      expect(
-        () async => out = await e.evaluateAndApply(
-          charName: 'Alice',
-          pockets: p,
-          reply: 'She looks around.',
-          recentExchange: '',
-        ),
-        returnsNormally,
-      );
+      expect(() async => out = await e.evaluateAndApply(charName: 'Alice', pockets: p, reply: 'She looks around.', recentExchange: ''), returnsNormally);
       await Future<void>.delayed(Duration.zero);
       out = await e.evaluateAndApply(charName: 'Alice', pockets: p, reply: 'She looks around.', recentExchange: '');
       expect(out, isEmpty);
@@ -186,9 +151,7 @@ void main() {
 
     test('a null answer changes nothing', () async {
       final p = Pockets(worn: [const PocketItem('coat')]);
-      final out = await evalReturning(
-        null,
-      ).evaluateAndApply(charName: 'Alice', pockets: p, reply: 'She waits.', recentExchange: '');
+      final out = await evalReturning(null).evaluateAndApply(charName: 'Alice', pockets: p, reply: 'She waits.', recentExchange: '');
       expect(out, isEmpty);
       expect(p.worn.single.name, 'coat');
     });

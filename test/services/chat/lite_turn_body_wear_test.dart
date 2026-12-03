@@ -22,9 +22,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_lite_wear_').path;
     }
@@ -86,11 +84,7 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -162,11 +156,7 @@ void main() {
     expect(reply.sender, 'GuestPoke');
     expect(floraNeeds()['hunger'], 37, reason: 'the clock wears every present body, not only the speaker');
     expect(guestNeeds(), isEmpty, reason: 'soft/lite must not invent or persist Needs via present wear');
-    expect(
-      reply.activeMetadata?['time_passed'],
-      '30 min',
-      reason: 'live fail: lite clock minutes must still stamp the time chip',
-    );
+    expect(reply.activeMetadata?['time_passed'], '30 min', reason: 'live fail: lite clock minutes must still stamp the time chip');
 
     await chat!.promoteGuestToFull(named('GuestPoke'));
     expect(named('GuestPoke').isLite, isFalse);

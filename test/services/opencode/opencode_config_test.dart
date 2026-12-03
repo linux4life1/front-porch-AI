@@ -73,10 +73,7 @@ void main() {
     expect(kWaifuVoicePluginSource, contains('server:'));
     expect(kWaifuVoicePluginSource, contains('__waifuVoiceWrapping'));
     expect(kWaifuVoicePluginSource, contains('lastAssistantAgent'));
-    expect(
-      kWaifuVoicePluginSource,
-      isNot(contains('if (wrapping.has(sessionID)) {\n          wrapping.delete(sessionID)')),
-    );
+    expect(kWaifuVoicePluginSource, isNot(contains('if (wrapping.has(sessionID)) {\n          wrapping.delete(sessionID)')));
   });
 
   test('yolo allows edits; disk does not deny external_directory', () {

@@ -60,12 +60,7 @@ void main() {
     exe = await copyEngineInto(storage.binDir);
     port = await freePort();
     kobold.setBaseUrl('http://127.0.0.1:$port');
-    provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      _Engine(storage, exe),
-    );
+    provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, _Engine(storage, exe));
   });
 
   tearDown(() async {
@@ -85,11 +80,9 @@ void main() {
     expect(kobold.modelReady, isTrue);
   }
 
-  String brokenVision() =>
-      (File(p.join(root.path, 'broken-mmproj.gguf'))..writeAsStringSync('not a vision model')).path;
+  String brokenVision() => (File(p.join(root.path, 'broken-mmproj.gguf'))..writeAsStringSync('not a vision model')).path;
 
-  String preset(String name, Map<String, dynamic> config) =>
-      (File(p.join(storage.binDir.path, '$name.kcpps'))..writeAsStringSync(jsonEncode(config))).path;
+  String preset(String name, Map<String, dynamic> config) => (File(p.join(storage.binDir.path, '$name.kcpps'))..writeAsStringSync(jsonEncode(config))).path;
 
   test(
     'a trial KoboldCpp could not load did not run, and chat\'s prompts are '
@@ -98,11 +91,7 @@ void main() {
       await start();
       final before = await liveLoadedModel(port);
 
-      final ran = await provider.loadKoboldTrial('fpai-trial.kcpps', {
-        'model_param': liveEngineModel,
-        'contextsize': 8192,
-        'mmproj': brokenVision(),
-      });
+      final ran = await provider.loadKoboldTrial('fpai-trial.kcpps', {'model_param': liveEngineModel, 'contextsize': 8192, 'mmproj': brokenVision()});
 
       expect(ran, isFalse);
       expect(await liveLoadedModel(port), before);
@@ -118,10 +107,7 @@ void main() {
     () async {
       await start();
 
-      final ran = await provider.loadKoboldTrial('fpai-trial.kcpps', {
-        'model_param': liveEngineModel,
-        'contextsize': 8192,
-      });
+      final ran = await provider.loadKoboldTrial('fpai-trial.kcpps', {'model_param': liveEngineModel, 'contextsize': 8192});
 
       expect(ran, isTrue);
       expect(await liveContextSize(port), 8192);
@@ -175,9 +161,7 @@ void main() {
     'chat starts again',
     () async {
       await start();
-      await storage.backendSettings.setActiveKcppsPath(
-        preset('Broken vision', {'model_param': liveEngineModel, 'contextsize': 8192, 'mmproj': brokenVision()}),
-      );
+      await storage.backendSettings.setActiveKcppsPath(preset('Broken vision', {'model_param': liveEngineModel, 'contextsize': 8192, 'mmproj': brokenVision()}));
 
       await provider.reloadChatKobold();
 

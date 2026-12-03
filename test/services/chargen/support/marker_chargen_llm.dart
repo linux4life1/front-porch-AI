@@ -30,13 +30,7 @@ String markerCardJson({String sentinel = 'ZZSENTINELZZ'}) => jsonEncode({
 });
 
 class MarkerChargenLlm extends LLMService {
-  MarkerChargenLlm({
-    String? cardJson,
-    this.longAnswers = false,
-    this.lastAnswerMarker = '',
-    this.toolAnswers = const {},
-    this.textAnswers = const {},
-  }) : cardJson = cardJson ?? markerCardJson();
+  MarkerChargenLlm({String? cardJson, this.longAnswers = false, this.lastAnswerMarker = '', this.toolAnswers = const {}, this.textAnswers = const {}}) : cardJson = cardJson ?? markerCardJson();
 
   final String cardJson;
 

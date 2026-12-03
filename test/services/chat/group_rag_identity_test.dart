@@ -29,9 +29,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_grp_rag_').path;
     }
@@ -52,8 +50,7 @@ class _FakeEmbed extends EmbeddingService {
   Future<List<double>?> embed(String text) async => List<double>.filled(4, 0.1);
 }
 
-CharacterCard _lib(String name, {required String id, String? dbId}) =>
-    CharacterCard(name: name, imagePath: '/lib/$id.png', dbId: dbId);
+CharacterCard _lib(String name, {required String id, String? dbId}) => CharacterCard(name: name, imagePath: '/lib/$id.png', dbId: dbId);
 
 Uint8List _vec() {
   final floats = Float32List.fromList(const [0.1, 0.1, 0.1, 0.1]);
@@ -69,35 +66,20 @@ void main() {
     final library = [jennifer];
 
     test('stamped origin is the Data Bank key, never the member UUID', () {
-      final ident = MemberOriginResolver.libraryRagIdentity(
-        originStableId: 'Jennifer_123',
-        originLibraryDbId: 'lib-db',
-        memberName: 'Jennifer',
-        libraryCharacters: library,
-      );
+      final ident = MemberOriginResolver.libraryRagIdentity(originStableId: 'Jennifer_123', originLibraryDbId: 'lib-db', memberName: 'Jennifer', libraryCharacters: library);
       expect(ident.sourceId, 'Jennifer_123');
       expect(ident.sourceId, isNot('mem-uuid-aaaa'));
       expect(ident.libraryDbId, 'lib-db');
     });
 
     test('deleted library card still returns the stamped filename', () {
-      final ident = MemberOriginResolver.libraryRagIdentity(
-        originStableId: 'Jennifer_123',
-        originLibraryDbId: 'lib-db',
-        memberName: 'Jennifer',
-        libraryCharacters: const [],
-      );
+      final ident = MemberOriginResolver.libraryRagIdentity(originStableId: 'Jennifer_123', originLibraryDbId: 'lib-db', memberName: 'Jennifer', libraryCharacters: const []);
       expect(ident.sourceId, 'Jennifer_123');
       expect(ident.libraryDbId, 'lib-db');
     });
 
     test('legacy member with unique name falls back to library filename', () {
-      final ident = MemberOriginResolver.libraryRagIdentity(
-        originStableId: null,
-        originLibraryDbId: null,
-        memberName: 'Jennifer',
-        libraryCharacters: library,
-      );
+      final ident = MemberOriginResolver.libraryRagIdentity(originStableId: null, originLibraryDbId: null, memberName: 'Jennifer', libraryCharacters: library);
       expect(ident.sourceId, 'Jennifer_123');
       expect(ident.libraryDbId, 'lib-db');
     });
@@ -129,29 +111,13 @@ void main() {
     });
 
     await db.insertDataBankEntry(
-      DataBankEntriesCompanion.insert(
-        id: 'bank-1',
-        characterId: 'Jennifer_123',
-        title: 'keys',
-        content: 'Spare under the mat.',
-        embedding: Value(_vec()),
-        dimensions: const Value(4),
-      ),
+      DataBankEntriesCompanion.insert(id: 'bank-1', characterId: 'Jennifer_123', title: 'keys', content: 'Spare under the mat.', embedding: Value(_vec()), dimensions: const Value(4)),
     );
 
-    Future<List<RetrievedMemory>> search(List<String> ids) => memory.retrieve(
-      queryText: 'where are the keys',
-      sourceCharacterIds: ids,
-      currentSessionId: 'group-session',
-      inContextStart: 10,
-    );
+    Future<List<RetrievedMemory>> search(List<String> ids) => memory.retrieve(queryText: 'where are the keys', sourceCharacterIds: ids, currentSessionId: 'group-session', inContextStart: 10);
 
     final miss = await search(const ['group_abc', 'mem-uuid-aaaa']);
-    expect(
-      miss.where((m) => m.sessionId == 'databank'),
-      isEmpty,
-      reason: 'member UUID must not find library Data Bank rows',
-    );
+    expect(miss.where((m) => m.sessionId == 'databank'), isEmpty, reason: 'member UUID must not find library Data Bank rows');
 
     final hit = await search(const ['group_abc', 'Jennifer_123']);
     expect(hit.any((m) => m.content.contains('Spare under the mat.')), isTrue);

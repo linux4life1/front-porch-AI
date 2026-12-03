@@ -18,12 +18,7 @@ void main() {
   }
 
   test('a forced Vulkan pick from before loads as automatic', () async {
-    final svc = await createStorageService({
-      'use_cublas': false,
-      'use_vulkan': true,
-      'use_metal': false,
-      'use_rocm': false,
-    });
+    final svc = await createStorageService({'use_cublas': false, 'use_vulkan': true, 'use_metal': false, 'use_rocm': false});
     expect(switches(svc), [null, null, null, null]);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.containsKey('use_vulkan'), isFalse);
@@ -31,22 +26,12 @@ void main() {
   });
 
   test('CPU only from before (all four off) loads as automatic', () async {
-    final svc = await createStorageService({
-      'use_cublas': false,
-      'use_vulkan': false,
-      'use_metal': false,
-      'use_rocm': false,
-    });
+    final svc = await createStorageService({'use_cublas': false, 'use_vulkan': false, 'use_metal': false, 'use_rocm': false});
     expect(switches(svc), [null, null, null, null]);
   });
 
   test('ROCm switched on is kept, and only ROCm', () async {
-    final svc = await createStorageService({
-      'use_cublas': false,
-      'use_vulkan': false,
-      'use_metal': false,
-      'use_rocm': true,
-    });
+    final svc = await createStorageService({'use_cublas': false, 'use_vulkan': false, 'use_metal': false, 'use_rocm': true});
     expect(switches(svc), [null, null, null, true]);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('use_rocm'), isTrue);

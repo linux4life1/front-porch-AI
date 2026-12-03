@@ -60,13 +60,7 @@ void main() {
 
   test('Chat History Save two writes keep name AND description', () async {
     await db.insertSession(
-      SessionsCompanion.insert(
-        id: 's-save',
-        characterId: const Value('char-1'),
-        name: const Value('old'),
-        description: const Value('old desc'),
-        realismEnabled: const Value(true),
-      ),
+      SessionsCompanion.insert(id: 's-save', characterId: const Value('char-1'), name: const Value('old'), description: const Value('old desc'), realismEnabled: const Value(true)),
     );
     await db.updateSession(const SessionsCompanion(id: Value('s-save'), name: Value('New title')));
     await db.updateSession(const SessionsCompanion(id: Value('s-save'), description: Value('new desc')));

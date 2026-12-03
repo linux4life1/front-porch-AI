@@ -30,9 +30,7 @@ import '../../helpers/refractory_judges.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_refr_legacy_').path;
     }
@@ -65,13 +63,7 @@ void main() {
     previousPrint = debugPrint;
     debugPrint = (String? message, {int? wrapWidth}) {};
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     llm = RefractoryJudges();
@@ -88,20 +80,14 @@ void main() {
   });
 
   Future<Object?> column(String name, String sessionId) async {
-    final row = await db
-        .customSelect('SELECT $name AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)])
-        .getSingle();
+    final row = await db.customSelect('SELECT $name AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).getSingle();
     return row.data['v'];
   }
 
   test('a 1:1 row with only the turn columns loads turns × 15', () async {
     await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Mara',
-        firstMessage: 'The porch light hums.',
-        imagePath: 'refr-legacy-mara.png',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
-      )..dbId = 'char-refr-legacy',
+      CharacterCard(name: 'Mara', firstMessage: 'The porch light hums.', imagePath: 'refr-legacy-mara.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true))
+        ..dbId = 'char-refr-legacy',
     );
     await chat.setRealismEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
@@ -119,11 +105,7 @@ void main() {
       updates: {db.sessions},
     );
     await db.migration.onUpgrade(Migrator(db), 54, db.schemaVersion);
-    expect(
-      await column('refractory_minutes_remaining', id),
-      isNull,
-      reason: 'the v55 step adds the column, NULL on every existing row',
-    );
+    expect(await column('refractory_minutes_remaining', id), isNull, reason: 'the v55 step adds the column, NULL on every existing row');
 
     await chat.reloadCurrentSession();
     expect(chat.nsfwService.refractory, const Refractory(minutes: 75, total: 105, opened: true));
@@ -140,13 +122,7 @@ void main() {
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-old', name: 'Old'));
     for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: id,
-          groupId: 'grp-old',
-          name: name,
-          avatarFilename: Value('refr-old-${name.toLowerCase()}.png'),
-          frontPorchExtensions: const Value(_realismOn),
-        ),
+        GroupMembersCompanion.insert(id: id, groupId: 'grp-old', name: name, avatarFilename: Value('refr-old-${name.toLowerCase()}.png'), frontPorchExtensions: const Value(_realismOn)),
       );
     }
     await chat.setActiveGroup(
@@ -175,11 +151,7 @@ void main() {
 
     legacy('Ada', 5, 5); // climaxed, has not spoken since
     legacy('Bea', 3, 4); // already had her opening turn
-    await db.customUpdate(
-      'UPDATE sessions SET group_realism_state = ? WHERE id = ?',
-      variables: [Variable(jsonEncode(state)), Variable(id)],
-      updates: {db.sessions},
-    );
+    await db.customUpdate('UPDATE sessions SET group_realism_state = ? WHERE id = ?', variables: [Variable(jsonEncode(state)), Variable(id)], updates: {db.sessions});
     await chat.reloadCurrentSession();
 
     llm.minutes = 30;
@@ -189,26 +161,13 @@ void main() {
     expect(chat.messages.last.sender, 'Bea', reason: 'baseline: Bea spoke');
 
     Refractory of(String name) => Refractory.read(chat.getRealismStateForGroupCharacter(member(name))!)!;
-    expect(
-      of('Ada'),
-      const Refractory(minutes: 45, total: 75),
-      reason: 'present, silent: 5 turns = 75 min, less the 30-minute beat',
-    );
-    expect(
-      of('Bea'),
-      const Refractory(minutes: 15, total: 60, opened: true),
-      reason: 'speaking: 3 turns = 45 min, less the 30-minute beat',
-    );
+    expect(of('Ada'), const Refractory(minutes: 45, total: 75), reason: 'present, silent: 5 turns = 75 min, less the 30-minute beat');
+    expect(of('Bea'), const Refractory(minutes: 15, total: 60, opened: true), reason: 'speaking: 3 turns = 45 min, less the 30-minute beat');
   });
 
   test('the v59 soft columns round-trip; NULLs read hard', () async {
     await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Mara',
-        firstMessage: 'The porch light hums.',
-        imagePath: 'refr-v59-mara.png',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
-      )..dbId = 'char-refr-v59',
+      CharacterCard(name: 'Mara', firstMessage: 'The porch light hums.', imagePath: 'refr-v59-mara.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true))..dbId = 'char-refr-v59',
     );
     await chat.setRealismEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
@@ -237,12 +196,7 @@ void main() {
 
   test('the v60 tail columns round-trip; NULL and junk read tail-free', () async {
     await chat.setActiveCharacter(
-      CharacterCard(
-        name: 'Tess',
-        firstMessage: 'The porch light hums.',
-        imagePath: 'refr-v60-tess.png',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
-      )..dbId = 'char-refr-v60',
+      CharacterCard(name: 'Tess', firstMessage: 'The porch light hums.', imagePath: 'refr-v60-tess.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true))..dbId = 'char-refr-v60',
     );
     await chat.setRealismEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
@@ -260,11 +214,7 @@ void main() {
       updates: {db.sessions},
     );
     await chat.reloadCurrentSession();
-    expect(
-      chat.nsfwService.refractory,
-      const Refractory(soft: true, tail: Refractory(minutes: 22, total: 45)),
-      reason: 'the tail rebuilds as the nested body from its two columns',
-    );
+    expect(chat.nsfwService.refractory, const Refractory(soft: true, tail: Refractory(minutes: 22, total: 45)), reason: 'the tail rebuilds as the nested body from its two columns');
 
     await db.customUpdate(
       'UPDATE sessions SET refractory_tail_minutes = -5 '

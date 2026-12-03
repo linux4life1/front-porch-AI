@@ -10,10 +10,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/reasoning_stream_wrapper.dart';
 import 'package:front_porch_ai/utils/think_tags.dart';
 
-final _draft = List.generate(
-  14,
-  (i) => 'Draft line $i: I should keep her dominant and mention the clock.',
-).join('\n\n');
+final _draft = List.generate(14, (i) => 'Draft line $i: I should keep her dominant and mention the clock.').join('\n\n');
 final _reply = List.generate(18, (i) => '*Reply paragraph $i.* "Spoken line $i."').join('\n\n');
 
 String _streamReasoningOnly() {

@@ -33,11 +33,7 @@ void main() {
     final normal = createTestSim();
     final inverted = createTestSim(enjoysFn: () => true);
     final table = <String, dynamic>{
-      for (var v = 0; v <= 100; v += 10)
-        '$v': {
-          'normal': normal.getInjectionEffectiveStep('hygiene', v),
-          'enjoysLow': inverted.getInjectionEffectiveStep('hygiene', v),
-        },
+      for (var v = 0; v <= 100; v += 10) '$v': {'normal': normal.getInjectionEffectiveStep('hygiene', v), 'enjoysLow': inverted.getInjectionEffectiveStep('hygiene', v)},
     };
     expectGoldenJson(table, group: 'needs', name: 'hygiene_inversion');
   });

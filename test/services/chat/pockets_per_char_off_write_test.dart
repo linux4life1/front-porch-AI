@@ -33,9 +33,7 @@ Future<void> revealKit(ChatService chat, String id) => chat.setMemberPocketsEnab
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_pw_off_').path;
     }
@@ -78,12 +76,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': true,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -104,13 +97,7 @@ void main() {
     }
   }
 
-  Future<void> insertMember({
-    required String groupId,
-    required String id,
-    required String name,
-    required bool pocketsOn,
-    List<String> carrying = const ['house keys'],
-  }) {
+  Future<void> insertMember({required String groupId, required String id, required String name, required bool pocketsOn, List<String> carrying = const ['house keys']}) {
     return db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: id,
@@ -154,13 +141,7 @@ void main() {
   test('transfer to a per-char-off member does not write their hidden kit', () async {
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-xfer', name: 'The Porch'));
     await insertMember(groupId: 'grp-xfer', id: 'mem-ana', name: 'Ana', pocketsOn: true);
-    await insertMember(
-      groupId: 'grp-xfer',
-      id: 'mem-bea',
-      name: 'Bea',
-      pocketsOn: false,
-      carrying: const ['linen handkerchief'],
-    );
+    await insertMember(groupId: 'grp-xfer', id: 'mem-bea', name: 'Bea', pocketsOn: false, carrying: const ['linen handkerchief']);
     await openGroup('grp-xfer');
 
     expect(chat.pocketsEnabledFor(idOf('Ana')), isTrue);
@@ -169,25 +150,12 @@ void main() {
 
     llm.inventoryJson = '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Bea"}]}';
     await chat.sendMessage('Hand Bea the keys.');
-    await drainUntil(
-      () =>
-          !chat.isGenerating &&
-          !chat.isSettlingTurn &&
-          (chat.pocketsFor(idOf('Ana'))?.carrying.any((i) => i.name == 'house keys') ?? true) == false,
-    );
+    await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn && (chat.pocketsFor(idOf('Ana'))?.carrying.any((i) => i.name == 'house keys') ?? true) == false);
 
     expect(chat.pocketsFor(idOf('Bea')), isNull, reason: 'still hidden after the hand-off');
     final bea = await revealedKit('Bea');
-    expect(
-      bea?.carrying.map((i) => i.name),
-      contains('lucky coin'),
-      reason: 'HIDES≠erase — planted kit must survive the refused transfer',
-    );
-    expect(
-      bea?.carrying.map((i) => i.name) ?? const [],
-      isNot(contains('house keys')),
-      reason: 'THE BUG: fallback seed + setPocketsFor planted Ana\'s keys',
-    );
+    expect(bea?.carrying.map((i) => i.name), contains('lucky coin'), reason: 'HIDES≠erase — planted kit must survive the refused transfer');
+    expect(bea?.carrying.map((i) => i.name) ?? const [], isNot(contains('house keys')), reason: 'THE BUG: fallback seed + setPocketsFor planted Ana\'s keys');
   });
 
   test('stamp-less 1:1 fork does not erase a per-char-off session kit', () async {
@@ -216,11 +184,7 @@ void main() {
 
     await chat.forkFromMessage(chat.messages.length - 1);
     await chat.setPocketsEnabled(true);
-    expect(
-      chat.pocketsFor(id)?.carrying.map((i) => i.name),
-      contains('lucky coin'),
-      reason: 'THE BUG: `_pockets = null` then seed-skip erased the hidden kit',
-    );
+    expect(chat.pocketsFor(id)?.carrying.map((i) => i.name), contains('lucky coin'), reason: 'THE BUG: `_pockets = null` then seed-skip erased the hidden kit');
   });
 
   test('group fork walk-back keeps a per-char-off member\'s hidden kit', () async {
@@ -238,11 +202,7 @@ void main() {
     await chat.forkFromMessage(chat.messages.length - 1);
 
     final bea = await revealedKit('Bea');
-    expect(
-      bea?.carrying.map((i) => i.name),
-      contains('lucky coin'),
-      reason: 'THE BUG: global-on walk-back dropped keptPockets then seed-skipped',
-    );
+    expect(bea?.carrying.map((i) => i.name), contains('lucky coin'), reason: 'THE BUG: global-on walk-back dropped keptPockets then seed-skipped');
   });
 
   test('middle-delete invert does not invent/wipe a per-char-off kit', () async {
@@ -270,11 +230,7 @@ void main() {
     await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
 
     final bea = await revealedKit('Bea');
-    expect(
-      bea?.carrying.map((i) => i.name),
-      contains('lucky coin'),
-      reason: 'THE BUG: pocketsFor-null ?? Pockets() then setPocketsFor wiped Bea',
-    );
+    expect(bea?.carrying.map((i) => i.name), contains('lucky coin'), reason: 'THE BUG: pocketsFor-null ?? Pockets() then setPocketsFor wiped Bea');
   });
 
   test('.fpchat 1:1 import keeps a per-char-off captured kit', () async {
@@ -303,15 +259,7 @@ void main() {
     expect(outcome.fullRestore, isTrue);
 
     await chat.setPocketsEnabled(true);
-    expect(
-      chat.pocketsFor(id)?.carrying.map((i) => i.name),
-      contains('suitcase keys'),
-      reason: 'THE BUG: Phase-0 null + gated restore dropped the suitcase kit',
-    );
-    expect(
-      chat.pocketsFor(id)?.carrying.map((i) => i.name) ?? const [],
-      isNot(contains('bleed coin')),
-      reason: 'prior-chat hidden kit must not bleed into the import',
-    );
+    expect(chat.pocketsFor(id)?.carrying.map((i) => i.name), contains('suitcase keys'), reason: 'THE BUG: Phase-0 null + gated restore dropped the suitcase kit');
+    expect(chat.pocketsFor(id)?.carrying.map((i) => i.name) ?? const [], isNot(contains('bleed coin')), reason: 'prior-chat hidden kit must not bleed into the import');
   });
 }

@@ -33,9 +33,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -60,22 +58,8 @@ void main() {
 
     test('nothing in it invites a comparison against the transcript', () {
       final block = buildRecapBlock(recap: recap);
-      for (final tell in const [
-        'moved on',
-        'since it was written',
-        'out of date',
-        'stale',
-        'behind',
-        'conversation',
-        'transcript',
-        'above',
-        'below',
-      ]) {
-        expect(
-          block.toLowerCase(),
-          isNot(contains(tell)),
-          reason: '"$tell" re-opens the recap-vs-transcript comparison',
-        );
+      for (final tell in const ['moved on', 'since it was written', 'out of date', 'stale', 'behind', 'conversation', 'transcript', 'above', 'below']) {
+        expect(block.toLowerCase(), isNot(contains(tell)), reason: '"$tell" re-opens the recap-vs-transcript comparison');
       }
     });
 
@@ -201,12 +185,7 @@ void main() {
         name: 'Malumbra',
         description: 'Exists only inside the state-zone placement test.',
         firstMessage: 'The hall is cold.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-          likes: const ['thunderstorms'],
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false, likes: const ['thunderstorms']),
       )..dbId = 'char-statezone',
     );
     chat.setSummary('The sentinel knelt at the threshold.');
@@ -231,11 +210,7 @@ void main() {
 
     expect(system, isNot(contains('Story state —')));
     expect('Story state —'.allMatches(user).length, 1);
-    expect(
-      user.indexOf('The hall is cold.'),
-      lessThan(user.indexOf('Story state —')),
-      reason: 'the frame must come after the transcript it defers to',
-    );
+    expect(user.indexOf('The hall is cold.'), lessThan(user.indexOf('Story state —')), reason: 'the frame must come after the transcript it defers to');
     expect(
       user,
       isNot(contains('Earlier in this story')),
@@ -243,22 +218,14 @@ void main() {
           'nothing was dropped, so the recap can only duplicate the '
           'transcript — it must not be injected',
     );
-    expect(
-      user.indexOf('Story state —'),
-      lessThan(user.indexOf('drawn to thunderstorms')),
-      reason: 'and the character-state block, the zone\'s last member',
-    );
+    expect(user.indexOf('Story state —'), lessThan(user.indexOf('drawn to thunderstorms')), reason: 'and the character-state block, the zone\'s last member');
 
     await chat.continueGeneration();
     final contUser = (jsonDecode(backend.lastChatBody) as Map)['messages'].last['content'] as String;
     expect(contUser, isNot(contains('drawn to thunderstorms')));
     expect(contUser, isNot(contains('The sentinel knelt at the threshold.')));
     expect(contUser, isNot(contains('Earlier in this story')));
-    expect(
-      contUser,
-      isNot(contains('Story state —')),
-      reason: 'the strip emptied the zone, so the frame introduces nothing',
-    );
+    expect(contUser, isNot(contains('Story state —')), reason: 'the strip emptied the zone, so the frame introduces nothing');
   });
 
   test('END TO END: the latest beat renders after the state zone, last before '
@@ -281,12 +248,7 @@ void main() {
         name: 'Malumbra',
         description: 'Exists only inside the latest-beat placement test.',
         firstMessage: 'The hall is cold.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-          likes: const ['thunderstorms'],
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false, likes: const ['thunderstorms']),
       )..dbId = 'char-latestbeat',
     );
     String userTurn() => ((jsonDecode(backend.lastChatBody) as Map)['messages'] as List).last['content'] as String;
@@ -295,16 +257,8 @@ void main() {
 
     await chat.sendMessage(first);
     var user = userTurn();
-    expect(
-      user.indexOf('The hall is cold.'),
-      lessThan(user.indexOf('Story state —')),
-      reason: 'the transcript still opens the user turn, ahead of the zone',
-    );
-    expect(
-      user.indexOf('drawn to thunderstorms'),
-      lessThan(user.indexOf(first)),
-      reason: 'the newest line comes after the zone\'s last member',
-    );
+    expect(user.indexOf('The hall is cold.'), lessThan(user.indexOf('Story state —')), reason: 'the transcript still opens the user turn, ahead of the zone');
+    expect(user.indexOf('drawn to thunderstorms'), lessThan(user.indexOf(first)), reason: 'the newest line comes after the zone\'s last member');
     expect(user, endsWith('$first\nMalumbra:'));
     expect(first.allMatches(user).length, 1, reason: 'moved, not copied');
 
@@ -345,11 +299,7 @@ void main() {
         name: 'Malumbra',
         description: 'Exists only inside the goal fixation test.',
         firstMessage: 'The hall is cold.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-fixation',
     );
     await chat.setObjective('find the lighthouse keeper');

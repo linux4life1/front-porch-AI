@@ -157,10 +157,7 @@ void main() {
   testWidgets('GroupObjectivesDialog — 2 characters, empty objectives', (tester) async {
     final chat = FakeChatService();
     addTearDown(chat.dispose);
-    final characters = [
-      CharacterCard(name: 'Aria Vale', description: 'A lighthouse keeper.'),
-      CharacterCard(name: 'Dex Marlowe', description: 'A retired detective.'),
-    ];
+    final characters = [CharacterCard(name: 'Aria Vale', description: 'A lighthouse keeper.'), CharacterCard(name: 'Dex Marlowe', description: 'A retired detective.')];
 
     final prevOnError = FlutterError.onError;
     FlutterError.onError = (details) {

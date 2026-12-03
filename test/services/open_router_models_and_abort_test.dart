@@ -78,12 +78,7 @@ void main() {
     addTearDown(() => server.close(force: true));
 
     final service = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'test-model');
-    const params = GenerationParams(
-      prompt: 'judge this turn',
-      maxLength: 64,
-      temperature: 0.1,
-      reasoningEnabled: false,
-    );
+    const params = GenerationParams(prompt: 'judge this turn', maxLength: 64, temperature: 0.1, reasoningEnabled: false);
 
     final longCallDone = Completer<void>();
     final sub = service
@@ -122,21 +117,10 @@ void main() {
       HttpClient()
         ..connectionFactory = (uri, proxyHost, proxyPort) {
           final socket = Completer<Socket>();
-          return Future.value(
-            ConnectionTask.fromSocket(
-              socket.future,
-              () => socket.completeError(const SocketException('Connection attempt cancelled')),
-            ),
-          );
+          return Future.value(ConnectionTask.fromSocket(socket.future, () => socket.completeError(const SocketException('Connection attempt cancelled'))));
         },
     );
-    const params = GenerationParams(
-      prompt: 'Call the report_ping tool.',
-      maxLength: 16,
-      temperature: 0.1,
-      reasoningEnabled: false,
-      toolChoice: 'report_ping',
-    );
+    const params = GenerationParams(prompt: 'Call the report_ping tool.', maxLength: 16, temperature: 0.1, reasoningEnabled: false, toolChoice: 'report_ping');
 
     final uncaught = <Object>[];
     final caught = Completer<Object?>();
@@ -154,10 +138,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     service.abortGeneration();
 
-    final error = await caught.future.timeout(
-      const Duration(seconds: 5),
-      onTimeout: () => fail('the abort did not end the connecting call'),
-    );
+    final error = await caught.future.timeout(const Duration(seconds: 5), onTimeout: () => fail('the abort did not end the connecting call'));
     expect(error, isNotNull, reason: 'the cut call must fail to its caller');
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(

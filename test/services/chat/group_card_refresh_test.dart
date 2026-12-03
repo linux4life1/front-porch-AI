@@ -21,9 +21,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_grp_save_').path;
     }
@@ -48,14 +46,7 @@ void main() {
       ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-save', name: 'Sophia & Iris'));
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-sophia',
-        groupId: 'grp-save',
-        name: 'Sophia',
-        firstMessage: const Value(''),
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-sophia', groupId: 'grp-save', name: 'Sophia', firstMessage: const Value('')));
     await chat.setActiveGroup(
       GroupChat(id: 'grp-save', name: 'Sophia & Iris'),
       groupRepo: GroupChatRepository(storage, db),
@@ -97,16 +88,7 @@ void main() {
     final sophia = chat.groupCharacters.firstWhere((c) => c.name == 'Sophia');
     expect(sophia.dbId, isNotNull, reason: 'members load with their row id');
     sophia
-      ..avatarImages = [
-        model.AvatarImage(
-          id: 'a-joy',
-          characterId: 'sophia-library',
-          filename: 'joy.png',
-          label: 'joy',
-          displayOrder: 0,
-          createdAt: DateTime(2026),
-        ),
-      ]
+      ..avatarImages = [model.AvatarImage(id: 'a-joy', characterId: 'sophia-library', filename: 'joy.png', label: 'joy', displayOrder: 0, createdAt: DateTime(2026))]
       ..primeAvatarIndex = 2;
     final fromEditGroup = CharacterCard(name: 'Sophia', description: 'Fixed a typo in Edit group.')..dbId = sophia.dbId;
 
@@ -133,24 +115,9 @@ void main() {
     // library card's expression images. The prime index stayed 1, so the
     final storage = StorageService();
     await storage.initialized;
-    await db.insertCharacter(
-      CharactersCompanion.insert(
-        id: 'lib-iris',
-        name: 'Iris',
-        imagePath: const Value('iris.png'),
-        primeAvatarIndex: const Value(2),
-      ),
-    );
+    await db.insertCharacter(CharactersCompanion.insert(id: 'lib-iris', name: 'Iris', imagePath: const Value('iris.png'), primeAvatarIndex: const Value(2)));
     for (final (order, label) in const [(0, 'joy'), (1, 'calm')]) {
-      await db.insertAvatar(
-        AvatarImagesCompanion.insert(
-          id: 'iris-$label',
-          characterId: 'lib-iris',
-          filename: '$label.png',
-          label: Value(label),
-          displayOrder: Value(order),
-        ),
-      );
+      await db.insertAvatar(AvatarImagesCompanion.insert(id: 'iris-$label', characterId: 'lib-iris', filename: '$label.png', label: Value(label), displayOrder: Value(order)));
     }
     final repo = CharacterRepository(db, storage);
     chat.setCharacterRepository(repo);

@@ -72,10 +72,7 @@ class _TtsStorage extends FakeStorageService {
 
 void _mockAudioChannels() {
   for (final name in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      MethodChannel(name),
-      (MethodCall call) async => null,
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(name), (MethodCall call) async => null);
   }
 }
 

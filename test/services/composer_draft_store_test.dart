@@ -14,8 +14,7 @@ void main() {
 
   const owner = 'composer_draft.nina.png';
 
-  Future<void> insertSession(String id) =>
-      db.into(db.sessions).insert(SessionsCompanion.insert(id: id, characterId: const Value('nina')));
+  Future<void> insertSession(String id) => db.into(db.sessions).insert(SessionsCompanion.insert(id: id, characterId: const Value('nina')));
 
   setUp(() async {
     db = AppDatabase.forTesting();
@@ -49,10 +48,7 @@ void main() {
     await store.saveDraft(sessionId: '2500', ownerKey: owner, fresh: true, text: 'half-written on a materialized chat');
     expect(prefs.getString(owner), 'half-written on a materialized chat');
     expect(await db.getComposerDraft('2500'), isNull);
-    expect(
-      await store.loadDraft(sessionId: '2500', ownerKey: owner, fresh: true),
-      'half-written on a materialized chat',
-    );
+    expect(await store.loadDraft(sessionId: '2500', ownerKey: owner, fresh: true), 'half-written on a materialized chat');
   });
 
   test('the clear empties BOTH homes — no ghost for the next new chat', () async {

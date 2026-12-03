@@ -38,9 +38,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_grpwork_').path;
     }
@@ -68,29 +66,9 @@ void main() {
       ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
 
-    blobs = buildGroupRealismBlobs(
-      seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()},
-      needsEnabled: false,
-      timeOfDay: 'afternoon',
-      dayCount: 1,
-    );
-    await db.insertGroup(
-      GroupsCompanion.insert(
-        id: 'grp-work',
-        name: 'The Porch',
-        defaultMemberRealismState: Value(blobs.defaultMemberJson),
-        baselineRealismState: Value(blobs.baselineJson),
-      ),
-    );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-ana',
-        groupId: 'grp-work',
-        name: 'Ana',
-        firstMessage: const Value('Evening.'),
-        avatarFilename: const Value('mem-ana.png'),
-      ),
-    );
+    blobs = buildGroupRealismBlobs(seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()}, needsEnabled: false, timeOfDay: 'afternoon', dayCount: 1);
+    await db.insertGroup(GroupsCompanion.insert(id: 'grp-work', name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-ana', groupId: 'grp-work', name: 'Ana', firstMessage: const Value('Evening.'), avatarFilename: const Value('mem-ana.png')));
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-bea',
@@ -98,16 +76,7 @@ void main() {
         name: 'Bea',
         firstMessage: const Value('The grill is already hot.'),
         avatarFilename: const Value('mem-bea.png'),
-        frontPorchExtensions: Value(
-          jsonEncode(
-            FrontPorchExtensions(
-              realismEnabled: true,
-              occupation: 'clerk',
-              hours: '9-5',
-              occupationBrief: brief,
-            ).toJson(),
-          ),
-        ),
+        frontPorchExtensions: Value(jsonEncode(FrontPorchExtensions(realismEnabled: true, occupation: 'clerk', hours: '9-5', occupationBrief: brief).toJson())),
       ),
     );
   });
@@ -116,12 +85,7 @@ void main() {
 
   test('group at-work prompt injects the pinned speaker brief', () async {
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-work',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-work', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
 
@@ -149,12 +113,7 @@ void main() {
   test('a held member mid-shift injects the away line, never the at-work '
       'line', () async {
     await chat.setActiveGroup(
-      GroupChat(
-        id: 'grp-work',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-work', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage, db),
     );
     final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
@@ -187,19 +146,9 @@ void main() {
       repo = CharacterRepository(db, storage);
       chat.setCharacterRepository(repo);
       await repo.loadCharacters();
-      repo.characters.firstWhere((c) => c.dbId == 'lib-bea').frontPorchExtensions = FrontPorchExtensions(
-        occupation: 'clerk',
-        hours: '9-5',
-      );
+      repo.characters.firstWhere((c) => c.dbId == 'lib-bea').frontPorchExtensions = FrontPorchExtensions(occupation: 'clerk', hours: '9-5');
 
-      await db.insertGroup(
-        GroupsCompanion.insert(
-          id: gid,
-          name: 'Two Beas',
-          defaultMemberRealismState: Value(blobs.defaultMemberJson),
-          baselineRealismState: Value(blobs.baselineJson),
-        ),
-      );
+      await db.insertGroup(GroupsCompanion.insert(id: gid, name: 'Two Beas', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
       for (final m in const [('mem-old', 'lib-bea', 'bea'), ('mem-new', 'lib-bea-new', 'bea_new')]) {
         await db.insertGroupMember(
           GroupMembersCompanion.insert(
@@ -213,12 +162,7 @@ void main() {
         );
       }
       await chat.setActiveGroup(
-        GroupChat(
-          id: gid,
-          name: 'Two Beas',
-          defaultMemberRealismState: blobs.defaultMemberJson,
-          baselineRealismState: blobs.baselineJson,
-        ),
+        GroupChat(id: gid, name: 'Two Beas', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
         groupRepo: GroupChatRepository(storage, db),
       );
       await chat.timeService.setClockDirect(DateTime.utc(2026, 1, 1, 14, 30));
@@ -234,14 +178,7 @@ void main() {
             home: Scaffold(
               body: SizedBox(
                 width: 320,
-                child: GroupMemberCard(
-                  character: member(id),
-                  chatService: chat,
-                  avatarColor: AppColors.formMasterAccent,
-                  isNextSpeaker: false,
-                  isExpanded: false,
-                  onTap: () {},
-                ),
+                child: GroupMemberCard(character: member(id), chatService: chat, avatarColor: AppColors.formMasterAccent, isNextSpeaker: false, isExpanded: false, onTap: () {}),
               ),
             ),
           ),
@@ -251,11 +188,7 @@ void main() {
       return find.text('At work').evaluate().isNotEmpty ? 'At work' : 'other';
     }
 
-    expect(
-      chat.originLibraryCardFor(member('mem-old'))?.dbId,
-      'lib-bea',
-      reason: 'expressions, Pockets and the avatar follow the same origin',
-    );
+    expect(chat.originLibraryCardFor(member('mem-old'))?.dbId, 'lib-bea', reason: 'expressions, Pockets and the avatar follow the same origin');
     expect(chat.originLibraryCardFor(member('mem-new'))?.dbId, 'lib-bea-new');
 
     expect(await cardWord('mem-old'), 'At work', reason: 'member card');
@@ -274,11 +207,7 @@ void main() {
     final bare = CharacterCard(name: 'Bea', imagePath: member('mem-old').imagePath)..dbId = 'mem-old';
     await tester.runAsync(() async => chat.refreshActiveCharacterCard(bare));
     expect(identical(member('mem-old'), bare), isTrue);
-    expect(
-      chat.originLibraryCardFor(member('mem-old'))?.dbId,
-      'lib-bea',
-      reason: 'a copy with no provenance keeps the roster card\'s',
-    );
+    expect(chat.originLibraryCardFor(member('mem-old'))?.dbId, 'lib-bea', reason: 'a copy with no provenance keeps the roster card\'s');
     expect(await cardWord('mem-old'), 'At work', reason: 'after the swap');
   });
 }

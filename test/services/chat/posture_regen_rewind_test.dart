@@ -32,9 +32,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_posture_regen_').path;
     }
@@ -192,11 +190,7 @@ void main() {
           'the opening seed reads the greeting scene; without it there is no '
           'pre-reply position to rewind TO and this suite proves nothing',
     );
-    expect(
-      (await row()).spatialStance,
-      _afterReply,
-      reason: 'the reply moved her, and the turn stored where it left her',
-    );
+    expect((await row()).spatialStance, _afterReply, reason: 'the reply moved her, and the turn stored where it left her');
 
     await chat.regenerateLastMessage();
     final afterFirstReroll = (await row()).spatialStance;
@@ -213,11 +207,7 @@ void main() {
           'prompt still says "$_afterReply" — a position belonging to a reply '
           'that no longer exists.',
     );
-    expect(
-      llm.chatPrompts[1],
-      isNot(contains('Position: $_afterReply')),
-      reason: 'a rejected reply must never steer its own replacement',
-    );
+    expect(llm.chatPrompts[1], isNot(contains('Position: $_afterReply')), reason: 'a rejected reply must never steer its own replacement');
     expect(
       llm.chatPrompts[2],
       contains('Position: $_opening'),
@@ -251,11 +241,7 @@ void main() {
         name: 'Nia',
         description: 'Exists only inside the posture regen-rewind test.',
         firstMessage: 'She is rocking in the armchair when you walk in.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-regen-ext',
     );
   }, timeout: const Timeout(Duration(minutes: 3)));
@@ -263,11 +249,7 @@ void main() {
   test('an imported card with no Front Porch extensions: same journey, same result', () async {
     await boot();
     await firstReplyRerollKeepsHerPut(
-      CharacterCard(
-        name: 'Nia',
-        description: 'No Front Porch extensions — the imported-card shape.',
-        firstMessage: 'She is rocking in the armchair when you walk in.',
-      )..dbId = 'char-regen-plain',
+      CharacterCard(name: 'Nia', description: 'No Front Porch extensions — the imported-card shape.', firstMessage: 'She is rocking in the armchair when you walk in.')..dbId = 'char-regen-plain',
     );
   }, timeout: const Timeout(Duration(minutes: 3)));
 
@@ -275,22 +257,8 @@ void main() {
       'position in the persisted blob', () async {
     await boot();
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-regen', name: 'The Cast'));
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-nia',
-        groupId: 'grp-regen',
-        name: 'Nia',
-        frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}'),
-      ),
-    );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-rue',
-        groupId: 'grp-regen',
-        name: 'Rue',
-        frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}'),
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-nia', groupId: 'grp-regen', name: 'Nia', frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}')));
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-rue', groupId: 'grp-regen', name: 'Rue', frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}')));
     await chat.setActiveGroup(
       GroupChat(id: 'grp-regen', name: 'The Cast'),
       groupRepo: GroupChatRepository(storage, db),

@@ -26,9 +26,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_midgive_').path;
     }
@@ -71,12 +69,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': true,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -141,10 +134,7 @@ void main() {
 
     llm.inventoryJson = '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Sam"}]}';
     await chat.sendMessage('Say goodnight to Sam.');
-    await drainUntil(
-      () =>
-          (kit('Mara')?.carrying.isEmpty ?? false) && (kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false),
-    );
+    await drainUntil(() => (kit('Mara')?.carrying.isEmpty ?? false) && (kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false));
     expect(kit('Sam')!.carrying.single.name, 'car keys');
 
     final giveIndex = chat.messages.lastIndexWhere((m) => !m.isUser && m.sender != 'System');
@@ -158,16 +148,8 @@ void main() {
     chat.deleteMessage(giveIndex);
     await drainUntil(() => kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false);
 
-    expect(
-      kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false,
-      isTrue,
-      reason: 'giver must get the keys back when the give is deleted',
-    );
-    expect(
-      kit('Sam')?.carrying.where((i) => i.name == 'car keys') ?? const [],
-      isEmpty,
-      reason: 'recipient must not keep a unique item that no longer happened',
-    );
+    expect(kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false, isTrue, reason: 'giver must get the keys back when the give is deleted');
+    expect(kit('Sam')?.carrying.where((i) => i.name == 'car keys') ?? const [], isEmpty, reason: 'recipient must not keep a unique item that no longer happened');
   });
 
   test('middle-delete of a give keeps a later unrelated pickup', () async {
@@ -216,11 +198,7 @@ void main() {
     final giveIndex = chat.messages.lastIndexWhere((m) => !m.isUser && m.sender != 'System');
 
     await chat.addPocketItem(idOf('Sam'), section: PocketSection.carrying, name: 'sandwich');
-    expect(
-      kit('Sam')!.carrying.any((i) => i.name == 'sandwich'),
-      isTrue,
-      reason: 'sandwich must be on Sam before the give is deleted',
-    );
+    expect(kit('Sam')!.carrying.any((i) => i.name == 'sandwich'), isTrue, reason: 'sandwich must be on Sam before the give is deleted');
 
     llm.inventoryJson = '{"inventory_ops": []}';
     await chat.sendMessage('Just checking.');
@@ -231,10 +209,6 @@ void main() {
 
     expect(kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false, isTrue);
     expect(kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false, isFalse);
-    expect(
-      kit('Sam')?.carrying.any((i) => i.name == 'sandwich') ?? false,
-      isTrue,
-      reason: 'later pickup must survive inverting the buried give',
-    );
+    expect(kit('Sam')?.carrying.any((i) => i.name == 'sandwich') ?? false, isTrue, reason: 'later pickup must survive inverting the buried give');
   });
 }

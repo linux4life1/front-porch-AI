@@ -65,10 +65,7 @@ void main() {
       license: 'apache-2.0',
       baseModels: ['allura-org/Qwen3.8-27B-Dominatrix'],
     );
-    const original = HfReadme(
-      repoId: 'allura-org/Qwen3.8-27B-Dominatrix',
-      markdown: '# Dominatrix\n\nA roleplay tune.',
-    );
+    const original = HfReadme(repoId: 'allura-org/Qwen3.8-27B-Dominatrix', markdown: '# Dominatrix\n\nA roleplay tune.');
 
     Future<List<String>> open(WidgetTester tester) async {
       final asked = <String>[];
@@ -130,12 +127,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: HFModelCard(
-                model: model,
-                availableVramMb: 0,
-                onDownload: (_) {},
-                onShowModelCard: (id) => shown = id,
-              ),
+              child: HFModelCard(model: model, availableVramMb: 0, onDownload: (_) {}, onShowModelCard: (id) => shown = id),
             ),
           ),
         ),

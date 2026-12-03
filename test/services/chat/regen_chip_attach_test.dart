@@ -30,9 +30,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -79,11 +77,7 @@ void main() {
         name: 'Regen Tester',
         description: 'Exists only inside the regen-chip unit test.',
         firstMessage: 'Welcome to the regen porch.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: true,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true, chaosModeEnabled: false),
       )..dbId = 'char-regen',
     );
   });
@@ -110,11 +104,7 @@ void main() {
 
     final chatCallsBeforeRegen = backend.chatRequests;
     await chat.regenerateLastMessage();
-    expect(
-      backend.chatRequests,
-      greaterThan(chatCallsBeforeRegen),
-      reason: 'the regenerate must actually reach the backend',
-    );
+    expect(backend.chatRequests, greaterThan(chatCallsBeforeRegen), reason: 'the regenerate must actually reach the backend');
 
     final regenerated = chat.messages.last;
     expect(regenerated.isUser, isFalse);

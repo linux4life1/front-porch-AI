@@ -31,9 +31,8 @@ Map<String, List<RatchetHit>> _census() => {
     if (path != _primitive && !path.endsWith('.g.dart')) path: DartSource.read(path).hits(_rawDialog),
 }..removeWhere((_, hits) => hits.isEmpty);
 
-String _advice(RatchetHit hit) => hit.match.contains('BottomSheet')
-    ? 'a sheet: use showWarmDialog, or add a warm sheet to $_primitive'
-    : 'use showWarmDialog(context, title: ..., content: ..., actions: [...])';
+String _advice(RatchetHit hit) =>
+    hit.match.contains('BottomSheet') ? 'a sheet: use showWarmDialog, or add a warm sheet to $_primitive' : 'use showWarmDialog(context, title: ..., content: ..., actions: [...])';
 
 void main() {
   test('no new raw dialogs: a file stays within its baseline, a new one '
@@ -65,9 +64,7 @@ void main() {
 
   test('every call form counts; comments, strings and wrappers do not', () {
     final source = DartSource('forms.dart', _forms);
-    final found = [
-      for (final hit in source.hits(_rawDialog)) RegExp(r'\w+').matchAsPrefix(source.code, hit.offset)![0],
-    ];
+    final found = [for (final hit in source.hits(_rawDialog)) RegExp(r'\w+').matchAsPrefix(source.code, hit.offset)![0]];
     expect(found, [
       'showDialog',
       'AlertDialog',

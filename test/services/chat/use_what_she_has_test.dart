@@ -27,12 +27,7 @@ const _join = 'they would reach for it before looking elsewhere';
 void main() {
   final alice = CharacterCard(name: 'Alice');
 
-  RealismStateInjection composer({
-    required bool needsOn,
-    required bool realismOn,
-    Map<String, int>? needsVector,
-    Pockets? pockets,
-  }) {
+  RealismStateInjection composer({required bool needsOn, required bool realismOn, Map<String, int>? needsVector, Pockets? pockets}) {
     final sim = NeedsSimulation(
       onNotify: () {},
       onSaveChat: () async {},
@@ -95,24 +90,11 @@ void main() {
         getCharacterIdFromCard: (c) => c.name,
         getInterCharacterRelationships: (_) => const {},
       ),
-      emotionInjection: EmotionInjection(
-        getRealismEnabled: () => false,
-        getCharacterEmotion: () => '',
-        getEmotionIntensity: () => '',
-      ),
+      emotionInjection: EmotionInjection(getRealismEnabled: () => false, getCharacterEmotion: () => '', getEmotionIntensity: () => ''),
       timeInjection: TimeInjection(
-        timeService: TimeService(
-          onNotify: () {},
-          onSaveChat: () async {},
-          onSetPendingRealismMetadata: (_, _) {},
-          onPatchLastMessageRealismState: (_, _, _) {},
-        ),
+        timeService: TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {}),
       ),
-      weatherInjection: WeatherInjection(
-        getWeather: () => null,
-        getPreviousSegment: () => null,
-        getUpcoming: () => null,
-      ),
+      weatherInjection: WeatherInjection(getWeather: () => null, getPreviousSegment: () => null, getUpcoming: () => null),
       ambitionInjection: AmbitionInjection(
         ambitionService: AmbitionService(
           journalStore: JournalStore(getDb: () => null),
@@ -197,11 +179,7 @@ void main() {
         getRealismEnabled: () => false,
       ),
       nsfwInjection: NsfwInjection(
-        nsfwService: NsfwService(
-          getGroupInt: (id, key, {defaultValue = 0}) => defaultValue,
-          getGroupValue: (id, key) => null,
-          setGroupValue: (id, key, v) {},
-        ),
+        nsfwService: NsfwService(getGroupInt: (id, key, {defaultValue = 0}) => defaultValue, getGroupValue: (id, key) => null, setGroupValue: (id, key, v) {}),
         getRealismEnabled: () => false,
         getActiveCharacter: () => alice,
         getIsGroupNonObserverMode: () => false,
@@ -235,12 +213,7 @@ void main() {
 
   group('the case that prompted this', () {
     test('starving AND carrying food: she is told to reach for it', () {
-      final block = composer(
-        needsOn: true,
-        realismOn: true,
-        needsVector: starving,
-        pockets: candyBar(),
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: true, realismOn: true, needsVector: starving, pockets: candyBar()).buildRealismStateInjection();
 
       expect(block, contains('Hunger:'), reason: 'the need must be biting');
       expect(block, contains('candy bar'), reason: 'and she must have it');
@@ -248,12 +221,7 @@ void main() {
     });
 
     test('she knows what she has BEFORE she is told she is hungry', () {
-      final block = composer(
-        needsOn: true,
-        realismOn: true,
-        needsVector: starving,
-        pockets: candyBar(),
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: true, realismOn: true, needsVector: starving, pockets: candyBar()).buildRealismStateInjection();
 
       expect(
         block.indexOf('candy bar'),
@@ -265,27 +233,13 @@ void main() {
     });
 
     test('the line comes AFTER what she has, so "that" has an antecedent', () {
-      final block = composer(
-        needsOn: true,
-        realismOn: true,
-        needsVector: starving,
-        pockets: candyBar(),
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: true, realismOn: true, needsVector: starving, pockets: candyBar()).buildRealismStateInjection();
 
-      expect(
-        block.indexOf('candy bar'),
-        lessThan(block.indexOf(_join)),
-        reason: 'an instruction that refers back to a list has to follow it',
-      );
+      expect(block.indexOf('candy bar'), lessThan(block.indexOf(_join)), reason: 'an instruction that refers back to a list has to follow it');
     });
 
     test('it does not silence the hunger, only the overlooking', () {
-      final block = composer(
-        needsOn: true,
-        realismOn: true,
-        needsVector: starving,
-        pockets: candyBar(),
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: true, realismOn: true, needsVector: starving, pockets: candyBar()).buildRealismStateInjection();
 
       final hunger = block.split('\n').firstWhere((l) => l.startsWith('Hunger:'), orElse: () => '');
       expect(
@@ -302,70 +256,40 @@ void main() {
 
   group('absent whenever it would have nothing to point at', () {
     test('nothing in her pockets — no line', () {
-      final block = composer(
-        needsOn: true,
-        realismOn: true,
-        needsVector: starving,
-        pockets: null,
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: true, realismOn: true, needsVector: starving, pockets: null).buildRealismStateInjection();
 
       expect(block, contains('Hunger:'));
       expect(block, isNot(contains(_join)), reason: '"use what you have" is noise when she has nothing');
     });
 
     test('an empty record counts as nothing', () {
-      final block = composer(
-        needsOn: true,
-        realismOn: true,
-        needsVector: starving,
-        pockets: Pockets(),
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: true, realismOn: true, needsVector: starving, pockets: Pockets()).buildRealismStateInjection();
 
       expect(block, isNot(contains(_join)));
     });
 
     test('Pockets switched off — no line, even while starving', () {
-      final block = composer(
-        needsOn: true,
-        realismOn: true,
-        needsVector: starving,
-        pockets: null,
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: true, realismOn: true, needsVector: starving, pockets: null).buildRealismStateInjection();
 
       expect(block, isNot(contains(_join)));
     });
 
     test('needs off — no line, even with a full pocket', () {
-      final block = composer(
-        needsOn: false,
-        realismOn: true,
-        needsVector: starving,
-        pockets: candyBar(),
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: false, realismOn: true, needsVector: starving, pockets: candyBar()).buildRealismStateInjection();
 
       expect(block, contains('candy bar'), reason: 'Pockets stands alone');
       expect(block, isNot(contains(_join)), reason: 'with no needs tracked there is nothing for an item to ease');
     });
 
     test('realism off takes needs with it, so no line', () {
-      final block = composer(
-        needsOn: true,
-        realismOn: false,
-        needsVector: starving,
-        pockets: candyBar(),
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: true, realismOn: false, needsVector: starving, pockets: candyBar()).buildRealismStateInjection();
 
       expect(block, contains('candy bar'));
       expect(block, isNot(contains(_join)));
     });
 
     test('needs on but nothing biting — no line', () {
-      final block = composer(
-        needsOn: true,
-        realismOn: true,
-        needsVector: const {'hunger': 95},
-        pockets: candyBar(),
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: true, realismOn: true, needsVector: const {'hunger': 95}, pockets: candyBar()).buildRealismStateInjection();
 
       expect(block, isNot(contains('Hunger:')));
       expect(block, isNot(contains(_join)));
@@ -374,12 +298,7 @@ void main() {
 
   group('it names no need and no item, on purpose', () {
     test('the sentence carries no food vocabulary', () {
-      final block = composer(
-        needsOn: true,
-        realismOn: true,
-        needsVector: starving,
-        pockets: candyBar(),
-      ).buildRealismStateInjection();
+      final block = composer(needsOn: true, realismOn: true, needsVector: starving, pockets: candyBar()).buildRealismStateInjection();
 
       final line = block.split('\n').firstWhere((l) => l.contains(_join));
 

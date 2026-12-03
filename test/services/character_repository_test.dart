@@ -18,9 +18,7 @@ import 'package:front_porch_ai/database/database.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       final tmp = Directory.systemTemp.createTempSync('fpai_test_');
       return tmp.path;
@@ -57,10 +55,7 @@ void main() {
     });
 
     test('getById returns character by dbId', () {
-      final chars = <CharacterCard>[
-        CharacterCard(name: 'Find Me', imagePath: 'find.png')..dbId = 'char-1',
-        CharacterCard(name: 'Not Me', imagePath: 'not.png')..dbId = 'char-2',
-      ];
+      final chars = <CharacterCard>[CharacterCard(name: 'Find Me', imagePath: 'find.png')..dbId = 'char-1', CharacterCard(name: 'Not Me', imagePath: 'not.png')..dbId = 'char-2'];
       final found = chars.where((c) => c.dbId == 'char-1').toList();
       expect(found.length, 1);
       expect(found[0].name, 'Find Me');
@@ -155,10 +150,7 @@ void main() {
         ),
       );
 
-      final cloned = CharacterCard(
-        name: '${original.name} (duplicate)',
-        frontPorchExtensions: original.frontPorchExtensions!.copyWith(),
-      );
+      final cloned = CharacterCard(name: '${original.name} (duplicate)', frontPorchExtensions: original.frontPorchExtensions!.copyWith());
 
       expect(cloned.frontPorchExtensions!.realismEnabled, true);
       expect(cloned.frontPorchExtensions!.shortTermBond, 75);
@@ -214,11 +206,7 @@ void main() {
     });
 
     test('CharacterCard toJson merges rawExtensions with frontPorch', () {
-      final card = CharacterCard(
-        name: 'Test',
-        rawExtensions: {'third_party': 'data'},
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
-      );
+      final card = CharacterCard(name: 'Test', rawExtensions: {'third_party': 'data'}, frontPorchExtensions: FrontPorchExtensions(realismEnabled: true));
       final json = card.toJson();
       expect(json['extensions']['third_party'], 'data');
       expect(json['extensions']['front_porch']['realism_engine']['enabled'], true);
@@ -300,12 +288,7 @@ void main() {
 
       db = AppDatabase.forTesting();
 
-      charId = await db.insertCharacterReturningId(
-        CharactersCompanion(
-          name: const Value('Test Character'),
-          description: const Value('Integration test character'),
-        ),
-      );
+      charId = await db.insertCharacterReturningId(CharactersCompanion(name: const Value('Test Character'), description: const Value('Integration test character')));
 
       final storage = await _makeStorageService();
       repo = CharacterRepository(db, storage);
@@ -392,9 +375,7 @@ void main() {
       expect(existing.frontPorchExtensions?.stableId, 'reimport-stable-uuid-abc');
 
       final sessId = 'sess-' + DateTime.now().millisecondsSinceEpoch.toString();
-      await db.insertSession(
-        SessionsCompanion(id: Value(sessId), characterId: Value(preId), name: const Value('history session')),
-      );
+      await db.insertSession(SessionsCompanion(id: Value(sessId), characterId: Value(preId), name: const Value('history session')));
       final preSessions = await db.getSessionsForCharacter(preId);
       final preCount = preSessions.length;
 
@@ -522,13 +503,7 @@ void main() {
       expect(first != null, true);
       final preId = first!.dbId!;
 
-      await db.insertSession(
-        SessionsCompanion(
-          id: Value('sess-replace-${DateTime.now().millisecondsSinceEpoch}'),
-          characterId: Value(preId),
-          name: const Value('history'),
-        ),
-      );
+      await db.insertSession(SessionsCompanion(id: Value('sess-replace-${DateTime.now().millisecondsSinceEpoch}'), characterId: Value(preId), name: const Value('history')));
 
       final incoming = CharacterCard(name: 'ReplaceMe', description: 'replacement body');
       final newPng = '${tmpDir.path}/new.png';
@@ -670,20 +645,10 @@ void main() {
       final avatarFile = File('${base.path}/avatars/star.png')
         ..createSync(recursive: true)
         ..writeAsBytesSync([1, 2, 3]);
-      final card =
-          CharacterCard(
-              name: 'CacheTest',
-              frontPorchExtensions: FrontPorchExtensions(favoriteAvatarId: 'a1'),
-            )
-            ..avatarImages = [
-              model.AvatarImage(
-                id: 'a1',
-                characterId: 'c1',
-                filename: 'star.png',
-                displayOrder: 0,
-                createdAt: DateTime(2026),
-              ),
-            ];
+      final card = CharacterCard(
+        name: 'CacheTest',
+        frontPorchExtensions: FrontPorchExtensions(favoriteAvatarId: 'a1'),
+      )..avatarImages = [model.AvatarImage(id: 'a1', characterId: 'c1', filename: 'star.png', displayOrder: 0, createdAt: DateTime(2026))];
 
       final first = testRepo.coverImageFileFor(card);
       expect(first?.path, avatarFile.path);

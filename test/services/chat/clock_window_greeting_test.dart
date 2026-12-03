@@ -20,9 +20,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_clk_win_').path;
     }
@@ -72,12 +70,7 @@ void main() {
       ..setCharacterRepository(repo!)
       ..testLlmServiceOverride = _SilentLlm();
     await storage!.initialized;
-    final nia = CharacterCard(
-      name: 'Nia',
-      firstMessage: 'Hi.',
-      imagePath: '/tmp/nia-window.png',
-      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, passageOfTimeEnabled: true),
-    );
+    final nia = CharacterCard(name: 'Nia', firstMessage: 'Hi.', imagePath: '/tmp/nia-window.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, passageOfTimeEnabled: true));
     await repo!.addCharacter(nia);
     await chat!.setActiveCharacter(nia);
     await drain();
@@ -145,11 +138,7 @@ void main() {
 
     expect(chat!.messages.length, greaterThan(24));
     final reply = chat!.messages[2];
-    expect(
-      slotClockAfter(reply.metadata),
-      DateTime.utc(2026, 6, 28, 9, 30),
-      reason: 'window guess must not freeze the v1.4 reply to tail Day 4',
-    );
+    expect(slotClockAfter(reply.metadata), DateTime.utc(2026, 6, 28, 9, 30), reason: 'window guess must not freeze the v1.4 reply to tail Day 4');
     expect(chat!.timeService.clock, DateTime.utc(2026, 7, 1, 18, 0));
   });
 }

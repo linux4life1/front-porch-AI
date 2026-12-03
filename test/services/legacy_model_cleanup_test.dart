@@ -39,7 +39,9 @@ void main() {
   tearDown(() {
     try {
       root.deleteSync(recursive: true);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   test('empty root scans to no groups (cleanup UI stays hidden)', () async {

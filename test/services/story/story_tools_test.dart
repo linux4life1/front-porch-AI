@@ -85,10 +85,7 @@ void main() {
 
     test('an archive with facts and a relationship shift', () {
       final p = StoryProject(title: 'T')
-        ..cast = [
-          StoryCastMember(name: 'Wren Hale', role: 'Protagonist'),
-          StoryCastMember(name: 'Dov Marsh', role: 'Supporting'),
-        ]
+        ..cast = [StoryCastMember(name: 'Wren Hale', role: 'Protagonist'), StoryCastMember(name: 'Dov Marsh', role: 'Supporting')]
         ..acts = [StoryAct(number: 1, title: 'One', description: '')]
         ..scenes = {
           0: [StoryScene(number: 1, title: 'Porch', id: 's1', sequence: 1)],
@@ -132,9 +129,7 @@ void main() {
     });
 
     test('text in arguments is escaped so a < never opens a tag', () {
-      final text = StoryTools.toTags(StoryTools.sequenceSummary, {
-        'story_so_far': 'Mara wrote "<ledger> & more" on the wall.',
-      });
+      final text = StoryTools.toTags(StoryTools.sequenceSummary, {'story_so_far': 'Mara wrote "<ledger> & more" on the wall.'});
       expect(StoryXml.tag(text, 'story_so_far'), contains('<ledger> & more'));
     });
 

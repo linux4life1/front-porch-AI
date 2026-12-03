@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_contpg_').path;
     }
@@ -105,12 +103,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': true,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -222,8 +215,7 @@ void main() {
     await chat.sendMessage('Tell me about your day.');
     await drainTurn();
     final hungerAfterTurn = chat.needsSimulation.vector['hunger']!;
-    final chipAfterTurn =
-        ((chat.messages.last.activeMetadata?['needs_deltas'] as Map?)?['hunger'] as Map?)?['delta'] as num?;
+    final chipAfterTurn = ((chat.messages.last.activeMetadata?['needs_deltas'] as Map?)?['hunger'] as Map?)?['delta'] as num?;
     expect(chipAfterTurn, isNotNull, reason: 'the original turn must attach a hunger chip to build on');
 
     llm.replyText = ' Her stomach growls through the last of the story.';
@@ -239,8 +231,7 @@ void main() {
           'means the pass was skipped (the old bug), more than -7 means the '
           'first half was re-applied (the double-apply the old skip feared)',
     );
-    final chipAfterContinue =
-        ((chat.messages.last.activeMetadata?['needs_deltas'] as Map?)?['hunger'] as Map?)?['delta'] as num?;
+    final chipAfterContinue = ((chat.messages.last.activeMetadata?['needs_deltas'] as Map?)?['hunger'] as Map?)?['delta'] as num?;
     expect(
       chipAfterContinue,
       chipAfterTurn! - 7,
@@ -253,11 +244,7 @@ void main() {
   test('continuing a Scene Guest\'s tail scores nothing against the host', () async {
     await chat.setActiveCharacter(card('char-cont-4'));
     await db.insertSession(SessionsCompanion.insert(id: 'sess-guest-cont', characterId: const Value('char-cont-4')));
-    for (final (i, seed) in const [
-      ('Mara', false, 'char-cont-4'),
-      ('You', true, null),
-      ('Riley', false, 'guest-riley'),
-    ].indexed) {
+    for (final (i, seed) in const [('Mara', false, 'char-cont-4'), ('You', true, null), ('Riley', false, 'guest-riley')].indexed) {
       await db.insertMessage(
         MessagesCompanion.insert(
           id: 'guest-seed-$i',

@@ -27,9 +27,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -61,15 +59,8 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  CharacterCard mistyCard() => CharacterCard(
-    name: 'Misty',
-    frontPorchExtensions: FrontPorchExtensions(
-      realismEnabled: true,
-      shortTermBond: 45,
-      longTermBond: 10,
-      trustLevel: -20,
-    ),
-  )..dbId = 'char-misty';
+  CharacterCard mistyCard() =>
+      CharacterCard(name: 'Misty', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, shortTermBond: 45, longTermBond: 10, trustLevel: -20))..dbId = 'char-misty';
 
   Uint8List stTranscriptBytes() {
     return Uint8List.fromList(
@@ -93,11 +84,7 @@ void main() {
     final outcome = await chat.importChatPackage(stTranscriptBytes());
     expect(outcome.fullRestore, isFalse);
 
-    expect(
-      chat.relationshipService.affectionScore,
-      45,
-      reason: 'import must reseed from card (45) — prior live bond must not bleed',
-    );
+    expect(chat.relationshipService.affectionScore, 45, reason: 'import must reseed from card (45) — prior live bond must not bleed');
     expect(chat.relationshipService.trustLevel, -20);
     expect(chat.messages, hasLength(2));
     expect(chat.messages.first.text, 'hello from ST');
@@ -107,22 +94,14 @@ void main() {
   test('transcript import zeros arousal + cooldown (Phase 0 NSFW)', () async {
     await chat.startFreshChatWith(character: mistyCard(), personaId: personaId);
 
-    chat.nsfwService.loadNsfwScalars(
-      nsfwCooldownEnabled: true,
-      arousalLevel: 80,
-      refractory: const Refractory(minutes: 45, total: 75, opened: true),
-    );
+    chat.nsfwService.loadNsfwScalars(nsfwCooldownEnabled: true, arousalLevel: 80, refractory: const Refractory(minutes: 45, total: 75, opened: true));
     expect(chat.nsfwService.arousalLevel, 80);
     expect(chat.nsfwService.refractoryMinutesRemaining, 45);
 
     await chat.importChatPackage(stTranscriptBytes());
 
     expect(chat.nsfwService.arousalLevel, 0, reason: 'arousal must not bleed from prior chat into imported session');
-    expect(
-      chat.nsfwService.refractoryMinutesRemaining,
-      0,
-      reason: 'cooldown remaining must zero (resetRuntimeArousalAndCooldown)',
-    );
+    expect(chat.nsfwService.refractoryMinutesRemaining, 0, reason: 'cooldown remaining must zero (resetRuntimeArousalAndCooldown)');
     expect(chat.nsfwService.refractoryMinutesTotal, 0, reason: 'cooldown total must zero (resetRuntimeArousalAndData)');
   });
 
@@ -282,11 +261,7 @@ void main() {
 
     chat.relationshipService.loadScalars(affectionScore: 200, longTermScore: 0, trustLevel: 0);
     await chat.forkFromMessage(2);
-    expect(
-      chat.relationshipService.affectionScore,
-      55,
-      reason: 'fork must walk back to nearest realism_state, not keep live 200',
-    );
+    expect(chat.relationshipService.affectionScore, 55, reason: 'fork must walk back to nearest realism_state, not keep live 200');
     expect(chat.messages, hasLength(3));
   });
 
@@ -306,11 +281,7 @@ void main() {
     await chat.forkFromMessage(1);
 
     expect(chat.timeService.dayCount, 5);
-    expect(
-      chat.timeService.storyStartDateIso,
-      anchorBefore,
-      reason: '1:1 story_day must not today-anchor (parity with group)',
-    );
+    expect(chat.timeService.storyStartDateIso, anchorBefore, reason: '1:1 story_day must not today-anchor (parity with group)');
     expect(chat.relationshipService.affectionScore, 45);
     expect(chat.parentSessionId, sid);
   });
@@ -340,10 +311,7 @@ void main() {
     final msgs = chat.messages;
     expect(msgs.first.isUser, isTrue);
     expect(msgs[1].isUser, isFalse);
-    msgs[1].metadata = {
-      'story_clock_before': '2026-06-07T14:30:00.000Z',
-      'story_clock_after': '2026-06-07T14:30:00.000Z',
-    };
+    msgs[1].metadata = {'story_clock_before': '2026-06-07T14:30:00.000Z', 'story_clock_after': '2026-06-07T14:30:00.000Z'};
 
     await chat.forkFromMessage(1);
 
@@ -358,10 +326,7 @@ void main() {
     chat.timeService.seedFromV2OrExt(dayCount: 12, timeOfDay: 'night', storyStartDate: '2026-06-01');
     final msgs = chat.messages;
     expect(msgs.first.isUser, isTrue);
-    msgs[1].metadata = {
-      'story_clock_before': '2026-06-07T14:30:00.000Z',
-      'story_clock_after': '2026-06-07T14:30:00.000Z',
-    };
+    msgs[1].metadata = {'story_clock_before': '2026-06-07T14:30:00.000Z', 'story_clock_after': '2026-06-07T14:30:00.000Z'};
 
     await chat.forkFromMessage(0);
 
@@ -384,11 +349,7 @@ void main() {
     await chat.forkFromMessage(1);
 
     expect(chat.timeService.dayCount, 1);
-    expect(
-      chat.timeService.storyStartDateIso,
-      anchorBefore,
-      reason: 'card null storyStartDate must fall back to live, not today',
-    );
+    expect(chat.timeService.storyStartDateIso, anchorBefore, reason: 'card null storyStartDate must fall back to live, not today');
   });
 
   test('reload-then-fork of stamp-less ST does not inherit parent trust', () async {
@@ -415,14 +376,7 @@ void main() {
   test('1:1 stamp-less fork prefers user re-anchor over card storyStartDate', () async {
     final card = CharacterCard(
       name: 'Misty',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        shortTermBond: 45,
-        longTermBond: 10,
-        trustLevel: -20,
-        storyStartDate: '1887-06-01',
-        dayCount: 1,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, shortTermBond: 45, longTermBond: 10, trustLevel: -20, storyStartDate: '1887-06-01', dayCount: 1),
     )..dbId = 'char-misty-era';
     await chat.startFreshChatWith(character: card, personaId: personaId);
     await chat.importChatPackage(stTranscriptBytes());
@@ -431,11 +385,7 @@ void main() {
 
     await chat.forkFromMessage(1);
 
-    expect(
-      chat.timeService.storyStartDateIso,
-      '1890-03-01',
-      reason: 'user re-anchor wins over card 1887 on stamp-less fork',
-    );
+    expect(chat.timeService.storyStartDateIso, '1890-03-01', reason: 'user re-anchor wins over card 1887 on stamp-less fork');
     expect(chat.relationshipService.affectionScore, 45);
   });
 }

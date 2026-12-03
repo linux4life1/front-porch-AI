@@ -69,8 +69,7 @@ GrowthRingData _ring({
   masterDeclined: masterDeclined,
 );
 
-ChatMessage _msg(String sender, String text, {bool isUser = false, String? charId}) =>
-    ChatMessage(text: text, sender: sender, isUser: isUser, characterId: charId);
+ChatMessage _msg(String sender, String text, {bool isUser = false, String? charId}) => ChatMessage(text: text, sender: sender, isUser: isUser, characterId: charId);
 
 void main() {
   group('growthPassIsDue', () {
@@ -102,12 +101,7 @@ void main() {
 
     test('capVictim picks weakest unpinned non-established; null when all protected', () {
       final weak = _ring(id: 'weak', strength: 0.31);
-      final rings = [
-        _ring(id: 'est', strength: 0.9),
-        _ring(id: 'pin', strength: 0.1, pinned: true),
-        weak,
-        _ring(id: 'mid', strength: 0.6),
-      ];
+      final rings = [_ring(id: 'est', strength: 0.9), _ring(id: 'pin', strength: 0.1, pinned: true), weak, _ring(id: 'mid', strength: 0.6)];
       expect(GrowthPhysics.capVictim(rings)!.id, 'weak');
       expect(GrowthPhysics.capVictim([_ring(id: 'a', strength: 0.9), _ring(id: 'b', pinned: true)]), isNull);
     });
@@ -199,10 +193,7 @@ Some prose the model wrote.
 
   group('resolveGrowthMacros', () {
     test('resolves char/user case-insensitively, tolerates spacing, idempotent', () {
-      expect(
-        resolveGrowthMacros('{{char}} trusts {{ USER }} and {{Char}} knows it', charName: 'Mira', userName: 'Alex'),
-        'Mira trusts Alex and Mira knows it',
-      );
+      expect(resolveGrowthMacros('{{char}} trusts {{ USER }} and {{Char}} knows it', charName: 'Mira', userName: 'Alex'), 'Mira trusts Alex and Mira knows it');
       expect(resolveGrowthMacros('{{char}} met {{user}}', userName: 'Alex'), '{{char}} met Alex');
       expect(hasGrowthMacros('plain text'), isFalse);
       expect(hasGrowthMacros('hi {{user}}'), isTrue);
@@ -216,25 +207,11 @@ Some prose the model wrote.
 
     test('1:1 with guests: guests who spoke are owners (growth); journal passes none', () {
       final window = [_msg('You', 'hi', isUser: true), _msg('Rook', 'hello', charId: 'rook')];
-      final withGuests = resolvePassOwners(
-        window: window,
-        group: null,
-        members: const [],
-        active: host,
-        idOf: idOf,
-        guests: [guest],
-      );
+      final withGuests = resolvePassOwners(window: window, group: null, members: const [], active: host, idOf: idOf, guests: [guest]);
       expect(withGuests.map((c) => c.name), ['Mira', 'Rook']);
       final journalStyle = resolvePassOwners(window: window, group: null, members: const [], active: host, idOf: idOf);
       expect(journalStyle.map((c) => c.name), ['Mira']);
-      final silent = resolvePassOwners(
-        window: [_msg('You', 'hi', isUser: true)],
-        group: null,
-        members: const [],
-        active: host,
-        idOf: idOf,
-        guests: [guest],
-      );
+      final silent = resolvePassOwners(window: [_msg('You', 'hi', isUser: true)], group: null, members: const [], active: host, idOf: idOf, guests: [guest]);
       expect(silent.map((c) => c.name), ['Mira']);
     });
   });
@@ -250,19 +227,11 @@ Some prose the model wrote.
 
     tearDown(() async => db.close());
 
-    Future<void> seedSession(String id, {String pers = '', String scen = ''}) => db.insertSession(
-      SessionsCompanion.insert(id: id, evolvedPersonality: Value(pers), evolvedScenario: Value(scen)),
-    );
+    Future<void> seedSession(String id, {String pers = '', String scen = ''}) => db.insertSession(SessionsCompanion.insert(id: id, evolvedPersonality: Value(pers), evolvedScenario: Value(scen)));
 
     test('cap trim retires the weakest unpinned ring on over-cap insert', () async {
       for (var i = 0; i < GrowthPhysics.kMaxActiveRings; i++) {
-        await store.addRing(
-          sessionId: 's1',
-          characterId: 'c1',
-          content: 'ring $i',
-          category: 'trait',
-          strength: 0.3 + i * 0.01,
-        );
+        await store.addRing(sessionId: 's1', characterId: 'c1', content: 'ring $i', category: 'trait', strength: 0.3 + i * 0.01);
       }
       await store.addRing(sessionId: 's1', characterId: 'c1', content: 'over cap', category: 'trait');
       final rings = await store.ringsFor('s1', 'c1');
@@ -273,27 +242,9 @@ Some prose the model wrote.
     });
 
     test('invalidateRingsCitingFrom purges rings that cite rewritten history', () async {
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'c1',
-        content: 'cites discarded beat',
-        category: 'trait',
-        sourcePositions: [10, 12],
-      );
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'c1',
-        content: 'manual plant — no receipts',
-        category: 'trait',
-        sourcePositions: const [],
-      );
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'c1',
-        content: 'only older receipts',
-        category: 'habit',
-        sourcePositions: [2, 3],
-      );
+      await store.addRing(sessionId: 's1', characterId: 'c1', content: 'cites discarded beat', category: 'trait', sourcePositions: [10, 12]);
+      await store.addRing(sessionId: 's1', characterId: 'c1', content: 'manual plant — no receipts', category: 'trait', sourcePositions: const []);
+      await store.addRing(sessionId: 's1', characterId: 'c1', content: 'only older receipts', category: 'habit', sourcePositions: [2, 3]);
       final removed = await store.invalidateRingsCitingFrom('s1', 10, caller: 'test-sweep');
       expect(removed, 1);
       final left = await store.ringsFor('s1', 'c1');
@@ -301,16 +252,8 @@ Some prose the model wrote.
     });
 
     test('window start caps unconditionally (stuck cursor twin of Journal)', () {
-      expect(
-        growthPassWindowStart(590, 9488),
-        9488 - JournalPhysics.kFirstPassCap,
-        reason: 'stuck cursor must jump the gap like Journal',
-      );
-      expect(
-        growthPassWindowStart(0, 200),
-        200 - JournalPhysics.kFirstPassCap,
-        reason: 'virgin long chat still capped',
-      );
+      expect(growthPassWindowStart(590, 9488), 9488 - JournalPhysics.kFirstPassCap, reason: 'stuck cursor must jump the gap like Journal');
+      expect(growthPassWindowStart(0, 200), 200 - JournalPhysics.kFirstPassCap, reason: 'virgin long chat still capped');
       expect(growthPassWindowStart(5, 20), 5, reason: 'under the cap is unchanged');
     });
 
@@ -359,13 +302,7 @@ Some prose the model wrote.
     test('copySessionTo carries rings + cursor + legacy columns into a fork', () async {
       await seedSession('parent', pers: 'legacy text');
       await seedSession('fork');
-      await store.addRing(
-        sessionId: 'parent',
-        characterId: 'c1',
-        content: 'carried ring',
-        category: 'stance',
-        strength: 0.7,
-      );
+      await store.addRing(sessionId: 'parent', characterId: 'c1', content: 'carried ring', category: 'stance', strength: 0.7);
       await store.copySessionTo('parent', 'fork', cursor: 42);
       final copied = await store.ringsFor('fork', 'c1');
       expect(copied.single.content, 'carried ring');
@@ -380,20 +317,10 @@ Some prose the model wrote.
         resolveMacros: (charId, text) => resolveGrowthMacros(text, charName: 'Mira', userName: 'Alex'),
       );
       await seedSession('s1');
-      await resolving.addRing(
-        sessionId: 's1',
-        characterId: 'c1',
-        content: '{{char}} leans on {{user}} now',
-        category: 'stance',
-      );
+      await resolving.addRing(sessionId: 's1', characterId: 'c1', content: '{{char}} leans on {{user}} now', category: 'stance');
       expect((await resolving.ringsFor('s1', 'c1')).single.content, 'Mira leans on Alex now');
       await db.insertGrowthRing(
-        GrowthRingsCompanion(
-          sessionId: const Value('s1'),
-          characterId: const Value('c1'),
-          content: const Value('{{char}} has developed attachment to {{user}}'),
-          category: const Value('trait'),
-        ),
+        GrowthRingsCompanion(sessionId: const Value('s1'), characterId: const Value('c1'), content: const Value('{{char}} has developed attachment to {{user}}'), category: const Value('trait')),
       );
       await resolving.refresh('s1', charIds: ['c1'], activeCharId: 'c1');
       final healed = resolving.allRingsFor('s1', 'c1');
@@ -420,18 +347,8 @@ Some prose the model wrote.
     var reviewFirst = false;
     String? xmlReply;
 
-    GrowthService makeService({
-      List<ChatMessage> messages = const [],
-      ToolTransportProbe? probe,
-      Future<LlmToolResponse?> Function(String, List<Map<String, dynamic>>)? fireToolEval,
-    }) {
-      review = GrowthReview(
-        store: store,
-        getSessionId: () => 's1',
-        getIsGroup: () => false,
-        onApplied: () async {},
-        onNotify: () {},
-      );
+    GrowthService makeService({List<ChatMessage> messages = const [], ToolTransportProbe? probe, Future<LlmToolResponse?> Function(String, List<Map<String, dynamic>>)? fireToolEval}) {
+      review = GrowthReview(store: store, getSessionId: () => 's1', getIsGroup: () => false, onApplied: () async {}, onNotify: () {});
       return GrowthService(
         store: store,
         review: review,
@@ -485,14 +402,7 @@ Some prose the model wrote.
       expect(rings.single.content, 'Mira has stopped testing You');
       expect(rings.single.strength, GrowthPhysics.kNewRingStrength);
       expect(await store.cursorFor('s1'), chatty.length);
-      expect(
-        svc.effectivePersonality(host),
-        allOf(
-          contains('Wry, guarded, loyal.'),
-          contains('[Character Growth'),
-          contains('Lately, Mira has stopped testing You'),
-        ),
-      );
+      expect(svc.effectivePersonality(host), allOf(contains('Wry, guarded, loyal.'), contains('[Character Growth'), contains('Lately, Mira has stopped testing You')));
     });
 
     test('tools transport failure → XML this round, probe left untested', () async {
@@ -532,8 +442,7 @@ Some prose the model wrote.
       final svc = makeService(
         messages: chatty,
         probe: probe,
-        fireToolEval: (p, t) async =>
-            const LlmToolResponse(calls: [], text: 'I would rather just describe their growth in plain words.'),
+        fireToolEval: (p, t) async => const LlmToolResponse(calls: [], text: 'I would rather just describe their growth in plain words.'),
       );
       await svc.runGrowthPass();
       expect(probe.isXmlOnly('fake'), isTrue, reason: 'words-instead-of-tools is real capability evidence');
@@ -557,9 +466,7 @@ Some prose the model wrote.
     });
 
     test('distill: legacy blob raises the cap, seeds developing, archives + clears', () async {
-      await db.patchSession(
-        SessionsCompanion(id: const Value('s1'), evolvedPersonality: const Value('She grew braver over many chats.')),
-      );
+      await db.patchSession(SessionsCompanion(id: const Value('s1'), evolvedPersonality: const Value('She grew braver over many chats.')));
       xmlReply =
           '<ring action="add" category="trait">Braver than she was</ring>'
           '<ring action="add" category="stance">Leans on {{user}} now</ring>'
@@ -592,13 +499,7 @@ Some prose the model wrote.
     });
 
     test('reinforce op strengthens the handled ring and exempts it from fade', () async {
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'existing ring',
-        category: 'trait',
-        strength: 0.5,
-      );
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'existing ring', category: 'trait', strength: 0.5);
       xmlReply = '<ring action="reinforce" id="1" src="3"/>';
       await makeService(messages: chatty).runGrowthPass();
       final ring = (await store.ringsFor('s1', 'mira')).single;
@@ -607,14 +508,7 @@ Some prose the model wrote.
     });
 
     test('retire op is refused for user-pinned rings', () async {
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'pinned ring',
-        category: 'trait',
-        strength: 0.5,
-        pinned: true,
-      );
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'pinned ring', category: 'trait', strength: 0.5, pinned: true);
       xmlReply = '<ring action="retire" id="1"/>';
       await makeService(messages: chatty).runGrowthPass();
       final ring = (await store.ringsFor('s1', 'mira')).single;
@@ -667,8 +561,7 @@ Some prose the model wrote.
     });
 
     test('boon tiers require both used passes and strength', () {
-      String tier(int passes, double strength) =>
-          BoonsBogies.tierOf(bb(metadata: BoonsBogies.boonMetadata(), advance: passes, strength: strength));
+      String tier(int passes, double strength) => BoonsBogies.tierOf(bb(metadata: BoonsBogies.boonMetadata(), advance: passes, strength: strength));
       expect(tier(2, 0.9), 'novice');
       expect(tier(3, 0.4), 'novice');
       expect(tier(3, 0.5), 'skilled');
@@ -677,8 +570,7 @@ Some prose the model wrote.
     });
 
     test('bogey tiers are fire-count only and Master is held', () {
-      String tier(int fires) =>
-          BoonsBogies.tierOf(bb(category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), advance: fires));
+      String tier(int fires) => BoonsBogies.tierOf(bb(category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), advance: fires));
       expect(tier(3), 'novice');
       expect(tier(4), 'skilled');
       expect(tier(11), 'skilled');
@@ -701,18 +593,8 @@ Some prose the model wrote.
     });
 
     test('the undo snapshot round-trips strength, count and text', () {
-      final before = bb(
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.7,
-        advance: 3,
-        content: 'Picks a lock by feel',
-      );
-      final withUndo = bb(
-        metadata: BoonsBogies.metadataWithUndo(before, at: 12),
-        strength: 0.7,
-        advance: 3,
-        content: 'Picks a lock by feel',
-      );
+      final before = bb(metadata: BoonsBogies.boonMetadata(), strength: 0.7, advance: 3, content: 'Picks a lock by feel');
+      final withUndo = bb(metadata: BoonsBogies.metadataWithUndo(before, at: 12), strength: 0.7, advance: 3, content: 'Picks a lock by feel');
       final undo = BoonsBogies.undoOf(withUndo)!;
       expect(undo.strength, 0.7);
       expect(undo.advance, 3);
@@ -778,38 +660,15 @@ Some prose the model wrote.
       db = AppDatabase.forTesting(sameIsolate: true);
       store = GrowthStore(getDb: () => db);
       boonsBogiesOn = true;
-      review = GrowthReview(
-        store: store,
-        getSessionId: () => 's1',
-        getIsGroup: () => false,
-        getBoonsBogiesEnabled: () => boonsBogiesOn,
-        onApplied: () async {},
-        onNotify: () {},
-      );
+      review = GrowthReview(store: store, getSessionId: () => 's1', getIsGroup: () => false, getBoonsBogiesEnabled: () => boonsBogiesOn, onApplied: () async {}, onNotify: () {});
     });
 
     tearDown(() async => db.close());
 
-    GrowthOwnerProposals owner(List<GrowthProposedOp> ops) =>
-        GrowthOwnerProposals(ownerId: 'c1', ownerName: 'Mira', ops: ops);
+    GrowthOwnerProposals owner(List<GrowthProposedOp> ops) => GrowthOwnerProposals(ownerId: 'c1', ownerName: 'Mira', ops: ops);
 
-    Future<GrowthRingData> seed({
-      required String category,
-      required String content,
-      String? metadata,
-      double strength = 0.5,
-      int advance = 0,
-      bool pinned = false,
-    }) async {
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'c1',
-        content: content,
-        category: category,
-        strength: strength,
-        pinned: pinned,
-        metadata: metadata,
-      );
+    Future<GrowthRingData> seed({required String category, required String content, String? metadata, double strength = 0.5, int advance = 0, bool pinned = false}) async {
+      await store.addRing(sessionId: 's1', characterId: 'c1', content: content, category: category, strength: strength, pinned: pinned, metadata: metadata);
       final ring = (await store.ringsFor('s1', 'c1')).firstWhere((r) => r.content == content);
       if (advance > 0) {
         await db.updateGrowthRing(ring.id, GrowthRingsCompanion(advanceCount: Value(advance)));
@@ -818,24 +677,14 @@ Some prose the model wrote.
     }
 
     test('a new skill becomes a tagged boon while the feature is on', () async {
-      await review.applyOwnerProposals(
-        's1',
-        owner([
-          GrowthProposedOp(action: GrowthOpAction.add, category: 'skill', text: 'Reads a lock by feel in the dark'),
-        ]),
-      );
+      await review.applyOwnerProposals('s1', owner([GrowthProposedOp(action: GrowthOpAction.add, category: 'skill', text: 'Reads a lock by feel in the dark')]));
       final ring = (await store.ringsFor('s1', 'c1')).single;
       expect(BoonsBogies.isBoon(ring), isTrue);
     });
 
     test('with the feature off a new skill stays an ordinary ring', () async {
       boonsBogiesOn = false;
-      await review.applyOwnerProposals(
-        's1',
-        owner([
-          GrowthProposedOp(action: GrowthOpAction.add, category: 'skill', text: 'Reads a lock by feel in the dark'),
-        ]),
-      );
+      await review.applyOwnerProposals('s1', owner([GrowthProposedOp(action: GrowthOpAction.add, category: 'skill', text: 'Reads a lock by feel in the dark')]));
       final ring = (await store.ringsFor('s1', 'c1')).single;
       expect(BoonsBogies.isBoon(ring), isFalse);
     });
@@ -844,23 +693,14 @@ Some prose the model wrote.
       for (var i = 0; i < BoonsBogies.kMaxActiveBogies; i++) {
         await seed(category: 'bogey', content: 'flaw $i', metadata: BoonsBogies.bogeyMetadata());
       }
-      await review.applyOwnerProposals(
-        's1',
-        owner([GrowthProposedOp(action: GrowthOpAction.add, category: 'bogey', text: 'A fourth flaw')]),
-      );
+      await review.applyOwnerProposals('s1', owner([GrowthProposedOp(action: GrowthOpAction.add, category: 'bogey', text: 'A fourth flaw')]));
       final rings = await store.ringsFor('s1', 'c1');
       expect(rings.where(BoonsBogies.isBogey).length, BoonsBogies.kMaxActiveBogies);
       expect(rings.any((r) => r.content == 'A fourth flaw'), isFalse);
     });
 
     test('a boon advances once per pass even with two reinforces', () async {
-      final ring = await seed(
-        category: 'skill',
-        content: 'Shadow Step',
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.5,
-        advance: 2,
-      );
+      final ring = await seed(category: 'skill', content: 'Shadow Step', metadata: BoonsBogies.boonMetadata(), strength: 0.5, advance: 2);
       await review.applyOwnerProposals(
         's1',
         owner([
@@ -874,13 +714,7 @@ Some prose the model wrote.
     });
 
     test('a bogey reinforce raises the count and derives strength', () async {
-      final ring = await seed(
-        category: 'bogey',
-        content: 'Clumsy with anything breakable',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: 0.40,
-        advance: 2,
-      );
+      final ring = await seed(category: 'bogey', content: 'Clumsy with anything breakable', metadata: BoonsBogies.bogeyMetadata(), strength: 0.40, advance: 2);
       await review.applyOwnerProposals(
         's1',
         owner([
@@ -894,13 +728,7 @@ Some prose the model wrote.
 
     test('silence holds a bogey; a cited cope lowers an unpinned one '
         '(floor 0)', () async {
-      final ring = await seed(
-        category: 'bogey',
-        content: 'Afraid of heights',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: 0.45,
-        advance: 3,
-      );
+      final ring = await seed(category: 'bogey', content: 'Afraid of heights', metadata: BoonsBogies.bogeyMetadata(), strength: 0.45, advance: 3);
       await store.fadeUnreinforced('s1', 'c1', const {});
       final held = (await store.ringsFor('s1', 'c1')).single;
       expect(held.advanceCount, 3);
@@ -917,17 +745,8 @@ Some prose the model wrote.
     });
 
     test('undo restores strength, count and text together', () async {
-      final ring = await seed(
-        category: 'skill',
-        content: 'Picks a lock by feel',
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.5,
-        advance: 2,
-      );
-      await review.applyOwnerProposals(
-        's1',
-        owner([GrowthProposedOp(action: GrowthOpAction.revise, ringId: ring.id, text: 'Picks any lock by feel')]),
-      );
+      final ring = await seed(category: 'skill', content: 'Picks a lock by feel', metadata: BoonsBogies.boonMetadata(), strength: 0.5, advance: 2);
+      await review.applyOwnerProposals('s1', owner([GrowthProposedOp(action: GrowthOpAction.revise, ringId: ring.id, text: 'Picks any lock by feel')]));
       final revised = (await store.ringsFor('s1', 'c1')).single;
       expect(revised.content, 'Picks any lock by feel');
       expect(await review.undoBoonBogey('s1', 'c1', ring.id), isTrue);
@@ -939,11 +758,7 @@ Some prose the model wrote.
     });
 
     test('the model cannot retire a bogey (overcome asks first)', () async {
-      final ring = await seed(
-        category: 'bogey',
-        content: 'Cannot resist showing off',
-        metadata: BoonsBogies.bogeyMetadata(),
-      );
+      final ring = await seed(category: 'bogey', content: 'Cannot resist showing off', metadata: BoonsBogies.bogeyMetadata());
       await review.applyOwnerProposals('s1', owner([GrowthProposedOp(action: GrowthOpAction.retire, ringId: ring.id)]));
       final after = (await store.ringsFor('s1', 'c1')).single;
       expect(after.retired, isFalse);
@@ -1005,14 +820,7 @@ Some prose the model wrote.
 
     GrowthService makeService() {
       var running = false;
-      final review = GrowthReview(
-        store: store,
-        getSessionId: () => 's1',
-        getIsGroup: () => false,
-        getBoonsBogiesEnabled: () => true,
-        onApplied: () async {},
-        onNotify: () {},
-      );
+      final review = GrowthReview(store: store, getSessionId: () => 's1', getIsGroup: () => false, getBoonsBogiesEnabled: () => true, onApplied: () async {}, onNotify: () {});
       return GrowthService(
         store: store,
         review: review,
@@ -1045,21 +853,8 @@ Some prose the model wrote.
       );
     }
 
-    Future<GrowthRingData> seed(
-      String content, {
-      String category = 'trait',
-      String? metadata,
-      double strength = 0.5,
-      int advance = 0,
-    }) async {
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: content,
-        category: category,
-        strength: strength,
-        metadata: metadata,
-      );
+    Future<GrowthRingData> seed(String content, {String category = 'trait', String? metadata, double strength = 0.5, int advance = 0}) async {
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: content, category: category, strength: strength, metadata: metadata);
       final ring = (await store.ringsFor('s1', 'mira')).firstWhere((r) => r.content == content);
       if (advance > 0) {
         await db.updateGrowthRing(ring.id, GrowthRingsCompanion(advanceCount: Value(advance)));
@@ -1067,8 +862,7 @@ Some prose the model wrote.
       return ring;
     }
 
-    Future<GrowthRingData> ring(String content) async =>
-        (await store.ringsFor('s1', 'mira')).firstWhere((r) => r.content == content);
+    Future<GrowthRingData> ring(String content) async => (await store.ringsFor('s1', 'mira')).firstWhere((r) => r.content == content);
 
     int handleOf(String content) {
       final m = RegExp(r'\[(\d+)\] \([^)]*\) ' + RegExp.escape(content)).firstMatch(lastPrompt);
@@ -1077,27 +871,9 @@ Some prose the model wrote.
 
     test('silence holds a bogey; only a cope citing this window wears one '
         'down', () async {
-      await seed(
-        'Freezes on ladders',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: 0.45,
-        advance: 3,
-      );
-      await seed(
-        'Hoards spare keys',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: 0.45,
-        advance: 3,
-      );
-      await seed(
-        'Snaps when tired',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: 0.45,
-        advance: 3,
-      );
+      await seed('Freezes on ladders', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: 0.45, advance: 3);
+      await seed('Hoards spare keys', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: 0.45, advance: 3);
+      await seed('Snaps when tired', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: 0.45, advance: 3);
       final shown = growthBbView(await store.ringsFor('s1', 'mira'), bbOn: true).shown;
       int handle(String content) => shown.indexWhere((r) => r.content == content) + 1;
       xmlReply =
@@ -1105,23 +881,11 @@ Some prose the model wrote.
           '<ring action="cope" id="${handle('Snaps when tired')}" src="99"/>';
       await makeService().runGrowthPass(force: true);
       expect(lastPrompt, contains('action="cope"'));
-      expect(
-        handleOf('Freezes on ladders'),
-        handle('Freezes on ladders'),
-        reason: 'the prompt numbered the rings as the test did',
-      );
+      expect(handleOf('Freezes on ladders'), handle('Freezes on ladders'), reason: 'the prompt numbered the rings as the test did');
 
-      expect(
-        (await ring('Freezes on ladders')).advanceCount,
-        2,
-        reason: 'a cited cope inside the window wears the flaw down',
-      );
+      expect((await ring('Freezes on ladders')).advanceCount, 2, reason: 'a cited cope inside the window wears the flaw down');
       expect((await ring('Hoards spare keys')).advanceCount, 3, reason: 'silence is "not offered" and holds');
-      expect(
-        (await ring('Snaps when tired')).advanceCount,
-        3,
-        reason: 'a cope citing no message in this window is not evidence',
-      );
+      expect((await ring('Snaps when tired')).advanceCount, 3, reason: 'a cope citing no message in this window is not evidence');
     });
 
     test('an opted-out owner: ordinary rings still grow; boons and bogies '
@@ -1129,13 +893,7 @@ Some prose the model wrote.
       bbOn = false;
       await seed('Trusts slowly', strength: 0.5);
       await seed('Picks any lock', category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 0.5, advance: 2);
-      await seed(
-        'Freezes on ladders',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: 0.45,
-        advance: 3,
-      );
+      await seed('Freezes on ladders', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: 0.45, advance: 3);
       xmlReply =
           '<ring action="reinforce" id="1" src="1"/>'
           '<ring action="add" category="bogey" src="1">Flinches at noise</ring>'
@@ -1145,11 +903,7 @@ Some prose the model wrote.
       expect(lastPrompt, isNot(contains('Picks any lock')));
       expect(lastPrompt, isNot(contains('Freezes on ladders')));
       expect(lastPrompt, isNot(contains('bogey')));
-      expect(
-        (await ring('Trusts slowly')).strength,
-        greaterThan(0.5),
-        reason: 'ruling 10: ordinary rings keep their physics',
-      );
+      expect((await ring('Trusts slowly')).strength, greaterThan(0.5), reason: 'ruling 10: ordinary rings keep their physics');
       final boon = await ring('Picks any lock');
       expect(boon.strength, closeTo(0.5, 1e-9), reason: 'frozen: no fade');
       expect(boon.advanceCount, 2);
@@ -1229,47 +983,25 @@ Some prose the model wrote.
       );
     }
 
-    Future<GrowthRingData> seed(
-      String content, {
-      String category = 'trait',
-      String? metadata,
-      double strength = 0.5,
-      int advance = 0,
-      bool pinned = false,
-    }) async {
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: content,
-        category: category,
-        strength: strength,
-        metadata: metadata,
-      );
+    Future<GrowthRingData> seed(String content, {String category = 'trait', String? metadata, double strength = 0.5, int advance = 0, bool pinned = false}) async {
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: content, category: category, strength: strength, metadata: metadata);
       final ring = (await store.ringsFor('s1', 'mira')).firstWhere((r) => r.content == content);
       await db.updateGrowthRing(ring.id, GrowthRingsCompanion(advanceCount: Value(advance), pinned: Value(pinned)));
       return (await store.ringsFor('s1', 'mira')).firstWhere((r) => r.content == content);
     }
 
-    Future<GrowthRingData> ring(String content) async =>
-        (await store.ringsFor('s1', 'mira')).firstWhere((r) => r.content == content);
+    Future<GrowthRingData> ring(String content) async => (await store.ringsFor('s1', 'mira')).firstWhere((r) => r.content == content);
 
-    Future<GrowthRingData> masterBoon(String content) => seed(
+    Future<GrowthRingData> masterBoon(String content) => seed(content, category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 1.0, advance: BoonsBogies.kBoonMasterPasses);
+
+    Future<GrowthRingData> linkedBogey(String content, GrowthRingData boon, {int advance = 2, bool pinned = false}) => seed(
       content,
-      category: 'skill',
-      metadata: BoonsBogies.boonMetadata(),
-      strength: 1.0,
-      advance: BoonsBogies.kBoonMasterPasses,
+      category: 'bogey',
+      metadata: BoonsBogies.bogeyMetadata(linkedBoon: boon.id),
+      strength: BoonsBogies.bogeyStrength(advance),
+      advance: advance,
+      pinned: pinned,
     );
-
-    Future<GrowthRingData> linkedBogey(String content, GrowthRingData boon, {int advance = 2, bool pinned = false}) =>
-        seed(
-          content,
-          category: 'bogey',
-          metadata: BoonsBogies.bogeyMetadata(linkedBoon: boon.id),
-          strength: BoonsBogies.bogeyStrength(advance),
-          advance: advance,
-          pinned: pinned,
-        );
 
     Future<List<GrowthMomentData>> pendingOvercomes() async => [
       for (final m in await milestones.momentsFor('s1', characterId: 'mira'))
@@ -1286,10 +1018,7 @@ Some prose the model wrote.
       );
       expect(
         parseGrowthToolCalls([
-          const LlmToolCall(
-            name: 'add_ring',
-            arguments: {'content': 'Flinches at noise', 'category': 'bogey', 'against': '3'},
-          ),
+          const LlmToolCall(name: 'add_ring', arguments: {'content': 'Flinches at noise', 'category': 'bogey', 'against': '3'}),
         ]).single.linkHandle,
         3,
       );
@@ -1318,9 +1047,7 @@ Some prose the model wrote.
       final offers = await pendingOvercomes();
       expect(offers, hasLength(1));
       expect(offers.single.ringId, knocked.id);
-      expect(MilestoneProposal.decode(offers.single.payload)!.sourcePositions, [
-        1,
-      ], reason: 'the offer cites the cope, so a rewrite of it drops it');
+      expect(MilestoneProposal.decode(offers.single.payload)!.sourcePositions, [1], reason: 'the offer cites the cope, so a rewrite of it drops it');
     });
 
     test('a pass: the model links a new bogey to a boon; Accept keeps the '
@@ -1345,15 +1072,12 @@ Some prose the model wrote.
           if (m.kind == MilestoneKind.newBogey.wire) m,
       ];
       expect(adds, hasLength(2));
-      String? linkFor(String text) =>
-          adds.map((m) => MilestoneProposal.decode(m.payload)!).firstWhere((p) => p.text == text).linkedBoon;
+      String? linkFor(String text) => adds.map((m) => MilestoneProposal.decode(m.payload)!).firstWhere((p) => p.text == text).linkedBoon;
       final boonId = (await ring('Moves without a sound')).id;
       expect(linkFor('Knocks things over when watched'), boonId);
       expect(linkFor('Hums when nervous'), isNull);
 
-      final linkedMoment = adds.firstWhere(
-        (m) => MilestoneProposal.decode(m.payload)!.text == 'Knocks things over when watched',
-      );
+      final linkedMoment = adds.firstWhere((m) => MilestoneProposal.decode(m.payload)!.text == 'Knocks things over when watched');
       expect(await milestones.decide(linkedMoment.id, accept: true), MilestoneOutcome.done);
       final added = await ring('Knocks things over when watched');
       expect(BoonLink.linkOf(added), boonId);
@@ -1448,15 +1172,7 @@ Some prose the model wrote.
         sourcePositions: const [4],
       );
       await seed('Locks the door', category: 'habit', strength: 0.05);
-      await applyGrowthPassPhysics(
-        store,
-        's1',
-        'mira',
-        ops: const [],
-        held: const {},
-        copes: const {},
-        milestones: milestones,
-      );
+      await applyGrowthPassPhysics(store, 's1', 'mira', ops: const [], held: const {}, copes: const {}, milestones: milestones);
 
       final boon = await ring('Keeps a spare key');
       expect(boon.retired, isFalse);
@@ -1467,15 +1183,7 @@ Some prose the model wrote.
       expect(MilestoneProposal.decode(asks.single.payload)!.reason, GrowthBbExpiry.wear);
       expect(asks.single.ringId, boon.id);
 
-      await applyGrowthPassPhysics(
-        store,
-        's1',
-        'mira',
-        ops: const [],
-        held: const {},
-        copes: const {},
-        milestones: milestones,
-      );
+      await applyGrowthPassPhysics(store, 's1', 'mira', ops: const [], held: const {}, copes: const {}, milestones: milestones);
       expect((await ring('Keeps a spare key')).strength, closeTo(0.05, 1e-9));
       expect(await pendingKind(MilestoneKind.boonFaded.wire), hasLength(1));
 
@@ -1487,15 +1195,7 @@ Some prose the model wrote.
     test('an unpinned boon past the old floor keeps fading, and only the '
         'zero step asks', () async {
       await seed('Reads the room', category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 0.90, advance: 3);
-      await applyGrowthPassPhysics(
-        store,
-        's1',
-        'mira',
-        ops: const [],
-        held: const {},
-        copes: const {},
-        milestones: milestones,
-      );
+      await applyGrowthPassPhysics(store, 's1', 'mira', ops: const [], held: const {}, copes: const {}, milestones: milestones);
       final faded = await ring('Reads the room');
       expect(faded.retired, isFalse);
       expect(faded.strength, closeTo(0.85, 1e-9));
@@ -1504,22 +1204,8 @@ Some prose the model wrote.
 
     test('a crowned Master boon and a pinned boon do not fade', () async {
       await masterBoon('Moves without a sound');
-      await seed(
-        'Keeps a spare key',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.40,
-        pinned: true,
-      );
-      await applyGrowthPassPhysics(
-        store,
-        's1',
-        'mira',
-        ops: const [],
-        held: const {},
-        copes: const {},
-        milestones: milestones,
-      );
+      await seed('Keeps a spare key', category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 0.40, pinned: true);
+      await applyGrowthPassPhysics(store, 's1', 'mira', ops: const [], held: const {}, copes: const {}, milestones: milestones);
       expect((await ring('Moves without a sound')).strength, 1.0);
       expect((await ring('Keeps a spare key')).strength, closeTo(0.40, 1e-9));
       expect(await pendingKind(MilestoneKind.boonFaded.wire), isEmpty);
@@ -1527,20 +1213,8 @@ Some prose the model wrote.
 
     test('a bogey worn to no fires asks and stays; one born at zero does '
         'not ask', () async {
-      final worn = await seed(
-        'Drops the glass',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: BoonsBogies.bogeyStrength(1),
-        advance: 1,
-      );
-      await seed(
-        'Born quiet',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: BoonsBogies.bogeyStrength(0),
-        advance: 0,
-      );
+      final worn = await seed('Drops the glass', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: BoonsBogies.bogeyStrength(1), advance: 1);
+      await seed('Born quiet', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: BoonsBogies.bogeyStrength(0), advance: 0);
       await applyGrowthPassPhysics(
         store,
         's1',
@@ -1585,13 +1259,7 @@ Some prose the model wrote.
     });
 
     test('a cope then the arc write keeps the undo snapshot', () async {
-      final bogey = await seed(
-        'Drops the glass',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: BoonsBogies.bogeyStrength(3),
-        advance: 3,
-      );
+      final bogey = await seed('Drops the glass', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: BoonsBogies.bogeyStrength(3), advance: 3);
       await store.bogeys.cope('s1', 'mira', {bogey.id});
       final worn = await ring('Drops the glass');
       expect(BoonsBogies.undoOf(worn)?.advance, 3);
@@ -1602,13 +1270,7 @@ Some prose the model wrote.
     });
 
     test('a falter then the arc write keeps the undo snapshot', () async {
-      final bogey = await seed(
-        'Drops the glass',
-        category: 'bogey',
-        metadata: BoonsBogies.bogeyMetadata(),
-        strength: BoonsBogies.bogeyStrength(2),
-        advance: 2,
-      );
+      final bogey = await seed('Drops the glass', category: 'bogey', metadata: BoonsBogies.bogeyMetadata(), strength: BoonsBogies.bogeyStrength(2), advance: 2);
       await store.bogeys.stumble(bogey, advance: 3);
       await store.bogeys.setArc(bogey, falterRun: 1, quiet: false);
       final after = await ring('Drops the glass');
@@ -1636,20 +1298,8 @@ Some prose the model wrote.
       for (var i = 0; i < 11; i++) {
         await seed('Settled habit $i', category: 'habit', strength: 0.9);
       }
-      await seed(
-        'Keeps a spare key',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.31,
-        advance: 1,
-      );
-      await store.addRing(
-        sessionId: 's1',
-        characterId: 'mira',
-        content: 'One ring too many',
-        category: 'habit',
-        strength: 0.5,
-      );
+      await seed('Keeps a spare key', category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 0.31, advance: 1);
+      await store.addRing(sessionId: 's1', characterId: 'mira', content: 'One ring too many', category: 'habit', strength: 0.5);
       final held = await store.ringsFor('s1', 'mira');
       expect(held.where((r) => !r.retired), hasLength(12));
       expect(held.any((r) => r.content == 'One ring too many'), isFalse);
@@ -1660,13 +1310,7 @@ Some prose the model wrote.
     });
 
     test('the model\'s retire of a boon asks and leaves it active', () async {
-      final boon = await seed(
-        'Keeps a spare key',
-        category: 'skill',
-        metadata: BoonsBogies.boonMetadata(),
-        strength: 0.55,
-        advance: 2,
-      );
+      final boon = await seed('Keeps a spare key', category: 'skill', metadata: BoonsBogies.boonMetadata(), strength: 0.55, advance: 2);
       final review = GrowthReview(
         store: store,
         getSessionId: () => 's1',
@@ -1767,9 +1411,7 @@ Some prose the model wrote.
       final bare = await plant('seeded bogey', pinned: true);
       final removed = await store.invalidateRingsCitingFrom('s1', 44, caller: 'timeline-sweep');
       expect(removed, 1);
-      expect((await store.ringsFor('s1', 'c1')).map((r) => r.id), [
-        bare.id,
-      ], reason: 'a ring with no receipts is never the sweep\'s victim');
+      expect((await store.ringsFor('s1', 'c1')).map((r) => r.id), [bare.id], reason: 'a ring with no receipts is never the sweep\'s victim');
       final stones = await db.growthTombstonesFor(sessionId: 's1');
       expect(stones.single.ringId, cited.id);
       expect(stones.single.caller, 'timeline-sweep@pos=44');
@@ -1787,9 +1429,7 @@ Some prose the model wrote.
     });
 
     test('deleting the chat names itself', () async {
-      await db.insertSession(
-        SessionsCompanion.insert(id: 's1', evolvedPersonality: const Value(''), evolvedScenario: const Value('')),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 's1', evolvedPersonality: const Value(''), evolvedScenario: const Value('')));
       await plant('goes with the chat');
       await db.deleteSessionById('s1');
       final stones = await db.growthTombstonesFor(sessionId: 's1');

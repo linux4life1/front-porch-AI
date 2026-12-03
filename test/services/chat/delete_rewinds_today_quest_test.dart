@@ -94,9 +94,7 @@ Future<void> _untilAsync(Future<bool> Function() done) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
-    call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_today_rewind_').path;
     }
@@ -111,12 +109,7 @@ void main() {
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'pockets_enabled': false,
-      'journal_enabled': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'pockets_enabled': false, 'journal_enabled': true});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     llm = _PorchScene();
@@ -196,9 +189,7 @@ void main() {
   }
 
   Future<void> expectTurnUndone(String oldId, String newId) async {
-    await _untilAsync(
-      () async => await row(newId) == null && (await todayCards()).isEmpty && chat.todayObjectiveId == oldId,
-    );
+    await _untilAsync(() async => await row(newId) == null && (await todayCards()).isEmpty && chat.todayObjectiveId == oldId);
     expect((await row(oldId))?.active, isTrue, reason: 'finished quest open');
     expect(await row(newId), isNull, reason: 'quest created that turn gone');
     expect(await todayCards(), isEmpty, reason: 'completion card gone');

@@ -31,9 +31,7 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -60,11 +58,7 @@ Future<({AppDatabase db, ChatService chat, StorageService storage})> _buildReali
       name: 'Jennifer',
       description: 'Exists only inside the generation-stream unit test.',
       firstMessage: 'Welcome to the porch.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
     )..dbId = 'char-genstream',
   );
   return (db: db, chat: chat, storage: storage);
@@ -97,13 +91,7 @@ void main() {
       'the mid-stream trim scan', () async {
     HttpOverrides.global = null;
     _resetPrefs();
-    final backend = await FakeBackendServer.start(
-      replyPieces: [
-        '<think>\n',
-        'Jennifer: quick note - remember to smile.\n',
-        '</think>\nHey there! Glad you stopped by the porch.',
-      ],
-    );
+    final backend = await FakeBackendServer.start(replyPieces: ['<think>\n', 'Jennifer: quick note - remember to smile.\n', '</think>\nHey there! Glad you stopped by the porch.']);
     final llm = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     final h = await _buildRealismOffChat(llm);
     addTearDown(() async {
@@ -124,11 +112,7 @@ void main() {
           'must survive — trimming it here is the pre-fix bug the '
           'think-aware scan guard exists to prevent',
     );
-    expect(
-      msg.thinkingContent,
-      contains('Jennifer: quick note'),
-      reason: 'the thought must still be extractable for the UI panel',
-    );
+    expect(msg.thinkingContent, contains('Jennifer: quick note'), reason: 'the thought must still be extractable for the UI panel');
     expect(
       msg.displayText,
       'Hey there! Glad you stopped by the porch.',
@@ -146,9 +130,7 @@ void main() {
       'salvaged', () async {
     HttpOverrides.global = null;
     _resetPrefs();
-    final backend = await FakeBackendServer.start(
-      replyPieces: ['<think>\n', 'Wondering how to phrase this, but the connection drops here...'],
-    );
+    final backend = await FakeBackendServer.start(replyPieces: ['<think>\n', 'Wondering how to phrase this, but the connection drops here...']);
     final llm = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     final h = await _buildRealismOffChat(llm);
     addTearDown(() async {
@@ -169,17 +151,9 @@ void main() {
           'left as-is would strand the message empty on every future '
           'render/reload',
     );
-    expect(
-      '<think>'.allMatches(msg.text.toLowerCase()).length,
-      1,
-      reason: 'salvage must add exactly one closing tag, not double it up',
-    );
+    expect('<think>'.allMatches(msg.text.toLowerCase()).length, 1, reason: 'salvage must add exactly one closing tag, not double it up');
     expect('</think>'.allMatches(msg.text.toLowerCase()).length, 1);
-    expect(
-      msg.thinkingContent,
-      contains('connection drops here'),
-      reason: 'the stranded thought must still render as the collapsible',
-    );
+    expect(msg.thinkingContent, contains('connection drops here'), reason: 'the stranded thought must still render as the collapsible');
     expect(msg.displayText, isEmpty, reason: 'nothing followed the (now-closed) think block');
     expect(h.chat.isGenerating, isFalse);
     expect(h.chat.isSettlingTurn, isFalse);
@@ -189,9 +163,7 @@ void main() {
       'original text', () async {
     HttpOverrides.global = null;
     _resetPrefs();
-    final backend = await FakeBackendServer.start(
-      replyPieces: ['The porch swing creaks softly in the evening breeze.'],
-    );
+    final backend = await FakeBackendServer.start(replyPieces: ['The porch swing creaks softly in the evening breeze.']);
     final llm = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
     final h = await _buildRealismOffChat(llm);
     addTearDown(() async {
@@ -201,9 +173,7 @@ void main() {
     });
 
     await h.storage.generationSettings.setOutputSanitizerEnabled(true);
-    await h.storage.generationSettings.setOutputSanitizerRules(const [
-      OutputSanitizerRule(id: 0, find: r'\a+', replace: ''),
-    ]);
+    await h.storage.generationSettings.setOutputSanitizerRules(const [OutputSanitizerRule(id: 0, find: r'\a+', replace: '')]);
 
     await h.chat.sendMessage('Tell me about the porch.');
 

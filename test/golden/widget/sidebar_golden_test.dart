@@ -91,12 +91,7 @@ void main() {
   });
 
   testWidgets('TimeStrip — with weather chip (Living Time)', (tester) async {
-    final chat = FakeChatService(timeOfDay: 'morning', dayCount: 2)
-      ..currentWeatherValue = const DailyWeather(
-        condition: WeatherCondition.rain,
-        temp: TempBand.cool,
-        season: 'autumn',
-      );
+    final chat = FakeChatService(timeOfDay: 'morning', dayCount: 2)..currentWeatherValue = const DailyWeather(condition: WeatherCondition.rain, temp: TempBand.cool, season: 'autumn');
     addTearDown(chat.dispose);
     final storage = _storage();
     addTearDown(storage.dispose);
@@ -238,12 +233,7 @@ void main() {
                           height: 24,
                           child: FittedBox(child: Switch(value: true, onChanged: (_) {})),
                         ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          iconSize: 15,
-                          icon: const Icon(Icons.tune),
-                          onPressed: () {},
-                        ),
+                        IconButton(visualDensity: VisualDensity.compact, iconSize: 15, icon: const Icon(Icons.tune), onPressed: () {}),
                       ],
                     ),
                     child: const SizedBox.shrink(),
@@ -265,14 +255,7 @@ void main() {
       child: Builder(
         builder: (context) => SizedBox(
           width: 360,
-          child: PorchAccordion(
-            id: 'demo_wide',
-            emoji: '🎭',
-            title: 'Character State',
-            subtitle: 'Fond · Trusting · Evening',
-            accent: AppColors.porchTerracottaOf(context),
-            child: const Text('body'),
-          ),
+          child: PorchAccordion(id: 'demo_wide', emoji: '🎭', title: 'Character State', subtitle: 'Fond · Trusting · Evening', accent: AppColors.porchTerracottaOf(context), child: const Text('body')),
         ),
       ),
       group: 'sidebar',
@@ -288,18 +271,8 @@ void main() {
       emotionIntensity: 'strong',
     );
     addTearDown(chat.dispose);
-    chat.nsfwService.loadNsfwScalars(
-      nsfwCooldownEnabled: true,
-      arousalLevel: 62,
-      refractory: const Refractory(minutes: 30, total: 60, opened: true),
-    );
-    chat.relationshipService.loadScalars(
-      affectionScore: 120,
-      longTermScore: 60,
-      trustLevel: 40,
-      activeFixation: 'the lighthouse logs',
-      fixationLifespan: 3,
-    );
+    chat.nsfwService.loadNsfwScalars(nsfwCooldownEnabled: true, arousalLevel: 62, refractory: const Refractory(minutes: 30, total: 60, opened: true));
+    chat.relationshipService.loadScalars(affectionScore: 120, longTermScore: 60, trustLevel: 40, activeFixation: 'the lighthouse logs', fixationLifespan: 3);
     final storage = _storage();
     addTearDown(storage.dispose);
     await expectThemedGoldens(
@@ -339,10 +312,7 @@ void main() {
   });
 
   testWidgets('AuthorNoteSection — populated note', (tester) async {
-    final chat = FakeChatService(
-      authorNote: '[Keep the tone wry. {{char}} avoids direct answers.]',
-      authorNoteStrength: 4,
-    );
+    final chat = FakeChatService(authorNote: '[Keep the tone wry. {{char}} avoids direct answers.]', authorNoteStrength: 4);
     addTearDown(chat.dispose);
     await expectThemedGoldens(
       tester,
@@ -355,11 +325,7 @@ void main() {
   });
 
   testWidgets('AuthorNoteSection — switched off, kept and greyed', (tester) async {
-    final chat = FakeChatService(
-      authorNote: '[Keep the tone wry. {{char}} avoids direct answers.]',
-      authorNoteStrength: 4,
-      authorNoteEnabled: false,
-    );
+    final chat = FakeChatService(authorNote: '[Keep the tone wry. {{char}} avoids direct answers.]', authorNoteStrength: 4, authorNoteEnabled: false);
     addTearDown(chat.dispose);
     await expectThemedGoldens(
       tester,

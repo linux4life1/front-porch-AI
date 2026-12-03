@@ -38,9 +38,7 @@ void main() {
 
   final tmp = Directory.systemTemp.createTempSync('fpai_kobold_abort_');
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') return tmp.path;
     return null;
   });
@@ -86,9 +84,7 @@ void main() {
       if (!firstDone.isCompleted) firstDone.complete();
     }
 
-    kobold
-        .generateStream(const GenerationParams(prompt: 'FIRST-REQUEST'))
-        .listen((_) {}, onDone: endFirst, onError: endFirst);
+    kobold.generateStream(const GenerationParams(prompt: 'FIRST-REQUEST')).listen((_) {}, onDone: endFirst, onError: endFirst);
     final firstRes = await firstOpen.future;
 
     final secondDone = Completer<void>();
@@ -96,9 +92,7 @@ void main() {
       if (!secondDone.isCompleted) secondDone.complete();
     }
 
-    kobold
-        .generateStream(const GenerationParams(prompt: 'SECOND-REQUEST'))
-        .listen((_) {}, onDone: endSecond, onError: endSecond);
+    kobold.generateStream(const GenerationParams(prompt: 'SECOND-REQUEST')).listen((_) {}, onDone: endSecond, onError: endSecond);
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(secondOpen.isCompleted, isFalse, reason: 'the engine takes one request at a time: the second waits');
 

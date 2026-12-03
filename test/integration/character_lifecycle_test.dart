@@ -26,23 +26,9 @@ class _CharacterLifecycleSimulator {
   int get trustLevel => _trustLevel;
   String get characterEmotion => _characterEmotion;
 
-  void createCharacter({
-    required String name,
-    String personality = '',
-    String description = '',
-    String firstMessage = '',
-    String? imagePath,
-    FrontPorchExtensions? extensions,
-    String? dbId,
-  }) {
-    _currentCharacter = CharacterCard(
-      name: name,
-      personality: personality,
-      description: description,
-      firstMessage: firstMessage,
-      imagePath: imagePath,
-      frontPorchExtensions: extensions,
-    )..dbId = dbId ?? 'char_${DateTime.now().millisecondsSinceEpoch}';
+  void createCharacter({required String name, String personality = '', String description = '', String firstMessage = '', String? imagePath, FrontPorchExtensions? extensions, String? dbId}) {
+    _currentCharacter = CharacterCard(name: name, personality: personality, description: description, firstMessage: firstMessage, imagePath: imagePath, frontPorchExtensions: extensions)
+      ..dbId = dbId ?? 'char_${DateTime.now().millisecondsSinceEpoch}';
     _affectionScore = 0;
     _trustLevel = 0;
     _characterEmotion = '';
@@ -66,13 +52,7 @@ class _CharacterLifecycleSimulator {
     }
   }
 
-  void simulateMessageExchange({
-    required String userMessage,
-    required String characterResponse,
-    int? bondDelta,
-    int? trustDelta,
-    String? emotion,
-  }) {
+  void simulateMessageExchange({required String userMessage, required String characterResponse, int? bondDelta, int? trustDelta, String? emotion}) {
     _messageHistory.add(userMessage);
     _messageHistory.add(characterResponse);
 
@@ -87,12 +67,7 @@ class _CharacterLifecycleSimulator {
     }
   }
 
-  void editCharacter({
-    String? personality,
-    String? description,
-    String? firstMessage,
-    FrontPorchExtensions? extensions,
-  }) {
+  void editCharacter({String? personality, String? description, String? firstMessage, FrontPorchExtensions? extensions}) {
     if (_currentCharacter == null) return;
 
     _currentCharacter = CharacterCard(
@@ -246,13 +221,7 @@ void main() {
       expect(sim.messageHistory, isNotEmpty);
       expect(sim.messageHistory.first, 'H-hello... nice to meet you.');
 
-      sim.simulateMessageExchange(
-        userMessage: 'Hi Luna! I like your magic.',
-        characterResponse: '*blushes* T-thank you...',
-        bondDelta: 5,
-        trustDelta: 3,
-        emotion: 'happy',
-      );
+      sim.simulateMessageExchange(userMessage: 'Hi Luna! I like your magic.', characterResponse: '*blushes* T-thank you...', bondDelta: 5, trustDelta: 3, emotion: 'happy');
       expect(sim.affectionScore, 5);
       expect(sim.trustLevel, 3);
       expect(sim.characterEmotion, 'happy');
@@ -264,11 +233,7 @@ void main() {
       expect(sim.currentSessionId, isNotNull);
       expect(sim.messageHistory, isNotEmpty);
 
-      expect(
-        sim.currentCharacter!.personality,
-        'Bold and confident',
-        reason: 'new chat must pick up personality edits',
-      );
+      expect(sim.currentCharacter!.personality, 'Bold and confident', reason: 'new chat must pick up personality edits');
 
       expect(sim.affectionScore, 5, reason: 'bond must be preserved across chat sessions');
     });
@@ -280,24 +245,12 @@ void main() {
         name: 'Kael',
         personality: 'Cunning rogue',
         firstMessage: 'What do you want?',
-        extensions: FrontPorchExtensions(
-          realismEnabled: true,
-          shortTermBond: 25,
-          longTermBond: 20,
-          trustLevel: 15,
-          dayCount: 3,
-          timeOfDay: 'evening',
-        ),
+        extensions: FrontPorchExtensions(realismEnabled: true, shortTermBond: 25, longTermBond: 20, trustLevel: 15, dayCount: 3, timeOfDay: 'evening'),
         dbId: 'char-kael',
       );
 
       sim.startChat();
-      sim.simulateMessageExchange(
-        userMessage: 'Let\'s talk.',
-        characterResponse: 'Fine. What is it?',
-        bondDelta: 5,
-        trustDelta: 2,
-      );
+      sim.simulateMessageExchange(userMessage: 'Let\'s talk.', characterResponse: 'Fine. What is it?', bondDelta: 5, trustDelta: 2);
 
       final duplicate = sim.duplicateCharacter();
       expect(duplicate.name, 'Kael (Copy)');
@@ -306,13 +259,7 @@ void main() {
       expect(duplicate.frontPorchExtensions!.shortTermBond, 25);
       expect(duplicate.frontPorchExtensions!.trustLevel, 15);
 
-      sim.createCharacter(
-        name: duplicate.name,
-        personality: duplicate.personality,
-        firstMessage: duplicate.firstMessage,
-        extensions: duplicate.frontPorchExtensions,
-        dbId: duplicate.dbId,
-      );
+      sim.createCharacter(name: duplicate.name, personality: duplicate.personality, firstMessage: duplicate.firstMessage, extensions: duplicate.frontPorchExtensions, dbId: duplicate.dbId);
       sim.startChat();
 
       expect(sim.affectionScore, 25, reason: 'duplicated character must preserve bond score');
@@ -373,13 +320,7 @@ void main() {
       );
 
       sim.startChat();
-      sim.simulateMessageExchange(
-        userMessage: 'Tell me a story.',
-        characterResponse: 'Once upon a time...',
-        bondDelta: 10,
-        trustDelta: 5,
-        emotion: 'nostalgic',
-      );
+      sim.simulateMessageExchange(userMessage: 'Tell me a story.', characterResponse: 'Once upon a time...', bondDelta: 10, trustDelta: 5, emotion: 'nostalgic');
 
       final state = sim.serializeSession();
       expect(state['affectionScore'], 40);

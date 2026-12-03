@@ -24,12 +24,7 @@ import 'package:front_porch_ai/services/story/faithful_mode.dart';
 import 'package:front_porch_ai/services/story/story_chat_sources.dart';
 
 void main() {
-  CharacterCard char() => CharacterCard(
-    name: 'Alice',
-    description: 'A lighthouse keeper.',
-    personality: 'Stoic, warm underneath.',
-    scenario: 'A storm-wrecked coast.',
-  );
+  CharacterCard char() => CharacterCard(name: 'Alice', description: 'A lighthouse keeper.', personality: 'Stoic, warm underneath.', scenario: 'A storm-wrecked coast.');
 
   group('buildChatStoryProject', () {
     test('faithful novella is scoped to the one session and configured', () {
@@ -57,16 +52,7 @@ void main() {
     });
 
     test('short story shrinks to one act; inspired mode relaxes', () {
-      final p = buildChatStoryProject(
-        sessionId: 's-1',
-        character: char(),
-        characterId: 'c-1',
-        userName: 'Sam',
-        recap: '',
-        faithful: false,
-        length: 'Short story',
-        pov: 'Third Person Limited',
-      );
+      final p = buildChatStoryProject(sessionId: 's-1', character: char(), characterId: 'c-1', userName: 'Sam', recap: '', faithful: false, length: 'Short story', pov: 'Third Person Limited');
       expect(p.faithfulMode, isFalse);
       expect(p.actCount, 1);
       expect(p.proseLength, 'Short');
@@ -75,16 +61,7 @@ void main() {
     });
 
     test('new fields round-trip through project JSON (additive)', () {
-      final p = buildChatStoryProject(
-        sessionId: 's-9',
-        character: char(),
-        characterId: 'c-9',
-        userName: 'Sam',
-        recap: '',
-        faithful: true,
-        length: 'Novella',
-        pov: 'First Person',
-      );
+      final p = buildChatStoryProject(sessionId: 's-9', character: char(), characterId: 'c-9', userName: 'Sam', recap: '', faithful: true, length: 'Novella', pov: 'First Person');
       final back = StoryProject.fromJson(p.toJson());
       expect(back.chatHistorySessionIds, ['s-9']);
       expect(back.faithfulMode, isTrue);
@@ -110,17 +87,7 @@ void main() {
     );
     expect(set.worldId, 'conservatory');
     expect(set.worldName, 'Greenhollow Estate');
-    final none = buildChatStoryProject(
-      sessionId: 's-1',
-      character: char(),
-      characterId: 'c-1',
-      userName: 'Sam',
-      recap: '',
-      faithful: true,
-      length: 'Novella',
-      pov: 'First Person',
-      worldId: '',
-    );
+    final none = buildChatStoryProject(sessionId: 's-1', character: char(), characterId: 'c-1', userName: 'Sam', recap: '', faithful: true, length: 'Novella', pov: 'First Person', worldId: '');
     expect(none.worldId, isNull);
     expect(none.worldName, '');
   });
@@ -193,31 +160,12 @@ void main() {
 
     test('the group fields round-trip through project JSON and stay absent '
         'for a 1:1 story', () {
-      final p = buildGroupStoryProject(
-        sessionId: 's-g',
-        groupId: 'g-1',
-        groupName: 'Crew',
-        members: roster,
-        userName: 'Sam',
-        recap: '',
-        faithful: true,
-        length: 'Novella',
-        pov: 'First Person',
-      );
+      final p = buildGroupStoryProject(sessionId: 's-g', groupId: 'g-1', groupName: 'Crew', members: roster, userName: 'Sam', recap: '', faithful: true, length: 'Novella', pov: 'First Person');
       final back = StoryProject.fromJson(p.toJson());
       expect(back.chatGroupId, 'g-1');
       expect(back.chatGroupName, 'Crew');
       expect(back.chatHistoryCharacterIds, hasLength(3));
-      final solo = buildChatStoryProject(
-        sessionId: 's-1',
-        character: char(),
-        characterId: 'c-1',
-        userName: 'Sam',
-        recap: '',
-        faithful: true,
-        length: 'Novella',
-        pov: 'First Person',
-      );
+      final solo = buildChatStoryProject(sessionId: 's-1', character: char(), characterId: 'c-1', userName: 'Sam', recap: '', faithful: true, length: 'Novella', pov: 'First Person');
       expect(solo.toJson().containsKey('chat_group_id'), isFalse);
       expect(StoryProject.fromJson(solo.toJson()).chatGroupId, isNull);
     });

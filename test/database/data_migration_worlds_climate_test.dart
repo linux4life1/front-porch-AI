@@ -38,7 +38,9 @@ void main() {
     await db.close();
     try {
       root.deleteSync(recursive: true);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   test('_migrateWorlds reads climate flags; missing key stays SQL default 1', () async {

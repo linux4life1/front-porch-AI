@@ -77,8 +77,7 @@ class FakeKoboldService extends ChangeNotifier implements KoboldService {
 }
 
 void main() {
-  SetupService build(FakeStorageService storage, FakeBackendManager backend) =>
-      SetupService(storage, backend, FakeKoboldService());
+  SetupService build(FakeStorageService storage, FakeBackendManager backend) => SetupService(storage, backend, FakeKoboldService());
 
   test('first launch (no engine, no choice) shows the choice — no download', () async {
     final storage = FakeStorageService();

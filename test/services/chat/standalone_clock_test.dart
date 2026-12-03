@@ -22,12 +22,7 @@ import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 import 'package:front_porch_ai/services/chat/time_skip/skip_verdict.dart';
 
-TimeService makeService() => TimeService(
-  onNotify: () {},
-  onSaveChat: () async {},
-  onSetPendingRealismMetadata: (_, _) {},
-  onPatchLastMessageRealismState: (_, _, _) {},
-);
+TimeService makeService() => TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {});
 
 void seedFixed(TimeService t) => t.seedFromV2OrExt(dayCount: 3, timeOfDay: 'evening', storyStartDate: '2026-06-30');
 
@@ -102,10 +97,7 @@ void main() {
       await runTurn(standalone, timeOnly: true, reply: null);
 
       expect(standalone.clock, engine.clock);
-      expect(
-        standalone.clock,
-        DateTime.utc(2026, 7, 2, 18, 30).add(Duration(minutes: StoryClock.conversationalFloorMinutes)),
-      );
+      expect(standalone.clock, DateTime.utc(2026, 7, 2, 18, 30).add(Duration(minutes: StoryClock.conversationalFloorMinutes)));
     });
 
     test('new_day needs the same corroboration in both drivers', () async {
@@ -148,12 +140,7 @@ void main() {
       final t = makeService();
       seedFixed(t);
       String? prompt;
-      await runTurn(
-        t,
-        timeOnly: true,
-        reply: '{"minutes_elapsed": 10, "new_day": false}',
-        capturePrompt: (p) => prompt = p,
-      );
+      await runTurn(t, timeOnly: true, reply: '{"minutes_elapsed": 10, "new_day": false}', capturePrompt: (p) => prompt = p);
 
       expect(prompt, isNotNull);
       expect(prompt, isNot(contains('posture')));
@@ -170,12 +157,7 @@ void main() {
       final t = makeService();
       seedFixed(t);
       String? prompt;
-      await runTurn(
-        t,
-        timeOnly: false,
-        reply: '{"minutes_elapsed": 10, "new_day": false}',
-        capturePrompt: (p) => prompt = p,
-      );
+      await runTurn(t, timeOnly: false, reply: '{"minutes_elapsed": 10, "new_day": false}', capturePrompt: (p) => prompt = p);
 
       expect(prompt, contains('Relationship tension'));
       expect(prompt, contains('minutes_elapsed'));
@@ -186,12 +168,7 @@ void main() {
       final t = makeService();
       seedFixed(t);
       final stances = <String>[];
-      await runTurn(
-        t,
-        timeOnly: true,
-        reply: '{"minutes_elapsed": 10, "new_day": false, "posture": "pacing"}',
-        onStance: stances.add,
-      );
+      await runTurn(t, timeOnly: true, reply: '{"minutes_elapsed": 10, "new_day": false, "posture": "pacing"}', onStance: stances.add);
       expect(stances, isEmpty);
     });
 

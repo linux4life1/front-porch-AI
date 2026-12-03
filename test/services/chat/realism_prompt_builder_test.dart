@@ -23,32 +23,19 @@ void main() {
     });
 
     test('personality-only card is included whole with the judge framing', () {
-      final d = RealismPromptBuilder.characterDossier(
-        name: 'Vera',
-        personality: 'Prickly, proud, allergic to pity.',
-        description: '',
-      );
+      final d = RealismPromptBuilder.characterDossier(name: 'Vera', personality: 'Prickly, proud, allergic to pity.', description: '');
       expect(d, contains('Who Vera is'));
       expect(d, contains('Prickly, proud, allergic to pity.'));
     });
 
     test('falls back to description when the personality field is empty', () {
-      final d = RealismPromptBuilder.characterDossier(
-        name: 'Vera',
-        personality: '',
-        description: 'A dominant duelist who despises coddling.',
-      );
+      final d = RealismPromptBuilder.characterDossier(name: 'Vera', personality: '', description: 'A dominant duelist who despises coddling.');
       expect(d, contains('despises coddling'));
     });
 
     test('growth is labeled and keeps its most recent tail when long', () {
       final oldGrowth = List.filled(40, 'Old growth sentence.').join(' ');
-      final d = RealismPromptBuilder.characterDossier(
-        name: 'Vera',
-        personality: 'Proud.',
-        description: '',
-        growth: '$oldGrowth Learned to accept LATEST_MARKER help.',
-      );
+      final d = RealismPromptBuilder.characterDossier(name: 'Vera', personality: 'Proud.', description: '', growth: '$oldGrowth Learned to accept LATEST_MARKER help.');
       expect(d, contains('genuinely changed'));
       expect(d, contains('LATEST_MARKER'));
     });
@@ -56,11 +43,7 @@ void main() {
     test('pathological card stays within budget and trims at a sentence boundary', () {
       final hugePersonality = List.filled(200, 'Sharp sentence here.').join(' ');
       final hugeDescription = List.filled(400, 'Endless lore text.').join(' ');
-      final d = RealismPromptBuilder.characterDossier(
-        name: 'Vera',
-        personality: hugePersonality,
-        description: hugeDescription,
-      );
+      final d = RealismPromptBuilder.characterDossier(name: 'Vera', personality: hugePersonality, description: hugeDescription);
       expect(d.length, lessThan(RealismPromptBuilder.kDossierBudget + 400));
       expect(d, contains('. …'));
       expect(d.contains('Sharp sentence here.'), true);
@@ -100,37 +83,17 @@ void main() {
     });
 
     test('omits mood and posture cleanly when absent', () {
-      final s = RealismPromptBuilder.standingContext(
-        charName: 'Vera',
-        userName: 'User',
-        shortTermTier: 'Neutral',
-        longTermTier: 'Neutral',
-        trustTier: 'Neutral',
-        trustLevel: 0,
-      );
+      final s = RealismPromptBuilder.standingContext(charName: 'Vera', userName: 'User', shortTermTier: 'Neutral', longTermTier: 'Neutral', trustTier: 'Neutral', trustLevel: 0);
       expect(s.contains('current mood'), false);
       expect(s.contains('Position:'), false);
     });
   });
 
   group('judge prompts (personality-true rubric)', () {
-    String rel() => RealismPromptBuilder.relationshipEvalPrompt(
-      charName: 'Vera',
-      userName: 'User',
-      dossier: 'DOSSIER\n',
-      standing: 'STANDING\n',
-      recent: 'User: hey',
-    );
+    String rel() => RealismPromptBuilder.relationshipEvalPrompt(charName: 'Vera', userName: 'User', dossier: 'DOSSIER\n', standing: 'STANDING\n', recent: 'User: hey');
 
-    String oneShot({bool arousal = false}) => RealismPromptBuilder.oneShotEvalPrompt(
-      charName: 'Vera',
-      userName: 'User',
-      dossier: 'DOSSIER\n',
-      standing: 'STANDING\n',
-      recent: 'User: hey',
-      arousalEnabled: arousal,
-      arousalLevel: 10,
-    );
+    String oneShot({bool arousal = false}) =>
+        RealismPromptBuilder.oneShotEvalPrompt(charName: 'Vera', userName: 'User', dossier: 'DOSSIER\n', standing: 'STANDING\n', recent: 'User: hey', arousalEnabled: arousal, arousalLevel: 10);
 
     test('ranges interpolate from the clamp constants (no drift possible)', () {
       final p = rel();
@@ -138,20 +101,17 @@ void main() {
       expect(p, contains('($kMinTrustDelta to +$kMaxTrustDelta)'));
     });
 
-    test(
-      'subjective valence: negatives allowed for boundary-trampling kindness; no objective gates; no trust floor',
-      () {
-        final p = rel();
-        expect(p, contains('trample their boundaries'));
-        expect(p, contains('an angle being worked'));
-        expect(p, contains('unearned familiarity or smothering'));
-        expect(p.contains('Only go negative if'), false);
-        expect(p.contains('Reserve negative scores ONLY'), false);
-        expect(p.contains('Trust that never moves is a bug'), false);
-        expect(p.contains('give it at least +1'), false);
-        expect(p, contains('If Vera is the one who lied'));
-      },
-    );
+    test('subjective valence: negatives allowed for boundary-trampling kindness; no objective gates; no trust floor', () {
+      final p = rel();
+      expect(p, contains('trample their boundaries'));
+      expect(p, contains('an angle being worked'));
+      expect(p, contains('unearned familiarity or smothering'));
+      expect(p.contains('Only go negative if'), false);
+      expect(p.contains('Reserve negative scores ONLY'), false);
+      expect(p.contains('Trust that never moves is a bug'), false);
+      expect(p.contains('give it at least +1'), false);
+      expect(p, contains('If Vera is the one who lied'));
+    });
 
     test('one-shot embeds the exact bond+trust rubric of the relationship prompt', () {
       final p = rel();
@@ -171,15 +131,7 @@ void main() {
     });
 
     test('emotional prompt: label constraint only when labels are given', () {
-      final free = RealismPromptBuilder.emotionalEvalPrompt(
-        charName: 'Vera',
-        userName: 'User',
-        dossier: '',
-        standing: '',
-        recent: 'User: hey',
-        arousalEnabled: false,
-        arousalLevel: 0,
-      );
+      final free = RealismPromptBuilder.emotionalEvalPrompt(charName: 'Vera', userName: 'User', dossier: '', standing: '', recent: 'User: hey', arousalEnabled: false, arousalLevel: 0);
       expect(free.contains('EXACTLY ONE of these labels'), false);
       final constrained = RealismPromptBuilder.emotionalEvalPrompt(
         charName: 'Vera',
@@ -195,21 +147,10 @@ void main() {
     });
 
     test('narrative prompt varies by primary objective and stays in character', () {
-      final noPrimary = RealismPromptBuilder.narrativeEvalPrompt(
-        charName: 'Vera',
-        userName: 'User',
-        dossier: 'DOSSIER\n',
-        recent: 'User: hey',
-      );
+      final noPrimary = RealismPromptBuilder.narrativeEvalPrompt(charName: 'Vera', userName: 'User', dossier: 'DOSSIER\n', recent: 'User: hey');
       expect(noPrimary, contains('OVERARCHING goal'));
       expect(noPrimary, contains('not generic story beats'));
-      final withPrimary = RealismPromptBuilder.narrativeEvalPrompt(
-        charName: 'Vera',
-        userName: 'User',
-        dossier: 'DOSSIER\n',
-        recent: 'User: hey',
-        primaryObjective: 'win the duel',
-      );
+      final withPrimary = RealismPromptBuilder.narrativeEvalPrompt(charName: 'Vera', userName: 'User', dossier: 'DOSSIER\n', recent: 'User: hey', primaryObjective: 'win the duel');
       expect(withPrimary, contains('DISTINCT from their current main quest ("win the duel")'));
     });
 
@@ -254,15 +195,7 @@ void main() {
     });
 
     test('the emotion section asks for cause and change on every transport', () {
-      final text = RealismPromptBuilder.emotionalEvalPrompt(
-        charName: 'Vera',
-        userName: 'User',
-        dossier: '',
-        standing: '',
-        recent: 'User: hey',
-        arousalEnabled: false,
-        arousalLevel: 0,
-      );
+      final text = RealismPromptBuilder.emotionalEvalPrompt(charName: 'Vera', userName: 'User', dossier: '', standing: '', recent: 'User: hey', arousalEnabled: false, arousalLevel: 0);
       expect(text, contains('"emotion_cause"'));
       expect(text, contains('"emotion_change"'));
       expect(text, contains('"none" when neutral'));

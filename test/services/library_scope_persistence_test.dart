@@ -17,9 +17,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
     const MethodChannel('plugins.flutter.io/path_provider'),
-    (call) async => call.method == 'getApplicationDocumentsDirectory'
-        ? Directory.systemTemp.createTempSync('fpai_test_').path
-        : null,
+    (call) async => call.method == 'getApplicationDocumentsDirectory' ? Directory.systemTemp.createTempSync('fpai_test_').path : null,
   );
 
   test('both scopes survive a simulated restart', () async {
@@ -40,10 +38,7 @@ void main() {
 
   test('an unknown stored scope falls back to the default', () async {
     SharedPreferences.setMockInitialValues({
-      for (final prefix in ['', 'beta_']) ...{
-        '${prefix}library_scope_top': 'everything-ever',
-        '${prefix}library_scope_folder': '',
-      },
+      for (final prefix in ['', 'beta_']) ...{'${prefix}library_scope_top': 'everything-ever', '${prefix}library_scope_folder': ''},
     });
     final storage = StorageService();
     await storage.initialized;

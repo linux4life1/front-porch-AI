@@ -29,10 +29,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
       engine.shutdown();
 
-      await expectLater(
-        pending,
-        throwsA(isA<StateError>().having((e) => e.message, 'message', contains('shut down during model load'))),
-      );
+      await expectLater(pending, throwsA(isA<StateError>().having((e) => e.message, 'message', contains('shut down during model load'))));
 
       final after = await engine.embed(modelPath: files.model, vocabPath: files.vocab, text: 'test');
       expect(after, hasLength(768));

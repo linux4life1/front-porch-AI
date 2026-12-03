@@ -10,9 +10,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       final tmp = Directory.systemTemp.createTempSync('fpai_test_');
       return tmp.path;
@@ -852,11 +850,7 @@ void main() {
 
     test('kcppsModelPath prefers model_param over model', () async {
       final svc = await createStorageService();
-      final kcpps = writeKcpps({
-        'model_param': '/models/a.gguf',
-        'model': '/models/b.gguf',
-        'mmproj': '/models/proj.gguf',
-      });
+      final kcpps = writeKcpps({'model_param': '/models/a.gguf', 'model': '/models/b.gguf', 'mmproj': '/models/proj.gguf'});
       await svc.backendSettings.setActiveKcppsPath(kcpps.path);
       expect(svc.backendSettings.kcppsModelPath, '/models/a.gguf');
       expect(svc.backendSettings.kcppsMmprojPath, '/models/proj.gguf');

@@ -50,13 +50,7 @@ class _RoutedLlm extends LLMService {
     if (p.contains('WORLD-BUILDING lorebook entries')) {
       return jsonEncode({
         'lorebook': [
-          {
-            'name': 'The Bar',
-            'key': 'bar, drinks',
-            'secondary': '',
-            'content': 'A dim dockside bar where every regular owes her a favor.',
-            'category': 'premise',
-          },
+          {'name': 'The Bar', 'key': 'bar, drinks', 'secondary': '', 'content': 'A dim dockside bar where every regular owes her a favor.', 'category': 'premise'},
         ],
       });
     }
@@ -93,20 +87,12 @@ void main() {
     final llm = _RoutedLlm();
     final gen = CharacterGenService(llm);
     final source = _sourceCard();
-    final result = await gen.enhanceCharacter(
-      source: source,
-      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: true),
-      chatGrounding: _grounding,
-    );
+    final result = await gen.enhanceCharacter(source: source, selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: true), chatGrounding: _grounding);
 
     expect(result, isNotNull);
     expect(llm.prompts.where((p) => p.contains('Question:')).length, 9);
     expect(llm.prompts.where((p) => p.contains('Write example dialogue exchanges')), hasLength(1));
-    expect(
-      llm.prompts.where((p) => p.contains('rewrite these three fields')),
-      isEmpty,
-      reason: 'enrichment must be skipped when no persona field is selected',
-    );
+    expect(llm.prompts.where((p) => p.contains('rewrite these three fields')), isEmpty, reason: 'enrichment must be skipped when no persona field is selected');
     expect(llm.prompts.where((p) => p.contains('Write an opening roleplay message')), isEmpty);
     expect(llm.prompts.where((p) => p.contains('WORLD-BUILDING lorebook entries')), isEmpty);
 
@@ -122,11 +108,7 @@ void main() {
   test('CALL-SITE PIN: chat grounding reaches every stage prompt', () async {
     final llm = _RoutedLlm();
     final gen = CharacterGenService(llm);
-    final result = await gen.enhanceCharacter(
-      source: _sourceCard(),
-      selection: const EnhanceSelection(exampleDialogue: true, greetings: true, lorebook: true),
-      chatGrounding: _grounding,
-    );
+    final result = await gen.enhanceCharacter(source: _sourceCard(), selection: const EnhanceSelection(exampleDialogue: true, greetings: true, lorebook: true), chatGrounding: _grounding);
     expect(result, isNotNull);
 
     for (final p in llm.prompts.where((p) => p.contains('Question:'))) {
@@ -154,11 +136,7 @@ void main() {
     final llm = _RoutedLlm();
     final gen = CharacterGenService(llm);
     final source = _sourceCard();
-    final result = await gen.enhanceCharacter(
-      source: source,
-      selection: const EnhanceSelection(description: true, personality: false, exampleDialogue: false),
-      chatGrounding: _grounding,
-    );
+    final result = await gen.enhanceCharacter(source: source, selection: const EnhanceSelection(description: true, personality: false, exampleDialogue: false), chatGrounding: _grounding);
 
     expect(result, isNotNull);
     expect(result!.description, _newDescription);
@@ -169,11 +147,7 @@ void main() {
   test('selected scenario is rewritten', () async {
     final llm = _RoutedLlm();
     final gen = CharacterGenService(llm);
-    final result = await gen.enhanceCharacter(
-      source: _sourceCard(),
-      selection: const EnhanceSelection(scenario: true),
-      chatGrounding: _grounding,
-    );
+    final result = await gen.enhanceCharacter(source: _sourceCard(), selection: const EnhanceSelection(scenario: true), chatGrounding: _grounding);
     expect(result!.scenario, _newScenario);
   });
 
@@ -182,12 +156,7 @@ void main() {
     final gen = CharacterGenService(llm);
     final result = await gen.enhanceCharacter(
       source: _sourceCard(),
-      selection: const EnhanceSelection(
-        description: false,
-        personality: false,
-        exampleDialogue: false,
-        greetings: true,
-      ),
+      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false, greetings: true),
       chatGrounding: _grounding,
     );
     expect(result!.firstMessage, contains('neon buzzed'));
@@ -199,22 +168,14 @@ void main() {
     final llm = _RoutedLlm();
     final gen = CharacterGenService(llm);
     llm.abortAfterFirst = gen;
-    final result = await gen.enhanceCharacter(
-      source: _sourceCard(),
-      selection: const EnhanceSelection(),
-      chatGrounding: _grounding,
-    );
+    final result = await gen.enhanceCharacter(source: _sourceCard(), selection: const EnhanceSelection(), chatGrounding: _grounding);
     expect(result, isNull);
   });
 
   test('empty selection returns null without any LLM call', () async {
     final llm = _RoutedLlm();
     final gen = CharacterGenService(llm);
-    final result = await gen.enhanceCharacter(
-      source: _sourceCard(),
-      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false),
-      chatGrounding: _grounding,
-    );
+    final result = await gen.enhanceCharacter(source: _sourceCard(), selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false), chatGrounding: _grounding);
     expect(result, isNull);
     expect(llm.prompts, isEmpty);
   });
@@ -245,60 +206,25 @@ void main() {
     );
     final result = await gen.enhanceCharacter(
       source: source,
-      selection: const EnhanceSelection(
-        description: false,
-        personality: false,
-        exampleDialogue: false,
-        greetings: true,
-        porchLife: true,
-      ),
+      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false, greetings: true, porchLife: true),
       chatGrounding: _grounding,
     );
     expect(result, isNotNull);
     expect(result!.alternateGreetings, ['Get out.']);
-    expect(
-      result.frontPorchExtensions!.greetingSeeds,
-      isEmpty,
-      reason: "['Get out.'] omit seeds must not reuse unpaired source [furious]",
-    );
-    expect(
-      greetingOverlayAt(result.frontPorchExtensions!.greetingSeeds, 1),
-      isNull,
-      reason: 'Get out overlay is not leftover furious',
-    );
-    expect(
-      source.frontPorchExtensions!.greetingSeeds.single!.characterEmotion,
-      'furious',
-      reason: 'source leftover must stay on the original card',
-    );
+    expect(result.frontPorchExtensions!.greetingSeeds, isEmpty, reason: "['Get out.'] omit seeds must not reuse unpaired source [furious]");
+    expect(greetingOverlayAt(result.frontPorchExtensions!.greetingSeeds, 1), isNull, reason: 'Get out overlay is not leftover furious');
+    expect(source.frontPorchExtensions!.greetingSeeds.single!.characterEmotion, 'furious', reason: 'source leftover must stay on the original card');
   });
 
   test('character_gen_enhance copyWith leftover furious does not land on Get out', () {
     final leftover = GreetingRealismSeed(characterEmotion: 'furious');
     final sourceExt = FrontPorchExtensions(greetingSeeds: [leftover]);
     final card = CharacterCard(name: 'Nina', alternateGreetings: ['Get out.']);
-    expect(
-      sourceExt.copyWith().greetingSeeds.single!.characterEmotion,
-      'furious',
-      reason: 'bare copyWith keeps leftover source [furious]',
-    );
-    card.frontPorchExtensions = sourceExt.copyWith(
-      greetingSeeds: compactRewrittenGreetingAlts(
-        card.alternateGreetings,
-        card.frontPorchExtensions?.greetingSeeds,
-      ).seeds,
-    );
+    expect(sourceExt.copyWith().greetingSeeds.single!.characterEmotion, 'furious', reason: 'bare copyWith keeps leftover source [furious]');
+    card.frontPorchExtensions = sourceExt.copyWith(greetingSeeds: compactRewrittenGreetingAlts(card.alternateGreetings, card.frontPorchExtensions?.greetingSeeds).seeds);
     expect(card.alternateGreetings, ['Get out.']);
-    expect(
-      card.frontPorchExtensions!.greetingSeeds,
-      isEmpty,
-      reason: "copyWith(['Get out.'], omit seeds) must not load leftover [furious]",
-    );
-    expect(
-      greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1),
-      isNull,
-      reason: 'Get out overlay is not leftover furious',
-    );
+    expect(card.frontPorchExtensions!.greetingSeeds, isEmpty, reason: "copyWith(['Get out.'], omit seeds) must not load leftover [furious]");
+    expect(greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1), isNull, reason: 'Get out overlay is not leftover furious');
     expect(leftover.characterEmotion, 'furious');
   });
 
@@ -311,12 +237,7 @@ void main() {
       alternateGreetings: ['Get out.'],
       frontPorchExtensions: FrontPorchExtensions(greetingSeeds: authored),
     );
-    card.frontPorchExtensions = sourceExt.copyWith(
-      greetingSeeds: compactRewrittenGreetingAlts(
-        card.alternateGreetings,
-        card.frontPorchExtensions?.greetingSeeds,
-      ).seeds,
-    );
+    card.frontPorchExtensions = sourceExt.copyWith(greetingSeeds: compactRewrittenGreetingAlts(card.alternateGreetings, card.frontPorchExtensions?.greetingSeeds).seeds);
     expect(card.alternateGreetings, ['Get out.']);
     expect(card.frontPorchExtensions!.greetingSeeds.single!.characterEmotion, 'cold');
     expect(greetingOverlayAt(card.frontPorchExtensions!.greetingSeeds, 1)!.characterEmotion, 'cold');
@@ -331,11 +252,9 @@ void main() {
       voice: const NarrativeVoice(perspective: NarrativePerspective.third, tense: NarrativeTense.past),
       sex: 'female',
     );
-    final result = await CharacterGenService(llm).enhanceCharacter(
-      source: source,
-      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: true),
-      chatGrounding: _grounding,
-    );
+    final result = await CharacterGenService(
+      llm,
+    ).enhanceCharacter(source: source, selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: true), chatGrounding: _grounding);
 
     expect(result, isNotNull);
     final asked = llm.prompts.where((p) => p.contains('Question:')).toList();

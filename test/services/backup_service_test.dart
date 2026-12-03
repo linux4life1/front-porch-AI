@@ -7,12 +7,9 @@ import 'package:front_porch_ai/services/backup_service.dart';
 void main() {
   final now = DateTime(2026, 6, 23, 12, 0);
 
-  ({String path, DateTime modified}) bk(String name, int daysAgo, {int hour = 12, int minute = 0}) =>
-      (path: name, modified: DateTime(2026, 6, 23, hour, minute).subtract(Duration(days: daysAgo)));
+  ({String path, DateTime modified}) bk(String name, int daysAgo, {int hour = 12, int minute = 0}) => (path: name, modified: DateTime(2026, 6, 23, hour, minute).subtract(Duration(days: daysAgo)));
 
-  List<({String path, DateTime modified})> fillRecentToday() => [
-    for (var i = 0; i < BackupService.maxBackups; i++) bk('today$i', 0, hour: 12, minute: 0 - 30 * i),
-  ];
+  List<({String path, DateTime modified})> fillRecentToday() => [for (var i = 0; i < BackupService.maxBackups; i++) bk('today$i', 0, hour: 12, minute: 0 - 30 * i)];
 
   group('BackupService.backupsToKeep — two-tier rolling retention', () {
     test('keeps everything when there are fewer than maxBackups', () {

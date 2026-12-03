@@ -37,11 +37,7 @@ class _ReplyLlm extends RecordingLlm {
     if (p.contains('The story now skips ahead')) {
       return Stream.value('The days slid by.');
     }
-    if (params.systemPrompt != null &&
-        !p.contains('hunger_delta') &&
-        !p.contains('relationship_delta') &&
-        !p.contains('emotion_intensity') &&
-        !p.contains('minutes_elapsed')) {
+    if (params.systemPrompt != null && !p.contains('hunger_delta') && !p.contains('relationship_delta') && !p.contains('emotion_intensity') && !p.contains('minutes_elapsed')) {
       replyPrompts.add('${params.systemPrompt}\n$p');
     }
     return super.generateStream(params);
@@ -93,11 +89,7 @@ void main() {
     expect(bars['energy'], 80);
     expect(bars['hygiene'], 80, reason: 'two weeks of baths');
     final reply = h.chat.messages.last;
-    expect(
-      (reply.activeMetadata?['needs_pre_turn_vector'] as Map)['hunger'],
-      20,
-      reason: 'the chip and regen still measure from before the skip',
-    );
+    expect((reply.activeMetadata?['needs_pre_turn_vector'] as Map)['hunger'], 20, reason: 'the chip and regen still measure from before the skip');
   });
 
   test('a short skip still reaches the reply worn (the control)', () async {
@@ -106,11 +98,7 @@ void main() {
     await h.chat.sendMessage('The next morning I make coffee.');
     await h.settleTurn();
 
-    expect(
-      _lines('hunger').any(llm.replyPrompts.single.contains),
-      isTrue,
-      reason: 'the needs block is in the reply prompt',
-    );
+    expect(_lines('hunger').any(llm.replyPrompts.single.contains), isTrue, reason: 'the needs block is in the reply prompt');
   });
 
   test('regen of the skip reply builds its prompt from the same landed '

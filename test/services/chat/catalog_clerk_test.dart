@@ -170,13 +170,7 @@ void main() {
     final llm = _SeqLlm([const LlmToolResponse(calls: [], text: 'Hey there.')]);
     final round = await runCatalogRound(
       llm: llm,
-      params: const GenerationParams(
-        prompt: 'Ash: hi\nHinamori:',
-        maxLength: 32000,
-        temperature: 1.2,
-        reasoningEnabled: true,
-        reasoningMaxTokens: 8000,
-      ),
+      params: const GenerationParams(prompt: 'Ash: hi\nHinamori:', maxLength: 32000, temperature: 1.2, reasoningEnabled: true, reasoningMaxTokens: 8000),
       catalog: _wikiCatalog(),
       search: _deadSearch(),
       wiki: _wiki(fetched),
@@ -212,11 +206,7 @@ void main() {
     expect(round.injection, contains('Aizen shikai'));
     _expectEvalLane(llm.paramsSeen[0]);
     _expectEvalLane(llm.paramsSeen[1]);
-    expect(
-      fetched.any((u) => u.queryParameters['action'] == 'parse'),
-      isTrue,
-      reason: 'search hit must auto-open wiki_page',
-    );
+    expect(fetched.any((u) => u.queryParameters['action'] == 'parse'), isTrue, reason: 'search hit must auto-open wiki_page');
     expect(round.injection!.toLowerCase(), isNot(contains('untrusted')));
     expect(round.injection, contains("this chat's wiki"));
     expect(llm.paramsSeen[1].chatMessages, isNotNull);

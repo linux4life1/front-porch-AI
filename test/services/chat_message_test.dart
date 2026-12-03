@@ -19,13 +19,7 @@ String _thinkingText({required String content, bool inProgress = false}) {
 void main() {
   group('text and swipes', () {
     test('text returns swipes[swipeIndex]', () {
-      final msg = ChatMessage(
-        text: 'Swipe 1',
-        sender: 'Luna',
-        isUser: false,
-        swipes: ['Original', 'Swipe 1', 'Swipe 2'],
-        swipeIndex: 1,
-      );
+      final msg = ChatMessage(text: 'Swipe 1', sender: 'Luna', isUser: false, swipes: ['Original', 'Swipe 1', 'Swipe 2'], swipeIndex: 1);
 
       expect(msg.text, 'Swipe 1');
     });
@@ -38,13 +32,7 @@ void main() {
     });
 
     test('setText updates swipes[swipeIndex]', () {
-      final msg = ChatMessage(
-        text: 'Original',
-        sender: 'Luna',
-        isUser: false,
-        swipes: ['Original', 'Swipe 1', 'Swipe 2'],
-        swipeIndex: 1,
-      );
+      final msg = ChatMessage(text: 'Original', sender: 'Luna', isUser: false, swipes: ['Original', 'Swipe 1', 'Swipe 2'], swipeIndex: 1);
 
       msg.text = 'New Swipe 1';
       expect(msg.swipes[1], 'New Swipe 1');
@@ -73,43 +61,24 @@ void main() {
     });
 
     test('photo-only message (empty text) shows the marker, not blank', () {
-      final msg = ChatMessage(
-        text: '',
-        sender: 'You',
-        isUser: true,
-        metadata: {'is_user_image': true, 'image_path': '/x/y.png'},
-      );
+      final msg = ChatMessage(text: '', sender: 'You', isUser: true, metadata: {'is_user_image': true, 'image_path': '/x/y.png'});
       expect(msg.promptText, '[shared a photo]');
     });
 
     test('photo + text keeps both, marker appended', () {
-      final msg = ChatMessage(
-        text: 'do you like it?',
-        sender: 'You',
-        isUser: true,
-        metadata: {'is_user_image': true, 'image_path': '/x/y.png'},
-      );
+      final msg = ChatMessage(text: 'do you like it?', sender: 'You', isUser: true, metadata: {'is_user_image': true, 'image_path': '/x/y.png'});
       expect(msg.promptText, 'do you like it? [shared a photo]');
     });
 
     test('once captioned, the marker carries the description', () {
-      final msg = ChatMessage(
-        text: '',
-        sender: 'You',
-        isUser: true,
-        metadata: {'is_user_image': true, 'image_path': '/x/y.png', 'image_caption': 'a sunset over the porch'},
-      );
+      final msg = ChatMessage(text: '', sender: 'You', isUser: true, metadata: {'is_user_image': true, 'image_path': '/x/y.png', 'image_caption': 'a sunset over the porch'});
       expect(msg.promptText, '[shared a photo: a sunset over the porch]');
     });
   });
 
   group('toPromptHistoryLine (generation history — think stripped)', () {
     test('strips completed think blocks from character turns', () {
-      final msg = ChatMessage(
-        text: '<think>\nplan the massage scene again\n</think>\n*She settles into the hot tub.*',
-        sender: 'Nina',
-        isUser: false,
-      );
+      final msg = ChatMessage(text: '<think>\nplan the massage scene again\n</think>\n*She settles into the hot tub.*', sender: 'Nina', isUser: false);
       final line = msg.toPromptHistoryLine();
       expect(line, 'Nina: *She settles into the hot tub.*');
       expect(line.contains('<think>'), isFalse);
@@ -123,32 +92,17 @@ void main() {
     });
 
     test('photo turns carry the same shared-a-photo marker as promptText', () {
-      final msg = ChatMessage(
-        text: '',
-        sender: 'You',
-        isUser: true,
-        metadata: {'is_user_image': true, 'image_caption': 'a red kite over the bay'},
-      );
+      final msg = ChatMessage(text: '', sender: 'You', isUser: true, metadata: {'is_user_image': true, 'image_caption': 'a red kite over the bay'});
       expect(msg.toPromptHistoryLine(), 'You: [shared a photo: a red kite over the bay]');
     });
 
     test('director notes stay bracketed', () {
-      final msg = ChatMessage(
-        text: 'nudge: lean into the quiet',
-        sender: 'Director',
-        isUser: false,
-        characterId: '__director__',
-      );
+      final msg = ChatMessage(text: 'nudge: lean into the quiet', sender: 'Director', isUser: false, characterId: '__director__');
       expect(msg.toPromptHistoryLine(), '[Director: nudge: lean into the quiet]');
     });
 
     test('generated-image shares describe the prompt when prose is empty', () {
-      final msg = ChatMessage(
-        text: '',
-        sender: 'Studio',
-        isUser: false,
-        metadata: {'is_generated_image': true, 'image_prompt': 'Nina by a lantern stall'},
-      );
+      final msg = ChatMessage(text: '', sender: 'Studio', isUser: false, metadata: {'is_generated_image': true, 'image_prompt': 'Nina by a lantern stall'});
       expect(msg.toPromptHistoryLine(), 'Studio: [shares a generated image: Nina by a lantern stall]');
     });
   });
@@ -332,14 +286,7 @@ void main() {
     });
 
     test('activeMetadata falls back to metadata when swipe is null', () {
-      final msg = ChatMessage(
-        text: 'Hello',
-        sender: 'Luna',
-        isUser: false,
-        metadata: {'fallback': true},
-        swipeMetadata: [null, null],
-        swipeIndex: 1,
-      );
+      final msg = ChatMessage(text: 'Hello', sender: 'Luna', isUser: false, metadata: {'fallback': true}, swipeMetadata: [null, null], swipeIndex: 1);
 
       expect(msg.activeMetadata, {'fallback': true});
     });
@@ -353,14 +300,7 @@ void main() {
     });
 
     test('setting activeMetadata at higher index pads with nulls', () {
-      final msg = ChatMessage(
-        text: 'Hello',
-        sender: 'Luna',
-        isUser: false,
-        swipes: ['Hello', 'H1', 'H2'],
-        swipeMetadata: [null, null, null],
-        swipeIndex: 2,
-      );
+      final msg = ChatMessage(text: 'Hello', sender: 'Luna', isUser: false, swipes: ['Hello', 'H1', 'H2'], swipeMetadata: [null, null, null], swipeIndex: 2);
 
       msg.activeMetadata = {'at': 'index2'};
       expect(msg.swipeMetadata[2], {'at': 'index2'});
@@ -382,14 +322,7 @@ void main() {
     });
 
     test('round-trip with swipes', () {
-      final original = ChatMessage(
-        text: 'Swipe 1',
-        sender: 'Luna',
-        isUser: false,
-        swipes: ['Original', 'Swipe 1', 'Swipe 2'],
-        swipeIndex: 1,
-        swipeDurations: [100, 200, 300],
-      );
+      final original = ChatMessage(text: 'Swipe 1', sender: 'Luna', isUser: false, swipes: ['Original', 'Swipe 1', 'Swipe 2'], swipeIndex: 1, swipeDurations: [100, 200, 300]);
 
       final json = original.toJson();
       final restored = ChatMessage.fromJson(json);
@@ -401,12 +334,7 @@ void main() {
     });
 
     test('round-trip with metadata', () {
-      final original = ChatMessage(
-        text: 'Hello',
-        sender: 'Luna',
-        isUser: false,
-        metadata: {'emotion': 'happy', 'bond_delta': 5},
-      );
+      final original = ChatMessage(text: 'Hello', sender: 'Luna', isUser: false, metadata: {'emotion': 'happy', 'bond_delta': 5});
 
       final json = original.toJson();
       final restored = ChatMessage.fromJson(json);
@@ -533,14 +461,7 @@ void main() {
     });
 
     test('thinkingDurationMs reads from current swipe index', () {
-      final msg = ChatMessage(
-        text: 'Swipe 1',
-        sender: 'Luna',
-        isUser: false,
-        swipes: ['a', 'b'],
-        swipeDurations: [100, 500],
-        swipeIndex: 1,
-      );
+      final msg = ChatMessage(text: 'Swipe 1', sender: 'Luna', isUser: false, swipes: ['a', 'b'], swipeDurations: [100, 500], swipeIndex: 1);
 
       expect(msg.thinkingDurationMs, 500);
     });

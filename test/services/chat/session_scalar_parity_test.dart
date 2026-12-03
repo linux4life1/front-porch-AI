@@ -30,9 +30,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -78,12 +76,7 @@ void main() {
     'dayCount': chat.timeService.dayCount,
   };
 
-  Future<void> seedRichSession(
-    String sessionId,
-    String characterId, {
-    required bool passageOfTime,
-    bool migrated = false,
-  }) async {
+  Future<void> seedRichSession(String sessionId, String characterId, {required bool passageOfTime, bool migrated = false}) async {
     await db.insertSession(
       SessionsCompanion.insert(
         id: sessionId,
@@ -112,22 +105,14 @@ void main() {
 
       await chat.setActiveCharacter(_card('Alice', 'char-a'));
 
-      expect(
-        chat.timeService.passageOfTimeEnabled,
-        isTrue,
-        reason: 'Porch Life is the live gate. Leftover false is not.',
-      );
+      expect(chat.timeService.passageOfTimeEnabled, isTrue, reason: 'Porch Life is the live gate. Leftover false is not.');
     });
 
     test('migrated leftover per-chat false is still ignored when Porch Life is ON', () async {
       await seedRichSession('sess-user-off', 'char-a', passageOfTime: false, migrated: true);
 
       await chat.setActiveCharacter(_card('Alice', 'char-a'));
-      expect(
-        chat.timeService.passageOfTimeEnabled,
-        isTrue,
-        reason: 'per-chat Off cannot pause the clock while Porch Life is ON',
-      );
+      expect(chat.timeService.passageOfTimeEnabled, isTrue, reason: 'per-chat Off cannot pause the clock while Porch Life is ON');
     });
 
     test('Porch Life OFF freezes even when leftover per-chat is ON', () async {
@@ -228,14 +213,7 @@ void main() {
     });
 
     test('a session row from before v57 reads as a fresh feeling', () async {
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 'sess-mood-legacy',
-          characterId: const Value('char-a'),
-          characterEmotion: const Value('joy'),
-          emotionIntensity: const Value('mild'),
-        ),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 'sess-mood-legacy', characterId: const Value('char-a'), characterEmotion: const Value('joy'), emotionIntensity: const Value('mild')));
       await chat.setActiveCharacter(_card('Alice', 'char-a'));
 
       expect(chat.characterEmotion, 'joy');

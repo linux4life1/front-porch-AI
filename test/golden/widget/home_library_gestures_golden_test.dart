@@ -38,8 +38,7 @@ import '../support/fakes.dart';
 const _root = Key('library-gestures-root');
 
 final _cards = [
-  for (final name in ['Ann', 'Bo', 'Cy', 'Dee', 'Eve', 'Fay'])
-    CharacterCard(name: name, imagePath: '/library/$name.png'),
+  for (final name in ['Ann', 'Bo', 'Cy', 'Dee', 'Eve', 'Fay']) CharacterCard(name: name, imagePath: '/library/$name.png'),
 ];
 
 class _Folders extends FakeFolderService {
@@ -126,12 +125,7 @@ Widget _grid(LibrarySelection sel, FolderService folders, {String? folderId}) {
   );
 }
 
-Future<void> _goldens(
-  WidgetTester tester,
-  String name,
-  Widget Function(LibrarySelection sel) build,
-  Future<TestGesture> Function(WidgetTester tester, LibrarySelection sel) act,
-) async {
+Future<void> _goldens(WidgetTester tester, String name, Widget Function(LibrarySelection sel) build, Future<TestGesture> Function(WidgetTester tester, LibrarySelection sel) act) async {
   tester.view.physicalSize = const Size(1300, 760);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
@@ -152,8 +146,7 @@ Future<void> _goldens(
 
 Offset _at(WidgetTester tester, String text) => tester.getCenter(find.text(text).first);
 
-Future<TestGesture> _mouse(WidgetTester tester, Offset at) =>
-    tester.startGesture(at, kind: PointerDeviceKind.mouse, buttons: kPrimaryButton);
+Future<TestGesture> _mouse(WidgetTester tester, Offset at) => tester.startGesture(at, kind: PointerDeviceKind.mouse, buttons: kPrimaryButton);
 
 void main() {
   final attic = CharacterFolder(id: 'attic', name: 'Attic');

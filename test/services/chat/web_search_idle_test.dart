@@ -101,9 +101,7 @@ class _IdleLlmProvider extends FakeLLMProvider {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
-    call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_idle_search_').path;
     }
@@ -112,12 +110,7 @@ void main() {
 
   test('Dynamic Responses neither advertise web search nor call HTTP', () async {
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     final db = AppDatabase.forTesting();
     final storage = StorageService();
     final llm = _IdleSearchLlm();
@@ -152,11 +145,7 @@ void main() {
       name: 'Idle Character',
       description: 'Exists only inside the idle web-search test.',
       firstMessage: 'The porch is quiet.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
     )..dbId = 'idle-search-character';
     await chat.setActiveCharacter(card);
     await chat.sendMessage('Hello');

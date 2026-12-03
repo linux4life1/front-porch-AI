@@ -26,30 +26,19 @@ void main() {
   group('applyCharMacro — literal name -> {{char}} (row 1)', () {
     test('single-word name replaced, case-insensitive', () {
       const name = 'Rachel';
-      final input = [
-        'Rachel is brave and clever.',
-        'rachel laughed; RACHEL frowned.',
-        'Everyone trusts Rachel.',
-      ].join('\n');
+      final input = ['Rachel is brave and clever.', 'rachel laughed; RACHEL frowned.', 'Everyone trusts Rachel.'].join('\n');
       expectGolden(applyCharMacro(input, name), group: 'chargen', name: 'macro_single_word');
     });
 
     test('multi-word name caught whole and by 3+char parts', () {
       const name = 'Mary Jane Watson';
-      final input = [
-        'Mary Jane Watson smiled.',
-        'Mary waved while Jane spoke.',
-        'Watson is the surname; Mary alone also matches.',
-      ].join('\n');
+      final input = ['Mary Jane Watson smiled.', 'Mary waved while Jane spoke.', 'Watson is the surname; Mary alone also matches.'].join('\n');
       expectGolden(applyCharMacro(input, name), group: 'chargen', name: 'macro_multi_word');
     });
 
     test('word boundary — substrings and short parts are NOT clobbered', () {
       expect(applyCharMacro('Anna announced to Ann.', 'Ann'), 'Anna announced to {{char}}.');
-      final input = [
-        'Jo Li arrived. Joe and John waved at Jo.',
-        'Li is two letters too — left intact inside "police".',
-      ].join('\n');
+      final input = ['Jo Li arrived. Joe and John waved at Jo.', 'Li is two letters too — left intact inside "police".'].join('\n');
       expectGolden(applyCharMacro(input, 'Jo Li'), group: 'chargen', name: 'macro_word_boundary');
     });
 

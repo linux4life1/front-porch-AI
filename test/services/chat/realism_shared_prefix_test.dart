@@ -23,14 +23,7 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 void main() {
   const ambitions = [(text: 'open her own bakery', progress: 30)];
 
-  String prefix() => RealismPromptBuilder.judgePrefix(
-    charName: 'Vera',
-    userName: 'Sam',
-    dossier: 'DOSSIER\n',
-    standing: 'STANDING\n',
-    preferences: 'PREFS\n',
-    ambitions: ambitions,
-  );
+  String prefix() => RealismPromptBuilder.judgePrefix(charName: 'Vera', userName: 'Sam', dossier: 'DOSSIER\n', standing: 'STANDING\n', preferences: 'PREFS\n', ambitions: ambitions);
 
   group('byte-identical prefix across every judge', () {
     test('relationship, emotional, narrative and one-shot all open with it', () {
@@ -96,13 +89,7 @@ void main() {
     });
 
     test('the rubrics come before the recent window in every judge', () {
-      final rel = RealismPromptBuilder.relationshipEvalPrompt(
-        charName: 'Vera',
-        userName: 'Sam',
-        dossier: '',
-        standing: '',
-        recent: 'Sam: hey',
-      );
+      final rel = RealismPromptBuilder.relationshipEvalPrompt(charName: 'Vera', userName: 'Sam', dossier: '', standing: '', recent: 'Sam: hey');
       expect(rel.indexOf('- "relationship_delta"'), lessThan(rel.indexOf('\nRecent conversation:')));
     });
   });

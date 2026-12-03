@@ -190,8 +190,7 @@ void main() {
         isBusy: () => false,
         onStatus: (m, {sticky = false}) => statuses.add(m),
         craftPrompt: (req) async => 'p',
-        generate: (prompt, req) =>
-            Future<Uint8List?>.delayed(const Duration(milliseconds: 50), () => Uint8List.fromList([9])),
+        generate: (prompt, req) => Future<Uint8List?>.delayed(const Duration(milliseconds: 50), () => Uint8List.fromList([9])),
         saveImage: (bytes) async => '/tmp/x.png',
         attachToChat: (path, prompt, req, token) async {
           attached.add((path, prompt));

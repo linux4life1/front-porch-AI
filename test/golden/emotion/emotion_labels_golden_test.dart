@@ -24,14 +24,9 @@ import '../golden_harness.dart';
 void main() {
   test('standard labels + emoji + ring color are stable', () {
     final table = {
-      for (final label in EmotionLabels.all)
-        label: {'emoji': EmotionLabels.emoji[label], 'ringColor': EmotionLabels.ringColor(label).toString()},
+      for (final label in EmotionLabels.all) label: {'emoji': EmotionLabels.emoji[label], 'ringColor': EmotionLabels.ringColor(label).toString()},
     };
-    expectGoldenJson(
-      {'labels': EmotionLabels.all, 'detail': table, 'nullRingColor': EmotionLabels.ringColor(null).toString()},
-      group: 'emotion',
-      name: 'standard_labels',
-    );
+    expectGoldenJson({'labels': EmotionLabels.all, 'detail': table, 'nullRingColor': EmotionLabels.ringColor(null).toString()}, group: 'emotion', name: 'standard_labels');
   });
 
   test('nuanced -> standard mapping table is stable', () {

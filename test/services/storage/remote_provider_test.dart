@@ -16,23 +16,14 @@ void main() {
     });
 
     test('named OpenAI hosts by URL', () {
-      expect(
-        resolveRemoteProviderKind(backendType: 'openRouter', url: kOpenRouterApiV1),
-        RemoteProviderKind.openRouter,
-      );
+      expect(resolveRemoteProviderKind(backendType: 'openRouter', url: kOpenRouterApiV1), RemoteProviderKind.openRouter);
       expect(resolveRemoteProviderKind(backendType: 'openRouter', url: kNanoGptApiV1), RemoteProviderKind.nanoGpt);
       expect(resolveRemoteProviderKind(backendType: 'openRouter', url: kLmStudioApiV1), RemoteProviderKind.lmStudio);
-      expect(
-        resolveRemoteProviderKind(backendType: 'openRouter', url: 'http://127.0.0.1:1234/v1'),
-        RemoteProviderKind.lmStudio,
-      );
+      expect(resolveRemoteProviderKind(backendType: 'openRouter', url: 'http://127.0.0.1:1234/v1'), RemoteProviderKind.lmStudio);
     });
 
     test('anything else is Custom', () {
-      expect(
-        resolveRemoteProviderKind(backendType: 'openRouter', url: 'http://192.168.1.10:8080/v1'),
-        RemoteProviderKind.custom,
-      );
+      expect(resolveRemoteProviderKind(backendType: 'openRouter', url: 'http://192.168.1.10:8080/v1'), RemoteProviderKind.custom);
       expect(resolveRemoteProviderKind(backendType: 'openRouter', url: ''), RemoteProviderKind.custom);
     });
   });

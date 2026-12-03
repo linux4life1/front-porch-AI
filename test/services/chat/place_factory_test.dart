@@ -48,13 +48,7 @@ class _Harness {
     await storage.initialized;
     final repo = WorldRepository(storage, db);
     await repo.ready;
-    final factory = PlaceFactory(
-      repo,
-      fireToolEval: null,
-      fireTextEval: null,
-      probe: null,
-      getBackendIdentity: () => _id,
-    );
+    final factory = PlaceFactory(repo, fireToolEval: null, fireTextEval: null, probe: null, getBackendIdentity: () => _id);
     return _Harness._(db, repo, factory);
   }
 
@@ -63,25 +57,11 @@ class _Harness {
   }
 }
 
-PlaceFactory _scriptedFactory({
-  required WorldRepository repo,
-  required Future<LlmToolResponse?> Function() toolAnswer,
-  required String textAnswer,
-  ToolTransportProbe? probe,
-}) {
-  return PlaceFactory(
-    repo,
-    fireToolEval: (_, _) => toolAnswer(),
-    fireTextEval: (prompt, {onChunk}) async => textAnswer,
-    probe: probe ?? ToolTransportProbe(),
-    getBackendIdentity: () => _id,
-  );
+PlaceFactory _scriptedFactory({required WorldRepository repo, required Future<LlmToolResponse?> Function() toolAnswer, required String textAnswer, ToolTransportProbe? probe}) {
+  return PlaceFactory(repo, fireToolEval: (_, _) => toolAnswer(), fireTextEval: (prompt, {onChunk}) async => textAnswer, probe: probe ?? ToolTransportProbe(), getBackendIdentity: () => _id);
 }
 
-String _placeDraftText({
-  String description = 'A small courtyard of salt-bleached stone.',
-  List<Map<String, dynamic>>? entries,
-}) {
+String _placeDraftText({String description = 'A small courtyard of salt-bleached stone.', List<Map<String, dynamic>>? entries}) {
   return jsonEncode({
     'short_description': description,
     'lore_entries':
@@ -119,9 +99,7 @@ Future<model.World> _child(_Harness h, String name, model.World parent) async {
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_mint_test_').path;
     }
@@ -144,12 +122,7 @@ void main() {
       expect(toolIsRegistered(kPlaceMintTool), isTrue);
 
       final text = _placeDraftText(description: '');
-      final salvaged = usableEvalJsonText(
-        text,
-        tools: kPlaceMintTools,
-        toolChoice: kPlaceMintTool,
-        callToText: (resp) => realismToolCallToJson(kPlaceMintTool, resp.calls),
-      );
+      final salvaged = usableEvalJsonText(text, tools: kPlaceMintTools, toolChoice: kPlaceMintTool, callToText: (resp) => realismToolCallToJson(kPlaceMintTool, resp.calls));
       expect(salvaged, isNotNull, reason: 'text-only model answer must salvage');
       final decoded = jsonDecode(salvaged!) as Map<String, dynamic>;
       expect(decoded['short_description'], '');
@@ -161,12 +134,7 @@ void main() {
       final root = await _root(h, 'Bletchport');
       final factory = _scriptedFactory(repo: h.repo, toolAnswer: () async => null, textAnswer: _placeDraftText());
 
-      final result = await factory.mint(
-        name: 'Salt Garden',
-        descriptor: 'hedged beds beside the tideline',
-        setting: root,
-        sceneGrounding: 'They walked into a garden of salt.',
-      );
+      final result = await factory.mint(name: 'Salt Garden', descriptor: 'hedged beds beside the tideline', setting: root, sceneGrounding: 'They walked into a garden of salt.');
 
       expect(result.ok, isTrue, reason: result.error);
       final world = result.world!;
@@ -189,12 +157,7 @@ void main() {
 
       final factory = _scriptedFactory(repo: h.repo, toolAnswer: () async => null, textAnswer: _placeDraftText());
 
-      final result = await factory.mint(
-        name: 'Back Room',
-        descriptor: 'a private room behind the bar',
-        setting: level2,
-        sceneGrounding: 'They entered the back room.',
-      );
+      final result = await factory.mint(name: 'Back Room', descriptor: 'a private room behind the bar', setting: level2, sceneGrounding: 'They entered the back room.');
 
       expect(result.ok, isTrue, reason: result.error);
       expect(result.world!.parentWorldId, level1.id, reason: 'level-2 parent is the depth cap; mint under level1');
@@ -204,14 +167,7 @@ void main() {
         'entry carries the SAME group value', () async {
       final groupValue = 'harbour-group';
       final root = await _root(h, 'Bletchport');
-      root.lorebook.entries.add(
-        LorebookEntry(
-          name: 'Harbour Gate',
-          keys: ['gate', 'harbour'],
-          content: 'The iron gate controls who enters.',
-          group: groupValue,
-        ),
-      );
+      root.lorebook.entries.add(LorebookEntry(name: 'Harbour Gate', keys: ['gate', 'harbour'], content: 'The iron gate controls who enters.', group: groupValue));
       await h.repo.saveWorld(root);
 
       final factory = _scriptedFactory(
@@ -226,12 +182,7 @@ void main() {
         ),
       );
 
-      final result = await factory.mint(
-        name: 'Salt Garden',
-        descriptor: 'hedged beds beside the tideline',
-        setting: root,
-        sceneGrounding: 'They walked into a garden of salt.',
-      );
+      final result = await factory.mint(name: 'Salt Garden', descriptor: 'hedged beds beside the tideline', setting: root, sceneGrounding: 'They walked into a garden of salt.');
 
       expect(result.ok, isTrue, reason: result.error);
       final gateEntry = result.world!.lorebook.entries.firstWhere((e) => e.name == 'Gate');
@@ -243,36 +194,19 @@ void main() {
       final root = await _root(h, 'Bletchport');
       final factory = _scriptedFactory(repo: h.repo, toolAnswer: () async => null, textAnswer: _placeDraftText());
 
-      final r1 = await factory.mint(
-        name: 'Salt Garden',
-        descriptor: 'first',
-        setting: root,
-        sceneGrounding: 'First arrival.',
-      );
+      final r1 = await factory.mint(name: 'Salt Garden', descriptor: 'first', setting: root, sceneGrounding: 'First arrival.');
       expect(r1.ok, isTrue, reason: r1.error);
 
-      final r2 = await factory.mint(
-        name: 'Salt Garden',
-        descriptor: 'second',
-        setting: root,
-        sceneGrounding: 'Second arrival.',
-      );
+      final r2 = await factory.mint(name: 'Salt Garden', descriptor: 'second', setting: root, sceneGrounding: 'Second arrival.');
       expect(r2.ok, isFalse, reason: 'a mint never re-mints an existing place');
       expect(r2.error!.toLowerCase(), contains('already exists'));
 
-      final r3 = await factory.mint(
-        name: '  salt  GARDEN ',
-        descriptor: 'case variant',
-        setting: root,
-        sceneGrounding: 'Third arrival.',
-      );
+      final r3 = await factory.mint(name: '  salt  GARDEN ', descriptor: 'case variant', setting: root, sceneGrounding: 'Third arrival.');
       expect(r3.ok, isFalse, reason: 'case and space variants collide too');
       expect(r3.error!.toLowerCase(), contains('already exists'));
 
       final gardens = h.repo.worlds.where((w) => w.name.toLowerCase().contains('garden'));
-      expect(gardens.map((w) => w.name).toList(), [
-        'Salt Garden',
-      ], reason: 'exactly one row — no " (2)" was ever written');
+      expect(gardens.map((w) => w.name).toList(), ['Salt Garden'], reason: 'exactly one row — no " (2)" was ever written');
     });
 
     test('LLM not ready → failure result, no world created, no throw', () async {
@@ -289,11 +223,7 @@ void main() {
     test('malformed model JSON (missing entries) → failure "did not produce", '
         'no partial world row', () async {
       final root = await _root(h, 'Bletchport');
-      final factory = _scriptedFactory(
-        repo: h.repo,
-        toolAnswer: () async => null,
-        textAnswer: jsonEncode({'short_description': 'Only a description.'}),
-      );
+      final factory = _scriptedFactory(repo: h.repo, toolAnswer: () async => null, textAnswer: jsonEncode({'short_description': 'Only a description.'}));
 
       final result = await factory.mint(name: 'Salt Garden', descriptor: 'x', setting: root, sceneGrounding: 'y');
 

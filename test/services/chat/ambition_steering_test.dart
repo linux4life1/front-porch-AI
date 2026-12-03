@@ -29,13 +29,8 @@ void main() {
 
   List<({String text, int progress})> roster() => const [(text: bakery, progress: 30), (text: sister, progress: 0)];
 
-  String narrative(List<({String text, int progress})> ambitions) => RealismPromptBuilder.narrativeEvalPrompt(
-    charName: 'Jennifer',
-    userName: 'Sam',
-    dossier: '',
-    recent: 'Sam: hello\nJennifer: hi',
-    ambitions: ambitions,
-  );
+  String narrative(List<({String text, int progress})> ambitions) =>
+      RealismPromptBuilder.narrativeEvalPrompt(charName: 'Jennifer', userName: 'Sam', dossier: '', recent: 'Sam: hello\nJennifer: hi', ambitions: ambitions);
 
   String oneShot(List<({String text, int progress})> ambitions) => RealismPromptBuilder.oneShotEvalPrompt(
     charName: 'Jennifer',
@@ -116,11 +111,7 @@ void main() {
 
     test('"none" and its variants mean no ambition', () {
       for (final raw in const ['none', 'NONE', ' None ', 'none of them']) {
-        expect(
-          RealismPromptBuilder.resolveServedAmbition(raw, roster()),
-          isNull,
-          reason: 'a situational quest is legal and must store NULL',
-        );
+        expect(RealismPromptBuilder.resolveServedAmbition(raw, roster()), isNull, reason: 'a situational quest is legal and must store NULL');
       }
     });
 
@@ -140,21 +131,9 @@ void main() {
       expect(RealismPromptBuilder.resolveServedAmbition(null, roster()), isNull);
       expect(RealismPromptBuilder.resolveServedAmbition('', roster()), isNull);
       expect(RealismPromptBuilder.resolveServedAmbition('banana', roster()), isNull);
-      expect(
-        RealismPromptBuilder.resolveServedAmbition('7', roster()),
-        isNull,
-        reason: 'an index past the end must not throw and must not wrap',
-      );
-      expect(
-        RealismPromptBuilder.resolveServedAmbition('0', roster()),
-        isNull,
-        reason: 'the roster is 1-based; 0 is a model mistake, not item one',
-      );
-      expect(
-        RealismPromptBuilder.resolveServedAmbition('1', const []),
-        isNull,
-        reason: 'no ambitions means nothing to resolve against',
-      );
+      expect(RealismPromptBuilder.resolveServedAmbition('7', roster()), isNull, reason: 'an index past the end must not throw and must not wrap');
+      expect(RealismPromptBuilder.resolveServedAmbition('0', roster()), isNull, reason: 'the roster is 1-based; 0 is a model mistake, not item one');
+      expect(RealismPromptBuilder.resolveServedAmbition('1', const []), isNull, reason: 'no ambitions means nothing to resolve against');
     });
   });
 

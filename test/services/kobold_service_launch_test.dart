@@ -18,15 +18,11 @@ void main() {
   late KoboldService kobold;
   late String exe;
 
-  String model(String name) =>
-      (File(p.join(root.path, name))..writeAsBytesSync('GGUF'.codeUnits + List.filled(64, 0))).path;
+  String model(String name) => (File(p.join(root.path, name))..writeAsBytesSync('GGUF'.codeUnits + List.filled(64, 0))).path;
 
-  String preset(String name, Map<String, Object?> settings) =>
-      (File(p.join(root.path, name))..writeAsStringSync(jsonEncode(settings))).path;
+  String preset(String name, Map<String, Object?> settings) => (File(p.join(root.path, name))..writeAsStringSync(jsonEncode(settings))).path;
 
-  Map<String, dynamic> staged() =>
-      (jsonDecode(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as Map)
-          .cast<String, dynamic>();
+  Map<String, dynamic> staged() => (jsonDecode(File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync()) as Map).cast<String, dynamic>();
 
   setUp(() async {
     root = Directory(Directory.systemTemp.createTempSync('fpai launch entry').resolveSymbolicLinksSync());
@@ -82,9 +78,7 @@ void main() {
   test('a preset whose model is not on this computer runs the picked model '
       'with the preset\'s settings, and says so', () async {
     final a = model('a.gguf');
-    await storage.backendSettings.setActiveKcppsPath(
-      preset('theirs.kcpps', {'model_param': '/another/computer/big.gguf', 'contextsize': 2048, 'noswa': true}),
-    );
+    await storage.backendSettings.setActiveKcppsPath(preset('theirs.kcpps', {'model_param': '/another/computer/big.gguf', 'contextsize': 2048, 'noswa': true}));
 
     final result = await kobold.launch(exe, pickedModel: a);
 

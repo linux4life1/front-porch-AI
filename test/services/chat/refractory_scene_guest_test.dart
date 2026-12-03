@@ -29,9 +29,7 @@ import '../../helpers/refractory_judges.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_refr_guest_').path;
     }
@@ -62,13 +60,7 @@ void main() {
     previousPrint = debugPrint;
     debugPrint = (String? message, {int? wrapWidth}) {};
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = RefractoryJudges();
@@ -78,12 +70,7 @@ void main() {
       ..setCharacterRepository(repo)
       ..testLlmServiceOverride = llm;
     await storage.initialized;
-    final host = CharacterCard(
-      name: 'Flora',
-      firstMessage: 'Evening.',
-      imagePath: 'refr-flora.png',
-      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false),
-    );
+    final host = CharacterCard(name: 'Flora', firstMessage: 'Evening.', imagePath: 'refr-flora.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false));
     final guest = CharacterCard(
       name: 'Riley',
       firstMessage: 'Hi.',

@@ -67,12 +67,7 @@ class RecordingMemory extends MemoryService {
     Map<String, double>? characterPriorities,
     Set<String> sessionScopedCharacterIds = const {},
   }) {
-    asked.add((
-      sources: List.of(sourceCharacterIds),
-      scoped: Set.of(sessionScopedCharacterIds),
-      priorities: characterPriorities,
-      limit: limit,
-    ));
+    asked.add((sources: List.of(sourceCharacterIds), scoped: Set.of(sessionScopedCharacterIds), priorities: characterPriorities, limit: limit));
     return super.retrieve(
       queryText: queryText,
       sourceCharacterIds: sourceCharacterIds,
@@ -88,9 +83,7 @@ class RecordingMemory extends MemoryService {
 
 void mockPathProvider(String tag) {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_$tag').path;
     }
@@ -114,33 +107,21 @@ class GroupMemoryHarness {
   static Future<GroupMemoryHarness> open({int windowSize = 3, bool beaLite = false, bool withCy = false}) async {
     final h = GroupMemoryHarness._();
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': false,
-      'rag_enabled': true,
-      'rag_window_size': windowSize,
-      'context_size': 3072,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': false, 'rag_enabled': true, 'rag_window_size': windowSize, 'context_size': 3072});
     h.backend = await FakeBackendServer.start(replyPieces: const ['She leans on the porch rail.']);
     h.db = AppDatabase.forTesting();
     h.storage = StorageService();
-    await h.db
-        .into(h.db.characters)
-        .insert(CharactersCompanion.insert(id: 'lib-ada', name: 'Ada', imagePath: const Value('/library/Ada_lib.png')));
+    await h.db.into(h.db.characters).insert(CharactersCompanion.insert(id: 'lib-ada', name: 'Ada', imagePath: const Value('/library/Ada_lib.png')));
     if (withCy) {
-      await h.db
-          .into(h.db.characters)
-          .insert(CharactersCompanion.insert(id: 'lib-cy', name: 'Cy', imagePath: const Value('/library/Cy_lib.png')));
+      await h.db.into(h.db.characters).insert(CharactersCompanion.insert(id: 'lib-cy', name: 'Cy', imagePath: const Value('/library/Cy_lib.png')));
     }
     h.library = CharacterRepository(h.db, h.storage);
     await h.library.loadCharacters();
-    h.chat =
-        ChatService(KoboldService(h.storage), UserPersonaService(h.db), h.storage, WorldRepository(h.storage, h.db))
-          ..setDatabase(h.db)
-          ..setCharacterRepository(h.library)
-          ..setGroupChatRepository(GroupChatRepository(h.storage, h.db))
-          ..testLlmServiceOverride = OpenRouterService(apiUrl: '${h.backend.baseUrl}/v1', modelName: 'smoke-model');
+    h.chat = ChatService(KoboldService(h.storage), UserPersonaService(h.db), h.storage, WorldRepository(h.storage, h.db))
+      ..setDatabase(h.db)
+      ..setCharacterRepository(h.library)
+      ..setGroupChatRepository(GroupChatRepository(h.storage, h.db))
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${h.backend.baseUrl}/v1', modelName: 'smoke-model');
     await h.storage.initialized;
     h.memory = RecordingMemory(FakeVectors(h.storage), h.storage, h.db);
     h.chat.setMemoryService(h.memory);
@@ -157,11 +138,7 @@ class GroupMemoryHarness {
           name: name,
           personality: Value('$name keeps the porch.'),
           avatarFilename: Value('${name.toLowerCase()}.png'),
-          frontPorchExtensions: Value(
-            beaLite && name == 'Bea'
-                ? '{"realism_engine":{"realism_enabled":true,"tier":"lite"}}'
-                : '{"realism_engine":{"realism_enabled":true}}',
-          ),
+          frontPorchExtensions: Value(beaLite && name == 'Bea' ? '{"realism_engine":{"realism_enabled":true,"tier":"lite"}}' : '{"realism_engine":{"realism_enabled":true}}'),
           memberState: Value(memberState),
         ),
       );
@@ -191,8 +168,7 @@ class GroupMemoryHarness {
     await settle();
   }
 
-  Future<List<MessageEmbedding>> rows(String characterId) async =>
-      (await db.getEmbeddingsForCharacters([characterId]))..sort((a, b) => a.positionStart.compareTo(b.positionStart));
+  Future<List<MessageEmbedding>> rows(String characterId) async => (await db.getEmbeddingsForCharacters([characterId]))..sort((a, b) => a.positionStart.compareTo(b.positionStart));
 
   static const sessionId = 'sess-mem';
 
@@ -205,14 +181,7 @@ class GroupMemoryHarness {
     for (var i = 0; i < 70; i++) {
       final user = i.isOdd;
       await db.insertMessage(
-        MessagesCompanion.insert(
-          id: 'seed-$i',
-          sessionId: sessionId,
-          position: i,
-          sender: user ? 'You' : (i % 4 == 0 ? 'Ada' : 'Bea'),
-          isUser: user,
-          swipes: Value('["$filler $i"]'),
-        ),
+        MessagesCompanion.insert(id: 'seed-$i', sessionId: sessionId, position: i, sender: user ? 'You' : (i % 4 == 0 ? 'Ada' : 'Bea'), isUser: user, swipes: Value('["$filler $i"]')),
       );
     }
   }
@@ -224,9 +193,7 @@ class GroupMemoryHarness {
       positionStart: Value(at),
       positionEnd: Value(at + 2),
       content: Value(text),
-      embedding: Value(
-        matches ? FakeVectorsBytes.bytes : Uint8List.view(Float32List.fromList(const [1, -1, 1, -1]).buffer),
-      ),
+      embedding: Value(matches ? FakeVectorsBytes.bytes : Uint8List.view(Float32List.fromList(const [1, -1, 1, -1]).buffer)),
       dimensions: const Value(4),
     ),
   );

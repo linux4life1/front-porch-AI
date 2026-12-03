@@ -37,9 +37,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_realism_gate_').path;
     }
@@ -77,8 +75,7 @@ class _CountingLlm extends LLMService {
 
   Iterable<String> get realismCallsDuringTurn => callsDuringTurn.where(_isRealism);
 
-  static bool _isRealism(String c) =>
-      c != 'chat' && c != 'time' && c != 'with_user' && c != 'tools:report_ping' && c != 'tools:report_scene_time';
+  static bool _isRealism(String c) => c != 'chat' && c != 'time' && c != 'with_user' && c != 'tools:report_ping' && c != 'tools:report_scene_time';
 
   Iterable<String> get realismCalls => calls.where(_isRealism);
 
@@ -184,9 +181,7 @@ void main() {
 
   Future<bool> storedSwitch(String sessionId) async {
     await chat!.flushPendingSaves();
-    final row = await db!
-        .customSelect('SELECT realism_enabled AS r FROM sessions WHERE id = ?', variables: [Variable(sessionId)])
-        .getSingle();
+    final row = await db!.customSelect('SELECT realism_enabled AS r FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).getSingle();
     return row.read<bool>('r');
   }
 
@@ -204,10 +199,7 @@ void main() {
 
   Future<void> backdate(String sessionId, DateTime savedAt) async {
     await chat!.flushPendingSaves();
-    await db!.customUpdate(
-      'UPDATE sessions SET updated_at = ? WHERE id = ?',
-      variables: [Variable<DateTime>(savedAt), Variable(sessionId)],
-    );
+    await db!.customUpdate('UPDATE sessions SET updated_at = ? WHERE id = ?', variables: [Variable<DateTime>(savedAt), Variable(sessionId)]);
   }
 
   bool turnBusy() => sending || chat!.isGenerating || chat!.isSettlingTurn;
@@ -216,9 +208,7 @@ void main() {
     final starts = <bool>[];
     final previous = debugPrint;
     debugPrint = (String? m, {int? wrapWidth}) {
-      if (m != null &&
-          (m.startsWith('[Realism] Running retroactive baseline scan') ||
-              m.startsWith('[Realism] Running post-greeting baseline eval'))) {
+      if (m != null && (m.startsWith('[Realism] Running retroactive baseline scan') || m.startsWith('[Realism] Running post-greeting baseline eval'))) {
         starts.add(turnBusy());
       }
       previous(m, wrapWidth: wrapWidth);
@@ -426,50 +416,27 @@ void main() {
   test("Porch Life off stops Realism in an open group chat, the group chat's "
       'own switch kept in its saved row', () async {
     await boot();
-    final blobs = buildGroupRealismBlobs(
-      seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()},
-      needsEnabled: false,
-      timeOfDay: 'evening',
-      dayCount: 1,
-    );
-    await db!.insertGroup(
-      GroupsCompanion.insert(
-        id: 'grp-gate',
-        name: 'The Porch',
-        defaultMemberRealismState: Value(blobs.defaultMemberJson),
-        baselineRealismState: Value(blobs.baselineJson),
-      ),
-    );
+    final blobs = buildGroupRealismBlobs(seeds: {'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed()}, needsEnabled: false, timeOfDay: 'evening', dayCount: 1);
+    await db!.insertGroup(GroupsCompanion.insert(id: 'grp-gate', name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
     for (final m in [('mem-ana', 'Ana'), ('mem-bea', 'Bea')]) {
-      await db!.insertGroupMember(
-        GroupMembersCompanion.insert(id: m.$1, groupId: 'grp-gate', name: m.$2, firstMessage: const Value('Evening.')),
-      );
+      await db!.insertGroupMember(GroupMembersCompanion.insert(id: m.$1, groupId: 'grp-gate', name: m.$2, firstMessage: const Value('Evening.')));
     }
     await chat!.setActiveGroup(
-      GroupChat(
-        id: 'grp-gate',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
+      GroupChat(id: 'grp-gate', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
       groupRepo: GroupChatRepository(storage!, db!),
     );
     await chat!.setRealismEnabled(true);
     final id = chat!.currentSessionId!;
     expect(chat!.isGroupRealismActive, isTrue);
 
-    Map<String, dynamic> phone() =>
-        ChatRealismRead(chat!).participantRealism(chat!.cast.firstWhere((p) => !p.isHost).id)!;
+    Map<String, dynamic> phone() => ChatRealismRead(chat!).participantRealism(chat!.cast.firstWhere((p) => !p.isHost).id)!;
     expect(phone()['realismEnabled'], isTrue);
 
     await rs().setRealismAllowed(false);
     expect(chat!.isGroupRealismActive, isFalse, reason: 'read live');
     expect(chat!.realismChatSwitch, isTrue);
     expect(await storedSwitch(id), isTrue);
-    expect(phone(), {
-      'realismEnabled': false,
-      'realismAllowed': false,
-    }, reason: "the phone's member panel, as the desktop member card");
+    expect(phone(), {'realismEnabled': false, 'realismAllowed': false}, reason: "the phone's member panel, as the desktop member card");
     llm.calls.clear();
     await send('Evening, both of you.');
     expect(llm.calls, contains('chat'), reason: 'the group still answers');
@@ -707,11 +674,7 @@ void main() {
     await boot();
     await rs().setRealismAllowed(false);
     Future<CharacterCard> pngCard(String name) async {
-      final c = CharacterCard(
-        name: name,
-        firstMessage: 'Evening.',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
-      );
+      final c = CharacterCard(name: name, firstMessage: 'Evening.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true));
       final dir = Directory.systemTemp.createTempSync('realism_gate_card_');
       addTearDown(() => dir.deleteSync(recursive: true));
       c.imagePath = '${dir.path}${Platform.pathSeparator}${name}_1.png';
@@ -748,10 +711,7 @@ void main() {
     db = null;
     final fake = _BlockedGroupChat();
     addTearDown(fake.dispose);
-    expect(ChatRealismRead(fake).participantRealism(fake.cast.single.id), {
-      'realismEnabled': false,
-      'realismAllowed': false,
-    });
+    expect(ChatRealismRead(fake).participantRealism(fake.cast.single.id), {'realismEnabled': false, 'realismAllowed': false});
   });
 }
 

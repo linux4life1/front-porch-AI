@@ -25,30 +25,14 @@ import 'package:front_porch_ai/services/chat/refractory.dart';
 void main() {
   group('the preset table is one decision, spelled once', () {
     test('keys, modes, and fixed minutes match decision 3', () {
-      expect(kRecoveryPresets.map((p) => p.key).toList(), [
-        'auto',
-        'none',
-        'personality',
-        'short',
-        'typical',
-        'long',
-        'custom',
-      ]);
+      expect(kRecoveryPresets.map((p) => p.key).toList(), ['auto', 'none', 'personality', 'short', 'typical', 'long', 'custom']);
       final byKey = {for (final p in kRecoveryPresets) p.key: p};
       expect(byKey['auto']!.recoveryMode, kRecoveryModeAuto);
       expect(byKey['auto']!.recoveryMinutes, isNull);
-      expect(
-        byKey['none']!.recoveryMode,
-        kRecoveryModeSoft,
-        reason: 'multiorgasmic is a gate choice, not a zero-length lock',
-      );
+      expect(byKey['none']!.recoveryMode, kRecoveryModeSoft, reason: 'multiorgasmic is a gate choice, not a zero-length lock');
       expect(byKey['none']!.recoveryMinutes, isNull);
       expect(byKey['personality']!.recoveryMode, kRecoveryModeHard);
-      expect(
-        byKey['personality']!.recoveryMinutes,
-        isNull,
-        reason: 'this is the only fixed preset that keeps the judge',
-      );
+      expect(byKey['personality']!.recoveryMinutes, isNull, reason: 'this is the only fixed preset that keeps the judge');
       expect(byKey['short']!.recoveryMinutes, 30);
       expect(byKey['typical']!.recoveryMinutes, 90);
       expect(byKey['long']!.recoveryMinutes, 180, reason: 'the judge ceiling (12 × 15) is the slider ceiling');
@@ -83,11 +67,7 @@ void main() {
       expect(const RecoveryProfile().resolvedMode('female'), kRecoveryModeSoft);
       expect(const RecoveryProfile().resolvedMode('male'), kRecoveryModeHard);
       expect(const RecoveryProfile().resolvedMode('other'), kRecoveryModeHard);
-      expect(
-        const RecoveryProfile().resolvedMode(''),
-        kRecoveryModeHard,
-        reason: 'no structured sex is today\'s behavior, exactly',
-      );
+      expect(const RecoveryProfile().resolvedMode(''), kRecoveryModeHard, reason: 'no structured sex is today\'s behavior, exactly');
     });
 
     test('an explicit mode is never re-decided by sex', () {
@@ -119,11 +99,7 @@ void main() {
     test('a hard length parses loosely and clamps to the slider span', () {
       expect(RecoveryProfile.fromJson({'mode': 'hard', 'minutes': '90'}).recoveryMinutes, 90);
       expect(RecoveryProfile.fromJson({'mode': 'hard', 'minutes': 900}).recoveryMinutes, 180);
-      expect(
-        RecoveryProfile.fromJson({'mode': 'hard', 'minutes': -5}).recoveryMinutes,
-        isNull,
-        reason: 'below the span means the judge decides again, not a lie',
-      );
+      expect(RecoveryProfile.fromJson({'mode': 'hard', 'minutes': -5}).recoveryMinutes, isNull, reason: 'below the span means the judge decides again, not a lie');
       expect(RecoveryProfile.fromJson({'mode': 'hard', 'minutes': 'soon'}).recoveryMinutes, isNull);
     });
 
@@ -160,11 +136,7 @@ void main() {
       expect(normalizeCharacterSex('female'), kSexFemale);
       expect(normalizeCharacterSex('FEMALE'), kSexFemale);
       expect(normalizeCharacterSex('a female elf woman'), kSexFemale);
-      expect(
-        normalizeCharacterSex('male, she/her'),
-        kSexFemale,
-        reason: 'pronouns follow the stated sex, not the first word',
-      );
+      expect(normalizeCharacterSex('male, she/her'), kSexFemale, reason: 'pronouns follow the stated sex, not the first word');
       expect(normalizeCharacterSex('f'), kSexFemale);
     });
 
@@ -195,11 +167,7 @@ void main() {
     });
 
     test('mixed or silent signal nothing', () {
-      expect(
-        suggestRecoveryPreset(intimateInto: ['insatiable', 'but slow to warm']),
-        isNull,
-        reason: 'both signals is no signal — stay silent, do not guess',
-      );
+      expect(suggestRecoveryPreset(intimateInto: ['insatiable', 'but slow to warm']), isNull, reason: 'both signals is no signal — stay silent, do not guess');
       expect(suggestRecoveryPreset(intimateInto: ['reading']), isNull);
       expect(suggestRecoveryPreset(intimateInto: []), isNull);
     });
@@ -225,10 +193,7 @@ void main() {
     });
 
     test('a fixed length says it replaces the judge', () {
-      final line = recoveryResolvesLine(
-        const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 90),
-        'male',
-      );
+      final line = recoveryResolvesLine(const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 90), 'male');
       expect(line, contains('Hard lock'));
       expect(line, contains('90 min fixed (replaces the judge\'s number)'));
     });
@@ -256,11 +221,7 @@ void main() {
       final hint = recoverySoftGateHint();
       expect(hint, contains('no length to set'));
       expect(hint, contains('~15 min tenderness window is fixed'));
-      expect(
-        hint,
-        isNot(contains('judge\'s length')),
-        reason: 'decision 4 fixes the window — no judge number exists here',
-      );
+      expect(hint, isNot(contains('judge\'s length')), reason: 'decision 4 fixes the window — no judge number exists here');
     });
 
     test('the duplicated per-turn constant cannot drift', () {
@@ -310,11 +271,7 @@ void main() {
       expect(dial.withMinutes(45).recoveryMinutes, 45);
       expect(dial.withPcdMood(kPcdMoodRare).pcdMood, kPcdMoodRare);
       expect(dial.withPcdMood('glitch').pcdMood, kPcdMoodOff);
-      final modeAndLength = const RecoveryProfile(
-        recoveryMode: kRecoveryModeHard,
-        recoveryMinutes: 60,
-        pcdMood: kPcdMoodRare,
-      ).withPcdMood(kPcdMoodOff);
+      final modeAndLength = const RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: 60, pcdMood: kPcdMoodRare).withPcdMood(kPcdMoodOff);
       expect(modeAndLength.recoveryMode, kRecoveryModeHard);
       expect(modeAndLength.recoveryMinutes, 60);
     });
@@ -331,11 +288,7 @@ void main() {
 
     test('the option table matches its rates and the web mirror', () {
       expect(kPcdOptions.map((o) => o.key), [kPcdMoodOff, kPcdMoodRare, kPcdMoodSometimes]);
-      expect(kPcdOptions.map((o) => o.label), [
-        'Off',
-        'Rare — a grey drift after some climaxes (~15%)',
-        'Sometimes — often a grey drift after (~35%)',
-      ]);
+      expect(kPcdOptions.map((o) => o.label), ['Off', 'Rare — a grey drift after some climaxes (~15%)', 'Sometimes — often a grey drift after (~35%)']);
       expect(kPcdOptions[1].label, contains('~${(kPcdRateRare * 100).round()}%'));
       expect(kPcdOptions[2].label, contains('~${(kPcdRateSometimes * 100).round()}%'));
     });

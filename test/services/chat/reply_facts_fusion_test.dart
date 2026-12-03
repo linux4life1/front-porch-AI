@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_replyfacts_').path;
     }
@@ -51,14 +49,7 @@ void main() {
 
   group('the composed prompt carries exactly the live features', () {
     test('pockets-only asks the inventory question and nothing else', () {
-      final p = ReplyFactsEval.buildPrompt(
-        charName: 'Nia',
-        reply: 'She pockets the key.',
-        recentExchange: '',
-        toolsMode: false,
-        askClimax: false,
-        pockets: _wornOnly(),
-      );
+      final p = ReplyFactsEval.buildPrompt(charName: 'Nia', reply: 'She pockets the key.', recentExchange: '', toolsMode: false, askClimax: false, pockets: _wornOnly());
 
       expect(p, contains('You are keeping track of what Nia is wearing'));
       expect(p, isNot(contains('CLIMAX DETECTION')));
@@ -69,15 +60,7 @@ void main() {
     });
 
     test('climax + posture compose without any wardrobe talk', () {
-      final p = ReplyFactsEval.buildPrompt(
-        charName: 'Nia',
-        reply: 'She sighs.',
-        recentExchange: 'User: hello',
-        toolsMode: false,
-        askClimax: true,
-        askPosture: true,
-        displayClock: '9:40 PM',
-      );
+      final p = ReplyFactsEval.buildPrompt(charName: 'Nia', reply: 'She sighs.', recentExchange: 'User: hello', toolsMode: false, askClimax: true, askPosture: true, displayClock: '9:40 PM');
 
       expect(p, contains('CLIMAX DETECTION'));
       expect(p, contains('current physical position and stance'));
@@ -87,16 +70,7 @@ void main() {
     });
 
     test('every section IS the standalone fragment, verbatim', () {
-      final fused = ReplyFactsEval.buildPrompt(
-        charName: 'Nia',
-        reply: 'r',
-        recentExchange: '',
-        toolsMode: false,
-        askClimax: true,
-        pockets: _wornOnly(),
-        askPosture: true,
-        displayClock: '9:40 PM',
-      );
+      final fused = ReplyFactsEval.buildPrompt(charName: 'Nia', reply: 'r', recentExchange: '', toolsMode: false, askClimax: true, pockets: _wornOnly(), askPosture: true, displayClock: '9:40 PM');
 
       expect(fused, contains(ClimaxEval.rubric('Nia')));
       expect(fused, contains(PocketsEval.wardrobeContext('Nia', _wornOnly())));
@@ -105,58 +79,29 @@ void main() {
     });
 
     test('the standalone prompts still build FROM those fragments', () {
+      expect(ClimaxEval.buildPrompt(charName: 'Nia', reply: 'r', recentExchange: '', toolsMode: false), contains(ClimaxEval.rubric('Nia')));
       expect(
-        ClimaxEval.buildPrompt(charName: 'Nia', reply: 'r', recentExchange: '', toolsMode: false),
-        contains(ClimaxEval.rubric('Nia')),
-      );
-      expect(
-        PocketsEval.buildPrompt(
-          charName: 'Nia',
-          current: _wornOnly(),
-          reply: 'r',
-          recentExchange: '',
-          toolsMode: false,
-        ),
+        PocketsEval.buildPrompt(charName: 'Nia', current: _wornOnly(), reply: 'r', recentExchange: '', toolsMode: false),
         allOf(contains(PocketsEval.wardrobeContext('Nia', _wornOnly())), contains(PocketsEval.opsRubric())),
       );
     });
 
     test('the physiology slot stays identical across transports', () {
       const phys = 'Into: long slow mornings; insatiable, recovers fast';
-      final fused = ReplyFactsEval.buildPrompt(
-        charName: 'Nia',
-        reply: 'r',
-        recentExchange: '',
-        toolsMode: false,
-        askClimax: true,
-        physiology: phys,
-      );
-      final standalone = ClimaxEval.buildPrompt(
-        charName: 'Nia',
-        reply: 'r',
-        recentExchange: '',
-        toolsMode: false,
-        physiology: phys,
-      );
+      final fused = ReplyFactsEval.buildPrompt(charName: 'Nia', reply: 'r', recentExchange: '', toolsMode: false, askClimax: true, physiology: phys);
+      final standalone = ClimaxEval.buildPrompt(charName: 'Nia', reply: 'r', recentExchange: '', toolsMode: false, physiology: phys);
 
       expect(fused, contains(ClimaxEval.rubric('Nia', phys)));
       expect(standalone, contains(ClimaxEval.rubric('Nia', phys)));
       expect(fused, contains(phys));
 
-      final unfilled = ReplyFactsEval.buildPrompt(
-        charName: 'Nia',
-        reply: 'r',
-        recentExchange: '',
-        toolsMode: false,
-        askClimax: true,
-      );
+      final unfilled = ReplyFactsEval.buildPrompt(charName: 'Nia', reply: 'r', recentExchange: '', toolsMode: false, askClimax: true);
       expect(unfilled, isNot(contains(phys)), reason: 'an absent slot is omitted, never invented');
     });
   });
 
   group('the composed schema demands exactly the live features', () {
-    Map<String, dynamic> params(List<Map<String, dynamic>> tools) =>
-        tools.single['function']['parameters'] as Map<String, dynamic>;
+    Map<String, dynamic> params(List<Map<String, dynamic>> tools) => tools.single['function']['parameters'] as Map<String, dynamic>;
 
     test('required follows the gates', () {
       final all = params(kReplyFactsToolsFor(askClimax: true, askPockets: true, askPosture: true));
@@ -164,16 +109,11 @@ void main() {
 
       final pocketsOnly = params(kReplyFactsToolsFor(askClimax: false, askPockets: true, askPosture: false));
       expect(pocketsOnly['required'], ['inventory_ops']);
-      expect(
-        pocketsOnly['required'],
-        isNot(contains('is_climax')),
-        reason: 'a disabled feature must never be demanded of the model',
-      );
+      expect(pocketsOnly['required'], isNot(contains('is_climax')), reason: 'a disabled feature must never be demanded of the model');
     });
 
     test('every field stays DEFINED regardless of gates', () {
-      final props =
-          params(kReplyFactsToolsFor(askClimax: false, askPockets: false, askPosture: true))['properties'] as Map;
+      final props = params(kReplyFactsToolsFor(askClimax: false, askPockets: false, askPosture: true))['properties'] as Map;
       expect(props.keys, containsAll(['is_climax', 'refractory_turns', 'inventory_ops', 'posture']));
     });
 
@@ -207,9 +147,7 @@ void main() {
     });
 
     test('tools lane: the converted call round-trips the same way', () {
-      final json = realismToolCallToJson(kReplyFactsToolName, [
-        LlmToolCall(name: kReplyFactsToolName, arguments: jsonDecode(raw) as Map<String, dynamic>),
-      ]);
+      final json = realismToolCallToJson(kReplyFactsToolName, [LlmToolCall(name: kReplyFactsToolName, arguments: jsonDecode(raw) as Map<String, dynamic>)]);
 
       expect(json, isNotNull);
       expect(ClimaxEval.parseRefractory(json), 6);
@@ -248,11 +186,7 @@ void main() {
       name: 'Nia',
       description: 'Exists only inside the reply-facts fusion test.',
       firstMessage: 'The screen door bangs shut behind you.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: realism,
-        needsSimEnabled: false,
-        chaosModeEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: realism, needsSimEnabled: false, chaosModeEnabled: false),
     )..dbId = id;
 
     tearDown(() => disposeChatThenCloseDb(chat, db));

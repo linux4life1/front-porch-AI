@@ -107,14 +107,7 @@ void main() {
     });
 
     test('other relationship kinds are stepped over by their own length', () {
-      final bytes = _infoBuffer(const [
-        (_core, 24),
-        (_cache, 40),
-        (_core, 24),
-        (_cache, 40),
-        (_cache, 40),
-        (_core, 24),
-      ]);
+      final bytes = _infoBuffer(const [(_core, 24), (_cache, 40), (_core, 24), (_cache, 40), (_cache, 40), (_core, 24)]);
       expect(countProcessorCoreRecords(bytes), 3);
     });
 

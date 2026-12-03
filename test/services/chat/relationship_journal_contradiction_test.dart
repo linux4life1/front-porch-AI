@@ -60,11 +60,7 @@ void main() {
           longTermScore: score,
           trustLevel: 60, // tier 4 → the trust-0 fold is not in play
         );
-        expect(
-          rel.toLowerCase(),
-          isNot(contains('trust')),
-          reason: 'bond line leaked a trust claim at longTermScore $score',
-        );
+        expect(rel.toLowerCase(), isNot(contains('trust')), reason: 'bond line leaked a trust claim at longTermScore $score');
       }
     });
 
@@ -148,13 +144,7 @@ void main() {
         emotionLabel: 'grateful',
         maxCards: 200,
       );
-      final injection = JournalInjection(
-        store: store,
-        getSessionId: () => 's1',
-        getCurrentEmotion: () => '',
-        getCurrentStoryDay: () => 1,
-        getStoryStartDate: () => DateTime.utc(2026, 6, 30),
-      );
+      final injection = JournalInjection(store: store, getSessionId: () => 's1', getCurrentEmotion: () => '', getCurrentStoryDay: () => 1, getStoryStartDate: () => DateTime.utc(2026, 6, 30));
       return (await injection.buildJournalBlock(characterId: 'alice', characterName: 'Alice', userName: 'Ben')).text;
     }
 

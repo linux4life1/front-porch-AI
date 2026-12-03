@@ -7,13 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'gguf_hostile_support.dart';
 
-Uint8List _llama(int blocks, [List<(String, int, List<int>)> extra = const []]) => ggufHeader([
-  ('general.architecture', 8, ggufStr('llama')),
-  ('llama.block_count', 4, u32(blocks)),
-  ('llama.attention.head_count', 4, u32(32)),
-  ('llama.embedding_length', 4, u32(4096)),
-  ...extra,
-]);
+Uint8List _llama(int blocks, [List<(String, int, List<int>)> extra = const []]) =>
+    ggufHeader([('general.architecture', 8, ggufStr('llama')), ('llama.block_count', 4, u32(blocks)), ('llama.attention.head_count', 4, u32(32)), ('llama.embedding_length', 4, u32(4096)), ...extra]);
 
 void main() {
   test('a negative count of draft blocks does not make more layers than the '

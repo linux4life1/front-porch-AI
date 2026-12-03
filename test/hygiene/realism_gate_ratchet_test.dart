@@ -25,18 +25,12 @@ const _ownSwitch = <String, (int, String)>{
   ),
   'lib/services/chat/doors/session/session_scalars.dart': (2, 'restores it from the session row'),
   'lib/services/chat/doors/session/session_saver.dart': (2, 'saves it, never the gate'),
-  'lib/services/chat/doors/entry/chat_entry.dart': (
-    6,
-    'resets it; seeds a new 1:1 chat from the card, then ORs the default',
-  ),
+  'lib/services/chat/doors/entry/chat_entry.dart': (6, 'resets it; seeds a new 1:1 chat from the card, then ORs the default'),
   'lib/services/chat/doors/session/new_chat.dart': (2, 'seeds a new chat from the card'),
   'lib/services/chat/doors/session/session_seed.dart': (5, 'seeds an import; exports and imports it in a chat package'),
   'lib/services/chat/doors/session/walk_back.dart': (4, 'keeps it across a fork walk-back'),
   'lib/services/chat/doors/entry/group_entry.dart': (3, 'resets it; seeds a group chat from its group'),
-  'lib/services/chat/doors/entry/group_fork.dart': (
-    3,
-    'carries a 1:1 chat\'s choice, and its state, into the group it becomes',
-  ),
+  'lib/services/chat/doors/entry/group_fork.dart': (3, 'carries a 1:1 chat\'s choice, and its state, into the group it becomes'),
   'lib/services/chat/doors/realism/scalar_carries.dart': (
     3,
     'carries the choice into a cast change (the survivor\'s own switch is '
@@ -57,8 +51,7 @@ final _gateDefinition = RegExp(r'bool get _realismEnabled\b');
 
 final _gateSetter = RegExp(r'set _realismEnabled\b|_realismEnabled\s*=(?![=>])');
 
-bool _isLibraryFile(String path, DartSource source) =>
-    path == 'lib/services/chat_service.dart' || source.source.contains("part of '../chat_service.dart';");
+bool _isLibraryFile(String path, DartSource source) => path == 'lib/services/chat_service.dart' || source.source.contains("part of '../chat_service.dart';");
 
 final _rawClosure = RegExp(r'\(\)\s*=>\s*_realismChatSwitch\b');
 final _argName = RegExp(r'(\w+)\s*:\s*$');

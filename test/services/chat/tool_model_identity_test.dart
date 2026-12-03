@@ -69,16 +69,12 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('fpai tool identity');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      channel,
-      (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null,
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async => call.method == 'getApplicationDocumentsDirectory' ? dir.path : null);
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     await storage.initialized;
-    kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))
-      ..setBaseUrl('http://127.0.0.1:1');
+    kobold = KoboldService(storage, systemRoleProbe: SystemRoleProbe(retryBackoff: Duration.zero))..setBaseUrl('http://127.0.0.1:1');
     chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))..setDatabase(db);
   });
 
@@ -193,11 +189,7 @@ void main() {
     for (var i = 0; i < 25; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    expect(
-      chat.debugEvalBackendIdentity,
-      loaded,
-      reason: 'what runs is still the old file, however long ago it changed',
-    );
+    expect(chat.debugEvalBackendIdentity, loaded, reason: 'what runs is still the old file, however long ago it changed');
 
     kobold.debugMarkProcessRunning();
     kobold.noteAdminLoadedPair(modelPath: file.path);

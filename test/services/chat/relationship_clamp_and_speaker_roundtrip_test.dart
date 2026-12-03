@@ -123,14 +123,7 @@ void main() {
   group('per-speaker save/load round trip', () {
     test('every field written by save comes back through load', () {
       final svc = _svc();
-      svc.loadScalars(
-        affectionScore: 123,
-        longTermScore: 45,
-        trustLevel: -67,
-        activeFixation: 'her laugh',
-        fixationLifespan: 5,
-        spatialStance: 'close',
-      );
+      svc.loadScalars(affectionScore: 123, longTermScore: 45, trustLevel: -67, activeFixation: 'her laugh', fixationLifespan: 5, spatialStance: 'close');
 
       svc.saveRelationshipScalarsToGroup('alice');
 
@@ -163,24 +156,10 @@ void main() {
     test('two members keep separate state — no bleed between speakers', () {
       final svc = _svc();
 
-      svc.loadScalars(
-        affectionScore: 200,
-        longTermScore: 150,
-        trustLevel: 80,
-        activeFixation: 'alice-thing',
-        fixationLifespan: 7,
-        spatialStance: 'close',
-      );
+      svc.loadScalars(affectionScore: 200, longTermScore: 150, trustLevel: 80, activeFixation: 'alice-thing', fixationLifespan: 7, spatialStance: 'close');
       svc.saveRelationshipScalarsToGroup('alice');
 
-      svc.loadScalars(
-        affectionScore: -50,
-        longTermScore: -20,
-        trustLevel: -10,
-        activeFixation: 'bob-thing',
-        fixationLifespan: 2,
-        spatialStance: 'distant',
-      );
+      svc.loadScalars(affectionScore: -50, longTermScore: -20, trustLevel: -10, activeFixation: 'bob-thing', fixationLifespan: 2, spatialStance: 'distant');
       svc.saveRelationshipScalarsToGroup('bob');
 
       Map<String, Object?> snapshot() => {
@@ -192,22 +171,8 @@ void main() {
         'stance': svc.spatialStance,
       };
 
-      const alice = {
-        'affection': 200,
-        'longTerm': 150,
-        'trust': 80,
-        'fixation': 'alice-thing',
-        'lifespan': 7,
-        'stance': 'close',
-      };
-      const bob = {
-        'affection': -50,
-        'longTerm': -20,
-        'trust': -10,
-        'fixation': 'bob-thing',
-        'lifespan': 2,
-        'stance': 'distant',
-      };
+      const alice = {'affection': 200, 'longTerm': 150, 'trust': 80, 'fixation': 'alice-thing', 'lifespan': 7, 'stance': 'close'};
+      const bob = {'affection': -50, 'longTerm': -20, 'trust': -10, 'fixation': 'bob-thing', 'lifespan': 2, 'stance': 'distant'};
 
       svc.loadRelationshipScalarsForSpeaker('alice');
       expect(snapshot(), alice);
@@ -221,13 +186,7 @@ void main() {
 
     test('a CLEARED fixation propagates — not just a set one', () {
       final svc = _svc();
-      svc.loadScalars(
-        affectionScore: 10,
-        longTermScore: 10,
-        trustLevel: 10,
-        activeFixation: 'something',
-        spatialStance: 'close',
-      );
+      svc.loadScalars(affectionScore: 10, longTermScore: 10, trustLevel: 10, activeFixation: 'something', spatialStance: 'close');
       svc.saveRelationshipScalarsToGroup('alice');
 
       svc.loadScalars(affectionScore: 10, longTermScore: 10, trustLevel: 10);

@@ -116,9 +116,7 @@ Future<void> _until(bool Function() done, String what) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
-    call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_mood_bite_').path;
     }
@@ -133,12 +131,7 @@ void main() {
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     llm = _LieScene();
@@ -163,11 +156,7 @@ void main() {
       name: 'Carmen',
       description: 'Exists only inside the mood-with-bite test.',
       firstMessage: 'Carmen sets two glasses of tea on the porch rail.',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: true,
-        characterEmotion: 'wistful',
-        emotionIntensity: 'mild',
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, characterEmotion: 'wistful', emotionIntensity: 'mild'),
     )..dbId = 'char-carmen-mood',
   );
 
@@ -250,11 +239,7 @@ void main() {
       await chat.timeService.setClockDirect(clock.add(const Duration(days: 1)));
       expect(chat.emotionIntensity, 'moderate', reason: 'slept on it');
       expect(chat.emotionCause, _lie);
-      expect(
-        lastStamp()['emotionIntensity'],
-        'moderate',
-        reason: 'the visible reply carries the eased mood for a swipe back',
-      );
+      expect(lastStamp()['emotionIntensity'], 'moderate', reason: 'the visible reply carries the eased mood for a swipe back');
 
       await chat.timeService.setClockDirect(clock.add(const Duration(days: 28)));
       expect(chat.characterEmotion, isEmpty, reason: 'a month later: neutral');
@@ -303,11 +288,7 @@ void main() {
       expect(chat.timeService.dayCount, dayBefore + 1, reason: 'next morning');
       expect(chat.emotionIntensity, 'moderate');
       expect(chat.emotionHeldTurns, 1);
-      expect(
-        lastStamp()['emotionIntensity'],
-        'moderate',
-        reason: 'the restamp, not the capture, is what a swipe back reads',
-      );
+      expect(lastStamp()['emotionIntensity'], 'moderate', reason: 'the restamp, not the capture, is what a swipe back reads');
     });
 
     test('the reply carries its mood cause for the Mood chip', () async {
@@ -328,20 +309,8 @@ void main() {
         ..['emotion'] = 'joy'
         ..['emotionIntensity'] = 'mild'
         ..['withUser'] = false;
-      final blobs = buildGroupRealismBlobs(
-        seeds: {'mem-ana': ana, 'mem-bea': bea},
-        needsEnabled: false,
-        timeOfDay: 'evening',
-        dayCount: 1,
-      );
-      await db.insertGroup(
-        GroupsCompanion.insert(
-          id: 'grp-mood',
-          name: 'The Porch',
-          defaultMemberRealismState: Value(blobs.defaultMemberJson),
-          baselineRealismState: Value(blobs.baselineJson),
-        ),
-      );
+      final blobs = buildGroupRealismBlobs(seeds: {'mem-ana': ana, 'mem-bea': bea}, needsEnabled: false, timeOfDay: 'evening', dayCount: 1);
+      await db.insertGroup(GroupsCompanion.insert(id: 'grp-mood', name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
       for (final (id, name) in [('mem-ana', 'Ana'), ('mem-bea', 'Bea')]) {
         await db.insertGroupMember(
           GroupMembersCompanion.insert(
@@ -350,22 +319,13 @@ void main() {
             name: name,
             firstMessage: const Value('Evening.'),
             avatarFilename: Value('$id.png'),
-            frontPorchExtensions: Value(
-              jsonEncode(
-                FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false).toJson(),
-              ),
-            ),
+            frontPorchExtensions: Value(jsonEncode(FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false).toJson())),
           ),
         );
       }
       await moveGroupSeedsOntoMembers(db, 'grp-mood', blobs.defaultMemberJson);
       await chat.setActiveGroup(
-        GroupChat(
-          id: 'grp-mood',
-          name: 'The Porch',
-          defaultMemberRealismState: blobs.defaultMemberJson,
-          baselineRealismState: blobs.baselineJson,
-        ),
+        GroupChat(id: 'grp-mood', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
         groupRepo: GroupChatRepository(storage, db),
       );
       final cards = {for (final c in chat.groupCharacters) c.name: c};
@@ -373,11 +333,7 @@ void main() {
 
       final clock = chat.timeService.clock;
       await chat.timeService.setClockDirect(clock.add(const Duration(days: 1)));
-      expect(
-        chat.getMoodForGroupCharacter(cards['Ana']!)!.intensity,
-        'moderate',
-        reason: 'the day is the chat\'s, not the loaded speaker\'s',
-      );
+      expect(chat.getMoodForGroupCharacter(cards['Ana']!)!.intensity, 'moderate', reason: 'the day is the chat\'s, not the loaded speaker\'s');
       expect(chat.getMoodForGroupCharacter(cards['Bea']!)!.isNeutral, isTrue, reason: 'mild crosses a day: neutral');
     });
   });

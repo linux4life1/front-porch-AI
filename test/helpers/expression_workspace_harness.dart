@@ -91,13 +91,7 @@ Uint8List workspacePicture(int red) {
   return Uint8List.fromList(img.encodePng(image));
 }
 
-typedef WorkspaceRig = ({
-  StorageService storage,
-  CharacterRepository repository,
-  WorkspaceImages image,
-  CharacterCard first,
-  CharacterCard second,
-});
+typedef WorkspaceRig = ({StorageService storage, CharacterRepository repository, WorkspaceImages image, CharacterCard first, CharacterCard second});
 
 Future<WorkspaceRig> workspaceRig(WidgetTester tester) async {
   late WorkspaceRig rig;
@@ -120,13 +114,7 @@ Future<WorkspaceRig> workspaceRig(WidgetTester tester) async {
     final second = CharacterCard(name: 'Second card', description: 'second description', imagePath: otherPath);
     await repository.addCharacter(first);
     await repository.addCharacter(second);
-    rig = (
-      storage: storage,
-      repository: repository,
-      image: WorkspaceImages(workspacePicture(150), storage),
-      first: first,
-      second: second,
-    );
+    rig = (storage: storage, repository: repository, image: WorkspaceImages(workspacePicture(150), storage), first: first, second: second);
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox());
       repository.dispose();
@@ -140,11 +128,7 @@ Future<WorkspaceRig> workspaceRig(WidgetTester tester) async {
   return rig;
 }
 
-Future<void> finishReal(
-  WidgetTester tester,
-  Future<void> Function() action, {
-  Duration limit = const Duration(seconds: 30),
-}) async {
+Future<void> finishReal(WidgetTester tester, Future<void> Function() action, {Duration limit = const Duration(seconds: 30)}) async {
   Object? failure;
   StackTrace? trace;
   await tester.runAsync(() async {

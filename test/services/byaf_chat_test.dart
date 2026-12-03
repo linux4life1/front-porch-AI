@@ -54,12 +54,7 @@ Future<String> _writeByaf(Directory dir, {Map<String, dynamic> scenario = const 
         }),
       ),
     )
-    ..addFile(
-      ArchiveFile.string(
-        'characters/char1/character.json',
-        jsonEncode({'displayName': 'Aria', 'persona': '{character} is a lighthouse keeper.'}),
-      ),
-    )
+    ..addFile(ArchiveFile.string('characters/char1/character.json', jsonEncode({'displayName': 'Aria', 'persona': '{character} is a lighthouse keeper.'})))
     ..addFile(ArchiveFile.string('scenarios/scenario1.json', jsonEncode(scenarioJson)));
   final path = '${dir.path}/test.byaf';
   await File(path).writeAsBytes(ZipEncoder().encode(archive));
@@ -83,16 +78,8 @@ void main() {
       {
         'type': 'ai',
         'outputs': [
-          {
-            'activeTimestamp': '2025-02-27T10:07:34.471Z',
-            'createdAt': '2025-02-27T10:07:34.474Z',
-            'text': '*Aria shrugs.* Maybe tomorrow.',
-          },
-          {
-            'activeTimestamp': '2025-02-27T10:07:42.986Z',
-            'createdAt': '2025-02-27T10:07:42.989Z',
-            'text': '*Aria nods and lights the lamp.*',
-          },
+          {'activeTimestamp': '2025-02-27T10:07:34.471Z', 'createdAt': '2025-02-27T10:07:34.474Z', 'text': '*Aria shrugs.* Maybe tomorrow.'},
+          {'activeTimestamp': '2025-02-27T10:07:42.986Z', 'createdAt': '2025-02-27T10:07:42.989Z', 'text': '*Aria nods and lights the lamp.*'},
         ],
       },
       {'type': 'human', 'createdAt': '2025-02-27T10:08:29.854Z', 'text': '"Good night," I say.'},
@@ -249,41 +236,16 @@ void main() {
         {
           'type': 'ai',
           'outputs': [
-            {
-              'createdAt': '2025-02-27T10:07:34.474Z',
-              'updatedAt': '2025-02-27T10:07:34.474Z',
-              'text': "*Juniper grins.* You worry too much, Rowan.",
-              'activeTimestamp': '2025-02-27T10:07:34.471Z',
-            },
-            {
-              'createdAt': '2025-02-27T10:07:42.989Z',
-              'updatedAt': '2025-02-27T10:07:42.989Z',
-              'text': '*Juniper laughs.* The lamp is lit!',
-              'activeTimestamp': '2025-02-27T10:07:42.986Z',
-            },
+            {'createdAt': '2025-02-27T10:07:34.474Z', 'updatedAt': '2025-02-27T10:07:34.474Z', 'text': "*Juniper grins.* You worry too much, Rowan.", 'activeTimestamp': '2025-02-27T10:07:34.471Z'},
+            {'createdAt': '2025-02-27T10:07:42.989Z', 'updatedAt': '2025-02-27T10:07:42.989Z', 'text': '*Juniper laughs.* The lamp is lit!', 'activeTimestamp': '2025-02-27T10:07:42.986Z'},
           ],
         },
-        {
-          'type': 'human',
-          'createdAt': '2025-02-27T10:08:29.854Z',
-          'updatedAt': '2025-02-27T10:08:29.856Z',
-          'text': '"Well done," Rowan says to Juniper.',
-        },
+        {'type': 'human', 'createdAt': '2025-02-27T10:08:29.854Z', 'updatedAt': '2025-02-27T10:08:29.856Z', 'text': '"Well done," Rowan says to Juniper.'},
         {
           'type': 'ai',
           'outputs': [
-            {
-              'createdAt': '2025-02-27T10:09:00.000Z',
-              'updatedAt': '2025-02-27T10:09:00.000Z',
-              'text': 'Thank you, Rowan.',
-              'activeTimestamp': '2025-02-27T10:09:30.000Z',
-            },
-            {
-              'createdAt': '2025-02-27T10:09:10.000Z',
-              'updatedAt': '2025-02-27T10:09:10.000Z',
-              'text': 'Thanks!',
-              'activeTimestamp': '2025-02-27T10:09:10.000Z',
-            },
+            {'createdAt': '2025-02-27T10:09:00.000Z', 'updatedAt': '2025-02-27T10:09:00.000Z', 'text': 'Thank you, Rowan.', 'activeTimestamp': '2025-02-27T10:09:30.000Z'},
+            {'createdAt': '2025-02-27T10:09:10.000Z', 'updatedAt': '2025-02-27T10:09:10.000Z', 'text': 'Thanks!', 'activeTimestamp': '2025-02-27T10:09:10.000Z'},
           ],
         },
       ],
@@ -297,30 +259,18 @@ void main() {
         {'characterID': 'juniper1', 'text': 'Rain again, {user}.'},
       ],
       'messages': [
-        {
-          'type': 'human',
-          'createdAt': '2025-03-01T20:00:00.000Z',
-          'updatedAt': '2025-03-01T20:00:00.000Z',
-          'text': 'Rowan shakes out an umbrella.',
-        },
+        {'type': 'human', 'createdAt': '2025-03-01T20:00:00.000Z', 'updatedAt': '2025-03-01T20:00:00.000Z', 'text': 'Rowan shakes out an umbrella.'},
         {
           'type': 'ai',
           'outputs': [
-            {
-              'createdAt': '2025-03-01T20:00:05.000Z',
-              'updatedAt': '2025-03-01T20:00:05.000Z',
-              'text': 'Tea is on, Rowan.',
-              'activeTimestamp': '2025-03-01T20:00:05.000Z',
-            },
+            {'createdAt': '2025-03-01T20:00:05.000Z', 'updatedAt': '2025-03-01T20:00:05.000Z', 'text': 'Tea is on, Rowan.', 'activeTimestamp': '2025-03-01T20:00:05.000Z'},
           ],
         },
       ],
     };
 
     Future<String> writeArchive(Directory dir, {bool twoChats = false}) async {
-      final pix = base64Decode(
-        'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mP4/vU9VsQwtCQAafG2wXWW5mYAAAAASUVORK5CYII=',
-      );
+      final pix = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mP4/vU9VsQwtCQAafG2wXWW5mYAAAAASUVORK5CYII=');
       final archive = Archive()
         ..addFile(
           ArchiveFile.string(
@@ -348,18 +298,7 @@ void main() {
 
     test('the fixture carries exactly the keys the v1 schemas allow', () {
       expect(manifest.keys.toSet(), {'schemaVersion', 'createdAt', 'author', 'characters', 'scenarios'});
-      expect(character.keys.toSet(), {
-        'schemaVersion',
-        'id',
-        'name',
-        'displayName',
-        'isNSFW',
-        'persona',
-        'createdAt',
-        'updatedAt',
-        'loreItems',
-        'images',
-      });
+      expect(character.keys.toSet(), {'schemaVersion', 'id', 'name', 'displayName', 'isNSFW', 'persona', 'createdAt', 'updatedAt', 'loreItems', 'images'});
       expect(scenario.keys.toSet(), {
         'schemaVersion',
         'title',
@@ -417,14 +356,7 @@ void main() {
 
     test('toCharacterCard converts every Backyard placeholder', () async {
       final card = byaf.toCharacterCard(await byaf.parseByaf(await writeArchive(tempDir)));
-      for (final field in [
-        card.description,
-        card.scenario,
-        card.firstMessage,
-        card.systemPrompt,
-        card.mesExample,
-        card.lorebook!.entries.single.content,
-      ]) {
+      for (final field in [card.description, card.scenario, card.firstMessage, card.systemPrompt, card.mesExample, card.lorebook!.entries.single.content]) {
         expect(field, isNot(matches(r'(?<!\{)\{(character|user)\}(?!\})')));
       }
       expect(card.firstMessage, '*{{char}} looks up.* Hi, {{user}}.');
@@ -483,13 +415,7 @@ void main() {
       final card = byaf.toCharacterCard(preview)..dbId = 'juniper-two';
       final rowan = UserPersona(id: 'p-rowan', name: 'Rowan');
 
-      final made = await byaf.importSession(
-        db,
-        preview,
-        card,
-        genSettings: byaf.toGenerationSettings(preview),
-        persona: rowan,
-      );
+      final made = await byaf.importSession(db, preview, card, genSettings: byaf.toGenerationSettings(preview), persona: rowan);
 
       expect(made, 2);
       final sessions = await db.getSessionsForCharacter('juniper-two');

@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_encopy_').path;
     }
@@ -79,11 +77,7 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<CharacterCard> seedCard(String name) async {
-    final card = CharacterCard(
-      name: name,
-      description: 'Exists only inside the enhance-copy test.',
-      firstMessage: 'The porch light hums.',
-    );
+    final card = CharacterCard(name: name, description: 'Exists only inside the enhance-copy test.', firstMessage: 'The porch light hums.');
     final tmpDir = Directory.systemTemp.createTempSync('encopy_card_');
     final pngPath = '${tmpDir.path}/$name.png';
     await V2CardService().saveCardAsPng(card, pngPath, null);
@@ -95,16 +89,7 @@ void main() {
   Future<void> seedSession(CharacterCard card, String sessionId, String marker) async {
     await db.insertSession(SessionsCompanion.insert(id: sessionId, characterId: Value(card.dbId)));
     for (final (i, line) in ['Hello there.', marker].indexed) {
-      await db.insertMessage(
-        MessagesCompanion.insert(
-          id: '$sessionId-m$i',
-          sessionId: sessionId,
-          position: i,
-          sender: i.isEven ? 'You' : card.name,
-          isUser: i.isEven,
-          swipes: Value('["$line"]'),
-        ),
-      );
+      await db.insertMessage(MessagesCompanion.insert(id: '$sessionId-m$i', sessionId: sessionId, position: i, sender: i.isEven ? 'You' : card.name, isUser: i.isEven, swipes: Value('["$line"]')));
     }
   }
 

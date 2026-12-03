@@ -25,15 +25,8 @@ import 'package:front_porch_ai/services/chat/rag_injection.dart';
 import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 
-ChatMessage _reply(String text, DateTime after) => ChatMessage(
-  text: text,
-  sender: 'Mae',
-  isUser: false,
-  metadata: {
-    'story_clock_before': StoryClock.serializeClock(after),
-    'story_clock_after': StoryClock.serializeClock(after),
-  },
-);
+ChatMessage _reply(String text, DateTime after) =>
+    ChatMessage(text: text, sender: 'Mae', isUser: false, metadata: {'story_clock_before': StoryClock.serializeClock(after), 'story_clock_after': StoryClock.serializeClock(after)});
 
 ChatMessage _user(String text) => ChatMessage(text: text, sender: 'User', isUser: true);
 
@@ -78,14 +71,7 @@ void main() {
         applyTrustDelta: (_) {},
         applyBondDelta: (_) {},
       );
-      await service.evaluateTurn(
-        sessionId: 's1',
-        characterId: 'mae',
-        characterName: 'Mae',
-        userName: 'Sam',
-        recentExchange: 'Sam: I promise I will fix the porch tomorrow.',
-        storyDay: 1,
-      );
+      await service.evaluateTurn(sessionId: 's1', characterId: 'mae', characterName: 'Mae', userName: 'Sam', recentExchange: 'Sam: I promise I will fix the porch tomorrow.', storyDay: 1);
       await service.listOpen('s1', 'mae');
     });
 
@@ -114,10 +100,7 @@ void main() {
 
   group('RAG lines', () {
     test('carry their age in the Journal\'s words', () {
-      expect(
-        formatRagLine('Mae: tomorrow', day: 3, otherChat: false, today: 17),
-        '- (Day 3 — 2 weeks ago) Mae: tomorrow',
-      );
+      expect(formatRagLine('Mae: tomorrow', day: 3, otherChat: false, today: 17), '- (Day 3 — 2 weeks ago) Mae: tomorrow');
       expect(formatRagLine('Mae: now', day: 17, otherChat: false, today: 17), '- (Day 17) Mae: now');
     });
 
@@ -139,13 +122,9 @@ void main() {
   });
 
   group('long date year', () {
-    TimeService service(String startDate, int dayCount) => TimeService(
-      onNotify: () {},
-      onSaveChat: () async {},
-      onSetPendingRealismMetadata: (_, _) {},
-      onPatchLastMessageRealismState: (_, _, _) {},
-      getBackendIdentity: () => 'test-backend',
-    )..seedFromV2OrExt(dayCount: dayCount, timeOfDay: 'morning', storyStartDate: startDate);
+    TimeService service(String startDate, int dayCount) =>
+        TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {}, getBackendIdentity: () => 'test-backend')
+          ..seedFromV2OrExt(dayCount: dayCount, timeOfDay: 'morning', storyStartDate: startDate);
 
     test('a contemporary story crossing New Year does not grow a year', () {
       final year = StoryClock.todayAnchor().year;

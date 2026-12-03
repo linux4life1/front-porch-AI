@@ -45,14 +45,7 @@ void main() {
     });
 
     test('JSON round-trip preserves every flag', () {
-      const s = EnhanceSelection(
-        description: false,
-        personality: true,
-        exampleDialogue: false,
-        scenario: true,
-        greetings: true,
-        lorebook: true,
-      );
+      const s = EnhanceSelection(description: false, personality: true, exampleDialogue: false, scenario: true, greetings: true, lorebook: true);
       final back = EnhanceSelection.fromJson(s.toJson());
       expect(back.toJson(), s.toJson());
     });
@@ -70,19 +63,10 @@ void main() {
   });
 
   group('buildChatExcerptBlock', () {
-    const turns = <ChatTurn>[
-      (speaker: 'User', text: 'oldest line'),
-      (speaker: 'Nina', text: 'middle line'),
-      (speaker: 'User', text: 'newest line'),
-    ];
+    const turns = <ChatTurn>[(speaker: 'User', text: 'oldest line'), (speaker: 'Nina', text: 'middle line'), (speaker: 'User', text: 'newest line')];
 
     test('recap first, then memories, then chronological turns', () {
-      final out = buildChatExcerptBlock(
-        turns: turns,
-        recap: 'They met at the bar.',
-        memoryCards: ['He made me laugh.'],
-        maxChars: 10000,
-      );
+      final out = buildChatExcerptBlock(turns: turns, recap: 'They met at the bar.', memoryCards: ['He made me laugh.'], maxChars: 10000);
       expect(
         out,
         'Where the story is:\nThey met at the bar.\n\n'
@@ -105,11 +89,7 @@ void main() {
     });
 
     test('blank turns and cards are skipped, not emitted', () {
-      final out = buildChatExcerptBlock(
-        turns: const [(speaker: 'Nina', text: '   ')],
-        memoryCards: const ['  '],
-        maxChars: 1000,
-      );
+      final out = buildChatExcerptBlock(turns: const [(speaker: 'Nina', text: '   ')], memoryCards: const ['  '], maxChars: 1000);
       expect(out, isEmpty);
     });
   });

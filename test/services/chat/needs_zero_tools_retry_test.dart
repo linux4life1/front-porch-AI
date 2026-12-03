@@ -16,16 +16,7 @@ import 'package:front_porch_ai/services/llm_service.dart';
 
 import 'llm_eval_engine_test.dart' show createTestLlmEvalEngine;
 
-const _zeroArgs = {
-  'hunger_delta': 0,
-  'energy_delta': 0,
-  'hygiene_delta': 0,
-  'fun_delta': 0,
-  'social_delta': 0,
-  'bladder_delta': 0,
-  'comfort_delta': 0,
-  'reason': 'none',
-};
+const _zeroArgs = {'hunger_delta': 0, 'energy_delta': 0, 'hygiene_delta': 0, 'fun_delta': 0, 'social_delta': 0, 'bladder_delta': 0, 'comfort_delta': 0, 'reason': 'none'};
 
 void main() {
   group('needsImpactHasNonZeroDelta', () {
@@ -74,10 +65,7 @@ void main() {
               '"comfort_delta":10,"reason":"ate, slept, went"}';
         },
       );
-      final raw = await e.evaluateNeedsImpactCall(
-        'she ate, slept and freshened up while you were away',
-        awayScene: true,
-      );
+      final raw = await e.evaluateNeedsImpactCall('she ate, slept and freshened up while you were away', awayScene: true);
       expect(textCalls, 1);
       expect(raw, contains('"bladder_delta":70'));
     });

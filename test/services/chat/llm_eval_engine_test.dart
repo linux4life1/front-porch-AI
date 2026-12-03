@@ -135,9 +135,7 @@ LlmEvalEngine createTestLlmEvalEngine({
   final fakeLlm = _FakeLlmService(
     streamFactory ??
         (params) {
-          final j =
-              getLlmJson?.call() ??
-              '{"relationship_delta":0,"trust_delta":0,"emotion":"neutral","emotion_intensity":"mild","proposed_objective":"none","fixation_topic":"none"}';
+          final j = getLlmJson?.call() ?? '{"relationship_delta":0,"trust_delta":0,"emotion":"neutral","emotion_intensity":"mild","proposed_objective":"none","fixation_topic":"none"}';
           return Stream.value(j);
         },
   );
@@ -175,10 +173,7 @@ void main() {
   group('LlmEvalEngine stream hang guard (story-calendar follow-up)', () {
     test('a stream that never emits times out to null instead of hanging '
         '(the oMLX "spinner forever" report)', () async {
-      final e = createTestLlmEvalEngine(
-        streamFactory: (_) => StreamController<String>().stream,
-        streamChunkTimeout: const Duration(milliseconds: 120),
-      );
+      final e = createTestLlmEvalEngine(streamFactory: (_) => StreamController<String>().stream, streamChunkTimeout: const Duration(milliseconds: 120));
       final res = await e.fireLLMEval('p').timeout(const Duration(seconds: 10));
       expect(res, isNull); // both attempts timed out → silent give-up
     });
@@ -237,18 +232,14 @@ void main() {
     });
 
     test('wall-clock abort returns null so fused recovery can run', () async {
-      final e = createTestLlmEvalEngine(
-        wallClockTimeout: const Duration(milliseconds: 80),
-        streamFactory: (_) => Stream.periodic(const Duration(milliseconds: 30), (_) => '<think>drip '),
-      );
+      final e = createTestLlmEvalEngine(wallClockTimeout: const Duration(milliseconds: 80), streamFactory: (_) => Stream.periodic(const Duration(milliseconds: 30), (_) => '<think>drip '));
       final res = await e.fireLLMEval('p').timeout(const Duration(seconds: 3));
       expect(res, isNull);
     });
 
     test('a slow-but-alive stream is untouched by the guard', () async {
       final e = createTestLlmEvalEngine(
-        streamFactory: (_) =>
-            Stream.periodic(const Duration(milliseconds: 40), (i) => i == 0 ? '{"emotion":' : '"calm"}').take(2),
+        streamFactory: (_) => Stream.periodic(const Duration(milliseconds: 40), (i) => i == 0 ? '{"emotion":' : '"calm"}').take(2),
         streamChunkTimeout: const Duration(milliseconds: 120),
       );
       final res = await e.fireLLMEval('p');
@@ -336,79 +327,76 @@ void main() {
       expect(resCancel, isNull);
     });
 
-    test(
-      'evaluateNeedsImpactCall critique branch captures GenerationParams (thinking flags + prompt phrases)',
-      () async {
-        List<GenerationParams> captured = [];
-        final e = LlmEvalEngine(
-          getActiveCharacter: () => CharacterCard(name: 'testchar', personality: 'friendly'),
-          getActiveGroup: () => null,
-          getIsObserverMode: () => false,
-          getUserName: () => 'User',
-          getRealismEnabled: () => true,
-          getMessages: () => const [],
-          getLlmService: () => _FakeLlmService((p) {
-            captured.add(p);
-            return Stream.value('{"hunger_delta": 3}');
-          }),
-          getIsLocal: () => false,
-          getKoboldService: () => null,
-          reconnectIfAlive: () async {},
-          ensureServerIdle: () async {},
-          getIsCancellingRealismEval: () => false,
-          getRealismEvalCancelled: () => false,
-          relationshipService: RelationshipService(
-            onNotify: () {},
-            onSaveChat: () async {},
-            getIsGroupActive: () => false,
-            getObserverMode: () => false,
-            getGroupCharacterCount: () => 0,
-            getShouldTrackInterCharacterRelationships: () => false,
-            getCurrentSpeakerIdForRealism: () => '',
-            getCurrentGroupMemberIds: () => {},
-            getOtherGroupMemberIds: (_) => [],
-            getOtherGroupMemberIdToLowerName: (_) => {},
-            getRecentExchangeLowerText: () => '',
-            getMessageCount: () => 0,
-            getIsGroupRealismActive: () => false,
-            getGroupAffectionScore: (_, {defaultValue = 0}) => 0,
-            setGroupAffectionScore: (_, __) {},
-            getGroupLongTermScore: (_, {defaultValue = 0}) => 0,
-            setGroupLongTermScore: (_, __) {},
-            getGroupTrustLevel: (_, {defaultValue = 0}) => 0,
-            setGroupTrustLevel: (_, __) {},
-            getGroupFixation: (_, {defaultValue = ''}) => '',
-            setGroupFixation: (_, __) {},
-            getGroupFixationLifespan: (_, {defaultValue = 0}) => 0,
-            setGroupFixationLifespan: (_, __) {},
-            getGroupRelationshipTier: (_, {defaultValue = 0}) => 0,
-            setGroupRelationshipTier: (_, __) {},
-            getGroupLongTermTier: (_, {defaultValue = 0}) => 0,
-            setGroupLongTermTier: (_, __) {},
-            getGroupSpatialStance: (_, {defaultValue = ''}) => '',
-            setGroupSpatialStance: (_, __) {},
-            getGroupInterCharacterRelationships: (_) => const {},
-            setGroupInterCharacterRelationships: (_, __) {},
-          ),
-          getPendingRealismMetadata: () => null,
-          setPendingRealismMetadata: (_) {},
-          captureRealismState: ({preTurn}) => {},
-          getCharacterEmotion: () => '',
-          setCharacterEmotion: (_) {},
-          getEmotionIntensity: () => '',
-          setEmotionIntensity: (_) {},
-        );
-        await e.evaluateNeedsImpactCall('scene');
-        await e.evaluateNeedsImpactCall('scene', userCritique: 'fix hunger', previousDeltas: {'hunger': 0});
-        expect(captured.isNotEmpty, true);
-        final last = captured.last;
-        expect(last.stopSequences, isEmpty);
-        expect(last.banEosToken, false);
-        expect(last.trimStop, true);
-        expect(last.prompt, contains('USER CRITIQUE'));
-        expect(last.prompt, contains('MUST output the complete flat JSON with all seven _delta keys'));
-      },
-    );
+    test('evaluateNeedsImpactCall critique branch captures GenerationParams (thinking flags + prompt phrases)', () async {
+      List<GenerationParams> captured = [];
+      final e = LlmEvalEngine(
+        getActiveCharacter: () => CharacterCard(name: 'testchar', personality: 'friendly'),
+        getActiveGroup: () => null,
+        getIsObserverMode: () => false,
+        getUserName: () => 'User',
+        getRealismEnabled: () => true,
+        getMessages: () => const [],
+        getLlmService: () => _FakeLlmService((p) {
+          captured.add(p);
+          return Stream.value('{"hunger_delta": 3}');
+        }),
+        getIsLocal: () => false,
+        getKoboldService: () => null,
+        reconnectIfAlive: () async {},
+        ensureServerIdle: () async {},
+        getIsCancellingRealismEval: () => false,
+        getRealismEvalCancelled: () => false,
+        relationshipService: RelationshipService(
+          onNotify: () {},
+          onSaveChat: () async {},
+          getIsGroupActive: () => false,
+          getObserverMode: () => false,
+          getGroupCharacterCount: () => 0,
+          getShouldTrackInterCharacterRelationships: () => false,
+          getCurrentSpeakerIdForRealism: () => '',
+          getCurrentGroupMemberIds: () => {},
+          getOtherGroupMemberIds: (_) => [],
+          getOtherGroupMemberIdToLowerName: (_) => {},
+          getRecentExchangeLowerText: () => '',
+          getMessageCount: () => 0,
+          getIsGroupRealismActive: () => false,
+          getGroupAffectionScore: (_, {defaultValue = 0}) => 0,
+          setGroupAffectionScore: (_, __) {},
+          getGroupLongTermScore: (_, {defaultValue = 0}) => 0,
+          setGroupLongTermScore: (_, __) {},
+          getGroupTrustLevel: (_, {defaultValue = 0}) => 0,
+          setGroupTrustLevel: (_, __) {},
+          getGroupFixation: (_, {defaultValue = ''}) => '',
+          setGroupFixation: (_, __) {},
+          getGroupFixationLifespan: (_, {defaultValue = 0}) => 0,
+          setGroupFixationLifespan: (_, __) {},
+          getGroupRelationshipTier: (_, {defaultValue = 0}) => 0,
+          setGroupRelationshipTier: (_, __) {},
+          getGroupLongTermTier: (_, {defaultValue = 0}) => 0,
+          setGroupLongTermTier: (_, __) {},
+          getGroupSpatialStance: (_, {defaultValue = ''}) => '',
+          setGroupSpatialStance: (_, __) {},
+          getGroupInterCharacterRelationships: (_) => const {},
+          setGroupInterCharacterRelationships: (_, __) {},
+        ),
+        getPendingRealismMetadata: () => null,
+        setPendingRealismMetadata: (_) {},
+        captureRealismState: ({preTurn}) => {},
+        getCharacterEmotion: () => '',
+        setCharacterEmotion: (_) {},
+        getEmotionIntensity: () => '',
+        setEmotionIntensity: (_) {},
+      );
+      await e.evaluateNeedsImpactCall('scene');
+      await e.evaluateNeedsImpactCall('scene', userCritique: 'fix hunger', previousDeltas: {'hunger': 0});
+      expect(captured.isNotEmpty, true);
+      final last = captured.last;
+      expect(last.stopSequences, isEmpty);
+      expect(last.banEosToken, false);
+      expect(last.trimStop, true);
+      expect(last.prompt, contains('USER CRITIQUE'));
+      expect(last.prompt, contains('MUST output the complete flat JSON with all seven _delta keys'));
+    });
 
     test('scoped reprocess asks only ticked needs and skips tools', () async {
       var toolCalls = 0;
@@ -477,22 +465,13 @@ void main() {
         getEmotionIntensity: () => '',
         setEmotionIntensity: (_) {},
       );
-      await e.evaluateNeedsImpactCall(
-        'she napped on the sofa',
-        userCritique: 'energy should have gone up',
-        previousDeltas: {'energy': -4, 'hunger': -2},
-        onlyNeeds: const {'energy'},
-      );
+      await e.evaluateNeedsImpactCall('she napped on the sofa', userCritique: 'energy should have gone up', previousDeltas: {'energy': -4, 'hunger': -2}, onlyNeeds: const {'energy'});
       expect(toolCalls, 0, reason: 'scoped reprocess must not fire the 7-field tool');
       expect(captured, hasLength(1), reason: 'one text eval, not tools+text+retry');
       final prompt = captured.single.prompt;
       expect(prompt, contains('Reconsider ONLY energy'));
       expect(prompt, contains('"energy_delta"'));
-      expect(
-        prompt,
-        isNot(contains('all seven _delta keys')),
-        reason: 'must not ask the model to re-roll hunger/hygiene/etc.',
-      );
+      expect(prompt, isNot(contains('all seven _delta keys')), reason: 'must not ask the model to re-roll hunger/hygiene/etc.');
       expect(prompt, isNot(contains('"hunger_delta": 8')));
     });
 

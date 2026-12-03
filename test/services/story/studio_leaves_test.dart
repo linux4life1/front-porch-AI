@@ -35,15 +35,8 @@ StoryProject _project() {
       StoryCastMember(name: 'Teodor Ash', role: 'Love Interest'),
     ],
   );
-  p.sequences = [
-    for (final slot in StoryPacing.sequenceSlots)
-      StorySequence(number: slot.number, act: slot.act, title: slot.function),
-  ];
-  p.scenes[0] = [
-    StoryScene(id: 'a', number: 1, title: 'Ledger', sequence: 1),
-    StoryScene(id: 'b', number: 2, title: 'Roof', sequence: 1),
-    StoryScene(id: 'c', number: 3, title: 'Fire', sequence: 2),
-  ];
+  p.sequences = [for (final slot in StoryPacing.sequenceSlots) StorySequence(number: slot.number, act: slot.act, title: slot.function)];
+  p.scenes[0] = [StoryScene(id: 'a', number: 1, title: 'Ledger', sequence: 1), StoryScene(id: 'b', number: 2, title: 'Roof', sequence: 1), StoryScene(id: 'c', number: 3, title: 'Fire', sequence: 2)];
   p.beats['0-1'] = [StoryBeat(number: 1, description: 'one'), StoryBeat(number: 2, description: 'two')];
   p.prose['0-1-0'] = BeatProse(final_: 'roof one');
   p.prose['0-1-1'] = BeatProse(final_: 'roof two');
@@ -109,13 +102,7 @@ void main() {
     test('budgets land on the word target', () {
       for (final target in [30000, 80000, 120000]) {
         final pacing = StoryPacing.forTarget(target);
-        final mid =
-            StoryPacing.sequenceSlots.length *
-            (pacing.scenesMin + pacing.scenesMax) /
-            2 *
-            (pacing.beatsMin + pacing.beatsMax) /
-            2 *
-            StoryPacing.wordsPerBeat;
+        final mid = StoryPacing.sequenceSlots.length * (pacing.scenesMin + pacing.scenesMax) / 2 * (pacing.beatsMin + pacing.beatsMax) / 2 * StoryPacing.wordsPerBeat;
         expect(mid, closeTo(target, target * 0.25), reason: '$target');
         expect(pacing.summary, contains('8 sequences'));
       }
@@ -175,10 +162,7 @@ void main() {
     test('facts are known after their scene and retired by a newer one', () {
       final p = _project();
       StoryContinuity.record(p, ContinuityFact(category: 'object', key: "Joss's wagon", value: 'intact', sceneId: 'a'));
-      StoryContinuity.record(
-        p,
-        ContinuityFact(category: 'Object', key: "joss's wagon", value: 'burned to the axles', sceneId: 'c'),
-      );
+      StoryContinuity.record(p, ContinuityFact(category: 'Object', key: "joss's wagon", value: 'burned to the axles', sceneId: 'c'));
       expect(p.continuity.length, 2);
       expect(p.continuity.first.isRetired, isTrue);
       expect(StoryContinuity.knownAt(p, 0, 1).map((f) => f.value), ['intact']);
@@ -191,14 +175,7 @@ void main() {
     test('relationship shifts keep history and forgetScene undoes them', () {
       final p = _project();
       StoryContinuity.shift(p, from: 'Mara', to: 'Teodor', feeling: 'Curious', trust: 4);
-      StoryContinuity.shift(
-        p,
-        from: 'mara vell',
-        to: 'Teodor Ash',
-        feeling: 'Drawn to',
-        sceneId: 'b',
-        reason: 'the roof',
-      );
+      StoryContinuity.shift(p, from: 'mara vell', to: 'Teodor Ash', feeling: 'Drawn to', sceneId: 'b', reason: 'the roof');
       final rel = p.relationship('Mara Vell', 'Teodor Ash')!;
       expect(rel.feeling, 'Drawn to');
       expect(rel.history.length, 2);

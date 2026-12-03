@@ -6,12 +6,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:http/http.dart' as http;
 
 HttpGpuSwapHost _admin(Future<http.Response> Function(String? body) send) {
-  return HttpGpuSwapHost(
-    kind: LocalSwapKind.koboldProcess,
-    apiUrl: 'http://127.0.0.1:5001',
-    modelId: '/tmp/worker.gguf',
-    send: (method, uri, headers, body) => send(body),
-  );
+  return HttpGpuSwapHost(kind: LocalSwapKind.koboldProcess, apiUrl: 'http://127.0.0.1:5001', modelId: '/tmp/worker.gguf', send: (method, uri, headers, body) => send(body));
 }
 
 KoboldProcessHost _host({
@@ -61,11 +56,7 @@ void main() {
       }),
     );
     await host.restore();
-    expect(
-      hits.single,
-      contains('"filename":"fpai-worker.kcpps"'),
-      reason: 'prepare-worker is restore-only — must still hit admin',
-    );
+    expect(hits.single, contains('"filename":"fpai-worker.kcpps"'), reason: 'prepare-worker is restore-only — must still hit admin');
     expect(starts, 0, reason: 'admin configured: no silent process restart');
     expect(stops, 0);
   });
@@ -108,12 +99,7 @@ void main() {
   test('two sequential unload-restore cycles do not start the process', () async {
     var starts = 0;
     var stops = 0;
-    final host = _host(
-      isProcessRunning: () => true,
-      stopProcess: () async => stops++,
-      startProcess: () async => starts++,
-      admin: _admin((body) async => http.Response('{"success":true}', 200)),
-    );
+    final host = _host(isProcessRunning: () => true, stopProcess: () async => stops++, startProcess: () async => starts++, admin: _admin((body) async => http.Response('{"success":true}', 200)));
     await host.unload();
     await host.restore();
     await host.unload();

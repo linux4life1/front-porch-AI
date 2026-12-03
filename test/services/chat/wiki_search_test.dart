@@ -46,9 +46,7 @@ class _ToolsLlm extends LLMService {
   String get backendName => 'test';
 }
 
-List<String> _toolNames(List<Map<String, dynamic>> tools) => [
-  for (final t in tools) ((t['function'] as Map?)?['name'] as String?) ?? '',
-];
+List<String> _toolNames(List<Map<String, dynamic>> tools) => [for (final t in tools) ((t['function'] as Map?)?['name'] as String?) ?? ''];
 
 void main() {
   group('parseWikiBaseUrl', () {
@@ -90,51 +88,17 @@ void main() {
 
   group('shouldAdvertiseWikiSearch', () {
     test('empty or junk URL stays off the menu', () {
-      expect(
-        shouldAdvertiseWikiSearch(wikiUrl: '', directUserSend: true, continueMode: false, toolsUnsupported: false),
-        isFalse,
-      );
-      expect(
-        shouldAdvertiseWikiSearch(
-          wikiUrl: 'not a url',
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: false,
-        ),
-        isFalse,
-      );
+      expect(shouldAdvertiseWikiSearch(wikiUrl: '', directUserSend: true, continueMode: false, toolsUnsupported: false), isFalse);
+      expect(shouldAdvertiseWikiSearch(wikiUrl: 'not a url', directUserSend: true, continueMode: false, toolsUnsupported: false), isFalse);
     });
 
     test('valid URL advertises on a direct user send only', () {
       const url = 'https://bleach.fandom.com/';
-      expect(
-        shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: true, continueMode: false, toolsUnsupported: false),
-        isTrue,
-      );
-      expect(
-        shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: true, continueMode: true, toolsUnsupported: false),
-        isFalse,
-        reason: 'Continue stays offline, same gate as web_search',
-      );
-      expect(
-        shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: false, continueMode: false, toolsUnsupported: false),
-        isFalse,
-      );
-      expect(
-        shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: true, continueMode: false, toolsUnsupported: true),
-        isFalse,
-      );
-      expect(
-        shouldAdvertiseWikiSearch(
-          wikiUrl: url,
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: false,
-          autonomousMode: true,
-        ),
-        isFalse,
-        reason: 'Dynamic Responses stay offline',
-      );
+      expect(shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: true, continueMode: false, toolsUnsupported: false), isTrue);
+      expect(shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: true, continueMode: true, toolsUnsupported: false), isFalse, reason: 'Continue stays offline, same gate as web_search');
+      expect(shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: false, continueMode: false, toolsUnsupported: false), isFalse);
+      expect(shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: true, continueMode: false, toolsUnsupported: true), isFalse);
+      expect(shouldAdvertiseWikiSearch(wikiUrl: url, directUserSend: true, continueMode: false, toolsUnsupported: false, autonomousMode: true), isFalse, reason: 'Dynamic Responses stay offline');
     });
   });
 
@@ -306,10 +270,7 @@ void main() {
     });
 
     test('failed lookup injects the honest miss, not a fake page', () async {
-      final wiki = WikiSearchService(
-        getBaseUrl: () => 'https://bleach.fandom.com/',
-        sendRequest: (request) async => http.Response('{"query":{"search":[]}}', 200),
-      );
+      final wiki = WikiSearchService(getBaseUrl: () => 'https://bleach.fandom.com/', sendRequest: (request) async => http.Response('{"query":{"search":[]}}', 200));
       final llm = _ToolsLlm(
         next: const LlmToolResponse(
           calls: [

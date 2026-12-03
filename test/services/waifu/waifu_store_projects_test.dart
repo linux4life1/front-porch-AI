@@ -110,9 +110,7 @@ void main() {
       final store = WaifuStore(p.join(root.path, 'waifu'));
       final toy = folder('toy');
       await Directory(p.join(store.directory, 'sessions')).create(recursive: true);
-      await File(
-        p.join(store.directory, 'sessions', '${waifuSessionSlug(toy)}.json'),
-      ).writeAsString('{"folderRoot": "$toy", "transcript": [');
+      await File(p.join(store.directory, 'sessions', '${waifuSessionSlug(toy)}.json')).writeAsString('{"folderRoot": "$toy", "transcript": [');
       await expectLater(store.loadSession(toy), throwsA(isA<WaifuSessionUnreadable>()));
       expect(await store.loadSession(folder('other')), isNull);
     });

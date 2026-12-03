@@ -55,9 +55,7 @@ class _PorchScene extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (
-    call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_group_today_').path;
     }
@@ -70,12 +68,7 @@ void main() {
   ChatService? chat;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     llm = _PorchScene();
@@ -86,14 +79,7 @@ void main() {
     await storage.realismSettings.setPassageOfTimeDefault(true);
     await db.insertGroup(GroupsCompanion.insert(id: 'grp', name: 'Porch'));
     for (final name in ['Nia', 'Rue']) {
-      await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: 'mem-$name',
-          groupId: 'grp',
-          name: name,
-          frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}'),
-        ),
-      );
+      await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-$name', groupId: 'grp', name: name, frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}')));
     }
   });
 
@@ -179,9 +165,7 @@ void main() {
     await c.sendMessage('What is the plan for today?'); // Nia
     expect(c.todaySentence, _mailbox);
     final rows = await activeTodayRows(c);
-    expect(rows.map((o) => o.objective), [
-      _mailbox,
-    ], reason: 'one today row: the old one is retired, the new one written');
+    expect(rows.map((o) => o.objective), [_mailbox], reason: 'one today row: the old one is retired, the new one written');
     expect(rows.single.id, c.todayObjectiveId);
     expect(rows.single.characterId, memberId(c, 'Nia'));
   }, timeout: const Timeout(Duration(minutes: 2)));

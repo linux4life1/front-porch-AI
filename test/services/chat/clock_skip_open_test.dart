@@ -20,9 +20,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_skip_open_').path;
     }
@@ -66,12 +64,7 @@ void main() {
 
   test('open does not undo a chip-less skip whose snap is older than after', () async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
@@ -80,12 +73,7 @@ void main() {
       ..setCharacterRepository(repo)
       ..testLlmServiceOverride = _SilentLlm();
     await storage.initialized;
-    final nia = CharacterCard(
-      name: 'Nia',
-      firstMessage: 'Evening.',
-      imagePath: '/tmp/nia-skip-open.png',
-      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
-    );
+    final nia = CharacterCard(name: 'Nia', firstMessage: 'Evening.', imagePath: '/tmp/nia-skip-open.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true));
     await repo.addCharacter(nia);
     await chat!.setActiveCharacter(nia);
     await drain();

@@ -12,16 +12,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show minutesFromTimePassed, slotClockAfter, slotClockBefore, timePassedLabel;
+import 'package:front_porch_ai/services/chat/chat.dart' show minutesFromTimePassed, slotClockAfter, slotClockBefore, timePassedLabel;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_drift_chip_').path;
     }
@@ -79,11 +76,7 @@ void _expectChipMatchesPair(ChatMessage msg, {required String reason}) {
   expect(before, isNotNull, reason: reason);
   expect(after, isNotNull, reason: reason);
   final mins = after!.difference(before!).inMinutes;
-  expect(
-    msg.activeMetadata?['time_passed'],
-    timePassedLabel(minutes: mins, nextMorning: false, isSkip: false),
-    reason: reason,
-  );
+  expect(msg.activeMetadata?['time_passed'], timePassedLabel(minutes: mins, nextMorning: false, isSkip: false), reason: reason);
   expect(minutesFromTimePassed(msg.activeMetadata?['time_passed']), mins);
 }
 
@@ -106,12 +99,7 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
@@ -121,12 +109,7 @@ void main() {
       ..setCharacterRepository(repo)
       ..testLlmServiceOverride = llm;
     await storage.initialized;
-    final nia = CharacterCard(
-      name: 'Nia',
-      firstMessage: 'Evening.',
-      imagePath: '/tmp/nia-drift-chip.png',
-      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
-    );
+    final nia = CharacterCard(name: 'Nia', firstMessage: 'Evening.', imagePath: '/tmp/nia-drift-chip.png', frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true));
     await repo.addCharacter(nia);
     await chat!.setActiveCharacter(nia);
     await drainTurn();
@@ -151,11 +134,7 @@ void main() {
     await drainTurn();
     expect(lastBot().swipes.length, greaterThan(1));
     _expectChipMatchesPair(lastBot(), reason: 'regen swipe stamps its own pair, not the rejected swipe\'s');
-    expect(
-      lastBot().activeMetadata?['time_passed'],
-      isNot(firstChip),
-      reason: '5 min regen must not keep the 30 min chip',
-    );
+    expect(lastBot().activeMetadata?['time_passed'], isNot(firstChip), reason: '5 min regen must not keep the 30 min chip');
 
     final idx = chat!.messages.indexOf(lastBot());
     await chat!.swipeMessage(idx, -1);

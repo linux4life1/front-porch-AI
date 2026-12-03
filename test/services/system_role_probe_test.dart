@@ -114,8 +114,7 @@ void main() {
             prompt += wordsIn(m['content']);
           }
         }
-        if (template == FakeTemplate.dropsSystemAlwaysPreamble ||
-            (template == FakeTemplate.defaultPreambleWhenNoSystem && !sawSystem)) {
+        if (template == FakeTemplate.dropsSystemAlwaysPreamble || (template == FakeTemplate.defaultPreambleWhenNoSystem && !sawSystem)) {
           prompt += kFakePreambleWords;
         }
         if (fault == FakeFault.constantUsage) prompt = 999;
@@ -133,7 +132,9 @@ void main() {
           }),
         );
         await req.response.close();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     });
   });
 
@@ -224,9 +225,7 @@ void main() {
 
     test('a HALF-delivering template is reported inconclusive, not guessed', () async {
       template = FakeTemplate.truncatesSystem;
-      truncateSystemAt =
-          kSystemRoleProbeMarker.trim().split(RegExp(r'\s+')).length +
-          (kSystemRoleProbeFiller.trim().split(RegExp(r'\s+')).length ~/ 2);
+      truncateSystemAt = kSystemRoleProbeMarker.trim().split(RegExp(r'\s+')).length + (kSystemRoleProbeFiller.trim().split(RegExp(r'\s+')).length ~/ 2);
       final p = newProbe();
       await probe(p, 'id');
 
@@ -361,20 +360,9 @@ void main() {
 
     test('the identity key changes when EITHER model changes', () {
       final local = systemRoleIdentityFor(backendName: 'KoboldCPP', remoteModelName: '', modelPath: '/m/magnum.gguf');
-      expect(
-        local,
-        isNot(systemRoleIdentityFor(backendName: 'KoboldCPP', remoteModelName: '', modelPath: '/m/gemma.gguf')),
-      );
-      expect(
-        local,
-        isNot(
-          systemRoleIdentityFor(backendName: 'KoboldCPP', remoteModelName: 'some/remote', modelPath: '/m/magnum.gguf'),
-        ),
-      );
-      expect(
-        systemRoleIdentityFor(backendName: 'KoboldCPP', remoteModelName: '', modelPath: null),
-        systemRoleIdentityFor(backendName: 'KoboldCPP', remoteModelName: '', modelPath: ''),
-      );
+      expect(local, isNot(systemRoleIdentityFor(backendName: 'KoboldCPP', remoteModelName: '', modelPath: '/m/gemma.gguf')));
+      expect(local, isNot(systemRoleIdentityFor(backendName: 'KoboldCPP', remoteModelName: 'some/remote', modelPath: '/m/magnum.gguf')));
+      expect(systemRoleIdentityFor(backendName: 'KoboldCPP', remoteModelName: '', modelPath: null), systemRoleIdentityFor(backendName: 'KoboldCPP', remoteModelName: '', modelPath: ''));
     });
 
     test('verdicts are per backend+model identity', () async {
@@ -397,10 +385,7 @@ void main() {
       expect(received.length, 1, reason: 'arm one is on the wire');
 
       p.reset('id');
-      await running.timeout(
-        const Duration(seconds: 2),
-        onTimeout: () => fail('reset left the probe stuck on the wire'),
-      );
+      await running.timeout(const Duration(seconds: 2), onTimeout: () => fail('reset left the probe stuck on the wire'));
 
       expect(
         p.verdictFor('id'),
@@ -496,12 +481,7 @@ void main() {
     });
 
     test('the tools transport folds identically', () async {
-      await postOpenAiChatWithTools(
-        baseUrl(),
-        const GenerationParams(prompt: 'Hello there.', systemPrompt: card),
-        const [],
-        foldSystemIntoUser: true,
-      );
+      await postOpenAiChatWithTools(baseUrl(), const GenerationParams(prompt: 'Hello there.', systemPrompt: card), const [], foldSystemIntoUser: true);
       final messages = (received.last['messages'] as List).cast<Map>();
       expect(messages.any((m) => m['role'] == 'system'), isFalse);
       expect(messages.single['content'], startsWith(card));

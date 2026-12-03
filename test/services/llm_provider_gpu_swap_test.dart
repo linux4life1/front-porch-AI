@@ -11,9 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       final tmp = Directory.systemTemp.createTempSync('fpai_swap_');
       return tmp.path;
@@ -79,11 +77,7 @@ void main() {
     expect(occ.steps.last, 'prepare-worker:worker');
 
     await p.withWorkerLane(() async {});
-    expect(
-      occ.steps.where((s) => s.startsWith('unload-mouth')).length,
-      1,
-      reason: 'next pre-eval must not unload/reload mouth first',
-    );
+    expect(occ.steps.where((s) => s.startsWith('unload-mouth')).length, 1, reason: 'next pre-eval must not unload/reload mouth first');
     expect(occ.steps.where((s) => s.startsWith('prepare-worker')).length, 1);
     expect(occ.mouthDown, isTrue);
 
@@ -131,11 +125,7 @@ void main() {
     final expandoBefore = p.debugGpuSwapExpando;
 
     await storage.setWorkerRemoteModelName('other-mlx');
-    expect(
-      identical(p.debugGpuSwapExpando, expandoBefore),
-      isTrue,
-      reason: 'mid-hold _rebuildGpuSwap must not mint a second occupancy',
-    );
+    expect(identical(p.debugGpuSwapExpando, expandoBefore), isTrue, reason: 'mid-hold _rebuildGpuSwap must not mint a second occupancy');
     expect(identical(p.debugGpuSwap, first), isTrue);
 
     final second = GpuSwapOccupancy(mouth: _RecHost('mouth2'), worker: _RecHost('worker2'));
@@ -211,28 +201,16 @@ void main() {
     await p.ensureManagedBackendIsRunning();
     expect(kobold.startCalls, 0, reason: 'chat entry must not restart a live process');
 
-    await p.ensureManagedBackendIsRunning(
-      forGpuSwap: true,
-      modelPath: '/tmp/worker.gguf',
-      kcppsPath: '/tmp/worker.kcpps',
-    );
+    await p.ensureManagedBackendIsRunning(forGpuSwap: true, modelPath: '/tmp/worker.gguf', kcppsPath: '/tmp/worker.kcpps');
     expect(kobold.startCalls, 1);
     expect(kobold.lastModel, '/tmp/worker.gguf');
     expect(kobold.lastKcpps, '/tmp/worker.kcpps');
     expect(kobold.lastMmproj, isNull, reason: 'evals GGUF must not take --mmproj, even if one is mapped');
 
-    await p.ensureManagedBackendIsRunning(
-      forGpuSwap: true,
-      modelPath: '/tmp/worker.gguf',
-      kcppsPath: '/tmp/worker.kcpps',
-    );
+    await p.ensureManagedBackendIsRunning(forGpuSwap: true, modelPath: '/tmp/worker.gguf', kcppsPath: '/tmp/worker.kcpps');
     expect(kobold.startCalls, 1, reason: 'same GGUF+.kcpps already ready must not reload');
 
-    await p.ensureManagedBackendIsRunning(
-      forGpuSwap: true,
-      modelPath: '/tmp/mouth.gguf',
-      kcppsPath: '/tmp/mouth.kcpps',
-    );
+    await p.ensureManagedBackendIsRunning(forGpuSwap: true, modelPath: '/tmp/mouth.gguf', kcppsPath: '/tmp/mouth.kcpps');
     expect(kobold.lastModel, '/tmp/mouth.gguf');
     expect(kobold.lastKcpps, '/tmp/mouth.kcpps');
     expect(kobold.lastMmproj, '/tmp/mouth.mmproj');
@@ -254,11 +232,7 @@ void main() {
     final p = LLMProvider(kobold, mouthRemote, storage, _FixedPathBackend(storage));
     addTearDown(p.dispose);
 
-    await p.ensureManagedBackendIsRunning(
-      forGpuSwap: true,
-      modelPath: '/tmp/same.gguf',
-      kcppsPath: '/tmp/worker.kcpps',
-    );
+    await p.ensureManagedBackendIsRunning(forGpuSwap: true, modelPath: '/tmp/same.gguf', kcppsPath: '/tmp/worker.kcpps');
     expect(kobold.lastModel, '/tmp/same.gguf');
     expect(kobold.lastKcpps, '/tmp/worker.kcpps');
     expect(kobold.lastMmproj, isNull);

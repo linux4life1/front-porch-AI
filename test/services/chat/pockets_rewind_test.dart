@@ -32,9 +32,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_rewind_').path;
     }
@@ -98,12 +96,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': true,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -188,11 +181,7 @@ void main() {
 
     final last = chat.messages.length - 1;
     await chat.swipeMessage(last, -1);
-    expect(
-      record().setAside.single.item.name,
-      'car keys',
-      reason: 'this variant\'s pass parked them — its record must say so',
-    );
+    expect(record().setAside.single.item.name, 'car keys', reason: 'this variant\'s pass parked them — its record must say so');
     await chat.swipeMessage(last, 1);
     expect(record().carrying.single.name, 'car keys', reason: 'no-op variant restores the shared pre-turn base');
   });
@@ -304,25 +293,14 @@ void main() {
 
     llm.inventoryJson = '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Sam"}]}';
     await chat.sendMessage('Say goodnight to Sam.');
-    await drainUntil(
-      () =>
-          (kit('Mara')?.carrying.isEmpty ?? false) && (kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false),
-    );
+    await drainUntil(() => (kit('Mara')?.carrying.isEmpty ?? false) && (kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false));
     expect(kit('Sam')!.carrying.single.name, 'car keys');
 
     llm.inventoryJson = '{"inventory_ops": []}';
     await chat.regenerateLastMessage();
     await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
 
-    expect(
-      kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false,
-      isTrue,
-      reason: 'giver must get the keys back when the give is rejected',
-    );
-    expect(
-      kit('Sam')?.carrying.where((i) => i.name == 'car keys') ?? const [],
-      isEmpty,
-      reason: 'recipient must not keep a gift from a discarded swipe',
-    );
+    expect(kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false, isTrue, reason: 'giver must get the keys back when the give is rejected');
+    expect(kit('Sam')?.carrying.where((i) => i.name == 'car keys') ?? const [], isEmpty, reason: 'recipient must not keep a gift from a discarded swipe');
   });
 }

@@ -22,9 +22,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_mem_mig_').path;
     }
@@ -48,11 +46,7 @@ void main() {
 
   test('name-keyed journal, growth and embeddings rekey to UUID once', () async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true});
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
     final storage = StorageService();
@@ -63,14 +57,7 @@ void main() {
     await storage.initialized;
 
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-mem', name: 'Memory'));
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-ana',
-        groupId: 'grp-mem',
-        name: 'Ana',
-        firstMessage: const Value('Evening.'),
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-ana', groupId: 'grp-mem', name: 'Ana', firstMessage: const Value('Evening.')));
     await db.insertSession(
       SessionsCompanion.insert(
         id: 'sess-mem',
@@ -84,32 +71,9 @@ void main() {
         ),
       ),
     );
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: 'm0',
-        sessionId: 'sess-mem',
-        position: 0,
-        sender: 'Ana',
-        isUser: false,
-        swipes: Value(jsonEncode(['Evening.'])),
-      ),
-    );
-    await db.insertJournalCard(
-      JournalMemoriesCompanion.insert(
-        id: 'j-ana',
-        sessionId: 'sess-mem',
-        characterId: 'Ana',
-        content: 'Ana kept the porch lamp lit.',
-      ),
-    );
-    await db.insertGrowthRing(
-      GrowthRingsCompanion.insert(
-        id: 'g-ana',
-        sessionId: 'sess-mem',
-        characterId: 'Ana',
-        content: 'Ana is learning the street names.',
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: 'm0', sessionId: 'sess-mem', position: 0, sender: 'Ana', isUser: false, swipes: Value(jsonEncode(['Evening.']))));
+    await db.insertJournalCard(JournalMemoriesCompanion.insert(id: 'j-ana', sessionId: 'sess-mem', characterId: 'Ana', content: 'Ana kept the porch lamp lit.'));
+    await db.insertGrowthRing(GrowthRingsCompanion.insert(id: 'g-ana', sessionId: 'sess-mem', characterId: 'Ana', content: 'Ana is learning the street names.'));
     await db.insertEmbedding(
       MessageEmbeddingsCompanion.insert(
         id: 'e-ana',
@@ -124,29 +88,9 @@ void main() {
     );
 
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-other', name: 'Other'));
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-ana-b',
-        groupId: 'grp-other',
-        name: 'Ana',
-        firstMessage: const Value('Hi.'),
-      ),
-    );
-    await db.insertSession(
-      SessionsCompanion.insert(
-        id: 'sess-other',
-        characterId: const Value('group_grp-other'),
-        groupId: const Value('grp-other'),
-      ),
-    );
-    await db.insertJournalCard(
-      JournalMemoriesCompanion.insert(
-        id: 'j-other',
-        sessionId: 'sess-other',
-        characterId: 'Ana',
-        content: 'The other Ana is a different person.',
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-ana-b', groupId: 'grp-other', name: 'Ana', firstMessage: const Value('Hi.')));
+    await db.insertSession(SessionsCompanion.insert(id: 'sess-other', characterId: const Value('group_grp-other'), groupId: const Value('grp-other')));
+    await db.insertJournalCard(JournalMemoriesCompanion.insert(id: 'j-other', sessionId: 'sess-other', characterId: 'Ana', content: 'The other Ana is a different person.'));
 
     await chat.setActiveGroup(
       GroupChat(id: 'grp-mem', name: 'Memory'),
@@ -161,18 +105,10 @@ void main() {
     expect(ana.stableGroupId, 'Ana');
 
     final journal = await db.getJournalCards('sess-mem', 'mem-ana');
-    expect(
-      journal.map((c) => c.content),
-      contains('Ana kept the porch lamp lit.'),
-      reason: 'Journal panel reads the UUID store key',
-    );
+    expect(journal.map((c) => c.content), contains('Ana kept the porch lamp lit.'), reason: 'Journal panel reads the UUID store key');
     expect(await db.getJournalCards('sess-mem', 'Ana'), isEmpty);
 
-    expect(
-      chat.growthRingsForOwner('mem-ana').map((r) => r.content),
-      contains('Ana is learning the street names.'),
-      reason: 'Growth panel reads the UUID store key',
-    );
+    expect(chat.growthRingsForOwner('mem-ana').map((r) => r.content), contains('Ana is learning the street names.'), reason: 'Growth panel reads the UUID store key');
     expect(await db.getGrowthRings('sess-mem', 'Ana'), isEmpty);
 
     final embeds = await db.getEmbeddingsForCharacters(['mem-ana']);
@@ -184,42 +120,27 @@ void main() {
     final fpai = _fpaiOf(zip!);
     final journalExport = fpai['journal'] as List? ?? const [];
     expect(
-      journalExport.any(
-        (c) => c is Map && c['character_id'] == 'mem-ana' && '${c['content']}'.contains('Ana kept the porch lamp lit.'),
-      ),
+      journalExport.any((c) => c is Map && c['character_id'] == 'mem-ana' && '${c['content']}'.contains('Ana kept the porch lamp lit.')),
       isTrue,
       reason: 'package export includes the rekeyed journal card',
     );
     final growthExport = fpai['growth'];
     final rings = growthExport is Map ? growthExport['rings'] as List? ?? const [] : const [];
     expect(
-      rings.any(
-        (r) =>
-            r is Map &&
-            r['character_id'] == 'mem-ana' &&
-            '${r['content']}'.contains('Ana is learning the street names.'),
-      ),
+      rings.any((r) => r is Map && r['character_id'] == 'mem-ana' && '${r['content']}'.contains('Ana is learning the street names.')),
       isTrue,
       reason: 'package export includes the rekeyed growth ring',
     );
 
     final other = await db.getJournalCards('sess-other', 'Ana');
-    expect(
-      other.map((c) => c.content),
-      contains('The other Ana is a different person.'),
-      reason: 'a second session holding a different Ana is untouched',
-    );
+    expect(other.map((c) => c.content), contains('The other Ana is a different person.'), reason: 'a second session holding a different Ana is untouched');
     expect(await db.getJournalCards('sess-other', 'mem-ana'), isEmpty);
 
     Future<List<String>> keys() async {
       final j = await db.getJournalCardsForSession('sess-mem');
       final g = await db.getGrowthRingsForSession('sess-mem');
       final e = await db.getEmbeddingsForCharacters(['mem-ana', 'Ana']);
-      return [
-        ...j.map((c) => '${c.id}:${c.characterId}'),
-        ...g.map((c) => '${c.id}:${c.characterId}'),
-        ...e.map((c) => '${c.id}:${c.characterId}'),
-      ]..sort();
+      return [...j.map((c) => '${c.id}:${c.characterId}'), ...g.map((c) => '${c.id}:${c.characterId}'), ...e.map((c) => '${c.id}:${c.characterId}')]..sort();
     }
 
     final first = await keys();

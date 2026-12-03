@@ -52,8 +52,7 @@ LorebookScanner createTestLorebookScanner({
 
   return LorebookScanner(
     onNotify: () {},
-    getEntryRefs: () =>
-        collectLoreEntryRefs(characters: chars, groupLorebook: groupLorebook, resolveWorld: (name) => worlds[name]),
+    getEntryRefs: () => collectLoreEntryRefs(characters: chars, groupLorebook: groupLorebook, resolveWorld: (name) => worlds[name]),
     getRecentMessages: getRecentMessages ?? (count) => const [],
     getGlobalScanDepth: () => globalScanDepth,
     getRecursiveScan: () => recursiveScan,
@@ -292,12 +291,7 @@ void main() {
     );
 
     test('AND ALL: primary + every secondary must match', () {
-      final e = LorebookEntry(
-        keys: const ['queen'],
-        secondaryKeys: const ['court', 'throne'],
-        selectiveLogic: SelectiveLogic.andAll,
-        content: 'x',
-      );
+      final e = LorebookEntry(keys: const ['queen'], secondaryKeys: const ['court', 'throne'], selectiveLogic: SelectiveLogic.andAll, content: 'x');
       final svc = createTestLorebookScanner(characters: [charWith(e)]);
 
       svc.scanLorebook('the queen entered the court');
@@ -319,12 +313,7 @@ void main() {
     });
 
     test('NOT ANY: primary blocked when any secondary present', () {
-      final e = LorebookEntry(
-        keys: const ['queen'],
-        secondaryKeys: const ['dream'],
-        selectiveLogic: SelectiveLogic.notAny,
-        content: 'x',
-      );
+      final e = LorebookEntry(keys: const ['queen'], secondaryKeys: const ['dream'], selectiveLogic: SelectiveLogic.notAny, content: 'x');
       final svc = createTestLorebookScanner(characters: [charWith(e)]);
 
       svc.scanLorebook('the queen appeared in a dream');
@@ -335,12 +324,7 @@ void main() {
     });
 
     test('NOT ALL: blocked only when every secondary present', () {
-      final e = LorebookEntry(
-        keys: const ['queen'],
-        secondaryKeys: const ['dream', 'fog'],
-        selectiveLogic: SelectiveLogic.notAll,
-        content: 'x',
-      );
+      final e = LorebookEntry(keys: const ['queen'], secondaryKeys: const ['dream', 'fog'], selectiveLogic: SelectiveLogic.notAll, content: 'x');
       final svc = createTestLorebookScanner(characters: [charWith(e)]);
 
       svc.scanLorebook('the queen walked through dream and fog');
@@ -351,13 +335,7 @@ void main() {
     });
 
     test('selective=false ignores secondary keys entirely', () {
-      final e = LorebookEntry(
-        keys: const ['queen'],
-        secondaryKeys: const ['court'],
-        selective: false,
-        selectiveLogic: SelectiveLogic.andAll,
-        content: 'x',
-      );
+      final e = LorebookEntry(keys: const ['queen'], secondaryKeys: const ['court'], selective: false, selectiveLogic: SelectiveLogic.andAll, content: 'x');
       final svc = createTestLorebookScanner(characters: [charWith(e)]);
       svc.scanLorebook('the queen alone');
       expect(e.isTriggered, isTrue);
@@ -568,11 +546,7 @@ void main() {
 
     test('delayUntilRecursion: never in normal scan, unlocks by level', () {
       final normal = LorebookEntry(keys: const ['dragon'], content: 'Dragon lore mentions the caldera.');
-      final lvl1 = LorebookEntry(
-        keys: const ['caldera'],
-        content: 'The caldera hides a shrine.',
-        delayUntilRecursion: 1,
-      );
+      final lvl1 = LorebookEntry(keys: const ['caldera'], content: 'The caldera hides a shrine.', delayUntilRecursion: 1);
       final lvl2 = LorebookEntry(keys: const ['shrine'], content: 'z', delayUntilRecursion: 2);
       final direct = LorebookEntry(keys: const ['dragon'], content: 'w', delayUntilRecursion: 1);
       final svc = createTestLorebookScanner(
@@ -642,19 +616,10 @@ void main() {
         CharacterCard(name: 'A', worldNames: ['w']),
         CharacterCard(name: 'B', worldNames: ['w']),
       ];
-      final refs = collectLoreEntryRefs(
-        characters: chars,
-        groupWorldNames: ['w'],
-        resolveWorld: (n) => n == 'w' ? world : null,
-      );
+      final refs = collectLoreEntryRefs(characters: chars, groupWorldNames: ['w'], resolveWorld: (n) => n == 'w' ? world : null);
       expect(refs.where((r) => identical(r.entry, we)).length, 1);
       we.probability = 0;
-      final svc = createTestLorebookScanner(
-        characters: chars,
-        worldsByName: {'w': world},
-        groupLorebook: null,
-        rng: Random(1),
-      );
+      final svc = createTestLorebookScanner(characters: chars, worldsByName: {'w': world}, groupLorebook: null, rng: Random(1));
       svc.scanLorebook('the vale');
       expect(we.isTriggered, isFalse);
     });

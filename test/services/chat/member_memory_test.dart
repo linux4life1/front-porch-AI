@@ -50,12 +50,7 @@ void main() {
     });
 
     test('masks follow the stamps; unstamped lines inherit, then roster', () {
-      ChatMessage line(String text, [List<String>? present]) => ChatMessage(
-        text: text,
-        sender: 'x',
-        isUser: false,
-        metadata: present == null ? null : {kMemoryPresentMeta: present},
-      );
+      ChatMessage line(String text, [List<String>? present]) => ChatMessage(text: text, sender: 'x', isUser: false, metadata: present == null ? null : {kMemoryPresentMeta: present});
       final masks = presentLineMasks(
         [
           line('legacy'), // before any stamp: whole roster
@@ -116,11 +111,7 @@ void main() {
       expect(has(bea, 'BRAVO'), isFalse, reason: 'Bea was Away');
       expect(has(bea, 'ALPHA'), isTrue, reason: 'before she left');
       expect(has(bea, 'CHARLIE'), isTrue, reason: 'after she came back');
-      expect(
-        await h.rows('group_${GroupMemoryHarness.groupId}'),
-        isEmpty,
-        reason: 'new windows are never filed under the old shared id',
-      );
+      expect(await h.rows('group_${GroupMemoryHarness.groupId}'), isEmpty, reason: 'new windows are never filed under the old shared id');
 
       await h.chat.loadSession(h.chat.currentSessionId!);
       final bravo = h.chat.messages.firstWhere((m) => m.isUser && m.text.contains('BRAVO one'));
@@ -128,14 +119,8 @@ void main() {
       expect(seen, contains(GroupMemoryHarness.adaKey));
       expect(seen, isNot(contains(beaKey)));
 
-      Future<List<RetrievedMemory>> recall(String key) => h.memory.retrieve(
-        queryText: 'the porch',
-        sourceCharacterIds: [key],
-        currentSessionId: h.chat.currentSessionId!,
-        inContextStart: 1000,
-        limit: 99,
-        sessionScopedCharacterIds: {key},
-      );
+      Future<List<RetrievedMemory>> recall(String key) =>
+          h.memory.retrieve(queryText: 'the porch', sourceCharacterIds: [key], currentSessionId: h.chat.currentSessionId!, inContextStart: 1000, limit: 99, sessionScopedCharacterIds: {key});
       expect((await recall(beaKey)).any((m) => m.content.contains('BRAVO')), isFalse);
       expect((await recall(GroupMemoryHarness.adaKey)).any((m) => m.content.contains('BRAVO')), isTrue);
     }, timeout: const Timeout(Duration(minutes: 3)));
@@ -146,8 +131,7 @@ void main() {
         await h.say('Ada', 'DELTA $i');
       }
       final before = {
-        for (final k in [GroupMemoryHarness.adaKey, memoryKeyFor(h.member('Bea'), const [])])
-          k: (await h.rows(k)).map((r) => (r.positionStart, r.positionEnd)),
+        for (final k in [GroupMemoryHarness.adaKey, memoryKeyFor(h.member('Bea'), const [])]) k: (await h.rows(k)).map((r) => (r.positionStart, r.positionEnd)),
       };
       for (final e in before.entries) {
         expect(e.value.toSet(), hasLength(e.value.length), reason: e.key);
@@ -163,10 +147,7 @@ void main() {
       await h.chat.triggerNextCharacter();
       await h.settle();
       expect(h.chat.messages.last.sender, 'Bea');
-      expect(
-        h.chat.messages.last.activeMetadata![kMemoryPresentMeta],
-        contains(memoryKeyFor(h.member('Bea'), const [])),
-      );
+      expect(h.chat.messages.last.activeMetadata![kMemoryPresentMeta], contains(memoryKeyFor(h.member('Bea'), const [])));
       for (final e in before.entries) {
         final now = (await h.rows(e.key)).map((r) => (r.positionStart, r.positionEnd)).toList();
         expect(now.toSet(), hasLength(now.length), reason: 'no double filing');
@@ -226,9 +207,7 @@ void main() {
           dimensions: const Value(4),
         ),
       );
-      await (h.db.update(
-        h.db.characters,
-      )..where((c) => c.id.equals('lib-ada'))).write(const CharactersCompanion(memorySources: Value('["mem-bea"]')));
+      await (h.db.update(h.db.characters)..where((c) => c.id.equals('lib-ada'))).write(const CharactersCompanion(memorySources: Value('["mem-bea"]')));
       await h.openGroup();
       await h.chat.loadSession(GroupMemoryHarness.sessionId);
     });
@@ -241,11 +220,7 @@ void main() {
       final body = h.backend.lastChatBody;
       expect(body, contains('BEAOTHERCHAT'), reason: 'cross-chat recall stays');
       expect(body, contains('ADAONLY'));
-      expect(
-        body,
-        isNot(contains('BEAONLY')),
-        reason: 'a scene of this chat filed only under Bea may be one Ada missed',
-      );
+      expect(body, isNot(contains('BEAONLY')), reason: 'a scene of this chat filed only under Bea may be one Ada missed');
     }, timeout: const Timeout(Duration(minutes: 3)));
   });
 
@@ -265,11 +240,7 @@ void main() {
       final before = (await h.db.select(h.db.messageEmbeddings).get()).length;
       await h.say('Ada', 'Ada, remember what you said?');
       final after = (await h.db.select(h.db.messageEmbeddings).get()).length;
-      return (
-        searched: h.memory.asked.isNotEmpty,
-        recalled: h.backend.lastChatBody.contains('ADAONLY'),
-        filed: after - before,
-      );
+      return (searched: h.memory.asked.isNotEmpty, recalled: h.backend.lastChatBody.contains('ADAONLY'), filed: after - before);
     }
 
     test('global off, group on: nothing is filed or recalled', () async {

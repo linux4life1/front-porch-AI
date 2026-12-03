@@ -22,21 +22,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/gpu_backend_resolver.dart';
 
 void main() {
-  GpuBackend resolve({
-    bool? cublas,
-    bool? vulkan,
-    bool? rocm,
-    bool? metal,
-    bool hasCuda = false,
-    String vendor = 'Unknown',
-  }) => GpuBackendResolver.resolve(
-    userCublas: cublas,
-    userVulkan: vulkan,
-    userRocm: rocm,
-    userMetal: metal,
-    hasCuda: hasCuda,
-    vendor: vendor,
-  );
+  GpuBackend resolve({bool? cublas, bool? vulkan, bool? rocm, bool? metal, bool hasCuda = false, String vendor = 'Unknown'}) =>
+      GpuBackendResolver.resolve(userCublas: cublas, userVulkan: vulkan, userRocm: rocm, userMetal: metal, hasCuda: hasCuda, vendor: vendor);
 
   group('automatic resolution (all prefs null)', () {
     test('NVIDIA with driver → CUDA', () {
@@ -58,20 +45,11 @@ void main() {
       expect(resolve(rocm: true, hasCuda: true, vendor: 'Nvidia'), GpuBackend.rocm);
     });
     test('explicit all-false is CPU-only', () {
-      expect(
-        resolve(cublas: false, vulkan: false, rocm: false, metal: false, hasCuda: true, vendor: 'Nvidia'),
-        GpuBackend.cpu,
-      );
+      expect(resolve(cublas: false, vulkan: false, rocm: false, metal: false, hasCuda: true, vendor: 'Nvidia'), GpuBackend.cpu);
     });
     test('isAutomatic only when nothing was ever set', () {
-      expect(
-        GpuBackendResolver.isAutomatic(userCublas: null, userVulkan: null, userRocm: null, userMetal: null),
-        isTrue,
-      );
-      expect(
-        GpuBackendResolver.isAutomatic(userCublas: null, userVulkan: false, userRocm: null, userMetal: null),
-        isFalse,
-      );
+      expect(GpuBackendResolver.isAutomatic(userCublas: null, userVulkan: null, userRocm: null, userMetal: null), isTrue);
+      expect(GpuBackendResolver.isAutomatic(userCublas: null, userVulkan: false, userRocm: null, userMetal: null), isFalse);
     });
   });
 

@@ -26,13 +26,8 @@ import 'package:front_porch_ai/services/chat/journal_review.dart';
 import 'package:front_porch_ai/services/chat/journal_store.dart';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 
-ChatMessage _msg(
-  String sender,
-  String text, {
-  bool isUser = false,
-  String? characterId,
-  Map<String, dynamic>? metadata,
-}) => ChatMessage(text: text, sender: sender, isUser: isUser, characterId: characterId, metadata: metadata);
+ChatMessage _msg(String sender, String text, {bool isUser = false, String? characterId, Map<String, dynamic>? metadata}) =>
+    ChatMessage(text: text, sender: sender, isUser: isUser, characterId: characterId, metadata: metadata);
 
 void main() {
   late AppDatabase db;
@@ -103,11 +98,7 @@ void main() {
     );
   }
 
-  List<ChatMessage> groupWindow() => [
-    _msg('Sam', 'evening, you two', isUser: true),
-    _msg('Mara', 'evening!', characterId: 'mara'),
-    _msg('Liv', 'hm.', characterId: 'liv'),
-  ];
+  List<ChatMessage> groupWindow() => [_msg('Sam', 'evening, you two', isUser: true), _msg('Mara', 'evening!', characterId: 'mara'), _msg('Liv', 'hm.', characterId: 'liv')];
 
   test('group: the recap survives the FIRST owner failing', () async {
     final recaps = <String>[];

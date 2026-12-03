@@ -30,8 +30,7 @@ import 'package:front_porch_ai/services/model_manager.dart';
 import 'package:front_porch_ai/services/voice_manager.dart';
 
 class FakeModelManager extends ChangeNotifier implements ModelManager {
-  FakeModelManager({List<LocalModelInfo>? localModels, this.modelsPath = '/models', this.statusMessage = ''})
-    : _localModels = localModels ?? const [];
+  FakeModelManager({List<LocalModelInfo>? localModels, this.modelsPath = '/models', this.statusMessage = ''}) : _localModels = localModels ?? const [];
 
   final List<LocalModelInfo> _localModels;
 
@@ -58,16 +57,7 @@ class FakeModelManager extends ChangeNotifier implements ModelManager {
 }
 
 class FakeHardwareService extends ChangeNotifier implements HardwareService {
-  FakeHardwareService({HardwareInfo? hardwareInfo})
-    : _hardwareInfo =
-          hardwareInfo ??
-          HardwareInfo(
-            gpuName: 'NVIDIA GeForce RTX 4070',
-            vramMb: 12288,
-            ramMb: 32768,
-            vendor: 'Nvidia',
-            hasCuda: true,
-          );
+  FakeHardwareService({HardwareInfo? hardwareInfo}) : _hardwareInfo = hardwareInfo ?? HardwareInfo(gpuName: 'NVIDIA GeForce RTX 4070', vramMb: 12288, ramMb: 32768, vendor: 'Nvidia', hasCuda: true);
 
   final HardwareInfo _hardwareInfo;
 

@@ -20,22 +20,9 @@ void main() {
   Future<int> count(String sql) async => (await db.customSelect(sql).getSingle()).read<int>('c');
 
   test('soft-deleting a character drops Data Bank keyed by filename-id', () async {
-    await db
-        .into(db.characters)
-        .insert(CharactersCompanion.insert(id: 'uuid-bank', name: 'Mara', imagePath: const Value('/tmp/Mara_178.png')));
-    await db.insertDataBankEntry(
-      DataBankEntriesCompanion.insert(
-        id: 'bank-1',
-        characterId: 'Mara_178',
-        title: 'keys',
-        content: 'She keeps the spare under the mat.',
-      ),
-    );
-    await db
-        .into(db.objectives)
-        .insert(
-          ObjectivesCompanion.insert(id: 'obj-bankless', characterId: 'Mara_178', objective: 'a quest with no chat'),
-        );
+    await db.into(db.characters).insert(CharactersCompanion.insert(id: 'uuid-bank', name: 'Mara', imagePath: const Value('/tmp/Mara_178.png')));
+    await db.insertDataBankEntry(DataBankEntriesCompanion.insert(id: 'bank-1', characterId: 'Mara_178', title: 'keys', content: 'She keeps the spare under the mat.'));
+    await db.into(db.objectives).insert(ObjectivesCompanion.insert(id: 'obj-bankless', characterId: 'Mara_178', objective: 'a quest with no chat'));
 
     await db.softDeleteCharacterById('uuid-bank');
 
@@ -44,18 +31,10 @@ void main() {
   });
 
   test('another character\'s Data Bank is untouched', () async {
-    await db
-        .into(db.characters)
-        .insert(CharactersCompanion.insert(id: 'uuid-keep', name: 'Sam', imagePath: const Value('/tmp/Sam_1.png')));
-    await db
-        .into(db.characters)
-        .insert(CharactersCompanion.insert(id: 'uuid-drop', name: 'Mara', imagePath: const Value('/tmp/Mara_1.png')));
-    await db.insertDataBankEntry(
-      DataBankEntriesCompanion.insert(id: 'bank-keep', characterId: 'Sam_1', title: 'hat', content: 'the yellow one'),
-    );
-    await db.insertDataBankEntry(
-      DataBankEntriesCompanion.insert(id: 'bank-drop', characterId: 'Mara_1', title: 'keys', content: 'under the mat'),
-    );
+    await db.into(db.characters).insert(CharactersCompanion.insert(id: 'uuid-keep', name: 'Sam', imagePath: const Value('/tmp/Sam_1.png')));
+    await db.into(db.characters).insert(CharactersCompanion.insert(id: 'uuid-drop', name: 'Mara', imagePath: const Value('/tmp/Mara_1.png')));
+    await db.insertDataBankEntry(DataBankEntriesCompanion.insert(id: 'bank-keep', characterId: 'Sam_1', title: 'hat', content: 'the yellow one'));
+    await db.insertDataBankEntry(DataBankEntriesCompanion.insert(id: 'bank-drop', characterId: 'Mara_1', title: 'keys', content: 'under the mat'));
 
     await db.softDeleteCharacterById('uuid-drop');
 

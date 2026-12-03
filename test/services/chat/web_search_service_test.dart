@@ -98,62 +98,20 @@ void main() {
 
   group('shouldAdvertiseWebSearch', () {
     test('off, continue, or xml-only → false', () {
-      expect(
-        shouldAdvertiseWebSearch(
-          globalDefault: false,
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: false,
-        ),
-        isFalse,
-      );
-      expect(
-        shouldAdvertiseWebSearch(
-          globalDefault: true,
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: false,
-        ),
-        isTrue,
-      );
-      expect(
-        shouldAdvertiseWebSearch(
-          globalDefault: true,
-          directUserSend: true,
-          continueMode: true,
-          toolsUnsupported: false,
-        ),
-        isFalse,
-      );
-      expect(
-        shouldAdvertiseWebSearch(
-          globalDefault: true,
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: true,
-        ),
-        isFalse,
-      );
+      expect(shouldAdvertiseWebSearch(globalDefault: false, directUserSend: true, continueMode: false, toolsUnsupported: false), isFalse);
+      expect(shouldAdvertiseWebSearch(globalDefault: true, directUserSend: true, continueMode: false, toolsUnsupported: false), isTrue);
+      expect(shouldAdvertiseWebSearch(globalDefault: true, directUserSend: true, continueMode: true, toolsUnsupported: false), isFalse);
+      expect(shouldAdvertiseWebSearch(globalDefault: true, directUserSend: true, continueMode: false, toolsUnsupported: true), isFalse);
     });
 
     test('Porch Life global at check time, Continue still skips', () {
       expect(
-        shouldAdvertiseWebSearch(
-          globalDefault: true,
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: false,
-        ),
+        shouldAdvertiseWebSearch(globalDefault: true, directUserSend: true, continueMode: false, toolsUnsupported: false),
         isTrue,
         reason: 'flipping Porch Life on must activate already-open chats',
       );
       expect(
-        shouldAdvertiseWebSearch(
-          globalDefault: true,
-          directUserSend: true,
-          continueMode: true,
-          toolsUnsupported: false,
-        ),
+        shouldAdvertiseWebSearch(globalDefault: true, directUserSend: true, continueMode: true, toolsUnsupported: false),
         isFalse,
         reason: 'Continue still skips search even when the global is on',
       );
@@ -161,28 +119,14 @@ void main() {
 
     test('autonomous mode cannot advertise even with every other gate open', () {
       expect(
-        shouldAdvertiseWebSearch(
-          globalDefault: true,
-          directUserSend: true,
-          continueMode: false,
-          toolsUnsupported: false,
-          autonomousMode: true,
-        ),
+        shouldAdvertiseWebSearch(globalDefault: true, directUserSend: true, continueMode: false, toolsUnsupported: false, autonomousMode: true),
         isFalse,
         reason: 'Dynamic Responses and other autonomous turns must stay offline',
       );
     });
 
     test('non-user generation fails closed even in normal mode', () {
-      expect(
-        shouldAdvertiseWebSearch(
-          globalDefault: true,
-          directUserSend: false,
-          continueMode: false,
-          toolsUnsupported: false,
-        ),
-        isFalse,
-      );
+      expect(shouldAdvertiseWebSearch(globalDefault: true, directUserSend: false, continueMode: false, toolsUnsupported: false), isFalse);
     });
   });
 

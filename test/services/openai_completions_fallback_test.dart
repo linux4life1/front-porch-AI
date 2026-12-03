@@ -11,10 +11,7 @@ void main() {
   setUp(debugResetCompletionsOnlyModels);
 
   test('recognises the oMLX chat-completions rejection', () {
-    expect(
-      isChatCompletionsUnsupportedError('Model Qwen3.8-27B-MLX-8bit is not supported on /v1/chat/completions.'),
-      isTrue,
-    );
+    expect(isChatCompletionsUnsupportedError('Model Qwen3.8-27B-MLX-8bit is not supported on /v1/chat/completions.'), isTrue);
     expect(isChatCompletionsUnsupportedError('HTTP 400: invalid max_tokens'), isFalse);
   });
 

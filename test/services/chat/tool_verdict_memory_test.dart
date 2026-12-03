@@ -41,11 +41,7 @@ class _Run {
   final ToolSupportTester tester;
   final List<String> asked;
 
-  static Future<_Run> open({
-    LlmToolResponse? Function()? reply,
-    Future<bool?> Function()? metadata,
-    bool throwOnPing = false,
-  }) async {
+  static Future<_Run> open({LlmToolResponse? Function()? reply, Future<bool?> Function()? metadata, bool throwOnPing = false}) async {
     final prefs = await SharedPreferences.getInstance();
     final store = ToolVerdictSettings()
       ..initializeBase(prefs, () {})

@@ -56,11 +56,7 @@ void main() {
       'cpu_cores_count 0\nsimd_count 160\ngfx_target_version 100300\n'
           'vendor_id 4098\ndevice_id 29615\ndrm_render_minor 128\n',
     );
-    paths = LinuxGpuPaths(
-      drm: p.join(root.path, 'drm'),
-      kfdDevice: p.join(root.path, 'dev', 'kfd'),
-      amdgpuIds: p.join(root.path, 'amdgpu.ids'),
-    );
+    paths = LinuxGpuPaths(drm: p.join(root.path, 'drm'), kfdDevice: p.join(root.path, 'dev', 'kfd'), amdgpuIds: p.join(root.path, 'amdgpu.ids'));
   });
 
   tearDown(() => root.delete(recursive: true));
@@ -99,18 +95,7 @@ void main() {
 
   test('Automatic on this card is Vulkan, not CPU only', () async {
     final gpu = await readLinuxGpu(lspci: _lspci, paths: paths);
-    expect(
-      GpuBackendResolver.resolve(
-        userCublas: null,
-        userVulkan: null,
-        userRocm: null,
-        userMetal: null,
-        hasCuda: false,
-        vendor: gpu.vendor,
-        onMac: false,
-      ),
-      GpuBackend.vulkan,
-    );
+    expect(GpuBackendResolver.resolve(userCublas: null, userVulkan: null, userRocm: null, userMetal: null, hasCuda: false, vendor: gpu.vendor, onMac: false), GpuBackend.vulkan);
   });
 
   test('the ROCm arch comes from the topology when rocminfo is absent', () async {

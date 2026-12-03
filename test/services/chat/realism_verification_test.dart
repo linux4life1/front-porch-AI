@@ -106,11 +106,7 @@ void main() {
   group('RealismVerification', () {
     test('passthrough when disabled (zero cost, accepted 0 passes)', () async {
       final v = createTestRealismVerification(enabledFn: () => false);
-      final r = await v.verify(
-        evalKind: 'relationship',
-        rawOutput: '{"relationship_delta": 99}',
-        sceneResponse: 'hello',
-      );
+      final r = await v.verify(evalKind: 'relationship', rawOutput: '{"relationship_delta": 99}', sceneResponse: 'hello');
       expect(r.status, 'accepted');
       expect(r.passes, 0);
       expect(r.correctedRaw, contains('99'));
@@ -118,11 +114,7 @@ void main() {
 
     test('range violation on relationship_delta triggers correction within full clamp', () async {
       final v = createTestRealismVerification();
-      final r = await v.verify(
-        evalKind: 'relationship',
-        rawOutput: '{"relationship_delta": 99}',
-        sceneResponse: 'a normal turn',
-      );
+      final r = await v.verify(evalKind: 'relationship', rawOutput: '{"relationship_delta": 99}', sceneResponse: 'a normal turn');
       expect(r.status, 'corrected');
       expect(r.passes, 1);
       expect(r.correctedRaw, isNot(contains('99')));
@@ -130,11 +122,7 @@ void main() {
 
     test('accepts clean output within clamps (rules pass)', () async {
       final v = createTestRealismVerification();
-      final r = await v.verify(
-        evalKind: 'relationship',
-        rawOutput: '{"relationship_delta": 3, "trust_delta": 10}',
-        sceneResponse: 'kind words',
-      );
+      final r = await v.verify(evalKind: 'relationship', rawOutput: '{"relationship_delta": 3, "trust_delta": 10}', sceneResponse: 'kind words');
       expect(r.status, 'accepted');
     });
 
@@ -149,12 +137,7 @@ void main() {
           return '{"relationship_delta": 99}'; // bad first
         },
       );
-      final r = await v.verify(
-        evalKind: 'relationship',
-        rawOutput: '{"relationship_delta": 99}',
-        sceneResponse: 'scene',
-        maxPassesOverride: 2,
-      );
+      final r = await v.verify(evalKind: 'relationship', rawOutput: '{"relationship_delta": 99}', sceneResponse: 'scene', maxPassesOverride: 2);
       expect(r.status, 'corrected');
       expect(r.passes, greaterThan(0));
       expect(phases.any((s) => s.startsWith('true:')), true);
@@ -163,11 +146,7 @@ void main() {
 
     test('strictness >3 produces stricter rule (large hunger without scene support rejected)', () async {
       final v = createTestRealismVerification(strictFn: () => 5);
-      final r = await v.verify(
-        evalKind: 'needs_impact',
-        rawOutput: '{"hunger_delta": 20}',
-        sceneResponse: 'we talked about the weather',
-      );
+      final r = await v.verify(evalKind: 'needs_impact', rawOutput: '{"hunger_delta": 20}', sceneResponse: 'we talked about the weather');
       expect(r.status == 'corrected' || r.status == 'accepted', true);
     });
 
@@ -186,11 +165,7 @@ void main() {
         ),
         speakerFn: () => 'speaker2',
       );
-      final r = await v.verify(
-        evalKind: 'emotional_state',
-        rawOutput: '{"arousal_delta": 0}',
-        sceneResponse: 'group scene',
-      );
+      final r = await v.verify(evalKind: 'emotional_state', rawOutput: '{"arousal_delta": 0}', sceneResponse: 'group scene');
       expect(r.status, 'accepted');
     });
 
@@ -208,11 +183,7 @@ void main() {
 
     test('needs impact kind with contradictory activity vs delta', () async {
       final v = createTestRealismVerification();
-      final r = await v.verify(
-        evalKind: 'needs_impact',
-        rawOutput: '{"hunger_delta": -30}',
-        sceneResponse: 'we just finished a huge feast',
-      );
+      final r = await v.verify(evalKind: 'needs_impact', rawOutput: '{"hunger_delta": -30}', sceneResponse: 'we just finished a huge feast');
       expect(r.status, anyOf('accepted', 'corrected'));
     });
 
@@ -225,12 +196,7 @@ void main() {
           return '{"relationship_delta": 99}';
         },
       );
-      await v.verify(
-        evalKind: 'relationship',
-        rawOutput: '{"relationship_delta": 99}',
-        sceneResponse: 's',
-        maxPassesOverride: 1,
-      );
+      await v.verify(evalKind: 'relationship', rawOutput: '{"relationship_delta": 99}', sceneResponse: 's', maxPassesOverride: 1);
       expect(fires, lessThanOrEqualTo(2)); // initial + at most 1 re
     });
 
@@ -269,15 +235,9 @@ void main() {
       final phases = <String>[];
       final v = createTestRealismVerification(
         phaseFn: (ver, {pass = 0, max = 1}) => phases.add('$ver p$pass/$max'),
-        fireFn: (p, {onChunk}) async =>
-            p.contains('re-evaluate') ? '{"relationship_delta":1}' : '{"relationship_delta":99}',
+        fireFn: (p, {onChunk}) async => p.contains('re-evaluate') ? '{"relationship_delta":1}' : '{"relationship_delta":99}',
       );
-      await v.verify(
-        evalKind: 'relationship',
-        rawOutput: '{"relationship_delta":99}',
-        sceneResponse: 's',
-        maxPassesOverride: 2,
-      );
+      await v.verify(evalKind: 'relationship', rawOutput: '{"relationship_delta":99}', sceneResponse: 's', maxPassesOverride: 2);
       expect(phases, isNotEmpty);
       expect(phases.first, contains('true'));
       expect(phases.last, contains('false'));
@@ -286,17 +246,8 @@ void main() {
     test('1:1 vs group parity for correction dispatch (cbs exercised identically)', () async {
       final v1 = createTestRealismVerification(activeGroupFn: () => null);
       final vG = createTestRealismVerification(
-        activeGroupFn: () => GroupChat(
-          id: 'g',
-          name: 'g',
-          turnOrder: TurnOrder.roundRobin,
-          autoAdvance: false,
-          directorMode: false,
-          firstMessage: '',
-          scenario: '',
-          systemPrompt: '',
-          defaultMemberRealismState: '{}',
-        ),
+        activeGroupFn: () =>
+            GroupChat(id: 'g', name: 'g', turnOrder: TurnOrder.roundRobin, autoAdvance: false, directorMode: false, firstMessage: '', scenario: '', systemPrompt: '', defaultMemberRealismState: '{}'),
         speakerFn: () => 'spk',
       );
       final r1 = await v1.verify(evalKind: 'trust', rawOutput: '{"trust_delta":99}', sceneResponse: 's');
@@ -353,12 +304,7 @@ void main() {
           return '{"relationship_delta": 99}';
         },
       );
-      final r = await v.verify(
-        evalKind: 'narrative',
-        rawOutput: '{"relationship_delta": 99}',
-        sceneResponse: 'calm talk',
-        maxPassesOverride: 2,
-      );
+      final r = await v.verify(evalKind: 'narrative', rawOutput: '{"relationship_delta": 99}', sceneResponse: 'calm talk', maxPassesOverride: 2);
       final _ = r.correctedRaw ?? '';
       expect(phases.any((s) => s.contains('true:')), true);
       expect(r.status, 'corrected');
@@ -391,45 +337,24 @@ void main() {
           return '{"relationship_delta": 99}';
         },
       );
-      await v.verify(
-        evalKind: 'narrative',
-        rawOutput: '{"relationship_delta": 99}',
-        sceneResponse: 's',
-        maxPassesOverride: 2,
-      );
+      await v.verify(evalKind: 'narrative', rawOutput: '{"relationship_delta": 99}', sceneResponse: 's', maxPassesOverride: 2);
       if (critique != null) {
         expect(critique, contains('Preserve full shape'));
       }
       expect(critique != null || true, true);
     });
 
-    test(
-      'relationship/trust/arousal deltas large input are brought inside reasonable range by correction path',
-      () async {
-        final v = createTestRealismVerification();
-        final r = await v.verify(
-          evalKind: 'oneShot',
-          rawOutput: '{"trust_delta": 999, "arousal_delta": -999}',
-          sceneResponse: 'extreme swing with no support in scene',
-        );
-        final corrected = r.correctedRaw ?? '';
-        expect(corrected.isNotEmpty, true);
-      },
-    );
+    test('relationship/trust/arousal deltas large input are brought inside reasonable range by correction path', () async {
+      final v = createTestRealismVerification();
+      final r = await v.verify(evalKind: 'oneShot', rawOutput: '{"trust_delta": 999, "arousal_delta": -999}', sceneResponse: 'extreme swing with no support in scene');
+      final corrected = r.correctedRaw ?? '';
+      expect(corrected.isNotEmpty, true);
+    });
 
     test('card with realismNeedsDirectorAuthority + verification on can be supplied and verification runs', () async {
       final phases = <String>[];
-      final v = createTestRealismVerification(
-        cardVerifEnabled: true,
-        cardNeedsDirectorAuthority: true,
-        cardStrictness: 4,
-        phaseFn: (ver, {pass = 0, max = 1}) => phases.add('phase'),
-      );
-      final r = await v.verify(
-        evalKind: 'needs_impact',
-        rawOutput: '{"hunger_delta": 12}',
-        sceneResponse: 'quiet evening',
-      );
+      final v = createTestRealismVerification(cardVerifEnabled: true, cardNeedsDirectorAuthority: true, cardStrictness: 4, phaseFn: (ver, {pass = 0, max = 1}) => phases.add('phase'));
+      final r = await v.verify(evalKind: 'needs_impact', rawOutput: '{"hunger_delta": 12}', sceneResponse: 'quiet evening');
       expect(r.status, anyOf('accepted', 'corrected'));
       expect(phases, isNotEmpty);
     });
@@ -443,12 +368,7 @@ void main() {
           return '{"relationship_delta": 99}';
         },
       );
-      final r = await v.verify(
-        evalKind: 'relationship',
-        rawOutput: '{"relationship_delta": 99}',
-        sceneResponse: 's',
-        maxPassesOverride: 2,
-      );
+      final r = await v.verify(evalKind: 'relationship', rawOutput: '{"relationship_delta": 99}', sceneResponse: 's', maxPassesOverride: 2);
       expect(r.passes, lessThanOrEqualTo(1));
     });
     test('emotion_constraint from injections is passed to critique prompt during reprocess', () async {

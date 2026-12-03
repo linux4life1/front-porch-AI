@@ -20,9 +20,7 @@ final Directory _root = Directory.systemTemp.createTempSync('fpai_today_quest_')
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return _root.path;
     }
@@ -57,12 +55,7 @@ void main() {
   late StorageService storage;
   late ChatService chat;
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
@@ -75,11 +68,7 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  CharacterCard card() => CharacterCard(
-    name: 'Ada',
-    description: 'Exists only inside the today side-quest lock.',
-    firstMessage: 'The screen door bangs shut behind you.',
-  )..dbId = 'char-today-quest';
+  CharacterCard card() => CharacterCard(name: 'Ada', description: 'Exists only inside the today side-quest lock.', firstMessage: 'The screen door bangs shut behind you.')..dbId = 'char-today-quest';
 
   Future<void> fireToday(ChatService c, String sentence) async {
     await c.timeService.evaluateTimeProgressAndPostureIfNeeded(
@@ -102,8 +91,7 @@ void main() {
     );
     for (var i = 0; i < 400; i++) {
       await Future<void>.delayed(Duration.zero);
-      if (c.todayObjectiveId != null &&
-          c.activeObjectives.any((o) => o.id == c.todayObjectiveId && o.objective == sentence)) {
+      if (c.todayObjectiveId != null && c.activeObjectives.any((o) => o.id == c.todayObjectiveId && o.objective == sentence)) {
         break;
       }
     }
@@ -276,8 +264,7 @@ void main() {
   });
 
   test('proposed_objective matching today_sentence is a collision', () {
-    const payload =
-        '{"today_sentence": "Sweep the stoop before dusk.", "proposed_objective": "Sweep the stoop before dusk."}';
+    const payload = '{"today_sentence": "Sweep the stoop before dusk.", "proposed_objective": "Sweep the stoop before dusk."}';
     expect(TodayLineTag.proposedCollidesWithToday('Sweep the stoop before dusk.', payload), isTrue);
     expect(TodayLineTag.proposedCollidesWithToday('Climb the mountain', payload), isFalse);
   });

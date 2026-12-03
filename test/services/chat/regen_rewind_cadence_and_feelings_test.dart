@@ -143,9 +143,7 @@ void main() {
       expect(h.cadence, 9);
 
       final patch = rejectedTurnRewindPatch(rejectedStamp);
-      expect(patch.keys.toSet(), {
-        'interCharacterRelationships',
-      }, reason: 'patch must be feelings-only; cadence is a re-decay input');
+      expect(patch.keys.toSet(), {'interCharacterRelationships'}, reason: 'patch must be feelings-only; cadence is a re-decay input');
       expect(patch.containsKey('turnsSinceDecayCheck'), isFalse);
       h.svc.restoreFromMessageState(patch, groupSpeakerId: 'aerin');
       expect(h.feelings['bo'], 4, reason: 'feelings from rejected stamp');
@@ -249,11 +247,7 @@ void main() {
       expect(patch, isEmpty, reason: '1:1 stamps have no feelings key');
 
       h.svc.applyShortTermDecay();
-      expect(
-        h.svc.captureCadenceAndFeelings()['turnsSinceDecayCheck'],
-        0,
-        reason: '9→10 fire+reset; must not start from rejected post-decay 0',
-      );
+      expect(h.svc.captureCadenceAndFeelings()['turnsSinceDecayCheck'], 0, reason: '9→10 fire+reset; must not start from rejected post-decay 0');
     });
 
     test('a 1:1 snapshot carries no inter-character key at all', () {

@@ -247,19 +247,10 @@ void main() {
     test('tasks array is saved', () async {
       final w = _Writes();
       final llm = _FakeLlm((_) => Stream.value('gibberish that must not parse'));
-      final p = _live(
-        llm: llm,
-        w: w,
-        actives: const [],
-        tasksFor: (o) => const [],
-        onTool: (_) => _tasks(['Nia asks the harbour master about the keeper', 'Nia walks the cliff path at dusk']),
-      );
+      final p = _live(llm: llm, w: w, actives: const [], tasksFor: (o) => const [], onTool: (_) => _tasks(['Nia asks the harbour master about the keeper', 'Nia walks the cliff path at dusk']));
       await p.generateObjectiveTasks(_mkObj('oT', 'find the keeper'), taskCount: 2);
       final parsed = (jsonDecode(w.saved['oT']!) as List).cast<Map<String, dynamic>>();
-      expect(parsed.map((t) => t['description']), [
-        'Nia asks the harbour master about the keeper',
-        'Nia walks the cliff path at dusk',
-      ]);
+      expect(parsed.map((t) => t['description']), ['Nia asks the harbour master about the keeper', 'Nia walks the cliff path at dusk']);
       expect(parsed.every((t) => t['completed'] == false), isTrue);
       expect(llm.streamCalls, 0);
     });

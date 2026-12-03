@@ -14,9 +14,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_swap_').path;
     }
@@ -55,14 +53,7 @@ void main() {
       ..dbId = 'char-swap-1'
       ..imagePath = portraitFile.path;
 
-    final look = AvatarImage(
-      id: 'look-1',
-      characterId: 'char-swap-1',
-      filename: 'look1.png',
-      label: AvatarImage.lookLabel,
-      displayOrder: 0,
-      createdAt: DateTime(2026),
-    );
+    final look = AvatarImage(id: 'look-1', characterId: 'char-swap-1', filename: 'look1.png', label: AvatarImage.lookLabel, displayOrder: 0, createdAt: DateTime(2026));
     final lookFile = look.resolveFile(storage.characterBaseDir(card.name).path);
     await lookFile.create(recursive: true);
     await lookFile.writeAsBytes(lookPixels);
@@ -83,11 +74,7 @@ void main() {
 
     expect(promotedId, 'look-1');
     expect(removed, ['look-1']);
-    expect(
-      await portraitFile.readAsBytes(),
-      lookPixels,
-      reason: 'the look\'s pixels now live in the portrait slot (same path)',
-    );
+    expect(await portraitFile.readAsBytes(), lookPixels, reason: 'the look\'s pixels now live in the portrait slot (same path)');
     expect(demoted, isNotNull, reason: 'the old portrait demotes into the gallery');
     expect(demoted, oldPortrait, reason: 'byte-for-byte, nothing lost');
   });
@@ -97,14 +84,7 @@ void main() {
       ..dbId = 'char-swap-2'
       ..imagePath = '${storage.charactersDir.path}/does_not_exist.png';
 
-    final look = AvatarImage(
-      id: 'look-9',
-      characterId: 'char-swap-2',
-      filename: 'look9.png',
-      label: AvatarImage.lookLabel,
-      displayOrder: 0,
-      createdAt: DateTime(2026),
-    );
+    final look = AvatarImage(id: 'look-9', characterId: 'char-swap-2', filename: 'look9.png', label: AvatarImage.lookLabel, displayOrder: 0, createdAt: DateTime(2026));
     final lookFile = look.resolveFile(storage.characterBaseDir(card.name).path);
     await lookFile.create(recursive: true);
     await lookFile.writeAsBytes(_pngOf(1, 2, 3));

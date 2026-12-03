@@ -34,9 +34,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_contid_').path;
     }
@@ -86,12 +84,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': true,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
@@ -153,9 +146,7 @@ void main() {
 
     llm.reply = '*South Alex leans on the rail.*';
     await chat.sendMessage('Say something, South.');
-    await drainUntil(
-      () => chat.messages.any((m) => !m.isUser && m.sender != 'System') && !chat.isGenerating && !chat.isSettlingTurn,
-    );
+    await drainUntil(() => chat.messages.any((m) => !m.isUser && m.sender != 'System') && !chat.isGenerating && !chat.isSettlingTurn);
 
     llm.systems.clear();
     llm.reply = ' The tide is loud tonight.';
@@ -164,35 +155,13 @@ void main() {
 
     expect(llm.systems, isNotEmpty, reason: 'Continue must fire a generation');
     final wire = [...llm.systems, ...llm.prompts].join('\n');
-    expect(
-      wire,
-      contains('You are Alex from the SOUTH dock.'),
-      reason: 'Continue must keep speaking as the stamped South Alex',
-    );
-    expect(
-      wire,
-      isNot(contains('You are Alex from the NORTH porch.')),
-      reason: 'first-match-by-name would have loaded the first Alex',
-    );
+    expect(wire, contains('You are Alex from the SOUTH dock.'), reason: 'Continue must keep speaking as the stamped South Alex');
+    expect(wire, isNot(contains('You are Alex from the NORTH porch.')), reason: 'first-match-by-name would have loaded the first Alex');
   });
 
   test('Scene Guest Continue uses the guest-turn note, not the host-ban', () async {
-    await db.insertCharacter(
-      CharactersCompanion.insert(
-        id: 'char-host',
-        name: 'Mara',
-        imagePath: const Value('/tmp/Mara_host.png'),
-        firstMessage: const Value('The porch light hums.'),
-      ),
-    );
-    await db.insertCharacter(
-      CharactersCompanion.insert(
-        id: 'guest-riley',
-        name: 'Riley',
-        imagePath: const Value('/tmp/Riley_guest.png'),
-        firstMessage: const Value('Riley waves from the steps.'),
-      ),
-    );
+    await db.insertCharacter(CharactersCompanion.insert(id: 'char-host', name: 'Mara', imagePath: const Value('/tmp/Mara_host.png'), firstMessage: const Value('The porch light hums.')));
+    await db.insertCharacter(CharactersCompanion.insert(id: 'guest-riley', name: 'Riley', imagePath: const Value('/tmp/Riley_guest.png'), firstMessage: const Value('Riley waves from the steps.')));
     final host = CharacterCard(
       name: 'Mara',
       firstMessage: 'The porch light hums.',
@@ -205,18 +174,8 @@ void main() {
     )..dbId = 'char-host';
     await chat.setActiveCharacter(host);
 
-    await db.insertSession(
-      SessionsCompanion.insert(
-        id: 'sess-guest-cont-id',
-        characterId: const Value('char-host'),
-        groupRealismState: const Value('{"sceneGuests":["guest-riley"]}'),
-      ),
-    );
-    for (final (i, seed) in const [
-      ('Mara', false, 'Mara_host'),
-      ('You', true, null),
-      ('Riley', false, 'Riley_guest'),
-    ].indexed) {
+    await db.insertSession(SessionsCompanion.insert(id: 'sess-guest-cont-id', characterId: const Value('char-host'), groupRealismState: const Value('{"sceneGuests":["guest-riley"]}')));
+    for (final (i, seed) in const [('Mara', false, 'Mara_host'), ('You', true, null), ('Riley', false, 'Riley_guest')].indexed) {
       await db.insertMessage(
         MessagesCompanion.insert(
           id: 'gcont-$i',
@@ -233,11 +192,7 @@ void main() {
     for (var i = 0; i < 200 && chat.sceneGuestCards.isEmpty; i++) {
       await Future<void>.delayed(Duration.zero);
     }
-    expect(
-      chat.sceneGuestCards.map((c) => c.name),
-      contains('Riley'),
-      reason: 'the guest must be present so Continue can speak as them',
-    );
+    expect(chat.sceneGuestCards.map((c) => c.name), contains('Riley'), reason: 'the guest must be present so Continue can speak as them');
 
     llm.systems.clear();
     llm.prompts.clear();
@@ -284,15 +239,7 @@ void main() {
         ('Alex', false, null, 'A line from before lines were stamped.'),
       ].indexed) {
         await db.insertMessage(
-          MessagesCompanion.insert(
-            id: '$sid-$i',
-            sessionId: sid,
-            position: i,
-            sender: seed.$1,
-            isUser: seed.$2,
-            characterId: Value(seed.$3),
-            swipes: Value(jsonEncode([seed.$4])),
-          ),
+          MessagesCompanion.insert(id: '$sid-$i', sessionId: sid, position: i, sender: seed.$1, isUser: seed.$2, characterId: Value(seed.$3), swipes: Value(jsonEncode([seed.$4]))),
         );
       }
       await chat.setActiveGroup(
@@ -346,11 +293,7 @@ void main() {
       );
 
       alex('SOUTH').name = 'Sandy';
-      expect(
-        await voiceOf('South leans on the rail.'),
-        'voice-south',
-        reason: 'the stamped id still finds South after a rename',
-      );
+      expect(await voiceOf('South leans on the rail.'), 'voice-south', reason: 'the stamped id still finds South after a rename');
 
       await relay({'text': 'Any.', 'voiceKey': 'picked', 'messageIndex': 0});
       expect(tts.generated.last, 'picked', reason: 'an explicit voice wins');
@@ -390,45 +333,19 @@ void main() {
       await storage.ttsSettings.setTtsEnabled(true);
       await storage.ttsSettings.setTtsAutoPlay(true);
       chat.setTtsService(tts);
-      for (final c in const [
-        ('char-mara', 'Mara', 'Mara_voice.png', 'voice-mara'),
-        ('char-riley', 'Riley', 'Riley_voice.png', 'voice-riley'),
-      ]) {
-        await db.insertCharacter(
-          CharactersCompanion.insert(
-            id: c.$1,
-            name: c.$2,
-            imagePath: Value(c.$3),
-            firstMessage: const Value('The porch light hums.'),
-            ttsVoice: Value(c.$4),
-          ),
-        );
+      for (final c in const [('char-mara', 'Mara', 'Mara_voice.png', 'voice-mara'), ('char-riley', 'Riley', 'Riley_voice.png', 'voice-riley')]) {
+        await db.insertCharacter(CharactersCompanion.insert(id: c.$1, name: c.$2, imagePath: Value(c.$3), firstMessage: const Value('The porch light hums.'), ttsVoice: Value(c.$4)));
       }
-      final host = CharacterCard(name: 'Mara', firstMessage: 'The porch light hums.', ttsVoice: 'voice-mara')
-        ..dbId = 'char-mara';
+      final host = CharacterCard(name: 'Mara', firstMessage: 'The porch light hums.', ttsVoice: 'voice-mara')..dbId = 'char-mara';
       await chat.setActiveCharacter(host);
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: sid,
-          characterId: const Value('char-mara'),
-          groupRealismState: const Value('{"sceneGuests":["char-riley"]}'),
-        ),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: sid, characterId: const Value('char-mara'), groupRealismState: const Value('{"sceneGuests":["char-riley"]}')));
       for (final (i, seed) in const [
         ('Mara', false, null, 'Mara sets the kettle on.'),
         ('You', true, null, 'Evening, you two.'),
         ('Riley', false, 'Riley_voice', 'Riley waves from the steps.'),
       ].indexed) {
         await db.insertMessage(
-          MessagesCompanion.insert(
-            id: '$sid-$i',
-            sessionId: sid,
-            position: i,
-            sender: seed.$1,
-            isUser: seed.$2,
-            characterId: Value(seed.$3),
-            swipes: Value(jsonEncode([seed.$4])),
-          ),
+          MessagesCompanion.insert(id: '$sid-$i', sessionId: sid, position: i, sender: seed.$1, isUser: seed.$2, characterId: Value(seed.$3), swipes: Value(jsonEncode([seed.$4]))),
         );
       }
       await chat.loadSession(sid);
@@ -448,10 +365,7 @@ void main() {
 
     test('the web relay reads the guest\'s voice, and the host\'s', () async {
       final relay = _relay(tts, storage, chat);
-      for (final (line, voice) in const [
-        ('Riley waves from the steps.', 'voice-riley'),
-        ('Mara sets the kettle on.', 'voice-mara'),
-      ]) {
+      for (final (line, voice) in const [('Riley waves from the steps.', 'voice-riley'), ('Mara sets the kettle on.', 'voice-mara')]) {
         await relay({'text': line, 'messageIndex': at(line)});
         expect(tts.generated.last, voice, reason: line);
       }
@@ -485,14 +399,7 @@ Future<void> Function(Map<String, Object?> body) _relay(_VoiceLog tts, StorageSe
   final router = Router();
   WebVoiceRoutes(VoiceFacade(tts, FakeSttService(), storage, chat: chat), router);
   return (body) async {
-    await router.call(
-      shelf.Request(
-        'POST',
-        Uri.parse('http://localhost/api/tts/speak'),
-        body: jsonEncode(body),
-        headers: {'content-type': 'application/json'},
-      ),
-    );
+    await router.call(shelf.Request('POST', Uri.parse('http://localhost/api/tts/speak'), body: jsonEncode(body), headers: {'content-type': 'application/json'}));
   };
 }
 

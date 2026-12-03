@@ -11,12 +11,8 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 
 void main() {
   test('Nano-GPT and oMLX are different OpenCode targets', () {
-    final nano = openCodeBackendFromProvider(
-      OpenRouterService(apiUrl: kNanoGptApiV1, apiKey: 'sk-fake-nano', modelName: 'gpt-4o-mini'),
-    );
-    final omlx = openCodeBackendFromProvider(
-      OpenRouterService(apiUrl: 'http://localhost:8000/v1', apiKey: 'x', modelName: 'mlx-community/Qwen'),
-    );
+    final nano = openCodeBackendFromProvider(OpenRouterService(apiUrl: kNanoGptApiV1, apiKey: 'sk-fake-nano', modelName: 'gpt-4o-mini'));
+    final omlx = openCodeBackendFromProvider(OpenRouterService(apiUrl: 'http://localhost:8000/v1', apiKey: 'x', modelName: 'mlx-community/Qwen'));
     expect(openCodeBackendSame(nano, omlx), isFalse);
     expect(omlx.baseUrl, contains('localhost:8000'));
     expect(nano.modelId, 'gpt-4o-mini');
@@ -31,9 +27,7 @@ void main() {
     await writeWaifuOpenCodeConfig(
       closet: closet,
       coworker: CharacterCard(name: 'Mira'),
-      backend: openCodeBackendFromProvider(
-        OpenRouterService(apiUrl: 'http://localhost:8000/v1', apiKey: 'x', modelName: 'mlx-community/Qwen'),
-      ),
+      backend: openCodeBackendFromProvider(OpenRouterService(apiUrl: 'http://localhost:8000/v1', apiKey: 'x', modelName: 'mlx-community/Qwen')),
       pathMode: WaifuPathMode.folderJail,
       mode: WaifuMode.build,
     );

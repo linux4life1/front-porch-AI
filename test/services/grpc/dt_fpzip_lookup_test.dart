@@ -12,9 +12,7 @@ void main() {
   test('a flutter run executable still finds tools/fpzip', () async {
     final root = await Directory.systemTemp.createTemp('fpzip_walk_');
     try {
-      final exe = Directory(
-        p.join(root.path, 'build', 'macos', 'Build', 'Products', 'Debug', 'FrontPorchAI.app', 'Contents', 'MacOS'),
-      );
+      final exe = Directory(p.join(root.path, 'build', 'macos', 'Build', 'Products', 'Debug', 'FrontPorchAI.app', 'Contents', 'MacOS'));
       await exe.create(recursive: true);
       final lib = File(p.join(root.path, 'tools', 'fpzip', 'libfpzip.dylib'));
       await lib.parent.create(recursive: true);

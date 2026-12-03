@@ -184,38 +184,10 @@ void main() {
       final live = <ChatMessage>[];
       final svc = createTestExpression(characterEmotion: 'happy', liveMessages: live);
       final avatars = <AvatarImage>[
-        AvatarImage(
-          id: 'a1',
-          label: 'neutral',
-          displayOrder: 0,
-          characterId: 'c',
-          filename: 'p1',
-          createdAt: DateTime.now(),
-        ),
-        AvatarImage(
-          id: 'a2',
-          label: 'joy',
-          displayOrder: 1,
-          characterId: 'c',
-          filename: 'p2',
-          createdAt: DateTime.now(),
-        ),
-        AvatarImage(
-          id: 'a3',
-          label: 'joy',
-          displayOrder: 2,
-          characterId: 'c',
-          filename: 'p3',
-          createdAt: DateTime.now(),
-        ),
-        AvatarImage(
-          id: 'a4',
-          label: 'sad',
-          displayOrder: 3,
-          characterId: 'c',
-          filename: 'p4',
-          createdAt: DateTime.now(),
-        ),
+        AvatarImage(id: 'a1', label: 'neutral', displayOrder: 0, characterId: 'c', filename: 'p1', createdAt: DateTime.now()),
+        AvatarImage(id: 'a2', label: 'joy', displayOrder: 1, characterId: 'c', filename: 'p2', createdAt: DateTime.now()),
+        AvatarImage(id: 'a3', label: 'joy', displayOrder: 2, characterId: 'c', filename: 'p3', createdAt: DateTime.now()),
+        AvatarImage(id: 'a4', label: 'sad', displayOrder: 3, characterId: 'c', filename: 'p4', createdAt: DateTime.now()),
       ];
       final card = CharacterCard(name: 't', personality: '', scenario: '', avatarImages: avatars, primeAvatarIndex: 1);
       final m1 = svc.resolveExpressionAvatar(card);
@@ -232,23 +204,8 @@ void main() {
       final n = svc2.resolveExpressionAvatar(card);
       expect(n?.label?.toLowerCase(), 'neutral');
 
-      final noNeutral = <AvatarImage>[
-        AvatarImage(
-          id: 'p1',
-          label: 'happy',
-          displayOrder: 0,
-          characterId: 'c',
-          filename: 'p',
-          createdAt: DateTime.now(),
-        ),
-      ];
-      final card2 = CharacterCard(
-        name: 't2',
-        personality: '',
-        scenario: '',
-        avatarImages: noNeutral,
-        primeAvatarIndex: 1,
-      );
+      final noNeutral = <AvatarImage>[AvatarImage(id: 'p1', label: 'happy', displayOrder: 0, characterId: 'c', filename: 'p', createdAt: DateTime.now())];
+      final card2 = CharacterCard(name: 't2', personality: '', scenario: '', avatarImages: noNeutral, primeAvatarIndex: 1);
       final p = createTestExpression(characterEmotion: 'foo').resolveExpressionAvatar(card2);
       expect(p?.id, 'p1');
     });
@@ -259,10 +216,7 @@ void main() {
       svc.currentExpressionLabel; // populate some caches
       svc.resetForFreshChat();
       expect(svc.manualExpressionLabel, isNull);
-      expect(
-        svc.currentExpressionLabel,
-        'anger',
-      ); // emotion not owned here (reset clears only expression manual/caches); 'angry' maps to 'anger'
+      expect(svc.currentExpressionLabel, 'anger'); // emotion not owned here (reset clears only expression manual/caches); 'angry' maps to 'anger'
     });
 
     test('public surface + reclassify thin', () async {
@@ -325,14 +279,7 @@ void main() {
         scenario: '',
         avatarImages: [
           for (final (i, label) in ['neutral', 'joy', 'sadness'].indexed)
-            AvatarImage(
-              id: label,
-              label: label,
-              displayOrder: i,
-              characterId: 'm',
-              filename: '$label.png',
-              createdAt: DateTime.utc(2026),
-            ),
+            AvatarImage(id: label, label: label, displayOrder: i, characterId: 'm', filename: '$label.png', createdAt: DateTime.utc(2026)),
         ],
       );
       expect(svc.resolveExpressionAvatar(card)?.id, 'joy');
@@ -352,16 +299,7 @@ void main() {
         name: 'f',
         personality: '',
         scenario: '',
-        avatarImages: [
-          AvatarImage(
-            id: 'n',
-            label: 'neutral',
-            displayOrder: 0,
-            characterId: 'f',
-            filename: 'n.png',
-            createdAt: DateTime.utc(2026),
-          ),
-        ],
+        avatarImages: [AvatarImage(id: 'n', label: 'neutral', displayOrder: 0, characterId: 'f', filename: 'n.png', createdAt: DateTime.utc(2026))],
       );
       svc.resolveExpressionAvatarFor(faced, labelOf: () => svc.labelForEmotion('wibbly'));
       await Future.delayed(const Duration(milliseconds: 20));
@@ -396,10 +334,7 @@ void main() {
       expect(prompts, hasLength(1), reason: 'an answered word is kept');
     });
 
-    for (final (name, llm) in [
-      ('a word outside the list', _CountingLlm(reply: '{"label": "nostalgia"}')),
-      ('an error', _CountingLlm(throws: true)),
-    ]) {
+    for (final (name, llm) in [('a word outside the list', _CountingLlm(reply: '{"label": "nostalgia"}')), ('an error', _CountingLlm(throws: true))]) {
       test('a model call that returns $name is made once, however often '
           'the word is read', () async {
         final svc = ExpressionService(

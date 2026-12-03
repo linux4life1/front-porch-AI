@@ -37,11 +37,7 @@ void main() {
       tester,
       child: const SizedBox(
         width: 300,
-        child: CalendarTodayHold(
-          enabled: true,
-          text: 'Get Saturday’s errands done before Tuesday’s review.',
-          onAbandon: _noop,
-        ),
+        child: CalendarTodayHold(enabled: true, text: 'Get Saturday’s errands done before Tuesday’s review.', onAbandon: _noop),
       ),
       group: 'planner',
       name: 'calendar_today_hold',
@@ -80,14 +76,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 300,
-        child: PlanLinesEditor(
-          enabled: true,
-          values: const [
-            'Get Saturday’s errands done before Tuesday’s review.',
-            'Finish the lighthouse log before the tide turns.',
-          ],
-          onChanged: (_) {},
-        ),
+        child: PlanLinesEditor(enabled: true, values: const ['Get Saturday’s errands done before Tuesday’s review.', 'Finish the lighthouse log before the tide turns.'], onChanged: (_) {}),
       ),
       group: 'planner',
       name: 'plan_lines_list',
@@ -100,11 +89,7 @@ void main() {
       tester,
       child: SizedBox(
         width: 300,
-        child: PlanLinesEditor(
-          enabled: false,
-          values: const ['Get Saturday’s errands done before Tuesday’s review.'],
-          onChanged: (_) {},
-        ),
+        child: PlanLinesEditor(enabled: false, values: const ['Get Saturday’s errands done before Tuesday’s review.'], onChanged: (_) {}),
       ),
       group: 'planner',
       name: 'plan_lines_off',

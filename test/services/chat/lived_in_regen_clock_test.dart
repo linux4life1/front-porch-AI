@@ -23,9 +23,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_lived_clock_').path;
     }
@@ -40,14 +38,7 @@ const _startIso = '2026-06-28';
 const _day1NineIso = '2026-06-28T09:00:00.000Z';
 final _lived = DateTime.utc(2026, 6, 29, 16, 37);
 
-const _day1NineSnap = {
-  'timeOfDay': 'morning',
-  'dayCount': 1,
-  'storyClock': _day1NineIso,
-  'storyStartDate': _startIso,
-  'characterEmotion': 'neutral',
-  'emotionIntensity': 'mild',
-};
+const _day1NineSnap = {'timeOfDay': 'morning', 'dayCount': 1, 'storyClock': _day1NineIso, 'storyStartDate': _startIso, 'characterEmotion': 'neutral', 'emotionIntensity': 'mild'};
 
 class _ScriptedLlm extends LLMService {
   @override
@@ -110,12 +101,7 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
@@ -175,16 +161,7 @@ void main() {
         swipeMetadata: Value(jsonEncode([jsonDecode(greetingMeta)])),
       ),
     );
-    await db!.insertMessage(
-      MessagesCompanion.insert(
-        id: 'lived-old-u',
-        sessionId: sid,
-        position: 1,
-        sender: 'You',
-        isUser: true,
-        swipes: Value(jsonEncode(['Hey.'])),
-      ),
-    );
+    await db!.insertMessage(MessagesCompanion.insert(id: 'lived-old-u', sessionId: sid, position: 1, sender: 'You', isUser: true, swipes: Value(jsonEncode(['Hey.']))));
     await db!.insertMessage(
       MessagesCompanion.insert(
         id: 'lived-old-b',
@@ -233,13 +210,7 @@ void main() {
 
   test('rewindToBeforeIso sets the clock, or keeps live when before is null', () {
     var porch = true;
-    final t = TimeService(
-      onNotify: () {},
-      onSaveChat: () async {},
-      onSetPendingRealismMetadata: (_, _) {},
-      onPatchLastMessageRealismState: (_, _, _) {},
-      getPorchLifePassageOfTime: () => porch,
-    );
+    final t = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {}, getPorchLifePassageOfTime: () => porch);
     t.seedFromV2OrExt(dayCount: 2, timeOfDay: 'afternoon', storyStartDate: _startIso, storyStartTime: '16:37');
     expect(t.clock, _lived);
 
@@ -261,11 +232,7 @@ void main() {
   test('regen of an old last bot keeps Day 2 16:37, never Day 1 09:00', () async {
     await boot();
     await plantOldTranscript();
-    expect(
-      lastBot().activeMetadata?['story_clock_before'],
-      isNotNull,
-      reason: 'one-path backfill fills the pair from the live clock',
-    );
+    expect(lastBot().activeMetadata?['story_clock_before'], isNotNull, reason: 'one-path backfill fills the pair from the live clock');
 
     await chat!.regenerateLastMessage();
     await drainTurn();
@@ -283,11 +250,7 @@ void main() {
   test('regen of an old last bot with time_passed=5 rewinds five then adds', () async {
     await boot();
     await plantOldTranscript(timePassed: '5 min');
-    expect(
-      lastBot().activeMetadata?['story_clock_before'],
-      isNotNull,
-      reason: 'one-path backfill fills the pair from live minus chip minutes',
-    );
+    expect(lastBot().activeMetadata?['story_clock_before'], isNotNull, reason: 'one-path backfill fills the pair from live minus chip minutes');
     expect(lastBot().activeMetadata?['time_passed'], '5 min');
 
     await chat!.regenerateLastMessage();

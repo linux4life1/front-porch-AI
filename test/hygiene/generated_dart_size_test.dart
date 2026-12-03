@@ -27,13 +27,7 @@ const Map<String, int> kGeneratedCeilings = {
   'lib/ui/chat_components/overlays/absence_recap_banner.g.dart': 160,
 };
 
-const List<String> kManagerMarkers = [
-  r'$AppDatabaseManager',
-  'TableManager',
-  'FilterComposer',
-  'OrderingComposer',
-  'AnnotationComposer',
-];
+const List<String> kManagerMarkers = [r'$AppDatabaseManager', 'TableManager', 'FilterComposer', 'OrderingComposer', 'AnnotationComposer'];
 
 Map<String, int> _generatedCensus() {
   final counts = <String, int>{};

@@ -27,12 +27,7 @@ void main() {
     const model = 'moonshotai/kimi-k2.6:thinking';
     expect(reasoningEffortChipsFor(model), ['low', 'high', 'max']);
 
-    final learned = await probeReasoningEfforts(
-      model: model,
-      apiUrl: 'http://${server.address.host}:${server.port}',
-      apiKey: 'test',
-      allowLocal: true,
-    );
+    final learned = await probeReasoningEfforts(model: model, apiUrl: 'http://${server.address.host}:${server.port}', apiKey: 'test', allowLocal: true);
     expect(learned, isTrue);
     expect(seen.single, 'fpai_probe');
     expect(reasoningEffortChipsFor(model), ['high', 'max']);
@@ -45,12 +40,7 @@ void main() {
     final server = await _startFakeNano(seen: [], onHit: () => hits.add(1));
     addTearDown(server.close);
 
-    final learned = await probeReasoningEfforts(
-      model: 'already/known',
-      apiUrl: 'http://${server.address.host}:${server.port}',
-      apiKey: 'test',
-      allowLocal: true,
-    );
+    final learned = await probeReasoningEfforts(model: 'already/known', apiUrl: 'http://${server.address.host}:${server.port}', apiKey: 'test', allowLocal: true);
     expect(learned, isFalse);
     expect(hits, isEmpty);
   });
@@ -78,12 +68,7 @@ void main() {
       await req.response.close();
     });
     const model = 'google/gemma-4-26B-A4B';
-    final learned = await probeReasoningEfforts(
-      model: model,
-      apiUrl: 'http://${server.address.host}:${server.port}',
-      apiKey: 't',
-      allowLocal: true,
-    );
+    final learned = await probeReasoningEfforts(model: model, apiUrl: 'http://${server.address.host}:${server.port}', apiKey: 't', allowLocal: true);
     expect(learned, isTrue);
     expect(reasoningEffortIsToggleOnly(model), isTrue);
     expect(reasoningEffortChipsFor(model), isEmpty);
@@ -108,12 +93,7 @@ void main() {
       await req.response.close();
     });
     const model = 'acme/ignores-effort';
-    await probeReasoningEfforts(
-      model: model,
-      apiUrl: 'http://${server.address.host}:${server.port}',
-      apiKey: 't',
-      allowLocal: true,
-    );
+    await probeReasoningEfforts(model: model, apiUrl: 'http://${server.address.host}:${server.port}', apiKey: 't', allowLocal: true);
     expect(reasoningEffortIsToggleOnly(model), isTrue);
     expect(reasoningEffortChipsFor(model), isEmpty);
     expect(reasoningEffortChipsFor(model), isNot(equals(kAppReasoningEfforts)));

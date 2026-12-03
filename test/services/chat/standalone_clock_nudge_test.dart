@@ -25,9 +25,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_clocknudge_').path;
     }
@@ -50,22 +48,14 @@ void main() {
     late ChatService chat;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': false,
-        'passage_of_time_default': true,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'passage_of_time_default': true});
       db = AppDatabase.forTesting();
       storage = StorageService();
       chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
         ..setDatabase(db)
         ..setCharacterRepository(CharacterRepository(db, storage));
       await storage.initialized;
-      final card = CharacterCard(
-        name: 'Nia',
-        firstMessage: 'Hey.',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false),
-      )..dbId = 'char-clock-1';
+      final card = CharacterCard(name: 'Nia', firstMessage: 'Hey.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false))..dbId = 'char-clock-1';
       await chat.setActiveCharacter(card);
       await chat.setRealismEnabled(false);
       await chat.setNeedsSimEnabled(false);
@@ -77,11 +67,7 @@ void main() {
       expect(chat.timeService.passageOfTimeEnabled, isTrue);
       final before = chat.timeService.clock;
       await chat.nudgeTimePeriod(1);
-      expect(
-        chat.timeService.clock.isAfter(before),
-        isTrue,
-        reason: 'PoT alone must be enough for the chevrons to work',
-      );
+      expect(chat.timeService.clock.isAfter(before), isTrue, reason: 'PoT alone must be enough for the chevrons to work');
     });
 
     test('PoT off → nudge is a no-op', () async {

@@ -142,11 +142,7 @@ void main() {
             'data: {"type":"session.idle","properties":{"sessionID":"ses_1"}}\n'
             '\n',
           );
-          return http.StreamedResponse(
-            Stream<List<int>>.fromIterable([chunk]),
-            200,
-            headers: {'content-type': 'text/event-stream'},
-          );
+          return http.StreamedResponse(Stream<List<int>>.fromIterable([chunk]), 200, headers: {'content-type': 'text/event-stream'});
         }
         if (req.url.path.endsWith('/prompt_async')) {
           return http.StreamedResponse(const Stream.empty(), 204);
@@ -217,13 +213,7 @@ class _RecordingSink implements OpenCodeEventSink {
   void onTextDelta(String delta, {String messageId = '', bool thinking = false}) => deltas.add(delta);
 
   @override
-  void onTool({
-    required String name,
-    required String detail,
-    required bool ok,
-    bool pending = false,
-    String callId = '',
-  }) {}
+  void onTool({required String name, required String detail, required bool ok, bool pending = false, String callId = ''}) {}
 
   @override
   void onPermissionAsk(OpenCodePermissionAsked ask) {}

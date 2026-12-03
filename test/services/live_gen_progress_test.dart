@@ -114,10 +114,7 @@ void main() {
     p.setPromptProgress(9000, 10000, now: t0);
     expect(p.estimatedPromptFraction(tokensPerSecond: null, now: t0), closeTo(0.9, 0.001));
     p.setPromptProgress(100, 4000, now: t0.add(const Duration(seconds: 1)));
-    expect(
-      p.estimatedPromptFraction(tokensPerSecond: null, now: t0.add(const Duration(seconds: 1))),
-      closeTo(0.025, 0.001),
-    );
+    expect(p.estimatedPromptFraction(tokensPerSecond: null, now: t0.add(const Duration(seconds: 1))), closeTo(0.025, 0.001));
   });
 
   test('passEpoch bumps on new pass and on reset — the tween re-key signal', () {
@@ -227,11 +224,7 @@ void main() {
     final p = LiveGenProgress();
     final t0 = DateTime(2026, 10, 19, 12);
     p.setPromptProgress(4000, 20000, now: t0);
-    final est = p.estimatedPromptFraction(
-      tokensPerSecond: 1000,
-      requestElapsed: const Duration(seconds: 110),
-      now: t0.add(const Duration(seconds: 10)),
-    );
+    final est = p.estimatedPromptFraction(tokensPerSecond: 1000, requestElapsed: const Duration(seconds: 110), now: t0.add(const Duration(seconds: 10)));
     expect(est, closeTo(4400 / 20000, 0.001));
   });
 

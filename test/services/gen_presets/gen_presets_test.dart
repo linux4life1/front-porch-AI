@@ -75,19 +75,12 @@ class _ManualTimer implements Timer {
   int get tick => 0;
 }
 
-Future<_Rig> _rig({
-  Map<String, Object> prefs = const {},
-  Future<RecommendedSamplers> Function(ChatModelId)? lookup,
-}) async {
+Future<_Rig> _rig({Map<String, Object> prefs = const {}, Future<RecommendedSamplers> Function(ChatModelId)? lookup}) async {
   SharedPreferences.setMockInitialValues(prefs);
   return _Rig(await SharedPreferences.getInstance(), lookup: lookup);
 }
 
-const _known = RecommendedSamplers(
-  SamplerValues(temperature: 0.6),
-  RecommendedSource.family,
-  familyLabel: 'Qwen3 (thinking)',
-);
+const _known = RecommendedSamplers(SamplerValues(temperature: 0.6), RecommendedSource.family, familyLabel: 'Qwen3 (thinking)');
 
 const _cydonia = '/models/Cydonia-24B-Q4_K_M.gguf';
 const _qwen = '/models/Qwen3-30B-A3B-Q4_K_M.gguf';
@@ -118,13 +111,7 @@ void main() {
     });
 
     test('provider default_parameters map, junk is ignored', () {
-      final v = CatalogSamplerDefaults.fromDefaultParameters({
-        'temperature': 1.0,
-        'top_p': 0.95,
-        'top_k': 64,
-        'repetition_penalty': 1.1,
-        'frequency_penalty': 0.3,
-      });
+      final v = CatalogSamplerDefaults.fromDefaultParameters({'temperature': 1.0, 'top_p': 0.95, 'top_k': 64, 'repetition_penalty': 1.1, 'frequency_penalty': 0.3});
       expect(v.toJson(), {'temperature': 1.0, 'topP': 0.95, 'topK': 64, 'repeatPenalty': 1.1});
       expect(CatalogSamplerDefaults.fromDefaultParameters(null).isEmpty, true);
       expect(CatalogSamplerDefaults.fromDefaultParameters({'temperature': 'hot'}).isEmpty, true);
@@ -140,36 +127,25 @@ void main() {
     });
 
     test('the model file wins, then the family table, then nothing', () async {
-      final fromFile = await recommendedSamplersFor(
-        ChatModelId.local(_qwen),
-        readFile: (_) async => const SamplerValues(temperature: 0.55),
-      );
+      final fromFile = await recommendedSamplersFor(ChatModelId.local(_qwen), readFile: (_) async => const SamplerValues(temperature: 0.55));
       expect(fromFile.source, RecommendedSource.modelFile);
       expect(fromFile.values.temperature, 0.55);
 
-      final fromFamily = await recommendedSamplersFor(
-        ChatModelId.local(_qwen),
-        readFile: (_) async => const SamplerValues(),
-      );
+      final fromFamily = await recommendedSamplersFor(ChatModelId.local(_qwen), readFile: (_) async => const SamplerValues());
       expect(fromFamily.source, RecommendedSource.family);
       expect(fromFamily.values.temperature, 0.6);
       expect(fromFamily.sourceWords, 'recommended for Qwen3 (thinking)');
       expect(fromFamily.resetValues.dryMultiplier, 0.0);
       expect(fromFamily.resetValues.maxLength, 2048);
 
-      final unknown = await recommendedSamplersFor(
-        ChatModelId.local(_cydonia),
-        readFile: (_) async => const SamplerValues(),
-      );
+      final unknown = await recommendedSamplersFor(ChatModelId.local(_cydonia), readFile: (_) async => const SamplerValues());
       expect(unknown.isEmpty, isTrue);
     });
 
     test('a remote model uses its provider list before the family', () async {
       CatalogSamplerDefaults.instance.clearForTest();
       CatalogSamplerDefaults.instance.remember('google/gemma-3-27b-it', {'temperature': 0.8});
-      final rec = await recommendedSamplersFor(
-        ChatModelId.remote('https://openrouter.ai/api/v1', 'google/gemma-3-27b-it'),
-      );
+      final rec = await recommendedSamplersFor(ChatModelId.remote('https://openrouter.ai/api/v1', 'google/gemma-3-27b-it'));
       expect(rec.source, RecommendedSource.provider);
       expect(rec.values.temperature, 0.8);
       CatalogSamplerDefaults.instance.clearForTest();
@@ -207,20 +183,14 @@ void main() {
     });
 
     test('a local link follows the file name, not the folder', () {
-      expect(
-        ChatModelId.local('/a/Cydonia.gguf').key,
-        ChatModelId.local(r'C:\other\Cydonia.gguf'.replaceAll(r'\', '/')).key,
-      );
+      expect(ChatModelId.local('/a/Cydonia.gguf').key, ChatModelId.local(r'C:\other\Cydonia.gguf'.replaceAll(r'\', '/')).key);
       expect(ChatModelId.local('/a/Cydonia.gguf').label, 'Cydonia');
     });
   });
 
   group('model switch', () {
     test('starting the app applies nothing', () async {
-      final r = await _rig(
-        prefs: {'last_used_model_path': _qwen},
-        lookup: (_) async => const RecommendedSamplers(SamplerValues(temperature: 0.6), RecommendedSource.modelFile),
-      );
+      final r = await _rig(prefs: {'last_used_model_path': _qwen}, lookup: (_) async => const RecommendedSamplers(SamplerValues(temperature: 0.6), RecommendedSource.modelFile));
       await r.follower.start();
       expect(r.generation.temperature, 0.7);
       expect(r.follower.notice.value, isNull);
@@ -250,13 +220,8 @@ void main() {
     test('an unlinked model gets its recommended values only', () async {
       final r = await _rig(
         prefs: {'last_used_model_path': _cydonia},
-        lookup: (m) async => m.label.startsWith('Qwen3')
-            ? const RecommendedSamplers(
-                SamplerValues(temperature: 0.6, topK: 20),
-                RecommendedSource.family,
-                familyLabel: 'Qwen3 (thinking)',
-              )
-            : RecommendedSamplers.unknown,
+        lookup: (m) async =>
+            m.label.startsWith('Qwen3') ? const RecommendedSamplers(SamplerValues(temperature: 0.6, topK: 20), RecommendedSource.family, familyLabel: 'Qwen3 (thinking)') : RecommendedSamplers.unknown,
       );
       await r.follower.start();
       await r.generation.setDryMultiplier(0.8);
@@ -280,10 +245,7 @@ void main() {
     });
 
     test('quick back-to-back switches undo to before the first', () async {
-      final r = await _rig(
-        prefs: {'last_used_model_path': _cydonia},
-        lookup: (m) async => m.label == 'Cydonia-24B-Q4_K_M' ? RecommendedSamplers.unknown : _known,
-      );
+      final r = await _rig(prefs: {'last_used_model_path': _cydonia}, lookup: (m) async => m.label == 'Cydonia-24B-Q4_K_M' ? RecommendedSamplers.unknown : _known);
       await r.follower.start();
       await r.generation.setTemperature(1.3);
       await r.presets.savePreset('Hot', SamplerValues.appDefaults.copyTemp(1.9));
@@ -308,19 +270,10 @@ void main() {
     });
 
     test('a remote model switch counts too', () async {
-      final r = await _rig(
-        prefs: {
-          'backend_type': 'openRouter',
-          'remote_api_url': 'https://openrouter.ai/api/v1',
-          'remote_model_name': 'z-ai/glm-4.6',
-        },
-      );
+      final r = await _rig(prefs: {'backend_type': 'openRouter', 'remote_api_url': 'https://openrouter.ai/api/v1', 'remote_model_name': 'z-ai/glm-4.6'});
       await r.follower.start();
       await r.presets.savePreset('Kimi', SamplerValues.appDefaults.copyTemp(0.65));
-      final kimi = ChatModelId.remote(
-        remoteModelSlot(backend: 'openRouter', url: 'https://openrouter.ai/api/v1'),
-        'moonshotai/kimi-k2',
-      );
+      final kimi = ChatModelId.remote(remoteModelSlot(backend: 'openRouter', url: 'https://openrouter.ai/api/v1'), 'moonshotai/kimi-k2');
       await r.presets.link(kimi.key, 'Kimi');
       await r.backend.setRemoteModelName('moonshotai/kimi-k2');
       await r.settle();
@@ -332,11 +285,7 @@ void main() {
     test('typing a model name only switches on the name it stops on', () async {
       final looked = <String>[];
       final r = await _rig(
-        prefs: {
-          'backend_type': 'openRouter',
-          'remote_api_url': 'https://openrouter.ai/api/v1',
-          'remote_model_name': 'z-ai/glm-4.6',
-        },
+        prefs: {'backend_type': 'openRouter', 'remote_api_url': 'https://openrouter.ai/api/v1', 'remote_model_name': 'z-ai/glm-4.6'},
         lookup: (m) async {
           looked.add(m.key);
           return RecommendedSamplers.unknown;
@@ -364,10 +313,7 @@ void main() {
     });
 
     test('the first switch keeps tuning nobody saved, once', () async {
-      final r = await _rig(
-        prefs: {'last_used_model_path': _cydonia},
-        lookup: (m) async => m.label.startsWith('Qwen3') ? _known : RecommendedSamplers.unknown,
-      );
+      final r = await _rig(prefs: {'last_used_model_path': _cydonia}, lookup: (m) async => m.label.startsWith('Qwen3') ? _known : RecommendedSamplers.unknown);
       await r.follower.start();
       await r.generation.setTemperature(1.25);
       await r.generation.setMinP(0.05);
@@ -390,10 +336,7 @@ void main() {
     });
 
     test('values left at the app defaults are not saved as a preset', () async {
-      final r = await _rig(
-        prefs: {'last_used_model_path': _cydonia},
-        lookup: (m) async => m.label.startsWith('Qwen3') ? _known : RecommendedSamplers.unknown,
-      );
+      final r = await _rig(prefs: {'last_used_model_path': _cydonia}, lookup: (m) async => m.label.startsWith('Qwen3') ? _known : RecommendedSamplers.unknown);
       await r.follower.start();
       await r.backend.setLastUsedModelPath(_qwen);
       await r.settle();

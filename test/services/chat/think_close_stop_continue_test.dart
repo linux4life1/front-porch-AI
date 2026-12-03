@@ -86,11 +86,7 @@ void main() {
         name: 'Mara',
         description: 'Exists only inside the think-close test.',
         firstMessage: 'The porch light hums.',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: false,
-          needsSimEnabled: false,
-          chaosModeEnabled: false,
-        ),
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
       )..dbId = 'char-think-close',
     );
   });
@@ -121,10 +117,7 @@ void main() {
   test('Stop inside a thought stores the closer', () async {
     slowFeed(['<think>\nWeighing it ', 'over ', for (var i = 0; i < 60; i++) 'slowly ']);
     final send = chat.sendMessage('Evening.');
-    await until(
-      () => !chat.messages.last.isUser && chat.messages.last.text.contains('Weighing'),
-      'the thought to stream',
-    );
+    await until(() => !chat.messages.last.isUser && chat.messages.last.text.contains('Weighing'), 'the thought to stream');
     chat.stopGeneration();
     await send;
     await settled();
@@ -144,11 +137,7 @@ void main() {
 
     final parts = splitMessageForEdit(chat.messages.last.text);
     expect(parts.thinking, contains('Should she wave again'));
-    expect(
-      parts.body,
-      contains('She smiles and waves back.'),
-      reason: 'closing after the glue swallows the continuation',
-    );
+    expect(parts.body, contains('She smiles and waves back.'), reason: 'closing after the glue swallows the continuation');
     expect(parts.thinking, isNot(contains('smiles')));
   });
 

@@ -77,13 +77,8 @@ void main() {
       await db.close();
     });
 
-    PromiseDebtService svc(Future<String?> Function(String) fire) => PromiseDebtService(
-      journalStore: store,
-      fireEval: fire,
-      getMaxCards: () => 50,
-      applyTrustDelta: trustDeltas.add,
-      applyBondDelta: bondDeltas.add,
-    );
+    PromiseDebtService svc(Future<String?> Function(String) fire) =>
+        PromiseDebtService(journalStore: store, fireEval: fire, getMaxCards: () => 50, applyTrustDelta: trustDeltas.add, applyBondDelta: bondDeltas.add);
 
     test('NEW user plants open promise card', () async {
       final s = svc((_) async => 'NEW user tell her about the letter');
@@ -108,22 +103,9 @@ void main() {
 
     test('BROKEN user applies trust+bond and plants milestone', () async {
       final plant = svc((_) async => 'NEW user keep the secret');
-      await plant.evaluateTurn(
-        sessionId: 's1',
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Ben',
-        recentExchange: 'Ben: I promise to keep the secret.',
-      );
+      await plant.evaluateTurn(sessionId: 's1', characterId: 'mara', characterName: 'Mara', userName: 'Ben', recentExchange: 'Ben: I promise to keep the secret.');
       final s = svc((_) async => 'BROKEN 1');
-      await s.evaluateTurn(
-        sessionId: 's1',
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Ben',
-        recentExchange: 'Ben: Actually I already told everyone.',
-        receiptPosition: 9,
-      );
+      await s.evaluateTurn(sessionId: 's1', characterId: 'mara', characterName: 'Mara', userName: 'Ben', recentExchange: 'Ben: Actually I already told everyone.', receiptPosition: 9);
       expect(trustDeltas, contains(PromiseDebtService.kBrokenUserTrust));
       expect(bondDeltas, contains(PromiseDebtService.kBrokenUserBond));
       final open = await s.listOpen('s1', 'mara');
@@ -141,55 +123,25 @@ void main() {
 
     test('KEPT user warms trust without inventing when NONE', () async {
       final plant = svc((_) async => 'NEW user pick her up at six');
-      await plant.evaluateTurn(
-        sessionId: 's1',
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Ben',
-        recentExchange: 'Ben: I promise I will pick you up at six.',
-      );
+      await plant.evaluateTurn(sessionId: 's1', characterId: 'mara', characterName: 'Mara', userName: 'Ben', recentExchange: 'Ben: I promise I will pick you up at six.');
       final s = svc((_) async => 'KEPT 1');
-      await s.evaluateTurn(
-        sessionId: 's1',
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Ben',
-        recentExchange: 'Ben arrives at six as promised.',
-      );
+      await s.evaluateTurn(sessionId: 's1', characterId: 'mara', characterName: 'Mara', userName: 'Ben', recentExchange: 'Ben arrives at six as promised.');
       expect(trustDeltas, contains(PromiseDebtService.kKeptUserTrust));
       expect(bondDeltas, contains(PromiseDebtService.kKeptUserBond));
     });
 
     test('NONE does nothing even with keyword hit', () async {
       final s = svc((_) async => 'NONE');
-      await s.evaluateTurn(
-        sessionId: 's1',
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Ben',
-        recentExchange: 'Ben: I promise nothing specific here.',
-      );
+      await s.evaluateTurn(sessionId: 's1', characterId: 'mara', characterName: 'Mara', userName: 'Ben', recentExchange: 'Ben: I promise nothing specific here.');
       expect(await s.listOpen('s1', 'mara'), isEmpty);
       expect(trustDeltas, isEmpty);
     });
 
     test('char broken moves bond only (not trust)', () async {
       final plant = svc((_) async => 'NEW char protect him from the guild');
-      await plant.evaluateTurn(
-        sessionId: 's1',
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Ben',
-        recentExchange: 'Mara: I swear I will protect you from the guild.',
-      );
+      await plant.evaluateTurn(sessionId: 's1', characterId: 'mara', characterName: 'Mara', userName: 'Ben', recentExchange: 'Mara: I swear I will protect you from the guild.');
       final s = svc((_) async => 'BROKEN 1');
-      await s.evaluateTurn(
-        sessionId: 's1',
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Ben',
-        recentExchange: 'Mara sold him out to the guild.',
-      );
+      await s.evaluateTurn(sessionId: 's1', characterId: 'mara', characterName: 'Mara', userName: 'Ben', recentExchange: 'Mara sold him out to the guild.');
       expect(trustDeltas, isEmpty);
       expect(bondDeltas, contains(PromiseDebtService.kBrokenCharBond));
     });
@@ -203,20 +155,8 @@ void main() {
     setUp(() async {
       db = AppDatabase.forTesting();
       store = JournalStore(getDb: () => db);
-      service = PromiseDebtService(
-        journalStore: store,
-        fireEval: (_) async => 'NEW user tell the truth',
-        getMaxCards: () => 50,
-        applyTrustDelta: (_) {},
-        applyBondDelta: (_) {},
-      );
-      await service.evaluateTurn(
-        sessionId: 's1',
-        characterId: 'mara',
-        characterName: 'Mara',
-        userName: 'Ben',
-        recentExchange: 'Ben: I promise I will tell the truth.',
-      );
+      service = PromiseDebtService(journalStore: store, fireEval: (_) async => 'NEW user tell the truth', getMaxCards: () => 50, applyTrustDelta: (_) {}, applyBondDelta: (_) {});
+      await service.evaluateTurn(sessionId: 's1', characterId: 'mara', characterName: 'Mara', userName: 'Ben', recentExchange: 'Ben: I promise I will tell the truth.');
     });
 
     tearDown(() async {

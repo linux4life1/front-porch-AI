@@ -31,9 +31,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_orphan_sep_').path;
     }
@@ -75,10 +73,7 @@ void main() {
 
     final onDisk = p.join(charDir.path, 'kept_windows_style.png');
     await File(onDisk).writeAsBytes(_realPng(seed: 1));
-    final card = CharacterCard(
-      name: 'Kept',
-      imagePath: '${charDir.path.replaceAll('/', r'\')}\\kept_windows_style.png',
-    );
+    final card = CharacterCard(name: 'Kept', imagePath: '${charDir.path.replaceAll('/', r'\')}\\kept_windows_style.png');
     await repo.addCharacter(card);
 
     final orphan = p.join(charDir.path, 'nobody_points_here.png');

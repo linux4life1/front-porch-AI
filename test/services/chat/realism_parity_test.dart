@@ -95,11 +95,7 @@ void main() {
         setGroupInterCharacterRelationships: (id, rels) => e(id)['relationships'] = Map<String, int>.from(rels),
       );
 
-      nsfw = NsfwService(
-        getGroupInt: (id, key) => gi(id, key, 0),
-        getGroupValue: (id, key) => e(id)[key],
-        setGroupValue: (id, key, v) => e(id)[key] = v,
-      );
+      nsfw = NsfwService(getGroupInt: (id, key) => gi(id, key, 0), getGroupValue: (id, key) => e(id)[key], setGroupValue: (id, key, v) => e(id)[key] = v);
 
       needs = NeedsSimulation(
         onNotify: () {},
@@ -136,14 +132,7 @@ void main() {
 
     void seed(String id) {
       currentSpeaker = id;
-      rel.loadScalars(
-        affectionScore: 40,
-        longTermScore: 20,
-        trustLevel: 10,
-        activeFixation: 'her steady gaze',
-        fixationLifespan: 3,
-        spatialStance: 'beside you',
-      );
+      rel.loadScalars(affectionScore: 40, longTermScore: 20, trustLevel: 10, activeFixation: 'her steady gaze', fixationLifespan: 3, spatialStance: 'beside you');
       nsfw.loadNsfwScalars(arousalLevel: 20, nsfwCooldownEnabled: false);
       needs.restoreFromSnapshot({
         'vector': {'hunger': 60, 'bladder': 70, 'energy': 55, 'social': 50, 'fun': 45, 'hygiene': 65, 'comfort': 75},

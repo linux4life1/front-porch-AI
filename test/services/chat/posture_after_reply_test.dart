@@ -31,9 +31,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_posture_').path;
     }
@@ -41,12 +39,7 @@ void _setupPathProviderMock() {
   });
 }
 
-const _rooms = <String, String>{
-  'windowsill': 'sitting on the windowsill',
-  'porch': 'leaning on the porch rail',
-  'armchair': 'curled in the armchair',
-  'doorway': 'standing in the doorway',
-};
+const _rooms = <String, String>{'windowsill': 'sitting on the windowsill', 'porch': 'leaning on the porch rail', 'armchair': 'curled in the armchair', 'doorway': 'standing in the doorway'};
 
 class _ScriptedLlm extends LLMService {
   _ScriptedLlm(this.chatReplies);
@@ -230,11 +223,7 @@ void main() {
           'saw — skipping it is how she teleported back to the windowsill '
           'on the next turn',
     );
-    expect(
-      chat.relationshipService.spatialStance,
-      'leaning on the porch rail',
-      reason: 'the position she establishes via Continue must stick',
-    );
+    expect(chat.relationshipService.spatialStance, 'leaning on the porch rail', reason: 'the position she establishes via Continue must stick');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('a regenerate puts the pre-reply position back before replacing the turn', () async {
@@ -263,38 +252,16 @@ void main() {
           'restamp is what makes the rewind honest now that the write '
           'happens after the snapshot is first taken',
     );
-    expect(
-      regenPrompt,
-      isNot(contains('Position: leaning on the porch rail')),
-      reason: 'the rejected reply must not steer its own replacement',
-    );
+    expect(regenPrompt, isNot(contains('Position: leaning on the porch rail')), reason: 'the rejected reply must not steer its own replacement');
 
-    expect(
-      chat.relationshipService.spatialStance,
-      'curled in the armchair',
-      reason: 'and the accepted swipe ends where ITS reply left her',
-    );
+    expect(chat.relationshipService.spatialStance, 'curled in the armchair', reason: 'and the accepted swipe ends where ITS reply left her');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('group: each speaker keeps their own position (1:1 parity)', () async {
     await boot(['*Nia settles on the windowsill.*', '*Rue leans on the porch rail.*']);
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-posture', name: 'The Porch'));
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-nia',
-        groupId: 'grp-posture',
-        name: 'Nia',
-        frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}'),
-      ),
-    );
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-rue',
-        groupId: 'grp-posture',
-        name: 'Rue',
-        frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}'),
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-nia', groupId: 'grp-posture', name: 'Nia', frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}')));
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-rue', groupId: 'grp-posture', name: 'Rue', frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":true}}')));
     await chat.setActiveGroup(
       GroupChat(id: 'grp-posture', name: 'The Porch'),
       groupRepo: GroupChatRepository(storage, db),
@@ -319,10 +286,6 @@ void main() {
           'the post-gen save persists the speaker\'s own scalar into their '
           'own _groupRealism entry — the same door bond and needs use',
     );
-    expect(
-      stanceOf(rue),
-      'leaning on the porch rail',
-      reason: 'and the second speaker\'s answer must not land on the first',
-    );
+    expect(stanceOf(rue), 'leaning on the porch rail', reason: 'and the second speaker\'s answer must not land on the first');
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

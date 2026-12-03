@@ -30,10 +30,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kLongSkipMinutesMeta, kSkipAfterCommand, kSkipTagUsage, kTimeSkipBridgeMeta, skipMomentWords;
-import 'package:front_porch_ai/services/chat/time_skip/time_skip.dart'
-    show PendingSkip, SkipAskReason, SkipVerdict, kSkipAskPending;
+import 'package:front_porch_ai/services/chat/chat.dart' show kLongSkipMinutesMeta, kSkipAfterCommand, kSkipTagUsage, kTimeSkipBridgeMeta, skipMomentWords;
+import 'package:front_porch_ai/services/chat/time_skip/time_skip.dart' show PendingSkip, SkipAskReason, SkipVerdict, kSkipAskPending;
 
 import '../../helpers/reprocess_needs_harness.dart';
 import '../../helpers/skip_reader_answers.dart';
@@ -97,15 +95,7 @@ void main() {
     await h.oneToOneWithStampedReply(needsCard('Mae'));
     llm.liveNeedsReply = _quietNeeds;
     llm.emotion = 'calm';
-    h.chat.needsSimulation.initializeFreshWithDefaults({
-      'hunger': 20,
-      'bladder': 30,
-      'energy': 15,
-      'social': 80,
-      'fun': 80,
-      'hygiene': 80,
-      'comfort': 80,
-    });
+    h.chat.needsSimulation.initializeFreshWithDefaults({'hunger': 20, 'bladder': 30, 'energy': 15, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80});
     h.chat.relationshipService.setSpatialStance('curled up on the couch');
     expect(h.chat.characterEmotion, 'furious');
     llm.evalPrompts.clear();
@@ -224,11 +214,7 @@ void main() {
     for (final name in ['Ayla', 'Bram']) {
       final card = h.chat.groupCharacters.firstWhere((c) => c.name == name);
       final bars = h.chat.getNeedsForGroupCharacter(card);
-      expect(
-        bars['hunger'],
-        NeedsSimulation.baselinesFromExtensions(card.frontPorchExtensions)['hunger'],
-        reason: '$name ate in those three weeks',
-      );
+      expect(bars['hunger'], NeedsSimulation.baselinesFromExtensions(card.frontPorchExtensions)['hunger'], reason: '$name ate in those three weeks');
       expect(bars['energy'], 80, reason: '$name slept in those three weeks');
     }
   });
@@ -544,11 +530,7 @@ void main() {
     await h.settleTurn();
     expect(h.chat.messages.lastWhere((m) => m.isUser).text, slept);
     expect(llm.bridgePrompts, isEmpty);
-    expect(
-      h.chat.timeService.clock.isBefore(DateTime.utc(2026, 10, 27, 8)),
-      isTrue,
-      reason: 'only the judge\'s ordinary minutes, never the night',
-    );
+    expect(h.chat.timeService.clock.isBefore(DateTime.utc(2026, 10, 27, 8)), isTrue, reason: 'only the judge\'s ordinary minutes, never the night');
   });
 
   test('with no chat screen open (auto-chat, AFK) the reader\'s guess '

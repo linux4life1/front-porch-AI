@@ -43,29 +43,19 @@ void main() {
     final quants = HfQuant.group(_tree);
 
     test('subfolder split parts are one quant, smallest first', () {
-      expect(quants.map((q) => q.title), [
-        'Llama-3.3-70B-Instruct-IQ2_M.gguf',
-        'Llama-3.3-70B-Instruct-Q4_K_M.gguf',
-        'Llama-3.3-70B-Instruct-Q8_0.gguf',
-      ]);
+      expect(quants.map((q) => q.title), ['Llama-3.3-70B-Instruct-IQ2_M.gguf', 'Llama-3.3-70B-Instruct-Q4_K_M.gguf', 'Llama-3.3-70B-Instruct-Q8_0.gguf']);
       final q8 = quants.last;
       expect(q8.isSplit, isTrue);
       expect(q8.isComplete, isTrue);
       expect(q8.parts, hasLength(2));
       expect(q8.sizeBytes, (35.0 * _gb).round() + (39.9 * _gb).round());
       expect(q8.id, endsWith('-00001-of-00002.gguf'));
-      expect(q8.localFilenames, [
-        'Llama-3.3-70B-Instruct-Q8_0-00001-of-00002.gguf',
-        'Llama-3.3-70B-Instruct-Q8_0-00002-of-00002.gguf',
-      ]);
+      expect(q8.localFilenames, ['Llama-3.3-70B-Instruct-Q8_0-00001-of-00002.gguf', 'Llama-3.3-70B-Instruct-Q8_0-00002-of-00002.gguf']);
       expect(q8.primary.quantType, QuantType.q8_0);
     });
 
     test('a quant missing a part is not complete', () {
-      final partial = HfQuant.group([
-        _f('Big-Q6_K/Big-Q6_K-00001-of-00003.gguf', _gb),
-        _f('Big-Q6_K/Big-Q6_K-00002-of-00003.gguf', _gb),
-      ]).single;
+      final partial = HfQuant.group([_f('Big-Q6_K/Big-Q6_K-00001-of-00003.gguf', _gb), _f('Big-Q6_K/Big-Q6_K-00002-of-00003.gguf', _gb)]).single;
       expect(partial.isComplete, isFalse);
       expect(partial.partsExpected, 3);
     });
@@ -137,31 +127,17 @@ void main() {
         'projector', () {
       final listed = {for (final m in models.localModels) m.filename: m.sizeBytes};
       expect(listed, {'Big-Q8_0-00001-of-00002.gguf': 30, 'Solo-Q4_K_M.gguf': 7});
-      expect(models.downloadedFilenames, {
-        'Big-Q8_0-00001-of-00002.gguf',
-        'Big-Q8_0-00002-of-00002.gguf',
-        'gemma-GGUF.mmproj-F16.gguf',
-        'Solo-Q4_K_M.gguf',
-      });
+      expect(models.downloadedFilenames, {'Big-Q8_0-00001-of-00002.gguf', 'Big-Q8_0-00002-of-00002.gguf', 'gemma-GGUF.mmproj-F16.gguf', 'Solo-Q4_K_M.gguf'});
     });
   });
 
   group('ProjectorPairing', () {
-    DownloadTask done(String repo, String filename) => DownloadTask(
-      url: 'https://huggingface.co/$repo/resolve/main/$filename',
-      filename: filename,
-      targetDir: '/models',
-      repoId: repo,
-    )..state = DownloadTaskState.completed;
+    DownloadTask done(String repo, String filename) =>
+        DownloadTask(url: 'https://huggingface.co/$repo/resolve/main/$filename', filename: filename, targetDir: '/models', repoId: repo)..state = DownloadTaskState.completed;
 
     test('a model gets its own repo\'s projector, and keeps one it has', () {
       final pairs = ProjectorPairing.pairs(
-        [
-          done('g/gemma-GGUF', 'gemma-Q4_K_M.gguf'),
-          done('g/gemma-GGUF', 'gemma-GGUF.mmproj-F16.gguf'),
-          done('g/gemma-GGUF', 'gemma-Q8_0.gguf'),
-          done('o/other-GGUF', 'other-Q4_K_M.gguf'),
-        ],
+        [done('g/gemma-GGUF', 'gemma-Q4_K_M.gguf'), done('g/gemma-GGUF', 'gemma-GGUF.mmproj-F16.gguf'), done('g/gemma-GGUF', 'gemma-Q8_0.gguf'), done('o/other-GGUF', 'other-Q4_K_M.gguf')],
         existing: const {'/models/gemma-Q8_0.gguf': '/models/mine.gguf'},
       );
       expect(pairs, {'/models/gemma-Q4_K_M.gguf': '/models/gemma-GGUF.mmproj-F16.gguf'});
@@ -174,13 +150,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: HFModelCard(
-                model: model,
-                availableVramMb: 48 * 1024,
-                contextSize: 8192,
-                onDownload: (_) {},
-                onDownloadQuant: onQuant,
-              ),
+              child: HFModelCard(model: model, availableVramMb: 48 * 1024, contextSize: 8192, onDownload: (_) {}, onDownloadQuant: onQuant),
             ),
           ),
         ),
@@ -231,20 +201,14 @@ void main() {
   group('live gated repo', () {
     final token = Platform.environment['FPAI_HF_TOKEN'];
     final repo = Platform.environment['FPAI_HF_GATED_REPO'];
-    final skip = token == null || repo == null
-        ? 'set FPAI_HF_TOKEN and FPAI_HF_GATED_REPO to ask huggingface.co'
-        : false;
+    final skip = token == null || repo == null ? 'set FPAI_HF_TOKEN and FPAI_HF_GATED_REPO to ask huggingface.co' : false;
     setUpAll(() => HttpOverrides.global = null);
 
     test('lists with the token, and says "gated" without it', () async {
       final without = await HfRepoFiles.list('https://huggingface.co', repo!);
       expect(without.problem, HfFilesProblem.gated);
 
-      final withToken = await HfRepoFiles.list(
-        'https://huggingface.co',
-        repo,
-        headers: {'Authorization': 'Bearer $token'},
-      );
+      final withToken = await HfRepoFiles.list('https://huggingface.co', repo, headers: {'Authorization': 'Bearer $token'});
       expect(withToken.problem, isNull);
       expect(withToken.files, isNotEmpty);
     }, skip: skip);

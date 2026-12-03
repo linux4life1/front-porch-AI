@@ -32,9 +32,7 @@ void main() {
     docs = Directory.systemTemp.createTempSync('fpai_consolidate_docs_');
     appSupport = Directory.systemTemp.createTempSync('fpai_consolidate_supp_');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      MethodCall call,
-    ) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
       switch (call.method) {
         case 'getApplicationDocumentsDirectory':
           return docs.path;
@@ -73,22 +71,10 @@ void main() {
       await FileConsolidationService.consolidate(preRelease: true);
 
       final prefs = await SharedPreferences.getInstance();
-      expect(
-        prefs.getString('root_path'),
-        stableRoot.path,
-        reason: 'the beta build must not rewrite the stable root pref',
-      );
-      expect(
-        File(p.join(db.path, 'front_porch.db')).existsSync(),
-        isTrue,
-        reason: 'the stable database must stay exactly where stable left it',
-      );
+      expect(prefs.getString('root_path'), stableRoot.path, reason: 'the beta build must not rewrite the stable root pref');
+      expect(File(p.join(db.path, 'front_porch.db')).existsSync(), isTrue, reason: 'the stable database must stay exactly where stable left it');
       expect(Directory(p.join(stableRoot.path, 'chats')).existsSync(), isTrue);
-      expect(
-        Directory(p.join(stableRoot.path, 'FrontPorchAI')).existsSync(),
-        isFalse,
-        reason: 'nothing may be aggregated under the stable root by a beta run',
-      );
+      expect(Directory(p.join(stableRoot.path, 'FrontPorchAI')).existsSync(), isFalse, reason: 'nothing may be aggregated under the stable root by a beta run');
     });
 
     test('a stable build still consolidates its own scattered folders', () async {
@@ -115,16 +101,8 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('root_path'), custom.path, reason: 'the folder the user picked is the root — do not nest');
-      expect(
-        Directory(p.join(custom.path, 'FrontPorchAI')).existsSync(),
-        isFalse,
-        reason: 'nothing may be aggregated under a user-chosen root',
-      );
-      expect(
-        File(p.join(custom.path, 'groups', 'portrait.png')).readAsStringSync(),
-        'mine',
-        reason: 'group portraits stay where the move put them',
-      );
+      expect(Directory(p.join(custom.path, 'FrontPorchAI')).existsSync(), isFalse, reason: 'nothing may be aggregated under a user-chosen root');
+      expect(File(p.join(custom.path, 'groups', 'portrait.png')).readAsStringSync(), 'mine', reason: 'group portraits stay where the move put them');
       expect(Directory(p.join(custom.path, 'chats')).existsSync(), isTrue);
     });
 
@@ -136,11 +114,7 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('root_path_beta'), p.join(docs.path, 'FrontPorchAI-Beta'));
-      expect(
-        prefs.getString('root_path'),
-        p.join(docs.path, 'StableData'),
-        reason: 'the stable key must be left alone',
-      );
+      expect(prefs.getString('root_path'), p.join(docs.path, 'StableData'), reason: 'the stable key must be left alone');
       expect(Directory(p.join(docs.path, 'FrontPorchAI-Beta', 'chats')).existsSync(), isTrue);
     });
   });

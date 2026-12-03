@@ -30,9 +30,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_raginv_').path;
     }
@@ -67,11 +65,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
@@ -113,11 +107,7 @@ void main() {
   }
 
   Future<void> openSevenMessageChat() async {
-    final card = CharacterCard(
-      name: 'Mara',
-      description: 'Exists only inside the RAG-invalidation test.',
-      firstMessage: 'The porch light hums.',
-    )..dbId = 'char-raginv-1';
+    final card = CharacterCard(name: 'Mara', description: 'Exists only inside the RAG-invalidation test.', firstMessage: 'The porch light hums.')..dbId = 'char-raginv-1';
     await chat.setActiveCharacter(card);
     for (var i = 0; i < 3; i++) {
       await chat.sendMessage('Turn $i');

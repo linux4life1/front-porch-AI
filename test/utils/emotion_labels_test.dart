@@ -8,11 +8,7 @@ void main() {
   group('EmotionLabels.nuancedToStandard', () {
     test('all mapped values are valid standard labels', () {
       for (final value in EmotionLabels.nuancedToStandard.values) {
-        expect(
-          EmotionLabels.all.contains(value),
-          isTrue,
-          reason: 'Mapped value "$value" should be a valid standard label',
-        );
+        expect(EmotionLabels.all.contains(value), isTrue, reason: 'Mapped value "$value" should be a valid standard label');
       }
     });
   });

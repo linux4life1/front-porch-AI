@@ -24,8 +24,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart' show GenerationPhase;
-import 'package:front_porch_ai/ui/chat_components/chat_components.dart'
-    show GenerationStatusBar, ObjectiveCheckOverlay, RealismProcessingOverlay;
+import 'package:front_porch_ai/ui/chat_components/chat_components.dart' show GenerationStatusBar, ObjectiveCheckOverlay, RealismProcessingOverlay;
 
 import '../support/creator_test_support.dart';
 import '../support/fakes.dart';
@@ -49,13 +48,7 @@ void main() {
   });
 
   testWidgets('GenerationStatusBar — generating (50 % progress, 32 t/s)', (tester) async {
-    final chat = FakeChatService(
-      generationPhase: GenerationPhase.generating,
-      generationProgress: 0.50,
-      tokensGenerated: 128,
-      maxTokens: 256,
-      tokensPerSecond: 32.4,
-    );
+    final chat = FakeChatService(generationPhase: GenerationPhase.generating, generationProgress: 0.50, tokensGenerated: 128, maxTokens: 256, tokensPerSecond: 32.4);
     addTearDown(chat.dispose);
 
     await expectThemedGoldens(
@@ -69,11 +62,7 @@ void main() {
   });
 
   testWidgets('GenerationStatusBar — prefilling (large prompt)', (tester) async {
-    final chat = FakeChatService(
-      generationPhase: GenerationPhase.prefilling,
-      prefillElapsedSeconds: 3.0,
-      prefillPromptTokens: 4200,
-    );
+    final chat = FakeChatService(generationPhase: GenerationPhase.prefilling, prefillElapsedSeconds: 3.0, prefillPromptTokens: 4200);
     addTearDown(chat.dispose);
 
     await expectThemedGoldens(

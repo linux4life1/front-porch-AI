@@ -15,8 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:front_porch_ai/services/services.dart'
-    show GenerationParams, KoboldService, LlmRequestCancel, StorageService;
+import 'package:front_porch_ai/services/services.dart' show GenerationParams, KoboldService, LlmRequestCancel, StorageService;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -27,9 +26,7 @@ void main() {
 
   final tmp = Directory.systemTemp.createTempSync('fpai_kobold_cancel_');
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') return tmp.path;
     return null;
   });
@@ -74,18 +71,14 @@ void main() {
 
     var aheadCut = false;
     final aheadDone = Completer<void>();
-    k
-        .generateStream(const GenerationParams(prompt: 'PASS-AHEAD'))
-        .listen((_) {}, onError: (_) => aheadCut = true, onDone: aheadDone.complete);
+    k.generateStream(const GenerationParams(prompt: 'PASS-AHEAD')).listen((_) {}, onError: (_) => aheadCut = true, onDone: aheadDone.complete);
     while (aheadRes == null) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
 
     final cancel = LlmRequestCancel();
     final mineDone = Completer<void>();
-    k
-        .generateStream(GenerationParams(prompt: 'MINE', cancel: cancel))
-        .listen((_) {}, onError: (_) {}, onDone: mineDone.complete);
+    k.generateStream(GenerationParams(prompt: 'MINE', cancel: cancel)).listen((_) {}, onError: (_) {}, onDone: mineDone.complete);
     await Future<void>.delayed(const Duration(milliseconds: 100));
     cancel.cancel();
     await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -130,9 +123,7 @@ void main() {
 
     final cancel = LlmRequestCancel();
     final mineDone = Completer<void>();
-    k
-        .generateStream(GenerationParams(prompt: 'MINE', cancel: cancel))
-        .listen((_) {}, onError: (_) {}, onDone: mineDone.complete);
+    k.generateStream(GenerationParams(prompt: 'MINE', cancel: cancel)).listen((_) {}, onError: (_) {}, onDone: mineDone.complete);
     while (responses['MINE'] == null) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }

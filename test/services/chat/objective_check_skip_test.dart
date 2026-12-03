@@ -20,17 +20,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kObjectiveOriginCharacter, kObjectiveStatusDormant, lastObjectiveSyncStamp;
+import 'package:front_porch_ai/services/chat/chat.dart' show kObjectiveOriginCharacter, kObjectiveStatusDormant, lastObjectiveSyncStamp;
 
 import '../../../integration_test/support/fake_backend.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_goal_skip_').path;
     }
@@ -64,22 +61,10 @@ const _tooLate = 'Too late to skip: the goal check already had its answer.';
 
 typedef _Harness = ({ChatService chat, FakeBackendServer backend, Completer<void> hold, AppDatabase db});
 
-Future<_Harness> _harness({
-  required String verdict,
-  bool held = true,
-  bool realism = false,
-  bool journal = false,
-  String? mood,
-}) async {
+Future<_Harness> _harness({required String verdict, bool held = true, bool realism = false, bool journal = false, String? mood}) async {
   HttpOverrides.global = null;
   FlutterSecureStorage.setMockInitialValues({});
-  SharedPreferences.setMockInitialValues({
-    'update_auto_check': false,
-    'backend_type': 'openRouter',
-    'realism_default': realism,
-    'pockets_enabled': false,
-    'journal_enabled': journal,
-  });
+  SharedPreferences.setMockInitialValues({'update_auto_check': false, 'backend_type': 'openRouter', 'realism_default': realism, 'pockets_enabled': false, 'journal_enabled': journal});
   final backend = await FakeBackendServer.start(replyPieces: ['The lemonade is ', 'still cold.']);
   final hold = Completer<void>();
   backend
@@ -90,12 +75,7 @@ Future<_Harness> _harness({
   final storage = StorageService();
   await storage.initialized;
   final kobold = KoboldService(storage);
-  final provider = LLMProvider(
-    kobold,
-    OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-    storage,
-    _QuietBackend(storage),
-  );
+  final provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, _QuietBackend(storage));
   final chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))
     ..setDatabase(db)
     ..setCharacterRepository(CharacterRepository(db, storage))
@@ -157,9 +137,7 @@ void main() {
     await sent.future.timeout(const Duration(seconds: 10));
 
     _expectReplyLanded(h);
-    expect(h.chat.activeObjectives.map((o) => o.id), [
-      quest.id,
-    ], reason: 'the held check would have answered YES and retired the quest');
+    expect(h.chat.activeObjectives.map((o) => o.id), [quest.id], reason: 'the held check would have answered YES and retired the quest');
     await _until(() => h.backend.objectiveChecksHungUp == 1, 'the held goal-check request to be hung up');
     expect(h.backend.objectiveCheckRequests, 1);
     await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -209,16 +187,9 @@ void main() {
     expect(h.chat.guestActivityStatus, _tooLate);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
-  Future<void> settled(_Harness h) =>
-      _until(() => !h.chat.isGenerating && !h.chat.isSettlingTurn, 'the turn to settle');
+  Future<void> settled(_Harness h) => _until(() => !h.chat.isGenerating && !h.chat.isSettlingTurn, 'the turn to settle');
 
-  Future<_Harness> characterGoal(
-    String verdict,
-    List<String> steps, {
-    bool realism = false,
-    bool journal = false,
-    String? mood,
-  }) async {
+  Future<_Harness> characterGoal(String verdict, List<String> steps, {bool realism = false, bool journal = false, String? mood}) async {
     final h = await _harness(verdict: verdict, held: false, realism: realism, journal: journal, mood: mood);
     await h.chat.clearObjective(h.chat.activeObjectives.single);
     await h.chat.setObjective('Win back her trust', origin: kObjectiveOriginCharacter);
@@ -229,27 +200,16 @@ void main() {
     return h;
   }
 
-  List<(String, bool)> steps(_Harness h) => [
-    for (final t in h.chat.tasksForObjective(h.chat.activeObjectives.single))
-      (t['description'] as String, t['completed'] == true),
-  ];
+  List<(String, bool)> steps(_Harness h) => [for (final t in h.chat.tasksForObjective(h.chat.activeObjectives.single)) (t['description'] as String, t['completed'] == true)];
 
   test('the goal sync ticks steps out of order, rewrites the character\'s '
       'next step, and regen puts the steps back', () async {
-    final h = await characterGoal('1: on_track | 3,1 | Ask what she is reading', [
-      'Pour two glasses',
-      'Pat the swing seat',
-      'Tell the porch board story',
-    ]);
+    final h = await characterGoal('1: on_track | 3,1 | Ask what she is reading', ['Pour two glasses', 'Pat the swing seat', 'Tell the porch board story']);
     final before = steps(h);
 
     await h.chat.sendMessage('Want some lemonade?').timeout(const Duration(seconds: 10));
     await settled(h);
-    expect(steps(h), [
-      ('Pour two glasses', true),
-      ('Ask what she is reading', false),
-      ('Tell the porch board story', true),
-    ]);
+    expect(steps(h), [('Pour two glasses', true), ('Ask what she is reading', false), ('Tell the porch board story', true)]);
 
     await h.chat.regenerateLastMessage().timeout(const Duration(seconds: 10));
     await settled(h);
@@ -302,10 +262,7 @@ void main() {
 
   Future<void> checkNow(_Harness h) async {
     h.chat.forceCheckCompletion();
-    await _until(
-      () => h.backend.objectiveCheckRequests == 1 && !h.chat.isCheckingCompletion,
-      'the goal sync to finish',
-    );
+    await _until(() => h.backend.objectiveCheckRequests == 1 && !h.chat.isCheckingCompletion, 'the goal sync to finish');
     await Future<void>.delayed(const Duration(milliseconds: 100));
   }
 
@@ -323,13 +280,7 @@ void main() {
 
   test('a stronger feeling already standing stays; the win is still '
       'remembered and counted', () async {
-    final h = await characterGoal(
-      '1: done | 1 | none',
-      ['Pour two glasses'],
-      realism: true,
-      journal: true,
-      mood: 'furious',
-    );
+    final h = await characterGoal('1: done | 1 | none', ['Pour two glasses'], realism: true, journal: true, mood: 'furious');
     expect(h.chat.characterEmotion, 'furious');
     await checkNow(h);
     expect(h.chat.characterEmotion, 'furious');

@@ -37,11 +37,7 @@ import 'package:front_porch_ai/services/open_router_service.dart';
 const _thinkingModel = 'deepseek/deepseek-v4-flash:thinking';
 const _plainModel = 'acme/custom-reasoner-v2';
 
-Future<HttpServer> _startFakeProvider({
-  required List<String?> seenEfforts,
-  required Set<String> allowed,
-  required String modelId,
-}) async {
+Future<HttpServer> _startFakeProvider({required List<String?> seenEfforts, required Set<String> allowed, required String modelId}) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((HttpRequest req) async {
     final body = jsonDecode(await utf8.decoder.bind(req).join()) as Map;
@@ -90,29 +86,14 @@ void main() {
 
   test(':thinking model never sends low/medium on the wire (no System error bubble)', () async {
     final seen = <String?>[];
-    final server = await _startFakeProvider(
-      seenEfforts: seen,
-      allowed: const {'none', 'high', 'max'},
-      modelId: _thinkingModel,
-    );
+    final server = await _startFakeProvider(seenEfforts: seen, allowed: const {'none', 'high', 'max'}, modelId: _thinkingModel);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: _thinkingModel,
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: _thinkingModel);
 
     Future<String> generate(String effort) async {
       final out = StringBuffer();
-      await for (final chunk in svc.generateStream(
-        GenerationParams(
-          prompt: 'Say something about the porch.',
-          maxLength: 128,
-          reasoningEnabled: true,
-          reasoningEffort: effort,
-        ),
-      )) {
+      await for (final chunk in svc.generateStream(GenerationParams(prompt: 'Say something about the porch.', maxLength: 128, reasoningEnabled: true, reasoningEffort: effort))) {
         out.write(chunk);
       }
       return out.toString();
@@ -138,29 +119,14 @@ void main() {
 
   test('non-:thinking model learns from 400 then remaps on later turns', () async {
     final seen = <String?>[];
-    final server = await _startFakeProvider(
-      seenEfforts: seen,
-      allowed: const {'none', 'high', 'max'},
-      modelId: _plainModel,
-    );
+    final server = await _startFakeProvider(seenEfforts: seen, allowed: const {'none', 'high', 'max'}, modelId: _plainModel);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: _plainModel,
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: _plainModel);
 
     Future<String> generate(String effort) async {
       final out = StringBuffer();
-      await for (final chunk in svc.generateStream(
-        GenerationParams(
-          prompt: 'Say something about the porch.',
-          maxLength: 128,
-          reasoningEnabled: true,
-          reasoningEffort: effort,
-        ),
-      )) {
+      await for (final chunk in svc.generateStream(GenerationParams(prompt: 'Say something about the porch.', maxLength: 128, reasoningEnabled: true, reasoningEffort: effort))) {
         out.write(chunk);
       }
       return out.toString();
@@ -213,15 +179,9 @@ void main() {
       await req.response.close();
     });
 
-    final svc = OpenRouterService(
-      apiUrl: 'http://127.0.0.1:${server.port}',
-      apiKey: 'test-key',
-      modelName: 'vendor/plain-text-errors',
-    );
+    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: 'vendor/plain-text-errors');
     final out = StringBuffer();
-    await for (final c in svc.generateStream(
-      GenerationParams(prompt: 'hi', maxLength: 32, reasoningEnabled: true, reasoningEffort: 'low'),
-    )) {
+    await for (final c in svc.generateStream(GenerationParams(prompt: 'hi', maxLength: 32, reasoningEnabled: true, reasoningEffort: 'low'))) {
       out.write(c);
     }
     expect(out.toString(), 'ok');

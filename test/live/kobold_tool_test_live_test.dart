@@ -50,12 +50,7 @@ class _App {
     final port = await freePort();
     final kobold = KoboldService(storage)..setBaseUrl('http://127.0.0.1:$port');
     final db = AppDatabase.forTesting();
-    final provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      _Engine(storage, exe),
-    );
+    final provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, _Engine(storage, exe));
     final chat = ChatService(kobold, UserPersonaService(db), storage, WorldRepository(storage, db))..setDatabase(db);
     chat.setLLMProvider(provider);
     final app = _App._(storage, kobold, provider, db, chat)
@@ -194,11 +189,7 @@ void main() {
       final second = await _App.open();
       addTearDown(second.close);
       expect(second.chat.toolCallSupport, ToolCallSupport.supported, reason: 'known before the engine is even started');
-      expect(
-        second.chat.toolSupportJson['saved'],
-        isTrue,
-        reason: 'the pill says it is the answer kept from the first run',
-      );
+      expect(second.chat.toolSupportJson['saved'], isTrue, reason: 'the pill says it is the answer kept from the first run');
       await second.start();
       await second.waitForModel();
       await Future<void>.delayed(const Duration(seconds: 8));
@@ -234,12 +225,7 @@ void main() {
       await app.start();
       await app.waitForModel();
       await app.waitForVerdict();
-      await app.waitFor(
-        () =>
-            app.chat.debugEvalBackendIdentity.contains('alias-model.gguf') &&
-            app.chat.toolCallSupport != ToolCallSupport.untested &&
-            !app.chat.isTestingToolSupport,
-      );
+      await app.waitFor(() => app.chat.debugEvalBackendIdentity.contains('alias-model.gguf') && app.chat.toolCallSupport != ToolCallSupport.untested && !app.chat.isTestingToolSupport);
 
       expect(reloading, isTrue, reason: 'the reload began during the test');
       expect(app.kobold.loadedModelPath, alias);
@@ -315,18 +301,11 @@ void main() {
     'answer replaces it',
     () async {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        isPreRelease ? 'beta_tool_verdicts' : 'tool_verdicts',
-        jsonEncode({modelKey(liveEngineModel): false}),
-      );
+      await prefs.setString(isPreRelease ? 'beta_tool_verdicts' : 'tool_verdicts', jsonEncode({modelKey(liveEngineModel): false}));
 
       final app = await _App.open();
       addTearDown(app.close);
-      expect(
-        app.chat.toolCallSupport,
-        ToolCallSupport.untested,
-        reason: 'a "no" of unknown engine is asked again, not trusted for good',
-      );
+      expect(app.chat.toolCallSupport, ToolCallSupport.untested, reason: 'a "no" of unknown engine is asked again, not trusted for good');
 
       await app.start();
       await app.waitForModel();

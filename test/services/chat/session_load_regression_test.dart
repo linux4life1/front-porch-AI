@@ -35,9 +35,7 @@ import 'package:front_porch_ai/services/world_repository.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_docs_').path;
     }
@@ -127,21 +125,12 @@ void main() {
 
   group('bond scores load raw — no ±150→×2 era re-doubling', () {
     Future<int?> dbAffection(String sessionId) async {
-      final row = await db
-          .customSelect('SELECT affection_score FROM sessions WHERE id = ?', variables: [Variable(sessionId)])
-          .getSingle();
+      final row = await db.customSelect('SELECT affection_score FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).getSingle();
       return row.read<int?>('affection_score');
     }
 
     test('open→save→reopen twice: bond 40 stays 40', () async {
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 'sess-bond',
-          characterId: const Value('char-a'),
-          affectionScore: const Value(40),
-          longTermScore: const Value(30),
-        ),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 'sess-bond', characterId: const Value('char-a'), affectionScore: const Value(40), longTermScore: const Value(30)));
 
       for (var cycle = 1; cycle <= 2; cycle++) {
         await chat.setActiveCharacter(_card('Alice', 'char-a'));
@@ -152,11 +141,7 @@ void main() {
               'cycle $cycle: library open must load the persisted bond '
               'raw (the deleted era wrapper made this 80, then 160)',
         );
-        expect(
-          chat.relationshipService.longTermScore,
-          30,
-          reason: 'cycle $cycle: long-term bond had the same ×2 wrapper',
-        );
+        expect(chat.relationshipService.longTermScore, 30, reason: 'cycle $cycle: long-term bond had the same ×2 wrapper');
         await chat.flushPendingSaves();
         expect(
           await dbAffection('sess-bond'),
@@ -170,14 +155,7 @@ void main() {
     });
 
     test('history-picker load path agrees with library open (parity)', () async {
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 'sess-bond2',
-          characterId: const Value('char-a'),
-          affectionScore: const Value(55),
-          longTermScore: const Value(22),
-        ),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 'sess-bond2', characterId: const Value('char-a'), affectionScore: const Value(55), longTermScore: const Value(22)));
 
       await chat.setActiveCharacter(_card('Alice', 'char-a'));
       final viaLibrary = chat.relationshipService.affectionScore;
@@ -208,21 +186,10 @@ void main() {
           updatedAt: Value(DateTime(2026, 1, 1)),
         ),
       );
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 'sess-calm',
-          characterId: const Value('char-a'),
-          createdAt: Value(DateTime(2026, 6, 1)),
-          updatedAt: Value(DateTime(2026, 6, 1)),
-        ),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 'sess-calm', characterId: const Value('char-a'), createdAt: Value(DateTime(2026, 6, 1)), updatedAt: Value(DateTime(2026, 6, 1))));
 
       await chat.setActiveCharacter(_card('Alice', 'char-a'));
-      expect(
-        chat.chaosModeService.chaosModeEnabled,
-        isFalse,
-        reason: 'library open lands on the newest session (chaos off)',
-      );
+      expect(chat.chaosModeService.chaosModeEnabled, isFalse, reason: 'library open lands on the newest session (chaos off)');
 
       await chat.loadSession('sess-chaos');
       expect(
@@ -278,51 +245,19 @@ void main() {
   });
 
   group('retroactive sanitize scope (model output only)', () {
-    Future<void> seedMessage({
-      required String sessionId,
-      required String id,
-      required int position,
-      required String sender,
-      required bool isUser,
-      required String text,
-    }) async {
-      await db.insertMessage(
-        MessagesCompanion.insert(
-          id: id,
-          sessionId: sessionId,
-          position: position,
-          sender: sender,
-          isUser: isUser,
-          swipes: Value('["${text.replaceAll('"', r'\"')}"]'),
-        ),
-      );
+    Future<void> seedMessage({required String sessionId, required String id, required int position, required String sender, required bool isUser, required String text}) async {
+      await db.insertMessage(MessagesCompanion.insert(id: id, sessionId: sessionId, position: position, sender: sender, isUser: isUser, swipes: Value('["${text.replaceAll('"', r'\"')}"]')));
     }
 
     test('hydrate rewrites AI rows, never user or System rows', () async {
       await storage.generationSettings.setOutputSanitizerEnabled(true);
       await storage.generationSettings.setSanitiseExistingHistory(true);
-      await storage.generationSettings.setOutputSanitizerRules(const [
-        OutputSanitizerRule(id: 0, find: 'foo', replace: 'bar'),
-      ]);
+      await storage.generationSettings.setOutputSanitizerRules(const [OutputSanitizerRule(id: 0, find: 'foo', replace: 'bar')]);
 
       await db.insertSession(SessionsCompanion.insert(id: 'sess-s', characterId: const Value('char-a')));
       await seedMessage(sessionId: 'sess-s', id: 'm1', position: 0, sender: 'You', isUser: true, text: 'user says foo');
-      await seedMessage(
-        sessionId: 'sess-s',
-        id: 'm2',
-        position: 1,
-        sender: 'Alice',
-        isUser: false,
-        text: 'model says foo',
-      );
-      await seedMessage(
-        sessionId: 'sess-s',
-        id: 'm3',
-        position: 2,
-        sender: 'System',
-        isUser: false,
-        text: 'system says foo',
-      );
+      await seedMessage(sessionId: 'sess-s', id: 'm2', position: 1, sender: 'Alice', isUser: false, text: 'model says foo');
+      await seedMessage(sessionId: 'sess-s', id: 'm3', position: 2, sender: 'System', isUser: false, text: 'system says foo');
 
       await chat.setActiveCharacter(_card('Alice', 'char-a'));
 
@@ -335,19 +270,10 @@ void main() {
     test('retroactive OFF leaves even AI rows untouched on load', () async {
       await storage.generationSettings.setOutputSanitizerEnabled(true);
       await storage.generationSettings.setSanitiseExistingHistory(false);
-      await storage.generationSettings.setOutputSanitizerRules(const [
-        OutputSanitizerRule(id: 0, find: 'foo', replace: 'bar'),
-      ]);
+      await storage.generationSettings.setOutputSanitizerRules(const [OutputSanitizerRule(id: 0, find: 'foo', replace: 'bar')]);
 
       await db.insertSession(SessionsCompanion.insert(id: 'sess-t', characterId: const Value('char-a')));
-      await seedMessage(
-        sessionId: 'sess-t',
-        id: 'm1',
-        position: 0,
-        sender: 'Alice',
-        isUser: false,
-        text: 'model says foo',
-      );
+      await seedMessage(sessionId: 'sess-t', id: 'm1', position: 0, sender: 'Alice', isUser: false, text: 'model says foo');
 
       await chat.setActiveCharacter(_card('Alice', 'char-a'));
       expect(

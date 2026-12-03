@@ -54,26 +54,13 @@ void main() {
     });
 
     test('normalizes category camelCase variants', () {
-      final card = PorchMemoryCard.tryParse({
-        'id': 'x',
-        'content': 'text',
-        'category': 'aboutUser',
-        'kind': 'playedTogether',
-        'emotionLabel': 'fond',
-        'emotionIntensity': 'mild',
-      });
+      final card = PorchMemoryCard.tryParse({'id': 'x', 'content': 'text', 'category': 'aboutUser', 'kind': 'playedTogether', 'emotionLabel': 'fond', 'emotionIntensity': 'mild'});
       expect(card, isNotNull);
       expect(card!.category, 'about_user');
     });
 
     test('unknown kind still plants when content valid', () {
-      final card = PorchMemoryCard.tryParse({
-        'id': 'x',
-        'content': 'text',
-        'category': 'moment',
-        'kind': 'futureKindXYZ',
-        'emotionIntensity': 'strong',
-      });
+      final card = PorchMemoryCard.tryParse({'id': 'x', 'content': 'text', 'category': 'moment', 'kind': 'futureKindXYZ', 'emotionIntensity': 'strong'});
       expect(card, isNotNull);
       expect(card!.kind, 'futureKindXYZ');
     });
@@ -85,13 +72,7 @@ void main() {
     });
 
     test('includes town, facts, and table-talk force-ack register', () {
-      final text = PorchNightInjection.build(
-        townName: 'Brasshollow',
-        bullets: const [
-          (emotion: 'fond', content: 'We played Mafia together.'),
-          (emotion: 'betrayed', content: 'They bussed me.'),
-        ],
-      );
+      final text = PorchNightInjection.build(townName: 'Brasshollow', bullets: const [(emotion: 'fond', content: 'We played Mafia together.'), (emotion: 'betrayed', content: 'They bussed me.')]);
       expect(text, contains('TABLE TALK'));
       expect(text, contains('HARD FACTS'));
       expect(text, contains('REQUIRED OPENING'));
@@ -168,15 +149,7 @@ void main() {
               'characterId': 'alma_card',
               'characterName': 'Alma',
               'cards': [
-                {
-                  'id': 'old:1',
-                  'content': 'old night',
-                  'category': 'about_us',
-                  'kind': 'playedTogether',
-                  'emotionLabel': 'fond',
-                  'emotionIntensity': 'mild',
-                  'salience': 0.5,
-                },
+                {'id': 'old:1', 'content': 'old night', 'category': 'about_us', 'kind': 'playedTogether', 'emotionLabel': 'fond', 'emotionIntensity': 'mild', 'salience': 0.5},
               ],
             },
           ],
@@ -194,15 +167,7 @@ void main() {
               'characterId': 'alma_card',
               'characterName': 'Alma',
               'cards': [
-                {
-                  'id': 'new:1',
-                  'content': 'new night',
-                  'category': 'about_us',
-                  'kind': 'playedTogether',
-                  'emotionLabel': 'fond',
-                  'emotionIntensity': 'mild',
-                  'salience': 0.5,
-                },
+                {'id': 'new:1', 'content': 'new night', 'category': 'about_us', 'kind': 'playedTogether', 'emotionLabel': 'fond', 'emotionIntensity': 'mild', 'salience': 0.5},
               ],
             },
           ],

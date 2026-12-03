@@ -23,9 +23,7 @@ final Directory _root = Directory.systemTemp.createTempSync('fpai_planner_fate_'
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return _root.path;
     }
@@ -57,12 +55,7 @@ void main() {
   late StorageService storage;
   late ChatService chat;
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'pockets_enabled': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
@@ -74,11 +67,7 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  CharacterCard card() => CharacterCard(
-    name: 'Ada',
-    description: 'Exists only inside the planner fate lock.',
-    firstMessage: 'The screen door bangs shut behind you.',
-  )..dbId = 'char-planner-fate';
+  CharacterCard card() => CharacterCard(name: 'Ada', description: 'Exists only inside the planner fate lock.', firstMessage: 'The screen door bangs shut behind you.')..dbId = 'char-planner-fate';
 
   Future<List<JournalMemoryData>> cardsFor(ChatService c, CharacterCard who) {
     return c.journalStore.cardsFor(c.currentSessionId!, c.characterIdFor(who));

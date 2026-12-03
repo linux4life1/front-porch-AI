@@ -25,18 +25,10 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     suggested = null;
-    PickerPrefs.testSaveFileOverride =
-        ({
-          required String category,
-          required Uint8List bytes,
-          String? dialogTitle,
-          String? fileName,
-          FileType? type,
-          List<String>? allowedExtensions,
-        }) async {
-          suggested = fileName;
-          return null;
-        };
+    PickerPrefs.testSaveFileOverride = ({required String category, required Uint8List bytes, String? dialogTitle, String? fileName, FileType? type, List<String>? allowedExtensions}) async {
+      suggested = fileName;
+      return null;
+    };
   });
 
   tearDown(() {
@@ -44,11 +36,7 @@ void main() {
   });
 
   test('saveFile suggests a name Windows accepts', () async {
-    await PickerPrefs.saveFile(
-      category: PickerPrefs.catExport,
-      bytes: Uint8List.fromList(const [1]),
-      fileName: 'Dr. Who: "Reborn"?.png',
-    );
+    await PickerPrefs.saveFile(category: PickerPrefs.catExport, bytes: Uint8List.fromList(const [1]), fileName: 'Dr. Who: "Reborn"?.png');
     expect(suggested, 'Dr. Who_ _Reborn__.png');
   });
 
@@ -67,11 +55,7 @@ void main() {
   });
 
   test('an ordinary name is left alone', () async {
-    await PickerPrefs.saveFile(
-      category: PickerPrefs.catExport,
-      bytes: Uint8List.fromList(const [1]),
-      fileName: "Sera's café (v2).png",
-    );
+    await PickerPrefs.saveFile(category: PickerPrefs.catExport, bytes: Uint8List.fromList(const [1]), fileName: "Sera's café (v2).png");
     expect(suggested, "Sera's café (v2).png");
   });
 }

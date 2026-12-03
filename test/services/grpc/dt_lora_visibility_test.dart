@@ -28,8 +28,7 @@ const _catalog = {_klein9b: 'flux2_9b', _generic: 'flux2', _klein4b: 'flux2_4b',
 
 const _all = [_klein9b, _generic, _unlabeled, _klein4b, _ltx, _restore];
 
-List<String> _shown(String model, [Map<String, String> catalog = _catalog]) =>
-    drawThingsVisibleLoras(files: _all, loraVersions: catalog, modelVersion: model);
+List<String> _shown(String model, [Map<String, String> catalog = _catalog]) => drawThingsVisibleLoras(files: _all, loraVersions: catalog, modelVersion: model);
 
 void main() {
   group('a Klein 9B checkpoint (flux2_9b)', () {
@@ -68,11 +67,7 @@ void main() {
     });
 
     test('the sizes are the only ones a generic flux2 reaches', () {
-      final visible = drawThingsVisibleLoras(
-        files: const ['a', 'b', 'c', 'd'],
-        loraVersions: const {'a': 'flux2_4b', 'b': 'flux2_9b', 'c': 'flux1', 'd': 'flux'},
-        modelVersion: 'flux2',
-      );
+      final visible = drawThingsVisibleLoras(files: const ['a', 'b', 'c', 'd'], loraVersions: const {'a': 'flux2_4b', 'b': 'flux2_9b', 'c': 'flux1', 'd': 'flux'}, modelVersion: 'flux2');
       expect(visible, ['a', 'b']);
     });
   });
@@ -109,11 +104,7 @@ void main() {
     });
 
     test('flux1 and flux2 are different families', () {
-      final visible = drawThingsVisibleLoras(
-        files: const ['one', 'two'],
-        loraVersions: const {'one': 'flux1', 'two': 'flux2'},
-        modelVersion: 'flux1',
-      );
+      final visible = drawThingsVisibleLoras(files: const ['one', 'two'], loraVersions: const {'one': 'flux1', 'two': 'flux2'}, modelVersion: 'flux1');
       expect(visible, ['one']);
     });
   });
@@ -125,29 +116,17 @@ void main() {
     });
 
     test('one tagged LoRA in the catalog no longer hides the untagged ones', () {
-      final visible = drawThingsVisibleLoras(
-        files: const ['tagged', 'untagged', 'blank', 'spaces'],
-        loraVersions: const {'tagged': 'flux2_9b', 'blank': '', 'spaces': '  '},
-        modelVersion: 'flux2_9b',
-      );
+      final visible = drawThingsVisibleLoras(files: const ['tagged', 'untagged', 'blank', 'spaces'], loraVersions: const {'tagged': 'flux2_9b', 'blank': '', 'spaces': '  '}, modelVersion: 'flux2_9b');
       expect(visible, ['tagged', 'untagged', 'blank', 'spaces']);
     });
 
     test('a tag with stray spaces still counts as its version', () {
-      final visible = drawThingsVisibleLoras(
-        files: const ['a', 'b'],
-        loraVersions: const {'a': ' flux2_9b ', 'b': ' ltx2.3 '},
-        modelVersion: 'flux2_9b',
-      );
+      final visible = drawThingsVisibleLoras(files: const ['a', 'b'], loraVersions: const {'a': ' flux2_9b ', 'b': ' ltx2.3 '}, modelVersion: 'flux2_9b');
       expect(visible, ['a']);
     });
 
     test('catalog rows are matched by base name, so a folder in the key changes nothing', () {
-      final visible = drawThingsVisibleLoras(
-        files: const [_klein9b, _ltx, _unlabeled],
-        loraVersions: const {'lora/$_klein9b': 'flux2_9b', 'lora/$_ltx': 'ltx2.3'},
-        modelVersion: 'flux2_9b',
-      );
+      final visible = drawThingsVisibleLoras(files: const [_klein9b, _ltx, _unlabeled], loraVersions: const {'lora/$_klein9b': 'flux2_9b', 'lora/$_ltx': 'ltx2.3'}, modelVersion: 'flux2_9b');
       expect(visible, [_klein9b, _unlabeled]);
     });
 
@@ -159,49 +138,29 @@ void main() {
 
   group('the same rule everywhere it is applied', () {
     test('Draw Things: the checkpoint\'s catalog version picks the list', () {
-      final visible = deskLoraFiles(
-        backend: 'drawthings',
-        files: _all,
-        loraVersions: _catalog,
-        modelVersions: const {'flux_2_klein_9b_q8p.ckpt': 'flux2_9b'},
-        modelFile: 'flux_2_klein_9b_q8p.ckpt',
-      );
+      final visible = deskLoraFiles(backend: 'drawthings', files: _all, loraVersions: _catalog, modelVersions: const {'flux_2_klein_9b_q8p.ckpt': 'flux2_9b'}, modelFile: 'flux_2_klein_9b_q8p.ckpt');
       expect(visible, [_klein9b, _generic, _unlabeled]);
     });
 
     test('Comfy is not filtered at all', () {
-      final visible = deskLoraFiles(
-        backend: 'comfyui',
-        files: _all,
-        loraVersions: _catalog,
-        modelVersions: const {'flux_2_klein_9b_q8p.ckpt': 'flux2_9b'},
-        modelFile: 'flux_2_klein_9b_q8p.ckpt',
-      );
+      final visible = deskLoraFiles(backend: 'comfyui', files: _all, loraVersions: _catalog, modelVersions: const {'flux_2_klein_9b_q8p.ckpt': 'flux2_9b'}, modelFile: 'flux_2_klein_9b_q8p.ckpt');
       expect(visible, _all);
     });
 
     test('LoRA options follow the same rule through their Draw Things version', () {
       final options = [
-        for (final e in {..._catalog, _unlabeled: ''}.entries)
-          LoraOption(e.key, ModelFamily.unknown, dtVersion: e.value),
+        for (final e in {..._catalog, _unlabeled: ''}.entries) LoraOption(e.key, ModelFamily.unknown, dtVersion: e.value),
       ];
       final kept = drawThingsLorasForModel(options, modelVersion: 'flux2_9b');
       expect(kept.map((o) => o.name), [_klein9b, _generic, _unlabeled]);
     });
 
     test('the off-thread versions give the same answer', () async {
-      final files = await drawThingsVisibleLorasOffThread(
-        files: _all,
-        loraVersions: _catalog,
-        modelVersion: 'flux2_9b',
-        inlineMax: 1,
-        run: <R>(work) async => work(),
-      );
+      final files = await drawThingsVisibleLorasOffThread(files: _all, loraVersions: _catalog, modelVersion: 'flux2_9b', inlineMax: 1, run: <R>(work) async => work());
       expect(files, [_klein9b, _generic, _unlabeled]);
       final options = await drawThingsLorasForModelOffThread(
         [
-          for (final e in {..._catalog, _unlabeled: ''}.entries)
-            LoraOption(e.key, ModelFamily.unknown, dtVersion: e.value),
+          for (final e in {..._catalog, _unlabeled: ''}.entries) LoraOption(e.key, ModelFamily.unknown, dtVersion: e.value),
         ],
         modelVersion: 'flux2',
         inlineMax: 1,

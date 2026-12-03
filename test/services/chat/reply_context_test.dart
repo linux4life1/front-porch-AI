@@ -27,9 +27,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_replyctx_').path;
     }
@@ -80,11 +78,7 @@ void main() {
 
     setUp(() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': false,
-        'journal_enabled': false,
-      });
+      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'journal_enabled': false});
       db = AppDatabase.forTesting();
       storage = StorageService();
       llm = _ScriptedLlm();
@@ -110,11 +104,7 @@ void main() {
 
     test('each reply and each regen swipe keeps its own prompt, Continue keeps '
         'the original, and the record survives a reload', () async {
-      final card = CharacterCard(
-        name: 'Nia',
-        description: 'Exists only inside the reply context test.',
-        firstMessage: 'The porch light hums in the dusk.',
-      )..dbId = 'char-replyctx-1';
+      final card = CharacterCard(name: 'Nia', description: 'Exists only inside the reply context test.', firstMessage: 'The porch light hums in the dusk.')..dbId = 'char-replyctx-1';
       await chat.setActiveCharacter(card);
 
       await chat.sendMessage('Tell me about the garden.');
@@ -131,11 +121,7 @@ void main() {
       final reply = chat.messages.last;
       expect(reply.swipes, hasLength(2));
       expect(replyContextOf(reply), isNotNull, reason: 'regen swipe');
-      expect(
-        ContextViewerSnapshot.tryParse(reply.swipeMetadata[0]?[kReplyContextKey]),
-        isNotNull,
-        reason: 'the first swipe keeps its own record',
-      );
+      expect(ContextViewerSnapshot.tryParse(reply.swipeMetadata[0]?[kReplyContextKey]), isNotNull, reason: 'the first swipe keeps its own record');
 
       final beforeContinue = replyContextOf(reply)!.toJson();
       await chat.continueGeneration();
@@ -145,11 +131,7 @@ void main() {
         isNot(allText(ContextViewerSnapshot.tryParse(beforeContinue)!)),
         reason: 'precondition: Continue sends a different prompt',
       );
-      expect(
-        replyContextOf(chat.messages.last)!.toJson(),
-        beforeContinue,
-        reason: 'Continue extends a reply; its prompt record stays',
-      );
+      expect(replyContextOf(chat.messages.last)!.toJson(), beforeContinue, reason: 'Continue extends a reply; its prompt record stays');
 
       final sessionId = chat.currentSessionId!;
       await chat.loadSession(sessionId);

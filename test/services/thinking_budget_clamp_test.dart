@@ -66,10 +66,7 @@ void main() {
     test('hard-on + think off → thinking_budget 0 next to enable_thinking false', () async {
       rememberHardOnThinking('heretic-gemma');
       final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'heretic-gemma');
-      await svc.generateWithTools(
-        const GenerationParams(prompt: '1: YES or NO', reasoningEnabled: false, reasoningMaxTokens: 0),
-        tools,
-      );
+      await svc.generateWithTools(const GenerationParams(prompt: '1: YES or NO', reasoningEnabled: false, reasoningMaxTokens: 0), tools);
       final r = lastRequest!;
       expect(r['chat_template_kwargs'], {'enable_thinking': false});
       expect(r['thinking_budget'], 0);
@@ -78,10 +75,7 @@ void main() {
     test('Continue-shaped params (think-off, not an eval) still send thinking_budget 0', () async {
       rememberHardOnThinking('heretic-gemma');
       final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'heretic-gemma');
-      await svc.generateWithTools(
-        const GenerationParams(prompt: 'she kept talking', reasoningEnabled: false, reasoningMaxTokens: 0),
-        tools,
-      );
+      await svc.generateWithTools(const GenerationParams(prompt: 'she kept talking', reasoningEnabled: false, reasoningMaxTokens: 0), tools);
       expect(lastRequest!['thinking_budget'], 0);
       expect(lastRequest!['chat_template_kwargs'], {'enable_thinking': false});
     });
@@ -96,10 +90,7 @@ void main() {
 
     test('stock local think off does not send thinking_budget', () async {
       final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'gemma-4-31b-it');
-      await svc.generateWithTools(
-        const GenerationParams(prompt: 'hi', reasoningEnabled: false, reasoningMaxTokens: 0),
-        tools,
-      );
+      await svc.generateWithTools(const GenerationParams(prompt: 'hi', reasoningEnabled: false, reasoningMaxTokens: 0), tools);
       final r = lastRequest!;
       expect(r['chat_template_kwargs'], {'enable_thinking': false});
       expect(r.containsKey('thinking_budget'), isFalse);
@@ -136,11 +127,7 @@ void main() {
     test('GGUF path hard-on + think off → thinking_budget 0', () async {
       const path = '/models/heretic-gemma.gguf';
       rememberHardOnThinking(path);
-      await streamOpenAiChat(
-        'http://127.0.0.1:${server.port}',
-        const GenerationParams(prompt: 'hi', reasoningEnabled: false, reasoningMaxTokens: 0),
-        thinkingModelKey: path,
-      ).drain<void>();
+      await streamOpenAiChat('http://127.0.0.1:${server.port}', const GenerationParams(prompt: 'hi', reasoningEnabled: false, reasoningMaxTokens: 0), thinkingModelKey: path).drain<void>();
       expect(lastRequest!['chat_template_kwargs'], {'enable_thinking': false});
       expect(lastRequest!['thinking_budget'], 0);
       expect(lastRequest!['reasoning_effort'], 'none');

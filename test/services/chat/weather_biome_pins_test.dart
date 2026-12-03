@@ -185,29 +185,14 @@ void main() {
           final biome = Biome.builtInById(id);
           expect(biome, isNotNull, reason: 'built-in "$id" must exist');
           final date = season.key == 'winter' ? DateTime(2026, 1, 15) : DateTime(2026, 7, 15);
-          final got = [
-            for (int day = 1; day <= 8; day++)
-              WeatherEngine.weatherFor(
-                sessionSeed: 'golden-session',
-                dayCount: day,
-                date: date,
-                biome: biome,
-              ).toString(),
-          ];
+          final got = [for (int day = 1; day <= 8; day++) WeatherEngine.weatherFor(sessionSeed: 'golden-session', dayCount: day, date: date, biome: biome).toString()];
           expect(got, entry.value[season.key]);
         });
       }
     }
 
     test('temperate pin matches the null-biome pin (identity)', () {
-      final got = [
-        for (int day = 1; day <= 8; day++)
-          WeatherEngine.weatherFor(
-            sessionSeed: 'golden-session',
-            dayCount: day,
-            date: DateTime(2026, 1, 15),
-          ).toString(),
-      ];
+      final got = [for (int day = 1; day <= 8; day++) WeatherEngine.weatherFor(sessionSeed: 'golden-session', dayCount: day, date: DateTime(2026, 1, 15)).toString()];
       expect(got, kBiomePins['temperate']!['winter']);
     });
   });

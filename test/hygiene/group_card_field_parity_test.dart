@@ -18,15 +18,7 @@ import '../helpers/dart_source.dart';
 const _manifestPath = 'docs/design/group-card-field-manifest.json';
 
 class _Model {
-  const _Model(
-    this.prefix,
-    this.path,
-    this.className, {
-    required this.toJson,
-    this.toJsonPath,
-    this.decode,
-    this.containers = const {},
-  });
+  const _Model(this.prefix, this.path, this.className, {required this.toJson, this.toJsonPath, this.decode, this.containers = const {}});
 
   final String prefix;
   final String path;
@@ -39,13 +31,7 @@ class _Model {
 }
 
 const _models = [
-  _Model(
-    'card',
-    'lib/models/character_card.dart',
-    'CharacterCard',
-    toJson: 'CharacterCard.toJson',
-    containers: {'frontPorchExtensions', 'extensions'},
-  ),
+  _Model('card', 'lib/models/character_card.dart', 'CharacterCard', toJson: 'CharacterCard.toJson', containers: {'frontPorchExtensions', 'extensions'}),
   _Model(
     'ext',
     'lib/models/character/front_porch_extensions.dart',
@@ -54,20 +40,8 @@ const _models = [
     toJson: 'encodeFrontPorchExtensions',
     decode: 'decodeFrontPorchExtensions',
   ),
-  _Model(
-    'ext.recovery',
-    'lib/models/character/recovery_profile.dart',
-    'RecoveryProfile',
-    toJson: 'RecoveryProfile.toJson',
-    decode: 'RecoveryProfile.fromJson',
-  ),
-  _Model(
-    'ext.greetingSeeds',
-    'lib/models/greeting_realism_seed.dart',
-    'GreetingRealismSeed',
-    toJson: 'GreetingRealismSeed.toJson',
-    decode: 'GreetingRealismSeed.fromJson',
-  ),
+  _Model('ext.recovery', 'lib/models/character/recovery_profile.dart', 'RecoveryProfile', toJson: 'RecoveryProfile.toJson', decode: 'RecoveryProfile.fromJson'),
+  _Model('ext.greetingSeeds', 'lib/models/greeting_realism_seed.dart', 'GreetingRealismSeed', toJson: 'GreetingRealismSeed.toJson', decode: 'GreetingRealismSeed.fromJson'),
 ];
 
 const _relays = <String, ({Set<String> set, Set<String> get})>{
@@ -102,11 +76,7 @@ _Read _read(String path) => _reads.putIfAbsent(path, () {
         out[i] = s.source.codeUnitAt(i);
       }
     }
-    return (
-      code: s.code,
-      withStrings: String.fromCharCodes(out),
-      strings: [for (final str in s.strings) (start: str.start, end: str.end)],
-    );
+    return (code: s.code, withStrings: String.fromCharCodes(out), strings: [for (final str in s.strings) (start: str.start, end: str.end)]);
   }
   return _readTs(File(path).readAsStringSync());
 });
@@ -137,9 +107,7 @@ _Read _readTs(String ts) {
     }
     final next = i + 1 < ts.length ? ts[i + 1] : '';
     if (c == '/' && (next == '/' || next == '*')) {
-      final end = next == '/'
-          ? ts.indexOf('\n', i).let((e) => e < 0 ? ts.length : e)
-          : ts.indexOf('*/', i + 2).let((e) => e < 0 ? ts.length : e + 2);
+      final end = next == '/' ? ts.indexOf('\n', i).let((e) => e < 0 ? ts.length : e) : ts.indexOf('*/', i + 2).let((e) => e < 0 ? ts.length : e + 2);
       blank(code, i, end);
       blank(kept, i, end);
       i = end;
@@ -277,10 +245,7 @@ String _withoutAnnotations(String s) {
 }
 
 List<_Decl> _fieldsOf(String statement) {
-  if (statement.isEmpty ||
-      statement.startsWith(')') ||
-      statement.contains('=>') ||
-      RegExp(r'\b(?:static|get|set|factory|operator|typedef)\b').hasMatch(statement)) {
+  if (statement.isEmpty || statement.startsWith(')') || statement.contains('=>') || RegExp(r'\b(?:static|get|set|factory|operator|typedef)\b').hasMatch(statement)) {
     return const [];
   }
   final parts = _splitTopLevel(statement, ',');
@@ -293,10 +258,7 @@ List<_Decl> _fieldsOf(String statement) {
     final name = RegExp(r'([A-Za-z_$][\w$]*)$').firstMatch(decl)?[1];
     if (name == null) return const [];
     if (p == 0) {
-      type = decl
-          .substring(0, decl.length - name.length)
-          .replaceFirst(RegExp(r'^\s*(?:late\s+)?(?:final\s+|var\s+)?'), '')
-          .trim();
+      type = decl.substring(0, decl.length - name.length).replaceFirst(RegExp(r'^\s*(?:late\s+)?(?:final\s+|var\s+)?'), '').trim();
       if (type.isEmpty) return const [];
     } else if (decl != name) {
       return const [];
@@ -458,9 +420,7 @@ List<String> _webReach(List<String> roots) {
     for (final m in spec.allMatches(_read(file).withStrings)) {
       final base = _normalize('$dir/${m[1]}');
       for (final candidate in [base, '$base.tsx', '$base.ts', '$base/index.tsx', '$base/index.ts']) {
-        if (RegExp(r'\.tsx?$').hasMatch(candidate) &&
-            !RegExp(r'\.test\.tsx?$').hasMatch(candidate) &&
-            File(candidate).existsSync()) {
+        if (RegExp(r'\.tsx?$').hasMatch(candidate) && !RegExp(r'\.test\.tsx?$').hasMatch(candidate) && File(candidate).existsSync()) {
           queue.add(candidate);
           break;
         }
@@ -485,12 +445,7 @@ String _normalize(String path) {
 
 final _noPhoneReason = RegExp(r'in 1:1 either|\bthe phone (?:uses|sends|reaches)\b');
 
-const _notReaders = [
-  'lib/models/',
-  'lib/services/web/util/realism_extensions_json.dart',
-  'lib/services/web/facade/character/character_card_edits.dart',
-  'lib/services/group_member_start.dart',
-];
+const _notReaders = ['lib/models/', 'lib/services/web/util/realism_extensions_json.dart', 'lib/services/web/facade/character/character_card_edits.dart', 'lib/services/group_member_start.dart'];
 
 bool _under(String path, List<String> prefixes) => prefixes.any((p) => path.startsWith(p));
 
@@ -601,14 +556,11 @@ String? _placeProblem(_Place p, {required bool editor}) {
   if (scope == null) return '$p: no single function named ${p.inFn}';
   final hits = [
     for (final m in _markerPattern(p.marker).allMatches(text.substring(scope.start, scope.end)))
-      if (!read.strings.any((s) => scope.start + m.start > s.start && scope.start + m.start < s.end))
-        scope.start + m.start,
+      if (!read.strings.any((s) => scope.start + m.start > s.start && scope.start + m.start < s.end)) scope.start + m.start,
   ];
   if (hits.isEmpty) return '$p is not there any more';
   if (!editor) return null;
-  if (p.inFn == null &&
-      p.path.endsWith('.dart') &&
-      _hidingFlagNames.any((f) => RegExp('(?<![\\w\$])$f(?![\\w\$])').hasMatch(read.code))) {
+  if (p.inFn == null && p.path.endsWith('.dart') && _hidingFlagNames.any((f) => RegExp('(?<![\\w\$])$f(?![\\w\$])').hasMatch(read.code))) {
     return '$p: this file switches controls off for members; name the '
         'function that renders the control ("in")';
   }
@@ -631,10 +583,7 @@ final _hidingFlag = RegExp(r'(\w+)\s*:\s*member\s*==\s*null\s*(?=[,)])|(\w+)=\{\
 void main() {
   final manifest = jsonDecode(File(_manifestPath).readAsStringSync()) as Map<String, dynamic>;
   final entries = (manifest['fields'] as Map<String, dynamic>).map((k, v) => MapEntry(k, v as Map<String, dynamic>));
-  _hidingFlagNames = {
-    for (final flags in (manifest['memberHidden'] as Map<String, dynamic>).values)
-      ...(flags as Map<String, dynamic>).keys,
-  };
+  _hidingFlagNames = {for (final flags in (manifest['memberHidden'] as Map<String, dynamic>).values) ...(flags as Map<String, dynamic>).keys};
 
   final fields = <String, String>{}; // field key → where it comes from
   final declaredTypes = <String, String>{}; // field key → declared type
@@ -659,11 +608,7 @@ void main() {
       expect(f.declared, isNotEmpty, reason: 'no fields in ${m.className}');
       expect(f.keys, isNotEmpty, reason: 'no keys in ${m.toJson}');
       final names = {...f.declared.map((d) => d.name), ...f.keys.keys};
-      expect(
-        m.containers.difference(names),
-        isEmpty,
-        reason: '${m.className} no longer has these containers; drop them',
-      );
+      expect(m.containers.difference(names), isEmpty, reason: '${m.className} no longer has these containers; drop them');
     }
   });
 
@@ -825,9 +770,7 @@ void main() {
         }
       }
       final save = _desktopSaves[prefix];
-      if (save != null &&
-          editor.any((p) => p.path.startsWith(_desktopEditor)) &&
-          !editor.any((p) => save.contains(p.inFn))) {
+      if (save != null && editor.any((p) => p.path.startsWith(_desktopEditor)) && !editor.any((p) => save.contains(p.inFn))) {
         problems.add('$key: name where Save writes it, in one of $save');
       }
     }
@@ -841,9 +784,7 @@ void main() {
       final names = [key.substring(key.lastIndexOf('.') + 1), ?jsonKeys[key]];
       for (final (role, places) in [('editor', _places(e['editor'])), ('reader', _places(e['reader']))]) {
         bool readsInChat(String path) => !_under(path, _notReaders) && !_under(path, _editorSurfaces);
-        bool counts(_Place p) => role == 'editor'
-            ? _under(p.path, _editorSurfaces)
-            : readsInChat(p.path) || (p.hop != null && readsInChat(places.first.path));
+        bool counts(_Place p) => role == 'editor' ? _under(p.path, _editorSurfaces) : readsInChat(p.path) || (p.hop != null && readsInChat(places.first.path));
         if (places.isNotEmpty && !places.any((p) => counts(p) && names.any((n) => _names(p.marker, n)))) {
           problems.add(
             '$key: no $role marker names ${names.join(' or ')} '
@@ -902,12 +843,7 @@ void main() {
         final fn = p.inFn?.split('.').last;
         final before = i == 0 ? null : readers[i - 1];
         final scope = before == null ? null : _scopeOf(before);
-        final calls =
-            fn != null &&
-            scope != null &&
-            RegExp(
-              '(?<![\\w\$])${RegExp.escape(fn)}(?![\\w\$])',
-            ).hasMatch(_read(before!.path).code.substring(scope.start, scope.end));
+        final calls = fn != null && scope != null && RegExp('(?<![\\w\$])${RegExp.escape(fn)}(?![\\w\$])').hasMatch(_read(before!.path).code.substring(scope.start, scope.end));
         if (!calls) {
           problems.add('$key reader: hop $p is not called from the place before it');
         }
@@ -926,8 +862,7 @@ void main() {
 
   test("the member editor's member-mode switches hide only group fields", () {
     final hidden = (manifest['memberHidden'] as Map<String, dynamic>).map(
-      (path, flags) =>
-          MapEntry(path, (flags as Map<String, dynamic>).map((f, keys) => MapEntry(f, (keys as List).cast<String>()))),
+      (path, flags) => MapEntry(path, (flags as Map<String, dynamic>).map((f, keys) => MapEntry(f, (keys as List).cast<String>()))),
     );
     final files = {
       ...hidden.keys,

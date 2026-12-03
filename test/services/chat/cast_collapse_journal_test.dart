@@ -32,9 +32,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_collapse_').path;
     }
@@ -86,11 +84,7 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<CharacterCard> seedLibraryCard(String name) async {
-    final card = CharacterCard(
-      name: name,
-      description: 'Exists only inside the cast-collapse test.',
-      firstMessage: 'The porch boards creak.',
-    );
+    final card = CharacterCard(name: name, description: 'Exists only inside the cast-collapse test.', firstMessage: 'The porch boards creak.');
     final tmpDir = Directory.systemTemp.createTempSync('collapse_card_');
     final pngPath = '${tmpDir.path}/${name}_1700000000.png';
     await V2CardService().saveCardAsPng(card, pngPath, null);
@@ -117,16 +111,7 @@ void main() {
   Future<void> enterGroupWithSession() async {
     await db.insertGroup(GroupsCompanion.insert(id: groupId, name: 'The Cast'));
     await db.insertSession(SessionsCompanion.insert(id: sid, groupId: const Value(groupId)));
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: '$sid-m0',
-        sessionId: sid,
-        position: 0,
-        sender: 'You',
-        isUser: true,
-        swipes: const Value('["Evening, both of you."]'),
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: '$sid-m0', sessionId: sid, position: 0, sender: 'You', isUser: true, swipes: const Value('["Evening, both of you."]')));
   }
 
   test('collapsing a group back to a 1:1 carries the survivor\'s journal cards '
@@ -145,13 +130,7 @@ void main() {
     expect(member.stableGroupId, 'mem-nia', reason: 'a member card is keyed by its instance id, not the library id');
     expect(member.stableGroupId, isNot(nia.stableGroupId));
 
-    await chat.journalStore.addCard(
-      sessionId: sid,
-      characterId: 'mem-nia',
-      content: 'She set her car keys down on the hallway table.',
-      category: 'moment',
-      maxCards: 40,
-    );
+    await chat.journalStore.addCard(sessionId: sid, characterId: 'mem-nia', content: 'She set her car keys down on the hallway table.', category: 'moment', maxCards: 40);
 
     final rue = chat.groupCharacters.firstWhere((c) => c.name == 'Rue');
     expect(await chat.removeCharacterFromGroup(rue, groupRepo), isTrue);
@@ -163,11 +142,7 @@ void main() {
     final carried = await chat.journalStore.cardsFor(sid, nia.stableGroupId);
     expect(carried, hasLength(1));
     expect(carried.first.content, contains('hallway table'));
-    expect(
-      await chat.journalStore.cardsFor(sid, 'mem-nia'),
-      isEmpty,
-      reason: 'a card left under the member id is unreachable forever',
-    );
+    expect(await chat.journalStore.cardsFor(sid, 'mem-nia'), isEmpty, reason: 'a card left under the member id is unreachable forever');
   });
 
   test('hard-removing a member from a still-multi-member group deletes that '
@@ -181,30 +156,14 @@ void main() {
       GroupChat(id: groupId, name: 'The Cast'),
       groupRepo: groupRepo,
     );
-    await chat.journalStore.addCard(
-      sessionId: sid,
-      characterId: 'mem-rue',
-      content: 'Rue hid the spare key under the mat.',
-      category: 'moment',
-      maxCards: 40,
-    );
-    await chat.journalStore.addCard(
-      sessionId: sid,
-      characterId: 'mem-nia',
-      content: 'Nia keeps the porch light on.',
-      category: 'moment',
-      maxCards: 40,
-    );
+    await chat.journalStore.addCard(sessionId: sid, characterId: 'mem-rue', content: 'Rue hid the spare key under the mat.', category: 'moment', maxCards: 40);
+    await chat.journalStore.addCard(sessionId: sid, characterId: 'mem-nia', content: 'Nia keeps the porch light on.', category: 'moment', maxCards: 40);
 
     final rue = chat.groupCharacters.firstWhere((c) => c.name == 'Rue');
     expect(await chat.removeCharacterFromGroup(rue, groupRepo), isTrue);
     expect(chat.activeGroup, isNotNull, reason: 'two members remain');
 
     expect(await chat.journalStore.cardsFor(sid, 'mem-rue'), isEmpty);
-    expect(
-      await chat.journalStore.cardsFor(sid, 'mem-nia'),
-      hasLength(1),
-      reason: 'only the removed member loses her diary',
-    );
+    expect(await chat.journalStore.cardsFor(sid, 'mem-nia'), hasLength(1), reason: 'only the removed member loses her diary');
   });
 }

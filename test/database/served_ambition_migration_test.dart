@@ -30,20 +30,12 @@ void main() {
   tearDown(() async => db.close());
 
   Future<String?> readServed(String id) async {
-    final row = await db
-        .customSelect('SELECT served_ambition FROM objectives WHERE id = ?', variables: [Variable(id)])
-        .getSingle();
+    final row = await db.customSelect('SELECT served_ambition FROM objectives WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<String?>('served_ambition');
   }
 
-  Future<void> insert(String id, {Value<String?> served = const Value.absent()}) => db.insertObjective(
-    ObjectivesCompanion.insert(
-      id: id,
-      characterId: 'Jennifer_1782587668376',
-      objective: 'Bake something worth selling',
-      servedAmbition: served,
-    ),
-  );
+  Future<void> insert(String id, {Value<String?> served = const Value.absent()}) =>
+      db.insertObjective(ObjectivesCompanion.insert(id: id, characterId: 'Jennifer_1782587668376', objective: 'Bake something worth selling', servedAmbition: served));
 
   group('NULL is the answer for anything that predates the column', () {
     test('an objective that never mentions the field reads back NULL', () async {

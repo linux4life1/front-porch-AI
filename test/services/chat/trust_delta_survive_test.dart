@@ -20,9 +20,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_trust_clk_').path;
     }
@@ -102,12 +100,7 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
@@ -171,47 +164,23 @@ void main() {
     await chat!.sendMessage('I kept my word.');
     await drain();
 
-    expect(
-      chat!.relationshipService.trustLevel,
-      _expectedTrust,
-      reason: 'trust_delta $_trustDelta must move trust off 12',
-    );
-    expect(
-      chat!.timeService.clock,
-      beforeClock.add(const Duration(minutes: 30)),
-      reason: 'clock stamp must not rewind or wipe trust',
-    );
-    expect(
-      chat!.relationshipService.trustLevel,
-      _expectedTrust,
-      reason: '(a) trust after the clock stamp is still $_expectedTrust',
-    );
+    expect(chat!.relationshipService.trustLevel, _expectedTrust, reason: 'trust_delta $_trustDelta must move trust off 12');
+    expect(chat!.timeService.clock, beforeClock.add(const Duration(minutes: 30)), reason: 'clock stamp must not rewind or wipe trust');
+    expect(chat!.relationshipService.trustLevel, _expectedTrust, reason: '(a) trust after the clock stamp is still $_expectedTrust');
 
     await chat!.flushPendingSaves();
     final sid = chat!.currentSessionId!;
     await rehydrate(sid);
-    expect(
-      chat!.relationshipService.trustLevel,
-      _expectedTrust,
-      reason: '(b) dispose + rehydrate must keep $_expectedTrust, not 12',
-    );
+    expect(chat!.relationshipService.trustLevel, _expectedTrust, reason: '(b) dispose + rehydrate must keep $_expectedTrust, not 12');
 
     await chat!.regenerateLastMessage();
     await drain();
-    expect(
-      chat!.relationshipService.trustLevel,
-      _expectedTrust,
-      reason: '(c) regen of that reply must restore then re-apply to 17',
-    );
+    expect(chat!.relationshipService.trustLevel, _expectedTrust, reason: '(c) regen of that reply must restore then re-apply to 17');
 
     final idx = lastBotIndex();
     expect(lastBot().swipes.length, greaterThanOrEqualTo(2));
     await chat!.selectSwipe(idx, 0);
-    expect(
-      chat!.relationshipService.trustLevel,
-      _expectedTrust,
-      reason: '(d) swipe back to slot A keeps $_expectedTrust, not 12',
-    );
+    expect(chat!.relationshipService.trustLevel, _expectedTrust, reason: '(d) swipe back to slot A keeps $_expectedTrust, not 12');
   });
 
   test('trust delta after greeting opening seed survives stamp (real boot)', () async {
@@ -245,11 +214,7 @@ void main() {
     }
     expect(chat!.realismEnabled, isTrue);
     expect(chat!.timeService.passageOfTimeEnabled, isTrue);
-    expect(
-      chat!.relationshipService.trustLevel,
-      _defaultTrust,
-      reason: 'opening seed + unarmed greeting eval must leave card 12',
-    );
+    expect(chat!.relationshipService.trustLevel, _defaultTrust, reason: 'opening seed + unarmed greeting eval must leave card 12');
 
     llm.armed = true;
     await chat!.sendMessage('I kept my word.');

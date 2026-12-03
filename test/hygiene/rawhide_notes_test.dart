@@ -113,11 +113,7 @@ void main() {
 
   test('no placeholders or raw macro names reach users', () {
     for (final l in bullets) {
-      expect(
-        l.contains('{{') || l.contains('TODO') || l.contains('TBD'),
-        isFalse,
-        reason: 'User-facing note still has a placeholder: "${_clip(l)}"',
-      );
+      expect(l.contains('{{') || l.contains('TODO') || l.contains('TBD'), isFalse, reason: 'User-facing note still has a placeholder: "${_clip(l)}"');
     }
   });
 }

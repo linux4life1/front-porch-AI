@@ -19,9 +19,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_store_mig_').path;
     }
@@ -35,12 +33,7 @@ void main() {
 
   test('legacy name-keyed group blob migrates to UUID once, not duplicated', () async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
     final storage = StorageService();
@@ -52,28 +45,13 @@ void main() {
 
     final seed = defaultGroupMemberRealismSeed();
     seed['affection'] = 77;
-    seed['needs'] = <String, int>{
-      'hunger': 11,
-      'bladder': 80,
-      'energy': 80,
-      'social': 80,
-      'fun': 80,
-      'hygiene': 80,
-      'comfort': 80,
-    };
+    seed['needs'] = <String, int>{'hunger': 11, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
     final tipBlob = jsonEncode({
       'perChar': {'Ana': seed},
     });
 
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-mig', name: 'Migrate'));
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-ana',
-        groupId: 'grp-mig',
-        name: 'Ana',
-        firstMessage: const Value('Evening.'),
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-ana', groupId: 'grp-mig', name: 'Ana', firstMessage: const Value('Evening.')));
     await db.insertSession(
       SessionsCompanion.insert(
         id: 'sess-mig',
@@ -96,11 +74,7 @@ void main() {
     final ana = chat.groupCharacters.firstWhere((c) => c.name == 'Ana');
     expect(groupMemberStoreId(ana), 'mem-ana');
     expect(groupMemberStoreId(ana), isNot(ana.stableGroupId));
-    expect(
-      chat.getAffectionForGroupCharacter(ana),
-      77,
-      reason: 'legacy Ana key must land on mem-ana with values intact',
-    );
+    expect(chat.getAffectionForGroupCharacter(ana), 77, reason: 'legacy Ana key must land on mem-ana with values intact');
     expect(chat.getNeedsForGroupCharacter(ana)['hunger'], 11);
 
     await chat.flushPendingSaves();
@@ -125,12 +99,7 @@ void main() {
 
   test('name-keyed Needs and posture migrate once; second open does not duplicate', () async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
-      'passage_of_time_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
     final storage = StorageService();
@@ -152,24 +121,9 @@ void main() {
     final seed = defaultGroupMemberRealismSeed();
     seed['affection'] = 77;
     seed['spatialStance'] = 'on the porch rail';
-    seed['needs'] = <String, int>{
-      'hunger': 11,
-      'bladder': 80,
-      'energy': 80,
-      'social': 80,
-      'fun': 80,
-      'hygiene': 80,
-      'comfort': 80,
-    };
+    seed['needs'] = <String, int>{'hunger': 11, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-mig2', name: 'Migrate2'));
-    await db.insertGroupMember(
-      GroupMembersCompanion.insert(
-        id: 'mem-ana',
-        groupId: 'grp-mig2',
-        name: 'Ana',
-        firstMessage: const Value('Evening.'),
-      ),
-    );
+    await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-ana', groupId: 'grp-mig2', name: 'Ana', firstMessage: const Value('Evening.')));
     await db.insertSession(
       SessionsCompanion.insert(
         id: 'sess-mig2',
@@ -184,16 +138,7 @@ void main() {
         ),
       ),
     );
-    await db.insertMessage(
-      MessagesCompanion.insert(
-        id: 'm0',
-        sessionId: 'sess-mig2',
-        position: 0,
-        sender: 'Ana',
-        isUser: false,
-        swipes: Value(jsonEncode(['Evening.'])),
-      ),
-    );
+    await db.insertMessage(MessagesCompanion.insert(id: 'm0', sessionId: 'sess-mig2', position: 0, sender: 'Ana', isUser: false, swipes: Value(jsonEncode(['Evening.']))));
 
     var chat = await open();
     final ana = chat.groupCharacters.firstWhere((c) => c.name == 'Ana');
@@ -225,9 +170,7 @@ void main() {
     expect(chat.spatialStanceForGroupCharacter(ana2), 'on the porch rail');
     await chat.flushPendingSaves();
     perChar = await persistedPerChar();
-    expect(perChar.keys.toList(), [
-      'mem-ana',
-    ], reason: 'second open must not re-migrate or keep a name key beside UUID');
+    expect(perChar.keys.toList(), ['mem-ana'], reason: 'second open must not re-migrate or keep a name key beside UUID');
     expect((perChar['mem-ana'] as Map)['affection'], 77);
   });
 }

@@ -16,9 +16,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall methodCall,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
     if (methodCall.method == 'getApplicationDocumentsDirectory') {
       final tmp = Directory.systemTemp.createTempSync('fpai_sanitize_');
       return tmp.path;
@@ -160,8 +158,7 @@ void main() {
       await storage.generationSettings.setOutputSanitizerEnabled(false);
       await storage.generationSettings.setSanitiseExistingHistory(true);
 
-      final retroActiveBlocked =
-          !storage.generationSettings.outputSanitizerEnabled || !storage.generationSettings.sanitiseExistingHistory;
+      final retroActiveBlocked = !storage.generationSettings.outputSanitizerEnabled || !storage.generationSettings.sanitiseExistingHistory;
       expect(retroActiveBlocked, isTrue);
     });
 
@@ -193,8 +190,7 @@ void main() {
       final chat = ChatGenerationSettings(outputSanitizerEnabled: true);
       final freshWouldSanitize = chat.resolveOutputSanitizerEnabled(storage);
       expect(freshWouldSanitize, isTrue);
-      final retroactiveWouldApply =
-          storage.generationSettings.outputSanitizerEnabled && storage.generationSettings.sanitiseExistingHistory;
+      final retroactiveWouldApply = storage.generationSettings.outputSanitizerEnabled && storage.generationSettings.sanitiseExistingHistory;
       expect(retroactiveWouldApply, isFalse);
     });
   });

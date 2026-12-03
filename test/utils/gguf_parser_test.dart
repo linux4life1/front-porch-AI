@@ -157,11 +157,7 @@ void main() {
     });
 
     test('defaults to llama architecture when general.architecture is missing', () async {
-      final data = _buildGgufV3({
-        'llama.block_count': '32',
-        'llama.attention.head_count': '32',
-        'llama.embedding_length': '4096',
-      });
+      final data = _buildGgufV3({'llama.block_count': '32', 'llama.attention.head_count': '32', 'llama.embedding_length': '4096'});
 
       final file = File('${Directory.systemTemp.path}/gguf_noarch_test.gguf');
       await file.writeAsBytes(data);
@@ -224,12 +220,7 @@ void main() {
     });
 
     test('uses head_count_kv default to head_count when missing', () async {
-      final data = _buildGgufV3({
-        'general.architecture': 'llama',
-        'llama.block_count': '32',
-        'llama.attention.head_count': '32',
-        'llama.embedding_length': '4096',
-      });
+      final data = _buildGgufV3({'general.architecture': 'llama', 'llama.block_count': '32', 'llama.attention.head_count': '32', 'llama.embedding_length': '4096'});
 
       final file = File('${Directory.systemTemp.path}/gguf_no_kvheads_test.gguf');
       await file.writeAsBytes(data);

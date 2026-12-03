@@ -48,7 +48,9 @@ void main() {
     await b.close();
     try {
       tmp.deleteSync(recursive: true);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   Future<void> drain(PorchTestLibrary lib) async {
@@ -66,9 +68,7 @@ void main() {
   }
 
   Future<PorchImportReport> importFromDisk(PorchTestLibrary lib, List<File> files) {
-    return lib.importer.importFiles([
-      for (final f in files) (name: f.uri.pathSegments.last, bytes: f.readAsBytesSync()),
-    ]);
+    return lib.importer.importFiles([for (final f in files) (name: f.uri.pathSegments.last, bytes: f.readAsBytesSync())]);
   }
 
   test('three characters go out as one .porchpack and come back whole in a '
@@ -113,11 +113,7 @@ void main() {
     final base = b.storage.characterBaseDir(ariaB.name).path;
     expect(looks.single.resolveFile(base).existsSync(), isTrue);
     expect(faces.single.resolveFile(base).existsSync(), isTrue);
-    expect(
-      ariaB.frontPorchExtensions?.favoriteAvatarId,
-      looks.single.id,
-      reason: 'the ★ must point at the look in the new library',
-    );
+    expect(ariaB.frontPorchExtensions?.favoriteAvatarId, looks.single.id, reason: 'the ★ must point at the look in the new library');
 
     final chats = await b.chat.getSessionsForId(ariaB.stableGroupId);
     expect(chats, hasLength(1), reason: 'only the chat that was exported');
@@ -160,10 +156,7 @@ void main() {
     final file = await exportToDisk(a, ['Bram Elder']);
 
     final first = a.exporter.exportCards([aria, bram]);
-    await expectLater(
-      importFromDisk(a, [file]),
-      throwsA(isA<PorchRefused>().having((e) => e.message, 'message', kPorchJobRunningWords)),
-    );
+    await expectLater(importFromDisk(a, [file]), throwsA(isA<PorchRefused>().having((e) => e.message, 'message', kPorchJobRunningWords)));
     expect((await first).fileName, 'Front Porch characters (2).porchpack', reason: 'the first job runs to the end');
     expect(identical(a.chat.activeCharacter, open), isTrue);
     expect(a.chat.currentSessionId, openChat);
@@ -202,10 +195,7 @@ void main() {
       (name: 'Bram Elder.porch', bytes: good.sublist(0, good.length ~/ 2)),
       (name: 'renamed.porch', bytes: plainZip),
       (name: 'renamed.porchpack', bytes: plainZip),
-      (
-        name: 'future.porchpack',
-        bytes: zip({'manifest.json': '{"format":"fpai_porchpack","version":99,"entries":[]}'}),
-      ),
+      (name: 'future.porchpack', bytes: zip({'manifest.json': '{"format":"fpai_porchpack","version":99,"entries":[]}'})),
       (name: 'short.porchpack', bytes: Uint8List.fromList(ZipEncoder().encode(shortPack))),
       (name: 'Aria.png', bytes: porchTestPicture(1)),
       (name: 'pack.zip', bytes: plainZip),

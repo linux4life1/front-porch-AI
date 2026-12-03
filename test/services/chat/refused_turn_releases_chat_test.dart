@@ -33,9 +33,7 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    MethodCall call,
-  ) async {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
     if (call.method == 'getApplicationDocumentsDirectory') {
       return Directory.systemTemp.createTempSync('fpai_refused_').path;
     }
@@ -75,11 +73,7 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': false,
-      'journal_enabled': false,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'journal_enabled': false});
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db, storage);
@@ -104,26 +98,12 @@ void main() {
 
   Future<void> insertRows(String sid, List<(String, bool, String?, String)> rows) async {
     for (final (i, (sender, isUser, cid, line)) in rows.indexed) {
-      await db.insertMessage(
-        MessagesCompanion.insert(
-          id: '$sid-m$i',
-          sessionId: sid,
-          position: i,
-          sender: sender,
-          isUser: isUser,
-          characterId: Value(cid),
-          swipes: Value(jsonEncode([line])),
-        ),
-      );
+      await db.insertMessage(MessagesCompanion.insert(id: '$sid-m$i', sessionId: sid, position: i, sender: sender, isUser: isUser, characterId: Value(cid), swipes: Value(jsonEncode([line]))));
     }
   }
 
   Future<void> openChatEndingOnDepartedGuest() async {
-    final card = CharacterCard(
-      name: 'Odile',
-      description: 'Exists only inside the refused-turn test.',
-      firstMessage: 'The screen door bangs.',
-    );
+    final card = CharacterCard(name: 'Odile', description: 'Exists only inside the refused-turn test.', firstMessage: 'The screen door bangs.');
     final tmpDir = Directory.systemTemp.createTempSync('refused_card_');
     card.imagePath = '${tmpDir.path}/Odile.png';
     await V2CardService().saveCardAsPng(card, card.imagePath!, null);
@@ -182,22 +162,11 @@ void main() {
     const gid = 'grp-two-alex';
     await db.insertGroup(GroupsCompanion.insert(id: gid, name: 'Two Alexes'));
     for (final (id, side) in const [('mem-north', 'NORTH porch'), ('mem-south', 'SOUTH dock')]) {
-      await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: id,
-          groupId: gid,
-          name: 'Alex',
-          personality: Value('Alex from the $side.'),
-          avatarFilename: Value('Alex_$id.png'),
-        ),
-      );
+      await db.insertGroupMember(GroupMembersCompanion.insert(id: id, groupId: gid, name: 'Alex', personality: Value('Alex from the $side.'), avatarFilename: Value('Alex_$id.png')));
     }
     const sid = '1700000000606';
     await db.insertSession(SessionsCompanion.insert(id: sid, groupId: const Value(gid)));
-    await insertRows(sid, [
-      ('You', true, null, 'Which of you fixed the gate?'),
-      ('Alex', false, null, 'I did, last spring.'),
-    ]);
+    await insertRows(sid, [('You', true, null, 'Which of you fixed the gate?'), ('Alex', false, null, 'I did, last spring.')]);
     await chat.setActiveGroup(
       GroupChat(id: gid, name: 'Two Alexes'),
       groupRepo: GroupChatRepository(storage, db),
