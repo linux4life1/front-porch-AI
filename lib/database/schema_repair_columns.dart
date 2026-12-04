@@ -26,7 +26,10 @@ const Map<String, List<String>> kSchemaRepairColumns = {
     'prime_avatar_index INTEGER NOT NULL DEFAULT 1', // v24
     'lore_world_names TEXT',
   ],
-  'messages': ['metadata TEXT', 'swipe_metadata TEXT'],
+  'messages': [
+    'metadata TEXT',
+    'swipe_metadata TEXT',
+  ],
   'personas': [
     "learned_facts TEXT NOT NULL DEFAULT '[]'",
     'updated_at INTEGER NOT NULL DEFAULT 0',
@@ -40,10 +43,20 @@ const Map<String, List<String>> kSchemaRepairColumns = {
     'served_ambition TEXT',
     'origin TEXT', 'status TEXT', 'ended_at INTEGER', // v58
   ],
-  'message_embeddings': ["memory_type TEXT NOT NULL DEFAULT 'message'", 'metadata TEXT'],
-  'growth_rings': [...kGrowthBogeyColumnsV68],
-  'growth_moments': [...kGrowthMomentColumnsV71],
-  'growth_state': ['kit_seed_state INTEGER NOT NULL DEFAULT 0', 'kit_seen TEXT'],
+  'message_embeddings': [
+    "memory_type TEXT NOT NULL DEFAULT 'message'",
+    'metadata TEXT',
+  ],
+  'growth_rings': [
+    ...kGrowthBogeyColumnsV68,
+  ],
+  'growth_moments': [
+    ...kGrowthMomentColumnsV71,
+  ],
+  'growth_state': [
+    'kit_seed_state INTEGER NOT NULL DEFAULT 0',
+    'kit_seen TEXT',
+  ],
   'groups': [
     'default_member_realism_state TEXT NOT NULL DEFAULT "{}"',
     'chaos_mode_enabled INTEGER NOT NULL DEFAULT 0',
@@ -138,7 +151,9 @@ const Map<String, List<String>> kSchemaRepairColumns = {
     'climate_enabled INTEGER NOT NULL DEFAULT 1',
     'parent_world_id TEXT', // v61 — Locations within Worlds
   ],
-  'chat_worlds': ['is_primary INTEGER NOT NULL DEFAULT 0'],
+  'chat_worlds': [
+    'is_primary INTEGER NOT NULL DEFAULT 0',
+  ],
   'group_members': [
     'group_id TEXT NOT NULL',
     'name TEXT NOT NULL',
@@ -173,7 +188,11 @@ const kGrowthBogeyColumnsV68 = [
   'master_declined INTEGER NOT NULL DEFAULT 0',
 ];
 
-const kGrowthMomentColumnsV71 = ["status TEXT NOT NULL DEFAULT 'pending'", 'payload TEXT', 'shown_at INTEGER'];
+const kGrowthMomentColumnsV71 = [
+  "status TEXT NOT NULL DEFAULT 'pending'",
+  'payload TEXT',
+  'shown_at INTEGER',
+];
 
 const kGroupEditorColumnsV66 = [
   "personality TEXT NOT NULL DEFAULT ''",
