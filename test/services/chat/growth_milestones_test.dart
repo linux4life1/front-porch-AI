@@ -24,6 +24,7 @@ import 'package:front_porch_ai/services/chat/growth_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../integration_test/support/fake_backend.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void main() {
   late AppDatabase db;
@@ -527,19 +528,10 @@ void main() {
       chatDb = AppDatabase.forTesting();
       backend = await FakeBackendServer.start(replyPieces: ['Evening.']);
       storage = StorageService();
-      chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(chatDb),
-              storage,
-              WorldRepository(storage, chatDb),
-            )
-            ..setDatabase(chatDb)
-            ..setCharacterRepository(CharacterRepository(chatDb, storage))
-            ..testLlmServiceOverride = OpenRouterService(
+      chat = buildTestChatService(chatDb, storage, repository: CharacterRepository(chatDb, storage), llm: OpenRouterService(
               apiUrl: '${backend.baseUrl}/v1',
               modelName: 'smoke-model',
-            );
+            ));
       await storage.initialized;
       await storage.memorySettings.setCharacterEvolutionEnabled(true);
       await storage.memorySettings.setBoonsBogiesEnabled(true);

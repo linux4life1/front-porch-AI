@@ -37,6 +37,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../integration_test/support/fake_backend.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -326,19 +327,10 @@ void main() {
         replyPieces: ['She leans on the porch rail.'],
       );
       storage = StorageService();
-      chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(db),
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setCharacterRepository(CharacterRepository(db, storage))
-            ..testLlmServiceOverride = OpenRouterService(
+      chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: OpenRouterService(
               apiUrl: '${backend.baseUrl}/v1',
               modelName: 'smoke-model',
-            );
+            ));
       await storage.initialized;
       await storage.memorySettings.setCharacterEvolutionEnabled(true);
       await storage.memorySettings.setBoonsBogiesEnabled(true);

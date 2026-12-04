@@ -34,6 +34,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 import '../../../integration_test/support/fake_backend.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -74,19 +75,10 @@ void main() {
     );
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = OpenRouterService(
+    chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: OpenRouterService(
             apiUrl: '${backend.baseUrl}/v1',
             modelName: 'smoke-model',
-          );
+          ));
     await storage.initialized;
     await db.insertGroup(
       GroupsCompanion.insert(id: 'grp-rescore', name: 'The Cast'),
