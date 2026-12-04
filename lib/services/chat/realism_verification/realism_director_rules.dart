@@ -20,7 +20,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/eval_json_merge.dart';
 import 'package:front_porch_ai/services/chat/realism_evals.dart'
     show kMinRelationshipDelta, kMaxRelationshipDelta, kMinTrustDelta, kMaxTrustDelta, kMinArousalDelta, kMaxArousalDelta;
-import 'package:front_porch_ai/services/chat/realism_verification.dart' show RealismVerification, VerificationResult;
+import 'package:front_porch_ai/services/chat/realism_verification.dart' show VerificationResult;
 
 typedef VerificationBatchItem = ({
   String evalKind,

@@ -30,7 +30,6 @@ extension _AppDatabaseDataMigrations on AppDatabase {
         debugPrint('[DB] v40: added worlds.$col');
         if (col == 'inject_description') columnsAddedNow = true;
       } catch (_) {
-        /* no-op */
       }
     }
 

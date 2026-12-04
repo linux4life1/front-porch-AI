@@ -10,7 +10,6 @@ Future<void> migrateSessionsContextBudgetV44(AppDatabase db) async {
     await db.customStatement('ALTER TABLE sessions ADD COLUMN context_budget_json TEXT');
     debugPrint('[DB] v44: added sessions.context_budget_json');
   } catch (_) {
-    /* no-op */
   }
 }
 

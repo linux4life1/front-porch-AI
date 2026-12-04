@@ -57,7 +57,6 @@ Future<void> _cleanupLegacyFilesImpl({Set<String> preserve = const <String>{}}) 
           await charDir.delete();
         }
       } catch (_) {
-        /* no-op */
       }
     }
   }
@@ -74,7 +73,6 @@ Future<void> _cleanupLegacyFilesImpl({Set<String> preserve = const <String>{}}) 
         await groupsDir.delete();
       }
     } catch (_) {
-      /* no-op */
     }
   }
 

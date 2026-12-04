@@ -129,7 +129,6 @@ extension AppDatabaseMaintenance on AppDatabase {
         debugPrint('[DB] WARNING: $cnt orphaned group_members row(s) with no matching group (pre-v33 DB integrity issue)');
       }
     } catch (_) {
-      /* no-op */
     }
 
     if (anyRepairDone) {

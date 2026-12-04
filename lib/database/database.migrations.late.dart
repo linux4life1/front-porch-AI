@@ -17,7 +17,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE worlds ADD COLUMN place_traits TEXT');
         debugPrint('[DB] v41: added worlds.place_traits');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 43) {
@@ -25,7 +24,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE sessions ADD COLUMN worlds_initialized INTEGER NOT NULL DEFAULT 0');
         debugPrint('[DB] v43: added sessions.worlds_initialized');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 42) {
@@ -33,7 +31,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE groups ADD COLUMN folder_id TEXT');
         debugPrint('[DB] v42: added groups.folder_id');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 44) {
@@ -44,7 +41,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE sessions ADD COLUMN objectives_enabled INTEGER NOT NULL DEFAULT 1');
         debugPrint('[DB] v45: added sessions.objectives_enabled');
       } catch (_) {
-        /* no-op */
       }
     }
 
@@ -53,7 +49,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE objectives ADD COLUMN served_ambition TEXT');
         debugPrint('[DB] v46: added objectives.served_ambition');
       } catch (_) {
-        /* no-op */
       }
     }
 
@@ -62,7 +57,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE sessions ADD COLUMN pockets TEXT');
         debugPrint('[DB] v47: added sessions.pockets');
       } catch (_) {
-        /* no-op */
       }
     }
 
@@ -71,7 +65,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE sessions ADD COLUMN today_objective_id TEXT');
         debugPrint('[DB] v48: added sessions.today_objective_id');
       } catch (_) {
-        /* no-op */
       }
     }
 
@@ -80,7 +73,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE sessions ADD COLUMN with_user INTEGER');
         debugPrint('[DB] v49: added sessions.with_user');
       } catch (_) {
-        /* no-op */
       }
     }
 
@@ -89,7 +81,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE personas ADD COLUMN birthday TEXT');
         debugPrint('[DB] v50: added personas.birthday');
       } catch (_) {
-        /* no-op */
       }
     }
 
@@ -98,7 +89,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE worlds ADD COLUMN climate_enabled INTEGER NOT NULL DEFAULT 1');
         debugPrint('[DB] v51: added worlds.climate_enabled');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 52) {
@@ -120,7 +110,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         );
         debugPrint('[DB] v53: added sessions.passage_of_time_gate_migrated');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 54) {
@@ -165,7 +154,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
           await customStatement(ddl);
           debugPrint('[DB] v55: $ddl');
         } catch (_) {
-          /* no-op */
         }
       }
     }
@@ -177,7 +165,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         );
         debugPrint('[DB] v56: added sessions.chaos_nsfw_enabled');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 57) {
@@ -190,7 +177,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
           await customStatement(ddl);
           debugPrint('[DB] v57: $ddl');
         } catch (_) {
-          /* no-op */
         }
       }
     }
@@ -204,7 +190,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
           await customStatement(ddl);
           debugPrint('[DB] v58: $ddl');
         } catch (_) {
-          /* no-op */
         }
       }
       await customStatement(
@@ -218,7 +203,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
           await customStatement(ddl);
           debugPrint('[DB] v59: $ddl');
         } catch (_) {
-          /* no-op */
         }
       }
     }
@@ -231,7 +215,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
           await customStatement(ddl);
           debugPrint('[DB] v60: $ddl');
         } catch (_) {
-          /* no-op */
         }
       }
     }
@@ -240,7 +223,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE worlds ADD COLUMN parent_world_id TEXT');
         debugPrint('[DB] v61: added worlds.parent_world_id');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 62) {
@@ -248,7 +230,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE groups ADD COLUMN lore_world_ids TEXT');
         debugPrint('[DB] v62: added groups.lore_world_ids');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 63) {
@@ -256,7 +237,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE characters ADD COLUMN lore_world_names TEXT');
         debugPrint('[DB] v63: added characters.lore_world_names');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 64) {
@@ -264,7 +244,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE sessions ADD COLUMN pockets_enabled INTEGER');
         debugPrint('[DB] v64: added sessions.pockets_enabled');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 65) {
@@ -272,7 +251,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         await customStatement('ALTER TABLE sessions ADD COLUMN composer_draft TEXT');
         debugPrint('[DB] v65: added sessions.composer_draft');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 66) {
@@ -280,7 +258,6 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         try {
           await customStatement('ALTER TABLE groups ADD COLUMN $c');
         } catch (_) {
-          /* no-op */
         }
       }
     }

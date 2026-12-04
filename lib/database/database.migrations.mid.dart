@@ -14,65 +14,54 @@ extension _AppDatabaseMigrationMid on AppDatabase {
         await customStatement('ALTER TABLE sessions ADD COLUMN needs_sim_enabled INTEGER NOT NULL DEFAULT 0');
         await customStatement('ALTER TABLE sessions ADD COLUMN needs_vector TEXT');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 28) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN start_day_of_week INTEGER NOT NULL DEFAULT 0');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 29) {
       try {
         await customStatement('ALTER TABLE objectives ADD COLUMN chat_id TEXT');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 30) {
       try {
         await customStatement('ALTER TABLE groups ADD COLUMN default_member_realism_state TEXT NOT NULL DEFAULT "{}"');
       } catch (_) {
-        /* no-op */
       }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN group_realism_state TEXT NOT NULL DEFAULT "{}"');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 31) {
       try {
         await customStatement('ALTER TABLE groups ADD COLUMN chaos_mode_enabled INTEGER NOT NULL DEFAULT 0');
       } catch (_) {
-        /* no-op */
       }
       try {
         await customStatement('ALTER TABLE groups ADD COLUMN chaos_nsfw_enabled INTEGER NOT NULL DEFAULT 0');
       } catch (_) {
-        /* no-op */
       }
       try {
         await customStatement("ALTER TABLE groups ADD COLUMN group_lorebook TEXT NOT NULL DEFAULT ''");
       } catch (_) {
-        /* no-op */
       }
       try {
         await customStatement("ALTER TABLE groups ADD COLUMN world_ids TEXT NOT NULL DEFAULT '[]'");
       } catch (_) {
-        /* no-op */
       }
       try {
         await customStatement('ALTER TABLE groups ADD COLUMN inherit_character_lorebooks INTEGER NOT NULL DEFAULT 1');
       } catch (_) {
-        /* no-op */
       }
       try {
         await customStatement('ALTER TABLE groups ADD COLUMN baseline_realism_state TEXT NOT NULL DEFAULT "{}"');
       } catch (_) {
-        /* no-op */
       }
     }
 
@@ -80,7 +69,6 @@ extension _AppDatabaseMigrationMid on AppDatabase {
       try {
         await customStatement('ALTER TABLE groups ADD COLUMN character_system_prompts TEXT NOT NULL DEFAULT "{}"');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 33) {
@@ -114,7 +102,6 @@ extension _AppDatabaseMigrationMid on AppDatabase {
       try {
         await customStatement('ALTER TABLE groups ADD COLUMN stable_id TEXT');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 35) {
@@ -178,19 +165,16 @@ extension _AppDatabaseMigrationMid on AppDatabase {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN selected_look_avatar_id TEXT');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 38) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN story_clock TEXT');
       } catch (_) {
-        /* no-op */
       }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN story_start_date TEXT');
       } catch (_) {
-        /* no-op */
       }
     }
     if (from < 39) {

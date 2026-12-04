@@ -21,7 +21,6 @@ import 'dart:convert';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/character/trait_kit.dart';
 
-import 'growth_physics.dart';
 
 class BoonsBogies {
   BoonsBogies._(); // static namespace, never instantiated

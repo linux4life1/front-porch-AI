@@ -22,7 +22,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-import 'message_bubble.realism.dart';
 
 class MessageRealismChipLayout extends StatelessWidget {
   const MessageRealismChipLayout({

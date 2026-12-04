@@ -25,7 +25,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/milestone_palette.dart';
 
-import 'milestone_overlay.dart';
 
 class MomentsLoader extends StatefulWidget {
   const MomentsLoader({super.key, required this.chat, required this.ownerId, required this.builder});
