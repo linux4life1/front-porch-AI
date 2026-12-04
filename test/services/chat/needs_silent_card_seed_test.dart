@@ -25,6 +25,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,15 +56,7 @@ void main() {
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!);
+    chat = buildTestChatService(db!, storage!, repository: repo!);
     await storage!.initialized;
   }
 
