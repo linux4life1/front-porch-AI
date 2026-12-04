@@ -2,7 +2,7 @@
 
 Only source files that stayed deleted are listed; golden image/json data is not a test file. Each row names the junk category and quotes a line from the file.
 
-1341 files, 189560 non-blank lines (AGPL headers excluded).
+1337 files, 188225 non-blank lines (AGPL headers excluded).
 
 | File | Lines | Category | Proof (quoted from the file) | Rule now held by |
 |---|---:|---|---|---|
@@ -14,11 +14,6 @@ Only source files that stayed deleted are listed; golden image/json data is not 
 | `test/golden/needs/needs_sim_golden_test.dart` | 43 | golden pixel | `test('need step thresholds across the full 0..100 range', () {` | deleted with the golden baseline |
 | `test/golden/realism/eval_extract_golden_test.dart` | 45 | golden pixel | `test('extractJsonInt across representative inputs', () {` | deleted with the golden baseline |
 | `test/golden/stoop_comments/stoop_comments_golden_test.dart` | 268 | golden pixel | `testWidgets("Discussion — guest", (tester) async {` | deleted with the golden baseline |
-| `test/golden/support/creator_test_support.dart` | 27 | golden pixel | `(no assertion line)` | deleted with the golden baseline |
-| `test/golden/support/fakes_services.dart` | 112 | golden pixel | `class FakeKoboldService extends ChangeNotifier implements KoboldService {` | deleted with the golden baseline |
-| `test/golden/support/fakes_storage.dart` | 115 | golden pixel | `(no assertion line)` | deleted with the golden baseline |
-| `test/golden/support/fakes.dart` | 1029 | golden pixel | `(no assertion line)` | deleted with the golden baseline |
-| `test/golden/support/golden_app.dart` | 113 | golden pixel | `matchesGoldenFile('_goldens/$group/$name.$mode.png'),` | deleted with the golden baseline |
 | `test/golden/widget/chat_golden_test.dart` | 165 | golden pixel | `testWidgets('MessageBubble — user message', (tester) async {` | deleted with the golden baseline |
 | `test/golden/widget/chat_overlays_golden_test.dart` | 174 | golden pixel | `testWidgets('GenerationStatusBar — idle', (tester) async {` | deleted with the golden baseline |
 | `test/golden/widget/creator_greetings_golden_test.dart` | 92 | golden pixel | `testWidgets('GreetingsStep — at rest, a steer typed', (tester) async {` | deleted with the golden baseline |
@@ -80,6 +75,7 @@ Only source files that stayed deleted are listed; golden image/json data is not 
 | `test/services/backporch/stoop_verification_test.dart` | 130 | E2E pin | `test('gold, blue, and silver pass through', () {` | integration_test/stoop_test.dart (comment gate kept) |
 | `test/services/caption/smolvlm_golden_fixtures.dart` | 59 | fake pipeline | `(no assertion line)` | fake caption pipeline |
 | `test/services/caption/smolvlm_pipeline_test.dart` | 144 | fake pipeline | `).readAsStringSync(),` | fake caption pipeline |
+| `test/services/chat/journal_off_no_recap_test.dart` | 61 | render test | `).readAsStringSync();` | component render test |
 | `test/services/grpc/draw_things_seed_test.dart` | 29 | stub client | `test('-1 is randomised, never the fixed 0', () {` | stub client |
 | `test/services/grpc/dt_fpzip_lookup_test.dart` | 31 | stub client | `test('a flutter run executable still finds tools/fpzip', () async {` | stub client |
 | `test/services/grpc/dt_local_loras_test.dart` | 60 | stub client | `test('local Models folder lists LoRA weights that exist', () async {` | stub client |
